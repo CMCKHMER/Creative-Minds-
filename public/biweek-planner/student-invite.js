@@ -816,7 +816,8 @@
       '<div style="max-width:430px;width:100%;text-align:center;padding:32px 26px;border-radius:18px;' +
       'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10)">' +
       '<div style="width:56px;height:56px;margin:0 auto;border-radius:16px;display:flex;align-items:center;justify-content:center;' +
-      'background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(139,92,246,.12));border:1px solid rgba(56,189,248,.35);font-size:24px">🔒</div>' +
+      'background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(139,92,246,.12));border:1px solid rgba(56,189,248,.35);color:#67e8f9">' +
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>' +
       '<h1 style="margin:18px 0 0;font-size:22px;font-weight:800">Create a free account to take this test</h1>' +
       '<p style="margin:12px auto 0;max-width:340px;font-size:13px;line-height:1.65;color:#94a3b8">' +
       'Shared tests, homework and worksheets need a CMC account so your teacher can see your result. It takes a minute and it is free.</p>' +
