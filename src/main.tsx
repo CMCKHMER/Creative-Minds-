@@ -7,6 +7,9 @@ import "./iridescent.css";
 // studio palette and carousel transforms without changing the shared skins.
 import "./motion.css";
 import "./future-learning.css";
+// Gold card trim (light theme) and the neuron field's colours. Loaded last so
+// its edges out-cascade every earlier skin; see src/gold.css.
+import "./gold.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SectionHeadingParticles } from "./components/SectionHeadingParticles";

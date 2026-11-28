@@ -1,0 +1,195 @@
+/* ============================================================
+   GOLD TRIM — light theme only.
+
+   Owner request (Nov 2026): "in light theme, I want you to add a gold
+   trimming to all cards."
+
+   Three groups of surface, three ways of wearing the metal.
+
+   A. The named card skins — .cmc-card (game cards), .cmc-quick (hero
+      quick-launch), .cmc-glass (toolkit cards), .cmc-page-card (the home
+      page directory), .glass-panel / .glass-panel-light /
+      .glass-card-interactive (older surfaces) and .cmc-score-face (panes
+      in the score sheet). src/iridescent.css paints each card's own edge
+      as a gradient into the border box with !important, so a border-color
+      would sit underneath it. The gold is drawn as a 1px inset ring on
+      ::before instead — a masked overlay, independent of how the card
+      paints itself. Faces, hover lifts and neon blooms stay untouched.
+      `isolation: isolate` keeps the ring above the card's own
+      ::before/::after decoration without reaching past the card.
+
+   B. The many ad-hoc Tailwind cards — rounded boxes with a `border`
+      utility. They get a flat antique-gold hairline through border-color,
+      the only edge they have. Text fields, buttons, labels and
+      fixed-size icon chips are excluded; anything can opt out with
+      data-no-gold-trim, and cards inside data-keep-dark artwork zones
+      keep their own stage lighting.
+
+   C. The hero quick-launch pair keeps an artwork face under a pale veil,
+      so its ring is switched off and the metal is drawn on ::after
+      instead — one true gold gradient border, the gilded pair the hero
+      wants as its featured cards.
+
+   Dark mode is deliberately unchanged. Load order: main.tsx loads this
+   file last, after iridescent.css and future-learning.css.
+   ============================================================ */
+
+:root {
+  /* The metal. Light catches the top-left of the card, deep bronze sits on
+     the bottom-right, the way a polished frame would. */
+  --cmc-gold: linear-gradient(135deg, #efe0b8 0%, #dcc286 18%, #c9a44c 46%, #ac8235 72%, #e0c88f 100%);
+  --cmc-gold-hot: linear-gradient(135deg, #f7eccd 0%, #e5cd92 18%, #d8b04a 46%, #b98c37 72%, #eddba8 100%);
+  /* Flat hairline for the ad-hoc cards, and its hover step. */
+  --cmc-gold-hairline: rgba(176, 141, 63, 0.5);
+  --cmc-gold-hairline-hot: rgba(154, 116, 42, 0.75);
+
+  /* The neuron field (src/lib/neurons.ts reads these). A dark-gold
+     constellation on the midnight canvas. */
+  --neuron-body: #b3af8f;
+  --neuron-mote: #c8a44c;
+  --neuron-web: #978c5b;
+  --neuron-reach: #d4af37;
+}
+
+html.light {
+  --neuron-body: rgba(163, 129, 45, 0.85);
+  --neuron-mote: rgba(176, 141, 63, 0.9);
+  --neuron-web: rgba(138, 118, 66, 0.85);
+  --neuron-reach: rgba(184, 146, 50, 0.95);
+}
+
+/* ---- A. the trim: an inset gold ring on the named card skins ---------- */
+
+html.light :is(.cmc-card, .cmc-quick, .cmc-glass, .cmc-page-card, .glass-panel, .glass-panel-light, .glass-card-interactive, .cmc-score-face) {
+  position: relative;
+  isolation: isolate;
+}
+
+html.light :is(.cmc-card, .cmc-quick, .cmc-glass, .cmc-page-card, .glass-panel, .glass-panel-light, .glass-card-interactive, .cmc-score-face)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--cmc-gold);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.9;
+  transition: opacity 0.25s ease;
+}
+
+html.light :is(.cmc-card, .cmc-quick, .cmc-glass, .cmc-page-card, .glass-panel, .glass-panel-light, .glass-card-interactive, .cmc-score-face):hover::before {
+  background: var(--cmc-gold-hot);
+  opacity: 1;
+}
+
+/* The hero pane is a large plate, not a card — no ring, no stacking change. */
+html.light .cmc-hero-pane {
+  isolation: auto;
+}
+html.light .cmc-hero-pane::before {
+  content: none;
+}
+
+/* Cards inside dark artwork zones keep their own stage lighting. */
+html.light [data-keep-dark] :is(.cmc-card, .cmc-quick, .cmc-glass, .cmc-page-card, .glass-panel, .glass-panel-light, .glass-card-interactive, .cmc-score-face)::before {
+  content: none;
+}
+
+/* ---- B. the trim: a gold hairline on ad-hoc Tailwind cards ------------ */
+/* A container with a `border` utility in one of the card radii. Form
+   controls, fixed-size icon chips and explicit opt-outs are removed by
+   :not(); padding is not required, because a bordered rounded block is a
+   card whether or not it brings its own spacing. */
+
+html.light :is([class~="rounded-xl"], [class~="rounded-2xl"], [class~="rounded-3xl"])[class~="border"]:not(input, textarea, select, button, label, summary, [class*="h-9"][class*="w-9"], [class*="h-10"][class*="w-10"], [class*="h-11"][class*="w-11"], [class*="h-12"][class*="w-12"], [class*="h-14"][class*="w-14"], [data-no-gold-trim], [data-keep-dark], [data-keep-dark] *) {
+  border-color: var(--cmc-gold-hairline);
+}
+
+/* ---- B2. the page panes ---------------------------------------------- */
+/* Some standalone pages (Play Lab, Brain Lounge, Teacher Tools) are framed
+   by .cmc-page-body instead of a card: a page header strip plus one sheet
+   of content. On the white canvas that sheet has no edge of its own, so it
+   gets the same faint gold frame — those pages read as pages, and they
+   belong to the same family as the cards. */
+
+html.light .cmc-page-body {
+  border: 1px solid var(--cmc-gold-hairline);
+  border-radius: 1.5rem;
+}
+
+/* ---- C. the hero quick-launch cards ---------------------------------- */
+
+html.light .cmc-quick {
+  border: 1px solid transparent !important;
+}
+html.light .cmc-quick::before {
+  content: none;
+}
+html.light .cmc-quick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--cmc-gold);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+html.light .cmc-quick:hover::after,
+html.light .cmc-quick:focus-visible::after {
+  background: var(--cmc-gold-hot);
+}
+
+/* ---- the neuron field ------------------------------------------------- */
+/* A fixed canvas that is the page's backdrop, not a veil over it. It is the
+   first child of the app and sits at z-index 0, so every card — positioned
+   and isolated by section A above — paints over it with its own face, while
+   the open page around and between the cards shows the field. It never
+   takes the pointer away from the page: the field listens on window, so the
+   cursor passes straight through to every card and link beneath it. See
+   src/lib/neurons.ts for the drawing and src/lib/neuronField.ts for the
+   motion. */
+
+.cmc-neurons {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.6;
+}
+/* Midnight canvas: the gold reads brighter, so it is turned down a step. */
+html:not(.light) .cmc-neurons {
+  opacity: 0.5;
+}
+/* Phones have no pointer to follow — the field becomes a quiet constellation. */
+@media (pointer: coarse) {
+  .cmc-neurons {
+    opacity: 0.34;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* src/lib/neurons.ts already draws a single static frame; make it quieter. */
+  .cmc-neurons {
+    opacity: 0.3;
+  }
+}

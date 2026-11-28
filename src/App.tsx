@@ -28,6 +28,7 @@ import { TickerBanner } from './components/TickerBanner';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
+import { NeuronField } from './components/NeuronField';
 import { AiFutureShowcase } from './components/AiFutureShowcase';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute } from './lib/sitePages';
 import { postIdFromSearch } from './lib/announcementMedia';
@@ -567,6 +568,10 @@ export function App() {
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
       data-route={page && body ? page.id : 'home'}
     >
+      {/* Neurons that slowly follow the pointer (decoration; absent where
+          motion is not welcome — see components/NeuronField.tsx). */}
+      <NeuronField />
+
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
 
