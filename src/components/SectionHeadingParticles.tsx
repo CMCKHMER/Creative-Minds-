@@ -54,6 +54,7 @@ export function SectionHeadingParticles() {
       effect.near?.disconnect();
       effect.dispose?.();
       effect.canvas.remove();
+      heading.classList.remove('cmc-particle-active');
       effects.delete(heading);
       if (![...effects.values()].some((entry) => entry.host === effect.host)) {
         effect.host.classList.remove('cmc-title-particle-stage');
@@ -71,9 +72,9 @@ export function SectionHeadingParticles() {
             canvas: effect.canvas,
             letters: '*',
             spacing: smallTitleSpacing,
-            // Do not hide the source text: it remains readable while dots
-            // settle, disperse, or when WebGL/context availability changes.
-            onActive: () => {},
+            // Switch back to solid text during pointer dispersal so the
+            // moving particles separate clearly while the heading stays readable.
+            onActive: (active) => heading.classList.toggle('cmc-particle-active', active),
           });
         })
         .catch(() => remove(heading, effect));

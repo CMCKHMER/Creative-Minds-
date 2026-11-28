@@ -436,3 +436,34 @@ html.light [data-keep-dark] [class~="bg-slate-950/70"] { background-color: rgba(
 html.light [data-keep-dark] [class~="bg-slate-950/80"] { background-color: rgba(13, 27, 42, 0.8); }
 html.light [data-keep-dark] [class~="bg-slate-950/90"] { background-color: rgba(13, 27, 42, 0.9); }
 html.light .cmc-quick > span.cmc-quick-bg { background: linear-gradient(90deg, rgba(13,27,42,.96), rgba(27,38,59,.78) 58%, rgba(65,90,119,.24)); }
+
+/* Make the dot texture visible at rest in light mode as well as during pointer
+   dispersion. When the canvas is actively dispersing, solid ink returns under
+   it so the copy stays readable and the moving dots are easy to distinguish. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  html.light :is(.cmc-section h2, .cmc-page-body h2, .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3, .cmc-board-title),
+  html.light :is(.cmc-section h2, .cmc-page-body h2, .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3, .cmc-board-title) :is(span, strong, em) {
+    background-image:
+      radial-gradient(circle, #0d1b2a 0 1.35px, transparent 1.75px),
+      radial-gradient(circle, #8b8057 0 1.35px, transparent 1.75px) !important;
+    background-size: 6px 6px !important;
+    background-position: 0 0, 3px 3px !important;
+    background-repeat: repeat !important;
+    background-clip: text !important;
+    -webkit-background-clip: text !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+  html.light .cmc-particle-active,
+  html.light .cmc-particle-active :is(span, strong, em) {
+    background-image: none !important;
+    background-clip: border-box !important;
+    -webkit-background-clip: border-box !important;
+    color: #0d1b2a !important;
+    -webkit-text-fill-color: #0d1b2a !important;
+  }
+  html.light .cmc-particle-active .cmc-gradient-text {
+    color: #786f4b !important;
+    -webkit-text-fill-color: #786f4b !important;
+  }
+}
