@@ -489,6 +489,350 @@ html.light .cmc-nav .bg-slate-900\/90,
 html.light .cmc-nav .bg-slate-800\/80 { border-color: rgba(17, 21, 28, 0.16); }
 
 /* ============================================================
+   HERO SCENE V2 — a cursor-lit depth stage
+   ------------------------------------------------------------
+   Five plates at different depths (--depth) move against the pointer at
+   different rates; the difference between them is what reads as 3D, so no
+   perspective maths is needed. JS writes only --scene-x/--scene-y (offset,
+   -1…1) and --scene-lx/--scene-ly (cursor %, for the light rig); CSS eases
+   every plate toward its target.
+
+   Every animated property is transform or opacity. backdrop-filter is set
+   once and never animated — animating it would force a blur re-composite
+   each frame on exactly the mid-range phones this must stay smooth on.
+   ============================================================ */
+
+.cmc-scene {
+  position: absolute;
+  inset: 0;
+  /* Drag tilt lives on the scene root, so the whole depth stack tips as one
+     board. 0deg at rest — no transform is applied until a drag starts. */
+  transform: perspective(1400px) rotateX(var(--scene-tilt-x, 0deg)) rotateY(var(--scene-tilt-y, 0deg));
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-style: preserve-3d;
+  /* Positive, because .cmc-hero-art is itself a stacking context (z −3):
+     a negative z here would paint *behind* the opaque backdrop photo that
+     lives in the same context. At z 1 the scene sits above the photo, and the
+     whole art layer still sits behind the frosted pane (−1) and the content. */
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;   /* the hero keeps its own listeners */
+  /* NO isolation here: a new paint context would trap each plate's negative
+     z-index inside this box and paint it out of sight. */
+}
+
+.cmc-scene-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* The depth move. One transform per plate, eased, GPU-composited. */
+  transform: translate3d(
+    calc(var(--scene-x, 0) * var(--travel, 18px) * var(--depth, 1) * -1),
+    calc(var(--scene-y, 0) * var(--travel, 18px) * var(--depth, 1) * -1),
+    0
+  );
+  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+/* Dragging the board must not paint a text selection across the headline —
+   which is exactly what a mousedown-and-move does by default. */
+.cmc-hero[data-scene-drag],
+.cmc-hero[data-scene-drag] * {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
+}
+
+.cmc-hero[data-scene-drag] .cmc-scene {
+  /* Track the drag 1:1 — a 620ms ease would lag behind the cursor. */
+  transition-duration: 90ms;
+}
+
+/* the nearest plate settles a touch slower, which strengthens the parallax */
+.cmc-scene-orbnear .cmc-scene-layer,
+.cmc-scene-orbnear { transition-duration: 900ms; }
+.cmc-scene-wash { transition-duration: 1000ms; }
+
+/* ---- 1 · far wash ------------------------------------------------------ */
+.cmc-scene-blob {
+  position: absolute;
+  border-radius: 50%;
+  /* No filter: blur() on a large moving element is a per-frame gaussian and
+     was the single most expensive thing in this scene. A gradient with soft
+     stops is visually identical here and costs nothing to composite. */
+  opacity: 0.34;
+  animation: cmc-blob-drift 26s ease-in-out infinite alternate;
+}
+
+.cmc-scene-blob--a {
+  width: 34%; height: 52%;
+  left: 46%; top: 8%;
+  background: radial-gradient(circle at 50% 50%, rgba(120, 190, 255, 0.5) 0%, rgba(120, 190, 255, 0.28) 32%, rgba(120, 190, 255, 0) 72%);
+}
+.cmc-scene-blob--b {
+  width: 30%; height: 44%;
+  left: 66%; top: 46%;
+  background: radial-gradient(circle at 50% 50%, rgba(190, 170, 255, 0.42) 0%, rgba(190, 170, 255, 0.22) 34%, rgba(190, 170, 255, 0) 72%);
+  animation-delay: -9s;
+  animation-duration: 31s;
+}
+.cmc-scene-blob--c {
+  width: 26%; height: 38%;
+  left: 54%; top: 62%;
+  background: radial-gradient(circle at 50% 50%, rgba(140, 230, 230, 0.35) 0%, rgba(140, 230, 230, 0.18) 34%, rgba(140, 230, 230, 0) 74%);
+  animation-delay: -16s;
+  animation-duration: 23s;
+}
+
+@keyframes cmc-blob-drift {
+  /* translate only: scaling a gradient forces it to be re-rasterised, while a
+     transform on an already-painted layer is a pure composite. */
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-3%, 4%, 0); }
+}
+
+/* ---- 2 · far glass ring ------------------------------------------------ */
+.cmc-scene-ring {
+  position: absolute;
+  left: 52%; top: 4%;
+  width: 26vw; height: 26vw;
+  max-width: 420px; max-height: 420px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 0 40px rgba(255, 255, 255, 0.14),
+    0 24px 60px -40px rgba(8, 20, 50, 0.7);
+  transform: rotate3d(1, 0.6, 0, 48deg);
+  opacity: 0.75;
+}
+
+/* ---- 3/5 · orbs -------------------------------------------------------- */
+.cmc-scene-orb {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.18) 34%, rgba(255, 255, 255, 0.04) 62%),
+    radial-gradient(circle at 70% 78%, rgba(150, 200, 255, 0.35), rgba(150, 200, 255, 0) 60%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 40px 80px -50px rgba(6, 16, 40, 0.85),
+    inset 0 0 34px rgba(255, 255, 255, 0.2);
+  animation: cmc-orb-bob 18s ease-in-out infinite alternate;
+}
+
+.cmc-scene-orbmid .cmc-scene-orb {
+  left: 60%; top: 10%;
+  width: 116px; height: 116px;
+}
+
+.cmc-scene-orbnear .cmc-scene-orb {
+  /* Right of the frosted pane's edge (pane ends ~40% in): an orb half-buried
+     under the pane reads as a grey disc instead of glass. */
+  left: 46%; top: 66%;
+  width: 124px; height: 124px;
+  animation-duration: 22s;
+  animation-delay: -7s;
+}
+
+.cmc-scene-orb--near {
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.22) 30%, rgba(255, 255, 255, 0.05) 58%),
+    radial-gradient(circle at 72% 82%, rgba(255, 214, 150, 0.3), rgba(255, 214, 150, 0) 58%);
+}
+
+/* the caustic core: a bright focused point, as light bends through glass */
+.cmc-scene-orb-core {
+  position: absolute;
+  left: 62%; top: 58%;
+  width: 26%; height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(180, 230, 255, 0.25) 55%, rgba(180, 230, 255, 0) 72%);
+  opacity: 0.9;
+}
+
+/* the specular: a soft arc that follows the light rig */
+.cmc-scene-orb-sheen {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at var(--scene-lx, 30%) var(--scene-ly, 24%),
+    rgba(255, 255, 255, 0.85),
+    rgba(255, 255, 255, 0.12) 26%,
+    rgba(255, 255, 255, 0) 46%
+  );
+  opacity: calc(0.35 + var(--scene-live, 0) * 0.5);
+  transition: opacity 500ms ease;
+}
+
+@keyframes cmc-orb-bob {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(0, -14px, 0); }
+}
+
+/* ---- 4 · the near glass slab ------------------------------------------ */
+.cmc-scene-pane {
+  position: absolute;
+  /* Low-right and behind the news card's shoulder: it frames the composition
+     and catches the light without competing with the card's own glass. */
+  right: 2%; top: 58%;
+  width: 30%; height: 40%;
+  border-radius: 26px;
+  opacity: 0.85;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.05) 42%,
+    rgba(255, 255, 255, 0.02) 70%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  transform: rotate3d(0.3, 1, 0, -12deg);
+  box-shadow:
+    0 50px 90px -60px rgba(6, 16, 40, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  overflow: hidden;
+}
+
+/* the lit edge along the top-left, like a real pane catching a window */
+.cmc-scene-pane-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0) 36%
+  );
+  -webkit-mask: linear-gradient(#000, transparent 55%);
+  mask: linear-gradient(#000, transparent 55%);
+  opacity: 0.8;
+}
+
+/* the pane's own internal light, tracking the cursor */
+.cmc-scene-pane-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    220px circle at var(--scene-lx, 50%) var(--scene-ly, 40%),
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0) 62%
+  );
+  opacity: calc(0.25 + var(--scene-live, 0) * 0.55);
+  transition: opacity 500ms ease;
+}
+
+/* ---- the light rig ---------------------------------------------------- */
+/* A broad sheen over the whole board — the "light source" reading. */
+.cmc-scene-light {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(
+    46rem circle at var(--scene-lx, 50%) var(--scene-ly, 30%),
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.04) 40%,
+    rgba(255, 255, 255, 0) 68%
+  );
+  opacity: calc(0.3 + var(--scene-live, 0) * 0.7);
+  transition: opacity 600ms ease;
+}
+
+/* A tight specular hotspot, drawn only at the cursor — the Vision Pro read. */
+.cmc-scene-spec {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(
+    7rem circle at var(--scene-lx, 50%) var(--scene-ly, 50%),
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.05) 30%,
+    rgba(255, 255, 255, 0) 58%
+  );
+  opacity: calc(var(--scene-live, 0) * 0.7);
+  transition: opacity 420ms ease;
+}
+
+/* ---- light theme: warm studio light, not night-club neon ---------------- */
+html.light .cmc-scene-blob--a {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 232, 186, 0.62) 0%, rgba(255, 232, 186, 0.34) 32%, rgba(255, 232, 186, 0) 72%);
+}
+html.light .cmc-scene-blob--b {
+  background: radial-gradient(circle at 50% 50%, rgba(214, 226, 240, 0.5) 0%, rgba(214, 226, 240, 0.26) 34%, rgba(214, 226, 240, 0) 72%);
+}
+html.light .cmc-scene-blob--c {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 244, 214, 0.5) 0%, rgba(255, 244, 214, 0.26) 34%, rgba(255, 244, 214, 0) 74%);
+}
+html.light .cmc-scene-ring {
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 0 40px rgba(255, 255, 255, 0.55),
+    0 24px 60px -44px rgba(90, 78, 40, 0.5);
+}
+html.light .cmc-scene-orb {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 40px 80px -46px rgba(120, 104, 60, 0.55),
+    inset 0 0 34px rgba(255, 255, 255, 0.55);
+}
+html.light .cmc-scene-pane {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0.34) 42%,
+    rgba(255, 255, 255, 0.16) 70%
+  );
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 50px 90px -58px rgba(120, 104, 60, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+html.light .cmc-scene-light {
+  background: radial-gradient(
+    46rem circle at var(--scene-lx, 50%) var(--scene-ly, 30%),
+    rgba(255, 244, 214, 0.5),
+    rgba(255, 240, 200, 0.16) 40%,
+    rgba(255, 240, 200, 0) 68%
+  );
+}
+html.light .cmc-scene-spec {
+  background: radial-gradient(
+    9rem circle at var(--scene-lx, 50%) var(--scene-ly, 50%),
+    rgba(255, 255, 255, 0.75),
+    rgba(255, 255, 255, 0.2) 34%,
+    rgba(255, 255, 255, 0) 62%
+  );
+}
+
+/* tablets/mobile: the composition is designed still — hide the near plates */
+@media (max-width: 1023px) {
+  .cmc-scene-slab,
+  .cmc-scene-orbnear { display: none; }
+  .cmc-scene-light,
+  .cmc-scene-spec { display: none; }
+  .cmc-scene-ring { left: 58%; top: 2%; width: 44vw; height: 44vw; }
+  .cmc-scene-orbmid .cmc-scene-orb { left: 70%; top: 6%; width: 84px; height: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-scene,
+  .cmc-scene-layer,
+  .cmc-scene-orb-sheen,
+  .cmc-scene-pane-glow,
+  .cmc-scene-light,
+  .cmc-scene-spec {
+    transition: none !important;
+    transform: none !important;
+  }
+  .cmc-scene-blob,
+  .cmc-scene-orb { animation: none !important; }
+  .cmc-scene-spec { display: none; }
+}
+
+/* ============================================================
    HERO — the board
    ============================================================ */
 .cmc-hero,
