@@ -1,0 +1,725 @@
+/* ============================================================
+   23. THE KNOWLEDGE GALAXY — the home directory as a map
+   (src/components/KnowledgeGalaxy.tsx, src/lib/galaxy.ts)
+
+   Owner request (Nov 2026): "Create an interactive knowledge galaxy
+   where resources are connected visually as a learning ecosystem.
+   Users should be able to drag, zoom, click, and discover new content
+   paths. Replace the card plain look."
+
+   WHAT THIS FILE MUST NOT DO
+   The plain cards did not disappear — they are the fallback surface
+   (no JavaScript, reduced motion, a very narrow screen) and the
+   "More in this group" strip on section pages. Their iridescent skin
+   is set in src/iridescent.css and wins the `background` cascade by
+   design (src/tests/iridescentDesign.test.ts asserts that). So this
+   file never writes the `background` shorthand, and never touches
+   `.cmc-page-card` at all: it restyles the map around the cards.
+
+   COLOUR
+   Navy sky, steel-blue paths, gold for the one thing to look at now.
+   Light theme is a pale sky with the same map, not a dark panel
+   dropped on a white page.
+   ============================================================ */
+
+/* ---- shared tokens ------------------------------------------------ */
+.cmc-galaxy {
+  /* the sky, the ink, the paths, and the light */
+  --gal-sky:
+    radial-gradient(70% 90% at 22% 12%, rgba(65, 90, 119, 0.38), transparent 70%),
+    radial-gradient(60% 80% at 84% 78%, rgba(179, 175, 143, 0.14), transparent 72%),
+    linear-gradient(168deg, #10203a 0%, #0a1626 55%, #060c17 100%);
+  --gal-ink: #e6e8e4;
+  --gal-body: #b9c6d6;
+  --gal-mute: #8d9db1;
+  --gal-path: rgba(158, 190, 222, 0.42);
+  --gal-path-lit: rgba(206, 228, 250, 1);
+  --gal-star: #b9cfe6;
+  --gal-glow: rgba(140, 172, 205, 0.55);
+  --gal-gold: #e8c47c;
+  --gal-gold-soft: rgba(232, 196, 124, 0.22);
+  --gal-line: rgba(179, 197, 219, 0.16);
+  --gal-panel: rgba(11, 22, 36, 0.72);
+  --gal-panel-2: rgba(22, 39, 61, 0.72);
+  --gal-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.9);
+  position: relative;
+  isolation: isolate;
+}
+
+html.light .cmc-galaxy {
+  --gal-sky:
+    radial-gradient(70% 90% at 20% 8%, rgba(214, 196, 152, 0.3), transparent 70%),
+    radial-gradient(60% 80% at 88% 82%, rgba(120, 147, 176, 0.16), transparent 72%),
+    linear-gradient(168deg, #fdfbf4 0%, #f5f4ee 52%, #eceef3 100%);
+  --gal-ink: #16233a;
+  --gal-body: #3b4f68;
+  --gal-mute: #6c7c90;
+  --gal-path: rgba(65, 90, 119, 0.34);
+  --gal-path-lit: rgba(38, 66, 98, 0.92);
+  --gal-star: #415a77;
+  --gal-glow: rgba(65, 90, 119, 0.32);
+  --gal-gold: #9b7f3d;
+  --gal-gold-soft: rgba(155, 127, 61, 0.16);
+  --gal-line: rgba(27, 38, 59, 0.14);
+  --gal-panel: rgba(255, 255, 255, 0.82);
+  --gal-panel-2: rgba(255, 255, 255, 0.95);
+  --gal-shadow: 0 26px 50px -38px rgba(27, 38, 59, 0.4);
+}
+
+/* ---- the header row: hint on the left, controls on the right ------ */
+.cmc-galaxy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin: 14px 0 12px;
+}
+
+.cmc-galaxy-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  color: var(--gal-mute);
+}
+.cmc-galaxy-hint svg { color: var(--gal-gold); flex: none; }
+
+.cmc-galaxy-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--gal-line);
+  background-color: var(--gal-panel);
+}
+.cmc-galaxy-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--gal-body);
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+.cmc-galaxy-controls button:hover { background-color: var(--gal-panel-2); color: var(--gal-ink); }
+.cmc-galaxy-controls button:first-child {
+  padding: 0 11px;
+  color: var(--gal-gold);
+  border: 1px solid var(--gal-gold-soft);
+  background-color: var(--gal-gold-soft);
+}
+.cmc-galaxy-controls button:first-child:hover {
+  background-color: var(--gal-gold);
+  border-color: var(--gal-gold);
+  color: #0b1624;
+}
+html.light .cmc-galaxy-controls button:first-child:hover { color: #fffdf6; }
+.cmc-galaxy-controls button:focus-visible,
+.cmc-galaxy-star:focus-visible,
+.cmc-galaxy-empty-cta:focus-visible,
+.cmc-galaxy-body button:focus-visible,
+.cmc-galaxy-open:focus-visible {
+  outline: 2px solid var(--gal-gold);
+  outline-offset: 2px;
+}
+.cmc-galaxy-divider { width: 1px; height: 16px; margin: 0 3px; background-color: var(--gal-line); }
+.cmc-galaxy-zoom {
+  min-width: 34px;
+  text-align: center;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gal-mute);
+}
+
+/* ---- the frame: the sky on the left, the paths panel on the right - */
+.cmc-galaxy-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.cmc-galaxy-stage {
+  position: relative;
+  overflow: hidden;
+  /* The map fills the card. The sky inside adapts to the stage's shape (the
+     component measures it and picks the wide or compact composition), so the
+     stage must never itself be sized by an aspect ratio — a ratio on a grid
+     item resolves against the column and made a phone card 640px wide. */
+  height: clamp(300px, 44vh, 470px);
+  border-radius: 1.35rem;
+  border: 1px solid var(--gal-line);
+  background: var(--gal-sky);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--gal-shadow);
+  /* Pan-y: a vertical swipe still scrolls the page (the site's main
+     audience is a phone), a horizontal drag pans the sky, and a two-finger
+     pinch reaches the map instead of zooming the whole page. The map fits at
+     100%, so panning is never required to reach a star. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cmc-galaxy-stage.is-dragging { cursor: grabbing; }
+.cmc-galaxy-stage:focus-visible { outline: 2px solid var(--gal-gold); outline-offset: 3px; }
+html.light .cmc-galaxy-stage { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--gal-shadow); }
+/* The sky maps 0…SKY.h onto the full stage height, so the bottom ~9% is a
+   gutter with no stars in it: that is where the constellation names go, in
+   screen pixels, instead of among the labels where they collided. */
+.cmc-galaxy-cluster-name { display: none; }
+
+/* the dust: two static starfields that drift a few pixels against the
+   pointer. background-image + transform only — never repainted on pan. */
+.cmc-galaxy-dust {
+  position: absolute;
+  inset: -12%;
+  pointer-events: none;
+  opacity: 0.55;
+  background-repeat: repeat;
+  will-change: transform;
+}
+.cmc-galaxy-dust--far {
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(200, 218, 240, 0.5), transparent 60%),
+    radial-gradient(1px 1px at 78% 14%, rgba(200, 218, 240, 0.36), transparent 60%),
+    radial-gradient(1px 1px at 34% 78%, rgba(200, 218, 240, 0.4), transparent 60%),
+    radial-gradient(1px 1px at 88% 62%, rgba(200, 218, 240, 0.3), transparent 60%),
+    radial-gradient(1px 1px at 56% 46%, rgba(200, 218, 240, 0.28), transparent 60%);
+  background-size: 220px 220px;
+  transform: translate3d(calc(var(--galaxy-px, 0) * -9px), calc(var(--galaxy-py, 0) * -9px), 0);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cmc-galaxy-dust--near {
+  background-image:
+    radial-gradient(1.4px 1.4px at 22% 64%, rgba(232, 196, 124, 0.34), transparent 60%),
+    radial-gradient(1.4px 1.4px at 68% 32%, rgba(200, 218, 240, 0.4), transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 12%, rgba(200, 218, 240, 0.3), transparent 60%),
+    radial-gradient(1.4px 1.4px at 86% 86%, rgba(232, 196, 124, 0.26), transparent 60%);
+  background-size: 340px 340px;
+  transform: translate3d(calc(var(--galaxy-px, 0) * 20px), calc(var(--galaxy-py, 0) * 20px), 0);
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+html.light .cmc-galaxy-dust { opacity: 0.4; }
+html.light .cmc-galaxy-dust--far {
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(65, 90, 119, 0.32), transparent 60%),
+    radial-gradient(1px 1px at 78% 14%, rgba(65, 90, 119, 0.24), transparent 60%),
+    radial-gradient(1px 1px at 34% 78%, rgba(65, 90, 119, 0.26), transparent 60%),
+    radial-gradient(1px 1px at 88% 62%, rgba(65, 90, 119, 0.2), transparent 60%),
+    radial-gradient(1px 1px at 56% 46%, rgba(65, 90, 119, 0.18), transparent 60%);
+}
+html.light .cmc-galaxy-dust--near {
+  background-image:
+    radial-gradient(1.4px 1.4px at 22% 64%, rgba(155, 127, 61, 0.34), transparent 60%),
+    radial-gradient(1.4px 1.4px at 68% 32%, rgba(65, 90, 119, 0.3), transparent 60%),
+    radial-gradient(1.4px 1.4px at 44% 12%, rgba(65, 90, 119, 0.2), transparent 60%),
+    radial-gradient(1.4px 1.4px at 86% 86%, rgba(155, 127, 61, 0.26), transparent 60%);
+}
+
+.cmc-galaxy-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Zoom compensation: the map scales as one group, so labels would grow
+   with it. Galaxies have a fixed label size; keeping it constant also
+   stops two stars' names colliding when the map is zoomed out. */
+.cmc-galaxy-star-label,
+.cmc-galaxy-star-label,
+.cmc-galaxy-cluster-name { fill: var(--gal-star); }
+.cmc-galaxy-star-label {
+  transition: opacity 0.22s ease, fill 0.2s ease;
+}
+.cmc-galaxy-star-label[data-far] { opacity: 0.42; }
+/* A narrow pane shows only the landmark names at rest; the rest arrive on
+   hover, focus, search or selection. */
+.cmc-galaxy-star-label[data-hidden] { opacity: 0; }
+.cmc-galaxy-cluster-name { font-size: calc(2.05px / var(--galaxy-zoom, 1)); }
+.cmc-galaxy-star-label {
+  fill: var(--gal-ink);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  paint-order: stroke;
+  stroke: rgba(7, 13, 22, 0.85);
+  stroke-width: calc(0.9px / var(--galaxy-zoom, 1));
+  pointer-events: none;
+}
+html.light .cmc-galaxy-star-label { stroke: rgba(255, 255, 255, 0.92); }
+.cmc-galaxy-star-label,
+.cmc-galaxy-cluster-name { fill: var(--gal-star); }
+.cmc-galaxy-star-label {
+  transition: opacity 0.22s ease, fill 0.2s ease;
+}
+.cmc-galaxy-star-label[data-far] { opacity: 0.42; }
+/* A narrow pane shows only the landmark names at rest; the rest arrive on
+   hover, focus, search or selection. */
+.cmc-galaxy-star-label[data-hidden] { opacity: 0; }
+.cmc-galaxy-cluster-name {
+  fill: var(--gal-mute);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.cmc-galaxy-cluster-name[data-dim],
+.cmc-galaxy-cluster[data-dim] { opacity: 0.25; }
+
+/* A glowing pool of colour per constellation: one paint server, the cluster's
+   own `color` feeding `currentColor`. No blur filter, no blend mode — both are
+   forbidden on animated surfaces here (docs/redesign-interaction-layer.md). */
+.cmc-galaxy-nebula {
+  fill: url(#galaxy-nebula);
+  pointer-events: none;
+}
+.cmc-galaxy-cluster[data-group="news"] { color: var(--gal-gold); }
+.cmc-galaxy-cluster[data-group="tests"] { color: #8fb6e0; }
+.cmc-galaxy-cluster[data-group="programs"] { color: #b6c9df; }
+.cmc-galaxy-cluster[data-group="classroom"] { color: #7fa8cf; }
+.cmc-galaxy-cluster[data-group="about"] { color: #cdc4a4; }
+html.light .cmc-galaxy-cluster[data-group="news"] { color: var(--gal-gold); }
+html.light .cmc-galaxy-cluster[data-group="tests"] { color: #415a77; }
+html.light .cmc-galaxy-cluster[data-group="programs"] { color: #5b7797; }
+html.light .cmc-galaxy-cluster[data-group="classroom"] { color: #4a6b8a; }
+html.light .cmc-galaxy-cluster[data-group="about"] { color: #9b7f3d; }
+
+/* ---- paths between stars ----------------------------------------- */
+.cmc-galaxy-edge {
+  fill: none;
+  stroke: var(--gal-path);
+  stroke-width: 0.4px;
+  stroke-width: calc(0.4px / var(--galaxy-zoom, 1));
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.22s ease, opacity 0.22s ease, stroke-width 0.22s ease;
+}
+.cmc-galaxy-edge[data-lit] {
+  stroke: var(--gal-path-lit);
+  stroke-width: calc(0.62px / var(--galaxy-zoom, 1));
+}
+.cmc-galaxy-edge[data-route] {
+  stroke: var(--gal-gold);
+  stroke-width: calc(0.85px / var(--galaxy-zoom, 1));
+  opacity: 1;
+}
+.cmc-galaxy-edge[data-dim] { opacity: 0.18; }
+
+/* ---- stars -------------------------------------------------------- */
+.cmc-galaxy-star { cursor: pointer; }
+.cmc-galaxy-star-glow {
+  fill: var(--gal-glow);
+  opacity: 0;
+  transform: scale(0.6);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.cmc-galaxy-star-ring {
+  fill: none;
+  stroke: var(--gal-star);
+  stroke-width: calc(0.14px / var(--galaxy-zoom, 1));
+  opacity: 0.5;
+  transition: opacity 0.22s ease, stroke 0.22s ease;
+  pointer-events: none;
+}
+.cmc-galaxy-star-core {
+  fill: var(--gal-star);
+  filter: drop-shadow(0 0 calc(1.1px / var(--galaxy-zoom, 1)) var(--gal-glow));
+  transition: fill 0.22s ease, r 0.2s ease;
+  pointer-events: none;
+}
+.cmc-galaxy-star:hover .cmc-galaxy-star-glow,
+.cmc-galaxy-star[data-lit] .cmc-galaxy-star-glow {
+  opacity: 0.55;
+  transform: scale(1);
+}
+.cmc-galaxy-star:hover .cmc-galaxy-star-ring,
+.cmc-galaxy-star[data-lit] .cmc-galaxy-star-ring {
+  opacity: 1;
+  stroke: var(--gal-gold);
+}
+.cmc-galaxy-star[data-active] .cmc-galaxy-star-core { fill: var(--gal-gold); }
+.cmc-galaxy-star[data-active] .cmc-galaxy-star-ring {
+  opacity: 1;
+  stroke: var(--gal-gold);
+  stroke-width: calc(0.26px / var(--galaxy-zoom, 1));
+}
+.cmc-galaxy-star[data-active] .cmc-galaxy-star-glow {
+  opacity: 0.7;
+  transform: scale(1.25);
+  fill: var(--gal-gold);
+}
+/* the two ends of a suggested route breathe, slowly, once */
+.cmc-galaxy-star[data-route] .cmc-galaxy-star-glow {
+  fill: var(--gal-gold);
+  opacity: 0.6;
+  transform: scale(1.15);
+  animation: cmc-galaxy-breathe 3.4s ease-in-out infinite;
+}
+.cmc-galaxy-star[data-dim] { opacity: 0.22; }
+/* A finger is not a cursor: give every star a hit area well above the drawn
+   dot without changing the drawing. The transparent circle is the target. */
+.cmc-galaxy-star-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+/* A star is an SVG group, so the browser's focus ring is a rectangle around
+   its bounding box — which on a phone became a 60px white slab over the map.
+   The ring drawn here is the affordance; the outline is suppressed. */
+.cmc-galaxy-star:focus,
+.cmc-galaxy-star:focus-visible { outline: none; }
+.cmc-galaxy-star:focus-visible .cmc-galaxy-star-ring,
+.cmc-galaxy-star:focus-visible .cmc-galaxy-star-glow {
+  opacity: 1;
+  stroke: var(--gal-gold);
+}
+.cmc-galaxy-star:focus-visible .cmc-galaxy-star-glow { fill: var(--gal-gold); opacity: 0.5; }
+.cmc-galaxy-star:focus-visible .cmc-galaxy-star-label { fill: var(--gal-gold); }
+
+/* the entrance: stars settle in once, staggered, transform + opacity only */
+@media (prefers-reduced-motion: no-preference) {
+  .cmc-galaxy-star {
+    animation: cmc-galaxy-arrive 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--star-i, 0) * 28ms);
+  }
+}
+
+@keyframes cmc-galaxy-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes cmc-galaxy-breathe {
+  0%, 100% { opacity: 0.38; }
+  50% { opacity: 0.75; }
+}
+
+/* Hidden label text is still a real <text> for assistive tech; the map
+   already names each star through aria-label, so no extra hidden copy. */
+
+.cmc-galaxy-no-hit {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gal-line);
+  background-color: var(--gal-panel-2);
+  font-size: 11.5px;
+  color: var(--gal-body);
+  white-space: nowrap;
+}
+
+/* ---- the paths panel --------------------------------------------- */
+.cmc-galaxy-paths {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 1.35rem;
+  border: 1px solid var(--gal-line);
+  background-color: var(--gal-panel);
+  box-shadow: var(--gal-shadow);
+  overflow: hidden;
+}
+html.light .cmc-galaxy-paths { background-color: var(--gal-panel); }
+
+.cmc-galaxy-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 16px;
+  color: var(--gal-mute);
+}
+.cmc-galaxy-empty > svg { color: var(--gal-gold); }
+.cmc-galaxy-empty h3 { font-size: 13px; font-weight: 600; color: var(--gal-ink); }
+.cmc-galaxy-empty p { font-size: 11.5px; line-height: 1.5; color: var(--gal-body); }
+.cmc-galaxy-empty-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  margin-top: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--gal-gold-soft);
+  background-color: var(--gal-gold-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gal-gold);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.cmc-galaxy-empty-cta:hover { background-color: var(--gal-gold); color: #0b1624; }
+html.light .cmc-galaxy-empty-cta:hover { color: #fffdf6; }
+
+.cmc-galaxy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gal-line);
+}
+.cmc-galaxy-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--gal-mute);
+}
+.cmc-galaxy-legend-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--gal-star);
+}
+.cmc-galaxy-legend li[data-group="news"] .cmc-galaxy-legend-dot { background-color: var(--gal-gold); }
+.cmc-galaxy-legend li[data-group="about"] .cmc-galaxy-legend-dot { background-color: #b3af8f; }
+
+.cmc-galaxy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 16px;
+  overflow-y: auto;
+  max-height: min(56vh, 470px);
+}
+.cmc-galaxy-body-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.cmc-galaxy-body-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--gal-line);
+  background-color: var(--gal-panel-2);
+  color: var(--gal-star);
+}
+.cmc-galaxy-body-icon[data-group="news"] { color: var(--gal-gold); border-color: var(--gal-gold-soft); }
+.cmc-galaxy-body h3 { font-size: 13.5px; font-weight: 600; color: var(--gal-ink); line-height: 1.25; }
+.cmc-galaxy-body-head p { margin-top: 2px; font-size: 11px; line-height: 1.45; color: var(--gal-mute); }
+.cmc-galaxy-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 50%;
+  color: var(--gal-mute);
+}
+.cmc-galaxy-close:hover { background-color: var(--gal-panel-2); color: var(--gal-ink); }
+
+.cmc-galaxy-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 0.7rem;
+  border: 1px solid var(--gal-gold-soft);
+  background-color: var(--gal-gold-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gal-gold);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.cmc-galaxy-open:hover { background-color: var(--gal-gold); color: #0b1624; }
+html.light .cmc-galaxy-open:hover { color: #fffdf6; }
+
+.cmc-galaxy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gal-mute);
+}
+.cmc-galaxy-label svg { color: var(--gal-gold); }
+
+.cmc-galaxy-route ol,
+.cmc-galaxy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 5px;
+  padding-left: 0;
+  list-style: none;
+}
+.cmc-galaxy-route ol {
+  counter-reset: gal-step;
+  gap: 0;
+  padding-left: 8px;
+  border-left: 1px dashed var(--gal-gold-soft);
+}
+.cmc-galaxy-route li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.cmc-galaxy-route li::before {
+  counter-increment: gal-step;
+  content: counter(gal-step);
+  flex: none;
+  width: 13px;
+  font-size: 8.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gal-mute);
+}
+.cmc-galaxy-route li button {
+  padding: 3px 0;
+  font-size: 11.5px;
+  color: var(--gal-body);
+  text-align: left;
+}
+.cmc-galaxy-route li button:hover { color: var(--gal-ink); text-decoration: underline; text-underline-offset: 3px; }
+.cmc-galaxy-route li[data-current] button { color: var(--gal-gold); font-weight: 600; }
+.cmc-galaxy-route li svg { color: var(--gal-mute); flex: none; }
+
+.cmc-galaxy-list li button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 0.5rem;
+  font-size: 11.5px;
+  text-align: left;
+  color: var(--gal-body);
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.cmc-galaxy-list li button:hover { background-color: var(--gal-panel-2); color: var(--gal-ink); }
+.cmc-galaxy-list li button svg { margin-left: auto; color: var(--gal-mute); flex: none; }
+.cmc-galaxy-list-dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 50%;
+  background-color: var(--gal-star);
+}
+.cmc-galaxy-list-dot[data-group="news"] { background-color: var(--gal-gold); }
+.cmc-galaxy-list-dot[data-group="about"] { background-color: #b3af8f; }
+
+/* ---- narrow screens: the map on top, the panel becomes a sheet ---- */
+@media (max-width: 900px) {
+  .cmc-galaxy-frame { grid-template-columns: minmax(0, 1fr); }
+  /* one column: the stage gets a phone-shaped card, and the compact sky
+     fills it top to bottom */
+  .cmc-galaxy-stage { height: clamp(320px, 66vw, 440px); }
+  .cmc-galaxy-paths { min-height: 0; }
+  .cmc-galaxy-body { max-height: none; }
+  .cmc-galaxy-empty { padding: 14px; }
+  .cmc-galaxy-empty p { max-width: 54ch; }
+}
+
+@media (max-width: 639px) {
+  .cmc-galaxy-bar { align-items: flex-start; flex-direction: column-reverse; gap: 8px; }
+  .cmc-galaxy-controls { width: 100%; justify-content: space-between; }
+  .cmc-galaxy-hint { font-size: 10.5px; }
+  .cmc-galaxy-stage { height: 330px; border-radius: 1.1rem; }
+  .cmc-galaxy-paths { margin-top: 2px; }
+  .cmc-galaxy-star-label { font-size: calc(2.5px / var(--galaxy-zoom, 1)); }
+  .cmc-galaxy-star-label,
+.cmc-galaxy-cluster-name { fill: var(--gal-star); }
+.cmc-galaxy-star-label {
+  transition: opacity 0.22s ease, fill 0.2s ease;
+}
+.cmc-galaxy-star-label[data-far] { opacity: 0.42; }
+/* A narrow pane shows only the landmark names at rest; the rest arrive on
+   hover, focus, search or selection. */
+.cmc-galaxy-star-label[data-hidden] { opacity: 0; }
+.cmc-galaxy-cluster-name { display: none; }
+  .cmc-galaxy-paths { border-radius: 1.1rem; }
+}
+
+/* ---- reduced motion: no drift, no breathing, no entrance ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cmc-galaxy-dust,
+  .cmc-galaxy-star-glow,
+  .cmc-galaxy-star-ring,
+  .cmc-galaxy-star-core,
+  .cmc-galaxy-edge,
+  .cmc-galaxy-controls button,
+  .cmc-galaxy-open,
+  .cmc-galaxy-list li button { transition: none !important; }
+  .cmc-galaxy-star[data-route] .cmc-galaxy-star-glow { animation: none; }
+  .cmc-galaxy-dust { transform: none !important; }
+}
+
+/* ---- high contrast: paths and stars must stay visible -------------- */
+@media (forced-colors: active) {
+  .cmc-galaxy-edge { stroke: CanvasText; }
+  .cmc-galaxy-star-core { fill: CanvasText; }
+  .cmc-galaxy-star-ring { stroke: CanvasText; }
+  .cmc-galaxy-star-label { fill: CanvasText; stroke: none; }
+  .cmc-galaxy-nebula,
+  .cmc-galaxy-dust,
+  .cmc-galaxy-star-glow { display: none; }
+}
+
+/* ---- the map replaces the grid, but only where the map can run ------
+   `.cmc-directory[data-map="live"]` is set by KnowledgeGalaxy after mount
+   (it needs pointer events, a fine pointer and no reduced-motion request).
+   Without it — no JavaScript, before hydration, reduced motion, a phone —
+   the grid stays exactly as it was: the fallback is the same cards, not a
+   degraded list. */
+.cmc-directory[data-map="live"] [data-fallback-group] { display: none; }
+.cmc-galaxy { display: none; }
+.cmc-directory[data-map="live"] .cmc-galaxy { display: block; }
+
+/* ---- constellation captions in the bottom gutter ------------------- */
+.cmc-galaxy-captions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9%;
+  display: flex;
+  align-items: flex-end;
+  /* equal columns: five captions never touch, whatever their length */
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 14px 0.4rem;
+  pointer-events: none;
+}
+.cmc-galaxy-caption {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gal-mute);
+  opacity: 0.85;
+}
+.cmc-galaxy-caption[data-group="news"] { color: var(--gal-gold); }
+.cmc-galaxy-caption[data-dim] { opacity: 0.22; }
+@media (max-width: 639px) { .cmc-galaxy-captions { display: none; } }
