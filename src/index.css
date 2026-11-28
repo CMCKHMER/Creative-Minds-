@@ -1266,18 +1266,32 @@ html.light .text-slate-600 { color: var(--cmc-l-text-dim); }
 html.light .placeholder-slate-500::placeholder,
 html.light .placeholder-slate-600::placeholder { color: #94a3b8; }
 
-/* light-palette accent text → dark readable accents */
+/* light-palette accent text → dark readable accents.
+   Every family that a component paints on the pale canvas needs an entry
+   here: a Tailwind-300 colour is mixed for a midnight surface and turns
+   into a pale wash on paper (owner report, 28 Nov 2026 — pale cyan badges
+   on the Features band). The accents are pulled to the site's steel-gold
+   ink rather than left at the raw hue, so a run of accents reads as one
+   palette instead of a rainbow. */
 html.light .text-cyan-100, html.light .text-cyan-200 { color: #155e75; }
 html.light .text-cyan-300 { color: var(--cmc-l-accent); }
 html.light .text-teal-300 { color: #0f766e; }
 html.light .text-sky-300 { color: #0369a1; }
-html.light .text-violet-200, html.light .text-violet-300 { color: #6d28d9; }
-html.light .text-indigo-200, html.light .text-indigo-300 { color: #4338ca; }
-html.light .text-indigo-400 { color: #4f46e5; }
+/* violet / indigo / purple / fuchsia / pink → the navy-gold accent ink */
+html.light .text-violet-100, html.light .text-violet-200, html.light .text-violet-300 { color: #5b5470; }
+html.light .text-indigo-200, html.light .text-indigo-300 { color: #4a5568; }
+html.light .text-indigo-400 { color: #4a5568; }
+html.light .text-purple-200, html.light .text-purple-300, html.light .text-purple-400 { color: #5b5470; }
+html.light .text-fuchsia-100, html.light .text-fuchsia-200, html.light .text-fuchsia-300 { color: #8a6d3b; }
+html.light .text-pink-200, html.light .text-pink-300 { color: #8a6d3b; }
+/* a link that sits on the pale band is ink, not a browser blue */
+html.light .cmc-holo-live-link { color: #6b5b34; }
+html.light .cmc-holo-live-link:hover { color: #8a6d3b; }
 html.light .text-emerald-200, html.light .text-emerald-300 { color: #047857; }
 html.light .text-amber-200, html.light .text-amber-300 { color: #b45309; }
 html.light .text-rose-200, html.light .text-rose-300 { color: #be123c; }
 html.light .text-blue-300 { color: #1d4ed8; }
+html.light .text-blue-600 { color: #6b5b34; }
 
 /* borders */
 html.light .border-slate-700, html.light .border-slate-700\/80, html.light .border-slate-700\/60 { border-color: rgba(15, 23, 42, 0.14); }
@@ -1444,9 +1458,17 @@ html.light .bg-gradient-to-r.from-cyan-950\/70 .text-white,
 html.light .bg-gradient-to-br.from-cyan-950\/60.text-white,
 html.light .bg-gradient-to-br.from-cyan-950\/60 .text-white { color: var(--cmc-l-ink); }
 /* gradient carriers outrank the light-wash exception (e.g. CTA button nested
-   inside the light ROI panel keeps its white label) */
-html.light [class*="bg-gradient-to"][class*="from-"]:not(.from-cyan-950\/70):not(.from-cyan-950\/60).text-white,
-html.light [class*="bg-gradient-to"][class*="from-"]:not(.from-cyan-950\/70):not(.from-cyan-950\/60) .text-white { color: #fff; }
+   inside the light ROI panel keeps its white label).
+   The exception list is "gradients the light theme repaints pale": those
+   lose their colour, so white text on them would vanish. The announcement
+   bar (.cmc-topbar) is one — the light theme paints it cream. */
+html.light [class*="bg-gradient-to"][class*="from-"]:not(.from-cyan-950\/70):not(.from-cyan-950\/60):not(.cmc-topbar).text-white,
+html.light [class*="bg-gradient-to"][class*="from-"]:not(.from-cyan-950\/70):not(.from-cyan-950\/60):not(.cmc-topbar) .text-white { color: #fff; }
+/* …so the bar's own copy is re-inked explicitly, at matching specificity. */
+html.light [class*="bg-gradient-to"][class*="from-"].cmc-topbar,
+html.light [class*="bg-gradient-to"][class*="from-"].cmc-topbar .text-white,
+html.light .cmc-topbar,
+html.light .cmc-topbar .text-white { color: #0d1b2a; }
 
 /* keep-dark polish for the newly tagged artwork zones */
 html.light [data-keep-dark] .text-slate-100 { color: #f1f5f9; }
@@ -1552,7 +1574,7 @@ html.light [data-keep-dark] .hover\:bg-white\/5:hover { background-color: rgba(2
 html.light [data-keep-dark] .hover\:bg-white\/10:hover { background-color: rgba(255, 255, 255, 0.1); }
 html.light [data-keep-dark] .divide-white\/5 > :not(:last-child) { border-color: rgba(255, 255, 255, 0.08); }
 html.light [data-keep-dark] .text-slate-600 { color: #94a3b8; }
-html.light [data-keep-dark] .text-slate-700 { color: #334155; }
+html.light [data-keep-dark] .text-slate-700 { color: #cbd5e1; }
 html.light [data-keep-dark] .text-rose-200 { color: #fecdd3; }
 html.light [data-keep-dark] .text-rose-300 { color: #fda4af; }
 html.light [data-keep-dark] .hover\:text-rose-300:hover { color: #fda4af; }
@@ -1727,10 +1749,36 @@ html.light [data-keep-dark].bg-\[\#07131f\] { background-color: #07131f; }
 html.light [data-keep-dark] .bg-\[\#0b1724\]\/90 { background-color: rgba(11, 23, 36, 0.9); }
 html.light [data-keep-dark] .bg-slate-950\/60 { background-color: rgba(2, 6, 23, 0.6); }
 html.light [data-keep-dark] .bg-slate-950\/40 { background-color: rgba(2, 6, 23, 0.4); }
-/* neon accents that global rules darkened inside keep-dark zones */
+/* neon accents that global rules darkened inside keep-dark zones.
+   This list must cover EVERY .text-<family>-<step> the light theme remaps
+   above: a missing entry does not "fall through" to the dark value, it
+   inherits the darkened one, so an accent chip inside a dark card ends up
+   dark-on-dark. src/tests/lightThemeAccents.test.ts pins that coverage. */
+html.light [data-keep-dark] .text-cyan-100 { color: #cffafe; }
 html.light [data-keep-dark] .text-cyan-200 { color: #a5f3fc; }
+html.light [data-keep-dark] .text-cyan-300 { color: #67e8f9; }
 html.light [data-keep-dark] .text-slate-600 { color: #94a3b8; }
 html.light [data-keep-dark] .text-emerald-200 { color: #6ee7b7; }
+html.light [data-keep-dark] .text-teal-300 { color: #5eead4; }
+html.light [data-keep-dark] .text-sky-300 { color: #7dd3fc; }
+html.light [data-keep-dark] .text-violet-100 { color: #ede9fe; }
+html.light [data-keep-dark] .text-violet-200 { color: #ddd6fe; }
+html.light [data-keep-dark] .text-violet-300 { color: #c4b5fd; }
+html.light [data-keep-dark] .text-indigo-200 { color: #c7d2fe; }
+html.light [data-keep-dark] .text-indigo-300 { color: #a5b4fc; }
+html.light [data-keep-dark] .text-purple-200 { color: #e9d5ff; }
+html.light [data-keep-dark] .text-purple-300 { color: #d8b4fe; }
+html.light [data-keep-dark] .text-purple-400 { color: #c084fc; }
+html.light [data-keep-dark] .text-fuchsia-100 { color: #fae8ff; }
+html.light [data-keep-dark] .text-fuchsia-200 { color: #f5d0fe; }
+html.light [data-keep-dark] .text-fuchsia-300 { color: #f0abfc; }
+html.light [data-keep-dark] .text-pink-200 { color: #fbcfe8; }
+html.light [data-keep-dark] .text-pink-300 { color: #f9a8d4; }
+html.light [data-keep-dark] .text-blue-300 { color: #93c5fd; }
+html.light [data-keep-dark] .text-amber-200 { color: #fde68a; }
+html.light [data-keep-dark] .text-amber-300 { color: #fcd34d; }
+html.light [data-keep-dark] .text-rose-200 { color: #fecdd3; }
+html.light [data-keep-dark] .text-rose-300 { color: #fda4af; }
 
 /* ============================================================
    Light theme: TOEFL iBT (#toefl-ibt-mock) + LMS Studio
