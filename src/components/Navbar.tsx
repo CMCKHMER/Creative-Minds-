@@ -3,7 +3,7 @@ import {
   Menu, X, Sparkles,
   ExternalLink, ArrowRight,
   Compass, GraduationCap,
-  User as UserIcon, LogOut, ChevronDown, ImagePlus,
+  User as UserIcon, LogOut, ChevronDown, ImagePlus, Search,
 } from 'lucide-react';
 import { useSignedInSession } from '../hooks/useSignedInSession';
 import { clearPersistedSession } from '../lib/firebaseAuth';
@@ -19,12 +19,15 @@ const ProfilePhotoModal = lazy(() => import('./ProfilePhotoModal').then((m) => (
 
 interface NavbarProps {
   onOpenQuickLinks: () => void;
+  /** Open the ⌘K command palette (the only route to search on a phone). */
+  onOpenSearch: () => void;
   onOpenTeacherPass: () => void;
   onOpenStudentDemo: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenQuickLinks,
+  onOpenSearch,
   onOpenTeacherPass,
   onOpenStudentDemo
 }) => {
@@ -207,6 +210,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Right Actions */}
             <div className="flex items-center gap-1.5 sm:gap-3">
+              {/* Search — opens the ⌘K palette. On a phone there is no
+                  keyboard, so this button is the only way in; on desktop it
+                  advertises the shortcut. */}
+              <button
+                type="button"
+                onClick={onOpenSearch}
+                className="cmc-nav-search"
+                aria-label="Search pages"
+                title="Search pages (⌘K)"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden 2xl:inline">Search</span>
+                <kbd className="hidden 2xl:inline" aria-hidden="true">⌘K</kbd>
+              </button>
+
               {/* Light/dark theme toggle — site-wide, choice persisted */}
               <ThemeToggle />
 
