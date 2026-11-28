@@ -207,6 +207,14 @@ one step below the section headings so the page keeps one hierarchy.
 
 ---
 
+## Phase 3 — the knowledge galaxy (Nov 2026)
+
+The home directory stopped being a grid of cards and became a map: pages are
+stars, the lines are one-hop learning paths, and clicking a star opens what is
+next to it plus an optional route across the site. Full design record,
+including the two-sky responsive composition, the label-placement cost model and
+the measured 60 fps pan: **`docs/knowledge-galaxy.md`**.
+
 ## What I would do next
 
 1. **Wire `rewardCompletion`** into the eight learning games and the practice
