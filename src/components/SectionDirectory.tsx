@@ -11,17 +11,14 @@
  *   <MoreInGroup />       — the neighbouring pages, at the foot of a section page
  */
 import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import {
-  BookOpen, Megaphone, Newspaper, GraduationCap, Timer, ClipboardCheck, CalendarDays, NotebookPen,
-  Backpack, Languages, Library, Gamepad2, Brain, Dices, PenTool, Activity, Wand2,
-  LayoutGrid, Package, ListChecks, Lightbulb, Calculator, Tag, CircleHelp, UserPlus,
-  ArrowLeft, ArrowRight, ArrowUpRight, Search, Pin, X,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Search, Pin, X } from 'lucide-react';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, neighbours, pagesInGroup,
-  type PageIcon, type SitePage,
+  type SitePage,
 } from '../lib/sitePages';
 import { fetchTeasers, teaserAge, type AnnouncementTeaser } from '../lib/announcementTeaser';
+import { KnowledgeGalaxy } from './KnowledgeGalaxy';
+import { PAGE_ICONS } from './pageIcons';
 
 function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
   const card = event.currentTarget;
@@ -38,38 +35,10 @@ function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset
   card.style.setProperty('--card-tilt-y', `${((x - 0.5) * 6).toFixed(2)}deg`);
 }
 
-const ICONS: Record<PageIcon, typeof Megaphone> = {
-  megaphone: Megaphone,
-  newspaper: Newspaper,
-  graduation: GraduationCap,
-  timer: Timer,
-  clipboard: ClipboardCheck,
-  calendar: CalendarDays,
-  notebook: NotebookPen,
-  kids: Backpack,
-  languages: Languages,
-  library: Library,
-  book: BookOpen,
-  gamepad: Gamepad2,
-  brain: Brain,
-  dice: Dices,
-  layout: PenTool,
-  activity: Activity,
-  wand: Wand2,
-  grid: LayoutGrid,
-  package: Package,
-  list: ListChecks,
-  lightbulb: Lightbulb,
-  calculator: Calculator,
-  tag: Tag,
-  help: CircleHelp,
-  mail: UserPlus,
-};
-
 /** One card = one page. A plain link to the page's hash, so it also works
  *  with "open in a new tab" and the browser's back button. */
 function PageCard({ page }: { page: SitePage }) {
-  const Icon = ICONS[page.icon];
+  const Icon = PAGE_ICONS[page.icon];
   return (
     <a
       href={`#${page.id}`}
@@ -108,7 +77,7 @@ function AnnouncementsCard({ page }: { page: SitePage }) {
     return () => controller.abort();
   }, []);
 
-  const Icon = ICONS[page.icon];
+  const Icon = PAGE_ICONS[page.icon];
   return (
     <a
       href={`#${page.id}`}
@@ -162,7 +131,7 @@ export function SectionDirectory() {
         <div className="cmc-directory-head">
           <div>
             <p className="cmc-directory-eyebrow">Everything on CMC</p>
-            <h2 id="cmc-directory-title" className="cmc-directory-title">Pick a card — each one opens its own page.</h2>
+            <h2 id="cmc-directory-title" className="cmc-directory-title">Pick a star — the map shows how every page connects.</h2>
           </div>
           <label className="cmc-directory-search">
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -189,17 +158,25 @@ export function SectionDirectory() {
           </p>
         )}
 
+        {/* The map. Owner request (Nov 2026): the plain card grid becomes a
+            knowledge galaxy — drag, zoom, click, discover a route. The search
+            box above filters the sky through the same matchIds() rules.
+            Everything below is the no-map fallback: it is what renders before
+            hydration, without JavaScript, and on a reduced-motion or very
+            small screen, where a pannable map would fight the page. */}
+        <KnowledgeGalaxy query={query} />
+
         {PAGE_GROUPS.map((group) => {
           const pages = shown.filter((page) => page.group === group.id);
           if (pages.length === 0) return null;
           return (
-            <div key={group.id} className="cmc-directory-group" data-group={group.id}>
+            <div key={group.id} className="cmc-directory-group" data-group={group.id} data-fallback-group>
               <div className="cmc-directory-group-head">
                 <h3>{group.title}</h3>
                 <span className="cmc-directory-rule" aria-hidden="true" />
                 <span className="cmc-directory-hint">{group.hint}</span>
               </div>
-              <div className="cmc-directory-grid">
+              <div className="cmc-directory-grid" data-fallback-grid>
                 {pages.map((page) => (
                   page.id === 'announcements'
                     ? <AnnouncementsCard key={page.id} page={page} />
