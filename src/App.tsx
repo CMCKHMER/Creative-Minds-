@@ -29,6 +29,10 @@ import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { NeuronField } from './components/NeuronField';
+import { ProgressProvider } from './hooks/useProgress';
+import { ProgressRail } from './components/ProgressRail';
+import { CommandPalette } from './components/CommandPalette';
+import { GrowCard } from './components/GrowCard';
 import { AiFutureShowcase } from './components/AiFutureShowcase';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute } from './lib/sitePages';
 import { postIdFromSearch } from './lib/announcementMedia';
@@ -103,8 +107,22 @@ interface NavState {
   tick: number;
 }
 
+/**
+ * The app shell. Kept thin: it owns the two things that must outlive every
+ * page — the progress record (streak / XP / achievements) and the ⌘K palette —
+ * and hands the rest to <AppBody>, which is the page itself.
+ */
 export function App() {
+  return (
+    <ProgressProvider>
+      <AppBody />
+    </ProgressProvider>
+  );
+}
+
+function AppBody() {
   const [quickDrawerOpen, setQuickDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [teacherPassModalOpen, setTeacherPassModalOpen] = useState(false);
   const [studentDemoModalOpen, setStudentDemoModalOpen] = useState(false);
   /** Which bookshelf shelf the hero asked about; null = panel closed. */
@@ -146,6 +164,30 @@ export function App() {
 
   const handleMemberSignOut = useCallback(() => {
     void supabase?.auth.signOut();
+  }, []);
+
+  // ⌘K / Ctrl-K opens the palette from anywhere. Bare "/" works too — but
+  // only when the visitor is not already typing into a field, or every search
+  // box on the site would lose its slash key.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && (
+        target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' || target.isContentEditable
+      );
+      if ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   /** Open a page by its id — the hashchange listener below does the rest. */
@@ -578,6 +620,7 @@ export function App() {
       {/* Sticky Top Navbar */}
       <Navbar
         onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+        onOpenSearch={() => setPaletteOpen(true)}
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
@@ -611,6 +654,43 @@ export function App() {
               what a visitor sees first (owner request). */}
           <SectionDirectory />
 
+          {/* The journey: level, streak, achievements and the five-stop map.
+              Sits between the directory and the roadmap so scanning ends in
+              an invitation rather than another wall of cards. */}
+          <div className="cmc-home-story">
+            <ProgressRail onOpenPage={openPage} />
+
+            <div className="cmc-home-story__cards">
+              <GrowCard
+                eyebrow="How it works"
+                title="Every score is graded as you submit"
+                summary="Auto-graded practice, then a teacher view that shows who needs help — not just who finished."
+                moreLabel="What gets marked"
+                detail={
+                  <ul>
+                    <li><strong>Mock tests</strong> — four sections, per-question scoring with a band estimate.</li>
+                    <li><strong>Worksheets</strong> — answers keyed in seconds, class averages on the spot.</li>
+                    <li><strong>Games</strong> — accuracy and speed tracked per student, not per device.</li>
+                  </ul>
+                }
+              />
+              <GrowCard
+                eyebrow="Built for a real classroom"
+                title="Designed around 40 students, one phone"
+                summary="The teacher tools assume a projector, a slow connection and a class that has already started."
+                moreLabel="Why it is built this way"
+                detail={
+                  <ul>
+                    <li>Pages render server-free and work offline once visited.</li>
+                    <li>Everything that grades is a single tap, not a form.</li>
+                    <li>No account is needed to look around — only to save work.</li>
+                  </ul>
+                }
+                featured
+              />
+            </div>
+          </div>
+
           {/* Futuristic floating-3D holographic AI Roadmap showcase */}
           <AiFutureShowcase />
         </main>
@@ -627,6 +707,13 @@ export function App() {
         isOpen={quickDrawerOpen}
         onClose={() => setQuickDrawerOpen(false)}
         onSelectAction={handleQuickLinkSelect}
+      />
+
+      {/* ⌘K command palette — the fastest route to any of the 27 pages. */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onOpenPage={openPage}
       />
 
       {/* Teacher Free Pass Modal — uses Firebase Authentication (Email/Password
