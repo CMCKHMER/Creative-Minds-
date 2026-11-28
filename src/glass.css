@@ -126,15 +126,38 @@ html.light .border-amber-200\/30,
 html.light .border-amber-200\/25 { border-color: rgba(180, 83, 9, 0.34); }
 html.light .bg-amber-200\/10,
 html.light .bg-amber-200\/\[0\.07\] { background-color: rgba(180, 83, 9, 0.11); }
+/* This table loads after index.css, so every entry here has the last word.
+   It must therefore stay in step with it: a family added there and forgotten
+   here simply reverts to the raw Tailwind hue on the light canvas. */
+html.light .text-fuchsia-100,
 html.light .text-fuchsia-200,
-html.light .text-fuchsia-200\/90 { color: #a21caf; }
+html.light .text-fuchsia-200\/90,
+html.light .text-fuchsia-300 { color: #8a6d3b; }
+html.light .text-purple-200,
+html.light .text-purple-300,
+html.light .text-purple-400 { color: #5b5470; }
+html.light .text-pink-200,
+html.light .text-pink-300 { color: #8a6d3b; }
+html.light .text-violet-100,
+html.light .text-violet-200,
+html.light .text-violet-300 { color: #5b5470; }
 html.light [data-keep-dark] .text-teal-100 { color: var(--color-teal-100); }
 html.light [data-keep-dark] .text-teal-200 { color: var(--color-teal-200); }
 html.light [data-keep-dark] .text-emerald-100 { color: var(--color-emerald-100); }
 html.light [data-keep-dark] .text-amber-100 { color: var(--color-amber-100); }
 html.light [data-keep-dark] .text-amber-200 { color: #fde68a; }
+html.light [data-keep-dark] .text-fuchsia-100,
 html.light [data-keep-dark] .text-fuchsia-200,
-html.light [data-keep-dark] .text-fuchsia-200\/90 { color: #f5d0fe; }
+html.light [data-keep-dark] .text-fuchsia-200\/90,
+html.light [data-keep-dark] .text-fuchsia-300 { color: #f5d0fe; }
+html.light [data-keep-dark] .text-purple-200,
+html.light [data-keep-dark] .text-purple-300,
+html.light [data-keep-dark] .text-purple-400 { color: #d8b4fe; }
+html.light [data-keep-dark] .text-pink-200,
+html.light [data-keep-dark] .text-pink-300 { color: #fbcfe8; }
+html.light [data-keep-dark] .text-violet-100,
+html.light [data-keep-dark] .text-violet-200,
+html.light [data-keep-dark] .text-violet-300 { color: #c4b5fd; }
 html.light [data-keep-dark] .text-teal-300 { color: var(--color-teal-300); }
 html.light [data-keep-dark] .text-sky-300 { color: var(--color-sky-300); }
 
@@ -2866,8 +2889,11 @@ html.light .cmc-holo-preview-btn:hover {
   color: #e0f2fe;
   transform: translateX(2px);
 }
-html.light .cmc-holo-live-link { color: #2563eb; }
-html.light .cmc-holo-live-link:hover { color: #1d4ed8; }
+/* A link on the pale Features band: the site's steel-gold ink, not a
+   browser blue. (index.css carries the same pair; it loads earlier, so the
+   value has to be repeated here to win.) */
+html.light .cmc-holo-live-link { color: #6b5b34; }
+html.light .cmc-holo-live-link:hover { color: #8a6d3b; }
 
 @keyframes cmc-holo-levitate {
   0%, 100% {

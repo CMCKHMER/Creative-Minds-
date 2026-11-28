@@ -404,6 +404,25 @@ html.light .cmc-topbar {
   background-image: linear-gradient(100deg, #ffffff 0%, #fbfaf6 55%, #d4d0b5 100%);
   border-bottom: 1px solid rgba(179, 175, 143, 0.38);
 }
+/* The bar carries data-keep-dark for its dark-theme gradient, but the light
+   theme repaints it pale, so every string in it must take dark ink. Without
+   this, the generic `html.light [data-keep-dark] .text-white` guard leaves
+   the copy white-on-cream (owner report, 28 Nov 2026). */
+/* The bar itself carries `text-white` and data-keep-dark, so the compound
+   `html.light [data-keep-dark].text-white` rule targets it directly and a
+   plain descendant selector cannot outrank it. Repeat the compound form. */
+html.light [data-keep-dark].cmc-topbar,
+html.light [data-keep-dark].cmc-topbar.text-white,
+html.light .cmc-topbar,
+html.light .cmc-topbar .text-white,
+html.light .cmc-topbar .text-white\/75,
+html.light .cmc-topbar .text-slate-100,
+html.light .cmc-topbar .text-slate-200 { color: #0d1b2a; }
+html.light .cmc-topbar .text-cyan-200,
+html.light .cmc-topbar .text-cyan-100 { color: #155e75; }
+html.light .cmc-topbar .bg-white\/20 { background-color: rgba(15, 23, 42, 0.1); }
+html.light .cmc-topbar .hover\:text-white:hover { color: #0d1b2a; }
+html.light .cmc-topbar .hover\:text-cyan-100:hover { color: #155e75; }
 html.light .cmc-quick {
   border-color: rgba(179, 175, 143, 0.5);
   background: linear-gradient(145deg, #fff 0%, #fffefa 72%, #f3f0e5 100%);
