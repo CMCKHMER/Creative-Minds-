@@ -508,6 +508,9 @@
   pointer-events: none;
 }
 
+/* Position the light-mode section particle canvas without affecting layout. */
+.cmc-title-particle-stage { position: relative; }
+
 .cmc-title-solid,
 .cmc-title-outline {
   transition: opacity 450ms ease-out, transform 650ms cubic-bezier(0.16, 1, 0.3, 1);

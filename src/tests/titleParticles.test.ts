@@ -336,7 +336,7 @@ describe('how the effect is wired into the page', () => {
     expect(css.match(/\.cmc-h2-hero > span:first-child \{([^}]*)\}/)![1]).toMatch(/font-size:\s*0\.62em/);
   });
 
-  it('keeps section headings as solid text and scopes dots to the hero title', () => {
+  it('keeps section headings readable while reserving the permanent dotted fill for the hero title', () => {
     const glass = readFileSync('src/glass.css', 'utf8');
     expect(glass).toContain('.cmc-title-solid {');
     expect(glass).toContain('radial-gradient(circle, #e0e1dd 0 1.2px, transparent 1.45px)');
@@ -346,12 +346,18 @@ describe('how the effect is wired into the page', () => {
     expect(glass).not.toContain(':is(.cmc-title-solid, .cmc-section h2');
   });
 
-  it('does not mount the global particle effect on section headings', () => {
+  it('adds light-mode section dispersal without hiding the regular heading text', () => {
     const main = readFileSync('src/main.tsx', 'utf8');
-    expect(main).not.toContain('SectionHeadingParticles');
-    expect(main).not.toContain('<SectionHeadingParticles');
-    // The hero still owns its isolated title-particle hook.
+    const manager = readFileSync('src/components/SectionHeadingParticles.tsx', 'utf8');
+    expect(main).toContain('SectionHeadingParticles');
+    expect(manager).toContain("'.cmc-section h2'");
+    expect(manager).toContain("document.documentElement.classList.contains('light')");
+    expect(manager).toContain('onActive: () => {}');
+    expect(manager).not.toContain('cmc-heading-particles-active');
+    // The hero retains its always-on dotted/particle title treatment.
     expect(hero).toContain('useTitleParticles({ section: heroRef, title: titleRef, canvas: titleCanvasRef');
+    // The planner heading remains regular visible text in the DOM.
+    expect(planner).toContain('<span>Bi-Weekly Planner.</span>');
   });
 
   it('the canvas can never swallow a click on the hero buttons', () => {
