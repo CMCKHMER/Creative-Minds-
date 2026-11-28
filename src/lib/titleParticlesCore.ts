@@ -90,7 +90,18 @@ const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.s
 // White and warm-gold accents keep every animated section heading in one
 // palette; the title canvases sit over dark glass panels in both themes.
 const DARK: Palette = { rest: hex('#ffffff'), spark: hex('#f2c66d'), pushed: hex('#ffffff'), flying: hex('#f2c66d'), far: hex('#ffe5a8'), pressHue: 0.11, pressSat: 0.86, pressLight: 0.72 };
-const LIGHT: Palette = { rest: hex('#ffffff'), spark: hex('#f2c66d'), pushed: hex('#ffffff'), flying: hex('#f2c66d'), far: hex('#ffe5a8'), pressHue: 0.11, pressSat: 0.86, pressLight: 0.72 };
+const LIGHT: Palette = {
+  // Darken the light-theme particles against white surfaces. These colors
+  // come from the page's steel-blue/navy palette, with gold as a highlight.
+  rest: hex('#415a77'),
+  spark: hex('#b3af8f'),
+  pushed: hex('#415a77'),
+  flying: hex('#1b263b'),
+  far: hex('#526a83'),
+  pressHue: 0.13,
+  pressSat: 0.48,
+  pressLight: 0.46,
+};
 
 interface Sampled {
   points: Float32Array;
