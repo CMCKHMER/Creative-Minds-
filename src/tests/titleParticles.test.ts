@@ -355,8 +355,11 @@ describe('how the effect is wired into the page', () => {
     expect(manager).toContain("heading.classList.toggle('cmc-particle-active', active)");
     expect(manager).not.toContain('cmc-heading-particles-active');
     const lightStyles = readFileSync('src/future-learning.css', 'utf8');
-    expect(lightStyles).toContain('radial-gradient(circle, #0d1b2a 0 1.35px, transparent 1.75px)');
-    expect(lightStyles).toContain('radial-gradient(circle, #8b8057 0 1.35px, transparent 1.75px)');
+    expect(lightStyles).toContain('radial-gradient(circle, #415a77 0 1.55px, transparent 1.9px)');
+    expect(lightStyles).toContain('radial-gradient(circle, #1b263b 0 1.55px, transparent 1.9px)');
+    const particleCore = readFileSync('src/lib/titleParticlesCore.ts', 'utf8');
+    expect(particleCore).toContain("rest: hex('#415a77')");
+    expect(particleCore).toContain("flying: hex('#1b263b')");
     // The hero retains its always-on dotted/particle title treatment.
     expect(hero).toContain('useTitleParticles({ section: heroRef, title: titleRef, canvas: titleCanvasRef');
     // The planner heading remains regular visible text in the DOM.
