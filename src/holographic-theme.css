@@ -268,6 +268,21 @@ html.light .cmc-app :focus-visible {
   transform: translateY(-2px);
 }
 
+/* Keep the launch arrow inside each drawer tile instead of letting the flex
+   row squeeze or push it beyond the right edge on narrow screens. */
+.cmc-app .cmc-qdrawer-btn { padding-inline-end: 2.75rem !important; }
+.cmc-app .cmc-qdrawer-btn .cmc-qdrawer-arrow {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  display: block;
+  width: 16px !important;
+  min-width: 16px;
+  height: 16px !important;
+  flex: 0 0 16px;
+  overflow: visible;
+}
+
 .cmc-app .cmc-qdrawer-panel {
   background:
     radial-gradient(520px 300px at 0% 0%, rgba(0, 209, 255, .12), transparent 70%),
