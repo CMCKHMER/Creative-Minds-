@@ -172,6 +172,13 @@ export function NewsSidePanel({ onSeeAll }: { onSeeAll: () => void }) {
                 </g>
               </g>
             </svg>
+            <g className="cmc-news-earth-launch__grid" fill="none" stroke="#b5f7ff" strokeOpacity="0.42" strokeWidth="0.75">
+              <path d="M7 50h86M12 34h76M12 66h76" />
+              <ellipse cx="50" cy="50" rx="43" ry="15" />
+              <ellipse cx="50" cy="50" rx="43" ry="29" />
+              <ellipse cx="50" cy="50" rx="14" ry="43" />
+              <ellipse cx="50" cy="50" rx="29" ry="43" />
+            </g>
             <circle cx="50" cy="50" r="43" fill="url(#cmc-earth-shade)" />
             <circle cx="50" cy="50" r="43" fill="none" stroke="#9df7ff" strokeOpacity="0.65" strokeWidth="0.8" />
           </g>
