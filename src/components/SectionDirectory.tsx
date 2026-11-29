@@ -56,12 +56,7 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
     const handleSphereNavigation = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown };
-      if (message.type === 'cmc-holo-wheel') {
-        if (!immersive || typeof message.deltaY !== 'number' || !Number.isFinite(message.deltaY)) return;
-        window.scrollBy({ top: Math.max(-1200, Math.min(1200, message.deltaY)), behavior: 'auto' });
-        return;
-      }
+      const message = event.data as { type?: unknown; route?: unknown };
       if (message.type !== 'cmc-holo-navigate' || typeof message.route !== 'string') return;
       // The iframe may navigate only to a known in-app page.
       if (!SITE_PAGES.some((page) => page.id === message.route)) return;
@@ -92,8 +87,8 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
   );
 }
 
-/** The strip at the top of a section page: return to the sphere, show the
- *  current location, and link to the previous / next page. */
+/** The strip at the top of a section page: back to the cards, where you are,
+ *  and the page before / after. */
 export function PageBar({ page }: { page: SitePage }) {
   const group = PAGE_GROUPS.find((g) => g.id === page.group);
   const around = neighbours(page.id);
@@ -101,7 +96,7 @@ export function PageBar({ page }: { page: SitePage }) {
     <nav className="cmc-page-bar" aria-label="This page">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-5 sm:px-8 lg:px-12">
         <a href={`#${DIRECTORY_HASH}`} className="cmc-page-bar-back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to sphere
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> All pages
         </a>
         <p className="cmc-page-bar-crumb">
           {group && <span>{group.title}</span>}
