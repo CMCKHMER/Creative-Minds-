@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const mainSource = readFileSync('src/main.tsx', 'utf8');
+const appSource = readFileSync('src/App.tsx', 'utf8');
 const theme = readFileSync('src/holographic-theme.css', 'utf8');
 
 describe('site-wide holographic sphere visual system', () => {
@@ -67,5 +68,20 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('--iri-d: #a9489d;');
     expect(theme).toContain('color: #1d2f49 !important;');
     expect(theme).toContain('html.light .cmc-app .cmc-intelligence-module');
+  });
+
+  it('applies one readable dark/light spatial skin to every page opened from the sphere', () => {
+    expect(appSource).toContain('<div className="cmc-page-body">{body}</div>');
+    expect(theme).toContain('--route-face: rgba(8, 20, 37, .9);');
+    expect(theme).toContain('--route-face: rgba(244, 249, 252, .96);');
+    expect(theme).toContain('.cmc-app .cmc-page-body :is(h1, h2, h3, h4)');
+    expect(theme).toContain('.cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel');
+    expect(theme).toContain('backdrop-filter: none !important;');
+  });
+
+  it('keeps linked-page hero boards clear without heavy frosted blur', () => {
+    expect(theme).toContain('.cmc-app .cmc-page-body .cmc-board-pane');
+    expect(theme).toContain('backdrop-filter: none;');
+    expect(theme).toContain('width: min(68%, 760px);');
   });
 });
