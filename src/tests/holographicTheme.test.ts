@@ -41,6 +41,17 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('pointer-events: auto !important;');
   });
 
+  it('uses open spatial layers instead of frosted dashboard slabs', () => {
+    const spatial = theme.slice(theme.indexOf('SPATIAL DASHBOARD'));
+    expect(spatial).toContain('background: transparent !important;');
+    expect(spatial).toContain('backdrop-filter: none !important;');
+    expect(spatial).toContain('.cmc-app .cmc-world-panel,');
+    expect(spatial).toContain('.cmc-app :is(.cmc-card, .cmc-glass');
+    expect(spatial).toContain('.cmc-app::after {');
+    expect(spatial).toContain('@keyframes cmc-spatial-beams');
+    expect(spatial).toContain('.cmc-app [class*="backdrop-blur"]');
+  });
+
   it('keeps the light option white and gold and honors reduced-motion preferences', () => {
     expect(theme).toContain('html.light {');
     expect(theme).toContain('rgba(255,255,255,.97)');
