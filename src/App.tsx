@@ -592,8 +592,8 @@ export function App() {
           <MoreInGroup page={page} />
         </main>
       ) : (
-        /* The home page: the hero and one card per page — nothing else, so
-           there is no long scroll to hunt through. */
+        /* The home page: the hero followed by the interactive section sphere,
+           replacing the old long directory of separate cards. */
         <main className="flex-1">
           {/* Hero Section with Quick Feature Cards + News side panel (lg+) */}
           <Hero
@@ -606,9 +606,8 @@ export function App() {
             sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}
           />
 
-          {/* One card per page, in groups. The News group is first and its
-              Announcements card shows the newest posts, so news is still
-              what a visitor sees first (owner request). */}
+          {/* The section sphere replaces the former grouped page-card chart;
+              its News node leads into announcements and headlines. */}
           <SectionDirectory />
 
           {/* Futuristic floating-3D holographic AI Roadmap showcase */}

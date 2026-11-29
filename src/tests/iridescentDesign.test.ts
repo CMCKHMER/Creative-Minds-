@@ -127,10 +127,9 @@ describe('iridescent layer — coverage across surfaces', () => {
     expect(appCss).toContain('#kid-grades article');
   });
 
-  // Owner request 16 Nov 2026: "lets do these to the cards on the hero page".
-  // The cards under the hero are .cmc-page-card (SectionDirectory), a class
-  // family the first pass never targeted — the miss this test exists for.
-  it('reaches the home directory cards under the hero', () => {
+  // Page recommendations still use .cmc-page-card inside the section pages;
+  // the home-page directory itself is now the linked holographic sphere.
+  it('reaches the page recommendation cards', () => {
     const directory = read('src/components/SectionDirectory.tsx');
     expect(directory).toContain('cmc-page-card');
     for (const part of ['cmc-page-card-icon', 'cmc-page-card-title', 'cmc-page-card-blurb', 'cmc-page-card-arrow', 'cmc-page-card-badge']) {

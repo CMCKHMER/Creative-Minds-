@@ -1,7 +1,7 @@
 /*
- * The map of the site: every part of the old one-page home is a page of its
- * own, opened from a card on the home page (owner request, Nov 2026 — "get
- * rid of the long scrolling looking for sections").
+ * The map of the site: every main section has its own route, reached from the
+ * holographic navigation sphere on the home page (owner request, Nov 2026 —
+ * "get rid of the long scrolling looking for sections").
  *
  * A page is addressed by its hash (`/#pricing`), exactly the anchor the
  * section had on the long page, so every old link, bookmark and menu entry
@@ -19,7 +19,7 @@ export interface PageGroup {
   hint: string;
 }
 
-/** The order of the groups is the order of the rows on the home page.
+/** The order of groups matches the sphere's section categories.
  *  "News" is first on purpose: announcements are what a visitor should see
  *  first (owner request, guarded by announcementsPlacement.test.ts). */
 export const PAGE_GROUPS: readonly PageGroup[] = [
