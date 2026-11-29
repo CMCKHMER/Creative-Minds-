@@ -27,6 +27,13 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('.cmc-world-panel .cmc-page-bar');
   });
 
+  it('animates selected route content into a floating panel and respects reduced motion', () => {
+    expect(theme).toContain('animation: cmc-world-panel-rise .62s');
+    expect(theme).toContain('@keyframes cmc-world-panel-rise');
+    expect(theme).toContain('.cmc-world-panel--standalone');
+    expect(theme).toContain('@media (prefers-reduced-motion: reduce)');
+  });
+
   it('lets passive world content pass pointer gestures through while keeping controls interactive', () => {
     expect(theme).toContain('.cmc-app .cmc-world-panel { pointer-events: none; }');
     expect(theme).toContain('.cmc-app .cmc-world-panel * { pointer-events: none !important; }');

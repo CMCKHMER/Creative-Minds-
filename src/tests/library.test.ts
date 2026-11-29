@@ -125,7 +125,7 @@ describe('Reading room: on the site', () => {
     const page = read('src/components/LibraryPage.tsx');
     const reader = read('src/components/BookReader.tsx');
     expect(app).toContain("import('./components/LibraryPage')");
-    expect(app).toContain("if (route === 'library') return (");
+    expect(app).toContain("if (route === 'library') return standaloneFrame(");
     expect(page).toContain("lazy(() => import('./BookReader')");
     expect(reader).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
     expect(reader).not.toMatch(/^import \* as pdfjs/m);

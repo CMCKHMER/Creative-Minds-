@@ -45,12 +45,11 @@ describe('hero bookshelf buttons', () => {
     expect(css).toMatch(/html\.light \.cmc-hero-shelf \{[^}]*color: var\(--iri-ink\)/);
   });
 
-  it('declares both props as required, so a caller cannot silently omit one', () => {
+  it('keeps the shelf action API typed while the initial sphere screen omits hero cards', () => {
     expect(hero).toMatch(/onOpenPdfLibrary:\s*\(\)\s*=>\s*void/);
     expect(hero).toMatch(/onOpenInteractiveBooks:\s*\(\)\s*=>\s*void/);
-    // App passes both
-    expect(app).toContain("onOpenPdfLibrary={() => openPage('library')}");
-    expect(app).toContain("onOpenInteractiveBooks={() => setBookshelfShelf('interactive')}");
+    expect(app).not.toContain('<Hero');
+    expect(app).toContain('<SectionDirectory immersive />');
   });
 
   it('routes interactive books to the coming-soon panel rather than nowhere', () => {
