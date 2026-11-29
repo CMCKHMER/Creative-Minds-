@@ -1691,6 +1691,81 @@ html.light .cmc-intelligence-module__copy small { color: #247b9d; }
 html.light .cmc-intelligence-module--analytics .cmc-intelligence-module__copy small { color: #7452a1; }
 html.light .cmc-intelligence-telemetry { color: rgba(36,57,84,.68); }
 
+/* Light mode keeps the same spatial HUD identity, with ink-level contrast and
+   cool cyan/blue/violet/magenta signals instead of washed-out white or gold. */
+html.light {
+  --holo-cyan: #087f9d;
+  --holo-blue: #356bc5;
+  --holo-violet: #7152b8;
+  --holo-gold: #ad4b9f;
+  --holo-learning: #087f9d;
+  --holo-ai: #7651bc;
+  --holo-achievement: #9b4caf;
+  --holo-community: #177e68;
+  --holo-danger: #b04455;
+  --holo-grid: rgba(66, 117, 164, .075);
+  --holo-line: rgba(28, 135, 166, .28);
+  --holo-panel: transparent;
+  --spatial-cyan: #087d99;
+  --spatial-blue: #356bc5;
+  --spatial-violet: #7152b8;
+  --spatial-magenta: #a9489d;
+  --spatial-wire: rgba(31, 133, 164, .34);
+  --iri-a: #087f9d;
+  --iri-b: #356bc5;
+  --iri-c: #7152b8;
+  --iri-d: #a9489d;
+  --iri-edge: linear-gradient(135deg, #168eaa, #4b7ddd 42%, #805fc0 72%, #bb5cac);
+  --iri-edge-soft: linear-gradient(135deg, rgba(22,142,170,.42), rgba(75,125,221,.34) 42%, rgba(128,95,192,.3) 72%, rgba(187,92,172,.36));
+  --iri-eyebrow: #176e89;
+}
+html.light body,
+html.light .cmc-app {
+  color: #1b2b43;
+}
+html.light .cmc-app :is(.text-white, [class*="text-white/"],
+  [class*="text-slate-50"], [class*="text-slate-100"], [class*="text-slate-200"],
+  [class*="text-slate-300"], [class*="text-gray-50"], [class*="text-gray-100"],
+  [class*="text-gray-200"], [class*="text-gray-300"]) {
+  color: #1d2f49 !important;
+  text-shadow: none !important;
+}
+html.light .cmc-app :is([class*="text-slate-400"], [class*="text-slate-500"],
+  [class*="text-slate-600"], [class*="text-gray-400"], [class*="text-gray-500"],
+  [class*="text-gray-600"]) {
+  color: #536780 !important;
+}
+html.light .cmc-app :is([class*="text-cyan-300"], [class*="text-cyan-400"],
+  [class*="text-sky-300"], [class*="text-sky-400"]) { color: #087c98 !important; }
+html.light .cmc-app :is([class*="text-blue-300"], [class*="text-blue-400"]) { color: #3567b8 !important; }
+html.light .cmc-app :is([class*="text-violet-300"], [class*="text-violet-400"],
+  [class*="text-purple-300"], [class*="text-purple-400"]) { color: #704db3 !important; }
+html.light .cmc-app :is([class*="text-fuchsia-300"], [class*="text-pink-300"],
+  [class*="text-rose-300"]) { color: #a04493 !important; }
+html.light .cmc-app :is([class*="text-amber-"], [class*="text-yellow-"],
+  [class*="text-orange-"]) { color: #7951af !important; }
+html.light .cmc-app :is([class*="border-amber-"], [class*="border-yellow-"],
+  [class*="border-orange-"]) { border-color: rgba(121,81,175,.42) !important; }
+html.light .cmc-app :is(h1, h2, h3, .cmc-intelligence-title) {
+  color: #152842;
+  text-shadow: 0 0 22px rgba(8,127,157,.1), 0 0 30px rgba(113,82,184,.07);
+}
+html.light .cmc-app .cmc-nav-link { color: #263b56; }
+html.light .cmc-app .cmc-nav-link:hover,
+html.light .cmc-app .cmc-nav-link:focus-visible { color: #087f9d; text-shadow: 0 0 12px rgba(8,127,157,.16); }
+html.light .cmc-app .cmc-intelligence-node__layer,
+html.light .cmc-app .cmc-network-hub__node-type { color: var(--node-color, #087f9d); }
+html.light .cmc-app .cmc-intelligence-routes path { stroke: rgba(43,119,164,.38); }
+html.light .cmc-app .cmc-intelligence-orbit--cyan { stroke: rgba(8,127,157,.34); }
+html.light .cmc-app .cmc-intelligence-orbit--violet { stroke: rgba(113,82,184,.32); }
+html.light .cmc-app .cmc-intelligence-orbit circle { fill: #087f9d; }
+html.light .cmc-app .cmc-intelligence-module,
+html.light .cmc-app .cmc-intelligence-telemetry { color: #263b56; }
+html.light .cmc-app .cmc-intelligence-module__copy small { color: #087f9d; }
+html.light .cmc-app .cmc-intelligence-module--analytics .cmc-intelligence-module__copy small { color: #704db3; }
+html.light .cmc-app .cmc-intelligence-prompt { color: rgba(38,59,86,.78); text-shadow: none; }
+html.light .cmc-app .cmc-intelligence-prompt b { color: #087f9d; }
+
 @media (max-width: 900px) {
   .cmc-intelligence-module--assessment { left: clamp(14px, 5vw, 46px); top: 60%; }
   .cmc-intelligence-module--analytics { right: clamp(14px, 5vw, 46px); top: 66%; }
