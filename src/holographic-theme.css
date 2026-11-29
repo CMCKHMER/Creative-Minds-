@@ -873,3 +873,309 @@ html.light .cmc-news-earth-launch__count { color: #5e6b7b; }
 @media (max-width: 640px) {
   .cmc-news-earth-slot--sphere { top: 70px; right: 12px; }
 }
+
+/* ── Living network atmosphere ───────────────────────────────────── */
+:root {
+  --holo-learning: #00d4ff;
+  --holo-ai: #a855f7;
+  --holo-achievement: #ffc857;
+  --holo-community: #34d399;
+  --holo-danger: #ff6b6b;
+  --holo-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --holo-orbit: 'Orbitron', 'Space Grotesk', sans-serif;
+}
+
+html:not(.light) body {
+  background-color: #03050e;
+  background-image:
+    radial-gradient(1px 1px at 8% 17%, rgba(216,230,255,.72) 48%, transparent 56%),
+    radial-gradient(1px 1px at 19% 72%, rgba(0,212,255,.52) 48%, transparent 56%),
+    radial-gradient(1.5px 1.5px at 32% 34%, rgba(255,255,255,.58) 48%, transparent 56%),
+    radial-gradient(1px 1px at 43% 84%, rgba(168,85,247,.48) 48%, transparent 56%),
+    radial-gradient(1px 1px at 57% 13%, rgba(255,255,255,.62) 48%, transparent 56%),
+    radial-gradient(1px 1px at 68% 62%, rgba(0,212,255,.5) 48%, transparent 56%),
+    radial-gradient(1.5px 1.5px at 79% 28%, rgba(255,255,255,.5) 48%, transparent 56%),
+    radial-gradient(1px 1px at 92% 78%, rgba(255,200,87,.44) 48%, transparent 56%),
+    radial-gradient(ellipse at 50% 48%, rgba(11,75,126,.11), transparent 48%);
+  background-size: 360px 300px, 480px 410px, 570px 470px, 650px 510px, 720px 550px, 830px 620px, 930px 700px, 1080px 760px, 100% 100%;
+  background-attachment: fixed;
+}
+
+/* Keep the home-stage frame clean: its stars and nebulae are ambient, never a control layer. */
+.cmc-app[data-route='home']::before {
+  background-image:
+    radial-gradient(ellipse at 50% 48%, rgba(0, 171, 233, .12), transparent 38%),
+    radial-gradient(ellipse at 18% 78%, rgba(168, 85, 247, .085), transparent 32%),
+    radial-gradient(ellipse at 84% 20%, rgba(0, 212, 255, .07), transparent 28%),
+    linear-gradient(rgba(107, 174, 234, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(107, 174, 234, .035) 1px, transparent 1px),
+    linear-gradient(180deg, #02040c 0%, #071326 62%, #030711 100%);
+  background-size: auto, auto, auto, 84px 84px, 84px 84px, auto;
+}
+
+.cmc-intelligence-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: #d8e6ff;
+}
+
+.cmc-intelligence-identity {
+  position: absolute;
+  top: clamp(92px, 15vh, 150px);
+  left: clamp(22px, 5vw, 82px);
+  width: 248px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .74);
+}
+.cmc-intelligence-kicker,
+.cmc-intelligence-node__layer,
+.cmc-intelligence-prompt {
+  font-family: var(--holo-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.cmc-intelligence-kicker { display: flex; align-items: center; gap: 8px; color: rgba(176,220,247,.72); }
+.cmc-intelligence-kicker i,
+.cmc-intelligence-pulse {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--holo-community);
+  box-shadow: 0 0 12px rgba(52,211,153,.8);
+  animation: cmc-signal-pulse 2.8s ease-in-out infinite;
+}
+.cmc-intelligence-title {
+  margin: 12px 0 3px;
+  color: #f4f8ff;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.1vw, 31px);
+  font-weight: 700;
+  letter-spacing: -.065em;
+  line-height: .98;
+}
+.cmc-intelligence-subtitle { color: rgba(203,222,242,.58); font-size: 11px; letter-spacing: .02em; }
+
+.cmc-intelligence-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .48;
+}
+.cmc-intelligence-routes path {
+  fill: none;
+  stroke: rgba(82, 201, 255, .3);
+  stroke-width: 1;
+  stroke-dasharray: 3 8;
+  animation: cmc-neural-flow 24s linear infinite;
+}
+.cmc-intelligence-routes path:nth-child(even) { stroke: rgba(168,85,247,.3); animation-direction: reverse; }
+@keyframes cmc-neural-flow { to { stroke-dashoffset: -132; } }
+@keyframes cmc-signal-pulse { 50% { opacity: .46; box-shadow: 0 0 4px rgba(52,211,153,.55); } }
+
+.cmc-intelligence-node {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: 210px;
+  padding: 7px 9px;
+  color: rgba(221,239,255,.82);
+  text-decoration: none;
+  pointer-events: auto;
+  transition: color .2s ease, transform .2s ease, text-shadow .2s ease;
+}
+.cmc-intelligence-node:hover,
+.cmc-intelligence-node:focus-visible { color: #fff; transform: translateY(-2px); text-shadow: 0 0 18px currentColor; }
+.cmc-intelligence-node--teacher { top: 34%; left: clamp(16px, 4.6vw, 78px); }
+.cmc-intelligence-node--learning { bottom: 23%; left: clamp(20px, 6vw, 96px); }
+.cmc-intelligence-node--knowledge { top: 35%; right: clamp(18px, 4.8vw, 82px); }
+.cmc-intelligence-node--assessment { bottom: 24%; right: clamp(20px, 5.8vw, 94px); }
+.cmc-intelligence-node--ai { top: 19%; left: 50%; transform: translateX(-50%); }
+.cmc-intelligence-node--ai:hover,
+.cmc-intelligence-node--ai:focus-visible { transform: translate(-50%, -2px); }
+.cmc-intelligence-node__icon {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--node-color, var(--holo-learning));
+  background: rgba(4, 11, 24, .48);
+  box-shadow: 0 0 17px color-mix(in srgb, var(--node-color, var(--holo-learning)) 24%, transparent);
+}
+.cmc-intelligence-node__icon svg { width: 14px; height: 14px; }
+.cmc-intelligence-node__copy { display: grid; gap: 2px; }
+.cmc-intelligence-node__layer { color: var(--node-color, var(--holo-learning)); font-size: 7px; letter-spacing: .18em; opacity: .78; }
+.cmc-intelligence-node__label { font-size: 11px; font-weight: 600; white-space: nowrap; }
+.cmc-intelligence-node__arrow { width: 12px; height: 12px; opacity: .46; }
+.cmc-intelligence-node--teacher { --node-color: var(--holo-community); }
+.cmc-intelligence-node--learning { --node-color: var(--holo-learning); }
+.cmc-intelligence-node--knowledge { --node-color: #94baff; }
+.cmc-intelligence-node--assessment { --node-color: var(--holo-achievement); }
+.cmc-intelligence-node--ai { --node-color: var(--holo-ai); }
+.cmc-intelligence-prompt {
+  position: absolute;
+  right: 0;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: rgba(203,222,242,.54);
+  font-size: 8px;
+  letter-spacing: .12em;
+  text-align: center;
+}
+.cmc-intelligence-prompt b { padding-inline: 3px; color: rgba(0,212,255,.72); font-weight: 400; }
+.cmc-intelligence-pulse { width: 5px; height: 5px; flex-basis: 5px; }
+
+/* Footer becomes an orbit map: links stay real, visible, and keyboard-accessible. */
+.cmc-network-footer {
+  border-top: 1px solid rgba(0,212,255,.2) !important;
+  padding-top: 0 !important;
+  background: linear-gradient(180deg, rgba(4,11,25,.96), rgba(2,5,13,.98)) !important;
+}
+.cmc-network-hub {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(36px, 6vw, 72px) clamp(20px, 5vw, 72px) 32px;
+  overflow: hidden;
+}
+.cmc-network-hub::before {
+  position: absolute;
+  inset: 0 5% auto;
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, transparent, rgba(0,212,255,.56), rgba(168,85,247,.48), transparent);
+}
+.cmc-network-hub__head { position: relative; z-index: 1; max-width: 610px; margin: 0 auto 26px; text-align: center; }
+.cmc-network-hub__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #80eaff;
+  font: 500 9px/1.2 var(--holo-mono);
+  letter-spacing: .18em;
+}
+.cmc-network-hub__eyebrow svg { width: 13px; height: 13px; color: #a855f7; }
+.cmc-network-hub__head h2 {
+  margin: 12px 0 6px;
+  color: #edf5ff;
+  font: 700 clamp(22px, 3vw, 34px)/1.12 var(--font-display);
+  letter-spacing: -.045em;
+}
+.cmc-network-hub__head p { max-width: 510px; margin: 0 auto; color: rgba(203,222,242,.58); font-size: 12px; line-height: 1.7; }
+.cmc-network-hub__map {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 136px;
+  align-items: center;
+}
+.cmc-network-hub__wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cmc-network-hub__wires path { fill: none; stroke: rgba(104,167,219,.28); stroke-width: 1; stroke-dasharray: 3 7; }
+.cmc-network-hub__wires circle { fill: #69e8ff; filter: drop-shadow(0 0 4px rgba(0,212,255,.9)); }
+.cmc-network-hub__node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  color: rgba(226,239,255,.7);
+  text-align: center;
+  text-decoration: none;
+  transition: color .2s ease, transform .2s ease;
+}
+.cmc-network-hub__node:hover,
+.cmc-network-hub__node:focus-visible { color: #fff; transform: translateY(-4px); }
+.cmc-network-hub__node-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--node-color) 56%, transparent);
+  border-radius: 50%;
+  color: var(--node-color);
+  background: #060e1d;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--node-color) 14%, transparent), inset 0 0 12px color-mix(in srgb, var(--node-color) 8%, transparent);
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.cmc-network-hub__node:hover .cmc-network-hub__node-icon { border-color: var(--node-color); box-shadow: 0 0 25px color-mix(in srgb, var(--node-color) 34%, transparent); }
+.cmc-network-hub__node-icon svg { width: 17px; height: 17px; }
+.cmc-network-hub__node-type { margin-top: 5px; color: var(--node-color); font: 500 7px/1.2 var(--holo-mono); letter-spacing: .13em; }
+.cmc-network-hub__node strong { font-size: 11px; font-weight: 600; }
+.cmc-network-hub__node--community { --node-color: #34d399; }
+.cmc-network-hub__node--learning { --node-color: #00d4ff; }
+.cmc-network-hub__node--knowledge { --node-color: #94baff; }
+.cmc-network-hub__node--assessment { --node-color: #ffc857; }
+.cmc-network-hub__node--ai { --node-color: #c084fc; }
+.cmc-network-footer > div.max-w-7xl { padding-top: 10px; }
+.cmc-network-footer > div.max-w-7xl > div:first-child { border-color: rgba(87,145,193,.2) !important; }
+.cmc-network-footer > div.max-w-7xl > div:nth-child(2) { padding-top: 28px; padding-bottom: 28px; }
+.cmc-network-footer h3 { color: #dceaff !important; font-family: var(--font-display); letter-spacing: .08em; }
+.cmc-network-footer a:hover,
+.cmc-network-footer button:hover { color: #85edff !important; }
+
+html.light .cmc-intelligence-overlay { color: #23314a; }
+html.light .cmc-intelligence-title { color: #182238; text-shadow: 0 1px 12px rgba(255,255,255,.86); }
+html.light .cmc-intelligence-kicker,
+html.light .cmc-intelligence-subtitle,
+html.light .cmc-intelligence-prompt { color: rgba(34,55,83,.68); text-shadow: 0 1px 10px #fff; }
+html.light .cmc-intelligence-node { color: #253854; text-shadow: 0 1px 8px #fff; }
+html.light .cmc-intelligence-node__icon { background: rgba(255,255,255,.68); }
+html.light .cmc-network-footer { background: linear-gradient(180deg, #f5f8fc, #edf3f8) !important; }
+html.light .cmc-network-hub__head h2 { color: #16233a; }
+html.light .cmc-network-hub__head p { color: #53647c; }
+html.light .cmc-network-hub__node { color: #33435c; }
+html.light .cmc-network-hub__node-icon { background: #f7fbff; }
+html.light .cmc-network-footer h3 { color: #23314a !important; }
+
+@media (max-width: 900px) {
+  .cmc-intelligence-identity { top: 88px; left: 20px; width: auto; }
+  .cmc-intelligence-title { font-size: 21px; }
+  .cmc-intelligence-subtitle { display: none; }
+  .cmc-intelligence-node { transform: scale(.9); }
+  .cmc-intelligence-node--teacher { left: 5px; }
+  .cmc-intelligence-node--learning { left: 4px; }
+  .cmc-intelligence-node--knowledge { right: 2px; }
+  .cmc-intelligence-node--assessment { right: 0; }
+  .cmc-intelligence-node--ai { top: 16%; }
+  .cmc-intelligence-node--ai:hover,
+  .cmc-intelligence-node--ai:focus-visible { transform: translate(-50%, -2px) scale(.9); }
+  .cmc-intelligence-node__label { font-size: 10px; }
+  .cmc-network-hub { padding-inline: 20px; }
+}
+@media (max-width: 620px) {
+  .cmc-intelligence-identity { top: 76px; left: 14px; }
+  .cmc-intelligence-kicker { font-size: 7px; }
+  .cmc-intelligence-title { margin-top: 8px; font-size: 16px; }
+  .cmc-intelligence-node,
+  .cmc-intelligence-routes { display: none; }
+  .cmc-intelligence-prompt { bottom: max(18px, env(safe-area-inset-bottom)); font-size: 7px; }
+  .cmc-network-hub { padding: 34px 16px 22px; }
+  .cmc-network-hub__head { margin-bottom: 22px; }
+  .cmc-network-hub__map { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 8px; }
+  .cmc-network-hub__node:last-of-type { grid-column: 1 / -1; }
+  .cmc-network-hub__wires { display: none; }
+  .cmc-network-hub__node-icon { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-intelligence-kicker i,
+  .cmc-intelligence-pulse,
+  .cmc-intelligence-routes path { animation: none; }
+}
