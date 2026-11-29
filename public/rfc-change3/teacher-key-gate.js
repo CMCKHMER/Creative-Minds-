@@ -71,7 +71,10 @@
     const icon = document.createElement('span');
     icon.className = 'teacher-key-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '🔒';
+    // Inline SVG rather than an emoji: emoji glyphs fall back to tofu where no
+    // emoji font is installed, and CMC uses stroke icons everywhere else.
+    icon.innerHTML =
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
     const title = document.createElement('h2');
     title.id = 'teacher-key-title';
     title.textContent = 'Answer key reserved for teachers';

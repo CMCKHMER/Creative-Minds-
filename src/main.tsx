@@ -7,6 +7,11 @@ import "./iridescent.css";
 // studio palette and carousel transforms without changing the shared skins.
 import "./motion.css";
 import "./future-learning.css";
+// The knowledge galaxy (home directory as a connected map). Loaded after
+// iridescent and future-learning but BEFORE gold, which must stay last. It
+// never writes the `background` shorthand, so the iridescent card skin keeps
+// winning the cascade (src/tests/iridescentDesign.test.ts).
+import "./galaxy.css";
 // Gold card trim (light theme) and the neuron field's colours. Loaded last so
 // its edges out-cascade every earlier skin; see src/gold.css.
 import "./gold.css";
