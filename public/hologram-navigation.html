@@ -1669,7 +1669,13 @@ canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('pointerleave', function () { if (!view.dragging) { mouse.ndc.set(-2, -2); mouse.active = false; } });
 // Keep trackpad/mouse-wheel scroll from accidentally changing the camera.
 // Zoom is intentional and available from the visible + / − controls below.
-canvas.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+canvas.addEventListener('wheel', function (e) {
+  if (document.documentElement.classList.contains('embedded') && window.parent !== window) {
+    window.parent.postMessage({ type: 'cmc-holo-wheel', deltaY: e.deltaY }, window.location.origin);
+  } else {
+    e.preventDefault();
+  }
+}, { passive: false });
 function stepZoom(direction) {
   camAnim = null;
   view.distTarget = clamp(view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22), DIST_MIN, 8.5);
