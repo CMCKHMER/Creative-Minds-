@@ -232,3 +232,155 @@ html.light .cmc-app :focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+/* One glass grammar for interactive cards, quick-link controls, and overlays. */
+.cmc-app .cmc-card,
+.cmc-app .cmc-glass,
+.cmc-app .glass-panel,
+.cmc-app .glass-panel-light,
+.cmc-app .glass-card-interactive,
+.cmc-app .cmc-page-card,
+.cmc-app .cmc-qdrawer-btn {
+  border: 1px solid transparent !important;
+  background:
+    var(--iri-face) padding-box,
+    var(--iri-edge-soft) border-box !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 36px -28px rgba(0,0,0,.72) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.cmc-app .cmc-card:hover,
+.cmc-app .cmc-card:focus-visible,
+.cmc-app .cmc-glass:hover,
+.cmc-app .cmc-glass:focus-visible,
+.cmc-app .glass-card-interactive:hover,
+.cmc-app .glass-card-interactive:focus-visible,
+.cmc-app .cmc-page-card:hover,
+.cmc-app .cmc-page-card:focus-visible,
+.cmc-app .cmc-qdrawer-btn:hover,
+.cmc-app .cmc-qdrawer-btn:focus-visible {
+  background:
+    var(--iri-face-hover) padding-box,
+    var(--iri-edge) border-box !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), var(--iri-bloom) !important;
+  transform: translateY(-2px);
+}
+
+.cmc-app .cmc-qdrawer-panel {
+  background:
+    radial-gradient(520px 300px at 0% 0%, rgba(0, 209, 255, .12), transparent 70%),
+    radial-gradient(400px 280px at 100% 55%, rgba(155, 92, 255, .09), transparent 72%),
+    linear-gradient(165deg, rgba(6, 16, 35, .98), rgba(3, 8, 20, .99)) !important;
+  border-right: 1px solid var(--holo-line) !important;
+  box-shadow: 24px 0 72px -28px rgba(0,0,0,.8), inset -1px 0 rgba(61,139,255,.08) !important;
+}
+
+html.light .cmc-app .cmc-qdrawer-panel {
+  background:
+    radial-gradient(520px 300px at 0% 0%, rgba(76, 160, 182, .1), transparent 70%),
+    radial-gradient(400px 280px at 100% 55%, rgba(183, 145, 62, .09), transparent 72%),
+    linear-gradient(165deg, rgba(255,255,255,.99), rgba(249,248,243,.99)) !important;
+  border-right-color: rgba(151,130,73,.32) !important;
+  box-shadow: 24px 0 64px -28px rgba(27,38,59,.18) !important;
+}
+
+.cmc-app .cmc-qdrawer-header,
+.cmc-app .cmc-qdrawer-search-wrap {
+  border-color: var(--holo-line) !important;
+  background: rgba(3, 10, 24, .26) !important;
+}
+html.light .cmc-app .cmc-qdrawer-header,
+html.light .cmc-app .cmc-qdrawer-search-wrap {
+  border-color: rgba(151,130,73,.22) !important;
+  background: rgba(255,255,255,.48) !important;
+}
+
+.cmc-app .cmc-qdrawer-search,
+.cmc-app .cmc-nav-search {
+  border-color: var(--holo-line) !important;
+  background: rgba(3, 10, 24, .76) !important;
+  box-shadow: inset 0 1px 4px rgba(0,0,0,.38), 0 0 20px rgba(0,218,255,.05) !important;
+}
+html.light .cmc-app .cmc-qdrawer-search,
+html.light .cmc-app .cmc-nav-search {
+  border-color: rgba(151,130,73,.3) !important;
+  background: rgba(255,255,255,.9) !important;
+  box-shadow: inset 0 1px 3px rgba(27,38,59,.06) !important;
+}
+
+.cmc-app .cmc-qdrawer-icon,
+.cmc-app .cmc-qdrawer-logo {
+  border: 1px solid rgba(0,218,255,.32) !important;
+  background: linear-gradient(145deg, rgba(0,218,255,.2), rgba(61,139,255,.13) 55%, rgba(155,92,255,.16)) !important;
+  color: #a6f3ff !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.16), 0 0 18px rgba(0,218,255,.1) !important;
+}
+html.light .cmc-app .cmc-qdrawer-icon,
+html.light .cmc-app .cmc-qdrawer-logo {
+  border-color: rgba(151,130,73,.34) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(231,242,244,.94) 58%, rgba(250,242,221,.96)) !important;
+  color: #52697c !important;
+  box-shadow: inset 0 1px #fff, 0 4px 14px rgba(151,130,73,.12) !important;
+}
+
+.cmc-app .cmc-qdrawer-pill {
+  border: 1px solid rgba(0,218,255,.32) !important;
+  background: linear-gradient(120deg, rgba(0,218,255,.13), rgba(61,139,255,.12), rgba(155,92,255,.12)) !important;
+  color: #9cefff !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.1) !important;
+}
+html.light .cmc-app .cmc-qdrawer-pill {
+  border-color: rgba(151,130,73,.3) !important;
+  background: linear-gradient(120deg, rgba(49,144,177,.1), rgba(74,122,164,.08), rgba(183,145,62,.13)) !important;
+  color: #735c28 !important;
+}
+
+.cmc-app .cmc-grow-card__panel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--holo-line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(5,15,32,.92), rgba(9,17,38,.88));
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 12px 28px -22px rgba(0,0,0,.76);
+}
+html.light .cmc-app .cmc-grow-card__panel {
+  border-color: rgba(151,130,73,.26);
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(249,247,240,.94));
+  box-shadow: inset 0 1px #fff, 0 12px 28px -22px rgba(27,38,59,.15);
+}
+
+.cmc-app .cmc-btn-ghost {
+  background:
+    var(--iri-face) padding-box,
+    var(--iri-edge-soft) border-box !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 10px 28px -20px rgba(0,0,0,.62) !important;
+}
+.cmc-app .cmc-btn-ghost:hover,
+.cmc-app .cmc-btn-ghost:focus-visible {
+  background:
+    var(--iri-face-hover) padding-box,
+    var(--iri-edge) border-box !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.14), var(--iri-bloom) !important;
+}
+
+/* Dialogs use the same pane finish as the hover cards, not a separate flat slab. */
+.cmc-app [role='dialog'] > .relative[class*='rounded-'],
+.cmc-app [role='dialog'] > div.relative[class*='border'] {
+  border-color: var(--holo-line) !important;
+  background-color: rgba(5, 13, 29, .97) !important;
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(0,218,255,.09), transparent 54%),
+    linear-gradient(155deg, rgba(7,17,36,.98), rgba(3,8,20,.99)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 28px 90px rgba(0,0,0,.55), 0 0 36px rgba(0,218,255,.07) !important;
+}
+html.light .cmc-app [role='dialog'] > .relative[class*='rounded-'],
+html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
+  border-color: rgba(151,130,73,.3) !important;
+  background-color: rgba(255,255,255,.98) !important;
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(49,144,177,.07), transparent 54%),
+    linear-gradient(155deg, rgba(255,255,255,.99), rgba(250,248,241,.98)) !important;
+  box-shadow: inset 0 1px #fff, 0 28px 80px rgba(27,38,59,.16), 0 0 28px rgba(183,145,62,.08) !important;
+}
