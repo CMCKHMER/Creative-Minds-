@@ -10,6 +10,8 @@ import "./future-learning.css";
 // Gold card trim (light theme) and the neuron field's colours. Loaded last so
 // its edges out-cascade every earlier skin; see src/gold.css.
 import "./gold.css";
+// Site-wide command-sphere visual system, shared by the homepage and all routed pages.
+import "./holographic-theme.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SectionHeadingParticles } from "./components/SectionHeadingParticles";
