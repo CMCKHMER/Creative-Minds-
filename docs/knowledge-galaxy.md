@@ -1,9 +1,16 @@
 # The knowledge galaxy
 
-Owner request (Nov 2026): *"Create an interactive knowledge galaxy where
-resources are connected visually as a learning ecosystem. Users should be able
-to drag, zoom, click, and discover new content paths. Replace the card plain
-look."*
+Owner request, pass one (Nov 2026): *"Create an interactive knowledge galaxy
+where resources are connected visually as a learning ecosystem. Users should be
+able to drag, zoom, click, and discover new content paths. Replace the card
+plain look."*
+
+Owner request, pass two (Nov 2026): *"Redesign the star map into an advanced
+futuristic knowledge galaxy interface … a living neural constellation where
+every node feels like a discovered world, learning pathway, or intelligence
+hub."* That pass added the six galaxies, the tiered planet/orbit/satellite
+nodes, the volumetric fog, the photon flow, the zoom bands, the radar, and the
+dossier. This document describes the result.
 
 The home directory — the grid of page cards under the hero — is now a map.
 Pages are stars; the lines between them are the one-hop paths a learner can
@@ -139,3 +146,127 @@ last.
   authored neighbours, walks to a neighbour, keyboard selection and arrow
   navigation, close on second click and Escape, routes render every step, the
   live region announces, search dims, and the grid survives as the fallback.
+
+---
+
+# Pass two: the universe
+
+The first map was a constellation in two dimensions. This one has depth, and
+almost every decision below exists to create the *feeling* of a universe
+without paying for it in frame time.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `src/lib/knowledgeGalaxy.ts` | The spatial model: six galaxies, tiered layout with relaxation, curved links, far-zoom anchors, heat weights, zoom bands, pan clamping, label placement. Pure — 26 tests run without a DOM. |
+| `src/lib/galaxySignals.ts` | Live heat from the public results feed (`fetchBiweeklyAttempts`). Cached five minutes, never throws, and **an empty feed means an empty heat map** — no invented hotspots. |
+| `src/hooks/useGalaxyEngine.ts` | One rAF loop for both canvases: the parallax starfield behind, the energy photons on the links in front. Stops off-screen and in hidden tabs; draws one still frame under reduced motion. |
+| `src/components/GalaxyNode.tsx` | One world, memoised: body, orbit, satellite, ping, heat corona, visited dot, name, hover card. |
+| `src/components/KnowledgeGalaxy.tsx` | The map: four paint layers, pan/pinch/wheel-with-anchor, axis-locked drag, keyboard navigation, the HUD, the dossier, the route trail. |
+| `src/galaxy.css` | The sky, the fog, the glow, the glass, both themes. |
+| `src/tests/knowledgeGalaxyModel.test.ts` | 26 tests: galaxies, tiers, non-overlap, links, bands, panning, names, heat. |
+| `src/tests/galaxySignals.test.ts` | 12 tests: the feed mapping, the cache, the empty path, photon geometry. |
+| `src/tests/knowledgeGalaxy.test.tsx` | 18 component tests (jsdom): the gate, the dossier, keyboard, routes, zoom, search, fallback. |
+
+## Four paint layers
+
+```
+canvas   depth starfield + parallax dust        (z 0)
+SVG      fog, boundaries, spline links, anchors (z 1)
+canvas   photons travelling the links           (z 2)
+div      vignette                               (z 3)
+HUD      radar + band chip                      (z 4)
+HTML     the 26 worlds (real buttons)           (z 5)
+```
+
+Why the worlds are HTML and not SVG or canvas: a real `<button>` gives focus,
+Enter/Space, an accessible name and a finger-sized hit area for free, and its
+size can be a CSS value that scales with the zoom (`--scale`, `--label-scale`)
+instead of being re-laid-out every frame. Canvas would need a hit test and an
+invisible accessible twin. The dust and the photons have no semantics, so they
+are cheaper as pixels.
+
+Panning and zooming write **one** CSS transform to the node layer and one to
+the SVG world group. No React render per frame, and every node is memoised, so
+a pan does not touch 26 components.
+
+## Size is earned, not decorative
+
+`tierFor(degree)` maps a page's degree in the real authored graph to a body
+size and a minimum clearance: seven connections is a hub planet with an orbit
+and a satellite, four is a major world, fewer is a small dot that gains its
+icon as you zoom in. `layoutSystems` places each galaxy with a sunflower
+spiral, then relaxes overlaps with a radius-derived gap, so the big worlds get
+bigger berths. The test suite asserts the tightest pair never overlaps in
+either composition.
+
+## Three zoom bands
+
+| Band | Zoom | What is on screen |
+| --- | --- | --- |
+| `far` | < 0.62 | The worlds fade out; nine anchor lights and 16 anchor links stand in for them. The HUD says *Universe*. |
+| `system` | 0.62 – 1.6 | Every world as a node, names for the landmarks. |
+| `planet` | ≥ 1.6 | Orbits, satellites, every name that fits, and the AI galaxy (hidden below 1.5× as the "hidden cluster" the brief asked for). |
+
+Zoom is anchored: a wheel zooms about the cursor, two fingers zoom about their
+midpoint *and* pan as the midpoint travels. A one-finger gesture is
+axis-locked after 6 px — mostly-horizontal pans the map, mostly-vertical
+scrolls the page (`touch-action: pan-y`), so a thumb scrolling the page never
+drags the universe sideways.
+
+## Fog with no blur
+
+Blur filters and blend modes are banned on anything that moves
+(docs/button-motion.md); a filter on a zooming layer re-rasterises every frame.
+The nebula is therefore four concentric ellipses per galaxy — halo, body, a
+rotated dust lane, and a bright core — each filled with a radial-gradient paint
+server generated once per hue in `<defs>`. On a compact stage the last two are
+dropped. Light mode fades the clouds to a hint, because a dark nebula on paper
+reads as a smudge.
+
+Bloom on the links is the same trick: each spline is drawn twice, once three
+times as wide at a tenth of the brightness, once at the line. Strokes use
+`vector-effect: non-scaling-stroke`, so **all stroke widths in galaxy.css are
+screen pixels** — a 0.2 is a fifth of a pixel, not a hairline in sky units.
+
+## What is measured and what is claimed
+
+| Element | Source |
+| --- | --- |
+| Node size, tier, orbit, satellite | Degree in the authored `EDGES` graph. |
+| Link curvature, width, highways | Authored edges; the width rises with observed traffic. |
+| Heat corona, "N results on the public board", hottest world | `fetchBiweeklyAttempts()` only. Empty feed ⇒ no corona, and the panel says so. |
+| "Visited", XP bar, milestone beacons | The learner's own local record (`lib/progress.ts`). |
+| Suggested route | A real BFS path (`suggestRoute`), drawn in gold on the map and numbered in the dossier. |
+
+No invented engagement numbers, no synthetic learner position, no fake activity
+pulses: where the brief asked for "real-time activity", the truthful version is
+heat from the one public feed, and the map is calm when there is nothing to say.
+
+## Names are a layout problem
+
+Two family of names compete for the sky: 26 world names and 6 constellation
+names. Both are placed greedily and deterministically.
+
+* World names get six candidate slots (above, below, left, right, two
+  diagonals), scored against the worlds, the sky's edge and — most heavily —
+  names already placed. A name that still cannot be freed is returned with
+  `clear: false`; the component leaves it off until the visitor looks at that
+  world, so a crowded corner stays quiet instead of overprinting.
+* Constellation names are placed after the world names and score against them
+  too, with nine candidates. If none is free the name is dropped rather than
+  printed over a world's name.
+
+On the compact fit neither constellation name is drawn: a 350 px stage has no
+room, and the HUD's "6 galaxies" chip and the dossier's galaxy line do that job.
+
+## Budget
+
+* one rAF loop for the whole map, stopped by IntersectionObserver and
+  `visibilitychange`;
+* reduced motion: no loop, one still frame, no CSS animations, no transitions;
+* CSS animates transform/opacity only (orbit, ping, hover lift);
+* no blur, no `mix-blend-mode`, no `backdrop-filter` in the sky;
+* the light theme is a pale sky with the same geometry, not a dark panel on a
+  white page, and it was checked by screenshot, not by assumption.

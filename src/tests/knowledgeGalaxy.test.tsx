@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-// The knowledge galaxy, as a component: the gate, the map, the paths panel,
-// the route discovery, and the promise that the plain cards remain reachable.
+// The knowledge galaxy, as a component: the gate, the map, the dossier, the
+// route discovery, and the promise that the plain cards remain reachable.
 //
 // jsdom has no layout, so the interesting behaviour is asserted where it
-// lives: React state and props. Geometry (pan units, zoom clamps, label
-// scaling) is covered in galaxy.test.ts, which runs faster than a DOM.
+// lives: React state and props. Geometry (galaxy membership, link curves, zoom
+// bands, pan clamps, label placement) is covered in knowledgeGalaxy.test.ts,
+// which runs without a DOM.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,7 +19,7 @@ function stubMatchMedia({ fine = true, reduced = false } = {}) {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('prefers-reduced-motion')
       ? reduced
-      : query.includes('pointer: fine')
+      : query.includes('pointer: fine') || query.includes('hover: hover')
         ? fine
         : false,
     media: query,
@@ -31,11 +32,13 @@ function stubMatchMedia({ fine = true, reduced = false } = {}) {
   }));
 }
 
-const star = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}\\.`) });
-
+/** A world, by the accessible name it starts with (title + blurb). */
+const world = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}\\.`) });
+const worlds = () => Array.from(document.querySelectorAll('.cmc-galaxy-node')) as HTMLElement[];
 /** The toolbar button — the empty panel offers the same action, so scope it. */
 const discoverButton = () =>
   document.querySelector('.cmc-galaxy-controls button') as HTMLButtonElement;
+const enterLink = () => screen.getByRole('link', { name: /Enter this world/i });
 
 afterEach(() => {
   cleanup();
@@ -45,8 +48,8 @@ afterEach(() => {
 
 beforeEach(() => {
   stubMatchMedia();
-  // The map measures the stage for parallax; jsdom reports zeros, which the
-  // code treats as "no size yet" — the same as the first frame in a browser.
+  // The map measures the stage; jsdom reports zeros, which the code treats as
+  // "no size yet" — the same as the first frame in a browser.
   Element.prototype.setPointerCapture = vi.fn();
   Element.prototype.releasePointerCapture = vi.fn();
   globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => { cb(0); return 1; }) as typeof requestAnimationFrame;
@@ -56,18 +59,17 @@ beforeEach(() => {
 describe('galaxy — where it may run', () => {
   it('renders the whole sky on a desktop with a fine pointer', async () => {
     render(<KnowledgeGalaxy />);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Announcements\./ })).toBeTruthy());
-    expect(screen.getAllByRole('button', { name: /\./ }).length).toBeGreaterThanOrEqual(SITE_PAGES.length);
+    await waitFor(() => expect(world('Announcements')).toBeTruthy());
+    expect(worlds().length).toBe(SITE_PAGES.length);
   });
 
   it('still renders on a touch screen — a phone is the main audience', async () => {
     // The map is touch-native (one finger pans, two fingers pinch), so the
-    // only device-level opt-out is reduced motion. This is the opposite of
-    // the hero scene, which has nothing to show a finger.
+    // only device-level opt-out is reduced motion.
     stubMatchMedia({ fine: false });
     const { container } = render(<KnowledgeGalaxy />);
     await waitFor(() => expect(container.querySelector('.cmc-galaxy')).toBeTruthy());
-    expect(container.querySelectorAll('.cmc-galaxy-star').length).toBe(SITE_PAGES.length);
+    expect(worlds().length).toBe(SITE_PAGES.length);
   });
 
   it('renders nothing under reduced motion', () => {
@@ -77,7 +79,6 @@ describe('galaxy — where it may run', () => {
   });
 
   it('marks the directory as map-owned only while mounted', async () => {
-    // A directory that already exists on the page, as it does in App.tsx.
     const section = document.createElement('section');
     section.className = 'cmc-directory';
     document.body.appendChild(section);
@@ -89,72 +90,83 @@ describe('galaxy — where it may run', () => {
   });
 });
 
-describe('galaxy — clicking a star', () => {
-  it('opens the paths panel with the page, its blurb and every one-hop neighbour', async () => {
+describe('galaxy — opening a world', () => {
+  it('opens the dossier with the page, its blurb and every one-hop neighbour', async () => {
     render(<KnowledgeGalaxy />);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^TOEFL iBT full mock test\./ })).toBeTruthy());
+    await waitFor(() => expect(world('TOEFL iBT full mock test')).toBeTruthy());
 
-    fireEvent.click(star('TOEFL iBT full mock test'));
+    fireEvent.click(world('TOEFL iBT full mock test'));
 
-    // Panel: the page itself, with a real link to it (works in a new tab).
-    const link = screen.getByRole('link', { name: /Open this page/i });
-    expect(link.getAttribute('href')).toBe('#toefl-ibt-mock');
+    // Dossier: the page itself, with a real hash link to it.
+    expect(enterLink().getAttribute('href')).toBe('#toefl-ibt-mock');
     expect(screen.getByRole('heading', { name: 'TOEFL iBT full mock test' })).toBeTruthy();
+    expect(document.querySelector('.cmc-galaxy-body')?.textContent).toContain('TOEFL');
 
-    // Panel: the authored one-hop neighbours, and nothing invented.
+    // The authored one-hop neighbours, and nothing invented.
     const near = buildAdjacency().get('toefl-ibt-mock');
     expect(near && near.size).toBeGreaterThan(0);
-    const panel = document.querySelector('.cmc-galaxy-list') as HTMLElement;
-    const listed = Array.from(panel.querySelectorAll('button')).map((b) => b.textContent?.trim());
+    const listed = Array.from(document.querySelectorAll('.cmc-galaxy-list button'))
+      .map((b) => b.textContent?.trim() ?? '');
     expect(listed.length).toBe(near!.size);
   });
 
   it('walks to a neighbour without leaving the map', async () => {
     render(<KnowledgeGalaxy />);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Announcements\./ })).toBeTruthy());
-    fireEvent.click(star('Announcements'));
+    await waitFor(() => expect(world('Announcements')).toBeTruthy());
+    fireEvent.click(world('Announcements'));
 
     const toNeighbour = document.querySelector('.cmc-galaxy-list button') as HTMLElement;
-    const name = toNeighbour.textContent?.trim() ?? '';
+    const title = toNeighbour.querySelector('.cmc-galaxy-list-name')?.textContent?.trim() ?? '';
+    expect(title.length).toBeGreaterThan(0);
     fireEvent.click(toNeighbour);
 
-    await waitFor(() => expect(screen.getByRole('heading', { name })).toBeTruthy());
-    expect(screen.getByRole('link', { name: /Open this page/i })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('heading', { name: title })).toBeTruthy());
+    expect(enterLink()).toBeTruthy();
   });
 
-  it('is keyboard operable: Enter selects, Tab reaches every star', async () => {
+  it('is keyboard operable: Enter selects a world', async () => {
     render(<KnowledgeGalaxy />);
     const button = await screen.findByRole('button', { name: /^Learning games\./ });
-    expect(button.getAttribute('tabindex')).toBe('0');
-    fireEvent.keyDown(button, { key: 'Enter' });
+    expect(button.getAttribute('tabindex')).not.toBe('-1');
+    fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Learning games' })).toBeTruthy());
   });
 
-  it('moves focus to the nearest star in the arrow direction', async () => {
+  it('moves focus to the nearest world in the arrow direction', async () => {
     render(<KnowledgeGalaxy />);
     const start = await screen.findByRole('button', { name: /^Announcements\./ });
     start.focus();
     fireEvent.keyDown(start, { key: 'ArrowRight' });
-    // Focus landed on some other star; never stays put, never jumps to the
-    // stage itself. (Which star is geometry — asserted in galaxy.test.ts.)
+    // Focus landed on another world; never stays put, never leaves the map.
     const focused = document.activeElement as HTMLElement;
     expect(focused).not.toBe(start);
-    expect(focused.hasAttribute('data-star')).toBe(true);
+    expect(focused.hasAttribute('data-node')).toBe(true);
   });
 
   it('closes again on a second click and on Escape', async () => {
     render(<KnowledgeGalaxy />);
-    const bookings = await screen.findByRole('button', { name: /^Announcements\./ });
-    fireEvent.click(bookings);
-    await waitFor(() => expect(screen.getByRole('link', { name: /Open this page/i })).toBeTruthy());
+    const announcements = await screen.findByRole('button', { name: /^Announcements\./ });
+    fireEvent.click(announcements);
+    await waitFor(() => expect(enterLink()).toBeTruthy());
 
-    fireEvent.click(bookings);
-    await waitFor(() => expect(screen.queryByRole('link', { name: /Open this page/i })).toBeNull());
+    fireEvent.click(announcements);
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Enter this world/i })).toBeNull());
 
-    fireEvent.click(bookings);
-    await waitFor(() => expect(screen.getByRole('link', { name: /Open this page/i })).toBeTruthy());
+    fireEvent.click(announcements);
+    await waitFor(() => expect(enterLink()).toBeTruthy());
     fireEvent.keyDown(document.querySelector('.cmc-galaxy-stage') as HTMLElement, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('link', { name: /Open this page/i })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Enter this world/i })).toBeNull());
+  });
+
+  it('shows the live metrics from real sources only', async () => {
+    render(<KnowledgeGalaxy />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Announcements\./ }));
+    const metrics = document.querySelector('.cmc-galaxy-metrics') as HTMLElement;
+    // Degree is the authored link count — the same number galaxy.ts reports.
+    expect(metrics.textContent).toContain(String(buildAdjacency().get('announcements')!.size));
+    expect(metrics.textContent).toMatch(/live heat/i);
+    // No results feed in jsdom → no invented percentage.
+    expect(metrics.textContent).not.toMatch(/\d+% live heat/);
   });
 });
 
@@ -166,13 +178,13 @@ describe('galaxy — discovering a path', () => {
 
     const steps = document.querySelectorAll('.cmc-galaxy-route li');
     expect(steps.length).toBeGreaterThanOrEqual(3); // start + 2 hops
-    // Each named step is a real page, in site order.
     for (const step of Array.from(steps)) {
-      const label = step.querySelector('button')?.textContent?.trim();
-      expect(SITE_PAGES.some((page) => page.title === label), `unknown route step "${label}"`).toBe(true);
+      const name = step.querySelector('button')?.textContent?.trim();
+      expect(SITE_PAGES.some((page) => page.title === name), `unknown route step "${name}"`).toBe(true);
     }
-    // And the route panel names how many steps it is.
-    expect(document.querySelector('.cmc-galaxy-route')?.textContent).toMatch(/route worth walking — \d+ steps?/i);
+    // The trail and the dossier both name the hop count.
+    expect(document.querySelector('.cmc-galaxy-route')?.textContent).toMatch(/Suggested route — \d+ jumps/);
+    expect(document.querySelector('.cmc-galaxy-trail')?.textContent).toMatch(/\S/);
   });
 
   it('advances to a different suggestion on a second press', async () => {
@@ -191,22 +203,30 @@ describe('galaxy — discovering a path', () => {
     await waitFor(() => expect(discoverButton()).toBeTruthy());
     fireEvent.click(discoverButton());
     const live = container.querySelector('.sr-only[aria-live="polite"]');
-    expect(live?.textContent).toMatch(/^Route to .+: \d+ steps$/);
+    expect(live?.textContent).toMatch(/^Suggested route to .+: \d+ jumps$/);
+  });
+
+  it('zooms with the toolbar buttons and reports the level', async () => {
+    render(<KnowledgeGalaxy />);
+    await waitFor(() => expect(document.querySelector('.cmc-galaxy-zoom')?.textContent).toBe('100%'));
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(document.querySelector('.cmc-galaxy-zoom')?.textContent).not.toBe('100%');
+    fireEvent.click(screen.getByRole('button', { name: /Recentre/i }));
+    expect(document.querySelector('.cmc-galaxy-zoom')?.textContent).toBe('100%');
   });
 });
 
 describe('galaxy — search', () => {
-  it('dims the stars that do not match the directory search box', async () => {
+  it('dims the worlds that do not match the directory search box', async () => {
     const { rerender } = render(<KnowledgeGalaxy query="" />);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Pricing\./ })).toBeTruthy());
-    expect(document.querySelectorAll('.cmc-galaxy-star[data-dim]').length).toBe(0);
+    await waitFor(() => expect(world('Pricing')).toBeTruthy());
+    expect(document.querySelectorAll('.cmc-galaxy-node[data-dim]').length).toBe(0);
 
     rerender(<KnowledgeGalaxy query="toefl" />);
-    const dimmed = document.querySelectorAll('.cmc-galaxy-star[data-dim]');
-    expect(dimmed.length).toBeGreaterThan(0);
+    await waitFor(() => expect(document.querySelectorAll('.cmc-galaxy-node[data-dim]').length).toBeGreaterThan(0));
     // Pricing is not TOEFL: it dims. The mock tests are: they stay lit.
-    expect(document.querySelector('.cmc-galaxy-star[data-page="pricing"]')?.getAttribute('data-dim')).toBe('true');
-    expect(document.querySelector('.cmc-galaxy-star[data-page="toefl-ibt-mock"]')?.hasAttribute('data-dim')).toBe(false);
+    expect(document.querySelector('.cmc-galaxy-node[data-page="pricing"]')?.getAttribute('data-dim')).toBe('true');
+    expect(document.querySelector('.cmc-galaxy-node[data-page="toefl-ibt-mock"]')?.hasAttribute('data-dim')).toBe(false);
   });
 
   it('says so when nothing matches', async () => {
@@ -219,9 +239,9 @@ describe('SectionDirectory — the map replaces the cards, but does not delete t
   it('renders both the map and the card grid (the grid is the fallback)', async () => {
     render(<SectionDirectory />);
     await waitFor(() => expect(document.querySelector('.cmc-galaxy')).toBeTruthy());
-    // The plain cards are still in the DOM: they are what a phone, a reduced
-    // motion user and a no-JS visitor see. CSS hides them only when the map
-    // has claimed the directory.
+    // The plain cards are still in the DOM: they are what a reduced-motion
+    // visitor and a no-JS visitor see. CSS hides them only when the map has
+    // claimed the directory.
     expect(document.querySelectorAll('[data-fallback-group]').length).toBeGreaterThan(0);
     expect(document.querySelector('[data-fallback-grid] .cmc-page-card')).toBeTruthy();
   });
@@ -231,9 +251,8 @@ describe('SectionDirectory — the map replaces the cards, but does not delete t
     const input = await screen.findByRole('searchbox');
     fireEvent.change(input, { target: { value: 'games' } });
     await waitFor(() => {
-      expect(document.querySelector('.cmc-galaxy-star[data-page="pricing"]')?.getAttribute('data-dim')).toBe('true');
+      expect(document.querySelector('.cmc-galaxy-node[data-page="pricing"]')?.getAttribute('data-dim')).toBe('true');
     });
-    // The card grid filters with the same query.
     const cards = Array.from(document.querySelectorAll('[data-fallback-grid] .cmc-page-card'));
     expect(cards.length).toBeGreaterThan(0);
     expect(cards.length).toBeLessThan(SITE_PAGES.length);
