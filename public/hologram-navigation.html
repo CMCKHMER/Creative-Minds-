@@ -138,22 +138,25 @@ button{background:none;border:0;cursor:pointer}
   transition:opacity .25s;-webkit-user-select:none;user-select:none;
 }
 .node-label .nl-name{
-  font-weight:600;font-size:clamp(11px,1.05vw,14px);letter-spacing:.2em;text-transform:uppercase;color:#fff;line-height:1.1;
-  text-shadow:0 0 12px currentColor,0 0 2px rgba(255,255,255,.9);
+  padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 58%,transparent);border-radius:8px;
+  background:rgba(4,12,28,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
+  text-shadow:0 0 16px currentColor,0 0 3px rgba(255,255,255,.95);box-shadow:0 0 18px color-mix(in srgb,currentColor 20%,transparent);
 }
-.node-label .nl-sub{font-family:var(--mono);font-size:clamp(8.5px,.68vw,10px);letter-spacing:.16em;color:var(--dim);opacity:.85}
-.node-label .nl-line{width:1px;height:12px;background:linear-gradient(to bottom,currentColor,transparent);opacity:.7}
+.node-label .nl-sub{font-family:var(--mono);font-size:clamp(9px,.72vw,10.5px);font-weight:700;letter-spacing:.12em;color:var(--ink);opacity:1;text-shadow:0 1px 5px #03050e}
+.node-label .nl-line{width:2px;height:14px;background:linear-gradient(to bottom,currentColor,transparent);opacity:.9}
 .node-label::after{
   content:"";position:absolute;bottom:-2px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff;
   box-shadow:0 0 10px currentColor,0 0 4px #fff;
 }
-.node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.06);text-shadow:0 0 18px currentColor,0 0 6px rgba(255,255,255,1)}
-.node-label .nl-name{transition:transform .25s}
-.node-label.focused .nl-name{font-weight:700}
+.node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.1);text-shadow:0 0 22px currentColor,0 0 7px rgba(255,255,255,1)}
+.node-label .nl-name{transition:transform .25s,box-shadow .25s,background .25s}
+.node-label.focused .nl-name{font-weight:900;background:rgba(4,12,28,.94);box-shadow:0 0 24px color-mix(in srgb,currentColor 46%,transparent),0 0 0 1px rgba(255,255,255,.24) inset}
 .sat-label{
-  position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(8.5px,.66vw,9.5px);
-  letter-spacing:.14em;text-transform:uppercase;color:var(--ink);padding:2px 6px;border-radius:5px;background:rgba(4,12,28,.55);
-  border:1px solid rgba(170,215,255,.16);pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
+  position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
+  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:4px 8px;border-radius:7px;background:rgba(4,12,28,.82);
+  border:1px solid rgba(170,215,255,.3);text-shadow:0 0 8px currentColor;box-shadow:0 3px 12px rgba(0,0,0,.24);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
 }
 .sat-label.on{opacity:.9}
 .sat-label.flip{text-align:right}
@@ -264,8 +267,17 @@ html.embedded .panel {
   right:auto;
   top:clamp(150px,22vh,190px);
   width:min(370px,calc(100vw - 24px));
-  max-height:min(52dvh,420px);
+  max-height:min(58dvh,520px);
+  transform-origin:top left;
 }
+/* Embedded categories are a quick directory: keep the linked page list above
+   the fold instead of repeating the long standalone description and metrics. */
+html.embedded .panel-desc,
+html.embedded .panel .stats { display:none !important; }
+html.embedded .panel-actions { display:none !important; }
+html.embedded .panel .mods { margin-top:14px; }
+html.embedded .panel .mods li { font-size:14px; font-weight:650; min-height:42px; }
+html.embedded .panel .mods-title .kicker:first-child { color:rgba(225,240,255,.9); font-weight:700; }
 @media(max-width:620px){
   html.embedded .panel { left:12px; top:clamp(142px,20vh,170px); width:calc(100vw - 24px); max-height:min(48dvh,360px); padding:16px 14px; }
   html.embedded .panel-actions { flex-wrap:wrap; }
@@ -375,7 +387,7 @@ html.embedded .hud .read-br { display:none; }
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and click a node to focus."></canvas>
+  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages."></canvas>
   <div id="vignette"></div>
 
   <div class="hud" aria-hidden="true">
@@ -423,12 +435,12 @@ html.embedded .hud .read-br { display:none; }
 
   <div class="layer" id="labels"></div>
   <div class="tooltip glass" id="tooltip"></div>
-  <aside class="panel glass" id="panel" aria-live="polite"></aside>
+  <aside class="panel glass" id="panel" role="region" aria-live="polite" aria-label="Selected sphere category"></aside>
 
   <div class="bottom">
     <div class="hints glass" aria-hidden="true">
       <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M4 12l3-3M4 12l3 3M20 12l-3-3M20 12l-3 3"/></svg>Drag · rotate</div>
-      <div class="hint"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>Click · focus</div>
+      <div class="hint"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>Click · view pages</div>
       <div class="hint"><kbd>ESC</kbd>Reset</div>
       <div class="hint"><kbd>←</kbd><kbd>→</kbd>Cycle nodes</div>
     </div>
@@ -1408,7 +1420,7 @@ holo.nodes.forEach(function (hn, i) { hitList.push(hn.hit); hn.sats.forEach(func
 /* ------------------------------------------------------------- DOM: labels */
 nodes.forEach(function (d) {
   var el = document.createElement('div');
-  el.className = 'node-label'; el.style.color = SECTIONS[d.i].css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Focus ' + SECTIONS[d.i].name);
+  el.className = 'node-label'; el.style.color = SECTIONS[d.i].css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Open ' + SECTIONS[d.i].name + ' category pages');
   el.innerHTML = '<div class="nl-name">' + SECTIONS[d.i].name + '</div><div class="nl-sub">' + SECTIONS[d.i].modules.length + ' modules · online</div><div class="nl-line"></div>';
   el.addEventListener('pointerenter', function () { labelHover = d.i; });
   el.addEventListener('pointerleave', function () { if (labelHover === d.i) labelHover = -1; });
@@ -1438,13 +1450,14 @@ function renderPanel() {
     return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' ? 'ok' : '') + '">' + m[1] + '</span></li>';
   }).join('');
   panelEl.style.color = c;
+  panelEl.setAttribute('aria-label', s.name + ' category pages');
   panelEl.innerHTML =
     '<div class="panel-head"><div class="p-icon"><svg viewBox="0 0 24 24">' + s.icon + '</svg></div>' +
     '<div><h2>' + s.name + '</h2><div class="p-tag">' + s.tag + ' · system ' + String(i + 1).padStart(2, '0') + ' / ' + String(SECTIONS.length).padStart(2, '0') + '</div></div>' +
     '<button class="panel-close" aria-label="Back to sphere"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<p class="panel-desc">' + s.desc + '</p>' +
     '<div class="stats">' + s.stats.map(function (st) { return '<div class="stat"><b>' + st[0] + '</b><span>' + st[1] + '</span></div>'; }).join('') + '</div>' +
-    '<div class="mods"><div class="mods-title"><span class="kicker">Orbiting modules</span><span class="kicker">' + s.modules.length + ' nodes</span></div><ul>' + mods + '</ul></div>' +
+    '<div class="mods"><div class="mods-title"><span class="kicker">Available in this category</span><span class="kicker">' + s.modules.length + ' pages</span></div><ul>' + mods + '</ul></div>' +
     '<div class="panel-actions"><button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Open section</button><button class="btn btn-ghost">Back to sphere</button></div>';
   panelEl.querySelector('.panel-close').addEventListener('click', unfocus);
   panelEl.querySelector('.btn-ghost').addEventListener('click', unfocus);
@@ -1758,7 +1771,7 @@ function updateHover(force) {
       tooltipEl.style.color = s.css;
       tooltipEl.innerHTML = '<div class="card-title"><span class="swatch"></span><h3>' + s.name + '</h3><span class="idx">0' + (hn + 1) + '</span></div>' +
         (hs >= 0 ? '<p class="card-desc"><b>' + s.modules[hs][0] + '</b> — orbiting module, ' + s.modules[hs][1].toLowerCase() + '.</p>' : '<p class="card-desc">' + s.desc + '</p>') +
-        '<div class="card-cta"><span class="key">CLICK</span> focus star system</div>';
+        '<div class="card-cta"><span class="key">CLICK</span> view category pages</div>';
       tooltipEl.classList.add('show');
     } else tooltipEl.classList.remove('show');
   }
