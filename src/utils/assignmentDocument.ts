@@ -126,12 +126,12 @@ export function createAssignmentDocument(assignment: ClassroomAssignment, copy: 
   <style>
     :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #15283a; background: #e9eef2; font-synthesis: none; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 32px 18px 64px; }
+    body { margin: 0; padding: 32px 18px 64px; background: radial-gradient(ellipse at 12% 0%, rgba(82, 163, 202, .16), transparent 42%), linear-gradient(160deg, #dfe8ef, #cbd7e1 60%, #dbe3eb); }
     .toolbar { width: min(100%, 800px); margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #4b6070; font-size: 12px; }
     .toolbar-actions { display: flex; gap: 8px; }
-    .toolbar button { border: 0; border-radius: 8px; background: #102a3d; color: #fff; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+    .toolbar button { border: 1px solid rgba(255,255,255,.52); border-radius: 999px; background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(228,240,246,.78)); color: #17364d; padding: 10px 14px; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px #fff, 0 5px 14px rgba(20, 55, 78, .12); }
     .toolbar button:focus-visible { outline: 3px solid #15aab4; outline-offset: 3px; }
-    .sheet { width: min(100%, 800px); margin: 0 auto; padding: 50px 56px; background: #fff; box-shadow: 0 15px 55px rgba(20, 41, 57, .12); }
+    .sheet { width: min(100%, 800px); margin: 0 auto; padding: 50px 56px; background: rgba(250, 253, 255, .82); border: 1px solid rgba(255,255,255,.82); border-radius: 22px; box-shadow: inset 0 1px #fff, 0 24px 64px rgba(20, 41, 57, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
     .masthead { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px solid #127e89; color: #127e89; font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
     .edition { border: 1px solid #d8e7eb; border-radius: 999px; padding: 5px 9px; color: #476576; font-size: 9px; letter-spacing: .08em; }
     .kicker { margin: 26px 0 8px; color: #127e89; font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
@@ -150,7 +150,7 @@ export function createAssignmentDocument(assignment: ClassroomAssignment, copy: 
     ul { margin: 0; padding-left: 18px; }
     li { margin: 5px 0; font-size: 10px; line-height: 1.5; }
     .materials { margin: 12px 0 0; color: #49616e; font-size: 9px; line-height: 1.5; }
-    .assignment-section { margin-top: 24px; }
+    .assignment-section, .key-section { margin-top: 18px; padding: 20px 22px; border: 1px solid rgba(132, 169, 192, .26); border-radius: 16px; background: rgba(245, 250, 253, .56); box-shadow: inset 0 1px rgba(255,255,255,.88), 0 10px 30px -24px rgba(20, 55, 78, .24); }
     .section-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #dbe4e8; }
     .section-heading h2 { margin: 0; }
     .section-index { display: inline-grid; width: 26px; height: 26px; flex: 0 0 26px; place-items: center; border-radius: 50%; background: #e2f5f3; color: #087d83; font-family: Arial, Helvetica, sans-serif; font-size: 9px; font-weight: 800; }
@@ -168,7 +168,7 @@ export function createAssignmentDocument(assignment: ClassroomAssignment, copy: 
     .audio-play:focus-visible { outline: 3px solid #12a6b8; outline-offset: 2px; }
     .audio-caption, .audio-status { color: #607782; font-size: 9px; }
     .audio-status { min-height: 12px; margin: 6px 0 0; }
-    .question { break-inside: avoid; page-break-inside: avoid; }
+    .question { break-inside: avoid; page-break-inside: avoid; margin: 0; padding: 12px 14px; border: 1px solid rgba(132,169,192,.2); border-radius: 12px; background: rgba(255,255,255,.62); }
     .question-prompt { display: grid; grid-template-columns: 22px 1fr; gap: 4px; font-size: 10px; line-height: 1.55; }
     .number { color: #117e89; font-weight: 800; }
     .choices { display: grid; gap: 5px; margin: 7px 0 0 26px; }
@@ -195,6 +195,7 @@ export function createAssignmentDocument(assignment: ClassroomAssignment, copy: 
     @media (max-width: 600px) {
       body { padding: 14px 8px 30px; }
       .sheet { padding: 28px 22px; }
+      .assignment-section, .key-section { padding: 15px 12px; }
       h1 { font-size: 28px; }
       .meta { grid-template-columns: 1fr; }
       .meta p { border-right: 0; border-bottom: 1px solid #dbe5e9; }
@@ -206,7 +207,9 @@ export function createAssignmentDocument(assignment: ClassroomAssignment, copy: 
       body { padding: 0; color: #15283a; }
       .toolbar { display: none; }
       .no-print { display: none !important; }
-      .sheet { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+      .sheet { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .assignment-section, .key-section { margin-top: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .question { padding: 0; border: 0; border-radius: 0; background: transparent; }
       .assignment-section + .assignment-section, .key-section, .student-rubric { break-before: page; page-break-before: always; }
       .teacher-notes { break-inside: avoid; page-break-inside: avoid; }
       .question, .key-answer { break-inside: avoid; page-break-inside: avoid; }
