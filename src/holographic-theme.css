@@ -1,0 +1,234 @@
+/*
+ * AETHER — shared holographic command-sphere skin.
+ * Loaded after the component skins so routed pages share the visual language
+ * of public/hologram-navigation.html without changing their content or flows.
+ * Light mode keeps the existing white-and-gold option.
+ */
+
+:root {
+  --holo-cyan: #00dff5;
+  --holo-blue: #3d8bff;
+  --holo-violet: #9b5cff;
+  --holo-gold: #ffb547;
+  --holo-grid: rgba(76, 157, 224, 0.075);
+  --holo-line: rgba(0, 218, 255, 0.24);
+  --holo-panel: rgba(5, 14, 31, 0.82);
+
+  /* Re-skin shared iridescent components across every React route. */
+  --iri-a: #00dff5;
+  --iri-b: #3d8bff;
+  --iri-c: #8063ff;
+  --iri-d: #ffb547;
+  --iri-edge: linear-gradient(135deg, rgba(0, 229, 255, .96), rgba(61, 139, 255, .94) 42%, rgba(155, 92, 255, .92) 72%, rgba(255, 181, 71, .96));
+  --iri-edge-soft: linear-gradient(135deg, rgba(0, 229, 255, .42), rgba(61, 139, 255, .34) 42%, rgba(155, 92, 255, .32) 72%, rgba(255, 181, 71, .38));
+  --iri-face: linear-gradient(155deg, rgba(10, 23, 46, .96), rgba(5, 12, 27, .97) 65%, rgba(10, 16, 38, .98));
+  --iri-face-hover: linear-gradient(155deg, rgba(14, 35, 63, .97), rgba(8, 18, 39, .98) 65%, rgba(17, 20, 48, .98));
+  --iri-bloom: 0 0 0 1px rgba(255,255,255,.05), 0 16px 40px -24px rgba(0,229,255,.55), 0 28px 64px -38px rgba(155,92,255,.48);
+  --iri-bloom-strong: 0 0 0 1px rgba(255,255,255,.08), 0 20px 48px -24px rgba(0,229,255,.7), 0 36px 78px -38px rgba(155,92,255,.62);
+  --iri-eyebrow: #7beeff;
+}
+
+html.light {
+  --holo-grid: rgba(139, 128, 87, 0.07);
+  --holo-line: rgba(139, 128, 87, 0.28);
+  --holo-panel: rgba(255, 255, 255, 0.88);
+  --iri-a: #2086aa;
+  --iri-b: #4276a6;
+  --iri-c: #75678e;
+  --iri-d: #b28b3a;
+  --iri-edge: linear-gradient(135deg, rgba(49, 144, 177, .66), rgba(74, 122, 164, .55) 42%, rgba(135, 112, 153, .48) 72%, rgba(183, 145, 62, .78));
+  --iri-edge-soft: linear-gradient(135deg, rgba(49, 144, 177, .3), rgba(74, 122, 164, .24) 42%, rgba(135, 112, 153, .2) 72%, rgba(183, 145, 62, .34));
+  --iri-face: linear-gradient(155deg, rgba(255,255,255,.97), rgba(249,250,247,.96) 65%, rgba(250,247,239,.98));
+  --iri-face-hover: linear-gradient(155deg, #fff, rgba(250,252,250,.98) 65%, rgba(255,250,236,.99));
+  --iri-bloom: 0 0 0 1px rgba(255,255,255,.82), 0 16px 38px -24px rgba(49,144,177,.22), 0 24px 52px -36px rgba(183,145,62,.3);
+  --iri-bloom-strong: 0 0 0 1px rgba(255,255,255,.9), 0 20px 46px -24px rgba(49,144,177,.3), 0 32px 68px -38px rgba(183,145,62,.38);
+  --iri-eyebrow: #8a6b2c;
+}
+
+html:not(.light) body {
+  background: #03050e;
+}
+
+.cmc-app {
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
+}
+
+/* Ambient command-deck lighting and a fine technical grid behind every page. */
+.cmc-app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #03050e;
+  background-image:
+    radial-gradient(ellipse at 50% 28%, rgba(0, 158, 220, .13), transparent 36%),
+    radial-gradient(ellipse at 88% 58%, rgba(76, 70, 208, .105), transparent 32%),
+    radial-gradient(ellipse at 12% 76%, rgba(0, 190, 202, .08), transparent 30%),
+    linear-gradient(var(--holo-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--holo-grid) 1px, transparent 1px),
+    linear-gradient(180deg, #03050e 0%, #071326 58%, #030711 100%);
+  background-size: auto, auto, auto, 72px 72px, 72px 72px, auto;
+}
+
+html.light .cmc-app::before {
+  background-color: #fff;
+  background-image:
+    radial-gradient(ellipse at 50% 26%, rgba(92, 182, 205, .10), transparent 38%),
+    radial-gradient(ellipse at 88% 62%, rgba(186, 151, 73, .08), transparent 34%),
+    radial-gradient(ellipse at 10% 78%, rgba(90, 153, 178, .07), transparent 30%),
+    linear-gradient(var(--holo-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--holo-grid) 1px, transparent 1px),
+    linear-gradient(180deg, #ffffff, #f8f8f5 72%, #fbfaf7);
+}
+
+.cmc-app main,
+.cmc-app footer {
+  position: relative;
+  z-index: 0;
+}
+
+/* Mission-control header: smoked glass, a cool edge, warm status pinpoints. */
+.cmc-nav,
+html.light .cmc-nav,
+.cmc-nav.cmc-nav-scrolled,
+html.light .cmc-nav.cmc-nav-scrolled {
+  background: rgba(4, 11, 25, .88) !important;
+  border-bottom: 1px solid rgba(0, 218, 255, .24) !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .24), 0 1px 0 rgba(85, 157, 255, .08) inset !important;
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+html.light .cmc-nav,
+html.light .cmc-nav.cmc-nav-scrolled {
+  background: rgba(255, 255, 255, .9) !important;
+  border-bottom-color: rgba(151, 130, 73, .3) !important;
+  box-shadow: 0 12px 34px rgba(27, 38, 59, .08), 0 1px 0 rgba(255, 255, 255, .92) inset !important;
+}
+
+.cmc-nav-link,
+html.light .cmc-nav-link {
+  font-family: 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
+  letter-spacing: .18em;
+  transition: color .2s ease, background-color .2s ease, text-shadow .2s ease;
+}
+
+html:not(.light) .cmc-nav-link:hover,
+html:not(.light) .cmc-nav-link:focus-visible {
+  color: #e8faff;
+  background: rgba(0, 208, 255, .09);
+  text-shadow: 0 0 14px rgba(0, 229, 255, .42);
+}
+
+.cmc-nav-wordmark { text-shadow: 0 0 18px rgba(0, 210, 255, .18) !important; }
+
+/* Every route gets the same slim instrument strip and softly lit stage. */
+.cmc-page-bar {
+  background: linear-gradient(90deg, rgba(5, 14, 31, .9), rgba(9, 20, 42, .74), rgba(5, 14, 31, .9));
+  border-bottom: 1px solid var(--holo-line);
+  box-shadow: 0 10px 26px -22px rgba(0, 218, 255, .55);
+}
+
+html.light .cmc-page-bar {
+  background: linear-gradient(90deg, rgba(255,255,255,.92), rgba(248,249,246,.9), rgba(255,255,255,.92));
+}
+
+.cmc-page-bar-back,
+.cmc-page-bar-steps a,
+.cmc-page-more-all {
+  border-color: var(--holo-line);
+}
+
+html:not(.light) .cmc-page-body {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 168, 219, .07), transparent 42%),
+    linear-gradient(180deg, rgba(3, 7, 17, .24), transparent 240px);
+}
+
+.cmc-section::before,
+html.light .cmc-section::before {
+  background: linear-gradient(90deg, transparent, var(--holo-line), rgba(155, 92, 255, .18), var(--holo-line), transparent) !important;
+}
+
+.cmc-section h2,
+.cmc-section h2 strong,
+.cmc-page-bar-crumb strong {
+  text-shadow: 0 0 24px rgba(0, 205, 255, .13);
+}
+
+html.light .cmc-section h2,
+html.light .cmc-section h2 strong,
+html.light .cmc-page-bar-crumb strong {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 22px rgba(172, 140, 67, .1);
+}
+
+.cmc-page-more {
+  border-top: 1px solid var(--holo-line);
+  background: linear-gradient(180deg, rgba(4, 11, 24, .18), transparent);
+}
+html.light .cmc-page-more { background: linear-gradient(180deg, rgba(248, 248, 244, .56), transparent); }
+
+/* Turn existing glass buttons and panels into compact HUD controls. */
+.cmc-nav button,
+.cmc-dock > *,
+.cmc-page-bar a,
+.cmc-directory button,
+.cmc-directory a {
+  transition-duration: .22s;
+}
+
+html:not(.light) .cmc-nav-search,
+html:not(.light) .cmc-nav .bg-slate-900\/90,
+html:not(.light) .cmc-nav .bg-slate-800\/80 {
+  border-color: rgba(0, 218, 255, .26);
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 0 18px rgba(0, 218, 255, .04);
+}
+
+.cmc-btn-ghost {
+  border-color: var(--holo-line) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 10px 30px -24px rgba(0, 229, 255, .55);
+}
+
+/* Page-wide light trails stay subordinate to the lesson content. */
+.cmc-app footer {
+  background: linear-gradient(180deg, rgba(4, 11, 24, .68), rgba(3, 7, 16, .96)) !important;
+  border-top: 1px solid var(--holo-line) !important;
+}
+html.light .cmc-app footer {
+  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(247,247,242,.98)) !important;
+  border-top-color: rgba(151, 130, 73, .3) !important;
+}
+
+.cmc-app [aria-label='Live activity ticker'] {
+  border-top: 1px solid rgba(0, 218, 255, .34) !important;
+  background-color: rgba(3, 9, 21, .94) !important;
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, .3), 0 -1px 0 rgba(155, 92, 255, .1) inset;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+html.light .cmc-app [aria-label='Live activity ticker'] {
+  background-color: rgba(255,255,255,.96) !important;
+  border-top-color: rgba(151, 130, 73, .34) !important;
+  box-shadow: 0 -12px 30px rgba(27,38,59,.08);
+}
+
+/* Clear, neon instrument focus without sacrificing keyboard visibility. */
+.cmc-app :focus-visible {
+  outline: 2px solid var(--holo-cyan);
+  outline-offset: 3px;
+}
+html.light .cmc-app :focus-visible {
+  outline-color: #9a772d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app *, .cmc-app *::before, .cmc-app *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
