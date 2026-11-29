@@ -270,17 +270,43 @@ html.light .cmc-app :focus-visible {
 
 /* Keep the launch arrow inside each drawer tile instead of letting the flex
    row squeeze or push it beyond the right edge on narrow screens. */
-.cmc-app .cmc-qdrawer-btn { padding-inline-end: 2.75rem !important; }
+.cmc-app .cmc-qdrawer-btn { padding-inline-end: 3rem !important; }
 .cmc-app .cmc-qdrawer-btn .cmc-qdrawer-arrow {
   position: absolute;
-  top: 16px;
-  right: 14px;
-  display: block;
-  width: 16px !important;
-  min-width: 16px;
-  height: 16px !important;
-  flex: 0 0 16px;
+  top: 14px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 24px !important;
+  min-width: 24px;
+  height: 24px !important;
+  flex: 0 0 24px;
   overflow: visible;
+  border: 1px solid rgba(0, 218, 255, .4);
+  border-radius: 50%;
+  color: #b6f3ff;
+  opacity: .9;
+  background: rgba(0, 218, 255, .08);
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 0 10px rgba(0,218,255,.1);
+}
+.cmc-app .cmc-qdrawer-btn:hover .cmc-qdrawer-arrow,
+.cmc-app .cmc-qdrawer-btn:focus-visible .cmc-qdrawer-arrow {
+  color: #e9fcff;
+  opacity: 1;
+  border-color: rgba(0, 218, 255, .72);
+  background: rgba(0, 218, 255, .18);
+}
+html.light .cmc-app .cmc-qdrawer-btn .cmc-qdrawer-arrow {
+  color: #486477;
+  border-color: rgba(151,130,73,.38);
+  background: rgba(255,255,255,.72);
+  box-shadow: 0 2px 8px rgba(151,130,73,.12);
+}
+html.light .cmc-app .cmc-qdrawer-btn:hover .cmc-qdrawer-arrow,
+html.light .cmc-app .cmc-qdrawer-btn:focus-visible .cmc-qdrawer-arrow {
+  color: #2b5365;
+  border-color: rgba(151,130,73,.62);
+  background: #fff;
 }
 
 .cmc-app .cmc-qdrawer-panel {
