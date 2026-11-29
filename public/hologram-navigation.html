@@ -254,10 +254,23 @@ button{background:none;border:0;cursor:pointer}
 html.embedded .topbar,
 html.embedded .crumbs,
 html.embedded .tooltip,
-html.embedded .panel,
 html.embedded .hints,
 html.embedded .legend { display:none !important; }
 html.embedded .bottom { left:auto; right:clamp(12px,2.4vw,32px); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
+/* In the site-wide immersive view, selecting a star system opens its own
+   interactive glass module list. Keep it clear of the shared header and Earth. */
+html.embedded .panel {
+  left:clamp(14px,2.4vw,32px);
+  right:auto;
+  top:clamp(150px,22vh,190px);
+  width:min(370px,calc(100vw - 24px));
+  max-height:min(52dvh,420px);
+}
+@media(max-width:620px){
+  html.embedded .panel { left:12px; top:clamp(142px,20vh,170px); width:calc(100vw - 24px); max-height:min(48dvh,360px); padding:16px 14px; }
+  html.embedded .panel-actions { flex-wrap:wrap; }
+  html.embedded .panel-actions .btn { min-width:120px; }
+}
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
 html.embedded .hud .read-br { display:none; }
