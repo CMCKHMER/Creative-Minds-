@@ -131,7 +131,7 @@ describe('App.tsx', () => {
     for (const id of cases) expect(findPage(id)?.kind, id).toBe('section');
   });
 
-  it('shows only the sphere and small news globe at home, then frames routed content over it', () => {
+  it('keeps the sphere shell and fixed activity ticker on home and routed pages', () => {
     expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(2);
     expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
     expect(appSrc).toContain('cmc-world-panel--standalone');
@@ -140,7 +140,7 @@ describe('App.tsx', () => {
     expect(appSrc).not.toContain('<ProgressRail');
     expect(appSrc).not.toContain('<GrowCard');
     expect(appSrc).not.toContain('<AiFutureShowcase');
-    expect(appSrc).not.toContain('<TickerBanner');
+    expect(appSrc).toContain('<TickerBanner onOpenTeacherPass=');
   });
 
   it('offers a Back to sphere return from section and standalone page headers', () => {
