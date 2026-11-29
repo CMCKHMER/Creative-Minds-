@@ -20,6 +20,7 @@ describe('home news planet launcher', () => {
   it('floats in the hero corner, rotates slowly, and respects reduced-motion settings', () => {
     expect(app).toContain('cmc-news-earth-slot--sphere');
     expect(theme).toContain('.cmc-news-earth-slot {');
+    expect(theme).toContain('top: clamp(146px, 20vh, 190px);');
     expect(theme).toContain('animation: cmc-earth-map-drift 42s linear infinite;');
     expect(theme).toContain('.cmc-news-earth-launch__continents,\n  .cmc-news-earth-launch__satellite { animation: none; }');
   });

@@ -22,6 +22,14 @@ describe('home navigation sphere', () => {
     expect(holoCss).toContain('cmc-world-panel-rise');
   });
 
+  it('shows a glass module list when a sphere system is selected in embedded mode', () => {
+    expect(sphereSrc).toContain('<aside class="panel glass" id="panel" aria-live="polite"></aside>');
+    expect(sphereSrc).toContain("'<div class=\"mods\"><div class=\"mods-title\">");
+    expect(sphereSrc).toContain('function renderPanel()');
+    expect(sphereSrc).toContain('html.embedded .panel {');
+    expect(sphereSrc).not.toContain('html.embedded .panel,');
+  });
+
   it('uses the uploaded holographic navigation in place of the old card chart', () => {
     expect(directorySrc).toContain('hologram-navigation.html');
     expect(directorySrc).toContain('cmc-sphere-frame');

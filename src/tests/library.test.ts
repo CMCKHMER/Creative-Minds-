@@ -133,6 +133,17 @@ describe('Reading room: on the site', () => {
     expect(reader).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-forms"');
   });
 
+  it('renders an interactive 3D shelf and opens a selected volume by click or double-click', () => {
+    const page = read('src/components/LibraryPage.tsx');
+    const theme = read('src/holographic-theme.css');
+    expect(page).toContain('cmc-reading-shelf__grid');
+    expect(page).toContain('cmc-reading-book__cover');
+    expect(page).toContain('onDoubleClick={() => openRead(book.id)}');
+    expect(page).toContain('Hover to draw a book forward');
+    expect(theme).toContain('.cmc-reading-book__cover:hover');
+    expect(theme).toContain('translate3d(9px,-12px,28px)');
+  });
+
   it('keeps book files out of the service worker cache', () => {
     const worker = read('public/sw.js');
     const version = Number(/const CACHE_VERSION = 'cmc-v(\d+)'/.exec(worker)?.[1]);

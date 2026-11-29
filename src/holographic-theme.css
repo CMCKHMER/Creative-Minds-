@@ -867,11 +867,11 @@ html.light .cmc-news-earth-launch__count { color: #5e6b7b; }
 .cmc-news-earth-slot--sphere {
   position: fixed;
   z-index: 35;
-  top: 82px;
+  top: clamp(146px, 20vh, 190px);
   right: clamp(14px, 4vw, 54px);
 }
 @media (max-width: 640px) {
-  .cmc-news-earth-slot--sphere { top: 70px; right: 12px; }
+  .cmc-news-earth-slot--sphere { top: clamp(146px, 21vh, 180px); right: 12px; }
 }
 
 /* ── Living network atmosphere ───────────────────────────────────── */
@@ -1178,4 +1178,77 @@ html.light .cmc-network-footer h3 { color: #23314a !important; }
   .cmc-intelligence-kicker i,
   .cmc-intelligence-pulse,
   .cmc-intelligence-routes path { animation: none; }
+}
+
+/* ── Reading Room: a spatial shelf, not a flat book-card grid ───────── */
+.cmc-reading-shelf__grid {
+  position: relative;
+  z-index: 0;
+  align-items: end;
+  padding: 20px 4px 34px;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+.cmc-reading-shelf__grid::before {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  height: 18px;
+  content: '';
+  border-top: 1px solid rgba(115,226,255,.48);
+  border-bottom: 1px solid rgba(115,226,255,.16);
+  background: linear-gradient(180deg, rgba(35,87,116,.9), rgba(6,18,36,.98) 48%, rgba(15,33,53,.94));
+  box-shadow: 0 8px 26px rgba(0,0,0,.36), 0 0 18px rgba(0,212,255,.1);
+}
+.cmc-reading-book {
+  position: relative;
+  z-index: 1;
+  transform-style: preserve-3d;
+}
+.cmc-reading-book:hover,
+.cmc-reading-book:focus-within { z-index: 5; }
+.cmc-reading-book__cover {
+  position: relative;
+  transform: translate3d(0,0,0) rotateY(0deg);
+  transform-origin: 0% 90%;
+  transform-style: preserve-3d;
+  transition: transform .32s cubic-bezier(.2,.78,.24,1), filter .32s ease;
+  filter: drop-shadow(0 10px 12px rgba(0,0,0,.24));
+}
+.cmc-reading-book__cover::before {
+  position: absolute;
+  z-index: 2;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: 12px;
+  content: '';
+  border-radius: 7px 0 0 7px;
+  background: linear-gradient(90deg, rgba(1,7,18,.88), rgba(143,231,255,.32) 48%, rgba(255,255,255,.08));
+  box-shadow: inset -1px 0 rgba(255,255,255,.22), 2px 0 7px rgba(0,0,0,.24);
+  pointer-events: none;
+}
+.cmc-reading-book__cover:hover,
+.cmc-reading-book__cover:focus-visible,
+.cmc-reading-book button:focus-visible .cmc-reading-book__cover {
+  transform: translate3d(9px,-12px,28px) rotateY(-7deg) rotateX(1deg) scale(1.035);
+  filter: drop-shadow(12px 18px 16px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(0,212,255,.18));
+}
+.cmc-reading-book__cover img,
+.cmc-reading-book__cover > div { box-shadow: inset 5px 0 10px rgba(0,0,0,.2); }
+html.light .cmc-reading-shelf__grid::before {
+  border-color: rgba(44,132,162,.38);
+  background: linear-gradient(180deg, rgba(170,211,224,.95), rgba(104,155,174,.94) 48%, rgba(135,179,193,.98));
+  box-shadow: 0 8px 24px rgba(39,78,93,.14), 0 0 16px rgba(0,148,190,.1);
+}
+@media (hover: none) {
+  .cmc-reading-book__cover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-reading-book__cover { transition: none; }
+  .cmc-reading-book__cover:hover,
+  .cmc-reading-book__cover:focus-visible,
+  .cmc-reading-book button:focus-visible .cmc-reading-book__cover { transform: none; }
 }
