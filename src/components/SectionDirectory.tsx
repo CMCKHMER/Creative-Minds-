@@ -49,7 +49,7 @@ function PageCard({ page }: { page: SitePage }) {
   );
 }
 
-export function SectionDirectory() {
+export function SectionDirectory({ immersive = false }: { immersive?: boolean }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -67,18 +67,22 @@ export function SectionDirectory() {
   }, []);
 
   return (
-    <section id={DIRECTORY_HASH} className="cmc-directory cmc-directory--sphere" aria-label="Explore Creative Minds Network sections">
-      <div className="cmc-sphere-frame-wrap">
+    <section
+      id={DIRECTORY_HASH}
+      className={immersive ? 'cmc-sphere-environment' : 'cmc-directory cmc-directory--sphere'}
+      aria-label="Explore Creative Minds Network sections"
+    >
+      <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
-          className="cmc-sphere-frame"
-          src={`${import.meta.env.BASE_URL}hologram-navigation.html`}
+          className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
+          src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"
-          loading="lazy"
+          loading={immersive ? 'eager' : 'lazy'}
           allow="fullscreen"
         />
       </div>
-      <p className="sr-only">Drag the sphere to rotate it, use search to find a section, or focus a category and choose a linked section.</p>
+      <p className="sr-only">Drag the sphere to rotate, use the zoom buttons, and choose a sphere node to open that area of the site inside the environment.</p>
     </section>
   );
 }
