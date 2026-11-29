@@ -2293,3 +2293,125 @@ html.light .cmc-app .cmc-nav :is(button[aria-label='Toggle Mobile Menu'], button
   background-image: linear-gradient(155deg, #fff, rgba(239,248,252,.82) 55%, rgba(8,125,153,.08)) !important;
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(54,94,119,.14), 0 7px 16px -10px rgba(33,78,107,.24) !important;
 }
+
+/* A single restrained spatial skin for every route selected from the home
+   sphere. Keep the shared page shell open so the 3D scene remains visible;
+   content cards use opaque-enough color and crisp edges rather than blur. */
+.cmc-app {
+  --route-ink: #e6f0fb;
+  --route-copy: #c2d1e1;
+  --route-muted: #9eafc2;
+  --route-edge: rgba(116, 202, 232, .24);
+  --route-face: rgba(8, 20, 37, .9);
+  --route-face-raised: rgba(12, 29, 50, .96);
+  --route-glow: rgba(47, 190, 224, .1);
+}
+html.light .cmc-app {
+  --route-ink: #172d47;
+  --route-copy: #3e556e;
+  --route-muted: #5d7085;
+  --route-edge: rgba(61, 130, 157, .24);
+  --route-face: rgba(244, 249, 252, .96);
+  --route-face-raised: rgba(255, 255, 255, .99);
+  --route-glow: rgba(41, 135, 164, .08);
+}
+
+.cmc-app .cmc-page-body {
+  color: var(--route-copy);
+}
+.cmc-app .cmc-page-body :is(h1, h2, h3, h4) {
+  color: var(--route-ink);
+  font-family: 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
+  font-weight: 750;
+  line-height: 1.16;
+  letter-spacing: .005em;
+}
+.cmc-app .cmc-page-body :is(p, li, label) {
+  line-height: 1.65;
+}
+.cmc-app .cmc-page-body .cmc-section {
+  color: var(--route-copy);
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Shared cards keep a common radius, readable solid tint, and quiet edge on
+   every hero-connected page. Their contents remain fully interactive. */
+.cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module),
+.cmc-app .cmc-page-more .cmc-page-card {
+  border: 1px solid var(--route-edge) !important;
+  border-radius: 17px !important;
+  background-color: var(--route-face) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 14px 34px -26px rgba(0,0,0,.76), 0 0 18px var(--route-glow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):hover,
+.cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):focus-visible,
+.cmc-app .cmc-page-more .cmc-page-card:hover,
+.cmc-app .cmc-page-more .cmc-page-card:focus-visible {
+  border-color: rgba(89, 218, 244, .54) !important;
+  background-color: var(--route-face-raised) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 16px 38px -24px rgba(0,0,0,.78), 0 0 24px rgba(47,190,224,.14) !important;
+}
+html.light .cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):hover,
+html.light .cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):focus-visible,
+html.light .cmc-app .cmc-page-more .cmc-page-card:hover,
+html.light .cmc-app .cmc-page-more .cmc-page-card:focus-visible {
+  border-color: rgba(27, 131, 163, .5) !important;
+  box-shadow: inset 0 1px #fff, 0 14px 32px -22px rgba(35,78,101,.2), 0 0 20px rgba(41,135,164,.1) !important;
+}
+html.light .cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module),
+html.light .cmc-app .cmc-page-more .cmc-page-card {
+  box-shadow: inset 0 1px #fff, 0 13px 30px -23px rgba(35,78,101,.2), 0 0 16px var(--route-glow) !important;
+}
+
+/* The common GlassPage hero board becomes a readable spatial text stage,
+   not a frosted enclosure; the existing sphere art and accent lettering stay. */
+.cmc-app .cmc-page-body .cmc-board {
+  margin: 10px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cmc-app .cmc-page-body .cmc-board-pane {
+  width: min(68%, 760px);
+  background: linear-gradient(90deg, rgba(7, 19, 36, .68), rgba(7, 19, 36, .28) 68%, transparent);
+  border: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.light .cmc-app .cmc-page-body .cmc-board-pane {
+  background: linear-gradient(90deg, rgba(244, 249, 252, .84), rgba(244, 249, 252, .4) 68%, transparent);
+}
+.cmc-app .cmc-page-body .cmc-board-title { font-weight: 750; }
+.cmc-app .cmc-page-body .cmc-board-lead { color: var(--route-copy); }
+.cmc-app .cmc-page-body .cmc-board-fact {
+  border-color: var(--route-edge);
+  border-radius: 999px;
+  background: var(--route-face);
+  color: var(--route-copy);
+}
+@media (max-width: 1023px) {
+  .cmc-app .cmc-page-body .cmc-board { padding-top: 120px; }
+  .cmc-app .cmc-page-body .cmc-board-pane {
+    inset: 100px 0 0;
+    width: 100%;
+    border-radius: 0;
+    background: linear-gradient(180deg, rgba(7,19,36,.08), rgba(7,19,36,.8) 28%, rgba(7,19,36,.72));
+  }
+  html.light .cmc-app .cmc-page-body .cmc-board-pane {
+    background: linear-gradient(180deg, rgba(244,249,252,.04), rgba(244,249,252,.9) 28%, rgba(244,249,252,.84));
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cmc-app .cmc-page-body .cmc-board-pane { background: var(--route-face); }
+}

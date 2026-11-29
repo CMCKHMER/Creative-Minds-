@@ -759,7 +759,10 @@ function resize() {
   rtD0.setSize(qw, qh); rtD1.setSize(qw, qh);
   pointsScale = H * 0.5;
   var halfW = Math.tan(camera.fov / 2 * PI / 180) * camera.aspect, halfH = Math.tan(camera.fov / 2 * PI / 180);
-  DIST_DEFAULT = clamp(Math.max(1.75 / halfH, 1.6 / halfW), 3.4, 6.8);
+  // Start with the whole sphere comfortably in view. Zooming in is an explicit
+  // action on the HUD; the responsive minimum also keeps the orbit readable on
+  // short or narrow screens.
+  DIST_DEFAULT = clamp(Math.max(2.4 / halfH, 2.0 / halfW), 5.4, 8.5);
   CAM_H = IS_NARROW ? 0.72 : 0.95; LOOK_Y = IS_NARROW ? -0.28 : -0.12;
   DIST_MIN = IS_NARROW ? 2.6 : 2.0;
   if (focus.node < 0 && !camAnim && !view.dragging) view.distTarget = DIST_DEFAULT;
