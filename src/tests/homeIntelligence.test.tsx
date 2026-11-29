@@ -35,6 +35,14 @@ describe('living education network shell', () => {
     for (const href of hrefs) expect(SITE_PAGES.some((page) => page.id === href), href).toBe(true);
   });
 
+  it('gives floating quick links readable HUD cards and section text compact panels', () => {
+    expect(themeSource).toContain('.cmc-app .cmc-intelligence-node,');
+    expect(themeSource).toContain('.cmc-app .cmc-qdrawer-btn {');
+    expect(themeSource).toContain('background: linear-gradient(145deg, rgba(7,18,35,.96)');
+    expect(themeSource).toContain('.cmc-app .cmc-section :is(header, article');
+    expect(themeSource).toContain('html.light .cmc-app .cmc-intelligence-node');
+  });
+
   it('layers orbital data tracks, test modules, and live analytics around the sphere', () => {
     expect(themeSource).toContain('.cmc-intelligence-orbit {');
     expect(themeSource).toContain('@keyframes cmc-intelligence-orbit-spin');
