@@ -67,9 +67,68 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
       if (!SITE_PAGES.some((page) => page.id === message.route)) return;
       window.location.hash = message.route;
     };
+    let gesture: { pointerId: number; startX: number; startY: number; lastX: number; lastY: number; pressTarget: EventTarget | null; dragging: boolean } | null = null;
+    let suppressClickUntil = 0;
+    let suppressClickTarget: EventTarget | null = null;
+    const sendDrag = (phase: 'start' | 'move' | 'end', dx = 0, dy = 0) => {
+      sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-holo-drag', phase, dx, dy }, window.location.origin);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!immersive || event.pointerType !== 'mouse' || !event.isPrimary || event.button !== 0) return;
+      gesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY, pressTarget: event.target, dragging: false };
+      suppressClickTarget = null;
+      // Keep the gesture alive if the cursor crosses a transparent area or the iframe.
+      if (event.target instanceof Element && 'setPointerCapture' in event.target) {
+        try { event.target.setPointerCapture(event.pointerId); } catch { /* Pointer capture is best-effort. */ }
+      }
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
+      const dx = event.clientX - gesture.lastX;
+      const dy = event.clientY - gesture.lastY;
+      gesture.lastX = event.clientX;
+      gesture.lastY = event.clientY;
+      if (!gesture.dragging && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > 6) {
+        gesture.dragging = true;
+        sendDrag('start');
+      }
+      if (!gesture.dragging) return;
+      event.preventDefault();
+      sendDrag('move', dx, dy);
+    };
+    const finishGesture = (event: PointerEvent) => {
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
+      if (gesture.dragging) {
+        sendDrag('end');
+        suppressClickTarget = gesture.pressTarget;
+        suppressClickUntil = Date.now() + 100;
+      }
+      gesture = null;
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.detail === 0 || !suppressClickTarget || Date.now() > suppressClickUntil) return;
+      if (!event.composedPath().includes(suppressClickTarget as EventTarget)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      suppressClickUntil = 0;
+      suppressClickTarget = null;
+    };
+
     window.addEventListener('message', handleSphereNavigation);
-    return () => window.removeEventListener('message', handleSphereNavigation);
-  }, []);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointermove', onPointerMove, true);
+    window.addEventListener('pointerup', finishGesture, true);
+    window.addEventListener('pointercancel', finishGesture, true);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('message', handleSphereNavigation);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishGesture, true);
+      window.removeEventListener('pointercancel', finishGesture, true);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, [immersive]);
 
   return (
     <section
