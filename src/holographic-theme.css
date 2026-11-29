@@ -1792,3 +1792,290 @@ html.light .cmc-app .cmc-intelligence-prompt b { color: #087f9d; }
   .cmc-intelligence-module { animation: none !important; }
   .cmc-intelligence-module { transform: none !important; }
 }
+
+/* TOEFL Junior assessment studio: floating course modules, bright type and
+   open energy rails. This section used to retain a boxed light card treatment. */
+.cmc-app #toefl-junior-assessments {
+  --assessment-ink: #eaf6ff;
+  --assessment-muted: rgba(198,221,242,.72);
+  --assessment-soft: rgba(177,204,230,.62);
+  --assessment-cyan: #69eaff;
+  --assessment-violet: #c2a0ff;
+  --assessment-magenta: #f09af0;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--assessment-ink);
+}
+.cmc-assessment-holo-header {
+  border: 0;
+  background: transparent;
+}
+.cmc-assessment-holo-header::before,
+.cmc-assessment-library-head::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(68%, 560px);
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, var(--assessment-cyan), rgba(104,153,255,.6), rgba(194,160,255,.2), transparent);
+  box-shadow: 0 0 12px rgba(73,233,255,.28);
+}
+.cmc-assessment-eyebrow {
+  color: var(--assessment-cyan) !important;
+  text-shadow: 0 0 12px rgba(73,233,255,.3);
+}
+.cmc-assessment-title,
+.cmc-assessment-library-title {
+  color: var(--assessment-ink) !important;
+  font-weight: 800 !important;
+  text-shadow: 0 0 24px rgba(73,233,255,.22), 0 0 38px rgba(184,135,255,.12) !important;
+}
+.cmc-assessment-intro {
+  color: rgba(226,240,255,.86) !important;
+  font-weight: 550 !important;
+  text-shadow: 0 0 14px rgba(73,233,255,.08);
+}
+.cmc-assessment-counts {
+  color: rgba(190,218,241,.76);
+  font-weight: 600;
+}
+.cmc-assessment-count {
+  margin-right: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  text-shadow: 0 0 12px currentColor;
+}
+.cmc-assessment-count--speaking { color: var(--assessment-violet); }
+.cmc-assessment-count--listening { color: var(--assessment-cyan); }
+.cmc-assessment-count--writing { color: var(--assessment-magenta); }
+.cmc-assessment-disclaimer { color: rgba(170,199,225,.66) !important; font-weight: 500; }
+.cmc-assessment-library-head {
+  position: relative;
+  border-bottom: 0;
+}
+.cmc-assessment-library-head::after {
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  opacity: .48;
+}
+.cmc-assessment-tabs { scrollbar-width: thin; }
+.cmc-assessment-tab {
+  color: rgba(188,212,235,.72);
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent !important;
+  text-shadow: 0 0 12px rgba(73,233,255,.06);
+}
+.cmc-assessment-tab:hover,
+.cmc-assessment-tab:focus-visible { color: #f0fbff; text-shadow: 0 0 13px rgba(73,233,255,.4); }
+.cmc-assessment-tab.is-active {
+  color: var(--assessment-cyan);
+  border-bottom-color: var(--assessment-cyan);
+  text-shadow: 0 0 14px rgba(73,233,255,.38);
+}
+#toefl-junior-assessments .cmc-assessment-module {
+  --assessment-depth: 5px;
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  border-top: 1px solid rgba(105,234,255,.42) !important;
+  border-bottom: 1px solid rgba(194,160,255,.15) !important;
+  padding-inline: 6px;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform-style: preserve-3d;
+  translate: 0 0 var(--assessment-depth);
+  transition: translate .32s cubic-bezier(.2,.75,.24,1), filter .32s ease, border-color .25s ease;
+}
+#toefl-junior-assessments .cmc-assessment-module:nth-child(3n + 2) { --assessment-depth: 14px; }
+#toefl-junior-assessments .cmc-assessment-module:nth-child(3n) { --assessment-depth: 9px; }
+#toefl-junior-assessments .cmc-assessment-module:hover {
+  border-top-color: rgba(105,234,255,.78) !important;
+  border-bottom-color: rgba(194,160,255,.4) !important;
+  translate: 0 -4px 22px;
+  filter: drop-shadow(0 0 13px rgba(73,233,255,.2));
+}
+.cmc-assessment-skill {
+  letter-spacing: .13em;
+  text-shadow: 0 0 10px currentColor;
+}
+.cmc-assessment-skill--speaking { color: #c7a6ff; }
+.cmc-assessment-skill--listening { color: #72eaff; }
+.cmc-assessment-skill--writing { color: #f19bea; }
+.cmc-assessment-duration,
+.cmc-assessment-grade { color: var(--assessment-soft); }
+.cmc-assessment-card-title {
+  color: var(--assessment-ink) !important;
+  font-weight: 760 !important;
+  text-shadow: 0 0 15px rgba(73,233,255,.13);
+}
+.cmc-assessment-module:hover .cmc-assessment-card-title { color: #fff !important; text-shadow: 0 0 18px rgba(73,233,255,.38); }
+.cmc-assessment-card-summary { color: var(--assessment-muted) !important; font-weight: 500 !important; }
+.cmc-assessment-meta {
+  border-top: 1px solid rgba(105,234,255,.17);
+  color: rgba(181,208,232,.66);
+}
+.cmc-assessment-device { color: #77e8d2; font-weight: 700; }
+.cmc-assessment-open {
+  border: 0 !important;
+  border-bottom: 1px solid rgba(105,234,255,.62) !important;
+  color: var(--assessment-cyan) !important;
+  text-shadow: 0 0 12px rgba(73,233,255,.2);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.cmc-assessment-open:hover,
+.cmc-assessment-open:focus-visible {
+  color: #fff !important;
+  border-bottom-color: #fff !important;
+  filter: drop-shadow(0 0 9px rgba(73,233,255,.56));
+}
+.cmc-assessment-note {
+  border-top: 1px solid rgba(105,234,255,.26);
+  color: rgba(185,211,234,.72);
+}
+.cmc-assessment-note svg { color: var(--assessment-cyan); filter: drop-shadow(0 0 8px rgba(73,233,255,.42)); }
+
+html.light .cmc-app #toefl-junior-assessments {
+  --assessment-ink: #172b45;
+  --assessment-muted: #465c77;
+  --assessment-soft: #5b7088;
+  --assessment-cyan: #087d99;
+  --assessment-violet: #704db3;
+  --assessment-magenta: #a04493;
+}
+html.light .cmc-assessment-intro { color: #3f5671 !important; text-shadow: none; }
+html.light .cmc-assessment-counts,
+html.light .cmc-assessment-disclaimer { color: #566b84 !important; }
+html.light .cmc-assessment-tab { color: #526780; }
+html.light .cmc-assessment-tab:hover,
+html.light .cmc-assessment-tab:focus-visible { color: #173650; }
+html.light #toefl-junior-assessments .cmc-assessment-module {
+  border-top-color: rgba(8,125,153,.44) !important;
+  border-bottom-color: rgba(112,77,179,.2) !important;
+}
+html.light #toefl-junior-assessments .cmc-assessment-module:hover { filter: drop-shadow(0 0 12px rgba(8,125,153,.18)); }
+html.light .cmc-assessment-card-title { text-shadow: 0 0 13px rgba(8,125,153,.1); }
+html.light .cmc-assessment-module:hover .cmc-assessment-card-title { color: #102b43 !important; text-shadow: 0 0 12px rgba(8,125,153,.2); }
+html.light .cmc-assessment-card-summary,
+html.light .cmc-assessment-meta,
+html.light .cmc-assessment-note { color: #536780 !important; }
+html.light .cmc-assessment-skill--speaking { color: #704db3; }
+html.light .cmc-assessment-skill--listening { color: #087d99; }
+html.light .cmc-assessment-skill--writing { color: #a04493; }
+html.light .cmc-assessment-device { color: #167a69; }
+html.light .cmc-assessment-open:hover,
+html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; border-bottom-color: #142d45 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cmc-assessment-module { translate: none; }
+  .cmc-assessment-module:hover { translate: none; }
+}
+
+/* Readable HUD cards: the live pathways and content-bearing section units are
+   compact solid-tint surfaces (not frosted panes) so text stays legible over
+   the moving sphere. */
+.cmc-app .cmc-intelligence-node,
+.cmc-app .cmc-network-hub__node,
+.cmc-app .cmc-qdrawer-btn {
+  border: 1px solid rgba(73,233,255,.24) !important;
+  border-left: 2px solid var(--node-color, var(--spatial-cyan)) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, rgba(7,18,35,.96), rgba(9,15,34,.92)) !important;
+  box-shadow: inset 0 1px rgba(226,247,255,.08), 0 12px 28px -20px rgba(0,0,0,.86), 0 0 16px rgba(73,233,255,.08) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app .cmc-intelligence-node { padding: 9px 11px; }
+.cmc-app .cmc-intelligence-node__label,
+.cmc-app .cmc-network-hub__node strong,
+.cmc-app .cmc-qdrawer-btn { font-weight: 700; text-shadow: 0 0 12px rgba(73,233,255,.16); }
+.cmc-app .cmc-intelligence-node:hover,
+.cmc-app .cmc-intelligence-node:focus-visible,
+.cmc-app .cmc-network-hub__node:hover,
+.cmc-app .cmc-network-hub__node:focus-visible,
+.cmc-app .cmc-qdrawer-btn:hover,
+.cmc-app .cmc-qdrawer-btn:focus-visible {
+  border-color: rgba(73,233,255,.72) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 0 22px rgba(73,233,255,.17), 0 16px 34px -20px rgba(0,0,0,.9) !important;
+  filter: drop-shadow(0 0 9px rgba(73,233,255,.18));
+}
+.cmc-app .cmc-intelligence-node--ai:hover,
+.cmc-app .cmc-intelligence-node--ai:focus-visible { transform: translate(-50%,-3px); }
+.cmc-app .cmc-intelligence-identity {
+  padding: 12px 14px;
+  border: 1px solid rgba(73,233,255,.22);
+  border-left: 2px solid var(--spatial-cyan);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(7,18,35,.95), rgba(9,15,34,.9));
+  box-shadow: inset 0 1px rgba(226,247,255,.07), 0 12px 24px -20px rgba(0,0,0,.8);
+}
+.cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) {
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, rgba(7,18,35,.9), rgba(9,15,34,.84)) !important;
+  border-color: rgba(73,233,255,.22) !important;
+  box-shadow: inset 0 1px rgba(226,247,255,.06), 0 14px 30px -24px rgba(0,0,0,.72) !important;
+}
+.cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) :is(h1,h2,h3,h4) {
+  color: #eaf6ff;
+  font-weight: 750;
+  text-shadow: 0 0 15px rgba(73,233,255,.16);
+}
+.cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) p {
+  color: rgba(207,226,246,.82);
+  font-weight: 500;
+}
+#toefl-junior-assessments .cmc-assessment-holo-header,
+#toefl-junior-assessments .cmc-assessment-module {
+  border: 1px solid rgba(73,233,255,.23) !important;
+  border-top: 1px solid rgba(105,234,255,.58) !important;
+  border-radius: 15px !important;
+  padding: 18px 18px !important;
+  background: linear-gradient(145deg, rgba(7,18,35,.94), rgba(9,15,34,.9)) !important;
+  box-shadow: inset 0 1px rgba(226,247,255,.08), 0 14px 34px -22px rgba(0,0,0,.82), 0 0 18px rgba(73,233,255,.06) !important;
+}
+#toefl-junior-assessments .cmc-assessment-holo-header { padding: clamp(22px,3vw,38px) !important; }
+#toefl-junior-assessments .cmc-assessment-module { border-bottom-color: rgba(194,160,255,.22) !important; }
+#toefl-junior-assessments .cmc-assessment-module:hover {
+  border-color: rgba(105,234,255,.66) !important;
+  background: linear-gradient(145deg, rgba(10,27,49,.97), rgba(15,20,45,.94)) !important;
+  box-shadow: inset 0 1px rgba(226,247,255,.12), 0 0 26px rgba(73,233,255,.14), 0 18px 36px -22px rgba(0,0,0,.84) !important;
+}
+html.light .cmc-app .cmc-intelligence-node,
+html.light .cmc-app .cmc-network-hub__node,
+html.light .cmc-app .cmc-qdrawer-btn,
+html.light .cmc-app .cmc-intelligence-identity,
+html.light .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) {
+  border-color: rgba(8,125,153,.28) !important;
+  background: linear-gradient(145deg, rgba(250,253,255,.97), rgba(237,246,252,.94)) !important;
+  box-shadow: inset 0 1px #fff, 0 12px 28px -22px rgba(33,78,107,.2), 0 0 14px rgba(8,125,153,.06) !important;
+}
+html.light .cmc-app .cmc-intelligence-node,
+html.light .cmc-app .cmc-network-hub__node,
+html.light .cmc-app .cmc-qdrawer-btn,
+html.light .cmc-app .cmc-intelligence-identity { color: #203752; }
+html.light .cmc-app .cmc-intelligence-node__label,
+html.light .cmc-app .cmc-network-hub__node strong,
+html.light .cmc-app .cmc-qdrawer-btn { text-shadow: 0 0 10px rgba(8,125,153,.08); }
+html.light .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) :is(h1,h2,h3,h4) {
+  color: #172d47;
+  text-shadow: 0 0 13px rgba(8,125,153,.09);
+}
+html.light .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) p { color: #4b617b; }
+html.light #toefl-junior-assessments .cmc-assessment-holo-header,
+html.light #toefl-junior-assessments .cmc-assessment-module {
+  border-color: rgba(8,125,153,.28) !important;
+  border-top-color: rgba(8,125,153,.52) !important;
+  background: linear-gradient(145deg, rgba(252,254,255,.98), rgba(237,246,252,.96)) !important;
+  box-shadow: inset 0 1px #fff, 0 12px 28px -20px rgba(33,78,107,.18), 0 0 15px rgba(8,125,153,.05) !important;
+}
+html.light #toefl-junior-assessments .cmc-assessment-module:hover {
+  background: linear-gradient(145deg, #fff, rgba(238,249,255,.98)) !important;
+  box-shadow: inset 0 1px #fff, 0 0 22px rgba(8,125,153,.14), 0 16px 32px -22px rgba(33,78,107,.22) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app .cmc-intelligence-node,
+  .cmc-app .cmc-network-hub__node,
+  .cmc-app .cmc-qdrawer-btn { transition: none !important; }
+}
