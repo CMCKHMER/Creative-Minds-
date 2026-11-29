@@ -1,4 +1,5 @@
 import { Activity, ArrowUpRight, BookOpen, ClipboardCheck, GraduationCap, Layers3 } from 'lucide-react';
+import { PAGE_GROUPS, SITE_PAGES } from '../lib/sitePages';
 
 const pathways = [
   { id: 'teacher-tools', label: 'Teacher studio', layer: 'teacher', Icon: GraduationCap },
@@ -19,6 +20,16 @@ export function IntelligenceOverlay() {
       </div>
 
       <svg className="cmc-intelligence-routes" viewBox="0 0 1440 780" preserveAspectRatio="none" aria-hidden="true">
+        <g className="cmc-intelligence-orbit cmc-intelligence-orbit--cyan">
+          <ellipse cx="720" cy="390" rx="336" ry="118" />
+          <circle cx="720" cy="272" r="3" />
+          <circle cx="1054" cy="424" r="2" />
+        </g>
+        <g className="cmc-intelligence-orbit cmc-intelligence-orbit--violet">
+          <ellipse cx="720" cy="390" rx="405" ry="158" transform="rotate(-18 720 390)" />
+          <circle cx="353" cy="319" r="2.5" />
+          <circle cx="1088" cy="461" r="2.5" />
+        </g>
         <path d="M188 232 C350 245 415 315 535 362" />
         <path d="M180 510 C360 500 420 438 535 406" />
         <path d="M1252 220 C1090 240 1030 310 905 360" />
@@ -36,6 +47,22 @@ export function IntelligenceOverlay() {
           <ArrowUpRight className="cmc-intelligence-node__arrow" aria-hidden="true" />
         </a>
       ))}
+
+      <a className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock">
+        <span className="cmc-intelligence-module__icon"><ClipboardCheck aria-hidden="true" /></span>
+        <span className="cmc-intelligence-module__copy"><small>ASSESSMENT MODULE</small><strong>TOEFL iBT · 4 skills</strong></span>
+        <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
+      </a>
+      <a className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results">
+        <span className="cmc-intelligence-module__icon"><Activity aria-hidden="true" /></span>
+        <span className="cmc-intelligence-module__copy"><small>CLASS ANALYTICS</small><strong>Live results</strong></span>
+        <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
+      </a>
+      <div className="cmc-intelligence-telemetry" aria-label="Network map coverage">
+        <span><strong>{SITE_PAGES.length}</strong> linked destinations</span>
+        <i aria-hidden="true" />
+        <span><strong>{PAGE_GROUPS.length}</strong> pathways</span>
+      </div>
 
       <div className="cmc-intelligence-prompt" aria-hidden="true">
         <span className="cmc-intelligence-pulse" />

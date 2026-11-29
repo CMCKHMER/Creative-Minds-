@@ -25,9 +25,24 @@ describe('living education network shell', () => {
     expect(markup).toContain('aria-label="Creative Minds Network intelligence layer"');
     expect(markup).toContain('THE EDUCATION<br/>INTERNET');
     expect(markup).toContain('Drag to explore');
+    expect(markup).toContain('cmc-intelligence-orbit--cyan');
+    expect(markup).toContain('cmc-intelligence-orbit--violet');
+    expect(markup).toContain('ASSESSMENT MODULE');
+    expect(markup).toContain('CLASS ANALYTICS');
+    expect(markup).toContain(`${SITE_PAGES.length}</strong> linked destinations`);
     const hrefs = [...markup.matchAll(/href="#([a-z0-9-]+)"/g)].map((match) => match[1]);
     expect(hrefs.length).toBeGreaterThanOrEqual(5);
     for (const href of hrefs) expect(SITE_PAGES.some((page) => page.id === href), href).toBe(true);
+  });
+
+  it('layers orbital data tracks, test modules, and live analytics around the sphere', () => {
+    expect(themeSource).toContain('.cmc-intelligence-orbit {');
+    expect(themeSource).toContain('@keyframes cmc-intelligence-orbit-spin');
+    expect(themeSource).toContain('.cmc-intelligence-module--assessment');
+    expect(themeSource).toContain('.cmc-intelligence-module--analytics');
+    expect(themeSource).toContain('@keyframes cmc-module-float-a');
+    expect(themeSource).toContain('.cmc-intelligence-telemetry');
+    expect(themeSource).toContain('cmc-intelligence-orbit,\n  .cmc-intelligence-module { animation: none !important; }');
   });
 
   it('turns the footer into a keyboard-accessible network hub without dropping callback links', () => {
