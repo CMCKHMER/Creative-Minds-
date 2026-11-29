@@ -7,21 +7,19 @@ import { PAGE_GROUPS, SITE_PAGES, resolveRoute } from '../lib/sitePages';
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (...parts: string[]) => readFileSync(join(here, '..', ...parts), 'utf8');
 const appSrc = read('App.tsx');
+const holoCss = read('holographic-theme.css');
 const boardSrc = read('components', 'AnnouncementBoard.tsx');
 const directorySrc = read('components', 'SectionDirectory.tsx');
 const sphereSrc = read('..', 'public', 'hologram-navigation.html');
 
 describe('home navigation sphere', () => {
-  it('keeps the sphere persistent and places the home graph before the feature story', () => {
+  it('keeps the sphere as the only home scene and presents selected routes as floating panels', () => {
     expect(appSrc.split('<AnnouncementBoard />').length - 1).toBe(1);
-    const sphere = appSrc.indexOf('<SectionDirectory immersive />');
-    const graph = appSrc.indexOf('<SphereCoreMap');
-    const hero = appSrc.indexOf('sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}');
-    const showcase = appSrc.indexOf('<AiFutureShowcase />');
-    expect(sphere).toBeGreaterThan(-1);
-    expect(graph).toBeGreaterThan(sphere);
-    expect(hero).toBeGreaterThan(graph);
-    expect(showcase).toBeGreaterThan(hero);
+    expect(appSrc).toContain('<SectionDirectory immersive />');
+    expect(appSrc).toContain('cmc-news-earth-slot--sphere');
+    expect(appSrc).not.toContain('<SphereCoreMap');
+    expect(appSrc).not.toContain('<AiFutureShowcase />');
+    expect(holoCss).toContain('cmc-world-panel-rise');
   });
 
   it('uses the uploaded holographic navigation in place of the old card chart', () => {

@@ -9,7 +9,6 @@ import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, 
 import { Navbar } from './components/Navbar';
 import { TestThanksOverlay } from './components/TestThanksOverlay';
 import { QuickDrawer } from './components/QuickDrawer';
-import { Hero } from './components/Hero';
 import { Footer } from './components/Footer';
 import { TeacherToolsPage } from './components/TeacherTools';
 import { NewsSidePanel, NewsPage } from './components/NewsWindow';
@@ -24,16 +23,11 @@ import { AUTH_PROMPT_EVENT, type AuthPromptRequest } from './lib/authPrompt';
 import { currentRelativeUrl, parseAuthSearch, safeReturnUrl, stripAuthParams } from './lib/authLinks';
 import type { AccountType } from './lib/userProfile';
 import { supabase } from './lib/supabase';
-import { TickerBanner } from './components/TickerBanner';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
-import { SphereCoreMap } from './components/SphereCoreMap';
 import { ProgressProvider } from './hooks/useProgress';
-import { ProgressRail } from './components/ProgressRail';
 import { CommandPalette } from './components/CommandPalette';
-import { GrowCard } from './components/GrowCard';
-import { AiFutureShowcase } from './components/AiFutureShowcase';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute } from './lib/sitePages';
 import { postIdFromSearch } from './lib/announcementMedia';
 
@@ -196,7 +190,6 @@ function AppBody() {
   }, []);
 
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
-  const openTeacherToolsPage = useCallback(() => openPage('teacher-tools'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);
 
   // "Back" on a page with its own header: return to the cards on the home
@@ -371,54 +364,53 @@ function AppBody() {
     </ErrorBoundary>
   );
 
-  // ── Pages that bring their own header ──────────────────────────────
-  if (route === 'games') return (
-    <>
-      <Suspense fallback={null}>
-        <LearningGamesPage onBackHome={returnHome} />
-      </Suspense>
+  // Standalone section pages share the same sphere backdrop and rise into the
+  // same transparent floating panel as the regular section routes.
+  const standaloneFrame = (content: ReactNode) => (
+    <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100">
+      <SectionDirectory immersive />
+      <div className="cmc-standalone-shell__content">
+        <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone">
+          {content}
+        </div>
+      </div>
       {authModal}
-    </>
+    </div>
+  );
+
+  // ── Pages that bring their own header ──────────────────────────────
+  if (route === 'games') return standaloneFrame(
+    <Suspense fallback={null}>
+      <LearningGamesPage onBackHome={returnHome} />
+    </Suspense>,
   );
 
   // The Reading room: books read on the site (list in public/library/catalog.json).
-  if (route === 'library') return (
-    <>
-      <Suspense fallback={null}>
-        <LibraryPage onBackHome={returnHome} />
-      </Suspense>
-      {authModal}
-    </>
+  if (route === 'library') return standaloneFrame(
+    <Suspense fallback={null}>
+      <LibraryPage onBackHome={returnHome} />
+    </Suspense>,
   );
 
-  if (route === 'teacher-tools') return (
-    <>
-      <Suspense fallback={null}>
-        <TeacherToolsPage onBackHome={returnHome} onOpenAuth={() => openMemberAuth('sign-up')} />
-      </Suspense>
-      {authModal}
-    </>
+  if (route === 'teacher-tools') return standaloneFrame(
+    <Suspense fallback={null}>
+      <TeacherToolsPage onBackHome={returnHome} onOpenAuth={() => openMemberAuth('sign-up')} />
+    </Suspense>,
   );
 
-  if (route === 'news') return (
-    <>
-      <Suspense fallback={null}>
-        <NewsPage onBackHome={returnHome} />
-      </Suspense>
-      {authModal}
-    </>
+  if (route === 'news') return standaloneFrame(
+    <Suspense fallback={null}>
+      <NewsPage onBackHome={returnHome} />
+    </Suspense>,
   );
 
   // The Brain Lounge — dedicated arcade page for CMC-built games
   // (cartridge registry in src/games/registry.ts). Reachable from the
   // navbar, Quick Links, its card, or directly via #brain-lounge.
-  if (route === 'brain-lounge') return (
-    <>
-      <Suspense fallback={null}>
-        <BrainLoungePage onBackHome={returnHome} />
-      </Suspense>
-      {authModal}
-    </>
+  if (route === 'brain-lounge') return standaloneFrame(
+    <Suspense fallback={null}>
+      <BrainLoungePage onBackHome={returnHome} />
+    </Suspense>,
   );
 
   // ── Section pages: one former home section each ────────────────────
@@ -606,11 +598,14 @@ function AppBody() {
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
+      {!page && (
+        <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
+          <NewsSidePanel onSeeAll={openNewsPage} />
+        </div>
+      )}
 
       {page && body ? (
-        /* A section page: the strip that says where you are, the section,
-           and the neighbouring pages. `key` remounts the body on every page
-           change so one page's state never leaks into the next. */
+        /* A selected section rises into view as a floating panel over the sphere. */
         <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id}>
           <div className="cmc-world-panel cmc-world-panel--page">
             <PageBar page={page} />
@@ -618,70 +613,14 @@ function AppBody() {
             <MoreInGroup page={page} />
           </div>
         </main>
-      ) : (
-        /* The home page: the hero followed by the interactive section sphere,
-           replacing the old long directory of separate cards. */
-        <main className="cmc-world-content cmc-world-content--home flex-1">
-          <div className="cmc-world-panel cmc-world-panel--home">
-            <SphereCoreMap onOpenSearch={() => setPaletteOpen(true)} />
-          {/* Hero Section with Quick Feature Cards + News side panel (lg+) */}
-          <Hero
-            onExploreTools={openTeacherToolsPage}
-            onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
-            onOpenTeacherPass={() => openMemberAuth('sign-up')}
-            onOpenPdfLibrary={() => openPage('library')}
-            onOpenInteractiveBooks={() => setBookshelfShelf('interactive')}
-            sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}
-          />
+      ) : null}
 
-          {/* The journey: level, streak, achievements and the five-stop map.
-              Sits between the directory and the roadmap so scanning ends in
-              an invitation rather than another wall of cards. */}
-          <div className="cmc-home-story">
-            <ProgressRail onOpenPage={openPage} />
-
-            <div className="cmc-home-story__cards">
-              <GrowCard
-                eyebrow="How it works"
-                title="Every score is graded as you submit"
-                summary="Auto-graded practice, then a teacher view that shows who needs help — not just who finished."
-                moreLabel="What gets marked"
-                detail={
-                  <ul>
-                    <li><strong>Mock tests</strong> — four sections, per-question scoring with a band estimate.</li>
-                    <li><strong>Worksheets</strong> — answers keyed in seconds, class averages on the spot.</li>
-                    <li><strong>Games</strong> — accuracy and speed tracked per student, not per device.</li>
-                  </ul>
-                }
-              />
-              <GrowCard
-                eyebrow="Built for a real classroom"
-                title="Designed around 40 students, one phone"
-                summary="The teacher tools assume a projector, a slow connection and a class that has already started."
-                moreLabel="Why it is built this way"
-                detail={
-                  <ul>
-                    <li>Pages render server-free and work offline once visited.</li>
-                    <li>Everything that grades is a single tap, not a form.</li>
-                    <li>No account is needed to look around — only to save work.</li>
-                  </ul>
-                }
-                featured
-              />
-            </div>
-          </div>
-
-          {/* Futuristic floating-3D holographic AI Roadmap showcase */}
-          <AiFutureShowcase />
-          </div>
-        </main>
+      {page && body && (
+        <Footer
+          onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+          onOpenTeacherPass={() => openMemberAuth('sign-up')}
+        />
       )}
-
-      {/* Footer */}
-      <Footer
-        onOpenQuickLinks={() => setQuickDrawerOpen(true)}
-        onOpenTeacherPass={() => openMemberAuth('sign-up')}
-      />
 
       {/* Slide-out Quick Links Drawer (matching the user's screenshot) */}
       <QuickDrawer
@@ -702,9 +641,6 @@ function AppBody() {
           gates the MiniMockTest. */}
       {authModal}
 
-      {/* Live stats + Top Teachers ticker — fixed at the bottom of the
-          viewport. Shown on the home page only. */}
-      {!page && <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />}
 
       {/* Teacher accounts that are not verified yet (no school email and no
           admin approval) get no platform access — cover the site until then. */}
@@ -731,9 +667,9 @@ function AppBody() {
         </Suspense>
       </ErrorBoundary>
 
-      {/* Floating Quick Action Dock — sits above the TickerBanner so
-          neither overlaps the other, respecting iOS safe-area insets. */}
-      <div className={`cmc-dock fixed right-4 sm:right-6 z-40 flex items-center gap-2 ${page ? 'bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6' : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-24'}`}>
+      {/* Quick actions stay available over selected sections, but the initial
+          view remains clear so the sphere is the sole focal element. */}
+      {page && <div className="cmc-dock fixed right-4 sm:right-6 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6 z-40 flex items-center gap-2">
         <button
           onClick={() => setQuickDrawerOpen(true)}
           className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-xl backdrop-blur-md transition hover:scale-105 active:scale-95"
@@ -749,7 +685,7 @@ function AppBody() {
         >
           <ArrowUp className="w-4 h-4" />
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

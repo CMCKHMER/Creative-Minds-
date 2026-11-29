@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NewsSidePanel } from '../components/NewsWindow';
 
 const theme = readFileSync('src/holographic-theme.css', 'utf8');
-const hero = readFileSync('src/components/Hero.tsx', 'utf8');
+const app = readFileSync('src/App.tsx', 'utf8');
 
 describe('home news planet launcher', () => {
   it('renders a clickable Earth launcher instead of a headline card', () => {
@@ -18,7 +18,7 @@ describe('home news planet launcher', () => {
   });
 
   it('floats in the hero corner, rotates slowly, and respects reduced-motion settings', () => {
-    expect(hero).toContain('<div className="cmc-news-earth-slot">{sidePanel}</div>');
+    expect(app).toContain('cmc-news-earth-slot--sphere');
     expect(theme).toContain('.cmc-news-earth-slot {');
     expect(theme).toContain('animation: cmc-earth-map-drift 42s linear infinite;');
     expect(theme).toContain('.cmc-news-earth-launch__continents,\n  .cmc-news-earth-launch__satellite { animation: none; }');

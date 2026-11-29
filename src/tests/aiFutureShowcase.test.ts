@@ -11,6 +11,7 @@ import { findPage, hashKey } from '../lib/sitePages';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const glassCss = readFileSync(join(root, 'src', 'glass.css'), 'utf8');
+const holoCss = readFileSync(join(root, 'src', 'holographic-theme.css'), 'utf8');
 const appSrc = readFileSync(join(root, 'src', 'App.tsx'), 'utf8');
 
 describe('AiFutureShowcase — futuristic floating-3D holographic AI cards', () => {
@@ -53,15 +54,11 @@ describe('AiFutureShowcase — futuristic floating-3D holographic AI cards', () 
     }
   });
 
-  it('keeps the immersive sphere mounted globally and places the core map before the home content', () => {
-    const environmentIdx = appSrc.indexOf('<SectionDirectory immersive />');
-    const coreIdx = appSrc.indexOf('<SphereCoreMap');
-    const heroIdx = appSrc.indexOf('<Hero');
-    const aiIdx = appSrc.indexOf('<AiFutureShowcase />');
-    expect(environmentIdx).toBeGreaterThan(-1);
-    expect(coreIdx).toBeGreaterThan(environmentIdx);
-    expect(heroIdx).toBeGreaterThan(coreIdx);
-    expect(aiIdx).toBeGreaterThan(heroIdx);
+  it('keeps the initial screen focused on the sphere and opens AI cards only after a route is selected', () => {
+    expect(appSrc).toContain('<SectionDirectory immersive />');
+    expect(appSrc).not.toContain('<SphereCoreMap');
+    expect(appSrc).not.toContain('<AiFutureShowcase />');
+    expect(holoCss).toContain('cmc-world-panel-rise');
   });
 
   it('provides 3D perspective tilt, floating hologram levitation, light-theme parity, and reduced-motion rules', () => {

@@ -818,3 +818,58 @@ html.light .cmc-news-earth-launch__count { color: #5e6b7b; }
   .cmc-news-earth-launch__continents,
   .cmc-news-earth-launch__satellite { animation: none; }
 }
+
+/* The first screen is intentionally just the immersive sphere. Once a route
+   is chosen, its content rises into a clear, floating panel above that world. */
+.cmc-app .cmc-world-panel--page {
+  animation: cmc-world-panel-rise .62s cubic-bezier(.2,.78,.24,1) both;
+  transform-origin: 50% 18%;
+  will-change: opacity, transform, filter;
+}
+@keyframes cmc-world-panel-rise {
+  from { opacity: 0; transform: translate3d(0, 28px, 0) scale(.94); filter: blur(7px); }
+  68% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.012); filter: blur(0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: none; }
+}
+.cmc-standalone-shell__content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  pointer-events: none;
+}
+.cmc-world-panel--standalone { padding: 0; }
+.cmc-world-panel--standalone > .cmc-app {
+  min-height: auto !important;
+  overflow: visible !important;
+}
+.cmc-world-panel--standalone > .cmc-app::before { display: none; }
+.cmc-world-panel--standalone .cmc-subbar {
+  border-color: transparent !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-world-panel--standalone .cmc-board {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.cmc-world-panel--standalone .cmc-board-art { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app .cmc-world-panel--page {
+    animation: none;
+    will-change: auto;
+  }
+}
+.cmc-news-earth-slot--sphere {
+  position: fixed;
+  z-index: 35;
+  top: 82px;
+  right: clamp(14px, 4vw, 54px);
+}
+@media (max-width: 640px) {
+  .cmc-news-earth-slot--sphere { top: 70px; right: 12px; }
+}
