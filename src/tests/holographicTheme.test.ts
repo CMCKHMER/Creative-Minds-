@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const mainSource = readFileSync('src/main.tsx', 'utf8');
+const theme = readFileSync('src/holographic-theme.css', 'utf8');
+
+describe('site-wide holographic sphere visual system', () => {
+  it('loads after the shared component skins so every app route receives it', () => {
+    expect(mainSource.indexOf('import "./holographic-theme.css";')).toBeGreaterThan(
+      mainSource.indexOf('import "./gold.css";'),
+    );
+  });
+
+  it('unifies hover cards, quick links, expandable panels, and dialogs', () => {
+    expect(theme).toContain('.cmc-app .cmc-card');
+    expect(theme).toContain('.cmc-app .cmc-qdrawer-btn:hover');
+    expect(theme).toContain('.cmc-app .cmc-grow-card__panel');
+    expect(theme).toContain(".cmc-app [role='dialog'] > .relative[class*='rounded-']");
+    expect(theme).toContain('var(--iri-bloom)');
+  });
+
+  it('keeps the light option white and gold and honors reduced-motion preferences', () => {
+    expect(theme).toContain('html.light {');
+    expect(theme).toContain('rgba(255,255,255,.97)');
+    expect(theme).toContain('rgba(183, 145, 62');
+    expect(theme).toContain('@media (prefers-reduced-motion: reduce)');
+  });
+});
