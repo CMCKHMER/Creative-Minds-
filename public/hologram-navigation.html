@@ -232,6 +232,12 @@ button{background:none;border:0;cursor:pointer}
 }
 .hints{display:flex;gap:4px;padding:6px;pointer-events:auto}
 .hint{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:9px;font-family:var(--mono);font-size:clamp(9.5px,.75vw,10.5px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);transition:all .2s;white-space:nowrap}
+.zoom-controls{display:flex;align-items:center;gap:5px;padding:6px;pointer-events:auto}
+.zoom-label{padding:0 8px;font-family:var(--mono);font-size:clamp(9px,.72vw,10px);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.zoom-step{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid rgba(0,229,255,.3);background:linear-gradient(145deg,rgba(0,229,255,.13),rgba(61,139,255,.08));color:var(--ink);font-size:20px;line-height:1;transition:transform .18s,border-color .18s,box-shadow .18s,background .18s}
+.zoom-step:hover,.zoom-step:focus-visible{transform:translateY(-1px);border-color:rgba(0,229,255,.82);background:linear-gradient(145deg,rgba(0,229,255,.24),rgba(61,139,255,.16));box-shadow:0 0 18px rgba(0,229,255,.22);outline:none}
+.zoom-step:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.38)}
+.zoom-step:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .hint kbd{font-family:inherit;font-size:9.5px;padding:2px 6px;border-radius:5px;border:1px solid rgba(170,215,255,.3);color:var(--ink);background:rgba(0,229,255,.06)}
 .hint svg{width:14px;height:14px;stroke:var(--cyan);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(0,229,255,.7))}
 .legend{margin-left:auto;display:grid;grid-template-columns:repeat(2,auto);gap:5px 14px;padding:9px 14px;pointer-events:auto}
@@ -322,6 +328,8 @@ button{background:none;border:0;cursor:pointer}
   .panel-desc{font-size:13px}
   .mods li{padding:8px 8px;font-size:12.5px}
   .bottom{align-items:stretch}
+  .zoom-controls{gap:4px;padding:4px}
+  .zoom-label{display:none}
   .legend{display:none}
   .hints{overflow-x:auto;scrollbar-width:none}
   .hints .hint:nth-child(n+3){display:none}
@@ -340,7 +348,7 @@ button{background:none;border:0;cursor:pointer}
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, scroll to zoom, click a node to focus."></canvas>
+  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and click a node to focus."></canvas>
   <div id="vignette"></div>
 
   <div class="hud" aria-hidden="true">
@@ -393,10 +401,14 @@ button{background:none;border:0;cursor:pointer}
   <div class="bottom">
     <div class="hints glass" aria-hidden="true">
       <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M4 12l3-3M4 12l3 3M20 12l-3-3M20 12l-3 3"/></svg>Drag · rotate</div>
-      <div class="hint"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="4"/><path d="M12 7v3"/></svg>Scroll · zoom</div>
       <div class="hint"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>Click · focus</div>
       <div class="hint"><kbd>ESC</kbd>Reset</div>
       <div class="hint"><kbd>←</kbd><kbd>→</kbd>Cycle nodes</div>
+    </div>
+    <div class="zoom-controls glass" role="group" aria-label="Sphere zoom controls">
+      <span class="zoom-label">Zoom</span>
+      <button class="zoom-step" id="zoomOutBtn" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+      <button class="zoom-step" id="zoomInBtn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
     </div>
     <div class="legend glass" id="legend" aria-label="Sections"></div>
     <button class="reset" id="resetBtn" title="Reset view and breadcrumb"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg><span>Reset view</span></button>
@@ -1641,11 +1653,16 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('pointerleave', function () { if (!view.dragging) { mouse.ndc.set(-2, -2); mouse.active = false; } });
-canvas.addEventListener('wheel', function (e) {
-  e.preventDefault(); camAnim = null;
-  view.distTarget = clamp(view.distTarget * (1 + clamp(e.deltaY, -120, 120) * 0.0014), DIST_MIN, 8.5);
+// Keep trackpad/mouse-wheel scroll from accidentally changing the camera.
+// Zoom is intentional and available from the visible + / − controls below.
+canvas.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+function stepZoom(direction) {
+  camAnim = null;
+  view.distTarget = clamp(view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22), DIST_MIN, 8.5);
   if (focus.node >= 0 && view.distTarget > DIST_DEFAULT * 0.95) unfocus();
-}, { passive: false });
+}
+$('zoomInBtn').addEventListener('click', function () { stepZoom(1); });
+$('zoomOutBtn').addEventListener('click', function () { stepZoom(-1); });
 canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); showToast('Graphics context lost — please reload to reconnect'); });
 
 function handleClick(e) {
