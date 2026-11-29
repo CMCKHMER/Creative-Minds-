@@ -744,6 +744,11 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
   width: 88px;
   aspect-ratio: 1;
   filter: drop-shadow(0 0 12px rgba(0, 199, 255, .32));
+  animation: cmc-earth-hover 7s ease-in-out infinite;
+}
+@keyframes cmc-earth-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 .cmc-news-earth-launch__planet::before {
   content: '';
@@ -768,30 +773,55 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 @keyframes cmc-earth-map-drift {
   to { transform: translateX(-100%); }
 }
+.cmc-news-earth-launch__grid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cmc-earth-grid-scan 8s ease-in-out infinite alternate;
+}
+@keyframes cmc-earth-grid-scan {
+  from { opacity: .54; transform: scaleX(.84); }
+  to { opacity: 1; transform: scaleX(1); }
+}
 .cmc-news-earth-launch__satellite {
   position: absolute;
-  top: 10%;
-  right: 13%;
-  width: 4px;
-  height: 4px;
+  inset: 3%;
+  border: 1px solid rgba(102, 231, 255, .34);
   border-radius: 50%;
-  background: #d9fbff;
-  box-shadow: 0 0 9px 3px rgba(0, 224, 255, .68);
-  animation: cmc-earth-beacon 4s ease-in-out infinite;
+  transform: rotate(-24deg) scaleY(.34);
+  animation: cmc-earth-orbit-spin 16s linear infinite;
+  pointer-events: none;
 }
-@keyframes cmc-earth-beacon {
-  50% { opacity: .38; transform: scale(.72); }
+.cmc-news-earth-launch__satellite::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e7fdff;
+  box-shadow: 0 0 9px 3px rgba(0, 224, 255, .8);
+}
+@keyframes cmc-earth-orbit-spin {
+  to { transform: rotate(336deg) scaleY(.34); }
 }
 .cmc-news-earth-launch__meta {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: rgba(221, 248, 255, .88);
-  font: 600 8px/1.2 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
+  padding: 5px 8px;
+  border: 1px solid rgba(96, 218, 255, .3);
+  border-radius: 999px;
+  color: rgba(221, 248, 255, .92);
+  background: linear-gradient(135deg, rgba(8, 25, 48, .82), rgba(6, 16, 36, .62));
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: 0 0 18px rgba(0, 195, 255, .12), inset 0 0 0 1px rgba(255,255,255,.035);
+  font: 700 8px/1.2 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
   letter-spacing: .1em;
   text-transform: uppercase;
   white-space: nowrap;
-  text-shadow: 0 1px 7px rgba(1, 8, 20, .9);
+  text-shadow: 0 0 8px rgba(0, 214, 255, .28);
 }
 .cmc-news-earth-launch__eyebrow { display: inline-flex; align-items: center; gap: 4px; }
 .cmc-news-earth-launch__eyebrow > span {
@@ -815,8 +845,11 @@ html.light .cmc-news-earth-launch__count { color: #5e6b7b; }
   .cmc-news-earth-launch__count { font-size: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cmc-news-earth-launch,
+  .cmc-news-earth-launch__planet,
   .cmc-news-earth-launch__continents,
-  .cmc-news-earth-launch__satellite { animation: none; }
+  .cmc-news-earth-launch__grid,
+  .cmc-news-earth-launch__satellite { animation: none; transition: none; }
 }
 
 /* The first screen is intentionally just the immersive sphere. Once a route
