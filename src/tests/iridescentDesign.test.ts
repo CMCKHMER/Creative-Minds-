@@ -157,8 +157,8 @@ describe('iridescent layer — coverage across surfaces', () => {
   it('exposes a stat row for the reference’s divided numbers', () => {
     expect(appCss).toContain('.cmc-stat-row');
     expect(appCss).toContain('.cmc-stat-num');
-    // The hero quick cards actually use it.
-    expect(read('src/components/Hero.tsx')).toContain('cmc-stat-row');
+    // The learning games still use divided stat rows after the hero shortcut cards were removed.
+    expect(read('src/components/LearningGamesPage.tsx')).toContain('cmc-stat-row');
   });
 
   it('respects prefers-reduced-motion for the lift and sheen', () => {
