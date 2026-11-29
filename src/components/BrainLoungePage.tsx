@@ -261,7 +261,7 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
                 </button>
                 {/* One click out of any cartridge, back to the CMC home page. */}
                 <button type="button" onClick={onBackHome} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-fuchsia-300/40 hover:bg-white/5 hover:text-white">
-                  <Home className="h-3.5 w-3.5" aria-hidden="true" /> Back to CMC
+                  <Home className="h-3.5 w-3.5" aria-hidden="true" /> Back to sphere
                 </button>
               </div>
             </header>

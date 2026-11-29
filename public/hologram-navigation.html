@@ -1666,10 +1666,36 @@ function endPointer(e) {
 }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
+// React content sits above the scene. Parent-side drags that begin on a link,
+// card, or control are relayed here so the sphere remains directly grabbable.
+window.addEventListener('message', function (event) {
+  if (event.origin !== window.location.origin || event.source !== window.parent || !document.documentElement.classList.contains('embedded')) return;
+  var message = event.data;
+  if (!message || message.type !== 'cmc-holo-drag') return;
+  if (message.phase === 'start') {
+    view.dragging = true; view.moved = true; view.lastT = performance.now();
+    view.yawVel = view.pitchVel = 0; camAnim = null; canvas.classList.add('dragging');
+  } else if (message.phase === 'move' && view.dragging) {
+    var dx = Number(message.dx) || 0, dy = Number(message.dy) || 0;
+    var now = performance.now(), dtm = Math.max(0.004, (now - view.lastT) / 1000);
+    var k = 0.0052 * (view.dist / 3.4);
+    view.lastT = now;
+    view.yaw += dx * k; view.pitch = clamp(view.pitch + dy * k, -1.15, 1.15);
+    view.yawVel = clamp(lerp(view.yawVel, dx * k / dtm, 0.5), -3, 3);
+    view.pitchVel = clamp(lerp(view.pitchVel, dy * k / dtm, 0.5), -3, 3);
+  } else if (message.phase === 'end') {
+    view.dragging = false; canvas.classList.remove('dragging');
+  }
+});
 canvas.addEventListener('pointerleave', function () { if (!view.dragging) { mouse.ndc.set(-2, -2); mouse.active = false; } });
-// Keep trackpad/mouse-wheel scroll from accidentally changing the camera.
-// Zoom is intentional and available from the visible + / − controls below.
-canvas.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+// Embedded wheel input scrolls the parent page; the standalone sphere keeps
+// its original intentional wheel lock so only the visible zoom controls act.
+canvas.addEventListener('wheel', function (e) {
+  if (document.documentElement.classList.contains('embedded') && window.parent !== window) {
+    window.parent.postMessage({ type: 'cmc-holo-wheel', deltaY: e.deltaY }, window.location.origin);
+  }
+  e.preventDefault();
+}, { passive: false });
 function stepZoom(direction) {
   camAnim = null;
   view.distTarget = clamp(view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22), DIST_MIN, 8.5);
