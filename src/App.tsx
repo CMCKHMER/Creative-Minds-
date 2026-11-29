@@ -26,6 +26,7 @@ import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
+import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { ProgressProvider } from './hooks/useProgress';
 import { CommandPalette } from './components/CommandPalette';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute } from './lib/sitePages';
@@ -374,6 +375,15 @@ function AppBody() {
           {content}
         </div>
       </div>
+      <Footer
+        onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+        onOpenTeacherPass={() => openMemberAuth('sign-up')}
+      />
+      <QuickDrawer
+        isOpen={quickDrawerOpen}
+        onClose={() => setQuickDrawerOpen(false)}
+        onSelectAction={handleQuickLinkSelect}
+      />
       {authModal}
     </div>
   );
@@ -598,6 +608,7 @@ function AppBody() {
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
+      {!page && <IntelligenceOverlay />}
       {!page && (
         <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
           <NewsSidePanel onSeeAll={openNewsPage} />
