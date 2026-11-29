@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import { ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Gamepad2, GraduationCap, Play } from 'lucide-react';
 import { useCountUp } from '../hooks/useReveal';
 import { useMagneticTilt } from '../hooks/useMagneticTilt';
+import { HeroSceneV2 } from './HeroSceneV2';
 import { useTitleParticles } from '../hooks/useTitleParticles';
 import { smallTitleSpacing } from '../lib/titleParticlesMath';
 
@@ -195,6 +196,11 @@ export const Hero = ({
           <span className="cmc-hero-disc cmc-hero-disc--a" />
           <span className="cmc-hero-disc cmc-hero-disc--b" />
           <span className="cmc-hero-disc cmc-hero-disc--c" />
+          {/* Depth stage: five plates at different depths that swing against
+              the pointer, plus the cursor light rig. Sits in front of the
+              photo and behind the frosted pane (z −2). Motion is off on touch
+              and under reduced motion — see HeroSceneV2. */}
+          <HeroSceneV2 />
         </div>
         {/* The frosted pane the title and the buttons sit on. */}
         <div className="cmc-hero-pane" aria-hidden="true" />

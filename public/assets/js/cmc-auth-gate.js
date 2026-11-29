@@ -202,7 +202,7 @@
         'box-shadow:0 30px 80px -20px rgba(0,0,0,.85);padding:34px 28px}' +
         '#' + OVERLAY_ID + ' .gate-icon{display:inline-flex;width:56px;height:56px;align-items:center;justify-content:center;' +
         'border-radius:16px;background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(20,184,166,.12));' +
-        'border:1px solid rgba(34,211,238,.4);font-size:26px;margin-bottom:18px}' +
+        'border:1px solid rgba(34,211,238,.4);color:#67e8f9;margin-bottom:18px}' +
         '#' + OVERLAY_ID + ' h1{margin:0 0 10px;font-size:22px;line-height:1.25;font-weight:800;color:#fff}' +
         '#' + OVERLAY_ID + ' p{margin:0 0 8px;font-size:13px;line-height:1.6;color:#9fb3c8}' +
         '#' + OVERLAY_ID + ' .gate-reason{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:12px;' +
@@ -216,7 +216,15 @@
         '#' + OVERLAY_ID + ' .gate-note{margin-top:16px;font-size:11px;line-height:1.6;color:#64748b}' +
         '</style>' +
         '<div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="cmc-gate-title">' +
-        '<div class="gate-icon" aria-hidden="true">🔒</div>' +
+        // Inline SVG, not an emoji: emoji glyphs fall back to tofu on systems
+        // without an emoji font (seen on the TOEFL gate), and the rest of CMC
+        // uses stroke icons from the lucide set.
+        '<div class="gate-icon" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" ' +
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        '<rect x="3" y="11" width="18" height="11" rx="2"/>' +
+        '<path d="M7 11V7a5 5 0 0 1 10 0v4"/>' +
+        '</svg></div>' +
         '<h1 id="cmc-gate-title"></h1>' +
         '<p></p>' +
         (reason ? '<p class="gate-reason"></p>' : '') +

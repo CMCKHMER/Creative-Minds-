@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, neighbours, pagesInGroup,
-  type PageIcon, type SitePage,
+  type SitePage,
 } from '../lib/sitePages';
 
 function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
@@ -37,38 +37,10 @@ function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset
   card.style.setProperty('--card-tilt-y', `${((x - 0.5) * 6).toFixed(2)}deg`);
 }
 
-const ICONS: Record<PageIcon, typeof Megaphone> = {
-  megaphone: Megaphone,
-  newspaper: Newspaper,
-  graduation: GraduationCap,
-  timer: Timer,
-  clipboard: ClipboardCheck,
-  calendar: CalendarDays,
-  notebook: NotebookPen,
-  kids: Backpack,
-  languages: Languages,
-  library: Library,
-  book: BookOpen,
-  gamepad: Gamepad2,
-  brain: Brain,
-  dice: Dices,
-  layout: PenTool,
-  activity: Activity,
-  wand: Wand2,
-  grid: LayoutGrid,
-  package: Package,
-  list: ListChecks,
-  lightbulb: Lightbulb,
-  calculator: Calculator,
-  tag: Tag,
-  help: CircleHelp,
-  mail: UserPlus,
-};
-
 /** One card = one page. A plain link to the page's hash, so it also works
  *  with "open in a new tab" and the browser's back button. */
 function PageCard({ page }: { page: SitePage }) {
-  const Icon = ICONS[page.icon];
+  const Icon = PAGE_ICONS[page.icon];
   return (
     <a
       href={`#${page.id}`}
