@@ -8,6 +8,7 @@
 import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Navbar } from './components/Navbar';
 import { TestThanksOverlay } from './components/TestThanksOverlay';
+import { TickerBanner } from './components/TickerBanner';
 import { QuickDrawer } from './components/QuickDrawer';
 import { Footer } from './components/Footer';
 import { TeacherToolsPage } from './components/TeacherTools';
@@ -379,6 +380,7 @@ function AppBody() {
         onOpenQuickLinks={() => setQuickDrawerOpen(true)}
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
       />
+      <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />
       <QuickDrawer
         isOpen={quickDrawerOpen}
         onClose={() => setQuickDrawerOpen(false)}
@@ -632,6 +634,7 @@ function AppBody() {
           onOpenTeacherPass={() => openMemberAuth('sign-up')}
         />
       )}
+      <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />
 
       {/* Slide-out Quick Links Drawer (matching the user's screenshot) */}
       <QuickDrawer
@@ -680,7 +683,7 @@ function AppBody() {
 
       {/* Quick actions stay available over selected sections, but the initial
           view remains clear so the sphere is the sole focal element. */}
-      {page && <div className="cmc-dock fixed right-4 sm:right-6 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6 z-40 flex items-center gap-2">
+      {page && <div className="cmc-dock fixed right-4 sm:right-6 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] sm:bottom-16 z-40 flex items-center gap-2">
         <button
           onClick={() => setQuickDrawerOpen(true)}
           className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-xl backdrop-blur-md transition hover:scale-105 active:scale-95"

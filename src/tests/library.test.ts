@@ -140,6 +140,8 @@ describe('Reading room: on the site', () => {
     expect(page).toContain('cmc-reading-book__cover');
     expect(page).toContain('onDoubleClick={() => openRead(book.id)}');
     expect(page).toContain('Hover to draw a book forward');
+    expect(theme).toContain('.cmc-reading-book:hover,');
+    expect(theme).toContain('translateY(-7px) rotateX(1.5deg)');
     expect(theme).toContain('.cmc-reading-book__cover:hover');
     expect(theme).toContain('translate3d(9px,-12px,28px)');
   });
