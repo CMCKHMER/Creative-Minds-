@@ -19,6 +19,8 @@ const NAVBAR_SRC = readFileSync(
 );
 
 /** Links allowed in the desktop primary nav, in display order. */
+const THEME_CSS = readFileSync(resolve(process.cwd(), join('src', 'holographic-theme.css')), 'utf8');
+
 const ALLOWED_PRIMARY_HREFS = [
   '#toefl-junior-assessments',
   '#toefl-ibt-mock',
@@ -54,5 +56,19 @@ describe('desktop primary navbar stays decluttered', () => {
   it('Features and FAQ stay reachable elsewhere (footer / mobile menu)', () => {
     expect(NAVBAR_SRC).toContain('href="#features"'); // mobile menu keeps it
     expect(NAVBAR_SRC).toContain('href="#faq"'); // mobile menu keeps it
+  });
+
+  it('keeps the narrow-screen signup control compact and accessible', () => {
+    expect(NAVBAR_SRC).toContain('className="cmc-btn-primary cmc-nav-signup');
+    expect(NAVBAR_SRC).toContain('aria-label="Sign up free"');
+    expect(THEME_CSS).toContain('@media (max-width: 400px)');
+    expect(THEME_CSS).toContain('.cmc-nav .cmc-nav-signup > span { display: none; }');
+  });
+
+  it('wraps action rows and gives shared controls rounded depth without blur', () => {
+    expect(THEME_CSS).toContain('.cmc-app :is(.cmc-hero-actions, .cmc-page-bar-steps');
+    expect(THEME_CSS).toContain('flex-wrap: wrap;');
+    expect(THEME_CSS).toContain('border-radius: 999px !important;');
+    expect(THEME_CSS).toContain('backdrop-filter: none !important;');
   });
 });
