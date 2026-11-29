@@ -699,6 +699,44 @@ html[data-theme="light"] .drill-btn:active .btn-ic{background:linear-gradient(18
   #cmc-role-badge{top:64px!important;right:20px!important}
 }
 @media (prefers-reduced-motion:reduce){.bp-hero-photo{animation:none!important}}
+
+/* READABLE GLASS PASS — match the supplied dark spatial planner reference:
+   keep the orbital hero and schedule grid, but give long text a calm, denser
+   glass face with a restrained edge light and modest blur. */
+:root {
+  --g-pane: rgba(8, 16, 29, .84);
+  --g-glass: rgba(20, 32, 49, .14);
+  --g-glass-2: rgba(42, 56, 76, .2);
+  --g-body: #c8d3e2;
+  --muted: #a3b0c2;
+}
+html[data-theme="light"] {
+  --g-pane: rgba(229, 236, 243, .88);
+  --g-glass: rgba(248, 252, 255, .72);
+  --g-glass-2: rgba(255, 255, 255, .86);
+  --g-body: #354b62;
+  --muted: #5d6e82;
+}
+.bp-hero-veil, html[data-theme="light"] .bp-hero-veil {
+  -webkit-backdrop-filter: blur(10px) saturate(112%);
+  backdrop-filter: blur(10px) saturate(112%);
+}
+.bp-stat, .glass, .week-card {
+  -webkit-backdrop-filter: blur(10px) saturate(112%);
+  backdrop-filter: blur(10px) saturate(112%);
+}
+.week-card { background-color: rgba(18, 30, 47, .78); }
+.glass { background-color: rgba(18, 30, 47, .7); }
+html[data-theme="light"] .week-card { background-color: rgba(248, 252, 255, .84) !important; }
+html[data-theme="light"] .glass { background-color: rgba(248, 252, 255, .8); }
+.bp-sub, html[data-theme="light"] .bp-sub { color: var(--g-body); }
+.bp-stat { color: var(--text); }
+@media (prefers-reduced-transparency: reduce) {
+  .bp-hero-veil, .bp-stat, .glass, .week-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 </style>
 
 <!-- Google Analytics 4 (gtag.js) -->
