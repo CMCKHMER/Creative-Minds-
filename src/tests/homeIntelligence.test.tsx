@@ -35,6 +35,14 @@ describe('living education network shell', () => {
     for (const href of hrefs) expect(SITE_PAGES.some((page) => page.id === href), href).toBe(true);
   });
 
+  it('restores the scrolling activity ticker above the sphere on home and standalone pages', () => {
+    expect(appSource).toContain("import { TickerBanner } from './components/TickerBanner';");
+    expect(appSource.match(/<TickerBanner onOpenTeacherPass=/g)).toHaveLength(2);
+    expect(themeSource).toContain(".cmc-app [aria-label='Live activity ticker'] {");
+    expect(themeSource).toContain('z-index: 65 !important;');
+    expect(themeSource).toContain('html.light .cmc-app [aria-label=\'Live activity ticker\']');
+  });
+
   it('gives floating quick links readable HUD cards and section text compact panels', () => {
     expect(themeSource).toContain('.cmc-app .cmc-intelligence-node,');
     expect(themeSource).toContain('.cmc-app .cmc-qdrawer-btn {');

@@ -219,8 +219,7 @@ html.light .cmc-eyebrow {
 }
 .cmc-eyebrow > span[aria-hidden='true'] { background: currentColor; opacity: 0.6; }
 
-/* Only the main page hero title gets the dotted treatment. All section and
-   card headings remain standard, readable text; accent words stay solid gold. */
+/* Solid, selectable title lettering; no dotted texture is painted into glyphs. */
 .cmc-gradient-text,
 html.light .cmc-gradient-text {
   background: none !important;
@@ -229,26 +228,15 @@ html.light .cmc-gradient-text {
   color: var(--g-warm) !important;
   -webkit-text-fill-color: currentColor !important;
 }
-:is(.cmc-title-solid) { color: #e0e1dd; }
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  .cmc-title-solid {
-    background-image:
-      radial-gradient(circle, #e0e1dd 0 1.2px, transparent 1.45px),
-      radial-gradient(circle, #b3af8f 0 1.2px, transparent 1.45px) !important;
-    background-size: 7px 7px !important;
-    background-position: 0 0, 3.5px 3.5px !important;
-    background-repeat: repeat !important;
-    background-clip: text !important;
-    -webkit-background-clip: text !important;
-    color: transparent !important;
-    -webkit-text-fill-color: transparent !important;
-  }
-  html.light .cmc-title-solid {
-    background-image:
-      radial-gradient(circle, #0d1b2a 0 1.2px, transparent 1.45px),
-      radial-gradient(circle, #8b8057 0 1.2px, transparent 1.45px) !important;
-  }
+.cmc-title-solid,
+html.light .cmc-title-solid {
+  background: none !important;
+  background-clip: border-box !important;
+  -webkit-background-clip: border-box !important;
+  color: #e0e1dd !important;
+  -webkit-text-fill-color: currentColor !important;
 }
+html.light .cmc-title-solid { color: #0d1b2a !important; }
 
 :focus-visible { outline-color: var(--g-accent); }
 
