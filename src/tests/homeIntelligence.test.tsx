@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SITE_PAGES } from '../lib/sitePages';
+import { IntelligenceOverlay } from '../components/IntelligenceOverlay';
+import { Footer } from '../components/Footer';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const appSource = readFileSync(join(sourceRoot, 'App.tsx'), 'utf8');
+const themeSource = readFileSync(join(sourceRoot, 'holographic-theme.css'), 'utf8');
+const htmlSource = readFileSync(join(sourceRoot, '..', 'index.html'), 'utf8');
+
+describe('living education network shell', () => {
+  it('keeps the navigation sphere mounted and adds the intelligence layer only on home', () => {
+    expect(appSource).toContain('<SectionDirectory immersive />');
+    expect(appSource).toContain("{!page && <IntelligenceOverlay />}");
+    expect(appSource).toContain('<NewsSidePanel onSeeAll={openNewsPage} />');
+  });
+
+  it('provides accessible, real pathways around the navigation sphere', () => {
+    const markup = renderToStaticMarkup(createElement(IntelligenceOverlay));
+    expect(markup).toContain('aria-label="Creative Minds Network intelligence layer"');
+    expect(markup).toContain('THE EDUCATION<br/>INTERNET');
+    expect(markup).toContain('Drag to explore');
+    const hrefs = [...markup.matchAll(/href="#([a-z0-9-]+)"/g)].map((match) => match[1]);
+    expect(hrefs.length).toBeGreaterThanOrEqual(5);
+    for (const href of hrefs) expect(SITE_PAGES.some((page) => page.id === href), href).toBe(true);
+  });
+
+  it('turns the footer into a keyboard-accessible network hub without dropping callback links', () => {
+    const markup = renderToStaticMarkup(createElement(Footer, {
+      onOpenQuickLinks: vi.fn(),
+      onOpenTeacherPass: vi.fn(),
+    }));
+    expect(markup).toContain('NETWORK HUB · KNOWLEDGE ROUTES');
+    expect(markup).toContain('aria-label="Network hub pathways"');
+    expect(markup).toContain('Teacher Studio');
+    expect(markup).toContain('Student Pathways');
+    expect(markup).toContain('Privacy information for this preview');
+  });
+
+  it('defaults to the midnight universe while preserving an explicitly saved light theme', () => {
+    expect(htmlSource).toContain('localStorage.getItem(\'cmc-theme\') === \'light\'');
+    expect(htmlSource).toContain('document.documentElement.classList.remove(\'light\')');
+    expect(htmlSource).toContain('content="#02040c"');
+  });
+
+  it('respects reduced motion and colors the network by learning layer', () => {
+    expect(themeSource).toContain('--holo-learning: #00d4ff');
+    expect(themeSource).toContain('--holo-ai: #a855f7');
+    expect(themeSource).toContain('--holo-achievement: #ffc857');
+    expect(themeSource).toContain('--holo-community: #34d399');
+    expect(themeSource).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*?\.cmc-intelligence-routes path \{ animation: none; \}/);
+  });
+});

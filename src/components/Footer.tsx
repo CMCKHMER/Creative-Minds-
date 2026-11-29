@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Sparkles, Shield, Heart, Send, Check } from 'lucide-react';
+import { Sparkles, Shield, Heart, Send, Check, Activity, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Network } from 'lucide-react';
 import { captureLead, leadCaptureConfigured } from '../lib/leads';
 import { SpinLogo } from './SpinLogo';
 
@@ -33,7 +33,41 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
   };
 
   return (
-    <footer className="bg-slate-950 border-t border-slate-800 text-slate-400 text-xs pt-16 pb-12">
+    <footer className="cmc-network-footer bg-slate-950 border-t border-slate-800 text-slate-400 text-xs pt-10 pb-12">
+      <section className="cmc-network-hub" aria-labelledby="cmc-network-hub-title">
+        <div className="cmc-network-hub__head">
+          <span className="cmc-network-hub__eyebrow"><Network aria-hidden="true" /> NETWORK HUB · KNOWLEDGE ROUTES</span>
+          <h2 id="cmc-network-hub-title">One learning universe. Many ways through.</h2>
+          <p>Choose a node to move between the people, practice, and pathways connected by Creative Minds Network.</p>
+        </div>
+        <nav className="cmc-network-hub__map" aria-label="Network hub pathways">
+          <svg className="cmc-network-hub__wires" viewBox="0 0 1000 156" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M96 74 C250 74 350 80 500 80 S750 74 904 74" />
+            <path d="M96 74 C250 80 330 124 500 124 S750 80 904 74" />
+            <circle cx="96" cy="74" r="3" /><circle cx="500" cy="80" r="3" /><circle cx="904" cy="74" r="3" />
+          </svg>
+          <a className="cmc-network-hub__node cmc-network-hub__node--community" href="#teacher-tools">
+            <span className="cmc-network-hub__node-icon"><GraduationCap aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">COMMUNITY</span><strong>Teacher Studio</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--learning" href="#kid-grades">
+            <span className="cmc-network-hub__node-icon"><Activity aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">LEARNING</span><strong>Student Pathways</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--knowledge" href="#resources">
+            <span className="cmc-network-hub__node-icon"><BookOpen aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">KNOWLEDGE</span><strong>Resource Library</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--assessment" href="#toefl-junior-assessments">
+            <span className="cmc-network-hub__node-icon"><ClipboardCheck aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">ASSESSMENT</span><strong>Practice & Insight</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--ai" href="#features">
+            <span className="cmc-network-hub__node-icon"><BrainCircuit aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">INTELLIGENCE</span><strong>Platform Overview</strong>
+          </a>
+        </nav>
+      </section>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top Newsletter & Brand Bar */}
