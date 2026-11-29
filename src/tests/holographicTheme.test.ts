@@ -19,6 +19,14 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('var(--iri-bloom)');
   });
 
+  it('removes glass surfaces from the floating site layer while retaining actionable controls', () => {
+    expect(theme).toContain('.cmc-world-panel {');
+    expect(theme).toContain('background: transparent !important;');
+    expect(theme).toContain('.cmc-world-panel :is(.cmc-card');
+    expect(theme).toContain('.cmc-core-node {');
+    expect(theme).toContain('.cmc-world-panel .cmc-page-bar');
+  });
+
   it('keeps the light option white and gold and honors reduced-motion preferences', () => {
     expect(theme).toContain('html.light {');
     expect(theme).toContain('rgba(255,255,255,.97)');
