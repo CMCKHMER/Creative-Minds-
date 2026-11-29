@@ -1285,3 +1285,435 @@ html.light .cmc-reading-shelf__grid::before {
   .cmc-reading-book__cover:focus-visible,
   .cmc-reading-book button:focus-visible .cmc-reading-book__cover { transform: none; }
 }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   SPATIAL DASHBOARD — open HUD surfaces, detached content, no glass sheets.
+   Keep semantic controls and their content; remove the enclosing slabs.
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --spatial-cyan: #49e9ff;
+  --spatial-blue: #5a91ff;
+  --spatial-violet: #b887ff;
+  --spatial-magenta: #f079ff;
+  --spatial-wire: rgba(73, 233, 255, .3);
+}
+
+html:not(.light) body { background: #02050b !important; }
+.cmc-app::before {
+  background-color: #02050b !important;
+  background-image:
+    radial-gradient(circle at 8% 17%, rgba(110,231,255,.92) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 19% 68%, rgba(168,134,255,.8) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 38% 31%, rgba(110,231,255,.72) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 57% 84%, rgba(255,121,238,.64) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 73% 22%, rgba(110,231,255,.8) 0 .9px, transparent 1.7px),
+    radial-gradient(circle at 92% 57%, rgba(168,134,255,.74) 0 1px, transparent 1.8px),
+    linear-gradient(rgba(77,157,224,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77,157,224,.035) 1px, transparent 1px),
+    #02050b !important;
+  background-size: auto, auto, auto, auto, auto, auto, 88px 88px, 88px 88px, auto !important;
+}
+html.light .cmc-app::before {
+  background-color: #f5f8fc !important;
+  background-image:
+    radial-gradient(circle at 10% 22%, rgba(43,151,190,.5) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 45% 73%, rgba(126,93,167,.36) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 82% 35%, rgba(43,151,190,.45) 0 1px, transparent 1.8px),
+    linear-gradient(rgba(73,128,168,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73,128,168,.045) 1px, transparent 1px),
+    #f5f8fc !important;
+  background-size: auto, auto, auto, 88px 88px, 88px 88px, auto !important;
+}
+.cmc-app::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .38;
+  background-image:
+    linear-gradient(112deg, transparent 0 19.94%, rgba(73,233,255,.18) 20%, transparent 20.08%),
+    linear-gradient(72deg, transparent 0 78.92%, rgba(184,135,255,.16) 79%, transparent 79.08%),
+    radial-gradient(circle at 31% 47%, rgba(255,121,238,.9) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 66% 13%, rgba(73,233,255,.9) 0 .8px, transparent 1.6px);
+  animation: cmc-spatial-beams 34s ease-in-out infinite alternate;
+}
+@keyframes cmc-spatial-beams {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; opacity: .22; }
+  to { background-position: 1.5% -1%, -1% 1.5%, 0 0, 0 0; opacity: .42; }
+}
+html.light .cmc-app::after { opacity: .2; }
+
+/* App chrome is now a floating instrument rail, not a frosted header/footer. */
+.cmc-app .cmc-nav,
+.cmc-app .cmc-nav.cmc-nav-scrolled,
+html.light .cmc-app .cmc-nav,
+html.light .cmc-app .cmc-nav.cmc-nav-scrolled {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(73,233,255,.16) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app .cmc-page-bar,
+html.light .cmc-app .cmc-page-bar {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--spatial-wire) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app footer,
+html.light .cmc-app footer,
+.cmc-network-footer,
+html.light .cmc-network-footer,
+.cmc-app [aria-label='Live activity ticker'] {
+  background: transparent !important;
+  border-color: rgba(73,233,255,.2) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app .cmc-world-panel,
+html.light .cmc-app .cmc-world-panel {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app .cmc-page-body,
+.cmc-app .cmc-page-more,
+.cmc-app .cmc-section,
+.cmc-app .cmc-toolkit-band,
+.cmc-app .cmc-home-story,
+.cmc-app .cmc-holo-showcase {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.cmc-app .cmc-section { border-color: transparent !important; }
+
+/* Holographic content floats by itself. Only an energy trace defines its edge. */
+.cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-qdrawer-btn,
+  .cmc-grow-card__panel, .cmc-world-panel, .cmc-score-face) {
+  border: 0 !important;
+  border-top: 1px solid rgba(73,233,255,.42) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform-style: preserve-3d;
+  transition: transform .28s cubic-bezier(.2,.75,.25,1), color .22s ease, filter .22s ease;
+}
+.cmc-app :is(.cmc-card, .cmc-glass, .glass-card-interactive, .cmc-page-card,
+  .cmc-qdrawer-btn, .cmc-network-hub__node):hover,
+.cmc-app :is(.cmc-card, .cmc-glass, .glass-card-interactive, .cmc-page-card,
+  .cmc-qdrawer-btn, .cmc-network-hub__node):focus-visible {
+  transform: translate3d(0,-5px,16px);
+  filter: drop-shadow(0 0 12px rgba(73,233,255,.2));
+}
+.cmc-app .cmc-qdrawer-panel,
+html.light .cmc-app .cmc-qdrawer-panel,
+.cmc-app .cmc-qdrawer-header,
+.cmc-app .cmc-qdrawer-search-wrap,
+html.light .cmc-app .cmc-qdrawer-header,
+html.light .cmc-app .cmc-qdrawer-search-wrap {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Remove utility-class fog and dark rounded slabs from routed-page cards,
+   preview modules, stats, and assessment panels without flattening controls. */
+.cmc-app [class*="backdrop-blur"],
+.cmc-app [style*="backdrop-filter"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-slate-950"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-slate-900"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-slate-800"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-[#0b1724]"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-[#04111c]"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-white/"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-black/"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-[#"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-gradient-to"],
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="from-slate-9"] {
+  border-color: rgba(73,233,255,.22) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.cmc-app :is(div, article, section, aside)[class*="rounded"][class*="bg-slate-950"]:hover,
+.cmc-app :is(div, article)[class*="rounded"][class*="bg-slate-900"]:hover,
+.cmc-app :is(div, article)[class*="rounded"][class*="bg-slate-800"]:hover {
+  border-color: rgba(73,233,255,.42) !important;
+  transform: translate3d(0,-3px,10px);
+}
+.cmc-app [class*="fixed"][class*="inset-"][class*="bg-slate-950"],
+.cmc-app [class*="fixed"][class*="inset-"][class*="bg-black"],
+.cmc-app [class*="fixed"][class*="inset-"][class*="bg-[#"] {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app [role='dialog'] > .relative[class*='rounded-'],
+.cmc-app [role='dialog'] > div.relative[class*='border'] {
+  border: 0 !important;
+  border-top: 1px solid var(--spatial-wire) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Edges, projections, actions, and metrics are separate depth layers. */
+.cmc-app :is(article, figure) img,
+.cmc-app .cmc-card img,
+.cmc-app .cmc-page-card img {
+  filter: drop-shadow(0 0 8px rgba(73,233,255,.2));
+  translate: 0 0 10px;
+}
+.cmc-app :is(button, a)[role='button'],
+.cmc-app button {
+  translate: 0 0 5px;
+}
+.cmc-app :is(button, a)[role='button']:hover,
+.cmc-app button:hover,
+.cmc-app button:focus-visible {
+  translate: 0 -2px 12px;
+}
+.cmc-app :is(button, a)[role='button'] svg,
+.cmc-app button svg,
+.cmc-app [class*="icon"] svg,
+.cmc-app svg.lucide {
+  filter: drop-shadow(0 0 7px rgba(73,233,255,.3));
+  translate: 0 0 9px;
+}
+.cmc-app :is(h1, h2, h3, p, li, dt, dd) {
+  translate: 0 0 3px;
+  transform-style: preserve-3d;
+}
+.cmc-app :is(.cmc-stat, .cmc-metric, [class*="stat-card"], [class*="metric-card"], [class*="achievement-badge"]) {
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid rgba(184,135,255,.42) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: translateZ(12px);
+}
+.cmc-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea),
+html.light .cmc-app :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--spatial-wire) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app :is(input, select, textarea):focus,
+.cmc-app :is(input, select, textarea):focus-visible {
+  border-bottom-color: var(--spatial-cyan) !important;
+  box-shadow: 0 4px 12px -10px var(--spatial-cyan) !important;
+}
+.cmc-app button,
+.cmc-app a[role='button'] {
+  transform-style: preserve-3d;
+  transition: transform .22s ease, color .22s ease, filter .22s ease;
+}
+.cmc-app button:hover,
+.cmc-app a[role='button']:hover {
+  filter: drop-shadow(0 0 8px rgba(73,233,255,.22));
+}
+.cmc-news-earth-launch__meta {
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 5px 3px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app h1, .cmc-app h2, .cmc-app h3 {
+  text-shadow: 0 0 22px rgba(73,233,255,.12), 0 0 32px rgba(184,135,255,.08);
+}
+.cmc-app :is(.cmc-eyebrow, .cmc-kicker, [class*="eyebrow"], [class*="kicker"]) {
+  color: var(--spatial-cyan);
+  text-shadow: 0 0 10px rgba(73,233,255,.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app::after { animation: none !important; }
+  .cmc-app :is(.cmc-card, .cmc-glass, .glass-card-interactive, .cmc-page-card,
+    .cmc-qdrawer-btn, .cmc-network-hub__node):hover,
+  .cmc-app :is(.cmc-card, .cmc-glass, .glass-card-interactive, .cmc-page-card,
+    .cmc-qdrawer-btn, .cmc-network-hub__node):focus-visible { transform: none; }
+}
+
+/* The navigation sphere is the central object; routes and learning systems
+   orbit it as fine, luminous tracks rather than additional panels. */
+.cmc-app[data-route='home']::before {
+  background-color: #02050b !important;
+  background-image:
+    radial-gradient(circle at 8% 17%, rgba(110,231,255,.92) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 19% 68%, rgba(168,134,255,.8) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 38% 31%, rgba(110,231,255,.72) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at 57% 84%, rgba(255,121,238,.64) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 73% 22%, rgba(110,231,255,.8) 0 .9px, transparent 1.7px),
+    radial-gradient(circle at 92% 57%, rgba(168,134,255,.74) 0 1px, transparent 1.8px),
+    linear-gradient(rgba(77,157,224,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77,157,224,.035) 1px, transparent 1px),
+    #02050b !important;
+  background-size: auto, auto, auto, auto, auto, auto, 88px 88px, 88px 88px, auto !important;
+}
+html.light .cmc-app[data-route='home']::before {
+  background-color: #f5f8fc !important;
+  background-image:
+    radial-gradient(circle at 10% 22%, rgba(43,151,190,.5) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 45% 73%, rgba(126,93,167,.36) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 82% 35%, rgba(43,151,190,.45) 0 1px, transparent 1.8px),
+    linear-gradient(rgba(73,128,168,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(73,128,168,.045) 1px, transparent 1px),
+    #f5f8fc !important;
+  background-size: auto, auto, auto, 88px 88px, 88px 88px, auto !important;
+}
+.cmc-intelligence-routes { opacity: .72; overflow: visible; }
+.cmc-intelligence-orbit {
+  fill: none;
+  stroke-width: 1.05;
+  stroke-dasharray: 2 9;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: cmc-intelligence-orbit-spin 130s linear infinite;
+}
+.cmc-intelligence-orbit--cyan { stroke: rgba(73,233,255,.32); }
+.cmc-intelligence-orbit--violet {
+  stroke: rgba(184,135,255,.26);
+  animation-direction: reverse;
+  animation-duration: 180s;
+}
+.cmc-intelligence-orbit circle {
+  fill: var(--spatial-cyan);
+  stroke: none;
+  filter: drop-shadow(0 0 5px rgba(73,233,255,.9));
+}
+@keyframes cmc-intelligence-orbit-spin { to { transform: rotate(360deg); } }
+.cmc-app .cmc-intelligence-node__icon,
+.cmc-app .cmc-network-hub__node-icon {
+  border: 1px solid currentColor !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: 0 0 20px color-mix(in srgb, currentColor 22%, transparent) !important;
+  translate: 0 0 12px;
+}
+.cmc-intelligence-module {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(270px, 30vw);
+  padding: 9px 11px;
+  border: 0;
+  border-top: 1px solid rgba(73,233,255,.48);
+  border-bottom: 1px solid rgba(184,135,255,.2);
+  color: rgba(225,242,255,.88);
+  text-decoration: none;
+  text-shadow: 0 0 14px rgba(73,233,255,.14);
+  transform-style: preserve-3d;
+  pointer-events: auto;
+  animation: cmc-module-float-a 9s ease-in-out infinite;
+}
+.cmc-intelligence-module--assessment { top: 58%; left: clamp(20px, 20vw, 286px); }
+.cmc-intelligence-module--analytics {
+  top: 61%;
+  right: clamp(24px, 20vw, 292px);
+  border-top-color: rgba(184,135,255,.5);
+  animation: cmc-module-float-b 11s ease-in-out infinite;
+  animation-delay: -5.5s;
+}
+.cmc-intelligence-module:hover,
+.cmc-intelligence-module:focus-visible {
+  color: #fff;
+  animation-play-state: paused;
+  filter: drop-shadow(0 0 14px rgba(73,233,255,.32));
+  outline: 1px solid rgba(73,233,255,.56);
+  outline-offset: 5px;
+}
+.cmc-intelligence-module__icon { color: var(--spatial-cyan); }
+.cmc-intelligence-module--analytics .cmc-intelligence-module__icon { color: var(--spatial-violet); }
+.cmc-intelligence-module__icon svg { width: 17px; height: 17px; filter: drop-shadow(0 0 7px currentColor); }
+.cmc-intelligence-module__copy { display: grid; gap: 4px; }
+.cmc-intelligence-module__copy small {
+  color: var(--spatial-cyan);
+  font: 500 7px/1.2 var(--holo-mono);
+  letter-spacing: .16em;
+}
+.cmc-intelligence-module--analytics .cmc-intelligence-module__copy small { color: var(--spatial-violet); }
+.cmc-intelligence-module__copy strong { font-size: 10px; font-weight: 650; letter-spacing: .035em; }
+.cmc-intelligence-module__arrow { width: 13px; height: 13px; color: rgba(220,242,255,.68); }
+@keyframes cmc-module-float-a {
+  0%,100% { transform: perspective(800px) translate3d(0,0,10px) rotateY(-4deg); }
+  50% { transform: perspective(800px) translate3d(0,-9px,28px) rotateY(3deg); }
+}
+@keyframes cmc-module-float-b {
+  0%,100% { transform: perspective(800px) translate3d(0,0,14px) rotateY(4deg); }
+  50% { transform: perspective(800px) translate3d(0,-8px,30px) rotateY(-3deg); }
+}
+.cmc-intelligence-telemetry {
+  position: absolute;
+  top: clamp(88px, 15vh, 146px);
+  right: clamp(28px, 8vw, 118px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(197,222,246,.62);
+  font: 500 8px/1.2 var(--holo-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(73,233,255,.14);
+  translate: 0 0 10px;
+}
+.cmc-intelligence-telemetry strong { color: var(--spatial-cyan); font-size: 13px; font-weight: 600; }
+.cmc-intelligence-telemetry i { width: 24px; height: 1px; background: linear-gradient(90deg, var(--spatial-cyan), var(--spatial-violet)); }
+html.light .cmc-intelligence-module { color: #253650; }
+html.light .cmc-intelligence-module__copy small { color: #247b9d; }
+html.light .cmc-intelligence-module--analytics .cmc-intelligence-module__copy small { color: #7452a1; }
+html.light .cmc-intelligence-telemetry { color: rgba(36,57,84,.68); }
+
+@media (max-width: 900px) {
+  .cmc-intelligence-module--assessment { left: clamp(14px, 5vw, 46px); top: 60%; }
+  .cmc-intelligence-module--analytics { right: clamp(14px, 5vw, 46px); top: 66%; }
+  .cmc-intelligence-telemetry { top: 92px; right: 22px; }
+}
+@media (max-width: 620px) {
+  .cmc-intelligence-routes { opacity: .36; }
+  .cmc-intelligence-orbit { opacity: .48; }
+  .cmc-intelligence-module {
+    max-width: 46vw;
+    gap: 6px;
+    padding: 7px 5px;
+  }
+  .cmc-intelligence-module--assessment { top: auto; bottom: 18%; left: 12px; }
+  .cmc-intelligence-module--analytics { top: auto; right: 12px; bottom: 18%; }
+  .cmc-intelligence-module__copy small { font-size: 6px; }
+  .cmc-intelligence-module__copy strong { font-size: 8px; }
+  .cmc-intelligence-module__icon svg { width: 14px; height: 14px; }
+  .cmc-intelligence-module__arrow { display: none; }
+  .cmc-intelligence-telemetry { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-intelligence-orbit,
+  .cmc-intelligence-module { animation: none !important; }
+  .cmc-intelligence-module { transform: none !important; }
+}
