@@ -2185,3 +2185,111 @@ html.light .cmc-app .cmc-title-solid {
   font-weight: 750 !important;
   -webkit-text-stroke: 0 transparent !important;
 }
+
+/* Compact touch targets and round, sculpted glass controls. These surfaces
+   use translucent color and inset highlights, not backdrop blur. */
+.cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(103,220,255,.34) !important;
+  border-radius: 999px !important;
+  background-image: linear-gradient(155deg, rgba(255,255,255,.19), rgba(255,255,255,.035) 48%, rgba(73,233,255,.12)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.18), 0 5px 0 rgba(3,12,27,.62), 0 9px 18px -10px rgba(0,0,0,.76), 0 0 14px rgba(73,233,255,.08) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  translate: none !important;
+  transform: translateY(0);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, filter .18s ease;
+}
+.cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):hover,
+.cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):focus-visible {
+  border-color: rgba(111,231,255,.76) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(0,0,0,.12), 0 3px 0 rgba(3,12,27,.56), 0 12px 24px -12px rgba(0,0,0,.74), 0 0 18px rgba(73,233,255,.18) !important;
+  transform: translateY(-2px);
+}
+.cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):active {
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.24), 0 1px 0 rgba(3,12,27,.48) !important;
+  transform: translateY(2px) scale(.99);
+}
+html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) {
+  border-color: rgba(8,125,153,.3) !important;
+  background-image: linear-gradient(155deg, rgba(255,255,255,.88), rgba(238,247,252,.64) 50%, rgba(8,125,153,.1)) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(8,65,92,.08), 0 4px 0 rgba(54,94,119,.16), 0 8px 18px -10px rgba(33,78,107,.28) !important;
+}
+html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):hover,
+html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):focus-visible {
+  border-color: rgba(8,125,153,.58) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(54,94,119,.14), 0 10px 20px -10px rgba(33,78,107,.28), 0 0 14px rgba(8,125,153,.12) !important;
+}
+
+/* Action rows wrap instead of letting neighboring controls collide. */
+.cmc-app :is(.cmc-hero-actions, .cmc-page-bar-steps, .cmc-review-actions, .cmc-galaxy-actions, .cmc-holo-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+}
+.cmc-app :is(.cmc-hero-actions, .cmc-page-bar-steps, .cmc-review-actions, .cmc-galaxy-actions, .cmc-holo-actions) > * {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.cmc-page-bar-steps { justify-content: flex-end; }
+
+/* On narrow phones, compact the navbar actions into a single non-overflowing
+   row and replace the signup label with its accessible icon button. */
+@media (max-width: 400px) {
+  .cmc-nav .max-w-7xl { padding-inline: .5rem !important; }
+  .cmc-nav .max-w-7xl > .flex { gap: .3rem !important; }
+  .cmc-nav .max-w-7xl > .flex > div:first-child { gap: .35rem !important; }
+  .cmc-nav .max-w-7xl > .flex > div:first-child > button {
+    width: 38px;
+    min-width: 38px;
+    justify-content: center;
+    padding-inline: 0 !important;
+  }
+  .cmc-nav .max-w-7xl > .flex > div:last-child { gap: .2rem !important; }
+  .cmc-nav .cmc-nav-search,
+  .cmc-nav [aria-label='Toggle Mobile Menu'] { width: 38px; min-width: 38px; }
+  .cmc-nav .cmc-nav-signup { width: 38px; min-width: 38px; padding-inline: 0 !important; }
+  .cmc-nav .cmc-nav-signup > span { display: none; }
+  .cmc-nav [data-cmc-badge] { display: none; }
+  .cmc-nav [aria-label^='Signed in as'] { gap: .25rem !important; padding-inline: .35rem !important; }
+}
+@media (max-width: 350px) {
+  .cmc-nav .max-w-7xl > .flex > div:first-child > a > :first-child { width: 38px !important; height: 38px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+    .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
+    .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) { transition: none !important; }
+}
+
+/* Keep the navbar's icon controls on the same rounded, raised material. */
+.cmc-app .cmc-nav :is(button[aria-label='Toggle Mobile Menu'], button[aria-label='Open Quick Navigation Menu'], button[aria-label^='Switch to '], button[aria-label^='Signed in as']) {
+  border: 1px solid rgba(103,220,255,.3) !important;
+  border-radius: 999px !important;
+  background-image: linear-gradient(155deg, rgba(255,255,255,.17), rgba(255,255,255,.025) 55%, rgba(73,233,255,.1)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 4px 0 rgba(3,12,27,.52), 0 8px 16px -10px rgba(0,0,0,.72) !important;
+  translate: none !important;
+}
+html.light .cmc-app .cmc-nav :is(button[aria-label='Toggle Mobile Menu'], button[aria-label='Open Quick Navigation Menu'], button[aria-label^='Switch to '], button[aria-label^='Signed in as']) {
+  border-color: rgba(8,125,153,.28) !important;
+  background-image: linear-gradient(155deg, #fff, rgba(239,248,252,.82) 55%, rgba(8,125,153,.08)) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(54,94,119,.14), 0 7px 16px -10px rgba(33,78,107,.24) !important;
+}
