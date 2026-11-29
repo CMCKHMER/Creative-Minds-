@@ -50,15 +50,11 @@ export const Hero = ({
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
     const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
-    event.currentTarget.style.setProperty('--cmc-photo-x', `${(-x * 12).toFixed(2)}px`);
-    event.currentTarget.style.setProperty('--cmc-photo-y', `${(-y * 9).toFixed(2)}px`);
     event.currentTarget.style.setProperty('--cmc-echo-x', `${(7 + x * 4).toFixed(2)}px`);
     event.currentTarget.style.setProperty('--cmc-echo-y', `${(7 + y * 4).toFixed(2)}px`);
   };
 
   const resetPointer = (event: PointerEvent<HTMLElement>) => {
-    event.currentTarget.style.setProperty('--cmc-photo-x', '0px');
-    event.currentTarget.style.setProperty('--cmc-photo-y', '0px');
     event.currentTarget.style.setProperty('--cmc-echo-x', '7px');
     event.currentTarget.style.setProperty('--cmc-echo-y', '7px');
   };
@@ -71,11 +67,9 @@ export const Hero = ({
         onPointerMove={handlePointerMove}
         onPointerLeave={resetPointer}
       >
-        {/* The scene: soft studio backdrop with glass spheres (one picture per
-            theme, set in glass.css so only the one in use is downloaded) and a
-            few glass discs drawn in CSS that drift over it. */}
+        {/* Spatial depth effects and orbiting accents are drawn in CSS; no
+            legacy photo backdrop sits behind the hero content. */}
         <div className="cmc-hero-art" aria-hidden="true">
-          <div className="cmc-hero-art-img" />
           <span className="cmc-hero-disc cmc-hero-disc--a" />
           <span className="cmc-hero-disc cmc-hero-disc--b" />
           <span className="cmc-hero-disc cmc-hero-disc--c" />
