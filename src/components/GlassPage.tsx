@@ -61,7 +61,6 @@ export function GlassPageHero({
 }) {
   return (
     <section className={`cmc-board cmc-board--${view}`}>
-      <div className="cmc-board-art" aria-hidden="true" />
       <div className="cmc-board-pane" aria-hidden="true" />
       <div className="cmc-board-inner">
         <p className="cmc-board-eyebrow">
