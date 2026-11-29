@@ -32,9 +32,10 @@ describe('QuickDrawer 3D buttons & dark/light theme parity', () => {
   it('keeps the launch arrow anchored inside the tile at a stable size', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/holographic-theme.css'), 'utf8');
     expect(css).toContain('.cmc-app .cmc-qdrawer-btn .cmc-qdrawer-arrow');
-    expect(css).toContain('right: 14px;');
-    expect(css).toContain('width: 16px !important;');
-    expect(css).toContain('padding-inline-end: 2.75rem !important;');
+    expect(css).toContain('right: 12px;');
+    expect(css).toContain('width: 24px !important;');
+    expect(css).toContain('border-radius: 50%;');
+    expect(css).toContain('padding-inline-end: 3rem !important;');
   });
 
   it('defines matching 3D keycap elevation, active press-down, and dark + html.light theme rules in src/glass.css', () => {
