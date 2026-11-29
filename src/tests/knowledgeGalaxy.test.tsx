@@ -235,26 +235,12 @@ describe('galaxy — search', () => {
   });
 });
 
-describe('SectionDirectory — the map replaces the cards, but does not delete them', () => {
-  it('renders both the map and the card grid (the grid is the fallback)', async () => {
-    render(<SectionDirectory />);
-    await waitFor(() => expect(document.querySelector('.cmc-galaxy')).toBeTruthy());
-    // The plain cards are still in the DOM: they are what a reduced-motion
-    // visitor and a no-JS visitor see. CSS hides them only when the map has
-    // claimed the directory.
-    expect(document.querySelectorAll('[data-fallback-group]').length).toBeGreaterThan(0);
-    expect(document.querySelector('[data-fallback-grid] .cmc-page-card')).toBeTruthy();
-  });
-
-  it('feeds one search box to both surfaces', async () => {
-    render(<SectionDirectory />);
-    const input = await screen.findByRole('searchbox');
-    fireEvent.change(input, { target: { value: 'games' } });
-    await waitFor(() => {
-      expect(document.querySelector('.cmc-galaxy-node[data-page="pricing"]')?.getAttribute('data-dim')).toBe('true');
-    });
-    const cards = Array.from(document.querySelectorAll('[data-fallback-grid] .cmc-page-card'));
-    expect(cards.length).toBeGreaterThan(0);
-    expect(cards.length).toBeLessThan(SITE_PAGES.length);
+describe('SectionDirectory — the sphere is the only home-page directory', () => {
+  it('renders the sphere without mounting the Knowledge Galaxy or a second page directory', () => {
+    const { container } = render(<SectionDirectory />);
+    expect(container.querySelector('.cmc-sphere-frame')).toBeTruthy();
+    expect(container.querySelector('.cmc-galaxy')).toBeNull();
+    expect(container.querySelector('.cmc-directory-search')).toBeNull();
+    expect(container.querySelector('.cmc-directory-grid')).toBeNull();
   });
 });
