@@ -14,12 +14,19 @@ describe('sphere zoom controls', () => {
     expect(spherePage).toContain("$('zoomOutBtn').addEventListener('click'");
   });
 
-  it('does not let mouse-wheel movement zoom the sphere accidentally', () => {
+  it('starts at a pulled-back responsive default and resets to that zoomed-out view', () => {
+    expect(spherePage).toContain('DIST_DEFAULT = clamp(Math.max(2.4 / halfH, 2.0 / halfW), 5.4, 8.5)');
+    expect(spherePage).toContain('view.dist = view.distTarget = DIST_DEFAULT;');
+    expect(spherePage).toContain('toDist: DIST_DEFAULT');
+  });
+
+  it('makes zoom-in a deliberate HUD action and keeps mouse-wheel movement from zooming accidentally', () => {
     const wheelHandler = spherePage.match(/canvas\.addEventListener\('wheel',[\s\S]*?\{ passive: false \}\);/);
     expect(wheelHandler?.[0]).toContain('e.preventDefault()');
     expect(wheelHandler?.[0]).not.toContain('distTarget');
     expect(wheelHandler?.[0]).toContain("classList.contains('embedded')");
     expect(wheelHandler?.[0]).toContain("type: 'cmc-holo-wheel'");
     expect(wheelHandler?.[0]).toContain('deltaY: e.deltaY');
+    expect(spherePage).toContain("view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22)");
   });
 });
