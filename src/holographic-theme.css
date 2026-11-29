@@ -384,3 +384,210 @@ html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
     linear-gradient(155deg, rgba(255,255,255,.99), rgba(250,248,241,.98)) !important;
   box-shadow: inset 0 1px #fff, 0 28px 80px rgba(27,38,59,.16), 0 0 28px rgba(183,145,62,.08) !important;
 }
+
+/* The hologram remains the persistent 3D world; route components are glass
+   screens layered inside it rather than replacements for the sphere. */
+.cmc-sphere-environment {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #03050e;
+  pointer-events: auto;
+}
+
+.cmc-sphere-environment__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #03050e;
+  box-shadow: none;
+}
+
+.cmc-sphere-frame--immersive {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+}
+
+.cmc-app main.cmc-world-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  pointer-events: none;
+}
+
+.cmc-world-panel {
+  position: relative;
+  z-index: 1;
+  width: min(1480px, calc(100% - 40px));
+  margin: clamp(16px, 3vh, 34px) auto 112px;
+  overflow: visible;
+  border: 1px solid rgba(0, 218, 255, .28);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(4, 12, 26, .76), rgba(5, 12, 26, .68));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 90px rgba(0,0,0,.36), 0 0 48px rgba(0,218,255,.08);
+  -webkit-backdrop-filter: blur(7px) saturate(130%);
+  backdrop-filter: blur(7px) saturate(130%);
+  pointer-events: auto;
+}
+
+html.light .cmc-world-panel {
+  border-color: rgba(151, 130, 73, .34);
+  background: linear-gradient(145deg, rgba(255,255,255,.84), rgba(250,249,244,.78));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 28px 72px rgba(27,38,59,.12), 0 0 38px rgba(183,145,62,.08);
+}
+
+.cmc-world-panel--page { padding: 0 clamp(12px, 2vw, 28px) 28px; }
+.cmc-world-panel--page .cmc-page-bar { margin-inline: calc(clamp(12px, 2vw, 28px) * -1); border-radius: 23px 23px 0 0; }
+.cmc-world-panel--home { padding: clamp(16px, 2vw, 28px); }
+
+.cmc-world-panel--home .cmc-hero,
+html.light .cmc-world-panel--home .cmc-hero {
+  min-height: 0;
+  margin: 0;
+  padding: clamp(24px, 4vw, 54px) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cmc-world-panel--home .cmc-hero-art,
+.cmc-world-panel--home .cmc-hero-pane { display: none; }
+.cmc-world-panel--home .cmc-home-story { margin-inline: 0; }
+
+.cmc-world-panel--home > .cmc-home-story,
+.cmc-world-panel--home > .cmc-holo-showcase { border-top: 1px solid var(--holo-line); }
+
+.cmc-core-map {
+  position: relative;
+  padding: clamp(18px, 3vw, 34px) clamp(4px, 1.2vw, 14px) clamp(20px, 3vw, 34px);
+  border-bottom: 1px solid var(--holo-line);
+}
+
+.cmc-core-map__heading { text-align: center; max-width: 760px; margin: 0 auto 12px; }
+.cmc-core-map__eyebrow {
+  color: var(--holo-cyan);
+  font: 600 10px/1.4 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+}
+.cmc-core-map__heading h2 {
+  margin: 8px 0 6px;
+  color: var(--g-ink);
+  font: 700 clamp(1.45rem, 3.4vw, 2.45rem)/1.1 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
+  letter-spacing: .015em;
+}
+.cmc-core-map__heading h2 span { color: #9feeff; text-shadow: 0 0 20px rgba(0,229,255,.24); }
+.cmc-core-map__heading > p:last-child { margin: 0; color: var(--g-mute); font-size: 12px; line-height: 1.6; }
+html.light .cmc-core-map__heading h2 span { color: #557c93; text-shadow: 0 0 18px rgba(183,145,62,.12); }
+html.light .cmc-core-map__eyebrow { color: #806b36; }
+
+.cmc-core-map__diagram {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: 118px 154px 118px;
+  width: min(100%, 960px);
+  height: 390px;
+  margin: 0 auto;
+  isolation: isolate;
+}
+.cmc-core-map__links { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; }
+.cmc-core-map__links path {
+  fill: none;
+  stroke: url(#cmc-core-link-gradient);
+  stroke-width: 2;
+  stroke-dasharray: 5 8;
+  opacity: .72;
+  filter: drop-shadow(0 0 5px rgba(0,229,255,.55));
+  animation: cmc-core-flow 7s linear infinite;
+}
+.cmc-core-map__links .cmc-core-map__links-content { stroke: url(#cmc-core-content-gradient); animation-direction: reverse; }
+.cmc-core-map__links circle { fill: #dffcff; filter: drop-shadow(0 0 7px #00e5ff); }
+@keyframes cmc-core-flow { to { stroke-dashoffset: -52; } }
+
+.cmc-core-map__pathways {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(8px, 2.2vw, 28px);
+}
+.cmc-core-node {
+  --core-accent: var(--holo-cyan);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: min(100%, 228px);
+  min-height: 102px;
+  padding: 12px 10px;
+  border: 1px solid color-mix(in srgb, var(--core-accent) 48%, transparent);
+  border-radius: 18px;
+  color: #e8f6ff;
+  text-align: center;
+  text-decoration: none;
+  background: linear-gradient(145deg, rgba(7,20,42,.96), rgba(3,10,23,.94));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 30px rgba(0,0,0,.28), 0 0 20px color-mix(in srgb, var(--core-accent) 14%, transparent);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease, background .22s ease;
+  cursor: pointer;
+}
+.cmc-core-node:hover,
+.cmc-core-node:focus-visible {
+  transform: translateY(-4px) scale(1.025);
+  border-color: var(--core-accent);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--core-accent) 14%, #07142a), rgba(3,10,23,.96));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 12px 38px rgba(0,0,0,.38), 0 0 30px color-mix(in srgb, var(--core-accent) 34%, transparent);
+}
+.cmc-core-node--ai { --core-accent: #00e5ff; grid-column: 2; grid-row: 1; }
+.cmc-core-node--teacher { --core-accent: #44d6c5; }
+.cmc-core-node--core { --core-accent: #9b5cff; min-height: 118px; width: min(100%, 244px); border-radius: 22px; }
+.cmc-core-node--student { --core-accent: #3d8bff; }
+.cmc-core-node--content { --core-accent: #ffb547; grid-column: 2; grid-row: 3; }
+.cmc-core-node__icon { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 5px; border-radius: 10px; color: var(--core-accent); background: color-mix(in srgb, var(--core-accent) 13%, transparent); }
+.cmc-core-node__icon svg { width: 18px; height: 18px; }
+.cmc-core-node__title { color: #f1fbff; font: 700 15px/1.15 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif; letter-spacing: .17em; text-transform: uppercase; }
+.cmc-core-node--core .cmc-core-node__title { font-size: 19px; letter-spacing: .22em; }
+.cmc-core-node__caption { margin-top: 5px; color: rgba(205,228,244,.65); font-size: 10px; letter-spacing: .06em; }
+html.light .cmc-core-node {
+  color: #1b263b;
+  border-color: color-mix(in srgb, var(--core-accent) 38%, rgba(151,130,73,.3));
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(247,248,244,.93));
+  box-shadow: inset 0 1px #fff, 0 8px 28px rgba(27,38,59,.1), 0 0 18px color-mix(in srgb, var(--core-accent) 10%, transparent);
+}
+html.light .cmc-core-node:hover,
+html.light .cmc-core-node:focus-visible { background: linear-gradient(145deg, #fff, rgba(248,246,236,.96)); }
+html.light .cmc-core-node__title { color: #1b263b; }
+html.light .cmc-core-node__caption { color: #5c6872; }
+
+.cmc-app main.cmc-world-content { z-index: 2; }
+.cmc-app footer { z-index: 2; }
+
+@media (max-width: 640px) {
+  .cmc-world-panel { width: calc(100% - 20px); margin-top: 12px; margin-bottom: 96px; border-radius: 18px; }
+  .cmc-world-panel--home { padding: 12px; }
+  .cmc-world-panel--page { padding: 0 10px 18px; }
+  .cmc-world-panel--page .cmc-page-bar { margin-inline: -10px; border-radius: 17px 17px 0 0; }
+  .cmc-core-map { padding: 18px 0 20px; }
+  .cmc-core-map__diagram { grid-template-rows: 100px 140px 100px; height: 340px; }
+  .cmc-core-map__pathways { gap: 6px; }
+  .cmc-core-node { min-height: 90px; padding: 8px 4px; border-radius: 14px; }
+  .cmc-core-node--core { min-height: 104px; }
+  .cmc-core-node__title { font-size: 12px; letter-spacing: .1em; }
+  .cmc-core-node--core .cmc-core-node__title { font-size: 15px; }
+  .cmc-core-node__caption { font-size: 8px; letter-spacing: 0; }
+  .cmc-world-panel--home .cmc-hero { padding-block: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-core-map__links path { animation: none; }
+}

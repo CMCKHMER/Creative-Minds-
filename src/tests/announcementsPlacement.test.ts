@@ -12,14 +12,16 @@ const directorySrc = read('components', 'SectionDirectory.tsx');
 const sphereSrc = read('..', 'public', 'hologram-navigation.html');
 
 describe('home navigation sphere', () => {
-  it('renders the announcement board exactly once and keeps the home flow in order', () => {
+  it('keeps the sphere persistent and places the home graph before the feature story', () => {
     expect(appSrc.split('<AnnouncementBoard />').length - 1).toBe(1);
+    const sphere = appSrc.indexOf('<SectionDirectory immersive />');
+    const graph = appSrc.indexOf('<SphereCoreMap');
     const hero = appSrc.indexOf('sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}');
-    const sphere = appSrc.indexOf('<SectionDirectory />');
     const showcase = appSrc.indexOf('<AiFutureShowcase />');
-    expect(hero).toBeGreaterThan(-1);
-    expect(sphere).toBeGreaterThan(hero);
-    expect(showcase).toBeGreaterThan(sphere);
+    expect(sphere).toBeGreaterThan(-1);
+    expect(graph).toBeGreaterThan(sphere);
+    expect(hero).toBeGreaterThan(graph);
+    expect(showcase).toBeGreaterThan(hero);
   });
 
   it('uses the uploaded holographic navigation in place of the old card chart', () => {

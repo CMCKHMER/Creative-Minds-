@@ -129,9 +129,12 @@ describe('App.tsx', () => {
     for (const id of cases) expect(findPage(id)?.kind, id).toBe('section');
   });
 
-  it('stacks no section on the home page', () => {
-    const home = appSrc.slice(appSrc.indexOf('<Hero'), appSrc.indexOf('{/* Footer */}'));
-    expect(home).toContain('<SectionDirectory />');
+  it('keeps the sphere mounted across routes and renders every route inside the world panel', () => {
+    expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(1);
+    expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
+    expect(appSrc).toContain('cmc-world-panel cmc-world-panel--home');
+    const home = appSrc.slice(appSrc.indexOf('<SphereCoreMap'), appSrc.indexOf('{/* Footer */}'));
+    expect(home).not.toContain('<SectionDirectory />');
     expect(home).not.toContain('<LazyMount');
   });
 });
