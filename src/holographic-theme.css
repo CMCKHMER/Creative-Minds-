@@ -661,3 +661,14 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 .cmc-world-panel [aria-labelledby='news-side-panel-title'] ul {
   border-color: transparent !important;
 }
+
+/* Let pointer gestures pass through page content to the 3D canvas. Only real
+   controls take hit priority, so users can rotate the world while content
+   remains clickable. Trackpad/mouse wheel input is relayed to page scrolling. */
+.cmc-app .cmc-world-panel {
+  pointer-events: none;
+}
+
+.cmc-app .cmc-world-panel :is(a, button, input, select, textarea, [role='button'], [tabindex]:not([tabindex='-1'])) {
+  pointer-events: auto;
+}

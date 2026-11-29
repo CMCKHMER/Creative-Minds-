@@ -21,6 +21,7 @@ import { parseTeasers, teaserAge, teaserUrl } from '../lib/announcementTeaser';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..');
 const appSrc = readFileSync(join(src, 'App.tsx'), 'utf8');
+const directorySrc = readFileSync(join(src, 'components', 'SectionDirectory.tsx'), 'utf8');
 
 /** The anchors the one-page home had — bookmarks and shared links use them. */
 const OLD_ANCHORS = [
@@ -136,6 +137,13 @@ describe('App.tsx', () => {
     const home = appSrc.slice(appSrc.indexOf('<SphereCoreMap'), appSrc.indexOf('{/* Footer */}'));
     expect(home).not.toContain('<SectionDirectory />');
     expect(home).not.toContain('<LazyMount');
+  });
+
+  it('offers a sphere return link on every section page and relays wheel scrolling from the world', () => {
+    expect(directorySrc).toContain('Back to sphere');
+    expect(directorySrc).toContain('href={`#${DIRECTORY_HASH}`}');
+    expect(directorySrc).toContain("message.type === 'cmc-holo-wheel'");
+    expect(directorySrc).toContain('window.scrollBy');
   });
 });
 
