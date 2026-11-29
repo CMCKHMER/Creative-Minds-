@@ -310,8 +310,8 @@ export const Hero = ({
           <p className="cmc-hero-caption"><strong>CMC</strong> is where teachers find tests, games and ready lessons — and the whole classroom is the canvas</p>
         </div>
 
-        {/* Dots on the right edge: this screen, and the cards under it (one
-            card per page — src/components/SectionDirectory.tsx). */}
+        {/* Dots on the right edge: this screen and the section sphere below
+            it (src/components/SectionDirectory.tsx). */}
         <nav className="cmc-hero-dots" aria-label="On this page">
           <a href="#top" aria-current="true" title="Top"><span className="sr-only">Top</span></a>
           <a href="#sections" title="All pages"><span className="sr-only">All pages</span></a>

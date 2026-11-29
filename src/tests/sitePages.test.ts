@@ -9,11 +9,11 @@ import {
 import { parseTeasers, teaserAge, teaserUrl } from '../lib/announcementTeaser';
 
 /**
- * One card per page (owner request, Nov 2026: "make each section its own
- * page linked to a card on the hero page… get rid of the long scrolling").
+ * One route per section, reached from the holographic sphere (owner request,
+ * Nov 2026: "make each section its own page … get rid of the long scrolling").
  *
  * These tests keep three promises:
- *   1. every page has a card and a body, and nothing is stacked on the home
+ *   1. every page has a route and a body, and nothing is stacked on the home
  *      page again;
  *   2. every address that worked on the long page still opens the right page;
  *   3. every in-app link points at something that exists.

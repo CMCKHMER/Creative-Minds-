@@ -748,6 +748,28 @@ html.light .cmc-app footer { background-color: transparent; border-color: var(--
   scroll-margin-top: 84px;
   padding: 30px 0 118px;   /* room for the live ticker fixed at the bottom */
 }
+.cmc-directory--sphere { padding: 16px 20px 118px; }
+.cmc-sphere-frame-wrap {
+  width: min(100%, 1540px);
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid rgba(113, 213, 255, 0.28);
+  border-radius: 22px;
+  background: #03050e;
+  box-shadow: 0 28px 80px -44px rgba(0, 229, 255, 0.24), 0 12px 32px -24px rgba(1, 5, 18, 0.9);
+}
+.cmc-sphere-frame {
+  display: block;
+  width: 100%;
+  height: clamp(640px, 82svh, 920px);
+  border: 0;
+  background: #03050e;
+}
+@media (max-width: 640px) {
+  .cmc-directory--sphere { padding: 10px 10px 112px; }
+  .cmc-sphere-frame-wrap { border-radius: 16px; }
+  .cmc-sphere-frame { height: 82svh; min-height: 640px; }
+}
 .cmc-directory-head {
   display: flex;
   flex-wrap: wrap;
