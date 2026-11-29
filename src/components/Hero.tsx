@@ -3,8 +3,6 @@ import { ArrowRight, ArrowUpRight, BookOpen, FileText, Play } from 'lucide-react
 import { useCountUp } from '../hooks/useReveal';
 import { useMagneticTilt } from '../hooks/useMagneticTilt';
 import { HeroSceneV2 } from './HeroSceneV2';
-import { useTitleParticles } from '../hooks/useTitleParticles';
-import { smallTitleSpacing } from '../lib/titleParticlesMath';
 
 interface HeroProps {
   onExploreTools: () => void;
@@ -38,12 +36,6 @@ export const Hero = ({
   const heroRef = useRef<HTMLElement>(null);
   // One hero CTA only — the tilt is a highlight, not a texture.
   const primaryCtaRef = useMagneticTilt<HTMLButtonElement>();
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const titleCanvasRef = useRef<HTMLCanvasElement>(null);
-  // The title drawn as particles (three.js). The <h1> below stays the real
-  // text; the effect is fetched only when the browser is idle and only where
-  // it is welcome — see useTitleParticles.
-  const titleParticles = useTitleParticles({ section: heroRef, title: titleRef, canvas: titleCanvasRef, spacing: smallTitleSpacing });
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -90,17 +82,11 @@ export const Hero = ({
               Creative Minds Network
             </div>
 
-              <h1
-                ref={titleRef}
-                className={`cmc-title${titleParticles ? ' cmc-title-as-particles' : ''}`}
-                aria-label="Everything a teacher needs in one place."
-              >
+              <h1 className="cmc-title" aria-label="Everything a teacher needs in one place.">
                 <span className="cmc-title-row cmc-title-row-first">
-                  <span className="cmc-title-outline" aria-hidden="true">EVERYTHING A TEACHER</span>
                   <span className="cmc-title-solid">EVERYTHING A TEACHER</span>
                 </span>
                 <span className="cmc-title-row cmc-title-row-second">
-                  <span className="cmc-title-outline" aria-hidden="true">NEEDS IN ONE PLACE.</span>
                   <span className="cmc-title-solid">NEEDS IN ONE PLACE.</span>
                 </span>
               </h1>
@@ -194,8 +180,6 @@ export const Hero = ({
           <a href="#sections" title="All pages"><span className="sr-only">All pages</span></a>
         </nav>
 
-        {/* The title's particles are drawn here (src/lib/titleParticles.ts). */}
-        <canvas ref={titleCanvasRef} className="cmc-title-canvas" aria-hidden="true" />
       </section>
   );
 };

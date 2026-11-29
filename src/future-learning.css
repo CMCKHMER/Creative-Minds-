@@ -493,34 +493,3 @@ html.light .cmc-quick-rack-card[data-position='next'] {
 }
 html.light .cmc-quick-rack-button { color: #1e1b4b; border-color: rgba(99, 102, 241, 0.32); }
 html.light .cmc-quick-rack-button:hover { background: rgba(129, 140, 248, 0.18); box-shadow: 0 12px 22px -14px rgba(79, 70, 229, 0.4); }
-
-/* Make the dot texture visible at rest in light mode as well as during pointer
-   dispersion. When the canvas is actively dispersing, solid ink returns under
-   it so the copy stays readable and the moving dots are easy to distinguish. */
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  html.light :is(.cmc-section h2, .cmc-page-body h2, .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3, .cmc-board-title),
-  html.light :is(.cmc-section h2, .cmc-page-body h2, .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3, .cmc-board-title) :is(span, strong, em) {
-    background-image:
-      radial-gradient(circle, #415a77 0 1.55px, transparent 1.9px),
-      radial-gradient(circle, #1b263b 0 1.55px, transparent 1.9px) !important;
-    background-size: 6px 6px !important;
-    background-position: 0 0, 3px 3px !important;
-    background-repeat: repeat !important;
-    background-clip: text !important;
-    -webkit-background-clip: text !important;
-    color: transparent !important;
-    -webkit-text-fill-color: transparent !important;
-  }
-  html.light .cmc-particle-active,
-  html.light .cmc-particle-active :is(span, strong, em) {
-    background-image: none !important;
-    background-clip: border-box !important;
-    -webkit-background-clip: border-box !important;
-    color: #0d1b2a !important;
-    -webkit-text-fill-color: #0d1b2a !important;
-  }
-  html.light .cmc-particle-active .cmc-gradient-text {
-    color: #786f4b !important;
-    -webkit-text-fill-color: #786f4b !important;
-  }
-}

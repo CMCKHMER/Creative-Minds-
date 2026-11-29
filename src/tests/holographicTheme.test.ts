@@ -52,6 +52,15 @@ describe('site-wide holographic sphere visual system', () => {
     expect(spatial).toContain('.cmc-app [class*="backdrop-blur"]');
   });
 
+  it('keeps the light-mode navigation rail, controls, and site name readable above the scene', () => {
+    expect(theme).toContain('html.light .cmc-app .cmc-nav.cmc-nav-scrolled');
+    expect(theme).toContain('background: linear-gradient(145deg, rgba(250,253,255,.99)');
+    expect(theme).toContain('z-index: 70 !important;');
+    expect(theme).toContain('html.light .cmc-app .cmc-nav-wordmark');
+    expect(theme).toContain('color: #172d47 !important;');
+    expect(theme).toContain('[class*="bg-slate-900/90"]');
+  });
+
   it('keeps light mode readable in the cyan-blue-violet spatial palette', () => {
     expect(theme).toContain('--spatial-cyan: #087d99;');
     expect(theme).toContain('--spatial-violet: #7152b8;');

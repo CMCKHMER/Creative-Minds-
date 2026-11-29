@@ -1237,10 +1237,33 @@ html.light .cmc-network-footer h3 { color: #23314a !important; }
 .cmc-reading-book {
   position: relative;
   z-index: 1;
+  padding: 12px 12px 14px;
+  border: 1px solid rgba(73,233,255,.18);
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgba(9,22,40,.86), rgba(5,13,28,.76));
+  box-shadow: inset 0 1px rgba(255,255,255,.05), 0 12px 28px -22px rgba(0,0,0,.78);
   transform-style: preserve-3d;
+  transition: transform .3s cubic-bezier(.2,.78,.24,1), border-color .3s ease, box-shadow .3s ease, background .3s ease;
 }
 .cmc-reading-book:hover,
-.cmc-reading-book:focus-within { z-index: 5; }
+.cmc-reading-book:focus-within {
+  z-index: 5;
+  transform: translateY(-7px) rotateX(1.5deg);
+  border-color: rgba(73,233,255,.62);
+  background: linear-gradient(150deg, rgba(13,34,57,.96), rgba(7,18,36,.92));
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 22px 38px -24px rgba(0,0,0,.9), 0 0 20px rgba(73,233,255,.14);
+}
+html.light .cmc-reading-book {
+  border-color: rgba(8,125,153,.22);
+  background: linear-gradient(150deg, rgba(252,254,255,.96), rgba(237,246,252,.9));
+  box-shadow: inset 0 1px #fff, 0 12px 26px -21px rgba(33,78,107,.22);
+}
+html.light .cmc-reading-book:hover,
+html.light .cmc-reading-book:focus-within {
+  border-color: rgba(8,125,153,.52);
+  background: linear-gradient(150deg, #fff, rgba(237,248,253,.98));
+  box-shadow: inset 0 1px #fff, 0 20px 34px -22px rgba(33,78,107,.26), 0 0 18px rgba(8,125,153,.12);
+}
 .cmc-reading-book__cover {
   position: relative;
   transform: translate3d(0,0,0) rotateY(0deg);
@@ -1276,10 +1299,14 @@ html.light .cmc-reading-shelf__grid::before {
   box-shadow: 0 8px 24px rgba(39,78,93,.14), 0 0 16px rgba(0,148,190,.1);
 }
 @media (hover: none) {
+  .cmc-reading-book,
   .cmc-reading-book__cover { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cmc-reading-book,
   .cmc-reading-book__cover { transition: none; }
+  .cmc-reading-book:hover,
+  .cmc-reading-book:focus-within { transform: none; }
   .cmc-reading-book__cover:hover,
   .cmc-reading-book__cover:focus-visible,
   .cmc-reading-book button:focus-visible .cmc-reading-book__cover { transform: none; }
@@ -1752,6 +1779,42 @@ html.light .cmc-app :is(h1, h2, h3, .cmc-intelligence-title) {
 html.light .cmc-app .cmc-nav-link { color: #263b56; }
 html.light .cmc-app .cmc-nav-link:hover,
 html.light .cmc-app .cmc-nav-link:focus-visible { color: #087f9d; text-shadow: 0 0 12px rgba(8,127,157,.16); }
+
+/* Keep the light-mode navigation legible over animated content underneath it.
+   The spatial stage may remain dark; the nav rail and its controls stay opaque,
+   high-contrast, and above the scene. */
+html.light .cmc-app .cmc-nav,
+html.light .cmc-app .cmc-nav.cmc-nav-scrolled {
+  position: sticky;
+  z-index: 70 !important;
+  color: #203752 !important;
+  background: linear-gradient(145deg, rgba(250,253,255,.99), rgba(237,246,252,.97)) !important;
+  border: 1px solid rgba(8,125,153,.26) !important;
+  border-bottom-color: rgba(8,125,153,.34) !important;
+  box-shadow: 0 8px 26px rgba(33,78,107,.14), inset 0 1px #fff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.light .cmc-app .cmc-nav-wordmark,
+html.light .cmc-app .cmc-nav a:hover .cmc-nav-wordmark {
+  color: #172d47 !important;
+  text-shadow: none !important;
+}
+html.light .cmc-app .cmc-nav :is([class*="bg-slate-900/90"], [class*="bg-slate-800/80"]) {
+  color: #203752 !important;
+  background: linear-gradient(145deg, #fff, #edf5fb) !important;
+  border-color: rgba(8,125,153,.28) !important;
+  box-shadow: 0 3px 10px rgba(33,78,107,.1) !important;
+}
+html.light .cmc-app .cmc-nav .cmc-nav-search {
+  color: #203752 !important;
+  background: #f8fbff !important;
+  border-color: rgba(8,125,153,.3) !important;
+}
+html.light .cmc-app .cmc-nav .cmc-nav-search:hover { background: #fff !important; }
+html.light .cmc-app .cmc-nav .text-slate-500 { color: #536780 !important; }
+html.light .cmc-app .cmc-nav .text-slate-300 { color: #334a65 !important; }
+
 html.light .cmc-app .cmc-intelligence-node__layer,
 html.light .cmc-app .cmc-network-hub__node-type { color: var(--node-color, #087f9d); }
 html.light .cmc-app .cmc-intelligence-routes path { stroke: rgba(43,119,164,.38); }
@@ -2077,4 +2140,48 @@ html.light #toefl-junior-assessments .cmc-assessment-module:hover {
   .cmc-app .cmc-intelligence-node,
   .cmc-app .cmc-network-hub__node,
   .cmc-app .cmc-qdrawer-btn { transition: none !important; }
+}
+
+/* Restore the live marquee as a clear, fixed bottom rail above the sphere. */
+.cmc-app [aria-label='Live activity ticker'] {
+  z-index: 65 !important;
+  color: #e7f5ff !important;
+  border-top: 1px solid rgba(73,233,255,.35) !important;
+  background: linear-gradient(90deg, rgba(4,13,27,.98), rgba(7,19,38,.98) 52%, rgba(4,13,27,.98)) !important;
+  box-shadow: 0 -12px 30px rgba(0,0,0,.3), 0 -1px 0 rgba(155,92,255,.12) inset !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.light .cmc-app [aria-label='Live activity ticker'] {
+  color: #203752 !important;
+  border-top-color: rgba(8,125,153,.3) !important;
+  background: linear-gradient(90deg, rgba(251,254,255,.99), rgba(238,247,252,.99) 52%, rgba(251,254,255,.99)) !important;
+  box-shadow: 0 -10px 28px rgba(33,78,107,.13), 0 -1px 0 #fff inset !important;
+}
+html.light .cmc-app [aria-label='Live activity ticker'] [class*="border-white/10"] { border-color: rgba(8,125,153,.2) !important; }
+
+/* Use crisp type instead of particle/dotted lettering. Keep every heading's
+   text as real, selectable copy and give it a solid, confident weight. */
+.cmc-app .cmc-title-canvas,
+.cmc-app .cmc-section-title-canvas { display: none !important; }
+.cmc-app .cmc-title-as-particles .cmc-title-solid,
+.cmc-app .cmc-title-solid {
+  opacity: 1 !important;
+  background-image: none !important;
+  background-clip: border-box !important;
+  -webkit-background-clip: border-box !important;
+  color: #f4faff !important;
+  text-shadow: none !important;
+  -webkit-text-fill-color: #f4faff !important;
+}
+html.light .cmc-app .cmc-title-solid {
+  color: #172d47 !important;
+  -webkit-text-fill-color: #172d47 !important;
+}
+.cmc-app .cmc-title-outline { display: none !important; }
+.cmc-app :is(.cmc-title, .cmc-section h1, .cmc-section h2, .cmc-section h3,
+  .cmc-page-body h1, .cmc-page-body h2, .cmc-page-body h3, .cmc-board-title,
+  .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3) {
+  font-weight: 750 !important;
+  -webkit-text-stroke: 0 transparent !important;
 }
