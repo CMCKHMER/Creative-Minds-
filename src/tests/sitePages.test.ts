@@ -131,13 +131,16 @@ describe('App.tsx', () => {
     for (const id of cases) expect(findPage(id)?.kind, id).toBe('section');
   });
 
-  it('keeps the sphere mounted across routes and renders every route inside the world panel', () => {
-    expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(1);
+  it('shows only the sphere and small news globe at home, then frames routed content over it', () => {
+    expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(2);
     expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
-    expect(appSrc).toContain('cmc-world-panel cmc-world-panel--home');
-    const home = appSrc.slice(appSrc.indexOf('<SphereCoreMap'), appSrc.indexOf('{/* Footer */}'));
-    expect(home).not.toContain('<SectionDirectory />');
-    expect(home).not.toContain('<LazyMount');
+    expect(appSrc).toContain('cmc-world-panel--standalone');
+    expect(appSrc).toContain('cmc-news-earth-slot--sphere');
+    expect(appSrc).not.toContain('<SphereCoreMap');
+    expect(appSrc).not.toContain('<ProgressRail');
+    expect(appSrc).not.toContain('<GrowCard');
+    expect(appSrc).not.toContain('<AiFutureShowcase');
+    expect(appSrc).not.toContain('<TickerBanner');
   });
 
   it('offers a Back to sphere return from section and standalone page headers', () => {
