@@ -17,7 +17,11 @@ interface HeroProps {
    */
   onOpenPdfLibrary: () => void;
   onOpenInteractiveBooks: () => void;
-  /** Compact live-news globe control floating in the upper-right of the hero. */
+  /**
+   * Optional side panel rendered on the right side of the hero on lg+
+   * screens (mobile/tablet stacks it below the text). Used to host the
+   * daily news side panel.
+   */
   sidePanel?: ReactNode;
 }
 
@@ -89,7 +93,7 @@ export const Hero = ({
         <div className="cmc-hero-pane" aria-hidden="true" />
 
         <div className="cmc-hero-content relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="relative">
+          <div className={sidePanel ? 'grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start' : ''}>
             <div className="max-w-[780px]">
             <div className="cmc-hero-enter cmc-hero-eyebrow mb-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.28em] text-cyan-200/90 sm:mb-8">
               <span className="h-px w-9 bg-cyan-300/80" aria-hidden="true" />
@@ -181,8 +185,14 @@ export const Hero = ({
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
-            {/* Compact live-news planet, floating in the hero's upper-right. */}
-            {sidePanel && <div className="cmc-news-earth-slot">{sidePanel}</div>}
+            {/* RIGHT: side panel (news) — only on lg+ screens, nudged down so it
+                aligns with the H1 (after the eyebrow) instead of butting against
+                the very top of the hero. */}
+            {sidePanel && (
+              <div className="cmc-hero-enter hidden lg:mt-12 lg:block lg:pt-2">
+                {sidePanel}
+              </div>
+            )}
           </div>
         </div>
 
