@@ -591,3 +591,73 @@ html.light .cmc-core-node__caption { color: #5c6872; }
 @media (prefers-reduced-motion: reduce) {
   .cmc-core-map__links path { animation: none; }
 }
+
+/* The sphere is the backdrop, not another glass panel. Keep route content and
+   the topology nodes floating over the scene; actionable buttons and links
+   retain their existing control treatments. */
+.cmc-app .cmc-world-panel {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.cmc-app .cmc-world-panel :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light, .glass-card-interactive, .cmc-grow-card):not(a):not(button):not([role='button']) {
+  border-color: transparent !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.cmc-app .cmc-world-panel .cmc-page-bar,
+.cmc-app .cmc-world-panel .cmc-page-body,
+.cmc-app .cmc-world-panel .cmc-page-more,
+.cmc-app .cmc-world-panel .cmc-section {
+  border-color: transparent !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.cmc-world-panel--home > .cmc-core-map,
+.cmc-world-panel--home > .cmc-home-story,
+.cmc-world-panel--home > .cmc-holo-showcase {
+  border-color: transparent !important;
+}
+
+.cmc-world-panel .cmc-core-node,
+.cmc-world-panel .cmc-core-node:hover,
+.cmc-world-panel .cmc-core-node:focus-visible,
+html.light .cmc-world-panel .cmc-core-node,
+html.light .cmc-world-panel .cmc-core-node:hover,
+html.light .cmc-world-panel .cmc-core-node:focus-visible {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.cmc-world-panel .cmc-core-node:hover,
+.cmc-world-panel .cmc-core-node:focus-visible {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--core-accent) 70%, transparent);
+}
+
+.cmc-world-panel .cmc-core-node__icon {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.cmc-world-panel [aria-labelledby='news-side-panel-title'] > div:first-child {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+.cmc-world-panel [aria-labelledby='news-side-panel-title'] ul {
+  border-color: transparent !important;
+}
