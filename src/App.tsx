@@ -28,7 +28,6 @@ import { TickerBanner } from './components/TickerBanner';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
-import { NeuronField } from './components/NeuronField';
 import { ProgressProvider } from './hooks/useProgress';
 import { ProgressRail } from './components/ProgressRail';
 import { CommandPalette } from './components/CommandPalette';
@@ -239,24 +238,6 @@ function AppBody() {
       openPage('news');
     } else if (toolId === 'brain-lounge') {
       openPage('brain-lounge');
-    } else {
-      openPage('features');
-    }
-  }, [openPage]);
-
-  const handleHeroFeatureSelect = useCallback((feature: string) => {
-    if (feature === 'auto-grading' || feature === 'prefix-suffix' || feature === 'analytics') {
-      openPage('interactive-demo');
-    } else if (feature === 'resources') {
-      openPage('resources');
-    } else if (feature === 'kid-grades') {
-      openPage('kid-grades');
-    } else if (feature === 'toefl-ibt-mock') {
-      // Quick-launch card promises the full mock test — it has its own page.
-      openPage('toefl-ibt-mock');
-    } else if (feature === 'games') {
-      // Quick-launch card promises the games — open the Play Lab page.
-      openPage('games');
     } else {
       openPage('features');
     }
@@ -610,10 +591,6 @@ function AppBody() {
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
       data-route={page && body ? page.id : 'home'}
     >
-      {/* Neurons that slowly follow the pointer (decoration; absent where
-          motion is not welcome — see components/NeuronField.tsx). */}
-      <NeuronField />
-
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
 
@@ -643,7 +620,6 @@ function AppBody() {
             onExploreTools={openTeacherToolsPage}
             onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
             onOpenTeacherPass={() => openMemberAuth('sign-up')}
-            onSelectFeatureCard={handleHeroFeatureSelect}
             onOpenPdfLibrary={() => openPage('library')}
             onOpenInteractiveBooks={() => setBookshelfShelf('interactive')}
             sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}
