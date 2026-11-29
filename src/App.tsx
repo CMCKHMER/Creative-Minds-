@@ -28,6 +28,7 @@ import { TickerBanner } from './components/TickerBanner';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
+import { SphereCoreMap } from './components/SphereCoreMap';
 import { ProgressProvider } from './hooks/useProgress';
 import { ProgressRail } from './components/ProgressRail';
 import { CommandPalette } from './components/CommandPalette';
@@ -591,6 +592,10 @@ function AppBody() {
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
       data-route={page && body ? page.id : 'home'}
     >
+      {/* The sphere stays mounted through route changes, so site content opens
+          inside the same interactive 3D environment instead of replacing it. */}
+      <SectionDirectory immersive />
+
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
 
@@ -606,15 +611,19 @@ function AppBody() {
         /* A section page: the strip that says where you are, the section,
            and the neighbouring pages. `key` remounts the body on every page
            change so one page's state never leaks into the next. */
-        <main className="cmc-page flex-1" key={page.id}>
-          <PageBar page={page} />
-          <div className="cmc-page-body">{body}</div>
-          <MoreInGroup page={page} />
+        <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id}>
+          <div className="cmc-world-panel cmc-world-panel--page">
+            <PageBar page={page} />
+            <div className="cmc-page-body">{body}</div>
+            <MoreInGroup page={page} />
+          </div>
         </main>
       ) : (
         /* The home page: the hero followed by the interactive section sphere,
            replacing the old long directory of separate cards. */
-        <main className="flex-1">
+        <main className="cmc-world-content cmc-world-content--home flex-1">
+          <div className="cmc-world-panel cmc-world-panel--home">
+            <SphereCoreMap onOpenSearch={() => setPaletteOpen(true)} />
           {/* Hero Section with Quick Feature Cards + News side panel (lg+) */}
           <Hero
             onExploreTools={openTeacherToolsPage}
@@ -624,10 +633,6 @@ function AppBody() {
             onOpenInteractiveBooks={() => setBookshelfShelf('interactive')}
             sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}
           />
-
-          {/* The section sphere replaces the former grouped page-card chart;
-              its News node leads into announcements and headlines. */}
-          <SectionDirectory />
 
           {/* The journey: level, streak, achievements and the five-stop map.
               Sits between the directory and the roadmap so scanning ends in
@@ -668,6 +673,7 @@ function AppBody() {
 
           {/* Futuristic floating-3D holographic AI Roadmap showcase */}
           <AiFutureShowcase />
+          </div>
         </main>
       )}
 

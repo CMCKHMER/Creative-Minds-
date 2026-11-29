@@ -53,13 +53,15 @@ describe('AiFutureShowcase — futuristic floating-3D holographic AI cards', () 
     }
   });
 
-  it('mounts on the home page after SectionDirectory without breaking Hero->SectionDirectory order', () => {
+  it('keeps the immersive sphere mounted globally and places the core map before the home content', () => {
+    const environmentIdx = appSrc.indexOf('<SectionDirectory immersive />');
+    const coreIdx = appSrc.indexOf('<SphereCoreMap');
     const heroIdx = appSrc.indexOf('<Hero');
-    const dirIdx = appSrc.indexOf('<SectionDirectory />');
     const aiIdx = appSrc.indexOf('<AiFutureShowcase />');
-    expect(heroIdx).toBeGreaterThan(-1);
-    expect(dirIdx).toBeGreaterThan(heroIdx);
-    expect(aiIdx).toBeGreaterThan(dirIdx);
+    expect(environmentIdx).toBeGreaterThan(-1);
+    expect(coreIdx).toBeGreaterThan(environmentIdx);
+    expect(heroIdx).toBeGreaterThan(coreIdx);
+    expect(aiIdx).toBeGreaterThan(heroIdx);
   });
 
   it('provides 3D perspective tilt, floating hologram levitation, light-theme parity, and reduced-motion rules', () => {
