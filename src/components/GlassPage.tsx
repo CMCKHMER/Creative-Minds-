@@ -9,8 +9,8 @@ import type { ReactNode } from 'react';
 import { ArrowLeft, type LucideIcon } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 
-/** Sticky top bar: the page's name on the left, theme switch and the way
- *  back to the cards on the right. */
+/** Sticky top bar: the page's name on the left, theme switch and return to
+ *  the holographic sphere on the right. */
 export function GlassPageBar({
   href, label, icon: Icon, name, accent, onBack,
 }: {
@@ -36,8 +36,7 @@ export function GlassPageBar({
           <ThemeToggle />
           <button type="button" onClick={onBack} className="cmc-subbar-back">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Back to CMC</span>
-            <span className="sm:hidden">Back</span>
+            <span>Back to sphere</span>
           </button>
         </span>
       </div>
