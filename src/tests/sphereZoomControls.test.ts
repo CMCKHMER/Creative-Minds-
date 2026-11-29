@@ -18,6 +18,8 @@ describe('sphere zoom controls', () => {
     const wheelHandler = spherePage.match(/canvas\.addEventListener\('wheel',[\s\S]*?\{ passive: false \}\);/);
     expect(wheelHandler?.[0]).toContain('e.preventDefault()');
     expect(wheelHandler?.[0]).not.toContain('distTarget');
-    expect(wheelHandler?.[0]).not.toContain('deltaY');
+    expect(wheelHandler?.[0]).toContain("classList.contains('embedded')");
+    expect(wheelHandler?.[0]).toContain("type: 'cmc-holo-wheel'");
+    expect(wheelHandler?.[0]).toContain('deltaY: e.deltaY');
   });
 });

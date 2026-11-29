@@ -53,18 +53,107 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
   const sphereFrame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    const handleSphereNavigation = (event: MessageEvent<unknown>) => {
+    const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown };
+      if (message.type === 'cmc-holo-wheel') {
+        if (!immersive || typeof message.deltaY !== 'number' || !Number.isFinite(message.deltaY)) return;
+        window.scrollBy({ top: Math.max(-1200, Math.min(1200, message.deltaY)), behavior: 'auto' });
+        return;
+      }
       if (message.type !== 'cmc-holo-navigate' || typeof message.route !== 'string') return;
       // The iframe may navigate only to a known in-app page.
       if (!SITE_PAGES.some((page) => page.id === message.route)) return;
       window.location.hash = message.route;
     };
-    window.addEventListener('message', handleSphereNavigation);
-    return () => window.removeEventListener('message', handleSphereNavigation);
-  }, []);
+
+    type DragGesture = {
+      pointerId: number;
+      startX: number;
+      startY: number;
+      lastX: number;
+      lastY: number;
+      pressTarget: EventTarget;
+      dragging: boolean;
+    };
+    let gesture: DragGesture | null = null;
+    let suppressClickUntil = 0;
+    let suppressClickTarget: EventTarget | null = null;
+    const sendDrag = (phase: 'start' | 'move' | 'end', dx = 0, dy = 0) => {
+      sphereFrame.current?.contentWindow?.postMessage(
+        { type: 'cmc-holo-drag', phase, dx, dy },
+        window.location.origin,
+      );
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!immersive || event.pointerType !== 'mouse' || !event.isPrimary || event.button !== 0) return;
+      if (!(event.target instanceof Element)) return;
+      const worldPanel = event.target.closest('.cmc-world-panel');
+      if (!worldPanel || event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      gesture = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        pressTarget: event.target,
+        dragging: false,
+      };
+      suppressClickTarget = null;
+      if (event.target instanceof HTMLElement) {
+        try { event.target.setPointerCapture(event.pointerId); } catch { /* Best-effort; some targets cannot capture. */ }
+      }
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
+      const dx = event.clientX - gesture.lastX;
+      const dy = event.clientY - gesture.lastY;
+      gesture.lastX = event.clientX;
+      gesture.lastY = event.clientY;
+      if (!gesture.dragging && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > 6) {
+        gesture.dragging = true;
+        sendDrag('start');
+      }
+      if (!gesture.dragging) return;
+      event.preventDefault();
+      sendDrag('move', dx, dy);
+    };
+    const finishGesture = (event: PointerEvent) => {
+      if (!gesture || gesture.pointerId !== event.pointerId) return;
+      if (gesture.dragging) {
+        sendDrag('end');
+        suppressClickTarget = gesture.pressTarget;
+        suppressClickUntil = Date.now() + 250;
+      }
+      gesture = null;
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.detail === 0 || !suppressClickTarget || Date.now() > suppressClickUntil) return;
+      if (!event.composedPath().includes(suppressClickTarget)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      suppressClickUntil = 0;
+      suppressClickTarget = null;
+    };
+
+    window.addEventListener('message', handleSphereMessage);
+    if (immersive) {
+      window.addEventListener('pointerdown', onPointerDown, true);
+      window.addEventListener('pointermove', onPointerMove, true);
+      window.addEventListener('pointerup', finishGesture, true);
+      window.addEventListener('pointercancel', finishGesture, true);
+      window.addEventListener('click', onClick, true);
+    }
+    return () => {
+      window.removeEventListener('message', handleSphereMessage);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', finishGesture, true);
+      window.removeEventListener('pointercancel', finishGesture, true);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, [immersive]);
 
   return (
     <section
@@ -87,8 +176,8 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
   );
 }
 
-/** The strip at the top of a section page: back to the cards, where you are,
- *  and the page before / after. */
+/** The strip at the top of a section page: return to the sphere, show the
+ *  current location, and link to the previous / next page. */
 export function PageBar({ page }: { page: SitePage }) {
   const group = PAGE_GROUPS.find((g) => g.id === page.group);
   const around = neighbours(page.id);
@@ -96,7 +185,7 @@ export function PageBar({ page }: { page: SitePage }) {
     <nav className="cmc-page-bar" aria-label="This page">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-5 sm:px-8 lg:px-12">
         <a href={`#${DIRECTORY_HASH}`} className="cmc-page-bar-back">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> All pages
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to sphere
         </a>
         <p className="cmc-page-bar-crumb">
           {group && <span>{group.title}</span>}

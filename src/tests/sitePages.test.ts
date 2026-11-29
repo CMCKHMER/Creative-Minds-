@@ -21,6 +21,8 @@ import { parseTeasers, teaserAge, teaserUrl } from '../lib/announcementTeaser';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..');
 const appSrc = readFileSync(join(src, 'App.tsx'), 'utf8');
+const directorySrc = readFileSync(join(src, 'components', 'SectionDirectory.tsx'), 'utf8');
+const glassPageSrc = readFileSync(join(src, 'components', 'GlassPage.tsx'), 'utf8');
 
 /** The anchors the one-page home had — bookmarks and shared links use them. */
 const OLD_ANCHORS = [
@@ -136,6 +138,22 @@ describe('App.tsx', () => {
     const home = appSrc.slice(appSrc.indexOf('<SphereCoreMap'), appSrc.indexOf('{/* Footer */}'));
     expect(home).not.toContain('<SectionDirectory />');
     expect(home).not.toContain('<LazyMount');
+  });
+
+  it('offers a Back to sphere return from section and standalone page headers', () => {
+    expect(directorySrc).toContain('Back to sphere');
+    expect(directorySrc).toContain('href={`#${DIRECTORY_HASH}`}');
+    expect(glassPageSrc).toContain('Back to sphere');
+  });
+
+  it('relays immersive wheel and mouse-drag input between the page and sphere', () => {
+    expect(directorySrc).toContain("message.type === 'cmc-holo-wheel'");
+    expect(directorySrc).toContain("sendDrag('start')");
+    expect(directorySrc).toContain("sendDrag('move', dx, dy)");
+    expect(directorySrc).toContain("sendDrag('end')");
+    const sphere = readFileSync(join(process.cwd(), 'public', 'hologram-navigation.html'), 'utf8');
+    expect(sphere).toContain("message.type !== 'cmc-holo-drag'");
+    expect(sphere).toContain("type: 'cmc-holo-wheel'");
   });
 });
 
