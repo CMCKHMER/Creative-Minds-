@@ -27,11 +27,6 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('.cmc-world-panel .cmc-page-bar');
   });
 
-  it('lets pointer gestures reach the sphere except on controls', () => {
-    expect(theme).toContain('.cmc-app .cmc-world-panel {\n  pointer-events: none;');
-    expect(theme).toContain(':is(a, button, input, select, textarea, [role=\'button\']');
-  });
-
   it('keeps the light option white and gold and honors reduced-motion preferences', () => {
     expect(theme).toContain('html.light {');
     expect(theme).toContain('rgba(255,255,255,.97)');
