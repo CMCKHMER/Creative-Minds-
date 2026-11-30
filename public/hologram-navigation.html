@@ -136,24 +136,22 @@ button{background:none;border:0;cursor:pointer}
 /* ---------- node labels ---------- */
 #labels{overflow:hidden}
 .node-label{
-  position:absolute;left:0;top:0;transform:translate(-50%,-100%);will-change:transform,opacity;white-space:nowrap;
+  position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;
   display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 0 10px;pointer-events:auto;cursor:pointer;
   transition:opacity .25s;-webkit-user-select:none;user-select:none;
+  background:none;border:0;box-shadow:none;
 }
-/* Open lettering on a soft core glow.
-   A category name is drawn straight on the sphere: the glyphs plus a radial
-   glow that fades to nothing far inside the name's own box. No plate, so
-   nothing can show up as a hard-edged rectangle inside the hologram — the old
-   opaque rounded plate did exactly that whenever its corners were lost (names
-   overlapping each other, a GPU that painted the plate instead of its border,
-   a back-hemisphere name faded to 22% alpha).
-   Legibility comes from the type: heavy weight, a dark halo tight to the glyphs
-   and a coloured glow on top; the soft glow only lifts the words off a bright
-   sphere. No background and no backdrop-filter — a backdrop filter over the
-   live WebGL canvas is the opaque-block hazard too. */
+/* Open lettering: glyphs, a tight dark halo, a coloured glow. Nothing else.
+   This is the whole rule set on purpose — no background, no border, no
+   backdrop-filter, and no `will-change` on the label. Every earlier attempt
+   left one of those behind: an opaque plate, then a flat elliptical gradient,
+   then a layer hint that asked the browser to rasterise that nearly-singular
+   gradient on its own texture, where it collapsed to a solid slab filling the
+   text box. Two overlapping names then joined into one stepped rectangle in
+   the middle of the sphere. With no fill to paint, a rectangle is impossible:
+   there is no box left, only glyphs. Legibility comes from the type. */
 .node-label .nl-name{
-  padding:2px 16px;border:0;border-radius:0;
-  background:radial-gradient(closest-side ellipse at 50% 55%,rgba(2,7,18,.66),rgba(2,7,18,.34) 62%,rgba(2,7,18,0) 100%);
+  background:none;border:0;border-radius:0;box-shadow:none;padding:2px 4px;
   font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
   text-shadow:
     0 0 2px rgba(2,6,16,.95),
@@ -176,9 +174,9 @@ button{background:none;border:0;cursor:pointer}
 /* Orbiting page names: text only, for the same reason. */
 .sat-label{
   position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
-  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:1px 3px;border:0;border-radius:0;background:transparent;
+  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:1px 3px;border:0;border-radius:0;background:none;box-shadow:none;
   text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.9),0 0 10px currentColor;
-  pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
+  pointer-events:none;opacity:0;transition:opacity .3s;
 }
 .sat-label.on{opacity:.92}
 .sat-label.flip{text-align:right}

@@ -38,22 +38,31 @@ describe('sphere readability over the live canvas', () => {
     expect(rulesFor('.crumb'), '.crumb').not.toContain('backdrop-filter');
   });
 
-  it('draws category names as lettering, never as a solid plate', () => {
-    // A category name used to sit on an opaque rounded plate. Whenever that
-    // plate lost its corners — names overlapping, a GPU that painted the plate
-    // instead of its border, a back-hemisphere name faded to 22% — it read as a
-    // dark rectangle floating inside the hologram. The name is lettering now:
-    // white type with a dark halo and a colour glow, on a soft glow that fades
-    // to nothing well inside its own box, so no hard edge can appear.
+  it('draws category names as bare lettering, with no fill of any kind', () => {
+    // The name used to sit on an opaque plate. Then the plate was replaced by an
+    // elliptical gradient — which some GPUs rasterised as a solid slab filling
+    // the text box, twice over, producing the stepped rectangle reported inside
+    // the sphere. The only shape that cannot do that is *no shape*: no
+    // background, border, shadow or filter may remain on a label layer, and no
+    // layer hint may ask the browser to rasterise one. Legibility is the type.
     const name = rulesFor('.node-label .nl-name');
-    expect(name).toContain('background:radial-gradient(');
+    expect(name).toContain('background:none');
+    expect(name).not.toContain('background:radial-gradient(');
     expect(name).not.toMatch(/background:\s*rgba/);
     expect(name).toContain('text-shadow:');
+    // The wrapper must not paint either, and must not create a compositing
+    // layer: `will-change: transform` on a flat gradient is exactly how the
+    // slab appeared on real GPUs.
+    const label = rulesFor('.node-label');
+    expect(label).toContain('background:none');
+    expect(label).not.toContain('will-change');
+    const sat = rulesFor('.sat-label');
+    expect(sat).toContain('background:none');
+    expect(sat).not.toContain('will-change');
+    // No plate colours survive anywhere in the page.
     expect(spherePage).not.toContain('background:rgba(4,12,28,.88)');
     expect(spherePage).not.toContain('background:rgba(4,12,28,.94)');
     expect(spherePage).not.toContain('background:rgba(4,12,28,.82)');
-    const sat = rulesFor('.sat-label');
-    expect(sat).toContain('background:transparent');
   });
 
   it('never shows a name from the far side of the sphere, faded or not', () => {
