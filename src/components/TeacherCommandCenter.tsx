@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import {
   Activity, ArrowLeft, ArrowUpRight, BellRing, BookOpen, Boxes, CalendarDays,
   ClipboardCheck, FileText, GraduationCap, LineChart, Megaphone, PenTool,
@@ -51,6 +51,21 @@ const accessLinks = [
   { label: 'AI Tools', route: 'interactive-demo' },
 ];
 
+function setCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
+  const card = event.currentTarget;
+  if (reset || event.pointerType !== 'mouse') {
+    card.style.setProperty('--tcc-tilt-x', '0deg');
+    card.style.setProperty('--tcc-tilt-y', '0deg');
+    return;
+  }
+  const bounds = card.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+  card.style.setProperty('--tcc-tilt-x', `${((0.5 - y) * 5).toFixed(2)}deg`);
+  card.style.setProperty('--tcc-tilt-y', `${((x - 0.5) * 5).toFixed(2)}deg`);
+}
+
 export function TeacherCommandCenter() {
   return (
     <div className="cmc-teacher-command">
@@ -80,7 +95,13 @@ export function TeacherCommandCenter() {
           </div>
           <div className="tcc-action-list">
             {quickActions.map(({ label, route, Icon }) => (
-              <a key={label} href={`#${route}`} className="tcc-action">
+              <a
+                key={label}
+                href={`#${route}`}
+                className="tcc-action"
+                onPointerMove={(event) => setCardTilt(event)}
+                onPointerLeave={(event) => setCardTilt(event, true)}
+              >
                 <Icon aria-hidden="true" />
                 <span>{label}</span>
                 <ArrowUpRight aria-hidden="true" />
@@ -129,6 +150,8 @@ export function TeacherCommandCenter() {
                   href={`#${route}`}
                   className="tcc-module"
                   style={{ '--module-x': `${x}%`, '--module-y': `${y}%`, '--module-delay': `${index * -0.22}s` } as CSSProperties}
+                  onPointerMove={(event) => setCardTilt(event)}
+                  onPointerLeave={(event) => setCardTilt(event, true)}
                   aria-label={`${label} — open connected CMC workspace`}
                 >
                   <Icon aria-hidden="true" />
@@ -147,7 +170,13 @@ export function TeacherCommandCenter() {
           </div>
           <div className="tcc-daily-list">
             {dailyLinks.map(({ label, detail, route, Icon }, index) => (
-              <a key={label} href={`#${route}`} className="tcc-daily-item">
+              <a
+                key={label}
+                href={`#${route}`}
+                className="tcc-daily-item"
+                onPointerMove={(event) => setCardTilt(event)}
+                onPointerLeave={(event) => setCardTilt(event, true)}
+              >
                 <span className="tcc-daily-icon"><Icon aria-hidden="true" /></span>
                 <span className="tcc-daily-copy"><b>{label}</b><small>{detail}</small></span>
                 <span className="tcc-daily-number">0{index + 1}</span>
