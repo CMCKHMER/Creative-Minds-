@@ -415,6 +415,30 @@ html.embedded .hud .read-br { display:none; }
   .brand-mark .spin,.boot-ring .rg,.hud .hud-line::after,.chip .dot,.mods li .m-dot{animation:none}
 }
 
+/* ---------- no dark glass over the scene ---------- */
+/* The tooltip and the category panel are the only two glass surfaces that ever
+   appear on top of the sphere (the .glass utility paints a dark rgba fill plus
+   a blur). Nothing is lost by dropping them: the sphere has no sections on the
+   rendered pages, so the panel was empty, and a tooltip is a dark rectangle on
+   a globe however it is styled. Node labels keep their own text-only rule (see
+   the note above .node-label) - they already carry no fill to remove. */
+#panel,
+#tooltip,
+#labels .node-label {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* The two surfaces are hidden outright as well: with the fill gone the panel
+   would still be an empty focusable region with a close button, and clicking a
+   node must open the category, not a blank rectangle. */
+#panel,
+#tooltip {
+  display: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -1883,7 +1907,14 @@ canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); s
 
 function handleClick(e) {
   updateNdc(e); updateHover(true);
-  if (hovered.node >= 0) { focusNode(hovered.node, hovered.sat); return; }
+  /* #panel and #tooltip are hidden (no dark glass over the scene), so a click
+     on a node must not stop at an invisible panel: go to the page itself.
+     A node with no route has no page to open, so the panel path stays for it. */
+  if (hovered.node >= 0) {
+    var hit = SECTIONS[hovered.node];
+    if (hit && hit.route) { navigateToRoute(hit.route); return; }
+    focusNode(hovered.node, hovered.sat); return;
+  }
   if (focus.node >= 0) { unfocus(); return; }
   postState.flash = Math.max(postState.flash, 0.12);
 }
