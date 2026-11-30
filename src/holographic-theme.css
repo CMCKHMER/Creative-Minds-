@@ -2451,3 +2451,41 @@ html.light .cmc-app .cmc-page-body .cmc-board-pane {
 @media (prefers-reduced-transparency: reduce) {
   .cmc-app .cmc-page-body .cmc-board-pane { background: var(--route-face); }
 }
+
+/* Daylight faces make linked-page cards readable even when they sit above
+   the immersive sphere. Keep each card detached from its neighbours, with a
+   quiet edge and a real raised face instead of transparency over the scene. */
+html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module) {
+  border: 1px solid rgba(42, 111, 142, .2) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, #fff 0%, #f5f9fc 68%, #faf8f1 100%) !important;
+  color: #172d47;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 16px 34px -26px rgba(25,62,84,.32), 0 0 0 1px rgba(14,116,144,.035) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform-style: preserve-3d;
+}
+html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):hover,
+html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
+  .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):focus-visible {
+  border-color: rgba(8, 125, 153, .48) !important;
+  background: linear-gradient(145deg, #fff 0%, #f8fbfd 68%, #fffdf6 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 23px 40px -25px rgba(25,62,84,.3), 0 0 22px rgba(8,125,153,.1) !important;
+  transform: perspective(1100px) translate3d(0,-5px,16px);
+}
+@media (hover: hover) and (pointer: fine) {
+  html.light .cmc-app .cmc-game-card-3d:hover,
+  html.light .cmc-app .cmc-game-card-3d:focus-within {
+    transform: perspective(1100px) translate3d(0,-6px,18px)
+      rotateX(var(--game-card-tilt-x, 0deg)) rotateY(var(--game-card-tilt-y, 0deg));
+  }
+}
+html.light .cmc-app .cmc-game-card-3d > .relative.h-40 > span.absolute {
+  color: #fff !important;
+  text-shadow: 0 1px 3px rgba(4,14,29,.8);
+}
+html.light .cmc-app .cmc-game-card-3d .text-cyan-200 { color: #08758d !important; }
+html.light .cmc-app .cmc-game-card-3d [class*="text-fuchsia-200"] { color: #91428b !important; }
+html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,.92) !important; }

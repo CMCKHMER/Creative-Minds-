@@ -1,5 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SITE_PAGES } from '../lib/sitePages';
+const commandCenterCss = readFileSync('src/components/command-center.css', 'utf8');
+
+function luminance(hex: string) {
+  const channels = hex.match(/[0-9a-f]{2}/gi)!.map((part) => parseInt(part, 16) / 255);
+  const linear = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+function contrastRatio(foreground: string, background: string) {
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
 
 const mainSource = readFileSync('src/main.tsx', 'utf8');
 const appSource = readFileSync('src/App.tsx', 'utf8');
@@ -83,5 +95,34 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('.cmc-app .cmc-page-body .cmc-board-pane');
     expect(theme).toContain('backdrop-filter: none;');
     expect(theme).toContain('width: min(68%, 760px);');
+  });
+
+  it('gives all linked routes raised light card faces and preserves readable ink', () => {
+    expect(appSource).toContain("data-route={page && body ? page.id : 'home'}");
+    expect(SITE_PAGES.length).toBeGreaterThan(20);
+    expect(theme).toContain('html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel');
+    expect(theme).toContain('background: linear-gradient(145deg, #fff 0%, #f5f9fc 68%, #faf8f1 100%) !important;');
+    expect(theme).toContain('transform: perspective(1100px) translate3d(0,-5px,16px);');
+    expect(theme).toContain('html.light .cmc-app .cmc-game-card-3d:hover');
+    expect(theme).toContain('.cmc-app .cmc-page-body :is(h1, h2, h3, h4)');
+    expect(theme).toContain('--route-ink: #172d47;');
+    expect(theme).toContain('--route-copy: #3e556e;');
+  });
+
+  it('keeps shared route ink above WCAG AA contrast on both light and dark card faces', () => {
+    expect(contrastRatio('#172d47', '#f5f9fc')).toBeGreaterThan(7);
+    expect(contrastRatio('#3e556e', '#f5f9fc')).toBeGreaterThan(4.5);
+    expect(contrastRatio('#e6f0fb', '#081425')).toBeGreaterThan(10);
+    expect(contrastRatio('#c2d1e1', '#081425')).toBeGreaterThan(8);
+  });
+
+  it('uses a bright console stage and opaque 3D stats/panels in light mode', () => {
+    const lightStage = commandCenterCss.match(/html\.light \.cmc-cmdc::before\{([\s\S]*?)\}/)?.[1] ?? '';
+    expect(lightStage).not.toBe('');
+    expect(lightStage).not.toContain('rgba(1,4,14,.62)');
+    expect(commandCenterCss).toContain('html.light .cmc-cmdc .cmcdc-stat,');
+    expect(commandCenterCss).toContain('background-color:rgba(255,255,255,.96)!important;');
+    expect(commandCenterCss).toContain('transform:translateZ(44px)');
+    expect(commandCenterCss).toContain('transform:translateZ(34px)');
   });
 });
