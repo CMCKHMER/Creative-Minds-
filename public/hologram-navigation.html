@@ -424,12 +424,56 @@ html.embedded .hud .read-br { display:none; }
    the note above .node-label) - they already carry no fill to remove. */
 #panel,
 #tooltip,
-#labels .node-label {
+#labels .node-label,
+/* every other piece of text the sphere draws over the scene: the brand, the
+   three status chips, the breadcrumb trail, the search field and its result
+   list, the hint and legend bars, the zoom cluster, the reset button and the
+   toast. All of them came from the same .glass utility, so all of them were
+   dark plates sitting on the globe. */
+#labels .sat-label,
+.topbar .brand,
+.status .chip,
+#crumbs .crumb,
+#crumbs .crumb-clear,
+.search-box,
+.results,
+.results button,
+.hints,
+.hint,
+.hint kbd,
+.legend,
+.legend button,
+.zoom-controls,
+.zoom-step,
+.reset,
+.toast,
+.card-cta .key {
   background: transparent !important;
-  backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   border-color: transparent !important;
   box-shadow: none !important;
+}
+/* The .glass plate also stamps two corner brackets on every surface it is on;
+   without the plate they read as loose right angles floating on their own. */
+.glass::before,
+.glass::after {
+  content: none !important;
+}
+/* Text that used to sit on a dark plate needs to carry itself on the scene:
+   the same tight halo the node labels already use. */
+.topbar .brand-name,
+.status .chip,
+#crumbs .crumb,
+.hint,
+.legend button,
+.zoom-step {
+  text-shadow: 0 0 2px rgba(2, 6, 16, .95), 0 1px 3px rgba(2, 6, 16, .9), 0 0 10px rgba(0, 0, 0, .55);
+}
+/* The breadcrumb's current step was a gold pill; keep it legible as lettering. */
+#crumbs .crumb.current {
+  color: #ffb547;
+  text-shadow: 0 0 2px rgba(2, 6, 16, .95), 0 0 12px rgba(255, 181, 71, .75);
 }
 /* The two surfaces are hidden outright as well: with the fill gone the panel
    would still be an empty focusable region with a close button, and clicking a
