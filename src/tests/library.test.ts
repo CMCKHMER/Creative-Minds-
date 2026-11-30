@@ -125,7 +125,9 @@ describe('Reading room: on the site', () => {
     const page = read('src/components/LibraryPage.tsx');
     const reader = read('src/components/BookReader.tsx');
     expect(app).toContain("import('./components/LibraryPage')");
-    expect(app).toContain("if (route === 'library') return (");
+    // The reading room now opens inside the sphere, through the shared shell.
+    expect(app).toContain("if (route === 'library') {");
+    expect(app).toContain("standalone('library', (");
     expect(page).toContain("lazy(() => import('./BookReader')");
     expect(reader).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
     expect(reader).not.toMatch(/^import \* as pdfjs/m);
