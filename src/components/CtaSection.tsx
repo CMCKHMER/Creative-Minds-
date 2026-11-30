@@ -33,20 +33,8 @@ export const CtaSection: React.FC<CtaSectionProps> = ({ onSuccess }) => {
 
   return (
     <section className="cmc-section relative scroll-mt-24 overflow-hidden bg-slate-950 py-20 sm:py-24 lg:py-28">
-      {/* Background horizon image — teacher aspiration scene */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <img
-          src="./images/upgrade/final-cta-horizon.webp"
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full object-cover opacity-30"
-          decoding="async"
-          loading="lazy"
-        />
-        {/* Dark gradient overlay so text stays readable */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/50" />
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/70 via-transparent to-slate-950/70" />
-      </div>
+      {/* No background photo: it painted over the sphere environment behind
+          this panel. The gradient scrims are gone with it. */}
 
       {/* Background radial glow (kept, slightly dialed back) */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] bg-gradient-to-r from-cyan-600/15 via-indigo-600/15 to-purple-600/15 rounded-full blur-[140px] pointer-events-none z-0" />
