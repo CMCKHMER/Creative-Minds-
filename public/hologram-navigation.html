@@ -393,7 +393,7 @@ html.embedded .hud .read-br { display:none; }
   <div class="hud" aria-hidden="true">
     <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
     <span class="read-tl">CMC // HOLOGRAPHIC SECTION SPHERE</span>
-    <span class="read-br">FOCAL <b id="hudDist">3.40</b> u &nbsp;·&nbsp; ROT <b id="hudRot">000.0</b>° &nbsp;·&nbsp; <b id="hudFps">60</b> fps</span>
+    <span class="read-br">FOCAL <b id="hudDist">7.80</b> u &nbsp;·&nbsp; ROT <b id="hudRot">000.0</b>° &nbsp;·&nbsp; <b id="hudFps">60</b> fps</span>
     <span class="hud-line"></span><span class="hud-line b"></span>
   </div>
 
@@ -759,10 +759,10 @@ function resize() {
   rtD0.setSize(qw, qh); rtD1.setSize(qw, qh);
   pointsScale = H * 0.5;
   var halfW = Math.tan(camera.fov / 2 * PI / 180) * camera.aspect, halfH = Math.tan(camera.fov / 2 * PI / 180);
-  // Start with the whole sphere comfortably in view. Zooming in is an explicit
-  // action on the HUD; the responsive minimum also keeps the orbit readable on
+  // Start with the whole sphere clearly pulled back. Zooming in is an explicit
+  // action on the HUD; the responsive floor also keeps the orbit readable on
   // short or narrow screens.
-  DIST_DEFAULT = clamp(Math.max(2.4 / halfH, 2.0 / halfW), 5.4, 8.5);
+  DIST_DEFAULT = clamp(Math.max(3.0 / halfH, 2.5 / halfW), 7.2, 8.5);
   CAM_H = IS_NARROW ? 0.72 : 0.95; LOOK_Y = IS_NARROW ? -0.28 : -0.12;
   DIST_MIN = IS_NARROW ? 2.6 : 2.0;
   if (focus.node < 0 && !camAnim && !view.dragging) view.distTarget = DIST_DEFAULT;
@@ -1388,7 +1388,9 @@ var labelsEl = $('labels'), tooltipEl = $('tooltip'), panelEl = $('panel'), crum
 
 var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0.03 : 0.07, autoAmt: 1, parX: 0, parY: 0, lookX: 0 };
 var mouse = { px: innerWidth / 2, py: innerHeight / 2, ndc: new THREE.Vector2(-2, -2), active: false };
-var camAnim = null, warpT = 0, introT = REDUCED ? 1 : 0, introScale = REDUCED ? 1 : 0.001;
+// The homepage should load directly into its pulled-back resting view, rather
+// than growing the sphere from a tiny intro scale on the first few frames.
+var camAnim = null, warpT = 0, introT = 1, introScale = 1;
 var focus = { node: -1, sat: -1, amount: 0 };
 var hovered = { node: -1, sat: -1 }, labelHover = -1;
 var search = { active: false, q: '', scores: SECTIONS.map(function () { return 0; }) };
@@ -2060,6 +2062,7 @@ window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, se
     nodes: holo.nodes.map(function (n) { return [n.glow, n.core, n.ring].concat(n.sats.map(function (t) { return t.glow; })); }).concat(holoRefl.nodes.map(function (n) { return [n.glow, n.core, n.ring].concat(n.sats.map(function (t) { return t.glow; })); })) } };
 resize();
 view.dist = view.distTarget = DIST_DEFAULT;
+hudDist.textContent = view.dist.toFixed(2);
 camera.position.set(0, CAM_H, view.dist); camera.lookAt(0, LOOK_Y, 0); camera.updateMatrixWorld();
 renderCrumbs();
 requestAnimationFrame(frame);
