@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 const spherePage = readFileSync('public/hologram-navigation.html', 'utf8');
 
 describe('sphere zoom controls', () => {
+  it('does not abort sphere startup by calling removed legacy boot helpers', () => {
+    expect(spherePage).not.toContain('buildFrontDoorChip();');
+    expect(spherePage).not.toContain('markSelected(null);');
+  });
+
   it('offers explicit, accessible zoom in and zoom out buttons', () => {
     expect(spherePage).toContain('aria-label="Sphere zoom controls"');
     expect(spherePage).toContain('id="zoomInBtn"');
