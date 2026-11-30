@@ -14,8 +14,12 @@ describe('Daily Student Assessment visual surfaces', () => {
 
   it('provides smoked-glass depth and a light-theme counterpart', () => {
     expect(theme).toContain('.cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview');
-    expect(theme).toContain('backdrop-filter: blur(18px) saturate(145%) !important;');
+    // Depth comes from the border, the gradient face and the 3D transform.
+    // The backdrop blur used to be here too, but a backdrop-filter re-samples
+    // the WebGL sphere behind the page and comes back stair-stepped, so the
+    // panels must not blur what is behind them any more.
     expect(theme).toContain('transform: perspective(1250px) rotateY(-2deg) translateZ(16px);');
+    expect(theme).not.toContain('backdrop-filter: blur(18px) saturate(145%) !important;');
     expect(theme).toContain('0 7px 0 rgba(7,76,102,.78)');
     expect(theme).toContain('html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row');
     expect(theme).toContain('@media (prefers-reduced-motion: reduce)');
