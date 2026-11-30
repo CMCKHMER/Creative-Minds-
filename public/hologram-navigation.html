@@ -580,6 +580,9 @@ var CYAN = 0x00e5ff, BLUE = 0x3d8bff, VIOLET = 0x9b5cff, GOLD = 0xffb547;
    TEACHER_COMMAND_CENTER_ROUTE / _PAGE in src/lib/sitePages.ts. */
 var TEACHER_COMMAND_CENTER_ROUTE = 'teacher-command-center';
 var TEACHER_COMMAND_CENTER_PAGE = new URL('teacher-command-center.html', window.location.href).href;
+/* How many page names a passing hover may reveal (click shows them all). */
+var HOVER_PAGE_PREVIEW = 4;
+
 var SECTIONS = [
   { id: 'news', name: 'News & Updates', route: 'announcements', color: 0x00e5ff, css: '#00e5ff', tag: 'Announcements and headlines',
     desc: 'The latest from Creative Minds Network and Cambodian education, connected as one clear route into the stories and updates that matter to your classroom.',
@@ -2230,14 +2233,19 @@ function updateLabels(dt) {
   });
   /* Orbiting page names belong to one category at a time: the one under the
      pointer or in focus, or whatever a search matched. Drawing them for every
-     category at once stacked five lists on top of each other inside the sphere. */
+     category at once stacked five lists on top of each other inside the sphere.
+     A PASSING HOVER IS A PREVIEW, NOT THE WHOLE LIST: the pointer only lights
+     the first HOVER_PAGE_PREVIEW names, and the category has to be focused
+     (clicked) before all of them show - About CMC alone has nine pages, which
+     arrived as a cloud of labels the moment the pointer crossed its star. */
   var orbit = [];
   nodes.forEach(function (d, i) {
-    var lit = d.hover > 0.35 || d.focus > 0.35;
+    var hot = d.focus > 0.35, warm = d.hover > 0.35 || hot;
     d.sats.forEach(function (sat, j) {
       var sv = _tmp2.copy(sat.worldPos).project(camera);
       var ssx = (sv.x * 0.5 + 0.5) * w, ssy = (-sv.y * 0.5 + 0.5) * hgt, sw = sat.el.offsetWidth || 120;
-      var show = !d.behind && (lit || sat.search > 0.3) && ssx > 8 && ssx < w - 16 && ssy > 8 && ssy < hgt - 8;
+      var preview = j < HOVER_PAGE_PREVIEW;
+      var show = !d.behind && ((warm && preview) || hot || sat.search > 0.3) && ssx > 8 && ssx < w - 16 && ssy > 8 && ssy < hgt - 8;
       sat.el.classList.toggle('on', show);
       sat.el.classList.toggle('hot', (hovered.node === i && hovered.sat === j) || (focus.node === i && focus.sat === j) || (search.active && sat.match > 0));
       var flip = ssx + sw + 30 > w;
