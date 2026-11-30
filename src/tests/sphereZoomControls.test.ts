@@ -30,4 +30,11 @@ describe('sphere zoom controls', () => {
     expect(wheelHandler?.[0]).toContain('deltaY: e.deltaY');
     expect(spherePage).toContain("view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22)");
   });
+
+  it('maps embedded touch swipes to page scrolling or sphere rotation and keeps pinch zoom', () => {
+    expect(spherePage).toContain("touchMode = Math.abs(totalY) > Math.abs(totalX) * 1.15 ? 'scroll' : 'rotate'");
+    expect(spherePage).toContain("type: 'cmc-holo-scroll'");
+    expect(spherePage).toContain("touchMode === 'scroll'");
+    expect(spherePage).toContain('pointers.size === 2');
+  });
 });
