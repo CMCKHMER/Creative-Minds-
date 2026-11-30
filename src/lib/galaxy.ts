@@ -44,13 +44,7 @@ export interface Edge {
  * connectivity test).
  */
 export const EDGES: readonly Edge[] = [
-  // The hub is the centre of the network: the sphere's CORE, and the page
-  // that carries the introduction, journey and roadmap.
-  { a: 'hub', b: 'features' },
-  { a: 'hub', b: 'whats-live' },
-  { a: 'hub', b: 'toolkit' },
-
-  // Announcements is what is new — it points at the test cluster.
+  // Announcements is the front door — it points at what is new.
   { a: 'announcements', b: 'toefl-ibt-mock' },
   { a: 'announcements', b: 'news' },
   { a: 'announcements', b: 'whats-live' },
