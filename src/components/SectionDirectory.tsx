@@ -53,13 +53,41 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
   const sphereFrame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
+    let scrollInertiaFrame = 0;
+    const stopScrollInertia = () => {
+      if (scrollInertiaFrame) cancelAnimationFrame(scrollInertiaFrame);
+      scrollInertiaFrame = 0;
+    };
     const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown; velocity?: unknown };
       if (message.type === 'cmc-holo-wheel') {
         if (!immersive || typeof message.deltaY !== 'number' || !Number.isFinite(message.deltaY)) return;
+        stopScrollInertia();
         window.scrollBy({ top: Math.max(-1200, Math.min(1200, message.deltaY)), behavior: 'auto' });
+        return;
+      }
+      if (message.type === 'cmc-holo-scroll') {
+        if (!immersive || typeof message.deltaY !== 'number' || !Number.isFinite(message.deltaY)) return;
+        stopScrollInertia();
+        window.scrollBy({ top: Math.max(-1200, Math.min(1200, -message.deltaY)), behavior: 'auto' });
+        return;
+      }
+      if (message.type === 'cmc-holo-scroll-inertia') {
+        if (!immersive || typeof message.velocity !== 'number' || !Number.isFinite(message.velocity)) return;
+        stopScrollInertia();
+        let velocity = Math.max(-2.5, Math.min(2.5, message.velocity));
+        let previousTime = performance.now();
+        const step = (time: number) => {
+          const elapsed = Math.min(32, time - previousTime);
+          previousTime = time;
+          window.scrollBy({ top: velocity * elapsed, behavior: 'auto' });
+          velocity *= Math.exp(-elapsed / 240);
+          if (Math.abs(velocity) > 0.025) scrollInertiaFrame = requestAnimationFrame(step);
+          else scrollInertiaFrame = 0;
+        };
+        scrollInertiaFrame = requestAnimationFrame(step);
         return;
       }
       if (message.type !== 'cmc-holo-navigate' || typeof message.route !== 'string') return;
@@ -70,12 +98,14 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
 
     type DragGesture = {
       pointerId: number;
+      pointerType: 'mouse' | 'touch';
       startX: number;
       startY: number;
       lastX: number;
       lastY: number;
       pressTarget: EventTarget;
-      dragging: boolean;
+      mode: 'pending' | 'rotate' | 'scroll' | 'ignore';
+      scrollOnly: boolean;
     };
     let gesture: DragGesture | null = null;
     let suppressClickUntil = 0;
@@ -87,44 +117,64 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
       );
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (!immersive || event.pointerType !== 'mouse' || !event.isPrimary || event.button !== 0) return;
+      const isMouse = event.pointerType === 'mouse' && event.button === 0;
+      const isTouch = event.pointerType === 'touch';
+      if (!immersive || (!isMouse && !isTouch) || !event.isPrimary) return;
       if (!(event.target instanceof Element)) return;
       const worldPanel = event.target.closest('.cmc-world-panel');
-      if (!worldPanel || event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      const target = event.target;
+      if (!worldPanel || target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      const onControl = target.closest('a, button, [role="button"], [role="tab"], [role="menuitem"]');
+      if (isMouse && onControl) return;
       gesture = {
         pointerId: event.pointerId,
+        pointerType: isTouch ? 'touch' : 'mouse',
         startX: event.clientX,
         startY: event.clientY,
         lastX: event.clientX,
         lastY: event.clientY,
         pressTarget: event.target,
-        dragging: false,
+        mode: 'pending',
+        scrollOnly: isTouch && Boolean(onControl),
       };
       suppressClickTarget = null;
-      if (event.target instanceof HTMLElement) {
-        try { event.target.setPointerCapture(event.pointerId); } catch { /* Best-effort; some targets cannot capture. */ }
+      if (isMouse && target instanceof HTMLElement) {
+        try { target.setPointerCapture(event.pointerId); } catch { /* Best-effort; some targets cannot capture. */ }
       }
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!gesture || gesture.pointerId !== event.pointerId) return;
       const dx = event.clientX - gesture.lastX;
       const dy = event.clientY - gesture.lastY;
+      const travelX = event.clientX - gesture.startX;
+      const travelY = event.clientY - gesture.startY;
       gesture.lastX = event.clientX;
       gesture.lastY = event.clientY;
-      if (!gesture.dragging && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > 6) {
-        gesture.dragging = true;
-        sendDrag('start');
+      if (gesture.mode === 'pending' && Math.hypot(travelX, travelY) > 8) {
+        if (gesture.pointerType === 'mouse') {
+          gesture.mode = 'rotate';
+        } else if (gesture.scrollOnly) {
+          gesture.mode = Math.abs(travelY) > Math.abs(travelX) ? 'scroll' : 'ignore';
+        } else {
+          gesture.mode = Math.abs(travelY) > Math.abs(travelX) * 1.15 ? 'scroll' : 'rotate';
+        }
+        if (gesture.mode === 'rotate') sendDrag('start');
       }
-      if (!gesture.dragging) return;
-      event.preventDefault();
+      if (gesture.mode === 'scroll') {
+        // Let the browser own vertical scrolling over real page content so
+        // native momentum, accessibility, and nested scroll areas keep working.
+        return;
+      }
+      if (gesture.mode !== 'rotate') return;
+      if (event.cancelable) event.preventDefault();
       sendDrag('move', dx, dy);
     };
     const finishGesture = (event: PointerEvent) => {
       if (!gesture || gesture.pointerId !== event.pointerId) return;
-      if (gesture.dragging) {
-        sendDrag('end');
+      if (gesture.mode === 'rotate') sendDrag('end');
+      if (gesture.mode !== 'pending') {
         suppressClickTarget = gesture.pressTarget;
-        suppressClickUntil = Date.now() + 250;
+        suppressClickUntil = Date.now() + 300;
       }
       gesture = null;
     };
@@ -140,12 +190,13 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
     window.addEventListener('message', handleSphereMessage);
     if (immersive) {
       window.addEventListener('pointerdown', onPointerDown, true);
-      window.addEventListener('pointermove', onPointerMove, true);
+      window.addEventListener('pointermove', onPointerMove, { capture: true, passive: false });
       window.addEventListener('pointerup', finishGesture, true);
       window.addEventListener('pointercancel', finishGesture, true);
       window.addEventListener('click', onClick, true);
     }
     return () => {
+      stopScrollInertia();
       window.removeEventListener('message', handleSphereMessage);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointermove', onPointerMove, true);
@@ -171,7 +222,7 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
           allow="fullscreen"
         />
       </div>
-      <p className="sr-only">Drag the sphere to rotate, use the zoom buttons, and choose a sphere node to open that area of the site inside the environment.</p>
+      <p className="sr-only">Drag the sphere to rotate, use the zoom buttons, and choose a sphere node to open that area of the site inside the environment. On touch screens, swipe vertically to scroll the page, swipe horizontally to rotate, and pinch to zoom.</p>
     </section>
   );
 }
