@@ -14,10 +14,11 @@ describe('sphere zoom controls', () => {
     expect(spherePage).toContain("$('zoomOutBtn').addEventListener('click'");
   });
 
-  it('starts at a pulled-back responsive default and resets to that zoomed-out view', () => {
-    expect(spherePage).toContain('DIST_DEFAULT = clamp(Math.max(2.4 / halfH, 2.0 / halfW), 5.4, 8.5)');
+  it('loads directly into a pulled-back responsive view and resets to that zoomed-out view', () => {
+    expect(spherePage).toContain('DIST_DEFAULT = clamp(Math.max(3.0 / halfH, 2.5 / halfW), 7.2, 8.5)');
     expect(spherePage).toContain('view.dist = view.distTarget = DIST_DEFAULT;');
     expect(spherePage).toContain('toDist: DIST_DEFAULT');
+    expect(spherePage).toContain('introT = 1, introScale = 1;');
   });
 
   it('makes zoom-in a deliberate HUD action and keeps mouse-wheel movement from zooming accidentally', () => {
