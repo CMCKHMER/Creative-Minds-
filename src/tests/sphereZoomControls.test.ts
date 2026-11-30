@@ -21,6 +21,16 @@ describe('sphere zoom controls', () => {
     expect(spherePage).toContain('introT = 1, introScale = 1;');
   });
 
+  it('returns to the floating home orbit on page selection and adds a restrained idle swivel', () => {
+    expect(spherePage).toContain('function returnToRestingOrbit()');
+    expect(spherePage).toContain('returnToRestingOrbit();');
+    expect(spherePage).toContain('toYaw: view.yaw + wrapAngle(0.42 - view.yaw)');
+    expect(spherePage).toContain('view.swivelAmt = damp(');
+    expect(spherePage).toContain('Math.sin(time * 0.42) * 0.06 * swivel');
+    expect(spherePage).toContain('uExposure: { value: 1.04 }');
+    expect(spherePage).toContain('pow(max(bloom,0.0),vec3(2.2))*1.05');
+  });
+
   it('makes zoom-in a deliberate HUD action and keeps mouse-wheel movement from zooming accidentally', () => {
     const wheelHandler = spherePage.match(/canvas\.addEventListener\('wheel',[\s\S]*?\{ passive: false \}\);/);
     expect(wheelHandler?.[0]).toContain('e.preventDefault()');

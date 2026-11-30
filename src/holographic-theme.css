@@ -2521,8 +2521,8 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   --tcc-ink: #eaf7ff;
   --tcc-copy: rgba(202, 224, 243, .84);
   --tcc-muted: rgba(171, 202, 227, .66);
-  --tcc-edge: rgba(73, 233, 255, .32);
-  --tcc-face: rgba(5, 18, 36, .88);
+  --tcc-edge: rgba(106, 226, 246, .34);
+  --tcc-face: rgba(5, 18, 36, .68);
   --tcc-cyan: #54eaff;
   --tcc-teal: #48f0c7;
   position: relative;
@@ -2560,10 +2560,12 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   gap: 8px;
   min-height: 40px;
   padding: 8px 13px;
-  border: 1px solid rgba(73,233,255,.24);
+  border: 1px solid rgba(112,229,247,.34);
   border-radius: 999px;
-  background: rgba(5,18,36,.76);
+  background: linear-gradient(145deg, rgba(16,42,68,.72), rgba(5,16,34,.58));
   color: #cdeeff;
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
   font-size: 11px;
   font-weight: 700;
   text-decoration: none;
@@ -2666,15 +2668,30 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   align-items: stretch;
   gap: clamp(12px, 1.4vw, 22px);
   margin: 0 auto;
+  perspective: 1500px;
+  transform-style: preserve-3d;
 }
 .tcc-rail {
   position: relative;
   align-self: center;
   padding: 18px 14px 14px;
-  border-top: 1px solid rgba(73,233,255,.58);
-  border-bottom: 1px solid rgba(72,240,199,.23);
-  background: linear-gradient(160deg, rgba(5,19,38,.9), rgba(4,14,31,.7));
-  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 18px 45px -34px rgba(0,0,0,.8), 0 0 26px rgba(25,183,220,.06);
+  overflow: hidden;
+  border: 1px solid rgba(112,218,241,.28);
+  border-top-color: rgba(139,249,248,.58);
+  border-radius: 19px;
+  background:
+    radial-gradient(130% 70% at 0% 0%, rgba(64,213,238,.12), transparent 64%),
+    linear-gradient(150deg, rgba(10,29,51,.76), rgba(5,14,31,.62));
+  box-shadow: inset 0 1px rgba(255,255,255,.14), inset 0 0 26px rgba(105,204,238,.035), 0 22px 54px -30px rgba(0,0,0,.78), 0 0 30px rgba(25,183,220,.08);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  transform-style: preserve-3d;
+}
+.tcc-rail--actions { transform: perspective(1300px) rotateY(1.7deg) translateZ(8px); }
+.tcc-rail--daily { transform: perspective(1300px) rotateY(-1.7deg) translateZ(8px); }
+html:not(.light) .tcc-rail {
+  background: radial-gradient(130% 70% at 0% 0%, rgba(36,117,148,.1), transparent 64%), linear-gradient(150deg, rgba(5,12,24,.88), rgba(2,7,16,.82));
+  box-shadow: inset 0 1px rgba(215,246,255,.11), inset 0 0 28px rgba(0,0,0,.22), 0 24px 58px -30px rgba(0,0,0,.92), 0 0 28px rgba(25,183,220,.07);
 }
 .tcc-rail::before,.tcc-rail::after { content: ''; position: absolute; top: 0; width: 25px; height: 25px; border-top: 1px solid rgba(72,240,199,.55); }
 .tcc-rail::before { left: 0; border-left: 1px solid rgba(72,240,199,.55); }
@@ -2689,16 +2706,22 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   gap: 9px;
   min-height: 40px;
   padding: 7px 8px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(111,213,237,.14);
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(120,190,222,.075), rgba(7,19,38,.18));
   color: var(--tcc-copy);
   font-size: 10px;
   font-weight: 650;
   text-decoration: none;
-  transition: background .2s ease, border-color .2s ease, transform .2s ease, color .2s ease;
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 8px 20px -18px rgba(0,0,0,.8);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  backdrop-filter: blur(10px) saturate(135%);
+  transform: perspective(900px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg));
+  transition: background .2s ease, border-color .2s ease, transform .2s ease, color .2s ease, box-shadow .2s ease;
 }
 .tcc-action svg:first-child { width: 15px; height: 15px; color: var(--tcc-cyan); }
 .tcc-action svg:last-child { width: 12px; height: 12px; margin-left: auto; color: #6e9ab2; }
-.tcc-action:hover,.tcc-action:focus-visible { color: #fff; border-color: rgba(73,233,255,.22); background: rgba(73,233,255,.06); transform: translateX(3px); }
+.tcc-action:hover,.tcc-action:focus-visible { color: #fff; border-color: rgba(106,226,246,.38); background: linear-gradient(135deg, rgba(73,233,255,.12), rgba(52,90,147,.16)); box-shadow: inset 0 1px rgba(255,255,255,.11), 0 12px 24px -16px rgba(0,0,0,.84), 0 0 18px rgba(73,233,255,.1); transform: perspective(900px) translate3d(3px,-1px,8px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
 .tcc-generate {
   display: flex;
   align-items: center;
@@ -2706,8 +2729,11 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   gap: 7px;
   min-height: 40px;
   margin-top: 12px;
-  border: 1px solid rgba(64,238,213,.52);
-  background: linear-gradient(100deg, rgba(26,199,224,.17), rgba(69,106,238,.18));
+  border: 1px solid rgba(112,238,223,.48);
+  border-radius: 12px;
+  background: linear-gradient(115deg, rgba(26,199,224,.16), rgba(69,106,238,.18)), rgba(4,16,34,.42);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
   color: #c9fff5;
   font-size: 10px;
   font-weight: 800;
@@ -2793,10 +2819,16 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   width: clamp(112px, 13vw, 150px);
   min-height: 66px;
   padding: 8px;
-  border: 1px solid rgba(73,233,255,.36);
-  border-top-color: rgba(109,250,242,.64);
-  background: linear-gradient(150deg, rgba(5,19,39,.96), rgba(5,14,31,.91));
+  border: 1px solid rgba(121,222,242,.36);
+  border-top-color: rgba(159,250,248,.68);
+  border-radius: 13px;
+  background:
+    linear-gradient(145deg, rgba(14,30,49,.78), rgba(3,8,19,.84)),
+    rgba(2,7,17,.78);
   color: #cdefff;
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  backdrop-filter: blur(16px) saturate(155%);
+  transform-style: preserve-3d;
   font-size: 8px;
   font-weight: 750;
   letter-spacing: .035em;
@@ -2804,14 +2836,23 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
-  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 10px 24px -16px rgba(0,0,0,.88), 0 0 16px rgba(73,233,255,.1);
-  transform: translate(-50%,-50%) translateZ(12px);
-  transition: border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+  box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 0 18px rgba(128,224,242,.045), 0 14px 30px -15px rgba(0,0,0,.84), 0 0 19px rgba(73,233,255,.12);
+  transform: translate(-50%,-50%) translateZ(12px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg));
+  transition: border-color .24s ease, color .24s ease, background .24s ease, box-shadow .24s ease, transform .24s ease;
   animation: tcc-node-pulse 4.8s ease-in-out infinite;
   animation-delay: var(--module-delay,0s);
 }
+.tcc-module::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 12px;
+  background: linear-gradient(125deg, rgba(255,255,255,.11), transparent 42%, rgba(89,207,238,.035));
+  pointer-events: none;
+}
+.tcc-module > * { position: relative; z-index: 1; }
 .tcc-module svg { width: 16px; height: 16px; color: #63f3df; filter: drop-shadow(0 0 6px rgba(73,233,255,.5)); }
-.tcc-module:hover,.tcc-module:focus-visible { z-index: 3; color: #fff; border-color: #6dfcf1; box-shadow: inset 0 1px rgba(255,255,255,.16), 0 0 24px rgba(73,233,255,.24), 0 14px 28px -16px rgba(0,0,0,.9); transform: translate(-50%,-55%) translateZ(26px); }
+.tcc-module:hover,.tcc-module:focus-visible { z-index: 3; color: #fff; border-color: #8bfff2; background: linear-gradient(145deg, rgba(25,64,93,.82), rgba(5,17,37,.74)); box-shadow: inset 0 1px rgba(255,255,255,.2), 0 0 30px rgba(73,233,255,.25), 0 20px 34px -16px rgba(0,0,0,.9); transform: translate(-50%,-55%) translateZ(28px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
 @keyframes tcc-node-pulse { 50% { border-color: rgba(73,233,255,.56); box-shadow: inset 0 1px rgba(255,255,255,.12), 0 10px 27px -16px rgba(0,0,0,.9), 0 0 22px rgba(73,233,255,.15); } }
 .tcc-hub-caption { display: flex; justify-content: center; align-items: center; gap: 10px; margin: -4px 0 0; color: #5a96ad; font-size: 7px; text-align: center; }
 .tcc-hub-caption span { width: 22px; height: 1px; background: linear-gradient(90deg,transparent,#49e9ff); }
@@ -2822,13 +2863,19 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   align-items: center;
   gap: 8px;
   min-height: 57px;
-  padding: 7px 3px;
-  border-bottom: 1px solid rgba(105,194,224,.14);
+  padding: 8px 9px;
+  border: 1px solid rgba(111,213,237,.14);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(120,190,222,.07), rgba(7,19,38,.16));
   color: var(--tcc-copy);
   text-decoration: none;
-  transition: color .2s ease, border-color .2s ease, transform .2s ease;
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 8px 20px -18px rgba(0,0,0,.8);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  backdrop-filter: blur(10px) saturate(135%);
+  transform: perspective(900px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg));
+  transition: color .22s ease, border-color .22s ease, background .22s ease, transform .22s ease, box-shadow .22s ease;
 }
-.tcc-daily-item:hover,.tcc-daily-item:focus-visible { color: #fff; border-color: rgba(73,233,255,.42); transform: translateX(-3px); }
+.tcc-daily-item:hover,.tcc-daily-item:focus-visible { color: #fff; border-color: rgba(106,226,246,.4); background: linear-gradient(135deg, rgba(73,233,255,.12), rgba(52,90,147,.16)); box-shadow: inset 0 1px rgba(255,255,255,.12), 0 14px 26px -16px rgba(0,0,0,.84), 0 0 18px rgba(73,233,255,.1); transform: perspective(900px) translate3d(-2px,-1px,8px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
 .tcc-daily-icon { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid rgba(73,233,255,.3); border-radius: 50%; color: #70eee1; background: rgba(47,194,215,.08); }
 .tcc-daily-icon svg { width: 14px; height: 14px; }
 .tcc-daily-copy { display: grid; gap: 3px; }
@@ -2849,12 +2896,12 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   max-width: 1100px;
   margin: 34px auto 12px;
   padding: 7px;
-  border: 1px solid rgba(73,233,255,.26);
-  border-radius: 16px;
-  background: rgba(4,15,30,.91);
-  box-shadow: inset 0 1px rgba(255,255,255,.09), 0 12px 34px rgba(0,0,0,.32), 0 0 20px rgba(73,233,255,.08);
-  -webkit-backdrop-filter: blur(10px) saturate(135%);
-  backdrop-filter: blur(10px) saturate(135%);
+  border: 1px solid rgba(112,218,241,.28);
+  border-radius: 19px;
+  background: linear-gradient(145deg, rgba(13,34,59,.72), rgba(4,14,31,.62));
+  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 18px 44px rgba(0,0,0,.32), 0 0 24px rgba(73,233,255,.09);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
 }
 .tcc-access__label { padding: 0 10px; color: #55d5e8; font-size: 7px; font-weight: 750; }
 .tcc-access a { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 8px 11px; color: #d1eafa; font-size: 9px; font-weight: 750; letter-spacing: .08em; text-decoration: none; text-transform: uppercase; }
@@ -2900,11 +2947,11 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   .tcc-module { position: relative; top: auto; left: auto; width: 100%; min-height: 62px; transform: none; font-size: 8px; }
   .tcc-module:hover,.tcc-module:focus-visible { transform: translateY(-2px); }
   .tcc-hub-caption { margin-top: 1px; font-size: 6px; letter-spacing: .1em; }
-  .tcc-rail { padding: 16px 12px 13px; }
+  .tcc-rail { padding: 16px 12px 13px; transform: none; }
   .tcc-action { min-height: 44px; font-size: 11px; }
   .tcc-daily-item { min-height: 62px; }
   .tcc-access { position: sticky; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 16px); margin: 22px -5px 10px; border-radius: 13px; scrollbar-width: thin; }
-  .tcc-access__label { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; min-height: 34px; display: inline-flex; align-items: center; background: rgba(4,15,30,.97); }
+  .tcc-access__label { position: sticky; left: 0; z-index: 1; flex: 0 0 auto; min-height: 34px; display: inline-flex; align-items: center; border-radius: 9px; background: linear-gradient(90deg, rgba(8,27,47,.98), rgba(8,27,47,.9)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .tcc-access a { flex: 0 0 auto; min-height: 42px; padding-inline: 10px; }
   .tcc-footer { flex-wrap: wrap; font-size: 6px; letter-spacing: .1em; }
 }
@@ -2932,6 +2979,102 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
 }
 @media (max-width: 640px) { .tcc-particles { display: none; } }
 @media (prefers-reduced-motion: reduce) { .tcc-particle { animation: none; opacity: .5; } }
+
+
+/* The glass face changes with the site theme: light mode is a fogged clear
+   pane, while the default dark mode stays smoked-black over the hologram. */
+html.light .cmc-teacher-command {
+  --tcc-ink: #17314b;
+  --tcc-copy: #344e68;
+  --tcc-muted: #5c7187;
+  --tcc-edge: rgba(58,126,154,.28);
+  --tcc-face: rgba(242,248,252,.58);
+  --tcc-cyan: #087a98;
+  --tcc-teal: #0f766e;
+}
+html.light .tcc-return,
+html.light .tcc-rail,
+html.light .tcc-module,
+html.light .tcc-action,
+html.light .tcc-daily-item,
+html.light .tcc-access {
+  border-color: rgba(62,126,153,.25);
+  background: linear-gradient(145deg, rgba(255,255,255,.72), rgba(232,242,249,.5));
+  color: #243d57;
+  box-shadow: inset 0 1px rgba(255,255,255,.94), 0 18px 42px -28px rgba(31,65,88,.32), 0 0 20px rgba(63,137,165,.07);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+html.light .tcc-return { background: linear-gradient(145deg, rgba(255,255,255,.82), rgba(232,242,249,.62)); }
+html.light .tcc-rail {
+  border-top-color: rgba(72,146,172,.4);
+  background: radial-gradient(130% 70% at 0% 0%, rgba(255,255,255,.55), transparent 64%), linear-gradient(150deg, rgba(250,253,255,.69), rgba(229,240,247,.49));
+}
+html.light .tcc-rail::before,
+html.light .tcc-rail::after { border-top-color: rgba(53,137,157,.38); }
+html.light .tcc-rail::before { border-left-color: rgba(53,137,157,.38); }
+html.light .tcc-rail::after { border-right-color: rgba(53,137,157,.38); }
+html.light .tcc-eyebrow,
+html.light .tcc-index,
+html.light .tcc-hub-caption,
+html.light .tcc-data-note { color: #506b83; }
+html.light .tcc-rail-heading h2 { color: #1b334b; }
+html.light .tcc-live { color: #0f766e; }
+html.light .tcc-action,
+html.light .tcc-daily-item { background: linear-gradient(145deg, rgba(255,255,255,.62), rgba(232,242,249,.42)); }
+html.light .tcc-action svg:first-child,
+html.light .tcc-daily-icon,
+html.light .tcc-daily-item .tcc-daily-icon { color: #087a8e; }
+html.light .tcc-action svg:last-child { color: #617b91; }
+html.light .tcc-module {
+  border-top-color: rgba(72,146,172,.48);
+  background: linear-gradient(145deg, rgba(255,255,255,.76), rgba(225,239,247,.6));
+  color: #203b54;
+  animation-name: tcc-node-pulse-light;
+}
+html.light .tcc-module::before { background: linear-gradient(125deg, rgba(255,255,255,.72), transparent 48%, rgba(71,155,178,.05)); }
+html.light .tcc-module svg { color: #087a8e; filter: drop-shadow(0 0 5px rgba(8,122,142,.24)); }
+html.light .tcc-module:hover,
+html.light .tcc-module:focus-visible {
+  border-color: rgba(16,123,148,.56);
+  background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(231,244,250,.78));
+  color: #142c43;
+  box-shadow: inset 0 1px #fff, 0 20px 34px -17px rgba(31,65,88,.3), 0 0 22px rgba(8,125,153,.12);
+}
+html.light .tcc-action:hover,
+html.light .tcc-action:focus-visible,
+html.light .tcc-daily-item:hover,
+html.light .tcc-daily-item:focus-visible {
+  border-color: rgba(16,123,148,.4);
+  background: linear-gradient(135deg, rgba(255,255,255,.88), rgba(217,239,246,.72));
+  color: #142c43;
+  box-shadow: inset 0 1px #fff, 0 14px 26px -16px rgba(31,65,88,.28), 0 0 18px rgba(8,125,153,.09);
+}
+@keyframes tcc-node-pulse-light {
+  50% { border-color: rgba(16,123,148,.45); box-shadow: inset 0 1px #fff, 0 14px 27px -18px rgba(31,65,88,.25), 0 0 16px rgba(8,125,153,.1); }
+}
+html.light .tcc-daily-copy b { color: #203951; }
+html.light .tcc-daily-copy small,
+html.light .tcc-daily-number { color: #5c7187; }
+html.light .tcc-generate {
+  border-color: rgba(16,123,148,.34);
+  background: linear-gradient(110deg, rgba(78,207,213,.22), rgba(130,161,234,.22)), rgba(255,255,255,.56);
+  color: #174357;
+  box-shadow: inset 0 1px rgba(255,255,255,.9), 0 12px 25px -18px rgba(31,65,88,.28);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  backdrop-filter: blur(16px) saturate(155%);
+}
+html.light .tcc-generate svg { color: #0f766e; }
+html.light .tcc-generate:hover,
+html.light .tcc-generate:focus-visible { border-color: rgba(16,123,148,.62); color: #142c43; }
+html.light .tcc-access { background: linear-gradient(145deg, rgba(255,255,255,.7), rgba(229,240,247,.54)); }
+html.light .tcc-access__label { color: #3d657c; }
+html.light .tcc-access a { color: #344e68; }
+html.light .tcc-access a svg { color: #0f766e; }
+html.light .tcc-access a:hover,
+html.light .tcc-access a:focus-visible { color: #142c43; background: rgba(68,173,194,.1); }
+html.light .tcc-footer { color: #506b83; }
+html.light .tcc-footer i { background: linear-gradient(90deg, transparent, rgba(66,147,170,.48), transparent); }
 
 /* Readable footer panels over the immersive sphere. The old open-sky footer
    let its link groups blend into the scene, so give each content cluster a
