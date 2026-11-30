@@ -26,6 +26,16 @@ describe('sphere zoom controls', () => {
     expect(spherePage).toContain('introT = 1, introScale = 1;');
   });
 
+  it('keeps back-hemisphere node labels out of the sphere and removes their black panels', () => {
+    expect(spherePage).toContain('var surfaceVisibility = smoothstep(0.04, 0.26, d.facing);');
+    expect(spherePage).toContain('surfaceVisibility > 0.28');
+    expect(spherePage).toContain('background:transparent;');
+    expect(spherePage).not.toContain('background:rgba(4,12,28,.76)');
+    expect(spherePage).toContain('background:color-mix(in srgb,currentColor 22%,rgba(28,68,96,.3))');
+    expect(spherePage).toContain('background:rgba(14,38,62,.42)');
+    expect(spherePage).not.toContain('background:rgba(4,12,28,.82)');
+  });
+
   it('returns to the floating home orbit on page selection and adds a restrained idle swivel', () => {
     expect(spherePage).toContain('function returnToRestingOrbit()');
     expect(spherePage).toContain('returnToRestingOrbit();');
