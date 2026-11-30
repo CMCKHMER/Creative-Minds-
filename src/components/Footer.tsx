@@ -73,7 +73,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
         {/* Top Newsletter & Brand Bar */}
         <div className="pb-12 border-b border-slate-800/80 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
-          <div className="lg:col-span-6 space-y-3">
+          <div className="lg:col-span-6 space-y-3 cmc-footer-brand-card">
             <div className="flex items-center gap-2.5">
               <SpinLogo size={46} className="w-[46px] h-[46px]" />
               <span className="font-extrabold text-lg text-white tracking-tight">
@@ -147,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
         <div className="py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           
           {/* Col 1 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Teacher Tools</h3>
             <ul className="space-y-2 text-slate-400">
               <li>
@@ -174,7 +174,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
 
           {/* Col 2 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Curriculum Levels</h3>
             <ul className="space-y-2 text-slate-400">
               <li>
@@ -199,7 +199,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
 
           {/* Col 3 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Schools & Admin</h3>
             <ul className="space-y-2 text-slate-400">
               <li>
@@ -224,7 +224,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
 
           {/* Col 4 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Standards & Safety</h3>
             <ul className="space-y-2 text-slate-400">
               <li className="flex items-center gap-1.5">
@@ -266,11 +266,11 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
         </div>
 
-        <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-[10px] leading-relaxed text-slate-400">
+        <div className="cmc-footer-legal mt-6 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-[10px] leading-relaxed text-slate-400">
           <strong className="text-slate-200">Copyright notice:</strong> © 2026 CMCKHMER. All original code, interface design, lesson materials, and other creative assets in this project are protected by copyright. No reuse, redistribution, or adaptation is permitted without the express written permission of the copyright owner. <a href="./copyright-notice.html" className="text-cyan-300 hover:text-cyan-200 underline">Full copyright &amp; reuse notice</a>.
         </div>
 
-        <details id="privacy-notice" className="mt-8 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+        <details id="privacy-notice" className="cmc-footer-privacy mt-8 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
           <summary className="cursor-pointer text-xs font-semibold text-slate-300 hover:text-white">Privacy information for this preview</summary>
           <div className="mt-3 max-w-4xl space-y-2 text-[11px] leading-relaxed text-slate-400">
             <p><strong className="text-slate-200">Accounts:</strong> Supabase Auth handles passwords. After email verification, the member profile stores name, email, school, role, member ID, and membership status. Delete-account requests remove the Auth profile and matching contact records through a protected server function.</p>

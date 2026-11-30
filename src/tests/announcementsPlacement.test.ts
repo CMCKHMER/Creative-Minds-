@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { PAGE_GROUPS, SITE_PAGES, resolveRoute } from '../lib/sitePages';
+import { PAGE_GROUPS, SITE_PAGES, resolveRoute, TEACHER_COMMAND_CENTER_ROUTE } from '../lib/sitePages';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (...parts: string[]) => readFileSync(join(here, '..', ...parts), 'utf8');
@@ -52,8 +52,12 @@ describe('home navigation sphere', () => {
   it('links every main site page to an orbiting sphere module', () => {
     const moduleRoutes = [...sphereSrc.matchAll(/\['[^']+',\s*'(?:Online|Active)',\s*'([a-z0-9-]+)'\]/g)]
       .map((match) => match[1]);
-    expect(new Set(moduleRoutes)).toEqual(new Set(SITE_PAGES.map((page) => page.id)));
-    expect(moduleRoutes).toHaveLength(SITE_PAGES.length);
+    expect(new Set(moduleRoutes)).toEqual(new Set([...SITE_PAGES.map((page) => page.id), TEACHER_COMMAND_CENTER_ROUTE]));
+    expect(moduleRoutes).toHaveLength(SITE_PAGES.length + 1);
+    expect(sphereSrc).toContain("id: 'classroom', name: 'Teacher Command Center', route: 'teacher-command-center'");
+    expect(sphereSrc).toContain("type: 'cmc-holo-panel', open: !!open");
+    expect(directorySrc).toContain('cmc-sphere-environment--panel-open');
+    expect(holoCss).toContain('.cmc-sphere-environment--panel-open { z-index: 45; }');
   });
 
   it('keeps News as the first category and preserves the public announcements route', () => {
