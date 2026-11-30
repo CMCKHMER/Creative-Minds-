@@ -2278,6 +2278,121 @@ function frame(now) {
   renderFrame(time);
 }
 
+/* ---------------------------------------------------------- diagnostics */
+/* TEMPORARY — remove once the interior rectangle is confirmed gone.
+   Open the sphere with ?diag=1 (or type __diag.on() in the console) to turn
+   the scene into a labelled wireframe of itself and get a per-object report.
+   __diag.solo('rings') hides everything except one part, so the culprit can be
+   isolated one object at a time. __diag.off() restores the normal look. */
+var DIAG = (function () {
+  var remembered = [], diagMat = null;
+  function walk(fn) { scene.traverse(fn); }
+  var api = {
+    on: function () {
+      /* Mutate the materials in place: this scene reuses cached materials and a
+         per-frame uniform pass writes to them, so replacing `mesh.material`
+         does not stick. Wireframe + depthTest off makes every silhouette
+         visible through everything else, which is what we need to see. */
+      var seen = [];
+      walk(function (o) {
+        if (!o.material) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
+          if (seen.indexOf(m) >= 0) return; seen.push(m);
+          remembered.push({ m: m, wireframe: m.wireframe, color: m.color ? m.color.getHex() : null,
+            depthTest: m.depthTest, depthWrite: m.depthWrite, blending: m.blending, opacity: m.opacity });
+          m.wireframe = true;
+          if (m.color) m.color.setHex(0xff2255);
+          m.depthTest = false; m.depthWrite = false;
+          m.blending = THREE.NormalBlending;
+          m.opacity = 1; m.transparent = true;
+          m.needsUpdate = true;
+        });
+      });
+      return 'red wireframe: ' + seen.length + ' materials';
+    },
+    off: function () {
+      remembered.forEach(function (r) {
+        var m = r.m;
+        m.wireframe = r.wireframe; if (r.color !== null && m.color) m.color.setHex(r.color);
+        m.depthTest = r.depthTest; m.depthWrite = r.depthWrite; m.blending = r.blending; m.opacity = r.opacity;
+        m.needsUpdate = true;
+      });
+      remembered = []; return 'materials restored';
+    },
+    /* Print every object with its world-space bounding box and whether it is
+       in front of or behind the camera plane. */
+    report: function () {
+      var rows = [];
+      walk(function (o) {
+        if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
+        var g = o.geometry, box = g && g.boundingBox;
+        if (!box && g && g.computeBoundingBox) { g.computeBoundingBox(); box = g.boundingBox; }
+        var mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        rows.push({
+          name: o.name || '(unnamed)', type: o.type, parent: o.parent && (o.parent.name || o.parent.type),
+          visible: o.visible, renderOrder: o.renderOrder,
+          mat: mat && mat.type, transparent: mat && mat.transparent, opacity: mat && mat.opacity,
+          blending: mat && mat.blending, depthTest: mat && mat.depthTest, depthWrite: mat && mat.depthWrite,
+          side: mat && mat.side, map: mat && mat.map ? 'texture' : 'none',
+          bbox: box ? [+box.min.x.toFixed(2), +box.min.y.toFixed(2), +box.min.z.toFixed(2), +box.max.x.toFixed(2), +box.max.y.toFixed(2), +box.max.z.toFixed(2)] : null
+        });
+      });
+      console.table(rows); return rows.length + ' objects';
+    },
+    /* Show only one part of the scene (see names in __diag.parts). */
+    solo: function (name) {
+      var keep = P[name] || [];
+      walk(function (o) { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) o.visible = keep.indexOf(o) >= 0; });
+      return 'solo ' + name + ' (' + keep.length + ' objects)';
+    },
+    /* Hide one part of the scene, leaving the rest untouched. */
+    hide: function (name) {
+      (P[name] || []).forEach(function (o) { o.visible = false; });
+      return 'hid ' + name;
+    },
+    parts: function () { var out = {}; for (var k in P) out[k] = P[k].length; console.table(out); return out; },
+    /* What is actually stacked at a screen point: every element under it (in
+       top-to-bottom order, including pointer-events:none ones) and the canvas
+       pixel the GPU produced there. Use this on a corner of the rectangle:
+       if the top entry is the canvas, the rectangle is drawn by WebGL; if it
+       is an element, that element is the painter. */
+    probe: function (x, y) {
+      var els = document.elementsFromPoint(x, y).map(function (e) {
+        var c = getComputedStyle(e);
+        return (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
+          (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')) +
+          ' bg=' + c.backgroundColor + ' op=' + c.opacity + ' z=' + c.zIndex;
+      });
+      var out = { at: [x, y], stack: els };
+      try {
+        var gl2 = renderer.getContext();
+        var px = new Uint8Array(4);
+        gl2.readPixels(Math.round(x * DPR), Math.round((window.innerHeight - y) * DPR), 1, 1, gl2.RGBA, gl2.UNSIGNED_BYTE, px);
+        out.canvasPixel = [px[0], px[1], px[2], px[3]];
+      } catch (e) { out.canvasPixel = 'unreadable: ' + e.message; }
+      console.log(out.at, out.canvasPixel);
+      out.stack.forEach(function (s) { console.log('  ' + s); });
+      return out;
+    },
+    /* Which render-target path is live on this GPU. */
+    target: function () { return { rtType: rtType, samples: rtSamples, webgl2: !!IS_WEBGL2, dpr: DPR, drawing: [W, H] }; }
+  };
+  var P = {
+    nebula: [nebula], stars: [stars], dust: [dust], grid: [grid], pedestal: [pedestal],
+    halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow],
+    core: [holo.core], rings: holo.rings.map(function (r) { return r.mesh; }),
+    conns: holo.conns.map(function (c) { return c.mesh; }), polys: holo.polys,
+    shell: [holo.shell], neural: [holo.neuralLines, holo.neuralPts, holo.signals],
+    beads: [holo.beads], comets: [holo.comets], satlines: [holo.satLines],
+    nodes: holo.nodes.map(function (n) { return n.glow; }),
+    state: function () { return { focusNode: focus.node, dist: view.dist, intro: introT, time: time }; }
+  };
+  return api;
+})();
+window.__diag = DIAG;
+try { if (window.parent && window.parent !== window) window.parent.__diag = DIAG; } catch (e) { /* cross-origin parent */ }
+if (/[?&]diag=1/.test(location.search)) setTimeout(function () { DIAG.on(); DIAG.report(); }, 4000);
+
 /* --------------------------------------------------------------- start */
 window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, search: search, trail: trail, get time() { return time; }, get intro() { return introT; }, get anim() { return !!camAnim; },
   focusNode: focusNode, unfocus: unfocus, resetView: resetView, renderer: renderer, scene: scene, camera: camera, THREE: THREE, renderFrame: renderFrame, rtScene: rtScene, BEADS: BEADS, connState: connState, EDGES: EDGES, nodes_: nodes, rtType: rtType, matBright: matBright, matComposite: matComposite,
