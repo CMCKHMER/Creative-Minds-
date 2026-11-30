@@ -538,11 +538,11 @@ var SECTIONS = [
     modules: [['Kid 5–12 pathway', 'Online', 'kid-grades'], ['GEP & ISEC', 'Online', 'gep-isec'], ['Resource library', 'Online', 'resources'], ['Reading room', 'Online', 'library'], ['Learning games', 'Online', 'games'], ['The Brain Lounge', 'Online', 'brain-lounge']],
     keys: ['program', 'material', 'kid', 'grade', 'gep', 'isec', 'resource', 'library', 'reading', 'book', 'game', 'brain'],
     icon: '<circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1z"/><path d="M8 8h.01M16 8h.01"/>' },
-  { id: 'classroom', name: 'Classroom Tools', route: 'teacher-tools', color: 0xffb547, css: '#ffb547', tag: 'Teacher workspace and live class',
-    desc: 'Open the teacher toolkit, create classroom materials, review live class results, or try the interactive tools. These are direct links into the existing CMC sections.',
-    stats: [['4', 'Destinations'], ['Live', 'Class tools'], ['One', 'Workspace']],
-    modules: [['Teacher tools', 'Online', 'teacher-tools'], ['Creative Minds Studio', 'Online', 'lms-workspace'], ['Live class results', 'Online', 'live-results'], ['Try it live', 'Online', 'interactive-demo']],
-    keys: ['teacher', 'classroom', 'studio', 'live', 'results', 'interactive', 'tools', 'worksheet'],
+  { id: 'classroom', name: 'Teacher Command Center', route: 'teacher-command-center', color: 0x48eaff, css: '#48eaff', tag: 'The intelligence core behind every classroom',
+    desc: 'Connect directly to the CMC Teacher Command Center: the operating core for lesson creation, assessment, student intelligence, classroom planning, and connected teaching tools.',
+    stats: [['10', 'Connected systems'], ['AI', 'Classroom core'], ['Live', 'CMC network']],
+    modules: [['Teacher Command Center', 'Online', 'teacher-command-center'], ['Teacher tools', 'Online', 'teacher-tools'], ['Creative Minds Studio', 'Online', 'lms-workspace'], ['Live class results', 'Online', 'live-results'], ['Try it live', 'Online', 'interactive-demo']],
+    keys: ['teacher', 'classroom', 'command', 'studio', 'live', 'results', 'interactive', 'tools', 'worksheet'],
     icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M12 18v3M7 12h4M7 15h7"/>' },
   { id: 'about', name: 'About CMC', route: 'features', color: 0x9b5cff, css: '#9b5cff', tag: 'Features, plans, and help',
     desc: 'Understand what is available, see how the platform works, compare plans, get answers, and start a teacher account. All About CMC pages are linked here.',
@@ -1457,8 +1457,13 @@ SECTIONS.forEach(function (s, i) {
 });
 
 /* ------------------------------------------------------------ DOM: panel */
+function notifyPanelState(open) {
+  if (window.parent && window.parent !== window && document.documentElement.classList.contains('embedded')) {
+    window.parent.postMessage({ type: 'cmc-holo-panel', open: !!open }, window.location.origin);
+  }
+}
 function renderPanel() {
-  var i = focus.node; if (i < 0) { panelEl.classList.remove('show'); return; }
+  var i = focus.node; if (i < 0) { panelEl.classList.remove('show'); notifyPanelState(false); return; }
   var s = SECTIONS[i], c = s.css;
   var mods = s.modules.map(function (m, j) {
     return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' ? 'ok' : '') + '">' + m[1] + '</span></li>';
@@ -1490,6 +1495,7 @@ function renderPanel() {
     li.addEventListener('pointerleave', function () { if (hovered.node === i) hovered.sat = -1; });
   });
   panelEl.classList.remove('show'); void panelEl.offsetWidth; panelEl.classList.add('show');
+  notifyPanelState(true);
 }
 
 /* ----------------------------------------------------------- DOM: crumbs */
@@ -1645,11 +1651,13 @@ function focusNode(i, sat) {
 }
 function unfocus() {
   if (focus.node < 0) return;
-  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show');
+  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   camAnim = { t: 0, dur: 1.0, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw, toPitch: view.pitch, toDist: DIST_DEFAULT };
 }
 function navigateToRoute(route) {
   if (!route) return;
+  notifyPanelState(false);
+  panelEl.classList.remove('show');
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'cmc-holo-navigate', route: route }, window.location.origin);
   } else {
@@ -1664,7 +1672,7 @@ function enterSection(i) {
 }
 function resetView() {
   var wasFocused = focus.node >= 0;
-  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show');
+  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   clearTrail();
   camAnim = { t: 0, dur: 1.2, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw + wrapAngle(0.42 - view.yaw), toPitch: 0.16, toDist: DIST_DEFAULT };
   view.yawVel = view.pitchVel = 0;
