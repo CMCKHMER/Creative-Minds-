@@ -30,7 +30,7 @@ import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDire
 import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { ProgressProvider } from './hooks/useProgress';
 import { CommandPalette } from './components/CommandPalette';
-import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute } from './lib/sitePages';
+import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import { postIdFromSearch } from './lib/announcementMedia';
 
 /**
@@ -91,6 +91,7 @@ const LearningGamesPage = lazy(() => retryImport(() => import('./components/Lear
 const BrainLoungePage = lazy(() => retryImport(() => import('./components/BrainLoungePage')).then(m => ({ default: m.BrainLoungePage })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
+const TeacherCommandCenter = lazy(() => retryImport(() => import('./components/TeacherCommandCenter')).then(m => ({ default: m.TeacherCommandCenter })));
 
 const HOME_TITLE = typeof document !== 'undefined' ? document.title : '';
 
@@ -148,7 +149,16 @@ function AppBody() {
     return { route: resolveRoute(hash), hash, tick: 0 };
   });
   const route = nav.route;
-  const page = route === 'home' ? undefined : findPage(route);
+  const isTeacherCommandCenter = route === TEACHER_COMMAND_CENTER_ROUTE;
+  const page = route === 'home' || isTeacherCommandCenter ? undefined : findPage(route);
+
+  // A sphere popup can be raised above the home HUD while selected. Clear that
+  // temporary stacking mode whenever another route takes over the world.
+  useEffect(() => {
+    const app = document.querySelector<HTMLElement>('.cmc-app');
+    app?.removeAttribute('data-sphere-panel-open');
+    app?.querySelector('.cmc-sphere-environment')?.classList.remove('cmc-sphere-environment--panel-open');
+  }, [nav.tick]);
 
   const openMemberAuth = useCallback((mode: 'sign-up' | 'sign-in' = 'sign-up') => {
     setAuthInitialMode(mode);
@@ -249,7 +259,7 @@ function AppBody() {
       let base = routeRef.current;
       if (isInPageAnchor(hash)) {
         const remembered: unknown = window.history.state?.cmcPage;
-        if (typeof remembered === 'string' && (remembered === 'home' || findPage(remembered))) {
+        if (typeof remembered === 'string' && (remembered === 'home' || remembered === TEACHER_COMMAND_CENTER_ROUTE || findPage(remembered))) {
           base = remembered;
         } else {
           try {
@@ -285,8 +295,10 @@ function AppBody() {
 
   // The tab title names the page that is open.
   useEffect(() => {
-    document.title = page ? `${page.title} · CMC Network Hub` : HOME_TITLE;
-  }, [page]);
+    document.title = isTeacherCommandCenter
+      ? 'Teacher Command Center · CMC Network Hub'
+      : page ? `${page.title} · CMC Network Hub` : HOME_TITLE;
+  }, [isTeacherCommandCenter, page]);
 
   // Deep-link support for every locked surface: `?auth=signup|signin|student|
   // teacher|user` opens the account dialog in the right mode, and a validated
@@ -594,7 +606,7 @@ function AppBody() {
   return (
     <div
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
-      data-route={page && body ? page.id : 'home'}
+      data-route={page && body ? page.id : isTeacherCommandCenter ? TEACHER_COMMAND_CENTER_ROUTE : 'home'}
     >
       {/* The sphere stays mounted through route changes, so site content opens
           inside the same interactive 3D environment instead of replacing it. */}
@@ -610,12 +622,22 @@ function AppBody() {
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
-      {!page && <IntelligenceOverlay />}
-      {!page && (
+      {!page && !isTeacherCommandCenter && <IntelligenceOverlay />}
+      {!page && !isTeacherCommandCenter && (
         <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
           <NewsSidePanel onSeeAll={openNewsPage} />
         </div>
       )}
+
+      {isTeacherCommandCenter ? (
+        <main className="cmc-page cmc-world-content cmc-world-content--page cmc-command-center-world flex-1" key={TEACHER_COMMAND_CENTER_ROUTE}>
+          <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone cmc-world-panel--command-center">
+            <Suspense fallback={<div className="cmc-command-center-loading" role="status">Connecting to the intelligence core…</div>}>
+              <TeacherCommandCenter />
+            </Suspense>
+          </div>
+        </main>
+      ) : null}
 
       {page && body ? (
         /* A selected section rises into view as a floating panel over the sphere. */
@@ -628,7 +650,7 @@ function AppBody() {
         </main>
       ) : null}
 
-      {page && body && (
+      {(page && body || isTeacherCommandCenter) && (
         <Footer
           onOpenQuickLinks={() => setQuickDrawerOpen(true)}
           onOpenTeacherPass={() => openMemberAuth('sign-up')}

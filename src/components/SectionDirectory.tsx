@@ -6,7 +6,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
-  DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, neighbours, pagesInGroup,
+  DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
   type SitePage,
 } from '../lib/sitePages';
 import { PAGE_ICONS } from './pageIcons';
@@ -61,7 +61,15 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
     const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown; velocity?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      if (message.type === 'cmc-holo-panel') {
+        const environment = sphereFrame.current?.closest('.cmc-sphere-environment');
+        const app = environment?.closest<HTMLElement>('.cmc-app');
+        const shouldRaise = message.open === true && app?.dataset.route === 'home';
+        environment?.classList.toggle('cmc-sphere-environment--panel-open', Boolean(shouldRaise));
+        app?.toggleAttribute('data-sphere-panel-open', Boolean(shouldRaise));
+        return;
+      }
       if (message.type === 'cmc-holo-wheel') {
         if (!immersive || typeof message.deltaY !== 'number' || !Number.isFinite(message.deltaY)) return;
         stopScrollInertia();
@@ -91,8 +99,9 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
         return;
       }
       if (message.type !== 'cmc-holo-navigate' || typeof message.route !== 'string') return;
-      // The iframe may navigate only to a known in-app page.
-      if (!SITE_PAGES.some((page) => page.id === message.route)) return;
+      // The iframe may navigate only to a known in-app page or the direct
+      // Teacher Command Center neural-core route (not part of the page menu).
+      if (message.route !== TEACHER_COMMAND_CENTER_ROUTE && !SITE_PAGES.some((page) => page.id === message.route)) return;
       window.location.hash = message.route;
     };
 

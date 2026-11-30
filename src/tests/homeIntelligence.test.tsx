@@ -16,7 +16,7 @@ const htmlSource = readFileSync(join(sourceRoot, '..', 'index.html'), 'utf8');
 describe('living education network shell', () => {
   it('keeps the navigation sphere mounted and adds the intelligence layer only on home', () => {
     expect(appSource).toContain('<SectionDirectory immersive />');
-    expect(appSource).toContain("{!page && <IntelligenceOverlay />}");
+    expect(appSource).toContain('{!page && !isTeacherCommandCenter && <IntelligenceOverlay />}');
     expect(appSource).toContain('<NewsSidePanel onSeeAll={openNewsPage} />');
   });
 
@@ -58,6 +58,12 @@ describe('living education network shell', () => {
     expect(themeSource).toContain('.cmc-intelligence-module--analytics');
     expect(themeSource).toContain('@keyframes cmc-module-float-a');
     expect(themeSource).toContain('.cmc-intelligence-telemetry');
+    expect(themeSource).toContain(".cmc-app[data-route='home'] .cmc-intelligence-module {");
+    expect(themeSource).toContain('border-radius: 16px !important;');
+    expect(themeSource).toContain('--module-accent: #50eaff');
+    expect(themeSource).toContain('--module-accent: #c18bff');
+    expect(themeSource).toContain('html.light .cmc-app[data-route=\'home\'] .cmc-intelligence-module');
+    expect(themeSource).toContain('html.light .cmc-app[data-route=\'home\'] .cmc-intelligence-module--analytics');
     expect(themeSource).toContain('cmc-intelligence-orbit,\n  .cmc-intelligence-module { animation: none !important; }');
   });
 
@@ -71,6 +77,11 @@ describe('living education network shell', () => {
     expect(markup).toContain('Teacher Studio');
     expect(markup).toContain('Student Pathways');
     expect(markup).toContain('Privacy information for this preview');
+    expect(markup).toContain('cmc-footer-brand-card');
+    expect(markup.match(/cmc-footer-link-card/g)).toHaveLength(4);
+    expect(markup).toContain('cmc-footer-legal');
+    expect(themeSource).toContain('.cmc-app footer.cmc-network-footer .cmc-footer-link-card');
+    expect(themeSource).toContain('background: linear-gradient(145deg, rgba(6, 19, 38, .97)');
   });
 
   it('defaults to the midnight universe while preserving an explicitly saved light theme', () => {

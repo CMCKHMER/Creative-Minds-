@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, findPage, hashKey, isInPageAnchor, neighbours,
-  pagesInGroup, resolveRoute,
+  pagesInGroup, resolveRoute, TEACHER_COMMAND_CENTER_ROUTE,
 } from '../lib/sitePages';
 import { parseTeasers, teaserAge, teaserUrl } from '../lib/announcementTeaser';
 
@@ -85,6 +85,10 @@ describe('addresses', () => {
     }
     expect(resolveRoute('#firebase-dashboard')).toBe('live-results');
     expect(resolveRoute('#blog')).toBe('announcements');
+    expect(resolveRoute(`#${TEACHER_COMMAND_CENTER_ROUTE}`)).toBe(TEACHER_COMMAND_CENTER_ROUTE);
+    expect(resolveRoute(`#${TEACHER_COMMAND_CENTER_ROUTE}`, 'pricing')).toBe(TEACHER_COMMAND_CENTER_ROUTE);
+    expect(isInPageAnchor(`#${TEACHER_COMMAND_CENTER_ROUTE}`)).toBe(false);
+    expect(findPage(TEACHER_COMMAND_CENTER_ROUTE)).toBeUndefined();
   });
 
   it('treats any other hash as an anchor inside the page already open', () => {
