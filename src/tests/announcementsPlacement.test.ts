@@ -35,7 +35,7 @@ describe('home navigation sphere', () => {
 
   it('makes the orbiting category names clear and emphasizes the selected system', () => {
     expect(sphereSrc).toContain('font-weight:850;font-size:clamp(14px,1.18vw,17px)');
-    expect(sphereSrc).toContain('.node-label.focused .nl-name{font-weight:900');
+    expect(sphereSrc).toContain('.node-label.focused .nl-name{font-weight:900;color:#fff');
     expect(sphereSrc).toContain('font-size:clamp(10px,.78vw,12px);font-weight:750');
     expect(sphereSrc).toContain("el.addEventListener('click', function (e) { e.stopPropagation(); focusNode(d.i, -1); });");
   });
