@@ -36,6 +36,7 @@ describe('site-wide holographic sphere visual system', () => {
     expect(theme).toContain('.cmc-world-panel {');
     expect(theme).toContain('background: transparent !important;');
     expect(theme).toContain('.cmc-world-panel :is(.cmc-card');
+    expect(theme).toContain('.cmc-core-node {');
     expect(theme).toContain('.cmc-world-panel .cmc-page-bar');
   });
 

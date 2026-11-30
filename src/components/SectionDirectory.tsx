@@ -2,20 +2,13 @@
  * The home-page section sphere and the frame of a section page.
  * The sphere is the sole home-page directory; its routes map to the canonical
  * page ids in src/lib/sitePages.ts.
- *
- * The front door (`#home`) is the sphere and nothing else: no panels are on
- * screen until the visitor enters the sphere and chooses a section. When it
- * does, the sphere says so (see lib/sphereStage) and this component shows the
- * chosen route in the glass beside it — so the sphere, not a stack of panels
- * behind it, controls what the page displays.
  */
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
   type SitePage,
 } from '../lib/sitePages';
-import { readHoloCommand } from '../lib/sphereStage';
 import { PAGE_ICONS } from './pageIcons';
 
 function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
@@ -56,72 +49,10 @@ function PageCard({ page }: { page: SitePage }) {
   );
 }
 
-export interface SectionDirectoryProps {
-  /** Draw the sphere as the full-page environment rather than a framed card. */
-  immersive?: boolean;
-  /**
-   * The route the page is showing. The sphere's own "explore" map only stands
-   * in on the front door; once a route is open it steps aside for that page.
-   */
-  route?: string;
-  /** Called when the sphere selects a section, or asks to return to it. */
-  onSelectRoute?: (route: string | null) => void;
-  /** The open route's panel. Rendered instead of the explore map. */
-  children?: ReactNode;
-}
-
-export function SectionDirectory({
-  immersive = false, route = 'home', onSelectRoute, children,
-}: SectionDirectoryProps) {
+export function SectionDirectory({ immersive = false }: { immersive?: boolean }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
-  const selected = route !== 'home';
-  /* The message listener is registered once; this keeps the latest callback
-     reachable without re-subscribing on every render. */
-  const onSelectRef = useRef(onSelectRoute);
-  useEffect(() => { onSelectRef.current = onSelectRoute; }, [onSelectRoute]);
-
-  /* Tell the sphere which side of the door we are on. On the front door it
-     shows its own chrome (brand, search, legend, focus card) and opens a route
-     from its "Open section" button; once a route is open the page supplies the
-     chrome and the sphere becomes the living background. */
-  useEffect(() => {
-    if (!immersive) return;
-    const frame = sphereFrame.current?.contentWindow;
-    if (!frame) return;
-    frame.postMessage(
-      { type: 'cmc-holo-mode', mode: selected ? 'page' : 'stage' },
-      window.location.origin,
-    );
-  }, [immersive, selected]);
-
-  /* The sphere boots after the first render, so repeat the mode when it says
-     it is ready. */
-  useEffect(() => {
-    const onReady = (event: MessageEvent<unknown>) => {
-      if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
-      const data = event.data as { type?: unknown } | null;
-      if (data?.type !== 'cmc-holo-ready') return;
-      sphereFrame.current?.contentWindow?.postMessage(
-        { type: 'cmc-holo-mode', mode: selected ? 'page' : 'stage' },
-        window.location.origin,
-      );
-    };
-    window.addEventListener('message', onReady);
-    return () => window.removeEventListener('message', onReady);
-  }, [selected]);
 
   useEffect(() => {
-    const isRoute = (id: string) => SITE_PAGES.some((page) => page.id === id);
-    const handleSphereCommand = (event: MessageEvent<unknown>) => {
-      // Only our own sphere, and only from our own origin.
-      if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
-      const command = readHoloCommand(event.data, isRoute);
-      if (!command) return;
-      onSelectRef.current?.(command.type === 'select' ? command.route : null);
-    };
-    window.addEventListener('message', handleSphereCommand);
-    return () => window.removeEventListener('message', handleSphereCommand);
-  }, []);
     let scrollInertiaFrame = 0;
     const stopScrollInertia = () => {
       if (scrollInertiaFrame) cancelAnimationFrame(scrollInertiaFrame);
@@ -288,7 +219,6 @@ export function SectionDirectory({
     <section
       id={DIRECTORY_HASH}
       className={immersive ? 'cmc-sphere-environment' : 'cmc-directory cmc-directory--sphere'}
-      data-selected={selected ? 'true' : 'false'}
       aria-label="Explore Creative Minds Network sections"
     >
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
@@ -301,10 +231,6 @@ export function SectionDirectory({
           allow="fullscreen"
         />
       </div>
-      {/* No site panels on the front door. The sphere's own focus card is the
-          selector; the host only supplies the glass once a route is open. */}
-      {selected && <div className={immersive ? 'cmc-sphere-stage' : undefined}>{children}</div>}
-      <p className="sr-only">Drag the sphere to rotate, use the zoom buttons, and choose a sphere node to open that area of the site inside the environment.</p>
       <p className="sr-only">Drag the sphere to rotate, use the zoom buttons, and choose a sphere node to open that area of the site inside the environment. On touch screens, swipe vertically to scroll the page, swipe horizontally to rotate, and pinch to zoom.</p>
     </section>
   );

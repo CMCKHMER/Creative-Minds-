@@ -26,8 +26,6 @@ import type { AccountType } from './lib/userProfile';
 import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
-import { SectionDirectory } from './components/SectionDirectory';
-import { RoutePanel } from './components/RoutePanel';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { ProgressProvider } from './hooks/useProgress';
@@ -380,98 +378,6 @@ function AppBody() {
     </ErrorBoundary>
   );
 
-  /** A sphere selection: open that page. `null` returns to the sphere.
-   *  Declared before the standalone-page branches below, which need it too. */
-  const openPageOrHome = (id: string | null) => {
-    if (!id || id === 'home') {
-      // Clearing the hash (not setting `#home`) leaves the front door clean.
-      try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); }
-      catch { /* the sphere still shows */ }
-      setNav((state) => ({ route: 'home', hash: '', tick: state.tick + 1 }));
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      return;
-    }
-    openPage(id);
-  };
-
-  /** The hub page: the introduction, the journey and the roadmap that used to
-   *  sit behind the sphere. Now they open inside it, as one sphere destination. */
-  const hubBody = () => (
-    <>
-      <Hero
-        onExploreTools={openTeacherToolsPage}
-        onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
-        onOpenTeacherPass={() => openMemberAuth('sign-up')}
-        onOpenPdfLibrary={() => openPage('library')}
-        onOpenInteractiveBooks={() => setBookshelfShelf('interactive')}
-        sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}
-      />
-
-      {/* The journey: level, streak, achievements and the five-stop map. */}
-      <div className="cmc-home-story">
-        <ProgressRail onOpenPage={openPage} />
-
-        <div className="cmc-home-story__cards">
-          <GrowCard
-            eyebrow="How it works"
-            title="Every score is graded as you submit"
-            summary="Auto-graded practice, then a teacher view that shows who needs help — not just who finished."
-            moreLabel="What gets marked"
-            detail={
-              <ul>
-                <li><strong>Mock tests</strong> — four sections, per-question scoring with a band estimate.</li>
-                <li><strong>Worksheets</strong> — answers keyed in seconds, class averages on the spot.</li>
-                <li><strong>Games</strong> — accuracy and speed tracked per student, not per device.</li>
-              </ul>
-            }
-          />
-          <GrowCard
-            eyebrow="Built for a real classroom"
-            title="Designed around 40 students, one phone"
-            summary="The teacher tools assume a projector, a slow connection and a class that has already started."
-            moreLabel="Why it is built this way"
-            detail={
-              <ul>
-                <li>Pages render server-free and work offline once visited.</li>
-                <li>Everything that grades is a single tap, not a form.</li>
-                <li>No account is needed to look around — only to save work.</li>
-              </ul>
-            }
-            featured
-          />
-        </div>
-      </div>
-
-      {/* Futuristic floating-3D holographic AI Roadmap showcase */}
-      <AiFutureShowcase />
-    </>
-  );
-
-  /* The site chrome for an open page. Shared so the hub, which returns its own
-     tree, shows the same header and footer as every other route. */
-  const navbar = (
-    <Navbar
-      onOpenQuickLinks={() => setQuickDrawerOpen(true)}
-      onOpenSearch={() => setPaletteOpen(true)}
-      onOpenTeacherPass={() => openMemberAuth('sign-up')}
-      onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
-    />
-  );
-  const footer = (
-    <Footer
-      onOpenQuickLinks={() => setQuickDrawerOpen(true)}
-      onOpenTeacherPass={() => openMemberAuth('sign-up')}
-    />
-  );
-
-  // ── Pages that bring their own header ──────────────────────────────
-  // They still open inside the sphere: the sphere is the site's selector, so
-  // leaving it on these routes would be a way out of the world rather than a
-  // way through it. `standalone` pages render on the page, not the panel.
-  const standalone = (id: string, node: ReactNode) => (
-    <>
-      <SectionDirectory immersive route={id} onSelectRoute={openPageOrHome} />
-      <div className="cmc-standalone-layer">{node}</div>
   // Standalone section pages share the same sphere backdrop and rise into the
   // same transparent floating panel as the regular section routes.
   const standaloneFrame = (content: ReactNode) => (
@@ -503,59 +409,7 @@ function AppBody() {
     </Suspense>,
   );
 
-  if (route === 'games') {
-    return standalone('games', (
-      <Suspense fallback={null}>
-        <LearningGamesPage onBackHome={returnHome} />
-      </Suspense>
-    ));
-  }
-
   // The Reading room: books read on the site (list in public/library/catalog.json).
-  if (route === 'library') {
-    return standalone('library', (
-      <Suspense fallback={null}>
-        <LibraryPage onBackHome={returnHome} />
-      </Suspense>
-    ));
-  }
-
-  if (route === 'teacher-tools') {
-    return standalone('teacher-tools', (
-      <Suspense fallback={null}>
-        <TeacherToolsPage onBackHome={returnHome} onOpenAuth={() => openMemberAuth('sign-up')} />
-      </Suspense>
-    ));
-  }
-
-  if (route === 'news') {
-    return standalone('news', (
-      <Suspense fallback={null}>
-        <NewsPage onBackHome={returnHome} />
-      </Suspense>
-    ));
-  }
-
-  // The hub: the old home composition, now a destination the sphere opens.
-  if (route === 'hub') {
-    return (
-      <>
-        <SectionDirectory immersive route="hub" onSelectRoute={openPageOrHome} />
-        <div className="cmc-sphere-stage">
-          <main className="cmc-app-shell min-h-screen bg-slate-950 text-slate-100 flex flex-col relative">
-            {navbar}
-            <main className="cmc-page cmc-world-content cmc-world-content--page flex-1">
-              <RoutePanel route="hub" page={findPage('hub')} onLeave={() => openPageOrHome(null)}>
-                {hubBody()}
-              </RoutePanel>
-            </main>
-            {footer}
-          </main>
-        </div>
-        {authModal}
-      </>
-    );
-  }
   if (route === 'library') return standaloneFrame(
     <Suspense fallback={null}>
       <LibraryPage onBackHome={returnHome} />
@@ -577,13 +431,6 @@ function AppBody() {
   // The Brain Lounge — dedicated arcade page for CMC-built games
   // (cartridge registry in src/games/registry.ts). Reachable from the
   // navbar, Quick Links, its card, or directly via #brain-lounge.
-  if (route === 'brain-lounge') {
-    return standalone('brain-lounge', (
-      <Suspense fallback={null}>
-        <BrainLoungePage onBackHome={returnHome} />
-      </Suspense>
-    ));
-  }
   if (route === 'brain-lounge') return standaloneFrame(
     <Suspense fallback={null}>
       <BrainLoungePage onBackHome={returnHome} />
@@ -678,8 +525,6 @@ function AppBody() {
           <InteractiveShowcase />
         </LazyMount>
       );
-      // `hub` is deliberately absent: its composition is `hubBody`, rendered
-      // through the route panel below, so it never passes through this switch.
       // Core Features Bento Grid
       case 'features': return (
         <LazyMount id="features" minHeight={640}>
@@ -758,56 +603,18 @@ function AppBody() {
 
   const body = page ? sectionBody(page.id) : null;
 
-  /** Leave the open page and return to the sphere. */
-  const returnToSphere = () => openPageOrHome(null);
-
-  /* The sphere is the selector. `route` is home on the front door, so a null
-     (or home) selection means "show nothing but the sphere". */
-  /* A page is open when it has body content (every section page does) or it
-     is the hub, whose composition lives in `hubBody`. */
-  const pageOpen = !!page && (!!body || page.id === 'hub');
-  const sphereStage = route === 'home' || !pageOpen;
-
-
-  /** The hub renders its own composition; every other page uses its body. */
-  const pageBody = page?.id === 'hub' ? hubBody() : body;
-
   return (
     <div
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
-      data-route={pageOpen ? page.id : 'home'}
-      data-sphere-stage={sphereStage ? 'true' : 'false'}
       data-route={page && body ? page.id : isTeacherCommandCenter ? TEACHER_COMMAND_CENTER_ROUTE : 'home'}
     >
-      {/* The front door is the sphere and nothing else. It stays mounted
-          through route changes, so a section opens inside the same 3D
-          environment, and it is the only thing that can select what the page
-          shows: its select / clear messages drive the route below. */}
-      <SectionDirectory immersive route={route} onSelectRoute={openPageOrHome} />
+      {/* The sphere stays mounted through route changes, so site content opens
+          inside the same interactive 3D environment instead of replacing it. */}
+      <SectionDirectory immersive />
 
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
 
-      {/* Sticky Top Navbar — site chrome belongs to an open page, not to the
-          front door, where the sphere is the interface. */}
-      {!sphereStage && navbar}
-
-      {page && pageOpen ? (
-        /* A section page, opened by the sphere. The panel keeps the way back
-           to the sphere at the top and the neighbouring pages at the bottom. */
-        <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id}>
-          <RoutePanel route={page.id} page={page} onLeave={returnToSphere}>
-            {pageBody}
-          </RoutePanel>
-        </main>
-      ) : route === 'home' ? (
-        /* The front door itself: no panels at all. The sphere is the whole
-           interface until it selects something. */
-        <main className="cmc-world-content cmc-world-content--home flex-1" aria-hidden="true" />
-      ) : null}
-
-      {/* Footer */}
-      {!sphereStage && footer}
       {/* Sticky Top Navbar */}
       <Navbar
         onOpenQuickLinks={() => setQuickDrawerOpen(true)}
@@ -870,10 +677,6 @@ function AppBody() {
           gates the MiniMockTest. */}
       {authModal}
 
-      {/* Live stats + Top Teachers ticker — fixed at the bottom of the
-          viewport. Shown on the home page only. */}
-      {/* Site chrome belongs to an open page — never to the front door. */}
-      {!sphereStage && <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />}
 
       {/* Teacher accounts that are not verified yet (no school email and no
           admin approval) get no platform access — cover the site until then. */}
@@ -900,9 +703,6 @@ function AppBody() {
         </Suspense>
       </ErrorBoundary>
 
-      {/* Floating Quick Action Dock — sits above the TickerBanner so
-          neither overlaps the other, respecting iOS safe-area insets. */}
-      {!sphereStage && <div className="cmc-dock fixed right-4 sm:right-6 z-40 flex items-center gap-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-24">
       {/* Quick actions stay available over selected sections, but the initial
           view remains clear so the sphere is the sole focal element. */}
       {page && <div className="cmc-dock fixed right-4 sm:right-6 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] sm:bottom-16 z-40 flex items-center gap-2">
