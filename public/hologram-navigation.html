@@ -140,36 +140,49 @@ button{background:none;border:0;cursor:pointer}
   display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 0 10px;pointer-events:auto;cursor:pointer;
   transition:opacity .25s;-webkit-user-select:none;user-select:none;
 }
+/* Open lettering on a soft core glow.
+   A category name is drawn straight on the sphere: the glyphs plus a radial
+   glow that fades to nothing far inside the name's own box. No plate, so
+   nothing can show up as a hard-edged rectangle inside the hologram — the old
+   opaque rounded plate did exactly that whenever its corners were lost (names
+   overlapping each other, a GPU that painted the plate instead of its border,
+   a back-hemisphere name faded to 22% alpha).
+   Legibility comes from the type: heavy weight, a dark halo tight to the glyphs
+   and a coloured glow on top; the soft glow only lifts the words off a bright
+   sphere. No background and no backdrop-filter — a backdrop filter over the
+   live WebGL canvas is the opaque-block hazard too. */
 .node-label .nl-name{
-  padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 58%,transparent);border-radius:8px;
-  /* Deliberately NOT backdrop-filter. These labels sit directly over the live
-     WebGL canvas, and a backdrop filter there makes the browser rasterise a
-     snapshot of that canvas into a composited layer. On some GPUs (reported on
-     both desktop and mobile) that snapshot paints as an opaque black block over
-     the sphere. A slightly more opaque plate looks the same over the dark scene
-     and never has to sample it. */
-  background:rgba(4,12,28,.88);
+  padding:2px 16px;border:0;border-radius:0;
+  background:radial-gradient(closest-side ellipse at 50% 55%,rgba(2,7,18,.66),rgba(2,7,18,.34) 62%,rgba(2,7,18,0) 100%);
   font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
-  text-shadow:0 0 16px currentColor,0 0 3px rgba(255,255,255,.95);box-shadow:0 0 18px color-mix(in srgb,currentColor 20%,transparent);
+  text-shadow:
+    0 0 2px rgba(2,6,16,.95),
+    0 1px 3px rgba(2,6,16,.95),
+    0 0 14px currentColor,
+    0 0 26px color-mix(in srgb,currentColor 55%,transparent);
 }
-.node-label .nl-sub{font-family:var(--mono);font-size:clamp(9px,.72vw,10.5px);font-weight:700;letter-spacing:.12em;color:var(--ink);opacity:1;text-shadow:0 1px 5px #03050e}
-.node-label .nl-line{width:2px;height:14px;background:linear-gradient(to bottom,currentColor,transparent);opacity:.9}
+.node-label .nl-sub{
+  font-family:var(--mono);font-size:clamp(9px,.72vw,10.5px);font-weight:700;letter-spacing:.12em;color:var(--ink);opacity:1;
+  text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 4px rgba(2,6,16,.9),0 0 8px rgba(2,6,16,.75);
+}
+.node-label .nl-line{display:none}
 .node-label::after{
-  content:"";position:absolute;bottom:-2px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff;
+  content:"";position:absolute;bottom:0;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff;
   box-shadow:0 0 10px currentColor,0 0 4px #fff;
 }
-.node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.1);text-shadow:0 0 22px currentColor,0 0 7px rgba(255,255,255,1)}
-.node-label .nl-name{transition:transform .25s,box-shadow .25s,background .25s}
-.node-label.focused .nl-name{font-weight:900;background:rgba(4,12,28,.94);box-shadow:0 0 24px color-mix(in srgb,currentColor 46%,transparent),0 0 0 1px rgba(255,255,255,.24) inset}
+.node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.06);text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.95),0 0 18px currentColor,0 0 34px currentColor}
+.node-label .nl-name{transition:transform .25s,color .25s,text-shadow .25s}
+.node-label.focused .nl-name{font-weight:900;color:#fff;text-shadow:0 0 2px rgba(2,6,16,1),0 1px 4px rgba(2,6,16,1),0 0 20px currentColor,0 0 40px currentColor}
+/* Orbiting page names: text only, for the same reason. */
 .sat-label{
   position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
-  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:4px 8px;border-radius:7px;background:rgba(4,12,28,.82);
-  border:1px solid rgba(170,215,255,.3);text-shadow:0 0 8px currentColor;box-shadow:0 3px 12px rgba(0,0,0,.24);
+  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:1px 3px;border:0;border-radius:0;background:transparent;
+  text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.9),0 0 10px currentColor;
   pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
 }
-.sat-label.on{opacity:.9}
+.sat-label.on{opacity:.92}
 .sat-label.flip{text-align:right}
-.sat-label.hot{opacity:1;border-color:currentColor;box-shadow:0 0 12px color-mix(in srgb,currentColor 40%,transparent);color:#fff}
+.sat-label.hot{opacity:1;color:#fff;text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.9),0 0 14px currentColor,0 0 24px currentColor}
 
 /* ---------- info panel (hover tooltip + focus panel share the card look) ---------- */
 .card-title{display:flex;align-items:center;gap:10px}
@@ -326,7 +339,7 @@ html.embedded .hud .read-br { display:none; }
 #flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,rgba(190,250,255,1),rgba(0,229,255,.6) 30%,rgba(61,139,255,0) 70%);opacity:0;pointer-events:none;z-index:35;mix-blend-mode:screen}
 #flash.go{animation:flash .9s ease-out}
 @keyframes flash{0%{opacity:0}18%{opacity:.95}100%{opacity:0}}
-#vignette{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,rgba(2,4,12,.55) 100%);transition:opacity .8s}
+#vignette{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 38%,rgba(2,4,12,.42) 72%,rgba(1,2,8,.82) 100%);transition:opacity .8s}
 
 /* ---------- boot ---------- */
 .boot{position:absolute;inset:0;z-index:60;background:#03050e;display:grid;place-items:center;transition:opacity .7s ease;overflow:hidden}
@@ -1258,8 +1271,11 @@ var nebulaMat = new THREE.ShaderMaterial({
     'float n1=fbm(d*2.2+vec3(0.0,uTime*0.004,0.0));float n2=fbm(d*4.6+vec3(3.0,1.0,uTime*0.003));',
     'float c1=smoothstep(-0.15,0.75,n1);float c2=smoothstep(0.0,0.8,n2);',
     'vec3 axis=normalize(vec3(0.35,0.8,0.45));float band=exp(-pow(dot(d,axis)*2.4,2.0));',
-    'vec3 col=vec3(0.010,0.014,0.038)+vec3(0.17,0.09,0.36)*c1*0.24+vec3(0.04,0.27,0.38)*c2*0.10+vec3(0.06,0.12,0.42)*band*0.26*(0.6+0.4*c1);',
-    'col+=vec3(0.95,0.78,0.5)*band*c2*0.045;',
+    /* Deep space, not dusk. The nebula wash was reading as a lit haze that
+       washed the whole scene out; the sky now stays near-black at the edges and
+       keeps its colour only in the galactic band behind the sphere. */
+    'vec3 col=vec3(0.004,0.006,0.018)+vec3(0.15,0.07,0.33)*c1*0.17+vec3(0.03,0.22,0.33)*c2*0.07+vec3(0.05,0.10,0.38)*band*0.19*(0.6+0.4*c1);',
+    'col+=vec3(0.95,0.78,0.5)*band*c2*0.03;',
     'col*=mix(0.3,1.0,smoothstep(-0.7,0.05,d.y));',
     'gl_FragColor=vec4(col,1.0);}'
   ].join('\n'),
@@ -1326,10 +1342,10 @@ var pedestalMat = new THREE.ShaderMaterial({
     'float band=step(0.3,r)*step(r,0.84);',
     'float spokes=gridLine(ang/TAU*48.0)*band*0.35;',
     'float sweep=pow(1.0-fract(ang/TAU-uTime*0.12),8.0)*band;',
-    'float coreGlow=exp(-r*r*5.0)*0.9;',
+    'float coreGlow=exp(-r*r*6.5)*0.62;',
     'float a=rings*0.8+spokes+sweep*0.9+coreGlow;a*=1.0-smoothstep(0.86,1.0,r);',
     'vec3 col=mix(vec3(0.0,0.9,1.0),vec3(1.0,0.71,0.28),0.12+0.1*sin(uTime*0.5))*(rings*1.2+spokes+sweep*1.4)+vec3(0.6,0.95,1.0)*coreGlow;',
-    'gl_FragColor=vec4(col,a*0.6);}'
+    'gl_FragColor=vec4(col,a*0.5);}'
   ].join('\n'),
   transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, extensions: { derivatives: true }
 });
@@ -1350,7 +1366,7 @@ var shaftMat = new THREE.ShaderMaterial({
     'uniform float uTime;varying vec2 vUv;varying vec3 vL;',
     'void main(){float ang=atan(vL.z,vL.x);float v=vUv.y;',
     'float streak=0.5+0.5*pow(0.5+0.5*sin(ang*9.0+uTime*0.7+sin(ang*3.0-uTime*0.45)*1.5),2.0);',
-    'float a=(pow(1.0-v,1.6)*0.16+0.03)*(0.55+0.45*streak)*(0.85+0.15*sin(uTime*2.1));',
+    'float a=(pow(1.0-v,1.7)*0.13+0.024)*(0.55+0.45*streak)*(0.85+0.15*sin(uTime*2.1));',
     'vec3 col=mix(vec3(0.0,0.95,1.0),vec3(0.5,0.4,1.0),v*0.6)*a*1.6;',
     'gl_FragColor=vec4(col,a);}'
   ].join('\n'),
@@ -1358,7 +1374,7 @@ var shaftMat = new THREE.ShaderMaterial({
 });
 var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 1.72, SHAFT_H, 72, 1, true), shaftMat);
 shaft.position.y = FLOOR_Y + SHAFT_H / 2; shaft.renderOrder = -650; env.add(shaft);
-var shaftGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x7ff5ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+var shaftGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x7ff5ff, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
 shaftGlow.scale.set(2.2, 0.75, 1); shaftGlow.position.y = FLOOR_Y + 0.05; shaftGlow.renderOrder = -640; env.add(shaftGlow);
 
 /* command-centre architecture: light columns + deck rings */
@@ -1373,7 +1389,7 @@ for (var ci = 0; ci < 12; ci++) {
   });
   var col = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr, h, 12, 1, true), m);
   col.position.set(Math.cos(ang) * rad, FLOOR_Y + h / 2, Math.sin(ang) * rad); col.renderOrder = -600; env.add(col); DECK_OBJS.push(col);
-  var cap = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: COLUMN_COLORS[ci % 4], transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  var cap = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: COLUMN_COLORS[ci % 4], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   cap.scale.set(1.1, 1.1, 1); cap.position.set(Math.cos(ang) * rad, FLOOR_Y + 0.1, Math.sin(ang) * rad); cap.renderOrder = -590; env.add(cap); DECK_OBJS.push(cap);
 }
 [{ r: 6.4, y: FLOOR_Y + 0.06, color: 0x2a6bff, op: 0.35 }, { r: 9.9, y: FLOOR_Y + 2.6, color: 0x7a4cff, op: 0.22 }].forEach(function (d) {
@@ -1390,9 +1406,9 @@ for (var fi = 0; fi < 7; fi++) {
   sp.position.set(Math.cos(fa) * fr, FLOOR_Y + 0.6 + (fi % 3) * 0.9, Math.sin(fa) * fr); sp.renderOrder = -500;
   env.add(sp); FOG_SPRITES.push({ sp: sp, a: fa, r: fr, y: sp.position.y, speed: 0.02 + (fi % 3) * 0.01 });
 }
-var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x4a5cff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x4a5cff, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
 halo.scale.set(4.8, 4.8, 1); halo.position.set(0, 0.1, -0.8); halo.renderOrder = -450; env.add(halo);
-var halo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x00b8ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+var halo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: 0x00b8ff, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
 halo2.scale.set(3.0, 3.0, 1); halo2.position.set(0, 0, -0.3); halo2.renderOrder = -440; env.add(halo2);
 
 /* anamorphic lens streak at the core */
@@ -2049,9 +2065,9 @@ function updateEnv() {
   pedestalMat.uniforms.uTime.value = time; shaftMat.uniforms.uTime.value = time;
   stars.rotation.y = time * 0.004;
   FOG_SPRITES.forEach(function (f) { var a = f.a + time * f.speed; f.sp.position.set(Math.cos(a) * f.r, f.y + Math.sin(time * 0.2 + f.a) * 0.3, Math.sin(a) * f.r); });
-  halo.material.opacity = 0.11 + 0.03 * Math.sin(time * 0.7); halo2.material.opacity = 0.08 + 0.03 * Math.sin(time * 1.1 + 2);
+  halo.material.opacity = 0.075 + 0.022 * Math.sin(time * 0.7); halo2.material.opacity = 0.055 + 0.022 * Math.sin(time * 1.1 + 2);
   streak.quaternion.copy(camera.quaternion); streakV.quaternion.copy(camera.quaternion);
-  streak.material.opacity = 0.4 + 0.1 * Math.sin(time * 2.3); shaftGlow.material.opacity = 0.45 + 0.1 * Math.sin(time * 2.1);
+  streak.material.opacity = 0.4 + 0.1 * Math.sin(time * 2.3); shaftGlow.material.opacity = 0.3 + 0.08 * Math.sin(time * 2.1);
   [stars.material, dust.material].forEach(function (m) { m.uniforms.uTime.value = time; m.uniforms.uScale.value = pointsScale; });
 }
 
@@ -2088,26 +2104,100 @@ function updateCamera(dt) {
   } else { _floorPt.set(99, 0, 99); cursorLocal.set(0, 0, 0); }
 }
 
+/* Names are lettering on the sphere, so two names must never land on top of
+   each other: overlapping words read as one broken line. Every name is
+   projected once, then ordered by how squarely it faces the camera; the ones
+   that are most directly in front win the space and any name whose line would
+   collide is simply not drawn. */
+var labelBoxes = new Array(8).fill(0).map(function () { return { x1: 0, y1: 0, x2: 0, y2: 0, w: 1, h: 1 }; });
+
 function updateLabels(dt) {
   var w = innerWidth, hgt = innerHeight, k = clamp(3.4 / view.dist, 0.55, 1.6);
+  var order = [];
   nodes.forEach(function (d, i) {
     var v = _tmp.copy(d.worldPos).project(camera), sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * hgt;
     d.sx = sx; d.sy = sy;
-    var behind = v.z > 1 || Math.abs(v.x) > 1.3 || Math.abs(v.y) > 1.3;
-    var op = behind ? 0 : d.fade * (1 - 0.8 * d.dim) * (focus.node >= 0 && focus.node !== i ? 0.3 : 1);
-    d.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + (sy - 30 * k - 12).toFixed(1) + 'px,0) translate(-50%,-100%)';
+    d.behind = v.z > 1 || Math.abs(v.x) > 1.3 || Math.abs(v.y) > 1.3;
+    /* A name belongs to the hemisphere the camera can see. A name on the far
+       side of the sphere used to be drawn at 22% alpha — which, behind an
+       opaque label plate, was exactly the "dark rectangle inside the sphere"
+       users reported. Half-visible names are not readable anyway, so the back
+       hemisphere is now hidden rather than faded, and the hand-off is a short
+       smoothstep on the node's facing so nothing pops. */
+    d.surface = smoothstep(-0.06, 0.16, d.facing);
+    if (!d.behind && d.surface > 0.02) order.push(i);
+  });
+  order.sort(function (a, b) { return nodes[b].facing - nodes[a].facing; });
+  var placed = 0;
+  nodes.forEach(function (d) { d.nameShown = false; });
+  order.forEach(function (i) {
+    var d = nodes[i];
+    // The element is centred on its star, so its own width is its collision
+    // box. A name that has never been drawn has no measured width yet:
+    // estimate it from the glyphs so the first frame does not stack two names.
+    var tw = d.el.offsetWidth || Math.max(90, d.el.textContent.length * 10);
+    var th = d.el.offsetHeight || 22;
+    var gap = 14 * k + 8;
+    // A name prefers to sit just above its star. Neighbouring categories on a
+    // phone-sized sphere are close enough to collide, so a second and a third
+    // slot are tried (a line higher, then just below the star) before the name
+    // is dropped for this frame.
+    var slots = [
+      { y: d.sy - gap, anchor: '-100%' },
+      { y: d.sy - gap - th - 5, anchor: '-100%' },
+      { y: d.sy + gap * 0.8, anchor: '0' },
+      { y: d.sy + gap * 0.8 + th + 5, anchor: '0' },
+    ];
+    for (var c = 0; c < slots.length; c++) {
+      var slot = slots[c];
+      var top = slot.anchor === '-100%' ? slot.y - th : slot.y;
+      var box = { x1: d.sx - tw / 2, y1: top, x2: d.sx + tw / 2, y2: top + th };
+      if (box.x1 < 2 || box.x2 > w - 2 || box.y1 < 2 || box.y2 > hgt - 2) continue;
+      var clash = false;
+      for (var p = 0; p < placed; p++) {
+        var o = labelBoxes[p];
+        if (box.x1 < o.x2 + 6 && box.x2 > o.x1 - 6 && box.y1 < o.y2 + 4 && box.y2 > o.y1 - 4) { clash = true; break; }
+      }
+      if (clash) continue;
+      labelBoxes[placed].x1 = box.x1; labelBoxes[placed].y1 = box.y1;
+      labelBoxes[placed].x2 = box.x2; labelBoxes[placed].y2 = box.y2;
+      placed++;
+      d.nameShown = true;
+      d.el.style.transform = 'translate3d(' + d.sx.toFixed(1) + 'px,' + slot.y.toFixed(1) + 'px,0) translate(-50%,' + slot.anchor + ')';
+      break;
+    }
+  });
+  nodes.forEach(function (d, i) {
+    var op = !d.nameShown ? 0 : d.surface * d.fade * (1 - 0.8 * d.dim) * (focus.node >= 0 && focus.node !== i ? 0.3 : 1);
     d.el.style.opacity = op.toFixed(3);
     d.el.classList.toggle('hover', hovered.node === i && hovered.sat < 0); d.el.classList.toggle('focused', focus.node === i);
+  });
+  /* Orbiting page names belong to one category at a time: the one under the
+     pointer or in focus, or whatever a search matched. Drawing them for every
+     category at once stacked five lists on top of each other inside the sphere. */
+  var orbit = [];
+  nodes.forEach(function (d, i) {
+    var lit = d.hover > 0.35 || d.focus > 0.35;
     d.sats.forEach(function (sat, j) {
       var sv = _tmp2.copy(sat.worldPos).project(camera);
       var ssx = (sv.x * 0.5 + 0.5) * w, ssy = (-sv.y * 0.5 + 0.5) * hgt, sw = sat.el.offsetWidth || 120;
-      var show = !behind && (d.hover > 0.35 || d.focus > 0.35 || sat.search > 0.3) && ssx > 8 && ssx < w - 16 && ssy > 8 && ssy < hgt - 8;
+      var show = !d.behind && (lit || sat.search > 0.3) && ssx > 8 && ssx < w - 16 && ssy > 8 && ssy < hgt - 8;
       sat.el.classList.toggle('on', show);
       sat.el.classList.toggle('hot', (hovered.node === i && hovered.sat === j) || (focus.node === i && focus.sat === j) || (search.active && sat.match > 0));
       var flip = ssx + sw + 30 > w;
-      sat.el.style.transform = 'translate3d(' + (ssx + (flip ? -9 : 9)).toFixed(1) + 'px,' + ssy.toFixed(1) + 'px,0) translate(' + (flip ? '-100%' : '0') + ',-50%)';
       sat.el.classList.toggle('flip', flip);
+      if (show) orbit.push({ el: sat.el, x: ssx + (flip ? -9 : 9), y: ssy, flip: flip });
     });
+  });
+  /* A category can have nine pages; their orbit is small, so page names are
+     separated vertically around their own anchored star rather than stacked. */
+  orbit.sort(function (a, b) { return a.y - b.y; });
+  for (var q = 1; q < orbit.length; q++) {
+    var need = orbit[q - 1].y + 19;
+    if (orbit[q].y < need) orbit[q].y = need;
+  }
+  orbit.forEach(function (o) {
+    o.el.style.transform = 'translate3d(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px,0) translate(' + (o.flip ? '-100%' : '0') + ',-50%)';
   });
   if (hovered.node >= 0 && focus.node !== hovered.node) {
     var d = nodes[hovered.node], tw = tooltipEl.offsetWidth || 240, left = d.sx + 22, top = d.sy - 10;

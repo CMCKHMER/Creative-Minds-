@@ -1059,6 +1059,18 @@ html:not(.light) body {
 .cmc-intelligence-node__layer { color: var(--node-color, var(--holo-learning)); font-size: 7px; letter-spacing: .18em; opacity: .78; }
 .cmc-intelligence-node__label { font-size: 11px; font-weight: 600; white-space: nowrap; }
 .cmc-intelligence-node__arrow { width: 12px; height: 12px; opacity: .46; }
+/* These pathway shortcuts float on the live sphere canvas. A pill-shaped glow
+   that fades to nothing keeps the words readable over a bright part of the
+   hologram without painting a hard-edged rectangle (the shape a plate loses
+   first when it scales, overlaps a neighbour, or is composited on a buggy GPU),
+   and an explicit `none` keeps a backdrop filter off the canvas beneath. */
+.cmc-intelligence-node {
+  border-radius: 999px;
+  background: radial-gradient(125% 150% at 20% 50%, rgba(3, 9, 22, .52), rgba(3, 9, 22, .24) 62%, rgba(3, 9, 22, 0) 100%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.cmc-intelligence-node__label { text-shadow: 0 1px 6px rgba(2, 6, 16, .85); }
 .cmc-intelligence-node--teacher { --node-color: var(--holo-community); }
 .cmc-intelligence-node--learning { --node-color: var(--holo-learning); }
 .cmc-intelligence-node--knowledge { --node-color: #94baff; }
@@ -1179,6 +1191,10 @@ html.light .cmc-intelligence-kicker,
 html.light .cmc-intelligence-subtitle,
 html.light .cmc-intelligence-prompt { color: rgba(34,55,83,.68); text-shadow: 0 1px 10px #fff; }
 html.light .cmc-intelligence-node { color: #253854; text-shadow: 0 1px 8px #fff; }
+/* Light theme puts these shortcuts over a pale sphere: a milk-glass pill that
+   fades at its edge, instead of the dark glow used on the dark scene. */
+html.light .cmc-intelligence-node { background: radial-gradient(125% 150% at 20% 50%, rgba(255,255,255,.78), rgba(244,249,255,.5) 62%, rgba(244,249,255,0) 100%); }
+html.light .cmc-intelligence-node__label { text-shadow: none; }
 html.light .cmc-intelligence-node__icon { background: rgba(255,255,255,.68); }
 html.light .cmc-network-footer { background: linear-gradient(180deg, #f5f8fc, #edf3f8) !important; }
 html.light .cmc-network-hub__head h2 { color: #16233a; }

@@ -38,9 +38,52 @@ describe('sphere readability over the live canvas', () => {
     expect(rulesFor('.crumb'), '.crumb').not.toContain('backdrop-filter');
   });
 
-  it('gives the node label an opaque enough plate to read without a filter', () => {
-    // .88 alpha over the dark scene: the label stays legible without sampling it.
-    expect(spherePage).toContain('background:rgba(4,12,28,.88)');
+  it('draws category names as lettering, never as a solid plate', () => {
+    // A category name used to sit on an opaque rounded plate. Whenever that
+    // plate lost its corners — names overlapping, a GPU that painted the plate
+    // instead of its border, a back-hemisphere name faded to 22% — it read as a
+    // dark rectangle floating inside the hologram. The name is lettering now:
+    // white type with a dark halo and a colour glow, on a soft glow that fades
+    // to nothing well inside its own box, so no hard edge can appear.
+    const name = rulesFor('.node-label .nl-name');
+    expect(name).toContain('background:radial-gradient(');
+    expect(name).not.toMatch(/background:\s*rgba/);
+    expect(name).toContain('text-shadow:');
+    expect(spherePage).not.toContain('background:rgba(4,12,28,.88)');
+    expect(spherePage).not.toContain('background:rgba(4,12,28,.94)');
+    expect(spherePage).not.toContain('background:rgba(4,12,28,.82)');
+    const sat = rulesFor('.sat-label');
+    expect(sat).toContain('background:transparent');
+  });
+
+  it('never shows a name from the far side of the sphere, faded or not', () => {
+    // The back hemisphere used to be drawn at 22% alpha; behind a plate that
+    // was the other half of the rectangle inside the sphere.
+    expect(spherePage).toContain('d.surface = smoothstep(-0.06, 0.16, d.facing);');
+    expect(spherePage).toContain('var op = !d.nameShown ? 0 : d.surface * d.fade');
+    expect(spherePage).toContain('if (!d.behind && d.surface > 0.02) order.push(i);');
+  });
+
+  it('keeps names from stacking on each other', () => {
+    // Two overlapping names read as one broken line, so a name that would
+    // collide takes a higher slot (or below its star) and is otherwise hidden.
+    expect(spherePage).toContain('order.sort(function (a, b) { return nodes[b].facing - nodes[a].facing; });');
+    expect(spherePage).toContain("var slots = [");
+    expect(spherePage).toContain('if (clash) continue;');
+  });
+
+  it('shows orbiting page names only for the category that is lit', () => {
+    // Every category's page list used to be drawn at once, which stacked five
+    // lists of names on top of each other across the middle of the sphere.
+    expect(spherePage).toContain('var lit = d.hover > 0.35 || d.focus > 0.35;');
+    expect(spherePage).toContain('var show = !d.behind && (lit || sat.search > 0.3)');
+  });
+
+  it('keeps the environment dark instead of lifting it to dusk', () => {
+    // The nebula wash was bright enough to look like a lit sky; the vignette
+    // and the deck glow were also lifting the room around the sphere.
+    expect(spherePage).toContain('vec3 col=vec3(0.004,0.006,0.018)');
+    expect(spherePage).toContain('rgba(2,4,12,.42) 72%,rgba(1,2,8,.82) 100%');
   });
 
   it('still lets the static chrome use glass', () => {
