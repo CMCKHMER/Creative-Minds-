@@ -290,6 +290,7 @@ describe('shouldAnimateTitle', () => {
 describe('how the effect is wired into the page', () => {
   const hero = readFileSync('src/components/Hero.tsx', 'utf8');
   const css = readFileSync('src/index.css', 'utf8');
+  const theme = readFileSync('src/holographic-theme.css', 'utf8');
   const hook = readFileSync('src/hooks/useTitleParticles.ts', 'utf8');
   const planner = readFileSync('src/components/BiWeekPlannerCard.tsx', 'utf8');
 
@@ -299,20 +300,22 @@ describe('how the effect is wired into the page', () => {
       expect(file).not.toMatch(/from ['"]three['"]/);
       expect(file).not.toMatch(/from ['"]\.\.\/lib\/titleParticles['"]/);
     }
-    // the glass board sets the title smaller, so it takes the finer dot spacing of the small titles
-    expect(hero).toMatch(/useTitleParticles\(\{ section: heroRef, title: titleRef, canvas: titleCanvasRef, spacing: smallTitleSpacing \}\)/);
+    // The legacy particle engine remains lazy for standalone tools, but the
+    // production homepage hero now uses solid, regular text.
+    expect(hero).not.toContain('useTitleParticles');
+    expect(hero).not.toContain('titleParticlesMath');
     const math = readFileSync('src/lib/titleParticlesMath.ts', 'utf8');
     expect(math).not.toMatch(/from ['"]three['"]/);
   });
 
-  it('the real heading stays in the page for screen readers', () => {
+  it('renders the hero as solid, accessible text with no particle canvas or outline copy', () => {
     expect(hero).toMatch(/aria-label="Everything a teacher needs in one place\."/);
-    expect(hero).toMatch(/<canvas ref=\{titleCanvasRef\} className="cmc-title-canvas" aria-hidden="true"/);
-    // hidden from the eye only — display:none or visibility:hidden would also
-    // take away the letter positions the dots are built from
-    const rule = css.match(/\.cmc-title-as-particles \.cmc-title-solid\s*\{([^}]*)\}/);
-    expect(rule?.[1]).toMatch(/opacity:\s*0/);
-    expect(rule?.[1]).not.toMatch(/display|visibility/);
+    expect(hero).toContain('<span className="cmc-title-solid">EVERYTHING A TEACHER</span>');
+    expect(hero).toContain('<span className="cmc-title-solid">NEEDS IN ONE PLACE.</span>');
+    expect(hero).not.toContain('cmc-title-canvas');
+    expect(hero).not.toContain('cmc-title-outline');
+    expect(hero).not.toContain('cmc-title-as-particles');
+    expect(theme).toContain('.cmc-app .cmc-title-solid');
   });
 
   it('keeps the planner heading as visible regular text without particle hooks', () => {
@@ -336,39 +339,35 @@ describe('how the effect is wired into the page', () => {
     expect(css.match(/\.cmc-h2-hero > span:first-child \{([^}]*)\}/)![1]).toMatch(/font-size:\s*0\.62em/);
   });
 
-  it('keeps section headings readable while reserving the permanent dotted fill for the hero title', () => {
+  it('keeps all title lettering solid and removes the former dotted fill', () => {
     const glass = readFileSync('src/glass.css', 'utf8');
-    expect(glass).toContain('.cmc-title-solid {');
-    expect(glass).toContain('radial-gradient(circle, #e0e1dd 0 1.2px, transparent 1.45px)');
-    expect(glass).toContain('radial-gradient(circle, #b3af8f 0 1.2px, transparent 1.45px)');
+    const theme = readFileSync('src/holographic-theme.css', 'utf8');
+    expect(glass).toContain('Solid, selectable title lettering; no dotted texture is painted into glyphs.');
+    expect(glass).not.toContain('radial-gradient(circle, #e0e1dd 0 1.2px, transparent 1.45px)');
+    expect(glass).not.toContain('radial-gradient(circle, #b3af8f 0 1.2px, transparent 1.45px)');
+    expect(theme).toContain('.cmc-app .cmc-title-canvas');
+    expect(theme).toContain('background-image: none !important;');
     expect(glass).toContain('.cmc-gradient-text,');
     expect(glass).toContain('color: var(--g-warm) !important;');
-    expect(glass).not.toContain(':is(.cmc-title-solid, .cmc-section h2');
   });
 
-  it('adds light-mode section dispersal without hiding the regular heading text', () => {
+  it('does not mount light-mode section particle overlays or dot-filled headings', () => {
     const main = readFileSync('src/main.tsx', 'utf8');
-    const manager = readFileSync('src/components/SectionHeadingParticles.tsx', 'utf8');
-    expect(main).toContain('SectionHeadingParticles');
-    expect(manager).toContain("'.cmc-section h2'");
-    expect(manager).toContain("document.documentElement.classList.contains('light')");
-    expect(manager).toContain("heading.classList.toggle('cmc-particle-active', active)");
-    expect(manager).not.toContain('cmc-heading-particles-active');
     const lightStyles = readFileSync('src/future-learning.css', 'utf8');
-    expect(lightStyles).toContain('radial-gradient(circle, #415a77 0 1.55px, transparent 1.9px)');
-    expect(lightStyles).toContain('radial-gradient(circle, #1b263b 0 1.55px, transparent 1.9px)');
+    expect(main).not.toContain('SectionHeadingParticles');
+    expect(hero).not.toContain('useTitleParticles');
+    expect(lightStyles).not.toContain('radial-gradient(circle, #415a77 0 1.55px, transparent 1.9px)');
+    expect(lightStyles).not.toContain('radial-gradient(circle, #1b263b 0 1.55px, transparent 1.9px)');
     const particleCore = readFileSync('src/lib/titleParticlesCore.ts', 'utf8');
     expect(particleCore).toContain("rest: hex('#415a77')");
     expect(particleCore).toContain("flying: hex('#1b263b')");
-    // The hero retains its always-on dotted/particle title treatment.
-    expect(hero).toContain('useTitleParticles({ section: heroRef, title: titleRef, canvas: titleCanvasRef');
     // The planner heading remains regular visible text in the DOM.
     expect(planner).toContain('<span>Bi-Weekly Planner.</span>');
   });
 
-  it('the canvas can never swallow a click on the hero buttons', () => {
-    const rule = css.match(/\.cmc-title-canvas\s*\{([^}]*)\}/);
-    expect(rule?.[1]).toMatch(/pointer-events:\s*none/);
+  it('does not render a text particle canvas over the hero controls', () => {
+    expect(hero).not.toContain('<canvas');
+    expect(hero).not.toContain('cmc-title-canvas');
   });
 
   it('keeps dispersing dots crisp and non-blotchy in both WebGL and 2D painters', () => {

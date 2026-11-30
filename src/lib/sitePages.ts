@@ -102,6 +102,9 @@ export const SITE_PAGES: readonly SitePage[] = [
 
 /** The hash that shows the home page scrolled to its cards. */
 export const DIRECTORY_HASH = 'sections';
+/** A direct neural-core route from the home sphere, intentionally excluded
+ * from SITE_PAGES so the Teacher Command Center is not a menu/card destination. */
+export const TEACHER_COMMAND_CENTER_ROUTE = 'teacher-command-center';
 
 /** Hashes that always mean "the home page". */
 const HOME_HASHES: ReadonlySet<string> = new Set(['', 'top', 'home', DIRECTORY_HASH]);
@@ -141,6 +144,7 @@ export function resolveRoute(hash: string, current: string = 'home'): string {
   if (HOME_HASHES.has(key)) return 'home';
   const page = PAGE_BY_KEY.get(key);
   if (page) return page.id;
+  if (key === TEACHER_COMMAND_CENTER_ROUTE) return TEACHER_COMMAND_CENTER_ROUTE;
   // `#library/<book>` is a book open in the Reading room.
   if (key.startsWith('library/')) return 'library';
   return current;
@@ -148,7 +152,7 @@ export function resolveRoute(hash: string, current: string = 'home'): string {
 
 export function isInPageAnchor(hash: string): boolean {
   const key = hashKey(hash);
-  return !HOME_HASHES.has(key) && !PAGE_BY_KEY.has(key) && !key.startsWith('library/');
+  return !HOME_HASHES.has(key) && !PAGE_BY_KEY.has(key) && key !== TEACHER_COMMAND_CENTER_ROUTE && !key.startsWith('library/');
 }
 
 export function pagesInGroup(group: PageGroupId): SitePage[] {

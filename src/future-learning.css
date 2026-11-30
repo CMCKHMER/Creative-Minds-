@@ -24,19 +24,12 @@ html.light .cmc-hero-light {
     radial-gradient(ellipse at 74% 48%, rgba(91, 190, 196, 0.16), transparent 36%),
     radial-gradient(ellipse at 18% 80%, rgba(241, 199, 96, 0.18), transparent 40%);
 }
-html.light .cmc-hero-art-img { filter: saturate(0.88) contrast(0.98); }
 html.light .cmc-hero-disc { border-color: rgba(78, 159, 148, 0.42); }
 html.light .cmc-title-solid,
 html.light .cmc-title-row-second .cmc-title-solid { color: #183446; text-shadow: 0 3px 20px rgba(255, 254, 248, 0.72); }
 html.light .cmc-title-outline,
 html.light .cmc-title-row-second .cmc-title-outline { -webkit-text-stroke-color: rgba(36, 123, 131, 0.42); }
 html.light .cmc-features-scene { background: linear-gradient(180deg, #f8faf4 0%, #eef5ef 54%, #e9f2ed 100%); }
-html.light .cmc-bento-photo { filter: saturate(0.82) contrast(0.96) brightness(1.08); }
-html.light .cmc-bento-veil {
-  background:
-    linear-gradient(180deg, rgba(248, 250, 244, 0.94) 0%, rgba(246, 249, 241, 0.66) 24%, rgba(242, 248, 242, 0.68) 58%, rgba(248, 250, 244, 0.94) 100%),
-    linear-gradient(90deg, rgba(247, 250, 244, 0.46), rgba(240, 248, 243, 0.1) 52%, rgba(247, 250, 244, 0.46));
-}
 html.light .cmc-bento-glow {
   background:
     radial-gradient(ellipse at 12% 4%, rgba(76, 177, 190, 0.12), transparent 36%),
@@ -397,7 +390,6 @@ html.light .cmc-title-row-second .cmc-title-solid { color: #0d1b2a; text-shadow:
 html.light .cmc-title-outline,
 html.light .cmc-title-row-second .cmc-title-outline { -webkit-text-stroke-color: rgba(120, 111, 75, 0.48); }
 html.light .cmc-features-scene { background: linear-gradient(180deg, #fff 0%, #fbfaf6 60%, #f3f0e5 100%); }
-html.light .cmc-bento-veil { background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(251,250,246,.65) 55%, rgba(255,255,255,.94)); }
 html.light .cmc-bento-glow { background: radial-gradient(ellipse at 15% 5%, rgba(179,175,143,.16), transparent 38%), radial-gradient(ellipse at 88% 96%, rgba(224,225,221,.22), transparent 40%); }
 html.light .cmc-topbar {
   color: #0d1b2a;
@@ -501,34 +493,3 @@ html.light .cmc-quick-rack-card[data-position='next'] {
 }
 html.light .cmc-quick-rack-button { color: #1e1b4b; border-color: rgba(99, 102, 241, 0.32); }
 html.light .cmc-quick-rack-button:hover { background: rgba(129, 140, 248, 0.18); box-shadow: 0 12px 22px -14px rgba(79, 70, 229, 0.4); }
-
-/* Make the dot texture visible at rest in light mode as well as during pointer
-   dispersion. When the canvas is actively dispersing, solid ink returns under
-   it so the copy stays readable and the moving dots are easy to distinguish. */
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  html.light :is(.cmc-section h2, .cmc-page-body h2, .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3, .cmc-board-title),
-  html.light :is(.cmc-section h2, .cmc-page-body h2, .cmc-directory-title, .cmc-directory-group-head h3, .cmc-page-more h3, .cmc-board-title) :is(span, strong, em) {
-    background-image:
-      radial-gradient(circle, #415a77 0 1.55px, transparent 1.9px),
-      radial-gradient(circle, #1b263b 0 1.55px, transparent 1.9px) !important;
-    background-size: 6px 6px !important;
-    background-position: 0 0, 3px 3px !important;
-    background-repeat: repeat !important;
-    background-clip: text !important;
-    -webkit-background-clip: text !important;
-    color: transparent !important;
-    -webkit-text-fill-color: transparent !important;
-  }
-  html.light .cmc-particle-active,
-  html.light .cmc-particle-active :is(span, strong, em) {
-    background-image: none !important;
-    background-clip: border-box !important;
-    -webkit-background-clip: border-box !important;
-    color: #0d1b2a !important;
-    -webkit-text-fill-color: #0d1b2a !important;
-  }
-  html.light .cmc-particle-active .cmc-gradient-text {
-    color: #786f4b !important;
-    -webkit-text-fill-color: #786f4b !important;
-  }
-}

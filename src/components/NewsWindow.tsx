@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Clock3, ExternalLink, Globe2, Loader2, Newspaper, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Clock3, ExternalLink, Globe2, Loader2, Newspaper, RefreshCw, Search } from 'lucide-react';
 import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 
 /* =========================================================================
@@ -8,9 +8,8 @@ import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 
    Two exports:
 
-   1. NewsSidePanel — slim right-side widget for the hero on the homepage.
-      Shows the 4 latest headlines + a "See all news →" link to the
-      dedicated #news page.
+   1. NewsSidePanel — compact rotating Earth launcher in the hero corner.
+      Clicking opens the dedicated Cambodia education news page.
 
    2. NewsPage — full-page route at #news with all 30 headlines,
       a source filter, and a search box. Same sticky-top-bar pattern
@@ -122,121 +121,78 @@ function useHeadlines(refreshKey = 0) {
 }
 
 /* =========================================================================
-   1. NewsSidePanel — slim right-side widget for the hero
+   1. NewsSidePanel — a small rotating Earth launcher in the hero corner
    ========================================================================= */
 
 export function NewsSidePanel({ onSeeAll }: { onSeeAll: () => void }) {
-  const [refreshKey, setRefreshKey] = useState(0);
-  const { data, isLoading, error } = useHeadlines(refreshKey);
-
-  const headlines = useMemo(() => data?.headlines.slice(0, 4) ?? [], [data]);
-  const generatedLabel = useMemo(() => {
-    if (!data?.generated_at) return '';
-    try {
-      return new Date(data.generated_at).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
-    } catch {
-      return '';
-    }
-  }, [data?.generated_at]);
+  const { data, isLoading, error } = useHeadlines();
+  const countLabel = isLoading ? 'SYNCING' : error ? 'NEWS OFFLINE' : `${data?.count ?? 0} LIVE STORIES`;
 
   return (
-    <aside
-      aria-labelledby="news-side-panel-title"
-      className="cmc-glass cmc-float relative flex max-h-[640px] flex-col overflow-hidden rounded-2xl"
-      style={{ width: '100%', maxWidth: '340px' }}
+    <button
+      type="button"
+      onClick={onSeeAll}
+      className="cmc-news-earth-launch"
+      aria-label={`Open Cambodia education news, ${countLabel.toLowerCase()}`}
+      title="Open Cambodia education news"
     >
-      {/* Header row — compact */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/8 bg-slate-950/40 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-cyan-200/25 bg-cyan-200/10 text-cyan-200">
-            <Newspaper className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h2 id="news-side-panel-title" className="truncate text-[13px] font-bold tracking-tight text-white">
-              Cambodia · Education
-            </h2>
-            <p className="truncate text-[9px] text-slate-500">
-              {generatedLabel ? `Updated ${generatedLabel}` : 'Loading…'}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setRefreshKey((k) => k + 1)}
-          disabled={isLoading}
-          aria-label="Refresh headlines"
-          className="shrink-0 rounded-md border border-white/10 bg-white/[0.03] p-1.5 text-slate-300 transition hover:border-cyan-200/30 hover:bg-cyan-200/10 hover:text-cyan-100 disabled:opacity-50"
-        >
-          {isLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-        </button>
-      </div>
-
-      {/* Body — list of 4 latest headlines */}
-      <div className="flex-1 overflow-y-auto">
-        {isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-[11px] text-slate-400">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-300" /> Loading…
-          </div>
-        ) : error ? (
-          <div className="px-4 py-8 text-center text-[11px] text-slate-400">
-            <p className="mb-2">{error}</p>
-            <button
-              type="button"
-              onClick={() => setRefreshKey((k) => k + 1)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-[10px] font-semibold text-cyan-200 transition hover:bg-cyan-200/10"
-            >
-              <RefreshCw className="h-3 w-3" /> Try again
-            </button>
-          </div>
-        ) : headlines.length === 0 ? (
-          <div className="px-4 py-8 text-center text-[11px] text-slate-500">No headlines yet.</div>
-        ) : (
-          <ul className="divide-y divide-white/5">
-            {headlines.map((h, i) => {
-              const pill = sourcePill(h.source);
-              return (
-                <li key={`sp-${i}`}>
-                  <a
-                    href={h.link}
-                    className="group block px-4 py-3 transition hover:bg-cyan-200/[0.05]"
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border ${pill.border} ${pill.bg} px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] uppercase ${pill.text}`}>
-                        {pill.label}
-                      </span>
-                      <span className="text-[8px] text-slate-500">{relativeTimeRefresh(h.published) || h.published_relative}</span>
-                    </div>
-                    <p className="line-clamp-2 text-[12px] font-semibold leading-snug text-slate-100 transition group-hover:text-cyan-100">
-                      {h.title}
-                    </p>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
-      {/* Footer — "See all news →" link to dedicated #news page */}
-      <div className="border-t border-white/8 bg-slate-950/40 px-4 py-2.5">
-        <button
-          type="button"
-          onClick={onSeeAll}
-          className="group flex w-full items-center justify-between gap-2 rounded-md text-[11px] font-semibold text-cyan-200 transition hover:text-cyan-100"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
-            See all {data?.count ?? ''} news
-          </span>
-          <ArrowUpRight className="h-3.5 w-3.5 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-        </button>
-      </div>
-    </aside>
+      <span className="cmc-news-earth-launch__planet" aria-hidden="true">
+        <svg className="cmc-news-earth-launch__svg" viewBox="0 0 100 100">
+          <defs>
+            <radialGradient id="cmc-earth-ocean" cx="32%" cy="27%" r="75%">
+              <stop offset="0" stopColor="#40d9ed" />
+              <stop offset="0.48" stopColor="#087da8" />
+              <stop offset="1" stopColor="#061c48" />
+            </radialGradient>
+            <radialGradient id="cmc-earth-shade" cx="30%" cy="28%" r="76%">
+              <stop offset="0.45" stopColor="#06162c" stopOpacity="0" />
+              <stop offset="0.78" stopColor="#06142f" stopOpacity="0.18" />
+              <stop offset="1" stopColor="#020713" stopOpacity="0.88" />
+            </radialGradient>
+            <linearGradient id="cmc-earth-land" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stopColor="#b4f1bb" />
+              <stop offset="0.55" stopColor="#51c996" />
+              <stop offset="1" stopColor="#188e84" />
+            </linearGradient>
+            <clipPath id="cmc-earth-clip"><circle cx="50" cy="50" r="43" /></clipPath>
+          </defs>
+          <circle cx="50" cy="50" r="44" fill="url(#cmc-earth-ocean)" />
+          <g clipPath="url(#cmc-earth-clip)">
+            <svg x="7" y="7" width="86" height="86" viewBox="0 0 200 200" preserveAspectRatio="none" overflow="hidden">
+              <g className="cmc-news-earth-launch__continents">
+                <g fill="url(#cmc-earth-land)" stroke="#b5f7d5" strokeOpacity="0.22" strokeWidth="1.2">
+                  <path d="M9 55l7-9 12-3 7 5 11-1 5 7-5 5-8 1-3 7-7 1-3 8-7 4-8-4-2-8-8-4 1-6z M45 76l8 4 5 11-2 12-5 11-4 15-6 9-5-11 2-12-5-10 3-11-4-10 4-8z" />
+                  <path d="M69 43l10-8 18 2 10-7 19 4 6 8 17 1 12 9 16 2 8 7-6 7-15 1-8 6-14-1-9 10-9-2-6-12-8-3-4-11-10-1-5-7-10 2-5-8-11 1z M105 96l10-7 17 3 7 8-4 9-9 3-3 12-7 13-7-6-3-13-7-8z" />
+                  <path d="M157 113l9-6 13 5 7 11-3 17-7 8-10-5-7-10-5-11z M183 165l8 4 4 10-9 4-6-8z M69 27l9-8 13 3 5 7-7 5-12-2z" />
+                </g>
+                <g transform="translate(200 0)" fill="url(#cmc-earth-land)" stroke="#b5f7d5" strokeOpacity="0.22" strokeWidth="1.2">
+                  <path d="M9 55l7-9 12-3 7 5 11-1 5 7-5 5-8 1-3 7-7 1-3 8-7 4-8-4-2-8-8-4 1-6z M45 76l8 4 5 11-2 12-5 11-4 15-6 9-5-11 2-12-5-10 3-11-4-10 4-8z" />
+                  <path d="M69 43l10-8 18 2 10-7 19 4 6 8 17 1 12 9 16 2 8 7-6 7-15 1-8 6-14-1-9 10-9-2-6-12-8-3-4-11-10-1-5-7-10 2-5-8-11 1z M105 96l10-7 17 3 7 8-4 9-9 3-3 12-7 13-7-6-3-13-7-8z" />
+                  <path d="M157 113l9-6 13 5 7 11-3 17-7 8-10-5-7-10-5-11z M183 165l8 4 4 10-9 4-6-8z M69 27l9-8 13 3 5 7-7 5-12-2z" />
+                </g>
+              </g>
+            </svg>
+            <g className="cmc-news-earth-launch__grid" fill="none" stroke="#b5f7ff" strokeOpacity="0.42" strokeWidth="0.75">
+              <path d="M7 50h86M12 34h76M12 66h76" />
+              <ellipse cx="50" cy="50" rx="43" ry="15" />
+              <ellipse cx="50" cy="50" rx="43" ry="29" />
+              <ellipse cx="50" cy="50" rx="14" ry="43" />
+              <ellipse cx="50" cy="50" rx="29" ry="43" />
+            </g>
+            <circle cx="50" cy="50" r="43" fill="url(#cmc-earth-shade)" />
+            <circle cx="50" cy="50" r="43" fill="none" stroke="#9df7ff" strokeOpacity="0.65" strokeWidth="0.8" />
+          </g>
+          <ellipse cx="50" cy="50" rx="48" ry="14" fill="none" stroke="#54deff" strokeOpacity="0.38" strokeWidth="0.8" transform="rotate(-24 50 50)" />
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#a5f2ff" strokeOpacity="0.22" strokeWidth="0.7" />
+        </svg>
+        <span className="cmc-news-earth-launch__satellite" />
+      </span>
+      <span className="cmc-news-earth-launch__meta">
+        <span className="cmc-news-earth-launch__eyebrow"><span /> Cambodia · Education</span>
+        <span className="cmc-news-earth-launch__count">{countLabel}</span>
+        <ArrowUpRight aria-hidden="true" />
+      </span>
+    </button>
   );
 }
 

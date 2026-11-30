@@ -219,8 +219,7 @@ html.light .cmc-eyebrow {
 }
 .cmc-eyebrow > span[aria-hidden='true'] { background: currentColor; opacity: 0.6; }
 
-/* Only the main page hero title gets the dotted treatment. All section and
-   card headings remain standard, readable text; accent words stay solid gold. */
+/* Solid, selectable title lettering; no dotted texture is painted into glyphs. */
 .cmc-gradient-text,
 html.light .cmc-gradient-text {
   background: none !important;
@@ -229,26 +228,15 @@ html.light .cmc-gradient-text {
   color: var(--g-warm) !important;
   -webkit-text-fill-color: currentColor !important;
 }
-:is(.cmc-title-solid) { color: #e0e1dd; }
-@supports ((background-clip: text) or (-webkit-background-clip: text)) {
-  .cmc-title-solid {
-    background-image:
-      radial-gradient(circle, #e0e1dd 0 1.2px, transparent 1.45px),
-      radial-gradient(circle, #b3af8f 0 1.2px, transparent 1.45px) !important;
-    background-size: 7px 7px !important;
-    background-position: 0 0, 3.5px 3.5px !important;
-    background-repeat: repeat !important;
-    background-clip: text !important;
-    -webkit-background-clip: text !important;
-    color: transparent !important;
-    -webkit-text-fill-color: transparent !important;
-  }
-  html.light .cmc-title-solid {
-    background-image:
-      radial-gradient(circle, #0d1b2a 0 1.2px, transparent 1.45px),
-      radial-gradient(circle, #8b8057 0 1.2px, transparent 1.45px) !important;
-  }
+.cmc-title-solid,
+html.light .cmc-title-solid {
+  background: none !important;
+  background-clip: border-box !important;
+  -webkit-background-clip: border-box !important;
+  color: #e0e1dd !important;
+  -webkit-text-fill-color: currentColor !important;
 }
+html.light .cmc-title-solid { color: #0d1b2a !important; }
 
 :focus-visible { outline-color: var(--g-accent); }
 
@@ -431,8 +419,7 @@ html.light [data-keep-dark] .cmc-stat-num {
    ending on a hard line */
 .cmc-section > img.absolute.inset-0,
 .cmc-section > div[aria-hidden='true'].absolute.inset-0,
-.cmc-section > .absolute.inset-0.pointer-events-none,
-.cmc-bento-photo-plane {
+.cmc-section > .absolute.inset-0.pointer-events-none {
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 20%, #000 80%, transparent 100%);
 }
@@ -854,19 +841,6 @@ html.light .cmc-hero::after { display: none; }
   overflow: hidden;
   pointer-events: none;
 }
-.cmc-hero-art-img {
-  position: absolute;
-  inset: -2%;
-  background: url('/images/glass-hero-dark.jpg') 60% 42% / cover no-repeat;
-  translate: var(--cmc-photo-x, 0px) var(--cmc-photo-y, 0px);
-  transition: translate 850ms cubic-bezier(0.16, 1, 0.3, 1);
-  animation: g-art-breathe 28s ease-in-out infinite alternate;
-}
-@keyframes g-art-breathe {
-  from { transform: scale(1); }
-  to { transform: scale(1.045); }
-}
-html.light .cmc-hero-art-img { background-image: url('/images/glass-hero-light.jpg'); }
 
 /* glass discs drawn in CSS: each one bends and blurs what lies behind it */
 .cmc-hero-disc {
@@ -1020,7 +994,6 @@ html.light .cmc-hero-dots a[aria-current='true'] { background: transparent; }
     min-height: 0;
     padding: 164px 0 40px;
   }
-  .cmc-hero-art-img { inset: -2% -2% auto -2%; height: 270px; background-position: 82% 30%; background-size: auto 150%; }
   .cmc-hero-pane {
     inset: 132px 0 0 0;
     width: auto;
@@ -1042,7 +1015,6 @@ html.light .cmc-hero-dots a[aria-current='true'] { background: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cmc-hero-art-img,
   .cmc-hero-disc { animation: none !important; transition: none !important; }
 }
 /* ============================================================
@@ -1524,17 +1496,6 @@ html.light .cmc-subbar-mark { background: radial-gradient(circle at 30% 25%, #ff
   background: var(--g-page-2);
   box-shadow: var(--g-shadow), 0 0 0 1px var(--g-line);
 }
-.cmc-board-art {
-  position: absolute;
-  inset: -2%;
-  z-index: -2;
-  background: url('/images/glass-hero-dark.jpg') 60% 42% / cover no-repeat;
-  animation: g-art-breathe 28s ease-in-out infinite alternate;
-}
-html.light .cmc-board-art { background-image: url('/images/glass-hero-light.jpg'); }
-.cmc-board--b .cmc-board-art { background-position: 78% 30%; background-size: 135% auto; }
-.cmc-board--c .cmc-board-art { background-position: 52% 64%; background-size: 120% auto; }
-.cmc-board--d .cmc-board-art { background-position: 88% 52%; background-size: 150% auto; }
 .cmc-board-pane {
   position: absolute;
   inset: 0 auto 0 0;
@@ -1612,7 +1573,6 @@ html.light .cmc-board-fact { border-color: rgba(17, 21, 28, 0.12); }
 
 @media (max-width: 1023px) {
   .cmc-board { margin: 8px 8px 0; border-radius: 22px; padding-top: 150px; }
-  .cmc-board-art { inset: -2% -2% auto -2%; height: 260px; background-position: 82% 30%; background-size: auto 150%; }
   .cmc-board-pane { inset: 124px 0 0 0; border-right: 0; border-top: 1px solid var(--g-line-2); border-radius: 22px 22px 0 0; }
 }
 
@@ -1640,10 +1600,6 @@ html.light .cmc-subpage [class*='bg-gradient-to-br']:is([class*='from-slate-9'],
 .cmc-subpage h2 { font-weight: 400; letter-spacing: -0.04em; }
 .cmc-subpage footer,
 html.light .cmc-subpage footer { background-color: transparent; border-color: var(--g-line); }
-
-@media (prefers-reduced-motion: reduce) {
-  .cmc-board-art { animation: none; }
-}
 
 /* ============================================================
    QUICK LINKS COMMAND CENTER — 3D sculpted buttons for dark & light themes

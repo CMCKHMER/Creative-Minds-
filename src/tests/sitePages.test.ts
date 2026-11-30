@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, findPage, hashKey, isInPageAnchor, neighbours,
-  pagesInGroup, resolveRoute,
+  pagesInGroup, resolveRoute, TEACHER_COMMAND_CENTER_ROUTE,
 } from '../lib/sitePages';
 import { parseTeasers, teaserAge, teaserUrl } from '../lib/announcementTeaser';
 
@@ -22,6 +22,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..');
 const appSrc = readFileSync(join(src, 'App.tsx'), 'utf8');
 const routePanelSrc = readFileSync(join(src, 'components', 'RoutePanel.tsx'), 'utf8');
+const directorySrc = readFileSync(join(src, 'components', 'SectionDirectory.tsx'), 'utf8');
+const glassPageSrc = readFileSync(join(src, 'components', 'GlassPage.tsx'), 'utf8');
 
 /** The anchors the one-page home had — bookmarks and shared links use them. */
 const OLD_ANCHORS = [
@@ -84,6 +86,10 @@ describe('addresses', () => {
     }
     expect(resolveRoute('#firebase-dashboard')).toBe('live-results');
     expect(resolveRoute('#blog')).toBe('announcements');
+    expect(resolveRoute(`#${TEACHER_COMMAND_CENTER_ROUTE}`)).toBe(TEACHER_COMMAND_CENTER_ROUTE);
+    expect(resolveRoute(`#${TEACHER_COMMAND_CENTER_ROUTE}`, 'pricing')).toBe(TEACHER_COMMAND_CENTER_ROUTE);
+    expect(isInPageAnchor(`#${TEACHER_COMMAND_CENTER_ROUTE}`)).toBe(false);
+    expect(findPage(TEACHER_COMMAND_CENTER_ROUTE)).toBeUndefined();
   });
 
   it('treats any other hash as an anchor inside the page already open', () => {
@@ -145,6 +151,35 @@ describe('App.tsx', () => {
     const home = appSrc.slice(appSrc.indexOf('cmc-world-content--home'), appSrc.indexOf('{/* Footer */}'));
     expect(home).not.toContain('<SectionDirectory />');
     expect(home).not.toContain('<LazyMount');
+  it('keeps the sphere shell and fixed activity ticker on home and routed pages', () => {
+    expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(2);
+    expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
+    expect(appSrc).toContain('cmc-world-panel--standalone');
+    expect(appSrc).toContain('cmc-news-earth-slot--sphere');
+    expect(appSrc).not.toContain('<SphereCoreMap');
+    expect(appSrc).not.toContain('<ProgressRail');
+    expect(appSrc).not.toContain('<GrowCard');
+    expect(appSrc).not.toContain('<AiFutureShowcase');
+    expect(appSrc).toContain('<TickerBanner onOpenTeacherPass=');
+  });
+
+  it('offers a Back to sphere return from section and standalone page headers', () => {
+    expect(directorySrc).toContain('Back to sphere');
+    expect(directorySrc).toContain('href={`#${DIRECTORY_HASH}`}');
+    expect(glassPageSrc).toContain('Back to sphere');
+  });
+
+  it('relays immersive wheel, touch scroll, and mouse-drag input between the page and sphere', () => {
+    expect(directorySrc).toContain("message.type === 'cmc-holo-wheel'");
+    expect(directorySrc).toContain("message.type === 'cmc-holo-scroll'");
+    expect(directorySrc).toContain("sendDrag('start')");
+    expect(directorySrc).toContain("sendDrag('move', dx, dy)");
+    expect(directorySrc).toContain("sendDrag('end')");
+    const sphere = readFileSync(join(process.cwd(), 'public', 'hologram-navigation.html'), 'utf8');
+    expect(sphere).toContain("message.type !== 'cmc-holo-drag'");
+    expect(sphere).toContain("type: 'cmc-holo-wheel'");
+    expect(sphere).toContain("type: 'cmc-holo-scroll'");
+    expect(sphere).toContain("type: 'cmc-holo-scroll-inertia'");
   });
 });
 

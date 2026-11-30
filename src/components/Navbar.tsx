@@ -350,7 +350,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               ) : (
                 <button
                   onClick={() => { onOpenTeacherPass(); requestAuth({ mode: 'sign-up' }); }}
-                  className="cmc-btn-primary !min-h-0 !rounded-full !px-5 !py-2.5 !text-[0.68rem]"
+                  className="cmc-btn-primary cmc-nav-signup !min-h-0 !rounded-full !px-5 !py-2.5 !text-[0.68rem]"
+                  aria-label="Sign up free"
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sign up free</span>

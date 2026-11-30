@@ -128,11 +128,25 @@ describe('Reading room: on the site', () => {
     // The reading room now opens inside the sphere, through the shared shell.
     expect(app).toContain("if (route === 'library') {");
     expect(app).toContain("standalone('library', (");
+    expect(app).toContain("if (route === 'library') return standaloneFrame(");
     expect(page).toContain("lazy(() => import('./BookReader')");
     expect(reader).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
     expect(reader).not.toMatch(/^import \* as pdfjs/m);
     // a framed Box viewer cannot navigate the site or run with its powers
     expect(reader).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-forms"');
+  });
+
+  it('renders an interactive 3D shelf and opens a selected volume by click or double-click', () => {
+    const page = read('src/components/LibraryPage.tsx');
+    const theme = read('src/holographic-theme.css');
+    expect(page).toContain('cmc-reading-shelf__grid');
+    expect(page).toContain('cmc-reading-book__cover');
+    expect(page).toContain('onDoubleClick={() => openRead(book.id)}');
+    expect(page).toContain('Hover to draw a book forward');
+    expect(theme).toContain('.cmc-reading-book:hover,');
+    expect(theme).toContain('translateY(-7px) rotateX(1.5deg)');
+    expect(theme).toContain('.cmc-reading-book__cover:hover');
+    expect(theme).toContain('translate3d(9px,-12px,28px)');
   });
 
   it('keeps book files out of the service worker cache', () => {
