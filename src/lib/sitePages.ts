@@ -80,13 +80,6 @@ export const SITE_PAGES: readonly SitePage[] = [
   { id: 'interactive-demo', title: 'Try it live', blurb: 'Auto-grader, worksheet maker and roster to try out.', group: 'classroom', icon: 'wand', kind: 'section' },
 
   // ── About CMC ──
-  // The CORE node of the sphere, and the page the old home panels became: the
-  // introduction, the journey and the AI roadmap now open *inside* the sphere
-  // instead of sitting behind it. Deliberately named `hub` rather than `home`,
-  // which stays reserved for "the sphere and nothing else".
-  // `standalone`: it brings its own composition (hubBody) instead of one of the
-  // section bodies, so it is rendered through the route panel directly.
-  { id: 'hub', title: 'CMC network hub', blurb: 'The platform at a glance.', group: 'about', icon: 'grid', kind: 'standalone' },
   { id: 'features', title: 'Features', blurb: 'What every part of the site does.', group: 'about', icon: 'grid', kind: 'section' },
   { id: 'toolkit', title: 'A look inside', blurb: 'The materials that are ready to use today.', group: 'about', icon: 'package', kind: 'section' },
   { id: 'whats-live', title: 'What is live', blurb: 'Which parts are finished and which are planned.', group: 'about', icon: 'list', kind: 'section' },
