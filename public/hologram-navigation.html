@@ -255,30 +255,14 @@ button{background:none;border:0;cursor:pointer}
 .reset{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;border:1px solid rgba(170,215,255,.22);font-family:var(--mono);font-size:clamp(9.5px,.75vw,10.5px);letter-spacing:.18em;text-transform:uppercase;color:var(--dim);background:rgba(8,18,38,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:all .2s;white-space:nowrap}
 .reset:hover{color:#fff;border-color:rgba(0,229,255,.7);box-shadow:0 0 16px rgba(0,229,255,.3)}
 .reset svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-/* "Close section" — the way back to the front door once something is open. */
-.front-door{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;border:1px solid rgba(0,229,255,.5);font-family:var(--mono);font-size:clamp(9.5px,.75vw,10.5px);letter-spacing:.18em;text-transform:uppercase;color:#eaf7ff;background:linear-gradient(135deg,rgba(0,229,255,.22),rgba(61,139,255,.16));box-shadow:0 0 18px rgba(0,229,255,.28),inset 0 1px rgba(255,255,255,.14);transition:all .2s;white-space:nowrap}
-.front-door:hover{border-color:rgba(0,229,255,.9);box-shadow:0 0 26px rgba(0,229,255,.5)}
-.front-door[hidden]{display:none}
-.front-door svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
-.legend button.sel{color:#fff}
-.legend button.sel .l-dot{box-shadow:0 0 14px currentColor,0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
 
-/* Embedded modes.
-
-   `embedded` (default when the host has a page open): React supplies the site
-   chrome and the page content, so the sphere keeps only its scene controls.
-
-   `stage` (the front door): the sphere IS the interface. Its own chrome —
-   brand, search, legend, hints and the focus card whose "Open section" opens a
-   route — is the site's navigation, so nothing of the site shows behind it. */
+/* Embedded mode leaves the scene interactive while React supplies site chrome
+   and renders real page content in the in-world glass window. */
 html.embedded .topbar,
 html.embedded .crumbs,
 html.embedded .tooltip,
 html.embedded .hints,
 html.embedded .legend { display:none !important; }
-html.embedded .bottom { left:auto; right:clamp(12px,2.4vw,32px); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
-html.embedded .zoom-controls,
-html.embedded .reset { display:none !important; }
 html.embedded .bottom { left:auto; right:max(clamp(12px,2.4vw,32px),env(safe-area-inset-right)); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
 /* In the site-wide immersive view, selecting a star system opens its own
    interactive glass module list. Keep it clear of the shared header and Earth. */
@@ -306,20 +290,6 @@ html.embedded .panel .mods-title .kicker:first-child { color:rgba(225,240,255,.9
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
 html.embedded .hud .read-br { display:none; }
-
-/* The front door: everything comes back, and the controls sit where a thumb
-   or a mouse expects them rather than stacked in a corner. */
-html.stage .bottom {
-  left:0; right:0; bottom:calc(clamp(12px,2.4vw,26px) + env(safe-area-inset-bottom));
-  justify-content:center; gap:clamp(8px,1vw,14px); flex-wrap:wrap-reverse;
-}
-html.stage .legend { margin-left:0; }
-html.stage .hints { order:3; }
-html.stage .panel { max-height:min(46dvh,560px); }
-@media (max-width:900px) {
-  html.stage .hints { display:none; }
-  html.stage .bottom { left:10px; right:10px; justify-content:space-between; }
-}
 
 /* ---------- HUD frame ---------- */
 .hud{position:absolute;inset:0;pointer-events:none;z-index:12;color:rgba(0,229,255,.55);font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase}
@@ -550,14 +520,6 @@ var CYAN = 0x00e5ff, BLUE = 0x3d8bff, VIOLET = 0x9b5cff, GOLD = 0xffb547;
 
 /* ---------------------------------------------------------------- data */
 var SECTIONS = [
-  /* The core of the network is itself a destination: the hub page carries the
-     introduction, journey and roadmap that used to sit behind this sphere. */
-  { id: 'core', name: 'CMC Network Hub', route: 'hub', color: 0xffffff, css: '#eaf7ff', tag: 'The network at a glance',
-    desc: 'Start at the centre. The hub gathers how the network works, the five-stop journey through it, and the AI roadmap that connects every layer.',
-    stats: [['5', 'Layers'], ['1', 'Network'], ['Live', 'Today']],
-    modules: [['CMC network hub', 'Online', 'hub'], ['How the network works', 'Online', 'features'], ['The journey', 'Online', 'whats-live'], ['AI roadmap', 'Online', 'toolkit']],
-    keys: ['hub', 'core', 'network', 'start', 'home', 'overview', 'journey', 'roadmap'],
-    icon: '<circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>' },
   { id: 'news', name: 'News & Updates', route: 'announcements', color: 0x00e5ff, css: '#00e5ff', tag: 'Announcements and headlines',
     desc: 'The latest from Creative Minds Network and Cambodian education, connected as one clear route into the stories and updates that matter to your classroom.',
     stats: [['2', 'Destinations'], ['Daily', 'Headlines'], ['Live', 'Updates']],
@@ -1490,43 +1452,9 @@ nodes.forEach(function (d) {
 SECTIONS.forEach(function (s, i) {
   var b = document.createElement('button');
   b.style.color = s.css; b.innerHTML = '<span class="l-dot"></span>' + s.name; b.title = 'Focus ' + s.name;
-  b.setAttribute('data-route', s.route || '');
   b.addEventListener('click', function () { focusNode(i, -1); });
   legendEl.appendChild(b);
 });
-buildFrontDoorChip();
-markSelected(null);
-
-/* ------------------------------------------------------------- host mode */
-/* The site embeds this sphere on every route. On the front door the sphere is
-   the whole interface, so its own chrome is the interface: brand, search,
-   legend, hints and the focus card whose "Open section" opens the route. Once
-   a route is open the host page supplies that chrome instead, and the sphere
-   becomes the living background. */
-function setHostMode(mode) {
-  var stage = mode !== 'page';
-  document.documentElement.classList.toggle('embedded', !stage);
-  document.documentElement.classList.toggle('stage', stage);
-  /* The host page owns the selection once a route is open, so the sphere must
-     not keep a node lit or a breadcrumb behind it. */
-  if (stage) { unfocus(); clearTrail(); }
-  else {
-    focus.node = -1; focus.sat = -1;
-    panelEl.classList.remove('show');
-    clearTrail();
-    hovered.node = -1; hovered.sat = -1;
-    legendEl.querySelectorAll('button').forEach(function (b) { b.classList.remove('sel'); });
-  }
-}
-window.addEventListener('message', function (event) {
-  if (event.origin !== window.location.origin) return;
-  var data = event.data;
-  if (!data || data.type !== 'cmc-holo-mode') return;
-  setHostMode(data.mode);
-});
-try {
-  parent.postMessage({ type: 'cmc-holo-ready' }, window.location.origin);
-} catch (e) { /* opened standalone */ }
 
 /* ------------------------------------------------------------ DOM: panel */
 function notifyPanelState(open) {
@@ -1723,66 +1651,19 @@ function focusNode(i, sat) {
 }
 function unfocus() {
   if (focus.node < 0) return;
-  markSelected(null);
-  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show');
   focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   camAnim = { t: 0, dur: 1.0, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw, toPitch: view.pitch, toDist: DIST_DEFAULT };
 }
-/* The sphere is the page's selector. When embedded, a route is announced as a
-   selection so the host page can open its route panel; rendered standalone the
-   same click is just a hash change. */
 function navigateToRoute(route) {
   if (!route) return;
-  markSelected(route);
   notifyPanelState(false);
   panelEl.classList.remove('show');
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'cmc-holo-select', route: route }, window.location.origin);
+    window.parent.postMessage({ type: 'cmc-holo-navigate', route: route }, window.location.origin);
   } else {
     window.location.hash = route;
   }
 }
-/* Nothing selected: back to the front door. */
-function clearSelection() {
-  if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'cmc-holo-clear' }, window.location.origin);
-  } else {
-    history.replaceState(null, '', window.location.pathname + window.location.search);
-  }
-}
-/* Which route the host page is showing, mirrored onto the legend so the sphere
-   itself can say what is selected. */
-var selectedRoute = null;
-function markSelected(route) {
-  selectedRoute = route || null;
-  if (!legendEl) return;
-  var chips = legendEl.querySelectorAll('button[data-route]');
-  for (var k = 0; k < chips.length; k++) {
-    var on = chips[k].getAttribute('data-route') === selectedRoute;
-    chips[k].classList.toggle('sel', on);
-    chips[k].setAttribute('aria-current', on ? 'true' : 'false');
-  }
-  if (frontDoorEl) frontDoorEl.hidden = !selectedRoute;
-  document.documentElement.classList.toggle('has-selection', !!selectedRoute);
-}
-
-/* A way back to the front door from inside the sphere. Only shown while a
-   route is open, and only when embedded in the site. */
-var frontDoorEl = null;
-function buildFrontDoorChip() {
-  if (!(window.parent && window.parent !== window)) return;
-  var bar = document.querySelector('.bottom');
-  if (!bar) return;
-  frontDoorEl = document.createElement('button');
-  frontDoorEl.type = 'button';
-  frontDoorEl.className = 'front-door';
-  frontDoorEl.hidden = true;
-  frontDoorEl.title = 'Close this section and return to the sphere';
-  frontDoorEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close section</span>';
-  frontDoorEl.addEventListener('click', clearSelection);
-  bar.insertBefore(frontDoorEl, bar.firstChild);
-}
-
 function enterSection(i) {
   var route = SECTIONS[i] && SECTIONS[i].route;
   if (route) { navigateToRoute(route); return; }
