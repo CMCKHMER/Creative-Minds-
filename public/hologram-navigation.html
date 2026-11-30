@@ -124,8 +124,8 @@ button{background:none;border:0;cursor:pointer}
 .crumbs.show{opacity:1;transform:none;pointer-events:auto}
 .crumb{
   display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;font-family:var(--mono);font-size:clamp(10px,.8vw,11px);
-  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);background:rgba(8,18,38,.5);border:1px solid rgba(170,215,255,.14);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:all .25s;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);background:rgba(8,18,38,.62);border:1px solid rgba(170,215,255,.14);
+  transition:all .25s;
 }
 .crumb.root{color:var(--ink)}
 .crumb.current{color:#1a1200;background:linear-gradient(135deg,rgba(255,181,71,.95),rgba(255,140,60,.9));border-color:rgba(255,220,150,.8);box-shadow:0 0 18px rgba(255,181,71,.45);font-weight:700}
@@ -142,7 +142,13 @@ button{background:none;border:0;cursor:pointer}
 }
 .node-label .nl-name{
   padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 58%,transparent);border-radius:8px;
-  background:rgba(4,12,28,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  /* Deliberately NOT backdrop-filter. These labels sit directly over the live
+     WebGL canvas, and a backdrop filter there makes the browser rasterise a
+     snapshot of that canvas into a composited layer. On some GPUs (reported on
+     both desktop and mobile) that snapshot paints as an opaque black block over
+     the sphere. A slightly more opaque plate looks the same over the dark scene
+     and never has to sample it. */
+  background:rgba(4,12,28,.88);
   font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
   text-shadow:0 0 16px currentColor,0 0 3px rgba(255,255,255,.95);box-shadow:0 0 18px color-mix(in srgb,currentColor 20%,transparent);
 }
@@ -159,7 +165,7 @@ button{background:none;border:0;cursor:pointer}
   position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
   letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:4px 8px;border-radius:7px;background:rgba(4,12,28,.82);
   border:1px solid rgba(170,215,255,.3);text-shadow:0 0 8px currentColor;box-shadow:0 3px 12px rgba(0,0,0,.24);
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
+  pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
 }
 .sat-label.on{opacity:.9}
 .sat-label.flip{text-align:right}
@@ -313,6 +319,9 @@ html.embedded .hud .read-br { display:none; }
   font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* The toast animates over the sphere, so it must not carry a backdrop filter:
+   an animating backdrop layer is what snaps to an opaque block on some GPUs. */
+.toast{background:rgba(5,13,29,.92)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .toast .tdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);margin-right:10px;vertical-align:1px}
 #flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 48%,rgba(190,250,255,1),rgba(0,229,255,.6) 30%,rgba(61,139,255,0) 70%);opacity:0;pointer-events:none;z-index:35;mix-blend-mode:screen}
 #flash.go{animation:flash .9s ease-out}
@@ -320,7 +329,10 @@ html.embedded .hud .read-br { display:none; }
 #vignette{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at center,transparent 55%,rgba(2,4,12,.55) 100%);transition:opacity .8s}
 
 /* ---------- boot ---------- */
-.boot{position:absolute;inset:0;z-index:60;background:#03050e;display:grid;place-items:center;transition:opacity 1s ease;overflow:hidden}
+.boot{position:absolute;inset:0;z-index:60;background:#03050e;display:grid;place-items:center;transition:opacity .7s ease;overflow:hidden}
+/* A faded boot layer is still a full-screen composited layer sitting over the
+   canvas; hide it completely and let bootDone() remove it from the document. */
+.boot.out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .7s ease,visibility 0s .7s}
 .boot.out{opacity:0;pointer-events:none}
 .boot-grid{position:absolute;inset:0;background:linear-gradient(rgba(0,229,255,.06) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(0,229,255,.06) 1px,transparent 1px) 0 0/40px 40px;mask-image:radial-gradient(circle at center,#000 20%,transparent 70%);animation:bootgrid 3s linear infinite}
 @keyframes bootgrid{to{background-position:40px 40px,40px 40px}}
@@ -506,7 +518,16 @@ var bootEl = document.getElementById('boot'), bootBar = document.getElementById(
     bootLog = document.getElementById('bootLog'), bootErr = document.getElementById('bootErr');
 function bootMsg(text, pct) { bootLog.innerHTML = text; if (bootBar) bootBar.style.width = pct + '%'; }
 function bootError(msg) { if (bootErr) { bootErr.textContent = msg; bootErr.style.display = 'block'; } bootEl.classList.remove('out'); }
-function bootDone() { bootEl.classList.add('out'); setTimeout(function () { bootEl.style.display = 'none'; }, 1100); }
+/* Fade the boot layer, then remove it. Leaving a full-screen #03050e div over
+   the WebGL canvas risks exactly the opaque-block artefact the labels hit. */
+function bootDone() {
+  if (!bootEl || bootEl.classList.contains('out')) return;
+  bootEl.classList.add('out');
+  setTimeout(function () {
+    bootEl.style.display = 'none';
+    if (bootEl.parentNode) bootEl.parentNode.removeChild(bootEl);
+  }, 800);
+}
 
 if (!window.THREE) { bootError('3D engine failed to initialise. Please reload the page.'); return; }
 
