@@ -92,9 +92,15 @@ describe('site-wide holographic sphere visual system', () => {
   });
 
   it('keeps linked-page hero boards clear without heavy frosted blur', () => {
-    expect(theme).toContain('.cmc-app .cmc-page-body .cmc-board-pane');
-    expect(theme).toContain('backdrop-filter: none;');
-    expect(theme).toContain('width: min(68%, 760px);');
+    // GlassPage renders main.cmc-subpage > section.cmc-board > .cmc-board-pane
+    // on the standalone pages, so the rule has to target that element directly.
+    // The old `.cmc-page-body` prefix matched nothing there and the .84-alpha
+    // smoke in glass.css kept painting a panel over the sphere.
+    const paneRule = /\.cmc-app \.cmc-board-pane \{([^}]*)\}/.exec(theme);
+    expect(paneRule).not.toBeNull();
+    expect(paneRule![1]).toContain('background: transparent;');
+    expect(paneRule![1]).toContain('backdrop-filter: none;');
+    expect(paneRule![1]).toContain('width: min(68%, 760px);');
   });
 
   it('gives all linked routes raised light card faces and preserves readable ink', () => {

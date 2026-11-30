@@ -2444,15 +2444,23 @@ html.light .cmc-app .cmc-page-more .cmc-page-card {
   background: transparent;
   box-shadow: none;
 }
-.cmc-app .cmc-page-body .cmc-board-pane {
+/* The board pane is the smoked glass behind the hero lettering on the
+   standalone pages (GlassPage). On those pages the markup is
+   main.cmc-subpage > section.cmc-board > div.cmc-board-pane - there is no
+   .cmc-page-body, so the selector used to skip every one of them and the
+   .84-alpha pane in glass.css kept painting a rectangle over the sphere.
+   Keep the pane as a layout box only: the sphere is the backdrop. */
+.cmc-app .cmc-board-pane {
   width: min(68%, 760px);
-  background: linear-gradient(90deg, rgba(7, 19, 36, .68), rgba(7, 19, 36, .28) 68%, transparent);
+  background: transparent;
   border: 0;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html.light .cmc-app .cmc-page-body .cmc-board-pane {
-  background: linear-gradient(90deg, rgba(244, 249, 252, .84), rgba(244, 249, 252, .4) 68%, transparent);
+/* Light mode keeps its pale face: the board lettering is dark ink there and
+   needs something to sit on. Only the dark theme's smoke came off. */
+html.light .cmc-app .cmc-board-pane {
+  background: linear-gradient(90deg, rgba(244, 249, 252, .9), rgba(244, 249, 252, .55) 68%, transparent);
 }
 .cmc-app .cmc-page-body .cmc-board-title { font-weight: 750; }
 .cmc-app .cmc-page-body .cmc-board-lead { color: var(--route-copy); }
@@ -2464,18 +2472,19 @@ html.light .cmc-app .cmc-page-body .cmc-board-pane {
 }
 @media (max-width: 1023px) {
   .cmc-app .cmc-page-body .cmc-board { padding-top: 120px; }
-  .cmc-app .cmc-page-body .cmc-board-pane {
+  .cmc-app .cmc-board-pane {
     inset: 100px 0 0;
     width: 100%;
     border-radius: 0;
-    background: linear-gradient(180deg, rgba(7,19,36,.08), rgba(7,19,36,.8) 28%, rgba(7,19,36,.72));
+    background: transparent;
   }
-  html.light .cmc-app .cmc-page-body .cmc-board-pane {
-    background: linear-gradient(180deg, rgba(244,249,252,.04), rgba(244,249,252,.9) 28%, rgba(244,249,252,.84));
+  html.light .cmc-app .cmc-board-pane {
+    background: linear-gradient(180deg, rgba(244, 249, 252, .35), rgba(244, 249, 252, .94) 28%, rgba(244, 249, 252, .9));
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .cmc-app .cmc-page-body .cmc-board-pane { background: var(--route-face); }
+  .cmc-app .cmc-board-pane { background: transparent; }
+  html.light .cmc-app .cmc-board-pane { background: var(--route-face); }
 }
 
 /* Daylight faces make linked-page cards readable even when they sit above
