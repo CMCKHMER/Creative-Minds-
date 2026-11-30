@@ -1202,6 +1202,82 @@ html.light .text-rose-200, html.light .text-rose-300 { color: #be123c; }
 html.light .text-blue-300 { color: #1d4ed8; }
 html.light .text-blue-600 { color: #6b5b34; }
 
+/* Complete the light-canvas contrast map for pale utilities used by app
+   components. Match the literal class token (including opacity variants),
+   and exclude data-keep-dark artwork/cards (including the marked element
+   itself) so dark surfaces retain their intentionally light labels. */
+html.light [class~="text-slate-50"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #0f172a; }
+html.light [class~="text-cyan-50"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-100/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-100/75"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-100/80"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #155e75; }
+html.light [class~="text-teal-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-teal-200"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-teal-200/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-teal-400"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #115e59; }
+html.light [class~="text-sky-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-sky-200"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #075985; }
+html.light [class~="text-violet-200/75"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-violet-200/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-violet-300/60"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-violet-300/70"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #5b21b6; }
+html.light [class~="text-indigo-100"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #3730a3; }
+html.light [class~="text-purple-100"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #6b21a8; }
+html.light [class~="text-pink-100"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #9d174d; }
+html.light [class~="text-emerald-50"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-emerald-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-emerald-100/75"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-emerald-100/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-emerald-100/90"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #065f46; }
+html.light [class~="text-green-200"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #166534; }
+html.light [class~="text-lime-100"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #3f6212; }
+html.light [class~="text-amber-50"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-100/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-100/75"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-100/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-100/90"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-200/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-200/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-200/90"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-300/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-300/90"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-amber-400"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #92400e; }
+html.light [class~="text-orange-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-orange-200"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-orange-300"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-orange-300/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-orange-300/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-orange-400"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #9a3412; }
+html.light [class~="text-rose-50"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-rose-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-rose-200/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-rose-300/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-rose-300/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-rose-300/85"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #9f1239; }
+html.light [class~="text-red-100"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-red-200"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-red-300"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-red-300/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-red-400"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #991b1b; }
+html.light [class~="text-stone-100"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #44403c; }
+html.light [class~="text-fuchsia-200/90"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-fuchsia-300/60"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #86198f; }
+html.light [class~="text-cyan-200/75"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-200/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-200/90"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-300/60"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-300/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-300/75"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-cyan-300/80"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #155e75; }
+html.light [class~="text-emerald-200/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-emerald-300/70"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-emerald-300/80"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #047857; }
+html.light [class~="text-slate-200/80"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-slate-200/90"]:not([data-keep-dark]):not([data-keep-dark] *),
+html.light [class~="text-slate-300/90"]:not([data-keep-dark]):not([data-keep-dark] *) { color: #26384b; }
+
 /* borders */
 html.light .border-slate-700, html.light .border-slate-700\/80, html.light .border-slate-700\/60 { border-color: rgba(15, 23, 42, 0.14); }
 html.light .border-slate-800, html.light .border-slate-800\/80 { border-color: rgba(15, 23, 42, 0.1); }
