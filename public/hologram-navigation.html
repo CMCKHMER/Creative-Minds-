@@ -32,6 +32,9 @@ button{background:none;border:0;cursor:pointer}
 ::selection{background:rgba(0,229,255,.35)}
 
 #app{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+/* Keep pointer ownership on the scene canvas: embedded mobile swipes are
+   classified in JS so vertical motion scrolls the parent page and horizontal
+   motion rotates the sphere without browser gesture conflicts. */
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 #scene.dragging{cursor:grabbing}
 #scene.hover{cursor:pointer}
@@ -138,22 +141,25 @@ button{background:none;border:0;cursor:pointer}
   transition:opacity .25s;-webkit-user-select:none;user-select:none;
 }
 .node-label .nl-name{
-  font-weight:600;font-size:clamp(11px,1.05vw,14px);letter-spacing:.2em;text-transform:uppercase;color:#fff;line-height:1.1;
-  text-shadow:0 0 12px currentColor,0 0 2px rgba(255,255,255,.9);
+  padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 58%,transparent);border-radius:8px;
+  background:rgba(4,12,28,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
+  text-shadow:0 0 16px currentColor,0 0 3px rgba(255,255,255,.95);box-shadow:0 0 18px color-mix(in srgb,currentColor 20%,transparent);
 }
-.node-label .nl-sub{font-family:var(--mono);font-size:clamp(8.5px,.68vw,10px);letter-spacing:.16em;color:var(--dim);opacity:.85}
-.node-label .nl-line{width:1px;height:12px;background:linear-gradient(to bottom,currentColor,transparent);opacity:.7}
+.node-label .nl-sub{font-family:var(--mono);font-size:clamp(9px,.72vw,10.5px);font-weight:700;letter-spacing:.12em;color:var(--ink);opacity:1;text-shadow:0 1px 5px #03050e}
+.node-label .nl-line{width:2px;height:14px;background:linear-gradient(to bottom,currentColor,transparent);opacity:.9}
 .node-label::after{
   content:"";position:absolute;bottom:-2px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff;
   box-shadow:0 0 10px currentColor,0 0 4px #fff;
 }
-.node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.06);text-shadow:0 0 18px currentColor,0 0 6px rgba(255,255,255,1)}
-.node-label .nl-name{transition:transform .25s}
-.node-label.focused .nl-name{font-weight:700}
+.node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.1);text-shadow:0 0 22px currentColor,0 0 7px rgba(255,255,255,1)}
+.node-label .nl-name{transition:transform .25s,box-shadow .25s,background .25s}
+.node-label.focused .nl-name{font-weight:900;background:rgba(4,12,28,.94);box-shadow:0 0 24px color-mix(in srgb,currentColor 46%,transparent),0 0 0 1px rgba(255,255,255,.24) inset}
 .sat-label{
-  position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(8.5px,.66vw,9.5px);
-  letter-spacing:.14em;text-transform:uppercase;color:var(--ink);padding:2px 6px;border-radius:5px;background:rgba(4,12,28,.55);
-  border:1px solid rgba(170,215,255,.16);pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
+  position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
+  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:4px 8px;border-radius:7px;background:rgba(4,12,28,.82);
+  border:1px solid rgba(170,215,255,.3);text-shadow:0 0 8px currentColor;box-shadow:0 3px 12px rgba(0,0,0,.24);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
 }
 .sat-label.on{opacity:.9}
 .sat-label.flip{text-align:right}
@@ -177,6 +183,7 @@ button{background:none;border:0;cursor:pointer}
 .panel{
   position:absolute;right:clamp(12px,2.4vw,32px);top:calc(clamp(12px,2.2vw,26px) + 96px);width:min(370px,calc(100vw - 24px));max-height:calc(100dvh - 220px);
   overflow:auto;padding:20px 20px 18px;z-index:22;display:none;scrollbar-width:thin;scrollbar-color:rgba(0,229,255,.35) transparent;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   transform-origin:top right;
 }
 .panel.show{display:block;animation:materialize .55s cubic-bezier(.2,.8,.2,1) both}
@@ -267,12 +274,35 @@ button{background:none;border:0;cursor:pointer}
 html.embedded .topbar,
 html.embedded .crumbs,
 html.embedded .tooltip,
-html.embedded .panel,
 html.embedded .hints,
 html.embedded .legend { display:none !important; }
 html.embedded .bottom { left:auto; right:clamp(12px,2.4vw,32px); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
 html.embedded .zoom-controls,
 html.embedded .reset { display:none !important; }
+html.embedded .bottom { left:auto; right:max(clamp(12px,2.4vw,32px),env(safe-area-inset-right)); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
+/* In the site-wide immersive view, selecting a star system opens its own
+   interactive glass module list. Keep it clear of the shared header and Earth. */
+html.embedded .panel {
+  left:clamp(14px,2.4vw,32px);
+  right:auto;
+  top:clamp(150px,22vh,190px);
+  width:min(370px,calc(100vw - 24px));
+  max-height:min(58dvh,520px);
+  transform-origin:top left;
+}
+/* Embedded categories are a quick directory: keep the linked page list above
+   the fold instead of repeating the long standalone description and metrics. */
+html.embedded .panel-desc,
+html.embedded .panel .stats { display:none !important; }
+html.embedded .panel-actions { display:none !important; }
+html.embedded .panel .mods { margin-top:14px; }
+html.embedded .panel .mods li { font-size:14px; font-weight:650; min-height:42px; }
+html.embedded .panel .mods-title .kicker:first-child { color:rgba(225,240,255,.9); font-weight:700; }
+@media(max-width:620px){
+  html.embedded .panel { left:12px; top:clamp(142px,20vh,170px); width:calc(100vw - 24px); max-height:min(48dvh,360px); padding:16px 14px; }
+  html.embedded .panel-actions { flex-wrap:wrap; }
+  html.embedded .panel-actions .btn { min-width:120px; }
+}
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
 html.embedded .hud .read-br { display:none; }
@@ -370,9 +400,14 @@ html.stage .panel { max-height:min(46dvh,560px); }
   }
   .panel-desc{font-size:13px}
   .mods li{padding:8px 8px;font-size:12.5px}
-  .bottom{align-items:stretch}
-  .zoom-controls{gap:4px;padding:4px}
+  .bottom{align-items:stretch;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+  .zoom-controls{gap:6px;padding:4px}
+  .zoom-step{width:44px;height:44px;border-radius:12px;font-size:22px;touch-action:manipulation}
   .zoom-label{display:none}
+  .reset{min-width:44px;min-height:44px;justify-content:center}
+  .panel-close{width:44px;height:44px}
+  .panel .mods li{min-height:48px;padding:10px 10px}
+  html.embedded .panel{max-height:min(52dvh,420px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .legend{display:none}
   .hints{overflow-x:auto;scrollbar-width:none}
   .hints .hint:nth-child(n+3){display:none}
@@ -391,13 +426,13 @@ html.stage .panel { max-height:min(46dvh,560px); }
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and click a node to focus."></canvas>
+  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
   <div id="vignette"></div>
 
   <div class="hud" aria-hidden="true">
     <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
     <span class="read-tl">CMC // HOLOGRAPHIC SECTION SPHERE</span>
-    <span class="read-br">FOCAL <b id="hudDist">3.40</b> u &nbsp;·&nbsp; ROT <b id="hudRot">000.0</b>° &nbsp;·&nbsp; <b id="hudFps">60</b> fps</span>
+    <span class="read-br">FOCAL <b id="hudDist">7.80</b> u &nbsp;·&nbsp; ROT <b id="hudRot">000.0</b>° &nbsp;·&nbsp; <b id="hudFps">60</b> fps</span>
     <span class="hud-line"></span><span class="hud-line b"></span>
   </div>
 
@@ -439,12 +474,12 @@ html.stage .panel { max-height:min(46dvh,560px); }
 
   <div class="layer" id="labels"></div>
   <div class="tooltip glass" id="tooltip"></div>
-  <aside class="panel glass" id="panel" aria-live="polite"></aside>
+  <aside class="panel glass" id="panel" role="region" aria-live="polite" aria-label="Selected sphere category"></aside>
 
   <div class="bottom">
     <div class="hints glass" aria-hidden="true">
       <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 12h16M4 12l3-3M4 12l3 3M20 12l-3-3M20 12l-3 3"/></svg>Drag · rotate</div>
-      <div class="hint"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>Click · focus</div>
+      <div class="hint"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg>Click · view pages</div>
       <div class="hint"><kbd>ESC</kbd>Reset</div>
       <div class="hint"><kbd>←</kbd><kbd>→</kbd>Cycle nodes</div>
     </div>
@@ -541,11 +576,11 @@ var SECTIONS = [
     modules: [['Kid 5–12 pathway', 'Online', 'kid-grades'], ['GEP & ISEC', 'Online', 'gep-isec'], ['Resource library', 'Online', 'resources'], ['Reading room', 'Online', 'library'], ['Learning games', 'Online', 'games'], ['The Brain Lounge', 'Online', 'brain-lounge']],
     keys: ['program', 'material', 'kid', 'grade', 'gep', 'isec', 'resource', 'library', 'reading', 'book', 'game', 'brain'],
     icon: '<circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1z"/><path d="M8 8h.01M16 8h.01"/>' },
-  { id: 'classroom', name: 'Classroom Tools', route: 'teacher-tools', color: 0xffb547, css: '#ffb547', tag: 'Teacher workspace and live class',
-    desc: 'Open the teacher toolkit, create classroom materials, review live class results, or try the interactive tools. These are direct links into the existing CMC sections.',
-    stats: [['4', 'Destinations'], ['Live', 'Class tools'], ['One', 'Workspace']],
-    modules: [['Teacher tools', 'Online', 'teacher-tools'], ['Creative Minds Studio', 'Online', 'lms-workspace'], ['Live class results', 'Online', 'live-results'], ['Try it live', 'Online', 'interactive-demo']],
-    keys: ['teacher', 'classroom', 'studio', 'live', 'results', 'interactive', 'tools', 'worksheet'],
+  { id: 'classroom', name: 'Teacher Command Center', route: 'teacher-command-center', color: 0x48eaff, css: '#48eaff', tag: 'The intelligence core behind every classroom',
+    desc: 'Connect directly to the CMC Teacher Command Center: the operating core for lesson creation, assessment, student intelligence, classroom planning, and connected teaching tools.',
+    stats: [['10', 'Connected systems'], ['AI', 'Classroom core'], ['Live', 'CMC network']],
+    modules: [['Teacher Command Center', 'Online', 'teacher-command-center'], ['Teacher tools', 'Online', 'teacher-tools'], ['Creative Minds Studio', 'Online', 'lms-workspace'], ['Live class results', 'Online', 'live-results'], ['Try it live', 'Online', 'interactive-demo']],
+    keys: ['teacher', 'classroom', 'command', 'studio', 'live', 'results', 'interactive', 'tools', 'worksheet'],
     icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M12 18v3M7 12h4M7 15h7"/>' },
   { id: 'about', name: 'About CMC', route: 'features', color: 0x9b5cff, css: '#9b5cff', tag: 'Features, plans, and help',
     desc: 'Understand what is available, see how the platform works, compare plans, get answers, and start a teacher account. All About CMC pages are linked here.',
@@ -771,7 +806,10 @@ function resize() {
   rtD0.setSize(qw, qh); rtD1.setSize(qw, qh);
   pointsScale = H * 0.5;
   var halfW = Math.tan(camera.fov / 2 * PI / 180) * camera.aspect, halfH = Math.tan(camera.fov / 2 * PI / 180);
-  DIST_DEFAULT = clamp(Math.max(1.75 / halfH, 1.6 / halfW), 3.4, 6.8);
+  // Start with the whole sphere clearly pulled back. Zooming in is an explicit
+  // action on the HUD; the responsive floor also keeps the orbit readable on
+  // short or narrow screens.
+  DIST_DEFAULT = clamp(Math.max(3.0 / halfH, 2.5 / halfW), 7.2, 8.5);
   CAM_H = IS_NARROW ? 0.72 : 0.95; LOOK_Y = IS_NARROW ? -0.28 : -0.12;
   DIST_MIN = IS_NARROW ? 2.6 : 2.0;
   if (focus.node < 0 && !camAnim && !view.dragging) view.distTarget = DIST_DEFAULT;
@@ -1397,12 +1435,14 @@ var labelsEl = $('labels'), tooltipEl = $('tooltip'), panelEl = $('panel'), crum
 
 var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0.03 : 0.07, autoAmt: 1, parX: 0, parY: 0, lookX: 0 };
 var mouse = { px: innerWidth / 2, py: innerHeight / 2, ndc: new THREE.Vector2(-2, -2), active: false };
-var camAnim = null, warpT = 0, introT = REDUCED ? 1 : 0, introScale = REDUCED ? 1 : 0.001;
+// The homepage should load directly into its pulled-back resting view, rather
+// than growing the sphere from a tiny intro scale on the first few frames.
+var camAnim = null, warpT = 0, introT = 1, introScale = 1;
 var focus = { node: -1, sat: -1, amount: 0 };
 var hovered = { node: -1, sat: -1 }, labelHover = -1;
 var search = { active: false, q: '', scores: SECTIONS.map(function () { return 0; }) };
 var trail = [], trailArcs = [], trailRings = [];
-var pointers = new Map(), pinchDist = 0;
+var pointers = new Map(), pinchDist = 0, touchMode = 'rotate', touchScrollVelocity = 0;
 var raycaster = new THREE.Raycaster(), _sphere = new THREE.Sphere(new THREE.Vector3(), R), _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_Y),
   _rayPt = new THREE.Vector3(), _floorPt = new THREE.Vector3(0, 0, 99), _tmp = new THREE.Vector3(), _tmp2 = new THREE.Vector3(), _tmp3 = new THREE.Vector3();
 var ALL_POINTS_MATS = [], pointsScale = 500;
@@ -1432,7 +1472,7 @@ holo.nodes.forEach(function (hn, i) { hitList.push(hn.hit); hn.sats.forEach(func
 /* ------------------------------------------------------------- DOM: labels */
 nodes.forEach(function (d) {
   var el = document.createElement('div');
-  el.className = 'node-label'; el.style.color = SECTIONS[d.i].css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Focus ' + SECTIONS[d.i].name);
+  el.className = 'node-label'; el.style.color = SECTIONS[d.i].css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Open ' + SECTIONS[d.i].name + ' category pages');
   el.innerHTML = '<div class="nl-name">' + SECTIONS[d.i].name + '</div><div class="nl-sub">' + SECTIONS[d.i].modules.length + ' modules · online</div><div class="nl-line"></div>';
   el.addEventListener('pointerenter', function () { labelHover = d.i; });
   el.addEventListener('pointerleave', function () { if (labelHover === d.i) labelHover = -1; });
@@ -1489,20 +1529,26 @@ try {
 } catch (e) { /* opened standalone */ }
 
 /* ------------------------------------------------------------ DOM: panel */
+function notifyPanelState(open) {
+  if (window.parent && window.parent !== window && document.documentElement.classList.contains('embedded')) {
+    window.parent.postMessage({ type: 'cmc-holo-panel', open: !!open }, window.location.origin);
+  }
+}
 function renderPanel() {
-  var i = focus.node; if (i < 0) { panelEl.classList.remove('show'); return; }
+  var i = focus.node; if (i < 0) { panelEl.classList.remove('show'); notifyPanelState(false); return; }
   var s = SECTIONS[i], c = s.css;
   var mods = s.modules.map(function (m, j) {
     return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' ? 'ok' : '') + '">' + m[1] + '</span></li>';
   }).join('');
   panelEl.style.color = c;
+  panelEl.setAttribute('aria-label', s.name + ' category pages');
   panelEl.innerHTML =
     '<div class="panel-head"><div class="p-icon"><svg viewBox="0 0 24 24">' + s.icon + '</svg></div>' +
     '<div><h2>' + s.name + '</h2><div class="p-tag">' + s.tag + ' · system ' + String(i + 1).padStart(2, '0') + ' / ' + String(SECTIONS.length).padStart(2, '0') + '</div></div>' +
     '<button class="panel-close" aria-label="Back to sphere"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<p class="panel-desc">' + s.desc + '</p>' +
     '<div class="stats">' + s.stats.map(function (st) { return '<div class="stat"><b>' + st[0] + '</b><span>' + st[1] + '</span></div>'; }).join('') + '</div>' +
-    '<div class="mods"><div class="mods-title"><span class="kicker">Orbiting modules</span><span class="kicker">' + s.modules.length + ' nodes</span></div><ul>' + mods + '</ul></div>' +
+    '<div class="mods"><div class="mods-title"><span class="kicker">Available in this category</span><span class="kicker">' + s.modules.length + ' pages</span></div><ul>' + mods + '</ul></div>' +
     '<div class="panel-actions"><button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Open section</button><button class="btn btn-ghost">Back to sphere</button></div>';
   panelEl.querySelector('.panel-close').addEventListener('click', unfocus);
   panelEl.querySelector('.btn-ghost').addEventListener('click', unfocus);
@@ -1521,6 +1567,7 @@ function renderPanel() {
     li.addEventListener('pointerleave', function () { if (hovered.node === i) hovered.sat = -1; });
   });
   panelEl.classList.remove('show'); void panelEl.offsetWidth; panelEl.classList.add('show');
+  notifyPanelState(true);
 }
 
 /* ----------------------------------------------------------- DOM: crumbs */
@@ -1678,6 +1725,7 @@ function unfocus() {
   if (focus.node < 0) return;
   markSelected(null);
   focus.node = -1; focus.sat = -1; panelEl.classList.remove('show');
+  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   camAnim = { t: 0, dur: 1.0, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw, toPitch: view.pitch, toDist: DIST_DEFAULT };
 }
 /* The sphere is the page's selector. When embedded, a route is announced as a
@@ -1686,6 +1734,8 @@ function unfocus() {
 function navigateToRoute(route) {
   if (!route) return;
   markSelected(route);
+  notifyPanelState(false);
+  panelEl.classList.remove('show');
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'cmc-holo-select', route: route }, window.location.origin);
   } else {
@@ -1741,7 +1791,7 @@ function enterSection(i) {
 }
 function resetView() {
   var wasFocused = focus.node >= 0;
-  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show');
+  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   clearTrail();
   camAnim = { t: 0, dur: 1.2, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw + wrapAngle(0.42 - view.yaw), toPitch: 0.16, toDist: DIST_DEFAULT };
   view.yawVel = view.pitchVel = 0;
@@ -1753,7 +1803,12 @@ function resetView() {
 function updateNdc(e) { mouse.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouse.px = e.clientX; mouse.py = e.clientY; mouse.active = true; }
 canvas.addEventListener('pointerdown', function (e) {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) { var p = Array.from(pointers.values()); pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+  if (pointers.size === 2) {
+    var p = Array.from(pointers.values()); pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    touchMode = 'pinch';
+  } else {
+    touchMode = e.pointerType === 'touch' && document.documentElement.classList.contains('embedded') ? 'pending' : 'rotate';
+  }
   view.dragging = true; view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = performance.now();
   view.downX = e.clientX; view.downY = e.clientY; view.moved = false; view.yawVel = view.pitchVel = 0;
   camAnim = null; canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging'); updateNdc(e);
@@ -1765,9 +1820,22 @@ canvas.addEventListener('pointermove', function (e) {
   if (pointers.size === 2) {
     var p = Array.from(pointers.values()), nd = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
     if (pinchDist > 0) view.distTarget = clamp(view.distTarget * pinchDist / nd, DIST_MIN, 8.5);
-    pinchDist = nd; view.moved = true; return;
+    pinchDist = nd; touchMode = 'pinch'; view.moved = true; return;
   }
-  var dx = e.clientX - view.lastX, dy = e.clientY - view.lastY, now = performance.now(), dtm = Math.max(0.004, (now - view.lastT) / 1000);
+  var dx = e.clientX - view.lastX, dy = e.clientY - view.lastY;
+  if (touchMode === 'pending') {
+    var totalX = e.clientX - view.downX, totalY = e.clientY - view.downY;
+    if (Math.hypot(totalX, totalY) > 8) touchMode = Math.abs(totalY) > Math.abs(totalX) * 1.15 ? 'scroll' : 'rotate';
+  }
+  if (touchMode === 'scroll') {
+    var scrollNow = performance.now(), scrollDt = Math.max(4, scrollNow - view.lastT);
+    touchScrollVelocity = clamp(-dy / scrollDt, -2.5, 2.5);
+    view.moved = true; view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = scrollNow;
+    if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cmc-holo-scroll', deltaY: dy }, window.location.origin);
+    return;
+  }
+  if (touchMode === 'ignore' || touchMode === 'pinch') { view.moved = true; return; }
+  var now = performance.now(), dtm = Math.max(0.004, (now - view.lastT) / 1000);
   var k = 0.0052 * (view.dist / 3.4);
   view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = now;
   if (Math.hypot(e.clientX - view.downX, e.clientY - view.downY) > 6) view.moved = true;
@@ -1777,16 +1845,52 @@ canvas.addEventListener('pointermove', function (e) {
 });
 function endPointer(e) {
   pointers.delete(e.pointerId); pinchDist = 0;
-  if (!view.dragging) return;
+  if (pointers.size) {
+    var remaining = Array.from(pointers.values())[0];
+    view.dragging = true; view.moved = true; touchMode = 'rotate';
+    view.lastX = remaining.x; view.lastY = remaining.y; view.lastT = performance.now();
+    return;
+  }
+  if (!view.dragging) { touchMode = 'rotate'; return; }
   view.dragging = false; canvas.classList.remove('dragging');
   if (!view.moved && e.type === 'pointerup') handleClick(e);
+  if (touchMode === 'scroll' && e.type === 'pointerup' && window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'cmc-holo-scroll-inertia', velocity: touchScrollVelocity }, window.location.origin);
+  }
+  touchScrollVelocity = 0; touchMode = 'rotate';
 }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
+// React content sits above the scene. Parent-side drags that begin on a link,
+// card, or control are relayed here so the sphere remains directly grabbable.
+window.addEventListener('message', function (event) {
+  if (event.origin !== window.location.origin || event.source !== window.parent || !document.documentElement.classList.contains('embedded')) return;
+  var message = event.data;
+  if (!message || message.type !== 'cmc-holo-drag') return;
+  if (message.phase === 'start') {
+    view.dragging = true; view.moved = true; view.lastT = performance.now();
+    view.yawVel = view.pitchVel = 0; camAnim = null; canvas.classList.add('dragging');
+  } else if (message.phase === 'move' && view.dragging) {
+    var dx = Number(message.dx) || 0, dy = Number(message.dy) || 0;
+    var now = performance.now(), dtm = Math.max(0.004, (now - view.lastT) / 1000);
+    var k = 0.0052 * (view.dist / 3.4);
+    view.lastT = now;
+    view.yaw += dx * k; view.pitch = clamp(view.pitch + dy * k, -1.15, 1.15);
+    view.yawVel = clamp(lerp(view.yawVel, dx * k / dtm, 0.5), -3, 3);
+    view.pitchVel = clamp(lerp(view.pitchVel, dy * k / dtm, 0.5), -3, 3);
+  } else if (message.phase === 'end') {
+    view.dragging = false; canvas.classList.remove('dragging');
+  }
+});
 canvas.addEventListener('pointerleave', function () { if (!view.dragging) { mouse.ndc.set(-2, -2); mouse.active = false; } });
-// Keep trackpad/mouse-wheel scroll from accidentally changing the camera.
-// Zoom is intentional and available from the visible + / − controls below.
-canvas.addEventListener('wheel', function (e) { e.preventDefault(); }, { passive: false });
+// Embedded wheel input scrolls the parent page; the standalone sphere keeps
+// its original intentional wheel lock so only the visible zoom controls act.
+canvas.addEventListener('wheel', function (e) {
+  if (document.documentElement.classList.contains('embedded') && window.parent !== window) {
+    window.parent.postMessage({ type: 'cmc-holo-wheel', deltaY: e.deltaY }, window.location.origin);
+  }
+  e.preventDefault();
+}, { passive: false });
 function stepZoom(direction) {
   camAnim = null;
   view.distTarget = clamp(view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22), DIST_MIN, 8.5);
@@ -1836,7 +1940,7 @@ function updateHover(force) {
       tooltipEl.style.color = s.css;
       tooltipEl.innerHTML = '<div class="card-title"><span class="swatch"></span><h3>' + s.name + '</h3><span class="idx">0' + (hn + 1) + '</span></div>' +
         (hs >= 0 ? '<p class="card-desc"><b>' + s.modules[hs][0] + '</b> — orbiting module, ' + s.modules[hs][1].toLowerCase() + '.</p>' : '<p class="card-desc">' + s.desc + '</p>') +
-        '<div class="card-cta"><span class="key">CLICK</span> focus star system</div>';
+        '<div class="card-cta"><span class="key">CLICK</span> view category pages</div>';
       tooltipEl.classList.add('show');
     } else tooltipEl.classList.remove('show');
   }
@@ -2122,6 +2226,7 @@ window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, se
     nodes: holo.nodes.map(function (n) { return [n.glow, n.core, n.ring].concat(n.sats.map(function (t) { return t.glow; })); }).concat(holoRefl.nodes.map(function (n) { return [n.glow, n.core, n.ring].concat(n.sats.map(function (t) { return t.glow; })); })) } };
 resize();
 view.dist = view.distTarget = DIST_DEFAULT;
+hudDist.textContent = view.dist.toFixed(2);
 camera.position.set(0, CAM_H, view.dist); camera.lookAt(0, LOOK_Y, 0); camera.updateMatrixWorld();
 renderCrumbs();
 requestAnimationFrame(frame);

@@ -8,8 +8,8 @@
 import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Navbar } from './components/Navbar';
 import { TestThanksOverlay } from './components/TestThanksOverlay';
+import { TickerBanner } from './components/TickerBanner';
 import { QuickDrawer } from './components/QuickDrawer';
-import { Hero } from './components/Hero';
 import { Footer } from './components/Footer';
 import { TeacherToolsPage } from './components/TeacherTools';
 import { NewsSidePanel, NewsPage } from './components/NewsWindow';
@@ -24,17 +24,15 @@ import { AUTH_PROMPT_EVENT, type AuthPromptRequest } from './lib/authPrompt';
 import { currentRelativeUrl, parseAuthSearch, safeReturnUrl, stripAuthParams } from './lib/authLinks';
 import type { AccountType } from './lib/userProfile';
 import { supabase } from './lib/supabase';
-import { TickerBanner } from './components/TickerBanner';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory } from './components/SectionDirectory';
 import { RoutePanel } from './components/RoutePanel';
+import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
+import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { ProgressProvider } from './hooks/useProgress';
-import { ProgressRail } from './components/ProgressRail';
 import { CommandPalette } from './components/CommandPalette';
-import { GrowCard } from './components/GrowCard';
-import { AiFutureShowcase } from './components/AiFutureShowcase';
-import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute } from './lib/sitePages';
+import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import { postIdFromSearch } from './lib/announcementMedia';
 
 /**
@@ -95,6 +93,7 @@ const LearningGamesPage = lazy(() => retryImport(() => import('./components/Lear
 const BrainLoungePage = lazy(() => retryImport(() => import('./components/BrainLoungePage')).then(m => ({ default: m.BrainLoungePage })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
+const TeacherCommandCenter = lazy(() => retryImport(() => import('./components/TeacherCommandCenter')).then(m => ({ default: m.TeacherCommandCenter })));
 
 const HOME_TITLE = typeof document !== 'undefined' ? document.title : '';
 
@@ -152,7 +151,16 @@ function AppBody() {
     return { route: resolveRoute(hash), hash, tick: 0 };
   });
   const route = nav.route;
-  const page = route === 'home' ? undefined : findPage(route);
+  const isTeacherCommandCenter = route === TEACHER_COMMAND_CENTER_ROUTE;
+  const page = route === 'home' || isTeacherCommandCenter ? undefined : findPage(route);
+
+  // A sphere popup can be raised above the home HUD while selected. Clear that
+  // temporary stacking mode whenever another route takes over the world.
+  useEffect(() => {
+    const app = document.querySelector<HTMLElement>('.cmc-app');
+    app?.removeAttribute('data-sphere-panel-open');
+    app?.querySelector('.cmc-sphere-environment')?.classList.remove('cmc-sphere-environment--panel-open');
+  }, [nav.tick]);
 
   const openMemberAuth = useCallback((mode: 'sign-up' | 'sign-in' = 'sign-up') => {
     setAuthInitialMode(mode);
@@ -196,7 +204,6 @@ function AppBody() {
   }, []);
 
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
-  const openTeacherToolsPage = useCallback(() => openPage('teacher-tools'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);
 
   // "Back" on a page with its own header: return to the cards on the home
@@ -254,7 +261,7 @@ function AppBody() {
       let base = routeRef.current;
       if (isInPageAnchor(hash)) {
         const remembered: unknown = window.history.state?.cmcPage;
-        if (typeof remembered === 'string' && (remembered === 'home' || findPage(remembered))) {
+        if (typeof remembered === 'string' && (remembered === 'home' || remembered === TEACHER_COMMAND_CENTER_ROUTE || findPage(remembered))) {
           base = remembered;
         } else {
           try {
@@ -290,8 +297,10 @@ function AppBody() {
 
   // The tab title names the page that is open.
   useEffect(() => {
-    document.title = page ? `${page.title} · CMC Network Hub` : HOME_TITLE;
-  }, [page]);
+    document.title = isTeacherCommandCenter
+      ? 'Teacher Command Center · CMC Network Hub'
+      : page ? `${page.title} · CMC Network Hub` : HOME_TITLE;
+  }, [isTeacherCommandCenter, page]);
 
   // Deep-link support for every locked surface: `?auth=signup|signin|student|
   // teacher|user` opens the account dialog in the right mode, and a validated
@@ -463,8 +472,35 @@ function AppBody() {
     <>
       <SectionDirectory immersive route={id} onSelectRoute={openPageOrHome} />
       <div className="cmc-standalone-layer">{node}</div>
+  // Standalone section pages share the same sphere backdrop and rise into the
+  // same transparent floating panel as the regular section routes.
+  const standaloneFrame = (content: ReactNode) => (
+    <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100">
+      <SectionDirectory immersive />
+      <div className="cmc-standalone-shell__content">
+        <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone">
+          {content}
+        </div>
+      </div>
+      <Footer
+        onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+        onOpenTeacherPass={() => openMemberAuth('sign-up')}
+      />
+      <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />
+      <QuickDrawer
+        isOpen={quickDrawerOpen}
+        onClose={() => setQuickDrawerOpen(false)}
+        onSelectAction={handleQuickLinkSelect}
+      />
       {authModal}
-    </>
+    </div>
+  );
+
+  // ── Pages that bring their own header ──────────────────────────────
+  if (route === 'games') return standaloneFrame(
+    <Suspense fallback={null}>
+      <LearningGamesPage onBackHome={returnHome} />
+    </Suspense>,
   );
 
   if (route === 'games') {
@@ -520,6 +556,23 @@ function AppBody() {
       </>
     );
   }
+  if (route === 'library') return standaloneFrame(
+    <Suspense fallback={null}>
+      <LibraryPage onBackHome={returnHome} />
+    </Suspense>,
+  );
+
+  if (route === 'teacher-tools') return standaloneFrame(
+    <Suspense fallback={null}>
+      <TeacherToolsPage onBackHome={returnHome} onOpenAuth={() => openMemberAuth('sign-up')} />
+    </Suspense>,
+  );
+
+  if (route === 'news') return standaloneFrame(
+    <Suspense fallback={null}>
+      <NewsPage onBackHome={returnHome} />
+    </Suspense>,
+  );
 
   // The Brain Lounge — dedicated arcade page for CMC-built games
   // (cartridge registry in src/games/registry.ts). Reachable from the
@@ -531,6 +584,11 @@ function AppBody() {
       </Suspense>
     ));
   }
+  if (route === 'brain-lounge') return standaloneFrame(
+    <Suspense fallback={null}>
+      <BrainLoungePage onBackHome={returnHome} />
+    </Suspense>,
+  );
 
   // ── Section pages: one former home section each ────────────────────
   // LazyMount keeps what it gave the long page: a per-section error
@@ -719,6 +777,7 @@ function AppBody() {
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
       data-route={pageOpen ? page.id : 'home'}
       data-sphere-stage={sphereStage ? 'true' : 'false'}
+      data-route={page && body ? page.id : isTeacherCommandCenter ? TEACHER_COMMAND_CENTER_ROUTE : 'home'}
     >
       {/* The front door is the sphere and nothing else. It stays mounted
           through route changes, so a section opens inside the same 3D
@@ -749,6 +808,48 @@ function AppBody() {
 
       {/* Footer */}
       {!sphereStage && footer}
+      {/* Sticky Top Navbar */}
+      <Navbar
+        onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+        onOpenSearch={() => setPaletteOpen(true)}
+        onOpenTeacherPass={() => openMemberAuth('sign-up')}
+        onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
+      />
+      {!page && !isTeacherCommandCenter && <IntelligenceOverlay />}
+      {!page && !isTeacherCommandCenter && (
+        <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
+          <NewsSidePanel onSeeAll={openNewsPage} />
+        </div>
+      )}
+
+      {isTeacherCommandCenter ? (
+        <main className="cmc-page cmc-world-content cmc-world-content--page cmc-command-center-world flex-1" key={TEACHER_COMMAND_CENTER_ROUTE}>
+          <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone cmc-world-panel--command-center">
+            <Suspense fallback={<div className="cmc-command-center-loading" role="status">Connecting to the intelligence core…</div>}>
+              <TeacherCommandCenter />
+            </Suspense>
+          </div>
+        </main>
+      ) : null}
+
+      {page && body ? (
+        /* A selected section rises into view as a floating panel over the sphere. */
+        <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id}>
+          <div className="cmc-world-panel cmc-world-panel--page">
+            <PageBar page={page} />
+            <div className="cmc-page-body">{body}</div>
+            <MoreInGroup page={page} />
+          </div>
+        </main>
+      ) : null}
+
+      {(page && body || isTeacherCommandCenter) && (
+        <Footer
+          onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+          onOpenTeacherPass={() => openMemberAuth('sign-up')}
+        />
+      )}
+      <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />
 
       {/* Slide-out Quick Links Drawer (matching the user's screenshot) */}
       <QuickDrawer
@@ -802,6 +903,9 @@ function AppBody() {
       {/* Floating Quick Action Dock — sits above the TickerBanner so
           neither overlaps the other, respecting iOS safe-area insets. */}
       {!sphereStage && <div className="cmc-dock fixed right-4 sm:right-6 z-40 flex items-center gap-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-24">
+      {/* Quick actions stay available over selected sections, but the initial
+          view remains clear so the sphere is the sole focal element. */}
+      {page && <div className="cmc-dock fixed right-4 sm:right-6 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] sm:bottom-16 z-40 flex items-center gap-2">
         <button
           onClick={() => setQuickDrawerOpen(true)}
           className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-xl backdrop-blur-md transition hover:scale-105 active:scale-95"

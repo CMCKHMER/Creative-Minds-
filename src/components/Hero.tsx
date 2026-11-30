@@ -3,8 +3,6 @@ import { ArrowRight, ArrowUpRight, BookOpen, FileText, Play } from 'lucide-react
 import { useCountUp } from '../hooks/useReveal';
 import { useMagneticTilt } from '../hooks/useMagneticTilt';
 import { HeroSceneV2 } from './HeroSceneV2';
-import { useTitleParticles } from '../hooks/useTitleParticles';
-import { smallTitleSpacing } from '../lib/titleParticlesMath';
 
 interface HeroProps {
   onExploreTools: () => void;
@@ -17,11 +15,7 @@ interface HeroProps {
    */
   onOpenPdfLibrary: () => void;
   onOpenInteractiveBooks: () => void;
-  /**
-   * Optional side panel rendered on the right side of the hero on lg+
-   * screens (mobile/tablet stacks it below the text). Used to host the
-   * daily news side panel.
-   */
+  /** Compact live-news planet control floating in the hero's upper-right. */
   sidePanel?: ReactNode;
 }
 
@@ -42,27 +36,17 @@ export const Hero = ({
   const heroRef = useRef<HTMLElement>(null);
   // One hero CTA only — the tilt is a highlight, not a texture.
   const primaryCtaRef = useMagneticTilt<HTMLButtonElement>();
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const titleCanvasRef = useRef<HTMLCanvasElement>(null);
-  // The title drawn as particles (three.js). The <h1> below stays the real
-  // text; the effect is fetched only when the browser is idle and only where
-  // it is welcome — see useTitleParticles.
-  const titleParticles = useTitleParticles({ section: heroRef, title: titleRef, canvas: titleCanvasRef, spacing: smallTitleSpacing });
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
     const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
-    event.currentTarget.style.setProperty('--cmc-photo-x', `${(-x * 12).toFixed(2)}px`);
-    event.currentTarget.style.setProperty('--cmc-photo-y', `${(-y * 9).toFixed(2)}px`);
     event.currentTarget.style.setProperty('--cmc-echo-x', `${(7 + x * 4).toFixed(2)}px`);
     event.currentTarget.style.setProperty('--cmc-echo-y', `${(7 + y * 4).toFixed(2)}px`);
   };
 
   const resetPointer = (event: PointerEvent<HTMLElement>) => {
-    event.currentTarget.style.setProperty('--cmc-photo-x', '0px');
-    event.currentTarget.style.setProperty('--cmc-photo-y', '0px');
     event.currentTarget.style.setProperty('--cmc-echo-x', '7px');
     event.currentTarget.style.setProperty('--cmc-echo-y', '7px');
   };
@@ -75,11 +59,9 @@ export const Hero = ({
         onPointerMove={handlePointerMove}
         onPointerLeave={resetPointer}
       >
-        {/* The scene: soft studio backdrop with glass spheres (one picture per
-            theme, set in glass.css so only the one in use is downloaded) and a
-            few glass discs drawn in CSS that drift over it. */}
+        {/* Spatial depth effects and orbiting accents are drawn in CSS; no
+            legacy photo backdrop sits behind the hero content. */}
         <div className="cmc-hero-art" aria-hidden="true">
-          <div className="cmc-hero-art-img" />
           <span className="cmc-hero-disc cmc-hero-disc--a" />
           <span className="cmc-hero-disc cmc-hero-disc--b" />
           <span className="cmc-hero-disc cmc-hero-disc--c" />
@@ -93,24 +75,18 @@ export const Hero = ({
         <div className="cmc-hero-pane" aria-hidden="true" />
 
         <div className="cmc-hero-content relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className={sidePanel ? 'grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start' : ''}>
+          <div className="relative">
             <div className="max-w-[780px]">
             <div className="cmc-hero-enter cmc-hero-eyebrow mb-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.28em] text-cyan-200/90 sm:mb-8">
               <span className="h-px w-9 bg-cyan-300/80" aria-hidden="true" />
               Creative Minds Network
             </div>
 
-              <h1
-                ref={titleRef}
-                className={`cmc-title${titleParticles ? ' cmc-title-as-particles' : ''}`}
-                aria-label="Everything a teacher needs in one place."
-              >
+              <h1 className="cmc-title" aria-label="Everything a teacher needs in one place.">
                 <span className="cmc-title-row cmc-title-row-first">
-                  <span className="cmc-title-outline" aria-hidden="true">EVERYTHING A TEACHER</span>
                   <span className="cmc-title-solid">EVERYTHING A TEACHER</span>
                 </span>
                 <span className="cmc-title-row cmc-title-row-second">
-                  <span className="cmc-title-outline" aria-hidden="true">NEEDS IN ONE PLACE.</span>
                   <span className="cmc-title-solid">NEEDS IN ONE PLACE.</span>
                 </span>
               </h1>
@@ -185,14 +161,8 @@ export const Hero = ({
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
-            {/* RIGHT: side panel (news) — only on lg+ screens, nudged down so it
-                aligns with the H1 (after the eyebrow) instead of butting against
-                the very top of the hero. */}
-            {sidePanel && (
-              <div className="cmc-hero-enter hidden lg:mt-12 lg:block lg:pt-2">
-                {sidePanel}
-              </div>
-            )}
+            {/* Compact live-news planet floating in the hero's upper-right. */}
+            {sidePanel && <div className="cmc-news-earth-slot">{sidePanel}</div>}
           </div>
         </div>
 
@@ -210,8 +180,6 @@ export const Hero = ({
           <a href="#sections" title="All pages"><span className="sr-only">All pages</span></a>
         </nav>
 
-        {/* The title's particles are drawn here (src/lib/titleParticles.ts). */}
-        <canvas ref={titleCanvasRef} className="cmc-title-canvas" aria-hidden="true" />
       </section>
   );
 };

@@ -169,7 +169,9 @@ describe('the pinned hero contracts are untouched', () => {
     expect(hero.match(/>\s*Soon\s*</g)?.length).toBe(1);
   });
 
-  it('still calls useTitleParticles with the pinned arguments', () => {
-    expect(hero).toMatch(/useTitleParticles\(\{ section: heroRef, title: titleRef, canvas: titleCanvasRef, spacing: smallTitleSpacing \}\)/);
+  it('keeps hero copy as solid text with no particle canvas', () => {
+    expect(hero).toContain('className="cmc-title"');
+    expect(hero).not.toContain('useTitleParticles');
+    expect(hero).not.toContain('cmc-title-canvas');
   });
 });

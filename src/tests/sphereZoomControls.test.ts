@@ -14,10 +14,27 @@ describe('sphere zoom controls', () => {
     expect(spherePage).toContain("$('zoomOutBtn').addEventListener('click'");
   });
 
-  it('does not let mouse-wheel movement zoom the sphere accidentally', () => {
+  it('loads directly into a pulled-back responsive view and resets to that zoomed-out view', () => {
+    expect(spherePage).toContain('DIST_DEFAULT = clamp(Math.max(3.0 / halfH, 2.5 / halfW), 7.2, 8.5)');
+    expect(spherePage).toContain('view.dist = view.distTarget = DIST_DEFAULT;');
+    expect(spherePage).toContain('toDist: DIST_DEFAULT');
+    expect(spherePage).toContain('introT = 1, introScale = 1;');
+  });
+
+  it('makes zoom-in a deliberate HUD action and keeps mouse-wheel movement from zooming accidentally', () => {
     const wheelHandler = spherePage.match(/canvas\.addEventListener\('wheel',[\s\S]*?\{ passive: false \}\);/);
     expect(wheelHandler?.[0]).toContain('e.preventDefault()');
     expect(wheelHandler?.[0]).not.toContain('distTarget');
-    expect(wheelHandler?.[0]).not.toContain('deltaY');
+    expect(wheelHandler?.[0]).toContain("classList.contains('embedded')");
+    expect(wheelHandler?.[0]).toContain("type: 'cmc-holo-wheel'");
+    expect(wheelHandler?.[0]).toContain('deltaY: e.deltaY');
+    expect(spherePage).toContain("view.distTarget * (direction > 0 ? 1 / 1.22 : 1.22)");
+  });
+
+  it('maps embedded touch swipes to page scrolling or sphere rotation and keeps pinch zoom', () => {
+    expect(spherePage).toContain("touchMode = Math.abs(totalY) > Math.abs(totalX) * 1.15 ? 'scroll' : 'rotate'");
+    expect(spherePage).toContain("type: 'cmc-holo-scroll'");
+    expect(spherePage).toContain("touchMode === 'scroll'");
+    expect(spherePage).toContain('pointers.size === 2');
   });
 });

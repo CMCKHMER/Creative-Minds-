@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Sparkles, Shield, Heart, Send, Check } from 'lucide-react';
+import { Sparkles, Shield, Heart, Send, Check, Activity, BookOpen, BrainCircuit, ClipboardCheck, GraduationCap, Network } from 'lucide-react';
 import { captureLead, leadCaptureConfigured } from '../lib/leads';
 import { SpinLogo } from './SpinLogo';
 
@@ -33,13 +33,47 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
   };
 
   return (
-    <footer className="bg-slate-950 border-t border-slate-800 text-slate-400 text-xs pt-16 pb-12">
+    <footer className="cmc-network-footer bg-slate-950 border-t border-slate-800 text-slate-400 text-xs pt-10 pb-12">
+      <section className="cmc-network-hub" aria-labelledby="cmc-network-hub-title">
+        <div className="cmc-network-hub__head">
+          <span className="cmc-network-hub__eyebrow"><Network aria-hidden="true" /> NETWORK HUB · KNOWLEDGE ROUTES</span>
+          <h2 id="cmc-network-hub-title">One learning universe. Many ways through.</h2>
+          <p>Choose a node to move between the people, practice, and pathways connected by Creative Minds Network.</p>
+        </div>
+        <nav className="cmc-network-hub__map" aria-label="Network hub pathways">
+          <svg className="cmc-network-hub__wires" viewBox="0 0 1000 156" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M96 74 C250 74 350 80 500 80 S750 74 904 74" />
+            <path d="M96 74 C250 80 330 124 500 124 S750 80 904 74" />
+            <circle cx="96" cy="74" r="3" /><circle cx="500" cy="80" r="3" /><circle cx="904" cy="74" r="3" />
+          </svg>
+          <a className="cmc-network-hub__node cmc-network-hub__node--community" href="#teacher-tools">
+            <span className="cmc-network-hub__node-icon"><GraduationCap aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">COMMUNITY</span><strong>Teacher Studio</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--learning" href="#kid-grades">
+            <span className="cmc-network-hub__node-icon"><Activity aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">LEARNING</span><strong>Student Pathways</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--knowledge" href="#resources">
+            <span className="cmc-network-hub__node-icon"><BookOpen aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">KNOWLEDGE</span><strong>Resource Library</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--assessment" href="#toefl-junior-assessments">
+            <span className="cmc-network-hub__node-icon"><ClipboardCheck aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">ASSESSMENT</span><strong>Practice & Insight</strong>
+          </a>
+          <a className="cmc-network-hub__node cmc-network-hub__node--ai" href="#features">
+            <span className="cmc-network-hub__node-icon"><BrainCircuit aria-hidden="true" /></span>
+            <span className="cmc-network-hub__node-type">INTELLIGENCE</span><strong>Platform Overview</strong>
+          </a>
+        </nav>
+      </section>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top Newsletter & Brand Bar */}
         <div className="pb-12 border-b border-slate-800/80 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
-          <div className="lg:col-span-6 space-y-3">
+          <div className="lg:col-span-6 space-y-3 cmc-footer-brand-card">
             <div className="flex items-center gap-2.5">
               <SpinLogo size={46} className="w-[46px] h-[46px]" />
               <span className="font-extrabold text-lg text-white tracking-tight">
@@ -113,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
         <div className="py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           
           {/* Col 1 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Teacher Tools</h3>
             <ul className="space-y-2 text-slate-400">
               <li>
@@ -140,7 +174,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
 
           {/* Col 2 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Curriculum Levels</h3>
             <ul className="space-y-2 text-slate-400">
               <li>
@@ -165,7 +199,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
 
           {/* Col 3 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Schools & Admin</h3>
             <ul className="space-y-2 text-slate-400">
               <li>
@@ -190,7 +224,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
 
           {/* Col 4 */}
-          <div className="space-y-3">
+          <div className="space-y-3 cmc-footer-link-card">
             <h3 className="text-xs font-bold uppercase tracking-wider text-white">Standards & Safety</h3>
             <ul className="space-y-2 text-slate-400">
               <li className="flex items-center gap-1.5">
@@ -232,11 +266,11 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
           </div>
         </div>
 
-        <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-[10px] leading-relaxed text-slate-400">
+        <div className="cmc-footer-legal mt-6 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-[10px] leading-relaxed text-slate-400">
           <strong className="text-slate-200">Copyright notice:</strong> © 2026 CMCKHMER. All original code, interface design, lesson materials, and other creative assets in this project are protected by copyright. No reuse, redistribution, or adaptation is permitted without the express written permission of the copyright owner. <a href="./copyright-notice.html" className="text-cyan-300 hover:text-cyan-200 underline">Full copyright &amp; reuse notice</a>.
         </div>
 
-        <details id="privacy-notice" className="mt-8 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
+        <details id="privacy-notice" className="cmc-footer-privacy mt-8 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
           <summary className="cursor-pointer text-xs font-semibold text-slate-300 hover:text-white">Privacy information for this preview</summary>
           <div className="mt-3 max-w-4xl space-y-2 text-[11px] leading-relaxed text-slate-400">
             <p><strong className="text-slate-200">Accounts:</strong> Supabase Auth handles passwords. After email verification, the member profile stores name, email, school, role, member ID, and membership status. Delete-account requests remove the Auth profile and matching contact records through a protected server function.</p>

@@ -217,8 +217,9 @@ export function LibraryPage({ onBackHome }: { onBackHome: () => void }) {
 
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-cyan-200">The shelves</p>
-            <h2 id="library-shelves" className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">Pick a book</h2>
+            <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-cyan-200">The shelves · 3D reading room</p>
+            <h2 id="library-shelves" className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">Choose a volume</h2>
+            <p className="mt-2 text-xs text-slate-400">Hover to draw a book forward · Select or double-click to read</p>
           </div>
           <label className="relative block w-full sm:w-72">
             <span className="sr-only">Search the books</span>
@@ -255,15 +256,15 @@ export function LibraryPage({ onBackHome }: { onBackHome: () => void }) {
           <p className="mt-10 text-sm text-slate-300">{books.length === 0 ? 'No books are on the shelves yet.' : 'No book matches that search.'}</p>
         )}
 
-        <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="cmc-reading-shelf__grid mt-8 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((book) => {
             const place = places[book.id] ?? null;
             const wb = getReaderWorkbook(book.workbook);
             const wbInfo = wbProgress[book.id] ?? null;
             return (
-              <li key={book.id} className="flex flex-col" data-book={book.id}>
-                <button type="button" onClick={() => openRead(book.id)} className="group text-left" aria-label={`Read ${book.title}${book.author ? ` by ${book.author}` : ''}`}>
-                  <span className="block transition group-hover:-translate-y-1"><BookCover book={book} /></span>
+              <li key={book.id} className="cmc-reading-book flex flex-col" data-book={book.id}>
+                <button type="button" onClick={() => openRead(book.id)} onDoubleClick={() => openRead(book.id)} className="group text-left" aria-label={`Read ${book.title}${book.author ? ` by ${book.author}` : ''}`}>
+                  <span className="cmc-reading-book__cover block transition"><BookCover book={book} /></span>
                   <span className="mt-3 block text-sm font-bold leading-snug text-white">{book.title}</span>
                 </button>
                 {book.author && <p className="mt-0.5 text-xs text-slate-400">{book.author}</p>}
