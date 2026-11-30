@@ -84,8 +84,19 @@ describe('sphere readability over the live canvas', () => {
   it('shows orbiting page names only for the category that is lit', () => {
     // Every category's page list used to be drawn at once, which stacked five
     // lists of names on top of each other across the middle of the sphere.
-    expect(spherePage).toContain('var lit = d.hover > 0.35 || d.focus > 0.35;');
-    expect(spherePage).toContain('var show = !d.behind && (lit || sat.search > 0.3)');
+    expect(spherePage).toContain('var hot = d.focus > 0.35, warm = d.hover > 0.35 || hot;');
+    expect(spherePage).toContain('var show = !d.behind && ((warm && preview) || hot || sat.search > 0.3)');
+  });
+
+  it('keeps a passing hover to a preview of the page names', () => {
+    // About CMC has nine pages; a pointer crossing its star used to bring all
+    // nine names up at once. A hover previews the first few, a click shows all.
+    const cap = Number(/var HOVER_PAGE_PREVIEW = (\d+);/.exec(spherePage)?.[1]);
+    expect(cap).toBeGreaterThan(0);
+    expect(cap).toBeLessThanOrEqual(5);
+    expect(spherePage).toContain('var preview = j < HOVER_PAGE_PREVIEW;');
+    // focused categories are never capped
+    expect(spherePage).toContain('|| hot ||');
   });
 
   it('keeps the environment dark instead of lifting it to dusk', () => {
