@@ -13,6 +13,19 @@ const directorySrc = read('components', 'SectionDirectory.tsx');
 const sphereSrc = read('..', 'public', 'hologram-navigation.html');
 
 describe('home navigation sphere', () => {
+  it('keeps the sphere persistent and opens the feature story only from a sphere selection', () => {
+    expect(appSrc.split('<AnnouncementBoard />').length - 1).toBe(1);
+    const sphere = appSrc.indexOf('<SectionDirectory immersive');
+    const hero = appSrc.indexOf('sidePanel={<NewsSidePanel onSeeAll={openNewsPage} />}');
+    const showcase = appSrc.indexOf('<AiFutureShowcase />');
+    const gate = appSrc.indexOf('const hubBody =');
+    expect(sphere).toBeGreaterThan(-1);
+    expect(gate).toBeGreaterThan(-1);
+    // The hero and its news panel live inside the hub destination, which only
+    // the sphere can open — they are not on the front door.
+    expect(hero).toBeGreaterThan(gate);
+    expect(showcase).toBeGreaterThan(hero);
+    expect(appSrc).not.toContain('<SphereCoreMap');
   it('keeps the sphere as the only home scene and presents selected routes as floating panels', () => {
     expect(appSrc.split('<AnnouncementBoard />').length - 1).toBe(1);
     expect(appSrc).toContain('<SectionDirectory immersive />');
@@ -43,13 +56,22 @@ describe('home navigation sphere', () => {
   it('uses the uploaded holographic navigation in place of the old card chart', () => {
     expect(directorySrc).toContain('hologram-navigation.html');
     expect(directorySrc).toContain('cmc-sphere-frame');
-    expect(directorySrc).toContain('cmc-holo-navigate');
+    // The sphere selects; the page only reads what it says.
+    expect(directorySrc).toContain('readHoloCommand');
     const sphereComponent = directorySrc.slice(directorySrc.indexOf('export function SectionDirectory()'), directorySrc.indexOf('export function PageBar('));
     expect(sphereComponent).not.toContain('cmc-directory-grid');
     expect(sphereSrc).toContain('Holographic navigation sphere');
   });
 
   it('links every main site page to an orbiting sphere module', () => {
+    const moduleRoutes = new Set(
+      [...sphereSrc.matchAll(/\['[^']+',\s*'(?:Online|Active)',\s*'([a-z0-9-]+)'\]/g)].map((m) => m[1]),
+    );
+    const pageIds = SITE_PAGES.map((page) => page.id);
+    // Every page is reachable from the sphere, and the sphere invents no route
+    // that the site does not have.
+    for (const id of pageIds) expect(moduleRoutes.has(id), id).toBe(true);
+    for (const route of moduleRoutes) expect(pageIds, route).toContain(route);
     const moduleRoutes = [...sphereSrc.matchAll(/\['[^']+',\s*'(?:Online|Active)',\s*'([a-z0-9-]+)'\]/g)]
       .map((match) => match[1]);
     expect(new Set(moduleRoutes)).toEqual(new Set([...SITE_PAGES.map((page) => page.id), TEACHER_COMMAND_CENTER_ROUTE]));
@@ -71,8 +93,10 @@ describe('home navigation sphere', () => {
   });
 
   it('validates iframe navigation against real site page ids', () => {
-    expect(directorySrc).toContain('SITE_PAGES.some((page) => page.id === message.route)');
+    expect(directorySrc).toContain('SITE_PAGES.some((page) => page.id === id)');
     expect(directorySrc).toContain("event.origin !== window.location.origin");
     expect(directorySrc).toContain('event.source !== sphereFrame.current?.contentWindow');
+    // Only our sphere window, our origin, and a real page may change the route.
+    expect(directorySrc).toContain('readHoloCommand(event.data, isRoute)');
   });
 });
