@@ -553,6 +553,11 @@ var MOBILE = window.innerWidth < 700;
 var CYAN = 0x00e5ff, BLUE = 0x3d8bff, VIOLET = 0x9b5cff, GOLD = 0xffb547;
 
 /* ---------------------------------------------------------------- data */
+/* The Teacher Command Center is a standalone page rather than an in-app world,
+   so the sphere hands the address to the host instead of a route. Mirrors
+   TEACHER_COMMAND_CENTER_ROUTE / _PAGE in src/lib/sitePages.ts. */
+var TEACHER_COMMAND_CENTER_ROUTE = 'teacher-command-center';
+var TEACHER_COMMAND_CENTER_PAGE = new URL('teacher-command-center.html', window.location.href).href;
 var SECTIONS = [
   { id: 'news', name: 'News & Updates', route: 'announcements', color: 0x00e5ff, css: '#00e5ff', tag: 'Announcements and headlines',
     desc: 'The latest from Creative Minds Network and Cambodian education, connected as one clear route into the stories and updates that matter to your classroom.',
@@ -1722,14 +1727,36 @@ function unfocus() {
   focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   camAnim = { t: 0, dur: 1.0, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw, toPitch: view.pitch, toDist: DIST_DEFAULT };
 }
+/* A selection hands the page over to the host (or to a hash change), but the
+   sphere behind it must not stay lit, breadcrumbed or zoomed under the page
+   that opens. Clearing focus, the trail and the crumbs and gliding back to the
+   resting orbit / default zoom means the next thing the visitor sees when the
+   page closes is the calm overview, not a node they can't reach. */
+function resetAfterSelection() {
+  focus.node = -1; focus.sat = -1;
+  hovered.node = -1; hovered.sat = -1;
+  panelEl.classList.remove('show');
+  clearTrail();
+  if (typeof search !== 'undefined' && search.active) {
+    search.active = false;
+    if (searchInput) searchInput.value = '';
+    if (resultsEl) resultsEl.classList.remove('show');
+  }
+  legendEl.querySelectorAll('button').forEach(function (b) { b.classList.remove('sel'); });
+  returnToRestingOrbit();
+}
 function navigateToRoute(route) {
   if (!route) return;
   notifyPanelState(false);
   panelEl.classList.remove('show');
+  resetAfterSelection();
+  /* The Teacher Command Center is its own page; the host opens it directly
+     instead of routing the in-app world to it. */
+  var kind = route === TEACHER_COMMAND_CENTER_ROUTE ? 'cmc-holo-open-page' : 'cmc-holo-navigate';
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'cmc-holo-navigate', route: route }, window.location.origin);
+    window.parent.postMessage({ type: kind, route: route }, window.location.origin);
   } else {
-    window.location.hash = route;
+    window.location.href = TEACHER_COMMAND_CENTER_PAGE + '#' + route;
   }
 }
 function enterSection(i) {
