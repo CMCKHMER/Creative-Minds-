@@ -54,6 +54,20 @@ describe('AiFutureShowcase — futuristic floating-3D holographic AI cards', () 
     }
   });
 
+  it('keeps the immersive sphere mounted globally and opens the showcase only inside the hub route', () => {
+    const environmentIdx = appSrc.indexOf('<SectionDirectory immersive');
+    const hubIdx = appSrc.indexOf('const hubBody =');
+    const heroIdx = appSrc.indexOf('<Hero\n        onExploreTools');
+    const aiIdx = appSrc.indexOf('<AiFutureShowcase />');
+    const panelIdx = appSrc.indexOf('<RoutePanel');
+    expect(environmentIdx).toBeGreaterThan(-1);
+    expect(hubIdx).toBeGreaterThan(-1);
+    expect(heroIdx).toBeGreaterThan(hubIdx);
+    expect(aiIdx).toBeGreaterThan(heroIdx);
+    // The sphere is mounted before the route panel that shows the selection.
+    expect(panelIdx).toBeGreaterThan(environmentIdx);
+    // Nothing from the old home page may render on the front door.
+    expect(appSrc).not.toContain('<SphereCoreMap');
   it('keeps the initial screen focused on the sphere and opens AI cards only after a route is selected', () => {
     expect(appSrc).toContain('<SectionDirectory immersive />');
     expect(appSrc).not.toContain('<SphereCoreMap');

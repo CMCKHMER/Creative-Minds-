@@ -21,6 +21,7 @@ import { parseTeasers, teaserAge, teaserUrl } from '../lib/announcementTeaser';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..');
 const appSrc = readFileSync(join(src, 'App.tsx'), 'utf8');
+const routePanelSrc = readFileSync(join(src, 'components', 'RoutePanel.tsx'), 'utf8');
 const directorySrc = readFileSync(join(src, 'components', 'SectionDirectory.tsx'), 'utf8');
 const glassPageSrc = readFileSync(join(src, 'components', 'GlassPage.tsx'), 'utf8');
 
@@ -135,6 +136,21 @@ describe('App.tsx', () => {
     for (const id of cases) expect(findPage(id)?.kind, id).toBe('section');
   });
 
+  it('keeps the sphere mounted across routes and renders every route inside the world panel', () => {
+    // The sphere is mounted in three mutually exclusive branches: the main
+    // shell (front door, panel pages), the standalone-pages shell (games,
+    // library, teacher tools, news, Brain Lounge) and the hub. Never more than
+    // one at a time.
+    expect(appSrc.match(/<SectionDirectory immersive/g)).toHaveLength(3);
+    expect(appSrc).toContain('const standalone = (id: string, node: ReactNode) => (');
+    expect(appSrc).toContain("if (route === 'hub')");
+    // Section pages and the hub are both rendered through the one route panel.
+    expect(appSrc).toContain('<RoutePanel');
+    expect(routePanelSrc).toContain('cmc-world-panel cmc-world-panel--${');
+    expect(routePanelSrc).toContain("'home' : 'page'");
+    const home = appSrc.slice(appSrc.indexOf('cmc-world-content--home'), appSrc.indexOf('{/* Footer */}'));
+    expect(home).not.toContain('<SectionDirectory />');
+    expect(home).not.toContain('<LazyMount');
   it('keeps the sphere shell and fixed activity ticker on home and routed pages', () => {
     expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(2);
     expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
