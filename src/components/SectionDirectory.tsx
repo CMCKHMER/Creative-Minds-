@@ -6,7 +6,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
-  DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
+  DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
   type SitePage,
 } from '../lib/sitePages';
 import { PAGE_ICONS } from './pageIcons';
@@ -96,6 +96,16 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
           else scrollInertiaFrame = 0;
         };
         scrollInertiaFrame = requestAnimationFrame(step);
+        return;
+      }
+      // The Teacher Command Center lives on its own page now, so a selection of
+      // the classroom node hands straight off to it instead of routing the
+      // in-app world. The sphere has already cleared its focus and returned to
+      // the resting orbit, so nothing is left zoomed behind the new page.
+      if (message.type === 'cmc-holo-open-page') {
+        if (typeof message.route !== 'string') return;
+        if (message.route !== TEACHER_COMMAND_CENTER_ROUTE) return;
+        window.location.assign(TEACHER_COMMAND_CENTER_PAGE);
         return;
       }
       if (message.type !== 'cmc-holo-navigate' || typeof message.route !== 'string') return;

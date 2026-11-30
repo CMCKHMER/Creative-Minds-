@@ -98,6 +98,10 @@ export const DIRECTORY_HASH = 'sections';
 /** A direct neural-core route from the home sphere, intentionally excluded
  * from SITE_PAGES so the Teacher Command Center is not a menu/card destination. */
 export const TEACHER_COMMAND_CENTER_ROUTE = 'teacher-command-center';
+/** The route's real page, beside the app's index.html in `public/`. Built from
+ *  the app's base URL so the project sub-path, a custom domain and the local
+ *  preview all resolve without a hard-coded segment. */
+export const TEACHER_COMMAND_CENTER_PAGE = `${import.meta.env.BASE_URL}teacher-command-center.html`;
 
 /** Hashes that always mean "the home page". */
 const HOME_HASHES: ReadonlySet<string> = new Set(['', 'top', 'home', DIRECTORY_HASH]);
