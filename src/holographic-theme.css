@@ -663,6 +663,19 @@ html.light .cmc-core-node__caption { color: #5c6872; }
   backdrop-filter: none !important;
 }
 
+/* No backdrop-filter anywhere over the live sphere (issue #183, repeated on
+   the Teacher Tools route). A backdrop-filter makes Chrome re-sample the
+   backdrop from a copy of the backdrop root, and the sphere is painted by a
+   WebGL canvas in an iframe: the copy comes back stair-stepped and clipped,
+   which is the blocky dark slab with a nibbled bright blob inside the globe.
+   Hiding the role gate proved it is not that panel's own fill - every page
+   surface here is already transparent, so the only thing left to remove is
+   the effect. The page sits on the sphere as plain type. */
+.cmc-app :is(.cmc-subpage, .cmc-world-panel, .cmc-standalone-shell__content, .cmc-board) *:not(iframe) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 .cmc-app .cmc-world-panel .cmc-page-bar,
 .cmc-app .cmc-world-panel .cmc-page-body,
 .cmc-app .cmc-world-panel .cmc-page-more,
@@ -2833,8 +2846,10 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus
   background: linear-gradient(145deg, rgba(7, 21, 40, .88), rgba(4, 13, 28, .83) 70%, rgba(8, 20, 40, .89)) !important;
   box-shadow: inset 0 1px rgba(238, 251, 255, .12), inset 0 -1px rgba(73, 233, 255, .1),
     0 22px 50px -32px rgba(0, 0, 0, .9), 0 0 28px rgba(73, 233, 255, .08) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
-  backdrop-filter: blur(18px) saturate(145%) !important;
+  /* No blur over the sphere - it re-samples the WebGL canvas and comes back
+     stair-stepped (see the sphere-is-the-backdrop block above). */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   transform-style: preserve-3d;
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro {
