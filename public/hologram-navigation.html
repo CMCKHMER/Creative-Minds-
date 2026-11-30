@@ -32,6 +32,9 @@ button{background:none;border:0;cursor:pointer}
 ::selection{background:rgba(0,229,255,.35)}
 
 #app{position:fixed;inset:0;overflow:hidden;isolation:isolate}
+/* Keep pointer ownership on the scene canvas: embedded mobile swipes are
+   classified in JS so vertical motion scrolls the parent page and horizontal
+   motion rotates the sphere without browser gesture conflicts. */
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
 #scene.dragging{cursor:grabbing}
 #scene.hover{cursor:pointer}
@@ -180,6 +183,7 @@ button{background:none;border:0;cursor:pointer}
 .panel{
   position:absolute;right:clamp(12px,2.4vw,32px);top:calc(clamp(12px,2.2vw,26px) + 96px);width:min(370px,calc(100vw - 24px));max-height:calc(100dvh - 220px);
   overflow:auto;padding:20px 20px 18px;z-index:22;display:none;scrollbar-width:thin;scrollbar-color:rgba(0,229,255,.35) transparent;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   transform-origin:top right;
 }
 .panel.show{display:block;animation:materialize .55s cubic-bezier(.2,.8,.2,1) both}
@@ -259,7 +263,7 @@ html.embedded .crumbs,
 html.embedded .tooltip,
 html.embedded .hints,
 html.embedded .legend { display:none !important; }
-html.embedded .bottom { left:auto; right:clamp(12px,2.4vw,32px); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
+html.embedded .bottom { left:auto; right:max(clamp(12px,2.4vw,32px),env(safe-area-inset-right)); bottom:calc(72px + env(safe-area-inset-bottom)); gap:8px; }
 /* In the site-wide immersive view, selecting a star system opens its own
    interactive glass module list. Keep it clear of the shared header and Earth. */
 html.embedded .panel {
@@ -366,9 +370,14 @@ html.embedded .hud .read-br { display:none; }
   }
   .panel-desc{font-size:13px}
   .mods li{padding:8px 8px;font-size:12.5px}
-  .bottom{align-items:stretch}
-  .zoom-controls{gap:4px;padding:4px}
+  .bottom{align-items:stretch;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+  .zoom-controls{gap:6px;padding:4px}
+  .zoom-step{width:44px;height:44px;border-radius:12px;font-size:22px;touch-action:manipulation}
   .zoom-label{display:none}
+  .reset{min-width:44px;min-height:44px;justify-content:center}
+  .panel-close{width:44px;height:44px}
+  .panel .mods li{min-height:48px;padding:10px 10px}
+  html.embedded .panel{max-height:min(52dvh,420px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .legend{display:none}
   .hints{overflow-x:auto;scrollbar-width:none}
   .hints .hint:nth-child(n+3){display:none}
@@ -387,7 +396,7 @@ html.embedded .hud .read-br { display:none; }
 </head>
 <body>
 <div id="app">
-  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages."></canvas>
+  <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
   <div id="vignette"></div>
 
   <div class="hud" aria-hidden="true">
@@ -1395,7 +1404,7 @@ var focus = { node: -1, sat: -1, amount: 0 };
 var hovered = { node: -1, sat: -1 }, labelHover = -1;
 var search = { active: false, q: '', scores: SECTIONS.map(function () { return 0; }) };
 var trail = [], trailArcs = [], trailRings = [];
-var pointers = new Map(), pinchDist = 0;
+var pointers = new Map(), pinchDist = 0, touchMode = 'rotate', touchScrollVelocity = 0;
 var raycaster = new THREE.Raycaster(), _sphere = new THREE.Sphere(new THREE.Vector3(), R), _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_Y),
   _rayPt = new THREE.Vector3(), _floorPt = new THREE.Vector3(0, 0, 99), _tmp = new THREE.Vector3(), _tmp2 = new THREE.Vector3(), _tmp3 = new THREE.Vector3();
 var ALL_POINTS_MATS = [], pointsScale = 500;
@@ -1667,7 +1676,12 @@ function resetView() {
 function updateNdc(e) { mouse.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouse.px = e.clientX; mouse.py = e.clientY; mouse.active = true; }
 canvas.addEventListener('pointerdown', function (e) {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) { var p = Array.from(pointers.values()); pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+  if (pointers.size === 2) {
+    var p = Array.from(pointers.values()); pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    touchMode = 'pinch';
+  } else {
+    touchMode = e.pointerType === 'touch' && document.documentElement.classList.contains('embedded') ? 'pending' : 'rotate';
+  }
   view.dragging = true; view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = performance.now();
   view.downX = e.clientX; view.downY = e.clientY; view.moved = false; view.yawVel = view.pitchVel = 0;
   camAnim = null; canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging'); updateNdc(e);
@@ -1679,9 +1693,22 @@ canvas.addEventListener('pointermove', function (e) {
   if (pointers.size === 2) {
     var p = Array.from(pointers.values()), nd = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
     if (pinchDist > 0) view.distTarget = clamp(view.distTarget * pinchDist / nd, DIST_MIN, 8.5);
-    pinchDist = nd; view.moved = true; return;
+    pinchDist = nd; touchMode = 'pinch'; view.moved = true; return;
   }
-  var dx = e.clientX - view.lastX, dy = e.clientY - view.lastY, now = performance.now(), dtm = Math.max(0.004, (now - view.lastT) / 1000);
+  var dx = e.clientX - view.lastX, dy = e.clientY - view.lastY;
+  if (touchMode === 'pending') {
+    var totalX = e.clientX - view.downX, totalY = e.clientY - view.downY;
+    if (Math.hypot(totalX, totalY) > 8) touchMode = Math.abs(totalY) > Math.abs(totalX) * 1.15 ? 'scroll' : 'rotate';
+  }
+  if (touchMode === 'scroll') {
+    var scrollNow = performance.now(), scrollDt = Math.max(4, scrollNow - view.lastT);
+    touchScrollVelocity = clamp(-dy / scrollDt, -2.5, 2.5);
+    view.moved = true; view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = scrollNow;
+    if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cmc-holo-scroll', deltaY: dy }, window.location.origin);
+    return;
+  }
+  if (touchMode === 'ignore' || touchMode === 'pinch') { view.moved = true; return; }
+  var now = performance.now(), dtm = Math.max(0.004, (now - view.lastT) / 1000);
   var k = 0.0052 * (view.dist / 3.4);
   view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = now;
   if (Math.hypot(e.clientX - view.downX, e.clientY - view.downY) > 6) view.moved = true;
@@ -1691,9 +1718,19 @@ canvas.addEventListener('pointermove', function (e) {
 });
 function endPointer(e) {
   pointers.delete(e.pointerId); pinchDist = 0;
-  if (!view.dragging) return;
+  if (pointers.size) {
+    var remaining = Array.from(pointers.values())[0];
+    view.dragging = true; view.moved = true; touchMode = 'rotate';
+    view.lastX = remaining.x; view.lastY = remaining.y; view.lastT = performance.now();
+    return;
+  }
+  if (!view.dragging) { touchMode = 'rotate'; return; }
   view.dragging = false; canvas.classList.remove('dragging');
   if (!view.moved && e.type === 'pointerup') handleClick(e);
+  if (touchMode === 'scroll' && e.type === 'pointerup' && window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'cmc-holo-scroll-inertia', velocity: touchScrollVelocity }, window.location.origin);
+  }
+  touchScrollVelocity = 0; touchMode = 'rotate';
 }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);

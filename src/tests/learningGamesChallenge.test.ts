@@ -39,6 +39,18 @@ describe('Learning Games — challenge upgrade & iridescent sync', () => {
     expect(css).toContain('.iri-btn');
   });
 
+  it('adds pointer-driven 3D tilt and an accessible hover lift to the game cards', () => {
+    expect(page).toContain('cmc-game-card-3d');
+    expect(page).toContain('onPointerMove={(event) => tiltGameCard(event)}');
+    expect(page).toContain('onPointerLeave={(event) => tiltGameCard(event, true)}');
+    expect(page).toContain("event.pointerType !== 'mouse'");
+    const theme = readFileSync(resolve(process.cwd(), 'src/holographic-theme.css'), 'utf8');
+    expect(theme).toContain('.cmc-app .cmc-game-card-3d:hover');
+    expect(theme).toContain('.cmc-app .cmc-game-card-3d:focus-within');
+    expect(theme).toContain('@media (hover: none)');
+    expect(theme).toContain('prefers-reduced-motion: reduce');
+  });
+
   it('every in-page cover image referenced by the registry exists on disk', () => {
     for (const game of LEARNING_GAMES) {
       if (!game.coverImage) continue;

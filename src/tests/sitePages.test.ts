@@ -149,14 +149,17 @@ describe('App.tsx', () => {
     expect(glassPageSrc).toContain('Back to sphere');
   });
 
-  it('relays immersive wheel and mouse-drag input between the page and sphere', () => {
+  it('relays immersive wheel, touch scroll, and mouse-drag input between the page and sphere', () => {
     expect(directorySrc).toContain("message.type === 'cmc-holo-wheel'");
+    expect(directorySrc).toContain("message.type === 'cmc-holo-scroll'");
     expect(directorySrc).toContain("sendDrag('start')");
     expect(directorySrc).toContain("sendDrag('move', dx, dy)");
     expect(directorySrc).toContain("sendDrag('end')");
     const sphere = readFileSync(join(process.cwd(), 'public', 'hologram-navigation.html'), 'utf8');
     expect(sphere).toContain("message.type !== 'cmc-holo-drag'");
     expect(sphere).toContain("type: 'cmc-holo-wheel'");
+    expect(sphere).toContain("type: 'cmc-holo-scroll'");
+    expect(sphere).toContain("type: 'cmc-holo-scroll-inertia'");
   });
 });
 
