@@ -141,10 +141,10 @@ button{background:none;border:0;cursor:pointer}
   transition:opacity .25s;-webkit-user-select:none;user-select:none;
 }
 .node-label .nl-name{
-  padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 58%,transparent);border-radius:8px;
-  background:rgba(4,12,28,.76);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  padding:7px 12px;border:1px solid transparent;border-radius:8px;
+  background:transparent;
   font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
-  text-shadow:0 0 16px currentColor,0 0 3px rgba(255,255,255,.95);box-shadow:0 0 18px color-mix(in srgb,currentColor 20%,transparent);
+  text-shadow:0 0 16px currentColor,0 0 3px rgba(255,255,255,.95);
 }
 .node-label .nl-sub{font-family:var(--mono);font-size:clamp(9px,.72vw,10.5px);font-weight:700;letter-spacing:.12em;color:var(--ink);opacity:1;text-shadow:0 1px 5px #03050e}
 .node-label .nl-line{width:2px;height:14px;background:linear-gradient(to bottom,currentColor,transparent);opacity:.9}
@@ -154,11 +154,11 @@ button{background:none;border:0;cursor:pointer}
 }
 .node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.1);text-shadow:0 0 22px currentColor,0 0 7px rgba(255,255,255,1)}
 .node-label .nl-name{transition:transform .25s,box-shadow .25s,background .25s}
-.node-label.focused .nl-name{font-weight:900;background:rgba(4,12,28,.94);box-shadow:0 0 24px color-mix(in srgb,currentColor 46%,transparent),0 0 0 1px rgba(255,255,255,.24) inset}
+.node-label.focused .nl-name{font-weight:900;border-color:color-mix(in srgb,currentColor 72%,transparent);background:color-mix(in srgb,currentColor 22%,rgba(28,68,96,.3));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 24px color-mix(in srgb,currentColor 46%,transparent),0 0 0 1px rgba(255,255,255,.24) inset}
 .sat-label{
   position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
-  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:4px 8px;border-radius:7px;background:rgba(4,12,28,.82);
-  border:1px solid rgba(170,215,255,.3);text-shadow:0 0 8px currentColor;box-shadow:0 3px 12px rgba(0,0,0,.24);
+  letter-spacing:.08em;text-transform:uppercase;color:#fff;padding:4px 8px;border-radius:7px;background:rgba(14,38,62,.42);
+  border:1px solid rgba(170,215,255,.34);text-shadow:0 0 8px currentColor;box-shadow:0 3px 12px rgba(0,0,0,.16);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;will-change:transform,opacity;opacity:0;transition:opacity .3s;
 }
 .sat-label.on{opacity:.9}
@@ -2073,14 +2073,17 @@ function updateLabels(dt) {
     var v = _tmp.copy(d.worldPos).project(camera), sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * hgt;
     d.sx = sx; d.sy = sy;
     var behind = v.z > 1 || Math.abs(v.x) > 1.3 || Math.abs(v.y) > 1.3;
-    var op = behind ? 0 : d.fade * (1 - 0.8 * d.dim) * (focus.node >= 0 && focus.node !== i ? 0.3 : 1);
+    // Keep DOM labels on the visible hemisphere; otherwise back-side labels
+    // read as black panels floating inside the transparent hologram.
+    var surfaceVisibility = smoothstep(0.04, 0.26, d.facing);
+    var op = behind ? 0 : d.fade * surfaceVisibility * (1 - 0.8 * d.dim) * (focus.node >= 0 && focus.node !== i ? 0.3 : 1);
     d.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + (sy - 30 * k - 12).toFixed(1) + 'px,0) translate(-50%,-100%)';
     d.el.style.opacity = op.toFixed(3);
     d.el.classList.toggle('hover', hovered.node === i && hovered.sat < 0); d.el.classList.toggle('focused', focus.node === i);
     d.sats.forEach(function (sat, j) {
       var sv = _tmp2.copy(sat.worldPos).project(camera);
       var ssx = (sv.x * 0.5 + 0.5) * w, ssy = (-sv.y * 0.5 + 0.5) * hgt, sw = sat.el.offsetWidth || 120;
-      var show = !behind && (d.hover > 0.35 || d.focus > 0.35 || sat.search > 0.3) && ssx > 8 && ssx < w - 16 && ssy > 8 && ssy < hgt - 8;
+      var show = !behind && surfaceVisibility > 0.28 && (d.hover > 0.35 || d.focus > 0.35 || sat.search > 0.3) && ssx > 8 && ssx < w - 16 && ssy > 8 && ssy < hgt - 8;
       sat.el.classList.toggle('on', show);
       sat.el.classList.toggle('hot', (hovered.node === i && hovered.sat === j) || (focus.node === i && focus.sat === j) || (search.active && sat.match > 0));
       var flip = ssx + sw + 30 > w;
