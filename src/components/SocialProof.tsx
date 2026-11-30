@@ -130,11 +130,8 @@ export const SocialProof: React.FC = () => {
           in dark mode, the bright white photo under a white veil in light mode
           (index.css swaps .cmc-toolkit-bg-img / .cmc-toolkit-bg-img-light and
           recolors .cmc-toolkit-scrim). Card artwork stays dark-mode-only. */}
-      <div aria-hidden="true" className="cmc-toolkit-backdrop pointer-events-none absolute inset-0">
-        <img src="./images/toolkit-bg.jpg" alt="" loading="lazy" className="cmc-toolkit-bg-img h-full w-full object-cover" />
-        <img src="./images/toolkit-bg-light.jpg" alt="" loading="lazy" className="cmc-toolkit-bg-img-light h-full w-full object-cover" />
-        <span className="cmc-toolkit-scrim absolute inset-0 bg-gradient-to-b from-slate-950/88 via-slate-950/60 to-slate-950/90" />
-      </div>
+      {/* No background photo here either: it painted over the sphere environment
+          behind this panel. The orbs below carry the atmosphere on their own. */}
       {/* Animated gradient orbs — soft cyan + violet atmosphere */}
       <div aria-hidden="true" className="cmc-orb cmc-orb--cyan" style={{ width: 360, height: 360, top: '-8rem', left: '-6rem' }} />
       <div aria-hidden="true" className="cmc-orb cmc-orb--violet" style={{ width: 320, height: 320, bottom: '-8rem', right: '-4rem' }} />
