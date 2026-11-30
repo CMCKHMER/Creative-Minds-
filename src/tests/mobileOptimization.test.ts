@@ -55,6 +55,22 @@ describe('Mobile optimization & layout bug guards', () => {
     expect(app).toContain('env(safe-area-inset-bottom)');
   });
 
+  it('keeps mobile sphere gestures and page scrolling usable together', () => {
+    const sphere = read('public/hologram-navigation.html');
+    const directory = read('src/components/SectionDirectory.tsx');
+
+    expect(sphere).toContain("touchMode = Math.abs(totalY) > Math.abs(totalX) * 1.15 ? 'scroll' : 'rotate'");
+    expect(sphere).toContain("type: 'cmc-holo-scroll'");
+    expect(sphere).toContain('pointers.size === 2');
+    expect(directory).toContain("message.type === 'cmc-holo-scroll'");
+    expect(directory).toContain("message.type === 'cmc-holo-scroll-inertia'");
+    expect(sphere).toContain("type: 'cmc-holo-scroll-inertia'");
+    expect(directory).toContain('top: Math.max(-1200, Math.min(1200, -message.deltaY))');
+    expect(sphere).toContain('-webkit-overflow-scrolling:touch;overscroll-behavior:contain;');
+    expect(sphere).toContain('.zoom-step{width:44px;height:44px;');
+    expect(directory).toContain('swipe vertically to scroll the page');
+  });
+
   it('uses 100dvh and mobile touch optimizations across standalone interactive games', () => {
     const syntaxCss = read('public/syntax-clash-rpg.css');
     const voiceCss = read('public/voice-quest-rpg.css');

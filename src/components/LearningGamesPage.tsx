@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Clock3, Copy, Crown, ExternalLink, Flame, Headphones, Heart, Lightbulb, Link2, LockKeyhole, Mail, MessageCircle, Mic, RotateCcw, School, Search, Send, Share2, Sparkles, Target, Timer, Trophy, UserPlus, Volume2, VolumeX, X, XCircle, Zap } from 'lucide-react';
 import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 import { LEARNING_GAMES, gameXpTotal, type GameTier, type LearningGame, type LearningGameSkill } from '../data/learningGames';
@@ -30,6 +30,21 @@ function gameIcon(skill: LearningGameSkill) {
   if (skill === 'Vocabulary') return Lightbulb;
   if (skill === 'Speaking') return Mic;
   return Sparkles;
+}
+
+function tiltGameCard(event: ReactPointerEvent<HTMLElement>, reset = false) {
+  const card = event.currentTarget;
+  if (reset || event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    card.style.setProperty('--game-card-tilt-x', '0deg');
+    card.style.setProperty('--game-card-tilt-y', '0deg');
+    return;
+  }
+  const bounds = card.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+  card.style.setProperty('--game-card-tilt-x', `${((0.5 - y) * 5).toFixed(2)}deg`);
+  card.style.setProperty('--game-card-tilt-y', `${((x - 0.5) * 5).toFixed(2)}deg`);
 }
 
 function tierMeta(tier: GameTier) {
@@ -568,7 +583,12 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
                 const Icon = gameIcon(game.skill);
                 const xp = gameXpTotal(game);
                 return (
-                  <article key={game.id} className="cmc-card group flex min-h-[380px] flex-col overflow-hidden">
+                  <article
+                    key={game.id}
+                    className="cmc-card cmc-game-card-3d group flex min-h-[380px] flex-col overflow-hidden"
+                    onPointerMove={(event) => tiltGameCard(event)}
+                    onPointerLeave={(event) => tiltGameCard(event, true)}
+                  >
                     <div className="relative h-40 shrink-0 overflow-hidden">
                       {game.coverImage ? <img src={game.coverImage} alt="" loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,rgba(255,94,210,.35),rgba(167,139,250,.25),rgba(34,211,238,.35))]" aria-hidden="true"><Icon className="h-16 w-16 text-white/80" strokeWidth={1.1} /></div>}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0b1020] via-transparent to-[#0b1020]/20" aria-hidden="true" />
