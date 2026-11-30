@@ -98,7 +98,11 @@ describe('site-wide holographic sphere visual system', () => {
   });
 
   it('gives all linked routes raised light card faces and preserves readable ink', () => {
-    expect(appSource).toContain("data-route={page && body ? page.id : isTeacherCommandCenter ? TEACHER_COMMAND_CENTER_ROUTE : 'home'}");
+    // The retired in-app command-centre world must not sit in the app's route
+    // table any more: the deck is a standalone page, so the shell reports a
+    // plain page or home.
+    expect(appSource).toContain("data-route={page && body ? page.id : 'home'}");
+    expect(appSource).toContain('<TeacherCommandCenterHandoff pageHref={TEACHER_COMMAND_CENTER_PAGE} />');
     expect(SITE_PAGES.length).toBeGreaterThan(20);
     expect(theme).toContain('html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel');
     expect(theme).toContain('background: linear-gradient(145deg, #fff 0%, #f5f9fc 68%, #faf8f1 100%) !important;');
