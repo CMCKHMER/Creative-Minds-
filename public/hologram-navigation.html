@@ -771,8 +771,8 @@ var matComposite = passMat([
   '  vec3 sharp=vec3(texture2D(tScene,uv+ca).r,texture2D(tScene,uv).g,texture2D(tScene,uv-ca).b);',
   '  vec3 soft=texture2D(tDof,uv).rgb;',
   '  vec3 col=mix(sharp,soft,coc);',
-  '  vec3 bloom=vec3(texture2D(tBloomB,uv+ca*2.0).r,texture2D(tBloomB,uv).g,texture2D(tBloomB,uv-ca*2.0).b)*0.85+texture2D(tBloomA,uv).rgb*0.65;',
-  '  col=pow(max(col,0.0),vec3(2.2))+pow(max(bloom,0.0),vec3(2.2))*1.25;',
+  '  vec3 bloom=vec3(texture2D(tBloomB,uv+ca*2.0).r,texture2D(tBloomB,uv).g,texture2D(tBloomB,uv-ca*2.0).b)*0.76+texture2D(tBloomA,uv).rgb*0.54;',
+  '  col=pow(max(col,0.0),vec3(2.2))+pow(max(bloom,0.0),vec3(2.2))*1.05;',
   '  col=aces(col*uExposure);',
   '  col=pow(col,vec3(1.0/2.2));',
   '  col*=1.0-r2*0.75*(1.0+uFocusBlur*0.5);',
@@ -785,7 +785,7 @@ var matComposite = passMat([
   tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tDof: { value: null },
   uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uFocusBlur: { value: 0 }, uRadius: { value: 1.32 },
   uFlash: { value: 0 }, uGlitch: { value: 0 }, uIntro: { value: 0 }, uCamPos: { value: new THREE.Vector3() },
-  uInvVP: { value: new THREE.Matrix4() }, uExposure: { value: 1.18 }, uAspect: { value: 1 }
+  uInvVP: { value: new THREE.Matrix4() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
 });
 
 var _invVP = new THREE.Matrix4(), _vp = new THREE.Matrix4();
@@ -1433,7 +1433,7 @@ var labelsEl = $('labels'), tooltipEl = $('tooltip'), panelEl = $('panel'), crum
   searchEl = $('search'), searchInput = $('searchInput'), resultsEl = $('results'), toastEl = $('toast'), flashEl = $('flash'),
   hudDist = $('hudDist'), hudRot = $('hudRot'), hudFps = $('hudFps'), activityEl = $('activity'), clockEl = $('clock');
 
-var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0.03 : 0.07, autoAmt: 1, parX: 0, parY: 0, lookX: 0 };
+var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0.03 : 0.07, autoAmt: 1, swivelAmt: REDUCED ? 0 : 1, parX: 0, parY: 0, lookX: 0 };
 var mouse = { px: innerWidth / 2, py: innerHeight / 2, ndc: new THREE.Vector2(-2, -2), active: false };
 // The homepage should load directly into its pulled-back resting view, rather
 // than growing the sphere from a tiny intro scale on the first few frames.
@@ -1514,6 +1514,7 @@ function setHostMode(mode) {
     focus.node = -1; focus.sat = -1;
     panelEl.classList.remove('show');
     clearTrail();
+    returnToRestingOrbit();
     hovered.node = -1; hovered.sat = -1;
     legendEl.querySelectorAll('button').forEach(function (b) { b.classList.remove('sel'); });
   }
@@ -1789,12 +1790,19 @@ function enterSection(i) {
   flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
   warpT = 0.9; showToast('Neural link established — ' + SECTIONS[i].name);
 }
+function returnToRestingOrbit() {
+  view.yawVel = view.pitchVel = 0;
+  camAnim = {
+    t: 0, dur: 1.2,
+    fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist,
+    toYaw: view.yaw + wrapAngle(0.42 - view.yaw), toPitch: 0.16, toDist: DIST_DEFAULT
+  };
+}
 function resetView() {
   var wasFocused = focus.node >= 0;
   focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   clearTrail();
-  camAnim = { t: 0, dur: 1.2, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw + wrapAngle(0.42 - view.yaw), toPitch: 0.16, toDist: DIST_DEFAULT };
-  view.yawVel = view.pitchVel = 0;
+  returnToRestingOrbit();
   if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); }
   showToast(wasFocused ? 'Returned to command sphere' : 'View reset');
 }
@@ -2131,6 +2139,7 @@ function updateCamera(dt) {
     view.yaw += view.autoSpin * view.autoAmt * dt;
     view.dist = damp(view.dist, view.distTarget, 5, dt);
   }
+  view.swivelAmt = damp(view.swivelAmt, (!REDUCED && focus.node < 0 && !view.dragging && !camAnim) ? 1 : 0, 1.8, dt);
   if (warpT > 0) { warpT -= dt; view.distOffset = -0.55 * Math.sin(PI * (1 - warpT / 0.9)); } else view.distOffset = 0;
   var tx = mouse.active ? mouse.ndc.x : 0, ty = mouse.active ? mouse.ndc.y : 0;
   view.parX = damp(view.parX, tx * 0.14, 3, dt); view.parY = damp(view.parY, ty * 0.09, 3, dt);
@@ -2207,7 +2216,13 @@ function frame(now) {
   updateCamera(dt);
   var hoverAmt = updateNodes(dt);
   var s = Math.max(0.001, introScale);
-  holo.group.rotation.set(view.pitch, view.yaw, 0); holoRefl.group.rotation.copy(holo.group.rotation);
+  var swivel = view.swivelAmt;
+  holo.group.rotation.set(
+    view.pitch + Math.sin(time * 0.34 + 0.6) * 0.028 * swivel,
+    view.yaw + Math.sin(time * 0.42) * 0.06 * swivel,
+    Math.sin(time * 0.27 + 1.2) * 0.018 * swivel
+  );
+  holoRefl.group.rotation.copy(holo.group.rotation);
   holo.group.scale.setScalar(s); holoRefl.group.scale.setScalar(s);
   scene.updateMatrixWorld();
   updateWorld(); updateHover(); updateShared(dt);
