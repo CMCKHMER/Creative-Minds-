@@ -28,9 +28,10 @@ import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { IntelligenceOverlay } from './components/IntelligenceOverlay';
+import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHandoff';
 import { ProgressProvider } from './hooks/useProgress';
 import { CommandPalette } from './components/CommandPalette';
-import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
+import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import { postIdFromSearch } from './lib/announcementMedia';
 
 /**
@@ -91,7 +92,6 @@ const LearningGamesPage = lazy(() => retryImport(() => import('./components/Lear
 const BrainLoungePage = lazy(() => retryImport(() => import('./components/BrainLoungePage')).then(m => ({ default: m.BrainLoungePage })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
-const TeacherCommandCenter = lazy(() => retryImport(() => import('./components/TeacherCommandCenter')).then(m => ({ default: m.TeacherCommandCenter })));
 
 const HOME_TITLE = typeof document !== 'undefined' ? document.title : '';
 
@@ -149,6 +149,10 @@ function AppBody() {
     return { route: resolveRoute(hash), hash, tick: 0 };
   });
   const route = nav.route;
+  // The Teacher Command Center is a standalone page (public/teacher-command-center.html).
+  // `#teacher-command-center` still resolves — the sphere sends visitors here and
+  // old bookmarks must keep working — but there is no in-app world: the route
+  // hands off to the page below instead of rendering a deck inside the sphere.
   const isTeacherCommandCenter = route === TEACHER_COMMAND_CENTER_ROUTE;
   const page = route === 'home' || isTeacherCommandCenter ? undefined : findPage(route);
 
@@ -284,6 +288,9 @@ function AppBody() {
   // behavior 'instant': the stylesheet sets scroll-behavior: smooth, and a
   // page change must not glide down from wherever the last page was left.
   useLayoutEffect(() => {
+    // The command-center route hands off to its own page immediately; scrolling
+    // the home page underneath it would only race the navigation.
+    if (isTeacherCommandCenter) return;
     const key = hashKey(nav.hash);
     const anchor = key === DIRECTORY_HASH || isInPageAnchor(nav.hash) ? document.getElementById(key) : null;
     if (anchor) {
@@ -606,7 +613,7 @@ function AppBody() {
   return (
     <div
       className="cmc-app min-h-screen bg-slate-950 text-slate-100 flex flex-col relative selection:bg-cyan-500 selection:text-white"
-      data-route={page && body ? page.id : isTeacherCommandCenter ? TEACHER_COMMAND_CENTER_ROUTE : 'home'}
+      data-route={page && body ? page.id : 'home'}
     >
       {/* The sphere stays mounted through route changes, so site content opens
           inside the same interactive 3D environment instead of replacing it. */}
@@ -622,22 +629,14 @@ function AppBody() {
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
-      {!page && !isTeacherCommandCenter && <IntelligenceOverlay />}
-      {!page && !isTeacherCommandCenter && (
+      {!page && <IntelligenceOverlay />}
+      {!page && (
         <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
           <NewsSidePanel onSeeAll={openNewsPage} />
         </div>
       )}
 
-      {isTeacherCommandCenter ? (
-        <main className="cmc-page cmc-world-content cmc-world-content--page cmc-command-center-world flex-1" key={TEACHER_COMMAND_CENTER_ROUTE}>
-          <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone cmc-world-panel--command-center">
-            <Suspense fallback={<div className="cmc-command-center-loading" role="status">Connecting to the intelligence core…</div>}>
-              <TeacherCommandCenter />
-            </Suspense>
-          </div>
-        </main>
-      ) : null}
+      {isTeacherCommandCenter ? <TeacherCommandCenterHandoff pageHref={TEACHER_COMMAND_CENTER_PAGE} /> : null}
 
       {page && body ? (
         /* A selected section rises into view as a floating panel over the sphere. */

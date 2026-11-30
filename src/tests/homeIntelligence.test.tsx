@@ -16,7 +16,10 @@ const htmlSource = readFileSync(join(sourceRoot, '..', 'index.html'), 'utf8');
 describe('living education network shell', () => {
   it('keeps the navigation sphere mounted and adds the intelligence layer only on home', () => {
     expect(appSource).toContain('<SectionDirectory immersive />');
-    expect(appSource).toContain('{!page && !isTeacherCommandCenter && <IntelligenceOverlay />}');
+    // The intelligence layer belongs to the home world only; the command-centre
+    // route is a hand-off to its own page and must not double the overlay.
+    expect(appSource).toContain('{!page && <IntelligenceOverlay />}');
+    expect(appSource).not.toContain('<TeacherCommandCenter />');
     expect(appSource).toContain('<NewsSidePanel onSeeAll={openNewsPage} />');
   });
 
