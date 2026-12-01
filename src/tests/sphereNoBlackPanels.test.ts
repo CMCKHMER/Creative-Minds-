@@ -4,41 +4,55 @@ import { describe, expect, it } from 'vitest';
 const spherePage = readFileSync('public/hologram-navigation.html', 'utf8');
 
 /**
- * The sphere is a full-viewport `<canvas>`. The category panel (`#panel`) and
- * the hover tooltip (`#tooltip`) used to be dark glass cards floating over it
- * — a black box on the globe whenever a node was clicked or hovered. They are
- * now hidden outright, and every other glass surface over the scene (brand,
- * status chips, search, hints, legend, zoom, reset, toast, crumbs, labels) is
- * made transparent, so the sphere shows through with no dark plate. Clicking a
- * node navigates straight to its section (see `handleClick`), so hiding the
- * panel loses no navigation.
+ * The sphere is a full-viewport `<canvas>`. Two cards float directly on it:
+ * the hover tooltip (`#tooltip`) and the category panel (`#panel`) — the card
+ * grid of that section's pages. Both used to be dark glass, which read as a
+ * black box on the globe.
+ *
+ * They are now *transparent*: no fill, no blur, no shadow, no border, no
+ * corner brackets — only their lettering touches the scene, with the same
+ * tight halo the node labels use. This is pinned here because every earlier
+ * attempt at "remove the dark glass" was undone by a rule further down the
+ * cascade putting the fill back.
  */
 describe('no black panels over the sphere', () => {
-  it('hides the category panel and the hover tooltip', () => {
-    expect(spherePage).toContain('#panel,\n#tooltip,\n.panel {\n  display: none !important;\n}');
+  it('paints no fill, blur, shadow, border or filter on either card', () => {
+    const block = spherePage.slice(spherePage.indexOf('the two cards over the sphere are TRANSPARENT'));
+    expect(block).not.toBe('');
+    for (const decl of [
+      'background: none !important',
+      'background-color: transparent !important',
+      'background-image: none !important',
+      '-webkit-backdrop-filter: none !important',
+      'backdrop-filter: none !important',
+      'border: 0 !important',
+      'box-shadow: none !important',
+      'filter: none !important',
+    ]) {
+      expect(spherePage, decl).toContain(decl);
+    }
   });
 
-  it('keeps every glass surface over the scene transparent', () => {
-    // The shared .glass utility still paints a dark fill + blur, but the
-    // override block strips it from everything drawn over the sphere.
-    expect(spherePage).toContain('background: transparent !important;');
-    expect(spherePage).toContain('backdrop-filter: none !important;');
-    expect(spherePage).toContain('box-shadow: none !important;');
-    // The corner brackets the .glass plate stamps are removed too.
+  it('strips the corner brackets and the smaller tinted surfaces inside the panel', () => {
+    // .glass stamps two corner brackets through ::before/::after.
+    expect(spherePage).toContain('#panel::before,');
     expect(spherePage).toContain('content: none !important;');
+    // The stats, icon tile, buttons and close key each carried their own tint.
+    expect(spherePage).toContain('#panel .stat,');
+    expect(spherePage).toContain('#panel .btn-primary {');
+    // The solid blue primary button becomes lettering with a hairline.
+    expect(spherePage).toContain('color: #eaf9ff !important;');
   });
 
-  it('navigates straight to the section on a node click, so the hidden panel is not needed', () => {
-    expect(spherePage).toContain('if (hit && hit.route) { navigateToRoute(hit.route); return; }');
-  });
-
-  it('never tells the host a hidden panel is open', () => {
-    // The host raises this iframe above its own chrome and fades its overlay
-    // when a panel opens. With the panel hidden, that would blank the home
-    // page for a panel nobody can see, so the state is pinned closed.
-    expect(spherePage).toContain('var PANEL_SHOWN = false;');
+  it('keeps the panel shown, but only transparently', () => {
+    // The panel is a real overlay surface again (not display:none), so the host
+    // is told when it opens; flip PANEL_SHOWN to hide it for good.
+    expect(spherePage).toContain('var PANEL_SHOWN = true;');
     expect(spherePage).toContain('if (!PANEL_SHOWN) open = false;');
-    // The message itself is still sent, so the host can clear stale state.
-    expect(spherePage).toContain("type: 'cmc-holo-panel', open: !!open");
+    expect(spherePage).not.toContain('#panel,\n#tooltip,\n.panel {\n  display: none !important;\n}');
+  });
+
+  it('navigates straight to the section on a node click', () => {
+    expect(spherePage).toContain('if (hit && hit.route) { navigateToRoute(hit.route); return; }');
   });
 });
