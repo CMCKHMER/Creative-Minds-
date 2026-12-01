@@ -614,17 +614,20 @@ html.embedded .hud .read-br { display:none; }
       </dl>
       <p>Earn energy from daily check-ins, new destinations and activity completions. This browser’s log does not grant account permissions.</p>
       <p id="galaxy-horizon-status">Event Horizon · 0 of 3 crossings</p>
+      <p id="galaxy-collection-status"></p>
+      <ul id="galaxy-collection" aria-label="Recovered rare collectibles" hidden></ul>
     </div>
   </details>
   <a id="galaxy-atlas" href="./?atlas=1" aria-label="Open Star Atlas" hidden>Atlas</a>
 </div>
 <a id="galaxy-core" href="./?core=1" aria-label="Ask the CMC AI Core" title="Ask the CMC AI Core" hidden>
-  <span aria-hidden="true">✦</span> <strong>CMC AI CORE</strong><small>Ask · Search · Navigate</small>
+  <span aria-hidden="true">CMC AI CORE</span>
 </a>
 <nav id="galaxy-map" aria-label="Galaxy destinations" hidden>
   <svg id="galaxy-orbits" aria-hidden="true" focusable="false">
     <ellipse data-orbit="inner"/><ellipse data-orbit="mid"/><ellipse data-orbit="outer"/>
-    <g id="galaxy-route-trace" hidden><path class="orbit-glow"/><path class="orbit-line"/><path class="orbit-pulse" pathLength="100"/></g>
+    <g id="galaxy-route-network"/>
+    <g id="galaxy-route-trace" hidden><path class="orbit-glow"/><path class="orbit-line" pathLength="100"/><path class="orbit-pulse" pathLength="100"/><circle class="orbit-origin" r="5"/></g>
   </svg>
   <div id="galaxy-region">
     <div class="galaxy-rings" role="group" aria-label="Distance zones">
@@ -635,12 +638,13 @@ html.embedded .hud .read-br { display:none; }
     <p id="galaxy-discovery"></p>
   </div>
   <div id="galaxy-route-controls" hidden>
-    <span id="galaxy-route-name"></span><a id="galaxy-launch">Launch flight <span aria-hidden="true">↗</span></a>
+    <span id="galaxy-route-name"></span><a id="galaxy-launch"><span id="galaxy-launch-label">Launch flight</span> <span aria-hidden="true">↗</span></a>
   </div>
   <div id="galaxy-artifact" class="galaxy-artifact" role="region" aria-labelledby="artifact-name" hidden>
     <button id="artifact-close" type="button" aria-label="Close artifact">×</button>
     <p id="artifact-kind"></p><h2 id="artifact-name"></h2><p id="artifact-detail"></p>
-    <a id="artifact-destination"></a>
+    <p id="artifact-recovery" hidden>Recovered in this browser. See the Flight log to review your collection.</p>
+    <a id="artifact-destination" hidden></a>
   </div>
 </nav>
 <p id="galaxy-announcement" class="galaxy-sr-only" role="status"></p>
@@ -988,12 +992,12 @@ var matComposite = passMat([
   'uniform sampler2D tScene;uniform sampler2D tBloomA;uniform sampler2D tBloomB;uniform sampler2D tDof;',
   'uniform vec2 uRes;uniform float uTime;uniform float uFocusBlur;uniform float uRadius;uniform float uFlash;uniform float uGlitch;',
   'uniform float uIntro;uniform vec3 uCamPos;uniform mat4 uInvVP;uniform float uExposure;uniform float uAspect;',
-  'uniform vec3 uGateway0,uGateway1,uGateway2;varying vec2 vUv;',
+  'uniform vec3 uGateway0,uGateway1,uGateway2;uniform float uStudioShield;varying vec2 vUv;',
   'vec2 bendRays(vec2 uv,vec3 gate){vec2 d=uv-gate.xy;float r=length(d*vec2(uAspect,1.0))/max(gate.z,.0001);float ring=smoothstep(.20,.33,r)*(1.0-smoothstep(.58,1.0,r));return d*ring*.095;}',
   'float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
   'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}',
   'void main(){',
-  '  vec2 uv=vUv+bendRays(vUv,uGateway0)+bendRays(vUv,uGateway1)+bendRays(vUv,uGateway2);',
+  '  vec2 uv=vUv+bendRays(vUv,uGateway0)*(1.0+0.9*uStudioShield)+bendRays(vUv,uGateway1)+bendRays(vUv,uGateway2);',
   '  float holo=0.0009*(0.35+0.65*uFocusBlur);',
   '  uv.x+=sin(uv.y*70.0+uTime*1.7)*holo*0.35;',
   '  uv.y+=sin(uv.x*110.0-uTime*1.1)*holo*0.18;',
@@ -1021,7 +1025,7 @@ var matComposite = passMat([
   tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tDof: { value: null },
   uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uFocusBlur: { value: 0 }, uRadius: { value: 1.32 },
   uFlash: { value: 0 }, uGlitch: { value: 0 }, uIntro: { value: 1 }, uCamPos: { value: new THREE.Vector3() },
-  uInvVP: { value: new THREE.Matrix4() }, uGateway0: { value: new THREE.Vector3() }, uGateway1: { value: new THREE.Vector3() }, uGateway2: { value: new THREE.Vector3() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
+  uInvVP: { value: new THREE.Matrix4() }, uGateway0: { value: new THREE.Vector3() }, uGateway1: { value: new THREE.Vector3() }, uGateway2: { value: new THREE.Vector3() }, uStudioShield: { value: 0 }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
 });
 
 var _invVP = new THREE.Matrix4(), _vp = new THREE.Matrix4();
@@ -1574,7 +1578,21 @@ var galaxyShader = [skyHeader,
   'gl_FragColor=vec4(col*(0.55+0.45*fade),uStrength*fade);}'
 ].join('\n');
 
-var holeShader = [skyHeader,
+var crownNebulaShader = [skyHeader, SNOISE,
+  'float cloud(vec3 p){return .58*snoise(p)+.28*snoise(p*2.17)+.14*snoise(p*4.29);}',
+  'void main(){vec2 p=rotateSky(vUv*2.0-1.0,uTilt);',
+  'float edge=1.0-smoothstep(.20,1.0,length(p));if(edge<.005)discard;',
+  'vec2 q=p*vec2(2.2,4.3);float t=uTime*.009;',
+  'float warp=cloud(vec3(q*.68,4.3+t));',
+  'float folds=cloud(vec3(q+vec2(warp*1.38,-warp*.62),t));',
+  'float ridge=exp(-pow((p.y-p.x*.36-warp*.45)*3.1,2.0));',
+  'float gas=smoothstep(-.30,.52,folds+ridge*.28)*edge;',
+  'float filament=pow(max(0.0,1.0-abs(folds+.06)*4.5),2.8)*ridge*edge;',
+  'vec3 col=mix(uCool,uHot,smoothstep(-.45,.57,warp+folds*.48));',
+  'gl_FragColor=vec4(col*(.38+.72*gas)+uHot*filament*.18,uStrength*gas);}'
+].join('\n');
+
+var holeShader = [skyHeader, 'uniform float uShield;',
   'float ringBand(float x,float c,float width){return 1.0-smoothstep(0.0,width,abs(x-c));}',
   'void main(){',
   'vec2 p=rotateSky((vUv-0.5)*2.0,uTilt+0.055*sin(uTime*0.36));',
@@ -1599,6 +1617,11 @@ var holeShader = [skyHeader,
   'vec3 fiery=mix(uCool,uHot,clamp(disk*1.42+lens*0.9,0.0,1.0));',
   'vec3 emission=fiery*disk*1.36+uCool*(glow+echo)+uHot*(lens+photon);',
   'float coverage=clamp(horizon+disk*0.88+lens+echo+photon+glow,0.0,1.0);',
+  'float shieldR=length(p*vec2(.76,1.0));',
+  'float sweep=.78+.22*sin(uTime*.54);',
+  'float ripples=ringBand(shieldR,.43,.013)+ringBand(shieldR,.49,.009)*.65;',
+  'float field=(ripples*(.72+.28*cos(phi*8.0-uTime*.26))+.22*ringBand(shieldR,.46,.075))*uShield*sweep;',
+  'emission+=mix(uCool,vec3(.32,.74,1.0),.65)*field;coverage=clamp(coverage+field*.64,0.0,1.0);',
   'float alpha=max(horizon,coverage*uStrength)*(1.0-smoothstep(0.84,0.98,r));',
   /* Normal blending allows the horizon to actually occlude the stars. */
   'gl_FragColor=vec4(emission/max(0.001,coverage),alpha);}'
@@ -1609,7 +1632,7 @@ function makeSkyBody(shader, style, order, blending) {
     uniforms: {
       uTime: { value: 0 }, uTilt: { value: style.tilt }, uSpin: { value: style.spin },
       uCool: { value: new THREE.Vector3().fromArray(style.cool) },
-      uHot: { value: new THREE.Vector3().fromArray(style.hot) }, uStrength: { value: style.strength }
+      uHot: { value: new THREE.Vector3().fromArray(style.hot) }, uStrength: { value: style.strength }, uShield: { value: 0 }
     },
     vertexShader: skyVertex, fragmentShader: shader, transparent: true,
     blending: blending, depthWrite: false, depthTest: true
@@ -1629,7 +1652,11 @@ var blackHoles = [
   makeSkyBody(holeShader, { depth: 44, size: .32, wide: [0, -.66], narrow: [0, -.66], tilt: .14, spin: .45, cool: [.45,.28,.79], hot: [1,.73,.40], strength: .67 }, -878, THREE.NormalBlending)
 ];
 blackHoles[2].mesh.visible = false;
-var skyBodies = galaxies.concat(blackHoles);
+var crownNebula = makeSkyBody(crownNebulaShader, {
+  depth: 68, size: 1.08, stretch: 1.7, wide: [-.1,.91], narrow: [-.08,.94], tilt: -.22, spin: 0,
+  cool: [.17,.32,.84], hot: [.62,.35,.84], strength: .77
+}, -910, THREE.AdditiveBlending);
+var skyBodies = [crownNebula].concat(galaxies, blackHoles);
 var skyPitch = new THREE.Quaternion(), skyAxis = new THREE.Vector3(1, 0, 0);
 function layoutDeepSky() {
   /* Place against the reference camera on resize only. The bodies then stay
@@ -1644,7 +1671,7 @@ function layoutDeepSky() {
     body.mesh.position.set(anchor[0] * halfH * camera.aspect, anchor[1] * halfH, -style.depth)
       .applyQuaternion(skyPitch).add(cameraOrigin);
     body.mesh.quaternion.copy(skyPitch);
-    body.mesh.scale.set(size, size, 1);
+    body.mesh.scale.set(size * (style.stretch || 1), size, 1);
     if (blackHoles.includes(body)) {
       body.closePosition = body.mesh.position.clone();
       body.closeScale = size;
@@ -1674,6 +1701,8 @@ var ringButtons = Array.from(ringControls.querySelectorAll('button'));
 var orbitDisplay = document.getElementById('galaxy-orbits');
 var routeTrace = document.getElementById('galaxy-route-trace');
 var routePaths = Array.from(routeTrace.querySelectorAll('path'));
+var routeOrigin = routeTrace.querySelector('circle');
+var routeNetwork = document.getElementById('galaxy-route-network');
 var routeControls = document.getElementById('galaxy-route-controls');
 var launchLink = document.getElementById('galaxy-launch');
 var activeRing = 'inner', orbitNeedsLayout = true, selectedWorld = null;
@@ -1697,18 +1726,29 @@ function clearGalaxyRoute() {
   routeTrace.setAttribute('hidden', '');
   routeControls.hidden = true;
 }
+function showRouteAccess() {
+  if (!selectedWorld) return;
+  var locked = selectedWorld.link.dataset.locked === 'true';
+  document.getElementById('galaxy-route-name').dataset.sealed = String(locked);
+  document.getElementById('galaxy-launch-label').textContent = locked ? 'View access' : 'Launch flight';
+  launchLink.setAttribute('aria-label', locked ? 'View access requirements for ' + selectedWorld.world.name : 'Launch flight to ' + selectedWorld.world.name);
+}
 function plotGalaxyRoute(entry) {
+  var replacing = Boolean(selectedWorld);
   clearGalaxyRoute();
+  // Flush the hidden state so a new route restarts the draw-on animation.
+  if (replacing && !REDUCED) routeTrace.getBoundingClientRect();
   selectedWorld = entry;
+  entry.lane.setAttribute('hidden', '');
   entry.link.setAttribute('aria-current', 'true');
   routeTrace.dataset.ring = entry.world.ring;
   document.getElementById('galaxy-route-name').textContent = entry.world.name;
   launchLink.href = entry.link.href;
-  launchLink.setAttribute('aria-label', 'Launch flight to ' + entry.world.name);
+  showRouteAccess();
   routeControls.hidden = false;
   routeTrace.removeAttribute('hidden');
   paintGalaxyRoute();
-  announceMap('Route plotted to ' + entry.world.name + '. Activate Launch flight to depart.');
+  announceMap('Route plotted to ' + entry.world.name + (entry.link.dataset.locked === 'true' ? '. ' + (entry.world.gate === 'teacher' ? 'Teacher' : 'Member') + ' clearance is required. View access requirements to learn more.' : '. Activate Launch flight to depart.'));
 }
 launchLink.addEventListener('click', function (event) {
   if (!selectedWorld) return;
@@ -1729,6 +1769,9 @@ var survey = window.CMCGalaxy?.makeSurvey({
 var artifactPanel = document.getElementById('galaxy-artifact');
 var artifactClose = document.getElementById('artifact-close');
 var artifactDestination = document.getElementById('artifact-destination');
+var artifactRecovery = document.getElementById('artifact-recovery');
+var collectionList = document.getElementById('galaxy-collection');
+var collectionStatus = document.getElementById('galaxy-collection-status');
 var mapAnnouncement = document.getElementById('galaxy-announcement');
 var openArtifact = null;
 function announceMap(text) { mapAnnouncement.textContent = text; }
@@ -1893,6 +1936,11 @@ function makeWorldSignature(world, hue) {
 var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(function (world) { return !world.deckOnly; }).map(function (world, i) {
   var link = window.CMCGalaxy.makeLink(world, false);
   galaxyMap.append(link);
+  var lane = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  lane.dataset.ring = world.ring;
+  lane.classList.add('orbit-lane');
+  lane.setAttribute('hidden', '');
+  routeNetwork.append(lane);
   var signal = null;
   if (world.signal) {
     signal = document.createElement('button');
@@ -1934,16 +1982,18 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
     plotGalaxyRoute(galaxyWorlds[i]);
     if (event.detail === 0) launchLink.focus({ preventScroll: true });
   });
-  return { world: world, link: link, signal: signal, emergedAt: 0, group: group, planet: planet, signature: signature, portal: portal, home: new THREE.Vector3(), index: i };
+  return { world: world, link: link, lane: lane, signal: signal, emergedAt: 0, group: group, planet: planet, signature: signature, portal: portal, home: new THREE.Vector3(), index: i };
 });
-var artifactMarkers = (window.CMCGalaxy?.artifacts || []).map(function (data) {
+var artifactMarkers = (window.CMCGalaxy?.artifacts || []).concat(window.CMCGalaxy?.collectibles || []).map(function (data) {
   var marker = document.createElement('button');
   marker.type = 'button'; marker.className = 'cmc-galaxy-relic';
   marker.dataset.artifact = data.form;
+  if (data.ring) marker.dataset.collectible = data.id;
   marker.hidden = true;
   marker.innerHTML = '<span aria-hidden="true"></span>';
-  var entry = { data: data, marker: marker };
+  var entry = { data: data, marker: marker, home: new THREE.Vector3() };
   marker.addEventListener('click', function () {
+    if (!survey.detectable(data.id)) return;
     var first = survey.recover(data.id);
     clearGalaxyRoute();
     openArtifact = entry;
@@ -1951,11 +2001,18 @@ var artifactMarkers = (window.CMCGalaxy?.artifacts || []).map(function (data) {
     document.getElementById('artifact-name').textContent = data.name;
     document.getElementById('artifact-detail').textContent = data.detail;
     artifactPanel.dataset.form = data.form;
-    artifactDestination.href = window.CMCGalaxy.href({ route: data.destination });
-    artifactDestination.textContent = data.action;
+    artifactDestination.hidden = !data.destination;
+    artifactRecovery.hidden = Boolean(data.destination);
+    if (data.destination) {
+      artifactDestination.href = window.CMCGalaxy.href({ route: data.destination });
+      artifactDestination.textContent = data.action;
+    } else {
+      artifactDestination.removeAttribute('href');
+      artifactDestination.textContent = '';
+    }
     artifactPanel.hidden = false;
     artifactClose.focus();
-    if (first) announceMap('Artifact recovered: ' + data.name + '.');
+    if (first) announceMap((data.ring ? 'Rare collectible' : 'Artifact') + ' recovered: ' + data.name + '.');
     updateDiscovery();
   });
   galaxyMap.insertBefore(marker, artifactPanel);
@@ -1970,6 +2027,25 @@ var elapsedSceneTime = 0;
 var nextSignal;
 var orbitPitch = new THREE.Quaternion(), orbitOrigin = new THREE.Vector3();
 var coreProjection = new THREE.Vector3();
+var coreScreen = { x: 0, y: 0 };
+var coreHighlight = 0;
+function layoutCore(expanded, available) {
+  if (!available) return;
+  coreProjection.set(0, 0, 0).project(camera);
+  coreScreen.x = Math.round((coreProjection.x * .5 + .5) * innerWidth);
+  coreScreen.y = Math.round((.5 - coreProjection.y * .5) * innerHeight);
+  var focal = camera.position.length() * Math.tan(camera.fov * PI / 360);
+  // The inner surface opens the Core in command view, leaving the native
+  // category satellites exposed. In galaxy view the whole visible disc acts as one target.
+  var diameter = Math.round(clamp(innerHeight / focal * R * introScale * (expanded ? .94 : .51), 44, 200));
+  coreLink.style.setProperty('--core-hit', diameter + 'px');
+  coreLink.style.transform = 'translate3d(' + coreScreen.x + 'px,' + coreScreen.y + 'px,0)';
+}
+function positionInOrbit(target, point, depth, width, height, slope) {
+  var h = slope * depth;
+  return target.set((point.x / width * 2 - 1) * h * camera.aspect, (1 - point.y / height * 2) * h, -depth)
+    .applyQuaternion(orbitPitch).add(orbitOrigin);
+}
 function layoutGalaxyWorlds() {
   if (!window.CMCGalaxy) return;
   orbitNeedsLayout = false;
@@ -1995,8 +2071,7 @@ function layoutGalaxyWorlds() {
     var w = entry.world;
     var point = window.CMCGalaxy.orbitPoint(frame, w.ring, w.bearing);
     var h = slope * w.depth;
-    entry.home.set((point.x / width * 2 - 1) * h * camera.aspect, (1 - point.y / height * 2) * h, -w.depth)
-      .applyQuaternion(orbitPitch).add(orbitOrigin);
+    positionInOrbit(entry.home, point, w.depth, width, height, slope);
     // Planets use a radius, while the accretion-disk shader occupies ~80% of its quad.
     entry.mapScale = h * unit / height * w.size * (entry.portal ? 2.5 : 1);
     if (!entry.portal) {
@@ -2004,13 +2079,19 @@ function layoutGalaxyWorlds() {
       entry.group.scale.setScalar(entry.mapScale);
     }
   });
+  artifactMarkers.forEach(function (entry) {
+    if (!entry.data.ring) return;
+    var point = window.CMCGalaxy.orbitPoint(frame, entry.data.ring, entry.data.bearing);
+    positionInOrbit(entry.home, point, 32, width, height, slope);
+  });
 }
 function paintGalaxyRoute() {
   if (!selectedWorld || !selectedWorld.screen) return;
-  coreProjection.set(0, 0, 0).project(camera);
-  var start = { x: Math.round((coreProjection.x * .5 + .5) * innerWidth), y: Math.round((.5 - coreProjection.y * .5) * innerHeight) };
-  var path = window.CMCGalaxy.routePath(start, selectedWorld.screen);
-  if (routePaths[0].getAttribute('d') !== path) routePaths.forEach(function (element) { element.setAttribute('d', path); });
+  var path = window.CMCGalaxy.routePath(coreScreen, selectedWorld.screen);
+  if (routePaths[0].getAttribute('d') === path) return;
+  routePaths.forEach(function (element) { element.setAttribute('d', path); });
+  routeOrigin.setAttribute('cx', coreScreen.x);
+  routeOrigin.setAttribute('cy', coreScreen.y);
 }
 function updateDiscovery() {
   if (!window.CMCGalaxy) return;
@@ -2020,17 +2101,25 @@ function updateDiscovery() {
     return entry.signal ? survey.revealed(entry.world.route) : visited.includes(entry.world.route);
   }).length;
   nextSignal = survey.nextSignal();
-  var recovered = artifactMarkers.filter(function (artifact) {
+  var recovered = 0, rareNames = [];
+  artifactMarkers.forEach(function (artifact) {
     var found = survey.found(artifact.data.id);
-    var label = found ? 'Recovered artifact: ' + artifact.data.name : 'Investigate ' + artifact.data.form + ' artifact';
+    var rare = Boolean(artifact.data.ring);
+    var label = found ? 'Recovered ' + (rare ? 'collectible: ' : 'artifact: ') + artifact.data.name : rare ? 'Investigate rare ' + artifact.data.form + ' signal' : 'Investigate ' + artifact.data.form + ' artifact';
     artifact.marker.title = label;
     artifact.marker.setAttribute('aria-label', label);
     artifact.marker.toggleAttribute('data-recovered', found);
-    return found;
-  }).length;
+    if (found && rare) rareNames.push(artifact.data.name);
+    if (found && !rare) recovered++;
+  });
+  collectionStatus.textContent = 'Rare collectibles · ' + rareNames.length + '/' + window.CMCGalaxy.collectibles.length;
+  collectionList.hidden = rareNames.length === 0;
+  collectionList.replaceChildren(...rareNames.map(function (name) {
+    var item = document.createElement('li'); item.textContent = name; return item;
+  }));
   var signalWorld = galaxyWorlds.find(function (entry) { return entry.world.route === nextSignal; });
   var clue = signalWorld ? ' · Signal: ' + window.CMCGalaxy.rings[signalWorld.world.ring].name : '';
-  discovery.textContent = count + '/' + sectors.length + ' charted · ' + recovered + '/' + artifactMarkers.length + ' artifacts' + clue;
+  discovery.textContent = count + '/' + sectors.length + ' charted · ' + recovered + '/' + window.CMCGalaxy.artifacts.length + ' artifacts' + clue;
   galaxyWorlds.forEach(function (entry) { entry.link.toggleAttribute('data-discovered', visited.indexOf(entry.world.route) >= 0); });
 }
 updateDiscovery();
@@ -2073,6 +2162,7 @@ window.addEventListener('message', function (event) {
     entry.link.querySelector('small').textContent = cleared ? 'Gateway online' : entry.world.gate === 'teacher' ? 'Teacher clearance' : 'Member clearance';
     entry.portal.mesh.material.uniforms.uStrength.value = cleared ? .87 : .63;
   });
+  showRouteAccess();
 });
 function updateGalaxyWorlds(t) {
   elapsedSceneTime = t;
@@ -2090,6 +2180,7 @@ function updateGalaxyWorlds(t) {
   flightControls.hidden = !available;
   atlasLink.hidden = !expanded;
   coreLink.hidden = !available || Boolean(openArtifact);
+  layoutCore(expanded, !coreLink.hidden);
   galaxyMap.hidden = !expanded;
   if (!expanded && openArtifact) closeArtifact(false);
   if (!expanded && selectedWorld) clearGalaxyRoute();
@@ -2100,6 +2191,11 @@ function updateGalaxyWorlds(t) {
     var inRing = expanded && entry.world.ring === activeRing;
     if (entry.portal) {
       object.visible = expanded ? inRing : !entry.world.expedition;
+      if (entry.world.portal === 0) {
+        var shield = inRing && galaxyAccess.teacher !== true ? 1 : 0;
+        object.material.uniforms.uShield.value = shield;
+        matComposite.uniforms.uStudioShield.value = shield;
+      }
       object.position.copy(expanded ? entry.home : entry.portal.closePosition);
       var scale = expanded ? entry.mapScale : entry.portal.closeScale;
       object.scale.set(scale, scale, 1);
@@ -2109,6 +2205,7 @@ function updateGalaxyWorlds(t) {
       entry.group.visible = inRing && known;
       if (!inRing) {
         entry.link.hidden = true;
+        entry.lane.setAttribute('hidden', '');
         if (entry.signal) entry.signal.hidden = true;
         if (entry.artifact) entry.artifact.marker.hidden = true;
         return;
@@ -2122,8 +2219,8 @@ function updateGalaxyWorlds(t) {
       entry.group.position.copy(entry.home);
       entry.planet.rotation.set(.18, t*.16+phase, entry.index*.67);
       entry.signature.scale.setScalar(size);
-      entry.signature.rotation.y = entry.world.signature === 'competition' ? t*.71 : t*.24;
-      entry.signature.rotation.z = entry.world.signature === 'competition' ? t*.37 : Math.sin(t*.32)*.12;
+      entry.signature.rotation.y = entry.world.signature === 'competition' ? t*.39 : t*.065;
+      entry.signature.rotation.z = entry.world.signature === 'competition' ? t*.18 : Math.sin(t*.085)*.12;
       entry.planet.material.uniforms.uTime.value = t;
       entry.planet.material.uniforms.uPearl.value = pearl;
     }
@@ -2140,6 +2237,11 @@ function updateGalaxyWorlds(t) {
     var position = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
     entry.screen = { x: Math.round(x), y: Math.round(y) };
     entry.link.hidden = !inRing || offscreen || !known;
+    entry.lane.toggleAttribute('hidden', entry.link.hidden || entry === selectedWorld);
+    if (!entry.lane.hasAttribute('hidden')) {
+      var lanePath = window.CMCGalaxy.routePath(coreScreen, entry.screen);
+      if (entry.lane.getAttribute('d') !== lanePath) entry.lane.setAttribute('d', lanePath);
+    }
     if (!entry.link.hidden) {
       entry.link.style.transform = position;
       entry.link.style.setProperty('--world-diameter', Math.round(diameter) + 'px');
@@ -2157,6 +2259,16 @@ function updateGalaxyWorlds(t) {
         marker.style.transform = 'translate3d(' + Math.round(markerX) + 'px,' + Math.round(y - 8) + 'px,0)';
       }
     }
+  });
+  if (expanded) artifactMarkers.forEach(function (entry) {
+    if (!entry.data.ring) return;
+    var marker = entry.marker;
+    marker.hidden = entry.data.ring !== activeRing || !survey.detectable(entry.data.id);
+    if (marker.hidden) return;
+    worldProjection.copy(entry.home).project(camera);
+    var x = Math.round((worldProjection.x*.5+.5)*width), y = Math.round((.5-worldProjection.y*.5)*height);
+    marker.hidden = worldProjection.z >= 1 || x < 22 || x > width-22 || y < 40 || y > height-42;
+    if (!marker.hidden) marker.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
   });
   if (expanded && selectedWorld) paintGalaxyRoute();
 }
@@ -2309,7 +2421,7 @@ var labelsEl = $('labels'), tooltipEl = $('tooltip'), panelEl = $('panel'), crum
   searchEl = $('search'), searchInput = $('searchInput'), resultsEl = $('results'), toastEl = $('toast'), flashEl = $('flash'),
   hudDist = $('hudDist'), hudRot = $('hudRot'), hudFps = $('hudFps'), activityEl = $('activity'), clockEl = $('clock');
 
-var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0.03 : 0.07, autoAmt: 1, swivelAmt: REDUCED ? 0 : 1, parX: 0, parY: 0, lookX: 0 };
+var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0 : 0.07, autoAmt: 1, swivelAmt: REDUCED ? 0 : 1, parX: 0, parY: 0, lookX: 0 };
 var mouse = { px: innerWidth / 2, py: innerHeight / 2, ndc: new THREE.Vector2(-2, -2), active: false };
 // The homepage should load directly into its pulled-back resting view, rather
 // than growing the sphere from a tiny intro scale on the first few frames.
@@ -2901,7 +3013,7 @@ function updateShared(dt) {
   var camDir = _tmp3.copy(camera.position).normalize();
   var cp = geoComets.attributes.position.array, cc = geoComets.attributes.color.array;
   COMETS.forEach(function (c, i) {
-    var th = c.phase + time * c.speed, th2 = th - (c.speed >= 0 ? 1 : -1) * c.len * 0.012;
+    var th = c.phase + (REDUCED ? 0 : time * .28) * c.speed, th2 = th - (c.speed >= 0 ? 1 : -1) * c.len * 0.012;
     var hx = (c.u.x * Math.cos(th) + c.v.x * Math.sin(th)) * c.r, hy = (c.u.y * Math.cos(th) + c.v.y * Math.sin(th)) * c.r, hz = (c.u.z * Math.cos(th) + c.v.z * Math.sin(th)) * c.r;
     cp[i * 6] = hx; cp[i * 6 + 1] = hy; cp[i * 6 + 2] = hz;
     cp[i * 6 + 3] = (c.u.x * Math.cos(th2) + c.v.x * Math.sin(th2)) * c.r; cp[i * 6 + 4] = (c.u.y * Math.cos(th2) + c.v.y * Math.sin(th2)) * c.r; cp[i * 6 + 5] = (c.u.z * Math.cos(th2) + c.v.z * Math.sin(th2)) * c.r;
@@ -2943,12 +3055,13 @@ function updateShared(dt) {
     p.opacity = p.life < 0 ? 0 : Math.pow(Math.sin(PI * k), 0.8) * 0.75;
     p.grow = 0.15 + 0.85 * smoothstep(0, 0.3, k); p.angle = (p.angle || 0) + p.spin * dt;
   });
-  RING_DEFS.forEach(function (def, i) { RING_ANGLES[i] += def.spin * dt * (REDUCED ? 0.4 : 1); });
+  RING_DEFS.forEach(function (def, i) { RING_ANGLES[i] += def.spin * dt * (REDUCED ? 0 : .55); });
 }
 
 function applyHolo(h, dt, hoverAmt) {
   var refl = h.refl, cam = camera.position, intro = introScale;
-  var cu = h.coreMat.uniforms; cu.uTime.value = time; cu.uCamPos.value.copy(cam); cu.uCursor.value.copy(cursorLocal);
+  var coreTime = REDUCED ? 0 : time;
+  var cu = h.coreMat.uniforms; cu.uTime.value = coreTime; cu.uCamPos.value.copy(cam); cu.uCursor.value.copy(cursorLocal);
   if (focus.node >= 0) cu.uFocusDir.value.copy(nodes[focus.node].dir); cu.uFocus.value = focus.amount;
   h.rings.forEach(function (r, k) {
     var def = r.def, ang = RING_ANGLES[k], m = r.mesh; m.rotation.order = 'YXZ';
@@ -2958,17 +3071,18 @@ function applyHolo(h, dt, hoverAmt) {
     var ru = r.mat.uniforms; ru.uTime.value = time; ru.uCamPos.value.copy(cam);
     ru.uHighlight.value = (def.kind === 'outer' || def.kind === 'nucleus') ? focus.amount * 0.8 + hoverAmt * 0.3 : 0;
   });
-  h.nucleus.rotation.set(Math.sin(time * 0.3) * 0.25, time * 0.45, 0);
-  h.nucWire.rotation.set(time * 0.3, -time * 0.5, time * 0.2);
-  h.nucCore.scale.setScalar(0.16 * (1 + 0.1 * Math.sin(time * 2.1) + focus.amount * 0.2));
-  h.nucGlow.scale.setScalar(0.78 * (1 + 0.08 * Math.sin(time * 1.6)));
-  h.nucGlow2.scale.setScalar(1.15 * (1 + 0.05 * Math.sin(time * 1.1 + 1)));
+  if (!refl) coreHighlight = damp(coreHighlight, (selectedWorld || coreLink.matches(':hover, :focus-visible')) && !coreLink.hidden ? 1 : 0, 3, dt);
+  h.nucleus.rotation.set(Math.sin(coreTime * .18) * .25, coreTime * .22, 0);
+  h.nucWire.rotation.set(coreTime * .19, -coreTime * .26, coreTime * .12);
+  h.nucCore.scale.setScalar(0.19 * (1 + .045 * Math.sin(coreTime * .72) + focus.amount * .2 + coreHighlight * .13));
+  h.nucGlow.scale.setScalar(.88 * (1 + .035 * Math.sin(coreTime * .67) + coreHighlight * .14));
+  h.nucGlow2.scale.setScalar(1.22 * (1 + .026 * Math.sin(coreTime * .54 + 1)));
   h.conns.forEach(function (c, k) {
     var st = connState[k], u = c.mat.uniforms;
     u.uA.value.copy(nodes[c.a].dir); u.uB.value.copy(nodes[c.b].dir); u.uTime.value = time; u.uCamPos.value.copy(cam); u.uHighlight.value = st.hl; u.uDim.value = st.dim;
   });
   h.mats.forEach(function (m) {
-    m.uniforms.uTime.value = time;
+    m.uniforms.uTime.value = coreTime;
     if (m.uniforms.uScale) m.uniforms.uScale.value = pointsScale;
   });
   h.polys.forEach(function (mesh, k) {
@@ -3013,14 +3127,14 @@ function updateEnv() {
   nearStars.rotation.y = skyTime * -0.0015;
   skyBodies.forEach(function (body) { body.mesh.material.uniforms.uTime.value = skyTime; });
   updateGalaxyWorlds(skyTime);
-  FOG_SPRITES.forEach(function (f) { var a = f.a + time * f.speed; f.sp.position.set(Math.cos(a) * f.r, f.y + Math.sin(time * 0.2 + f.a) * 0.3, Math.sin(a) * f.r); });
-  halo.material.opacity = 0.055 + 0.015 * Math.sin(time * 0.7); halo2.material.opacity = 0.043 + 0.015 * Math.sin(time * 1.1 + 2);
+  FOG_SPRITES.forEach(function (f) { var a = f.a + skyTime * f.speed * .3; f.sp.position.set(Math.cos(a) * f.r, f.y + Math.sin(skyTime * .035 + f.a) * .22, Math.sin(a) * f.r); });
+  halo.material.opacity = 0.055 + 0.009 * Math.sin(skyTime * .23); halo2.material.opacity = 0.043 + 0.008 * Math.sin(skyTime * .31 + 2);
   streak.quaternion.copy(camera.quaternion); streakV.quaternion.copy(camera.quaternion);
   streak.material.opacity = 0.4 + 0.1 * Math.sin(time * 2.3); shaftGlow.material.opacity = 0.3 + 0.08 * Math.sin(time * 2.1);
   stars.material.uniforms.uTime.value = skyTime;
   nearStars.material.uniforms.uTime.value = skyTime;
   stars.material.uniforms.uScale.value = nearStars.material.uniforms.uScale.value = pointsScale;
-  dust.material.uniforms.uTime.value = time; dust.material.uniforms.uScale.value = pointsScale;
+  dust.material.uniforms.uTime.value = skyTime * .55; dust.material.uniforms.uScale.value = pointsScale;
 }
 
 function updateCamera(dt) {
@@ -3314,7 +3428,7 @@ var DIAG = (function () {
     target: function () { return { rtType: rtType, samples: rtSamples, webgl2: !!IS_WEBGL2, dpr: DPR, drawing: [W, H] }; }
   };
   var P = {
-    nebula: [nebula], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust], grid: [grid], pedestal: [pedestal],
+    nebula: [nebula, crownNebula.mesh], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust], grid: [grid], pedestal: [pedestal],
     halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow],
     core: [holo.core], rings: holo.rings.map(function (r) { return r.mesh; }),
     conns: holo.conns.map(function (c) { return c.mesh; }), polys: holo.polys,
@@ -3332,7 +3446,7 @@ if (/[?&]diag=1/.test(location.search)) setTimeout(function () { DIAG.on(); DIAG
 /* --------------------------------------------------------------- start */
 window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, search: search, trail: trail, get time() { return time; }, get intro() { return introT; }, get anim() { return !!camAnim; },
   focusNode: focusNode, unfocus: unfocus, resetView: resetView, renderer: renderer, scene: scene, camera: camera, THREE: THREE, renderFrame: renderFrame, rtScene: rtScene, BEADS: BEADS, connState: connState, EDGES: EDGES, nodes_: nodes, rtType: rtType, matBright: matBright, matComposite: matComposite,
-  parts: { fog: FOG_SPRITES.map(function (f) { return f.sp; }), halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow], pedestal: [pedestal], deck: DECK_OBJS, grid: [grid], nebula: [nebula], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust],
+  parts: { fog: FOG_SPRITES.map(function (f) { return f.sp; }), halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow], pedestal: [pedestal], deck: DECK_OBJS, grid: [grid], nebula: [nebula, crownNebula.mesh], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust],
     refl: [reflRoot], nucleus: [holo.nucleus, holoRefl.nucleus], shell: [holo.shell, holoRefl.shell], comets: [holo.comets, holoRefl.comets], neural: [holo.neuralLines, holo.neuralPts, holo.signals, holoRefl.neuralLines, holoRefl.neuralPts, holoRefl.signals],
     rings: holo.rings.map(function (r) { return r.mesh; }), conns: holo.conns.map(function (c) { return c.mesh; }), core: [holo.core], polys: holo.polys, beads: [holo.beads],
     satlines: [holo.satLines, holoRefl.satLines],

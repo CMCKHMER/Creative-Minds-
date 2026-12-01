@@ -42,12 +42,23 @@
     { id: 'teacher-key', world: 'teacher-command-center', destination: 'resources', form: 'key', name: 'Quantum Key', kind: 'Teacher resources', action: 'Open the Resource Library', detail: 'Find printable worksheets and handouts. The key is a map marker, not permission to open protected materials.' },
     { id: 'challenge-relic', world: 'brain-lounge', destination: 'games', form: 'relic', name: 'Energy Relic', kind: 'Hidden challenge', action: 'Open the Learning Games', detail: 'Follow the relic to vocabulary, grammar and reading challenges in the Play Lab.' }
   ];
+  // Rare finds share the flight log but carry no destination or entitlement.
+  var collectibles = [
+    { id: 'quantum-crystal', ring: 'inner', bearing: 144, form: 'crystal', name: 'Quantum Crystal', kind: 'Rare collectible', detail: 'Every facet keeps a different color of the Core’s first light. No two observers have ever drawn the same spectrum.' },
+    { id: 'ancient-data-key', ring: 'mid', bearing: 30, after: 'library', form: 'key', name: 'Ancient Data Key', kind: 'Rare collectible', detail: 'A brass cipher from before the Star Atlas. It remembers an address, but the door it once opened is gone.' },
+    { id: 'lost-archive', ring: 'outer', bearing: 270, form: 'cube', name: 'Lost Archive', kind: 'Rare collectible', detail: 'A sealed record of the survey crew’s first night beyond the outer relay. The last entry reads: We could still see home.' },
+    { id: 'knowledge-relic', ring: 'outer', bearing: 107, after: 'announcements', form: 'relic', name: 'Knowledge Relic', kind: 'Rare collectible', detail: 'Four loops hold a single inscription: a lesson survives only when someone passes it on.' }
+  ];
   var surveyKey = 'cmc-galaxy-survey-v1';
   function makeSurvey(storage) {
     var survey = { signals: [], relics: [] };
     var signalIds = worlds.filter(function (w) { return w.signal; }).map(function (w) { return w.route; });
-    var relicIds = artifacts.map(function (a) { return a.id; });
+    var finds = artifacts.concat(collectibles);
+    var relicIds = finds.map(function (a) { return a.id; });
     function revealed(id) { return !signalIds.includes(id) || survey.signals.includes(id); }
+    function detectable(id) {
+      return finds.some(function (item) { return item.id === id && revealed(item.world || item.after); });
+    }
     function refresh() {
       try {
         var raw = JSON.parse(storage.getItem(surveyKey));
@@ -74,9 +85,10 @@
       refresh: refresh,
       nextSignal: nextSignal,
       revealed: revealed,
+      detectable: detectable,
       found: function (id) { return survey.relics.includes(id); },
       scan: function (id) { return mark('signals', id, function () { return id === nextSignal(); }); },
-      recover: function (id) { return mark('relics', id, function () { return artifacts.some(function (artifact) { return artifact.id === id && revealed(artifact.world); }); }); }
+      recover: function (id) { return mark('relics', id, function () { return detectable(id); }); }
     };
   }
   var visitKey = 'cmc-galaxy-discovered-v1';
@@ -114,7 +126,7 @@
     if (deck) link.addEventListener('click', function () { record(world.route); link.setAttribute('data-discovered', ''); });
     return link;
   }
-  window.CMCGalaxy = Object.freeze({ worlds: worlds, rings: rings, orbitPoint: orbitPoint, routePath: routePath, record: record, artifacts: artifacts, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
+  window.CMCGalaxy = Object.freeze({ worlds: worlds, rings: rings, orbitPoint: orbitPoint, routePath: routePath, record: record, artifacts: artifacts, collectibles: collectibles, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
   var deck = document.getElementById('tcc-galaxy-links');
   if (deck) worlds.filter(function (w) { return w.deck; }).forEach(function (w) { deck.append(makeLink(w, true)); });
 })();
