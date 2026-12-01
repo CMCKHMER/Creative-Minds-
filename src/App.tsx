@@ -27,11 +27,14 @@ import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
+import { GalaxyTransit } from './components/GalaxyTransit';
+import { useGalaxyTransit } from './hooks/useGalaxyTransit';
 import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHandoff';
-import { ProgressProvider } from './hooks/useProgress';
+import { ProgressProvider, useProgress } from './hooks/useProgress';
 import { CommandPalette } from './components/CommandPalette';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
+import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 
 /**
@@ -210,6 +213,25 @@ function AppBody() {
     window.location.hash = id;
   }, []);
 
+  const focusOnArrival = useRef<string | null>(null);
+  const recordDiscovery = useProgress()?.recordDiscovery;
+  const { flight, startFlight, cancelFlight } = useGalaxyTransit();
+  const flyToPage = useCallback((id: string, title?: string, origin?: PortalOrigin) => {
+    const direct = id === TEACHER_COMMAND_CENTER_ROUTE;
+    const page = findPage(id);
+    if (!direct && page?.id !== id) return;
+    const label = title || page?.title || 'Teacher System';
+    startFlight({ route: id, title: label, origin }, () => {
+      if (direct) {
+        recordDiscovery?.(id);
+        window.location.assign(TEACHER_COMMAND_CENTER_PAGE);
+      } else {
+        focusOnArrival.current = id;
+        openPage(id);
+      }
+    });
+  }, [startFlight, recordDiscovery, openPage]);
+
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);
 
@@ -305,6 +327,12 @@ function AppBody() {
     }
   }, [nav.tick, nav.hash]);
 
+  useLayoutEffect(() => {
+    if (focusOnArrival.current !== nav.route) return;
+    focusOnArrival.current = null;
+    document.querySelector<HTMLElement>('[data-galaxy-arrival]')?.focus({ preventScroll: true });
+  }, [nav.route]);
+
   // The tab title names the page that is open.
   useEffect(() => {
     document.title = isTeacherCommandCenter
@@ -395,7 +423,8 @@ function AppBody() {
   const standaloneFrame = (content: ReactNode) => (
     <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100" data-route={route}>
       <SectionDirectory immersive galaxyActive={false} />
-      <div className="cmc-standalone-shell__content">
+      <GalaxyTransit flight={flight} />
+      <div className="cmc-standalone-shell__content" role="group" aria-label={page?.title} data-galaxy-arrival tabIndex={-1}>
         <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone" data-learning-surface={LEARNING_SURFACE_ROUTES.has(route) ? 'true' : undefined}>
           {content}
         </div>
@@ -623,10 +652,13 @@ function AppBody() {
       {/* The sphere stays mounted through route changes, so site content opens
           inside the same interactive 3D environment instead of replacing it. */}
       <SectionDirectory immersive galaxyActive={!page && !isTeacherCommandCenter}
+        transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight}
         teacher={Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
           (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))}
         member={Boolean(firebaseAuth.session || memberAuth.status === 'active')}
       />
+
+      <GalaxyTransit flight={flight} />
 
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
@@ -649,11 +681,11 @@ function AppBody() {
 
       {page && body ? (
         /* A selected section rises into view as a floating panel over the sphere. */
-        <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id}>
+        <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id} aria-label={page.title} data-galaxy-arrival tabIndex={-1}>
           <div className="cmc-world-panel cmc-world-panel--page" data-learning-surface={LEARNING_SURFACE_ROUTES.has(page.id) ? 'true' : undefined}>
-            <PageBar page={page} />
+            <PageBar page={page} flyToPage={flyToPage} />
             <div className="cmc-page-body">{body}</div>
-            <MoreInGroup page={page} />
+            <MoreInGroup page={page} flyToPage={flyToPage} />
           </div>
         </main>
       ) : null}
