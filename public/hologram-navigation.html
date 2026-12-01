@@ -612,9 +612,11 @@ html.embedded .hud .read-br { display:none; }
         <div><dt>Neural Rank</dt><dd id="galaxy-rank">Cadet</dd></div>
         <div><dt>Discovery Level</dt><dd id="galaxy-level">0 explored</dd></div>
       </dl>
-      <p>Earn energy from daily check-ins, new destinations and activity completions. This browser’s log does not affect access.</p>
+      <p>Earn energy from daily check-ins, new destinations and activity completions. This browser’s log does not grant account permissions.</p>
+      <p id="galaxy-horizon-status">Event Horizon · 0 of 3 crossings</p>
     </div>
   </details>
+  <a id="galaxy-atlas" href="./?atlas=1" aria-label="Open Star Atlas" hidden>Atlas</a>
 </div>
 <a id="galaxy-core" href="./?core=1" aria-label="Ask the CMC AI Core" hidden>
   <span aria-hidden="true">✦</span> <strong>CMC AI CORE</strong><small>Ask · Search · Navigate</small>
@@ -797,9 +799,9 @@ var SECTIONS = [
     icon: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M12 18v3M7 12h4M7 15h7"/>' },
   { id: 'about', name: 'About CMC', route: 'features', color: 0x9b5cff, css: '#9b5cff', tag: 'Features, plans, and help',
     desc: 'Understand what is available, see how the platform works, compare plans, get answers, and start a teacher account. All About CMC pages are linked here.',
-    stats: [['9', 'Destinations'], ['Always', 'Available'], ['CMC', 'Network']],
-    modules: [['Features', 'Online', 'features'], ['A look inside', 'Online', 'toolkit'], ['What is live', 'Online', 'whats-live'], ['Useful practice', 'Online', 'practice-notes'], ['Time calculator', 'Online', 'roi-calc'], ['Pricing', 'Online', 'pricing'], ['Questions & answers', 'Online', 'faq'], ['Get a teacher account', 'Online', 'get-started'], ['Users & teachers', 'Online', 'users-admin']],
-    keys: ['about', 'feature', 'toolkit', 'live', 'practice', 'calculator', 'pricing', 'faq', 'teacher account', 'users'],
+    stats: [['10', 'Destinations'], ['Always', 'Available'], ['CMC', 'Network']],
+    modules: [['Features', 'Online', 'features'], ['A look inside', 'Online', 'toolkit'], ['What is live', 'Online', 'whats-live'], ['Useful practice', 'Online', 'practice-notes'], ['Time calculator', 'Online', 'roi-calc'], ['Pricing', 'Online', 'pricing'], ['Questions & answers', 'Online', 'faq'], ['Get a teacher account', 'Online', 'get-started'], ['The Event Horizon', 'Online', 'event-horizon'], ['Users & teachers', 'Online', 'users-admin']],
+    keys: ['about', 'feature', 'toolkit', 'live', 'practice', 'calculator', 'pricing', 'faq', 'teacher account', 'horizon', 'expedition', 'users'],
     icon: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.8 1.4-1.8 3.3M12 17.5h.01"/>' }
 ];
 
@@ -972,12 +974,12 @@ var matComposite = passMat([
   'uniform sampler2D tScene;uniform sampler2D tBloomA;uniform sampler2D tBloomB;uniform sampler2D tDof;',
   'uniform vec2 uRes;uniform float uTime;uniform float uFocusBlur;uniform float uRadius;uniform float uFlash;uniform float uGlitch;',
   'uniform float uIntro;uniform vec3 uCamPos;uniform mat4 uInvVP;uniform float uExposure;uniform float uAspect;',
-  'uniform vec3 uGateway0,uGateway1;varying vec2 vUv;',
+  'uniform vec3 uGateway0,uGateway1,uGateway2;varying vec2 vUv;',
   'vec2 bendRays(vec2 uv,vec3 gate){vec2 d=uv-gate.xy;float r=length(d*vec2(uAspect,1.0))/max(gate.z,.0001);float ring=smoothstep(.20,.33,r)*(1.0-smoothstep(.58,1.0,r));return d*ring*.095;}',
   'float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
   'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}',
   'void main(){',
-  '  vec2 uv=vUv+bendRays(vUv,uGateway0)+bendRays(vUv,uGateway1);',
+  '  vec2 uv=vUv+bendRays(vUv,uGateway0)+bendRays(vUv,uGateway1)+bendRays(vUv,uGateway2);',
   '  float holo=0.0009*(0.35+0.65*uFocusBlur);',
   '  uv.x+=sin(uv.y*70.0+uTime*1.7)*holo*0.35;',
   '  uv.y+=sin(uv.x*110.0-uTime*1.1)*holo*0.18;',
@@ -1005,7 +1007,7 @@ var matComposite = passMat([
   tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tDof: { value: null },
   uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uFocusBlur: { value: 0 }, uRadius: { value: 1.32 },
   uFlash: { value: 0 }, uGlitch: { value: 0 }, uIntro: { value: 1 }, uCamPos: { value: new THREE.Vector3() },
-  uInvVP: { value: new THREE.Matrix4() }, uGateway0: { value: new THREE.Vector3() }, uGateway1: { value: new THREE.Vector3() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
+  uInvVP: { value: new THREE.Matrix4() }, uGateway0: { value: new THREE.Vector3() }, uGateway1: { value: new THREE.Vector3() }, uGateway2: { value: new THREE.Vector3() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
 });
 
 var _invVP = new THREE.Matrix4(), _vp = new THREE.Matrix4();
@@ -1609,8 +1611,10 @@ var galaxies = [
 ];
 var blackHoles = [
   makeSkyBody(holeShader, { depth: 25, size: 0.52, wide: [.78, .62], narrow: [.66, .77], tilt: -0.36, spin: 1.05, cool: [0.52, 0.23, 0.92], hot: [1.0, 0.67, 0.32], strength: 1.0 }, -880, THREE.NormalBlending),
-  makeSkyBody(holeShader, { depth: 34, size: 0.37, wide: [-.83, -.61], narrow: [-.63, -.77], tilt: 0.49, spin: -0.82, cool: [0.32, 0.38, 1.0], hot: [0.93, 0.64, 1.0], strength: 0.85 }, -879, THREE.NormalBlending)
+  makeSkyBody(holeShader, { depth: 34, size: 0.37, wide: [-.83, -.61], narrow: [-.63, -.77], tilt: 0.49, spin: -0.82, cool: [0.32, 0.38, 1.0], hot: [0.93, 0.64, 1.0], strength: 0.85 }, -879, THREE.NormalBlending),
+  makeSkyBody(holeShader, { depth: 44, size: .32, wide: [0, -.66], narrow: [0, -.66], tilt: .14, spin: .45, cool: [.45,.28,.79], hot: [1,.73,.40], strength: .67 }, -878, THREE.NormalBlending)
 ];
+blackHoles[2].mesh.visible = false;
 var skyBodies = galaxies.concat(blackHoles);
 var skyPitch = new THREE.Quaternion(), skyAxis = new THREE.Vector3(1, 0, 0);
 function layoutDeepSky() {
@@ -1635,6 +1639,12 @@ function layoutDeepSky() {
    projected above it, so keyboard, touch and open-in-new-tab work normally. */
 var galaxyMap = document.getElementById('galaxy-map');
 var coreLink = document.getElementById('galaxy-core');
+var atlasLink = document.getElementById('galaxy-atlas');
+atlasLink.addEventListener('click', function (event) {
+  if (window.parent === window || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  event.preventDefault();
+  window.parent.postMessage({ type: 'cmc-atlas-open' }, location.origin);
+});
 coreLink.addEventListener('click', function (event) {
   if (window.parent === window || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
@@ -1948,7 +1958,13 @@ window.addEventListener('message', function (event) {
   updateDiscovery();
   galaxyAccess.teacher = event.data.teacher === true;
   galaxyAccess.member = event.data.member === true;
+  var crossings = Number.isInteger(event.data.horizon) ? Math.max(0, Math.min(3, event.data.horizon)) : 0;
+  document.getElementById('galaxy-horizon-status').textContent = 'Event Horizon · ' + crossings + ' of 3 crossings';
   galaxyWorlds.forEach(function (entry) {
+    if (entry.world.expedition) {
+      entry.link.querySelector('small').textContent = crossings === 3 ? 'Archive open' : crossings + '/3 crossings · Briefing';
+      entry.portal.mesh.material.uniforms.uStrength.value = crossings === 3 ? .9 : .67;
+    }
     if (!entry.world.gate) return;
     var cleared = galaxyAccess[entry.world.gate];
     var wasLocked = entry.link.dataset.locked === 'true';
@@ -1966,11 +1982,13 @@ function updateGalaxyWorlds(t) {
   if (expanded !== galaxyShowing) {
     galaxyShowing = expanded;
     galaxyToggle.setAttribute('aria-expanded', String(expanded));
-    galaxyToggle.textContent = expanded ? 'Return to command sphere' : 'Explore galaxy ↗';
+    galaxyToggle.textContent = expanded ? 'Command sphere' : 'Explore galaxy ↗';
     document.documentElement.classList.toggle('galaxy-exploring', expanded);
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-mode', open: expanded }, location.origin);
   }
   flightControls.hidden = !available;
+  atlasLink.hidden = !expanded;
+  blackHoles[2].mesh.visible = expanded;
   coreLink.hidden = !available || Boolean(openArtifact);
   galaxyMap.hidden = !expanded;
   if (!expanded && openArtifact) closeArtifact(false);
@@ -2004,7 +2022,7 @@ function updateGalaxyWorlds(t) {
     var distance = object.position.distanceTo(camera.position);
     var halfH = distance*Math.tan(camera.fov*PI/360);
     if (entry.portal) matComposite.uniforms['uGateway' + entry.world.portal].value.set(
-      worldProjection.x*.5+.5, worldProjection.y*.5+.5, object.scale.x/Math.max(.01, 2*halfH));
+      worldProjection.x*.5+.5, worldProjection.y*.5+.5, (!entry.world.expedition || expanded) ? object.scale.x/Math.max(.01, 2*halfH) : 0);
     if (galaxyMap.hidden) return;
     var x = (worldProjection.x*.5+.5)*width, y = (.5-worldProjection.y*.5)*height;
     var radius = object.scale.x*(entry.portal ? .26 : 1);
@@ -3045,7 +3063,7 @@ function updateUi(dt) {
 }
 
 /* --------------------------------------------------------------- boot */
-var BOOT_STEPS = [['Calibrating holographic emitters', 14], ['Linking section pathways', 38], ['Mapping 5 categories · 26 section links', 62], ['Synchronising command deck', 86], ['Hologram stable', 100]];
+var BOOT_STEPS = [['Calibrating holographic emitters', 14], ['Linking section pathways', 38], ['Mapping ' + SECTIONS.length + ' categories · ' + SECTIONS.reduce(function (count, section) { return count + section.modules.length; }, 0) + ' links', 62], ['Synchronising command deck', 86], ['Hologram stable', 100]];
 BOOT_STEPS.forEach(function (st, i) { setTimeout(function () { bootMsg('<b>›</b> ' + st[0], st[1]); }, 150 + i * 520); });
 setTimeout(bootDone, REDUCED ? 600 : 3100);
 

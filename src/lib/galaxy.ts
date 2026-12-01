@@ -87,6 +87,8 @@ export const EDGES: readonly Edge[] = [
   { a: 'faq', b: 'get-started' },
   { a: 'get-started', b: 'features' },
   { a: 'features', b: 'users-admin' },
+  { a: 'features', b: 'event-horizon' },
+  { a: 'library', b: 'event-horizon' },
 
   // Second-pass bridges. Without these, five pages sat five hops from the
   // front door — a discovery map where the reward is that far away teaches

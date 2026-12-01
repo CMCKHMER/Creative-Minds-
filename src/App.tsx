@@ -33,6 +33,7 @@ import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHandoff';
 import { ProgressProvider, useProgress } from './hooks/useProgress';
 import { SPEAKING_PRACTICE } from './lib/coreSearch';
+import { EventHorizon } from './components/EventHorizon';
 import { CommandPalette } from './components/CommandPalette';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import type { PortalOrigin } from './lib/portalFlight';
@@ -128,13 +129,16 @@ export function App() {
 
 function AppBody() {
   const [quickDrawerOpen, setQuickDrawerOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(() => new URLSearchParams(window.location.search).get('core') === '1');
-  const openCore = useCallback(() => setPaletteOpen(true), []);
+  const [atlasMode, setAtlasMode] = useState(() => new URLSearchParams(window.location.search).get('atlas') === '1');
+  const [paletteOpen, setPaletteOpen] = useState(() => ['core', 'atlas'].some((key) => new URLSearchParams(window.location.search).get(key) === '1'));
+  const openCore = useCallback(() => { setAtlasMode(false); setPaletteOpen(true); }, []);
+  const openAtlas = useCallback(() => { setAtlasMode(true); setPaletteOpen(true); }, []);
   const closeCore = useCallback(() => setPaletteOpen(false), []);
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has('core')) return;
+    if (!url.searchParams.has('core') && !url.searchParams.has('atlas')) return;
     url.searchParams.delete('core');
+    url.searchParams.delete('atlas');
     try { window.history.replaceState(window.history.state, '', url.href); } catch { /* The guide still opens. */ }
   }, []);
   const [teacherPassModalOpen, setTeacherPassModalOpen] = useState(false);
@@ -205,17 +209,18 @@ function AppBody() {
       );
       if ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
+        setAtlasMode(false);
         setPaletteOpen((v) => !v);
         return;
       }
       if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
-        setPaletteOpen(true);
+        openCore();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [openCore]);
 
   /** Open a page by its id — the hashchange listener below does the rest. */
   const openPage = useCallback((id: string) => {
@@ -228,7 +233,7 @@ function AppBody() {
   const flyToPage = useCallback((id: string, title?: string, origin?: PortalOrigin) => {
     const direct = id === TEACHER_COMMAND_CENTER_ROUTE;
     if (id === SPEAKING_PRACTICE.id) {
-      startFlight({ route: 'toefl-ibt-mock', title: SPEAKING_PRACTICE.title, origin }, () => window.location.assign(SPEAKING_PRACTICE.path));
+      startFlight({ route: 'toefl-ibt-mock', title: SPEAKING_PRACTICE.title, origin }, () => { recordDiscovery?.(id); window.location.assign(SPEAKING_PRACTICE.path); });
       return;
     }
     const page = findPage(id);
@@ -439,6 +444,7 @@ function AppBody() {
       <GalaxyTransit flight={flight} />
       <div className="cmc-standalone-shell__content" role="group" aria-label={page?.title} data-galaxy-arrival tabIndex={-1}>
         <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone" data-learning-surface={LEARNING_SURFACE_ROUTES.has(route) ? 'true' : undefined}>
+          <button type="button" className="cmc-atlas-entry" onClick={openAtlas}>Star Atlas</button>
           {content}
         </div>
       </div>
@@ -452,7 +458,7 @@ function AppBody() {
         onClose={() => setQuickDrawerOpen(false)}
         onSelectAction={handleQuickLinkSelect}
       />
-      <CommandPalette open={paletteOpen} onClose={closeCore} onOpenPage={flyToPage} />
+      <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} />
       {authModal}
     </div>
   );
@@ -528,6 +534,7 @@ function AppBody() {
       // Admin-only: every registered account + one-click teacher verification.
       // The panel itself renders the strict `isCmcAdmin()` check (a verified
       // teacher who opens the hash gets the "admin only" screen, never data).
+      case 'event-horizon': return <EventHorizon admin={firebaseAuth.isAdmin} inTransit={Boolean(flight)} startFlight={startFlight} flyToPage={flyToPage} />;
       case 'users-admin': return (
         <LazyMount id="users-admin" minHeight={420}>
           <AdminUsersPanel />
@@ -666,7 +673,7 @@ function AppBody() {
       {/* The sphere stays mounted through route changes, so site content opens
           inside the same interactive 3D environment instead of replacing it. */}
       <SectionDirectory immersive galaxyActive={!page && !isTeacherCommandCenter}
-        transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight} onOpenCore={openCore}
+        transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight} onOpenCore={openCore} onOpenAtlas={openAtlas}
         teacher={Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
           (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))}
         member={Boolean(firebaseAuth.session || memberAuth.status === 'active')}
@@ -697,9 +704,9 @@ function AppBody() {
         /* A selected section rises into view as a floating panel over the sphere. */
         <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id} aria-label={page.title} data-galaxy-arrival tabIndex={-1}>
           <div className="cmc-world-panel cmc-world-panel--page" data-learning-surface={LEARNING_SURFACE_ROUTES.has(page.id) ? 'true' : undefined}>
-            <PageBar page={page} flyToPage={flyToPage} />
+            <PageBar page={page} flyToPage={flyToPage} admin={firebaseAuth.isAdmin} onOpenAtlas={openAtlas} />
             <div className="cmc-page-body">{body}</div>
-            <MoreInGroup page={page} flyToPage={flyToPage} />
+            <MoreInGroup page={page} flyToPage={flyToPage} admin={firebaseAuth.isAdmin} />
           </div>
         </main>
       ) : null}
@@ -722,6 +729,7 @@ function AppBody() {
       {/* ⌘K command palette — the fastest route to any of the 27 pages. */}
       <CommandPalette
         open={paletteOpen}
+        atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas}
         onClose={closeCore}
         onOpenPage={flyToPage}
       />

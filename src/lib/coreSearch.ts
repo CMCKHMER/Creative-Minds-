@@ -1,5 +1,5 @@
 import { searchPages, type SearchHit } from './searchPages';
-import { findPage, TEACHER_COMMAND_CENTER_ROUTE, type SitePage } from './sitePages';
+import { findPage, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, type SitePage } from './sitePages';
 
 export const SPEAKING_PRACTICE = {
   id: 'toefl-speaking-practice', title: 'TOEFL iBT Speaking practice',
@@ -56,5 +56,15 @@ export function corePathLabel(id: string): string | undefined {
   if (id === 'interactive-demo') return 'AI Academy';
   if (id === 'kid-grades') return 'Student Universe';
   if (id === 'gep-isec') return 'Research Labs';
-  if (id === 'announcements' || id === 'news') return 'Community Network';
+  if (id === 'event-horizon') return 'Deep Space';
+  if (id === 'users-admin') return 'Teacher System';
+  if (id === 'announcements' || id === 'news' || findPage(id)?.group === 'about') return 'Community Network';
+}
+
+
+export const ATLAS_SECTORS = ['Teacher System', 'Student Universe', 'AI Academy', 'TOEFL World', 'Research Labs', 'Knowledge Vault', 'Games Planet', 'Community Network', 'Deep Space'] as const;
+
+export function atlasDestinations(admin = false): SitePage[] {
+  return [...SITE_PAGES.filter((page) => admin || page.id !== 'users-admin'), bridgePage, speakingPage]
+    .sort((a, b) => a.title.localeCompare(b.title));
 }

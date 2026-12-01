@@ -61,7 +61,7 @@ function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, transiting = false, flyToPage, cancelFlight, onOpenCore }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
@@ -70,18 +70,20 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   flyToPage?: FlyToPage;
   cancelFlight?: () => void;
   onOpenCore?: () => void;
+  onOpenAtlas?: () => void;
 }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
   const progress = useProgress();
   const knowledge = progress?.knowledge;
   const recordDiscovery = progress?.recordDiscovery;
   const discovered = progress?.state.seen;
+  const horizon = progress?.horizon.crossings.length ?? 0;
   const syncGalaxy = useCallback(() => {
     sphereFrame.current?.contentWindow?.postMessage(
-      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, knowledge, discovered, transiting },
+      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, knowledge, discovered, transiting, horizon },
       window.location.origin,
     );
-  }, [galaxyActive, teacher, member, knowledge, discovered, transiting]);
+  }, [galaxyActive, teacher, member, knowledge, discovered, transiting, horizon]);
   useLayoutEffect(syncGalaxy, [syncGalaxy]);
 
   const syncHeaderClearance = useCallback(() => {
@@ -128,6 +130,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
         if (sector) window.dispatchEvent(new CustomEvent(SECTOR_CHARTED_SIGNAL, { detail: sector.route }));
         return;
       }
+      if (message.type === 'cmc-atlas-open') { if (galaxyActive) onOpenAtlas?.(); return; }
       if (message.type === 'cmc-core-open') { if (galaxyActive) onOpenCore?.(); return; }
       if (message.type === 'cmc-galaxy-travel-cancel') { cancelFlight?.(); return; }
       if (message.type === 'cmc-galaxy-travel') {
@@ -304,7 +307,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas]);
 
   return (
     <section
@@ -330,15 +333,16 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
 
 /** The strip at the top of a section page: return to the sphere, show the
  *  current location, and link to the previous / next page. */
-export function PageBar({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }) {
+export function PageBar({ page, flyToPage, onOpenAtlas, admin = false }: { page: SitePage; flyToPage?: FlyToPage; onOpenAtlas?: () => void; admin?: boolean }) {
   const group = PAGE_GROUPS.find((g) => g.id === page.group);
-  const around = neighbours(page.id);
+  const around = neighbours(page.id, admin);
   return (
     <nav className="cmc-page-bar" aria-label="This page">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-5 sm:px-8 lg:px-12">
         <a href={`#${DIRECTORY_HASH}`} className="cmc-page-bar-back">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to sphere
         </a>
+        {onOpenAtlas && <button type="button" className="cmc-atlas-entry" onClick={onOpenAtlas}>Star Atlas</button>}
         <p className="cmc-page-bar-crumb">
           {group && <span>{group.title}</span>}
           <span aria-hidden="true">/</span>
@@ -361,9 +365,9 @@ export function PageBar({ page, flyToPage }: { page: SitePage; flyToPage?: FlyTo
 }
 
 /** The other pages of the same group, at the foot of a section page. */
-export function MoreInGroup({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }) {
+export function MoreInGroup({ page, flyToPage, admin = false }: { page: SitePage; flyToPage?: FlyToPage; admin?: boolean }) {
   const group = PAGE_GROUPS.find((g) => g.id === page.group);
-  const others = pagesInGroup(page.group).filter((other) => other.id !== page.id);
+  const others = pagesInGroup(page.group).filter((other) => other.id !== page.id && (admin || other.id !== 'users-admin'));
   if (!group || others.length === 0) return null;
   return (
     <aside className="cmc-page-more" aria-label={`More in ${group.title}`}>
