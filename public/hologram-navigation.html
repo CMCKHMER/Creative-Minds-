@@ -475,13 +475,97 @@ html.embedded .hud .read-br { display:none; }
   color: #ffb547;
   text-shadow: 0 0 2px rgba(2, 6, 16, .95), 0 0 12px rgba(255, 181, 71, .75);
 }
-/* The two surfaces are hidden outright as well: with the fill gone the panel
-   would still be an empty focusable region with a close button, and clicking a
-   node must open the category, not a blank rectangle. */
+/* ---------- the two cards over the sphere are TRANSPARENT, not hidden -------
+   These are the only two surfaces that float directly on the globe: #tooltip
+   on hover and #panel when a category is focused. They must never paint a
+   plate, a blur or a shadow - only their lettering may touch the scene, the
+   same way the node labels do.
+
+   This is deliberately blunt and repeated BELOW the .glass, .panel and
+   .tooltip rules and with !important on every property a card could use to
+   paint itself, because every earlier attempt at "remove the dark glass"
+   failed for the same reason: something further down the cascade (or a GPU
+   layer) put the fill straight back. Properties are spelled out one by one
+   rather than relying on `background: transparent` alone, since a shorthand
+   can be overridden by a later longhand. */
 #panel,
+#panel.glass,
+#panel.glass.show,
 #tooltip,
-.panel {
+#tooltip.glass,
+#tooltip.glass.show,
+.panel,
+.panel.glass,
+.panel.show,
+.tooltip,
+.tooltip.glass,
+.tooltip.show {
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  filter: none !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+  /* Legibility comes from the type itself: a tight halo, like the labels. */
+  text-shadow: 0 0 2px rgba(2, 6, 16, .95), 0 1px 3px rgba(2, 6, 16, .9), 0 0 10px rgba(0, 0, 0, .55);
+}
+/* The .glass utility also stamps two corner brackets through ::before/::after;
+   on a transparent card they read as loose right angles in mid-air. */
+#panel::before,
+#panel::after,
+#tooltip::before,
+#tooltip::after,
+.panel::before,
+.panel::after,
+.tooltip::before,
+.tooltip::after {
+  content: none !important;
   display: none !important;
+}
+/* The few smaller surfaces inside the panel that carried their own tint. */
+#panel .stat,
+#panel .p-icon,
+#panel .btn,
+#panel .mods li,
+#panel .panel-close,
+#tooltip .card-cta .key {
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* A solid blue "Open section" button is a dark box on the globe. Keep it as
+   lettering with a hairline that does not read as a card. */
+#panel .btn-primary {
+  background: none !important;
+  color: #eaf9ff !important;
+  border: 1px solid rgba(255, 255, 255, .28) !important;
+  box-shadow: none !important;
+}
+#panel .btn-primary::after,
+#panel .btn-ghost::after {
+  content: none !important;
+  display: none !important;
+}
+#panel .btn-ghost {
+  border-color: rgba(255, 255, 255, .18) !important;
+  color: #eaf9ff !important;
+}
+/* Hover / focus inside an open panel: a faint edge, never a plate. */
+#panel .mods li:hover,
+#panel .mods li.sel,
+#panel .panel-close:hover,
+#panel .btn-primary:hover,
+#panel .btn-ghost:hover {
+  background: rgba(255, 255, 255, .06) !important;
+  box-shadow: none !important;
 }
 
 </style>
@@ -1600,12 +1684,13 @@ try {
 } catch (e) { /* opened standalone */ }
 
 /* ------------------------------------------------------------ DOM: panel */
-/* The panel is hidden outright (see "no dark glass over the scene" above), so
-   it can never cover the sphere. The host used to be told a panel was open -
-   it then raised this frame above its own home chrome and faded the overlay
-   and the news card for a panel nobody can see. Report closed instead. If the
-   panel is ever shown again, flip this to true with the CSS. */
-var PANEL_SHOWN = false;
+/* The panel is transparent (see "the two cards over the sphere are
+   TRANSPARENT" above): it paints no plate, only lettering. It is still shown
+   for a focused category, so the host is told when it opens - it then keeps
+   the frame above its own chrome and clears the home overlay out of the way
+   so every row stays readable. Set this to false if the panel is ever hidden
+   again, so a panel nobody can see never blanks the page. */
+var PANEL_SHOWN = true;
 function notifyPanelState(open) {
   if (!PANEL_SHOWN) open = false;
   if (window.parent && window.parent !== window && document.documentElement.classList.contains('embedded')) {
@@ -1962,9 +2047,9 @@ canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); s
 
 function handleClick(e) {
   updateNdc(e); updateHover(true);
-  /* #panel and #tooltip are hidden (no dark glass over the scene), so a click
-     on a node must not stop at an invisible panel: go to the page itself.
-     A node with no route has no page to open, so the panel path stays for it. */
+  /* The panel and tooltip are transparent override surfaces, so a click on a
+     node goes straight to that category's page. A node with no route has no
+     page to open, so it falls back to focusing it and showing the panel. */
   if (hovered.node >= 0) {
     var hit = SECTIONS[hovered.node];
     if (hit && hit.route) { navigateToRoute(hit.route); return; }
