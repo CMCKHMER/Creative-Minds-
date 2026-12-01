@@ -17,7 +17,7 @@ const spherePage = readFileSync('public/hologram-navigation.html', 'utf8');
  */
 describe('no black panels over the sphere', () => {
   it('paints no fill, blur, shadow, border or filter on either card', () => {
-    const block = spherePage.slice(spherePage.indexOf('the two cards over the sphere are TRANSPARENT'));
+    const block = /#panel,\s*#panel\.glass,[^{]+\{([^}]*)\}/.exec(spherePage)?.[1] ?? '';
     expect(block).not.toBe('');
     for (const decl of [
       'background: none !important',
@@ -29,19 +29,16 @@ describe('no black panels over the sphere', () => {
       'box-shadow: none !important',
       'filter: none !important',
     ]) {
-      expect(spherePage, decl).toContain(decl);
+      expect(block, decl).toContain(decl);
     }
   });
 
-  it('strips the corner brackets and the smaller tinted surfaces inside the panel', () => {
+  it('strips the panel brackets but permits a marble face on individual links', () => {
     // .glass stamps two corner brackets through ::before/::after.
     expect(spherePage).toContain('#panel::before,');
     expect(spherePage).toContain('content: none !important;');
-    // The stats, icon tile, buttons and close key each carried their own tint.
-    expect(spherePage).toContain('#panel .stat,');
-    expect(spherePage).toContain('#panel .btn-primary {');
-    // The solid blue primary button becomes lettering with a hairline.
-    expect(spherePage).toContain('color: #eaf9ff !important;');
+    expect(spherePage).toMatch(/#panel \.mods li \{[^}]*background: var\(--cmc-marble-face\)/);
+    expect(spherePage).toMatch(/#panel \.btn-primary \{[^}]*color: var\(--cmc-primary-ink\)/);
   });
 
   it('keeps the panel shown, but only transparently', () => {

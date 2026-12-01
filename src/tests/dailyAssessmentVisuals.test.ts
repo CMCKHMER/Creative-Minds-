@@ -20,7 +20,8 @@ describe('Daily Student Assessment visual surfaces', () => {
     // panels must not blur what is behind them any more.
     expect(theme).toContain('transform: perspective(1250px) rotateY(-2deg) translateZ(16px);');
     expect(theme).not.toContain('backdrop-filter: blur(18px) saturate(145%) !important;');
-    expect(theme).toContain('0 7px 0 rgba(7,76,102,.78)');
+    expect(theme).toContain('box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;');
+    expect(component).toContain('cmc-daily-assessment__launch cmc-btn-primary');
     expect(theme).toContain('html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row');
     expect(theme).toContain('@media (prefers-reduced-motion: reduce)');
   });
