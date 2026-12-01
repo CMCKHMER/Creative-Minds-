@@ -50,7 +50,7 @@ describe('site-wide holographic sphere visual system', () => {
 
   it('lets passive world content pass pointer gestures through while keeping controls interactive', () => {
     expect(theme).toContain('.cmc-app .cmc-world-panel { pointer-events: none; }');
-    expect(theme).toContain('.cmc-app .cmc-world-panel * { pointer-events: none !important; }');
+    expect(theme).toContain('.cmc-app .cmc-world-panel:not([data-learning-surface]) * { pointer-events: none !important; }');
     expect(theme).toContain(".cmc-app .cmc-world-panel :is(a, button, input, select");
     expect(theme).toContain('pointer-events: auto !important;');
   });

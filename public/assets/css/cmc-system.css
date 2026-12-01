@@ -80,3 +80,16 @@ body.light {
   --cmc-marble-depth: var(--cmc-specular), inset 0 -2px 0 var(--cmc-marble-bevel), 0 3px 0 var(--cmc-marble-base), 0 0 16px color-mix(in srgb, var(--cmc-marble-vein) 24%, transparent);
   --cmc-marble-depth-hover: var(--cmc-specular), inset 0 -2px 0 var(--cmc-marble-bevel), 0 5px 0 var(--cmc-marble-base), 0 0 24px color-mix(in srgb, var(--cmc-marble-vein) 52%, transparent);
 }
+
+/* Polished porcelain: opaque white base, curved veins, sharp highlight and a
+   cool bevel. Keep dark ink even when a specular band crosses the label. */
+html.light, body.light {
+  --cmc-marble-top: #fff;
+  --cmc-marble-mid: #eff4fb;
+  --cmc-marble-base: #cbd9eb;
+  --cmc-marble-bevel: #afc2dc;
+  --cmc-marble-face:
+    linear-gradient(177deg, #fff 0%, #fff9 21%, transparent 55%),
+    repeating-radial-gradient(ellipse at 5% -120%, transparent 0 22%, #a7bcd344 24%, transparent 25% 42%, #93afd03d 43%, transparent 45% 61%),
+    linear-gradient(151deg, var(--cmc-marble-top), var(--cmc-marble-mid) 63%, var(--cmc-marble-base));
+}

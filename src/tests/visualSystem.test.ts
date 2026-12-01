@@ -45,22 +45,11 @@ describe('shared CMC materials', () => {
     }
   });
 
-  it('confines backdrop sampling to the standalone worksheet card allowlist', () => {
-    for (const file of appSheets) {
-      postcss.parse(read(`src/${file}.css`)).walkDecls(/^(?:-webkit-)?backdrop-filter$/, (decl) => {
+  it('does not sample the backdrop on the sphere or on a reading surface', () => {
+    for (const file of [...appSheets.map((sheet) => `src/${sheet}.css`), 'src/learning-surfaces.css', 'public/assets/css/cmc-iridescent.css']) {
+      postcss.parse(read(file)).walkDecls(/^(?:-webkit-)?backdrop-filter$/, (decl) => {
         expect(decl.value, `${file}: ${decl.toString()}`).toBe('none');
       });
     }
-    const sampled: string[] = [];
-    postcss.parse(read('public/assets/css/cmc-iridescent.css'))
-      .walkDecls(/^(?:-webkit-)?backdrop-filter$/, (decl) => {
-        if (decl.value === 'none') return;
-        expect(decl.value).toBe('var(--cmc-card-blur)');
-        if (decl.parent?.type === 'rule') sampled.push(decl.parent.selector);
-      });
-    expect(get('--cmc-card-blur')).toBe('blur(18px)');
-    expect([...new Set(sampled)]).toEqual([
-      'body :is(.container, .passage-card, .hw-card, .quiz-card, .question-card, .section-card)',
-    ]);
   });
 });
