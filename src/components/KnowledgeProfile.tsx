@@ -1,7 +1,8 @@
 import { useProgress } from '../hooks/useProgress';
 
 export function KnowledgeProfile() {
-  const knowledge = useProgress()?.knowledge;
+  const progress = useProgress();
+  const knowledge = progress?.knowledge;
   if (!knowledge) return null;
   return (
     <section className="cmc-knowledge-profile" aria-label="Learning profile">
@@ -12,7 +13,8 @@ export function KnowledgeProfile() {
         <div><dt>Neural Rank</dt><dd>{knowledge.rank}</dd></div>
         <div><dt>Discovery Level</dt><dd>{knowledge.discovery} explored</dd></div>
       </dl>
-      <p>Check in daily, explore new pages, and finish activities. Intelligence Score counts completions, not ability. Progress stays on this browser and does not grant access.</p>
+      <p><a href="#event-horizon">Event Horizon</a> · {progress?.horizon.crossings.length ?? 0} / 3 crossings</p>
+      <p>Check in daily, explore new pages, and finish activities. Intelligence Score counts completions, not ability. Progress stays on this browser and does not grant account permissions.</p>
     </section>
   );
 }

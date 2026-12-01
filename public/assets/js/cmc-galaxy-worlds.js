@@ -13,6 +13,7 @@
     { route: 'announcements', signal: 'echo', name: 'Community Network', form: 'crystal', signature: 'relay', color: '#ff9bdf', detail: 'Pink relay beacons · Community updates', depth: 24, radius: .073, wide: [.38,-.50], narrow: [.63,-.53], bands: 3, sector: true },
     { route: 'lms-workspace', name: 'Teacher Studio', color: '#73a9ff', gate: 'teacher', portal: 0, deck: 'Verified teacher access' },
     { route: 'toefl-mini-test', name: 'Mini Mock', color: '#e0a8ff', gate: 'member', portal: 1, deck: 'Member practice' },
+    { route: 'event-horizon', name: 'The Event Horizon', color: '#ffd28a', portal: 2, expedition: true },
     { route: 'resources', name: 'Resource Library', color: '#9ceeff', deck: 'Worksheets & handouts', deckOnly: true }
   ];
   // Artifacts are map discoveries, not products, rewards or access tokens.
@@ -88,6 +89,7 @@
     var status = document.createElement('small'); status.className = 'cmc-galaxy-link__status';
     status.textContent = world.gate ? (world.gate === 'teacher' ? 'Teacher clearance' : 'Member clearance') : (deck ? world.deck : '');
     if (world.gate) link.dataset.locked = 'true';
+    if (world.expedition) status.textContent = '0/3 crossings · Briefing';
     caption.append(title, status); link.append(orb, caption);
     link.addEventListener('click', function () { record(world.route); link.setAttribute('data-discovered', ''); });
     return link;

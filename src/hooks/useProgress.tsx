@@ -15,6 +15,8 @@ import {
   parseProgress, recentPages, registerDay, visitPage,
   type Achievement, type ProgressState,
 } from '../lib/progress';
+import { SPEAKING_PRACTICE } from '../lib/coreSearch';
+import { crossHorizonGate, horizonStatus } from '../lib/eventHorizon';
 import { TEACHER_COMMAND_CENTER_ROUTE, findPage, hashKey } from '../lib/sitePages';
 
 /** Fired by a game/practice component when the learner actually finishes. */
@@ -48,6 +50,8 @@ function writeStored(state: ProgressState) {
 export interface ProgressApi {
   state: ProgressState;
   knowledge: ReturnType<typeof knowledgeSummary>;
+  horizon: ReturnType<typeof horizonStatus>;
+  crossGate: (id: string) => void;
   recordDiscovery: (route: string) => void;
   /** Streak as of now (0 if a day was missed). */
   streak: number;
@@ -90,9 +94,9 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
   // Record the page currently open (and every page change).
   const record = useCallback((hash: string) => {
     const key = hashKey(hash);
-    const page = findPage(key);
+    const page = findPage(key.startsWith('library/') ? 'library' : key);
     // Anchors and home are not "explored pages".
-    const id = page?.id ?? (key === TEACHER_COMMAND_CENTER_ROUTE ? key : null);
+    const id = page?.id ?? (key === TEACHER_COMMAND_CENTER_ROUTE || key === SPEAKING_PRACTICE.id ? key : null);
     if (!id) return;
     const { state: next, xpGain, unlocked } = visitPage(latest.current, id);
     commit(next);
@@ -132,6 +136,14 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
     return () => window.removeEventListener('storage', sync);
   }, []);
 
+  const crossGate = useCallback((id: string) => {
+    const next = crossHorizonGate(latest.current, id, dayKey());
+    if (next === latest.current) return;
+    const unlocked = newlyEarned(next, next.achievements);
+    commit({ ...next, achievements: [...next.achievements, ...unlocked.map((item) => item.id)] });
+    if (unlocked.length) setFresh((current) => [...current, ...unlocked]);
+  }, [commit]);
+
   // Drop the "+5 XP" flash after a beat.
   useEffect(() => {
     if (!lastGain) return;
@@ -142,6 +154,8 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
   const api = useMemo<ProgressApi>(() => ({
     state,
     knowledge: knowledgeSummary(state),
+    horizon: horizonStatus(state, dayKey()),
+    crossGate,
     recordDiscovery: record,
     streak: liveStreak(state),
     level: levelFor(state.xp),
@@ -152,7 +166,7 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
       .map((r) => ({ ...r, page: findPage(r.id) }))
       .filter((r) => r.page),
     lastGain,
-  }), [state, fresh, currentPageId, lastGain, record]);
+  }), [state, fresh, currentPageId, lastGain, record, crossGate]);
 
   return <ProgressContext.Provider value={api}>{children}</ProgressContext.Provider>;
 }

@@ -88,6 +88,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { id: 'pricing', title: 'Pricing', blurb: 'What is included today, with no pretend plans.', group: 'about', icon: 'tag', kind: 'section' },
   { id: 'faq', title: 'Questions & answers', blurb: 'Searchable answers to common questions.', group: 'about', icon: 'help', kind: 'section' },
   { id: 'get-started', title: 'Get a teacher account', blurb: 'Open the member practice room and class assignments.', group: 'about', icon: 'mail', kind: 'section' },
+  { id: 'event-horizon', title: 'The Event Horizon', blurb: 'A 90-day expedition through three black holes.', group: 'about', icon: 'activity', kind: 'section' },
   // Site-owner only — every account plus teacher verification. The panel
   // itself enforces the strict admin check (see AdminUsersPanel.tsx).
   { id: 'users-admin', title: 'Users & teachers', blurb: 'Every account, and one-click teacher verification.', group: 'about', icon: 'clipboard', kind: 'section' },
@@ -158,12 +159,13 @@ export function pagesInGroup(group: PageGroupId): SitePage[] {
 
 /** The page before and after `id` in card order (wraps round), for the
  *  "previous / next" buttons in the page bar. */
-export function neighbours(id: string): { previous: SitePage; next: SitePage } | null {
-  const index = SITE_PAGES.findIndex((page) => page.id === id);
+export function neighbours(id: string, includeAdmin = true): { previous: SitePage; next: SitePage } | null {
+  const pages = includeAdmin ? SITE_PAGES : SITE_PAGES.filter((page) => page.id !== 'users-admin');
+  const index = pages.findIndex((page) => page.id === id);
   if (index < 0) return null;
-  const count = SITE_PAGES.length;
+  const count = pages.length;
   return {
-    previous: SITE_PAGES[(index - 1 + count) % count],
-    next: SITE_PAGES[(index + 1) % count],
+    previous: pages[(index - 1 + count) % count],
+    next: pages[(index + 1) % count],
   };
 }

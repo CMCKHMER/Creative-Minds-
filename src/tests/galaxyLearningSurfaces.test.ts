@@ -23,9 +23,10 @@ function deckFixture() {
 }
 
 describe('discoverable galaxy worlds stay connected to real destinations', () => {
-  it('has eight mapped sectors and two additional clearance gateways', () => {
+  it('has eight sectors, two role gateways and an expedition gateway', () => {
     const routes = [...worldScript.matchAll(/route: '([^']+)'/g)].map((match) => match[1]);
-    expect(new Set(routes).size).toBe(11);
+    expect(new Set(routes).size).toBe(12);
+    expect(worldScript).toContain("route: 'event-horizon'");
     const known = new Set([...SITE_PAGES.map((page) => page.id), TEACHER_COMMAND_CENTER_ROUTE]);
     expect(routes.every((route) => known.has(route))).toBe(true);
     expect(worldScript.match(/sector: true/g)).toHaveLength(8);
