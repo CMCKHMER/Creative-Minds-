@@ -828,18 +828,20 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 @keyframes cmc-earth-orbit-spin {
   to { transform: rotate(336deg) scaleY(.34); }
 }
+/* The "N LIVE STORIES" chip floats on the sphere too: lettering, not a pill. */
 .cmc-news-earth-launch__meta {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 5px 8px;
-  border: 1px solid rgba(96, 218, 255, .3);
+  border: 0;
   border-radius: 999px;
-  color: rgba(221, 248, 255, .92);
-  background: linear-gradient(135deg, rgba(8, 25, 48, .82), rgba(6, 16, 36, .62));
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  backdrop-filter: blur(12px) saturate(150%);
-  box-shadow: 0 0 18px rgba(0, 195, 255, .12), inset 0 0 0 1px rgba(255,255,255,.035);
+  color: rgba(221, 248, 255, .95);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 1px 5px rgba(2, 6, 16, .95), 0 0 10px rgba(2, 6, 16, .8);
   font: 700 8px/1.2 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -2076,8 +2078,11 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
 
 /* Readable HUD cards: the live pathways and content-bearing section units are
    compact solid-tint surfaces (not frosted panes) so text stays legible over
-   the moving sphere. */
-.cmc-app .cmc-intelligence-node,
+   the moving sphere.
+   NOTE: this fill is for the copies that sit ON A PAGE (network hub, quick
+   drawer), where a plate is wanted. The .cmc-intelligence-node copy floats
+   directly on the sphere canvas, and a 96%-opaque plate there is the black
+   card that was reported over the globe - it is exempted below. */
 .cmc-app .cmc-network-hub__node,
 .cmc-app .cmc-qdrawer-btn {
   border: 1px solid rgba(73,233,255,.24) !important;
@@ -2088,12 +2093,26 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+.cmc-app .cmc-intelligence-node {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(226,245,255,.94) !important;
+}
+/* Its little round icon chip was a dark disc on the globe; keep the ring. */
+.cmc-app .cmc-intelligence-node__icon {
+  background: none !important;
+  box-shadow: none !important;
+}
+.cmc-app .cmc-intelligence-node__label { text-shadow: 0 1px 6px rgba(2, 6, 16, .9), 0 0 12px rgba(2, 6, 16, .7); }
 .cmc-app .cmc-intelligence-node { padding: 9px 11px; }
 .cmc-app .cmc-intelligence-node__label,
 .cmc-app .cmc-network-hub__node strong,
 .cmc-app .cmc-qdrawer-btn { font-weight: 700; text-shadow: 0 0 12px rgba(73,233,255,.16); }
-.cmc-app .cmc-intelligence-node:hover,
-.cmc-app .cmc-intelligence-node:focus-visible,
 .cmc-app .cmc-network-hub__node:hover,
 .cmc-app .cmc-network-hub__node:focus-visible,
 .cmc-app .cmc-qdrawer-btn:hover,
@@ -2102,15 +2121,23 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
   box-shadow: inset 0 1px rgba(255,255,255,.14), 0 0 22px rgba(73,233,255,.17), 0 16px 34px -20px rgba(0,0,0,.9) !important;
   filter: drop-shadow(0 0 9px rgba(73,233,255,.18));
 }
+/* On the sphere the hover cue is the glow on the words, never a plate. */
+.cmc-app .cmc-intelligence-node:hover,
+.cmc-app .cmc-intelligence-node:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: none !important;
+  filter: drop-shadow(0 0 9px rgba(73,233,255,.5));
+  text-shadow: 0 1px 6px rgba(2, 6, 16, .9), 0 0 16px currentColor;
+}
 .cmc-app .cmc-intelligence-node--ai:hover,
 .cmc-app .cmc-intelligence-node--ai:focus-visible { transform: translate(-50%,-3px); }
 .cmc-app .cmc-intelligence-identity {
   padding: 12px 14px;
-  border: 1px solid rgba(73,233,255,.22);
-  border-left: 2px solid var(--spatial-cyan);
-  border-radius: 12px;
-  background: linear-gradient(145deg, rgba(7,18,35,.95), rgba(9,15,34,.9));
-  box-shadow: inset 0 1px rgba(226,247,255,.07), 0 12px 24px -20px rgba(0,0,0,.8);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) {
   border-radius: 14px !important;
@@ -2143,14 +2170,35 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
   background: linear-gradient(145deg, rgba(10,27,49,.97), rgba(15,20,45,.94)) !important;
   box-shadow: inset 0 1px rgba(226,247,255,.12), 0 0 26px rgba(73,233,255,.14), 0 18px 36px -22px rgba(0,0,0,.84) !important;
 }
-html.light .cmc-app .cmc-intelligence-node,
+/* Light mode: plates are for the copies that sit ON a page. The two surfaces
+   that float on the sphere (.cmc-intelligence-node, .cmc-intelligence-identity)
+   are bare lettering in light mode too - an opaque white plate is just as much
+   a black box over the globe as a dark one during the day. */
 html.light .cmc-app .cmc-network-hub__node,
 html.light .cmc-app .cmc-qdrawer-btn,
-html.light .cmc-app .cmc-intelligence-identity,
 html.light .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) {
   border-color: rgba(8,125,153,.28) !important;
   background: linear-gradient(145deg, rgba(250,253,255,.97), rgba(237,246,252,.94)) !important;
   box-shadow: inset 0 1px #fff, 0 12px 28px -22px rgba(33,78,107,.2), 0 0 14px rgba(8,125,153,.06) !important;
+}
+html.light .cmc-app .cmc-intelligence-node {
+  border: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #16324c !important;
+  text-shadow: 0 1px 4px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.85);
+}
+html.light .cmc-app .cmc-intelligence-node__icon {
+  background: none !important;
+  box-shadow: none !important;
+}
+html.light .cmc-app .cmc-intelligence-identity {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: #16324c !important;
+  text-shadow: 0 1px 4px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.85);
 }
 html.light .cmc-app .cmc-intelligence-node,
 html.light .cmc-app .cmc-network-hub__node,
@@ -2726,35 +2774,29 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
   .cmc-app footer.cmc-network-footer .cmc-footer-link-card { padding: 15px !important; }
 }
 
-/* Raised, rounded quick-route controls on the home HUD. Color coding stays
-   cyan for assessments and violet for analytics in both theme modes. */
+/* Quick-route controls on the home HUD. Color coding stays cyan for
+   assessments and violet for analytics in both theme modes.
+   These two float on the sphere canvas, so they are lettering, not raised
+   cards: no fill, no plate shadow, no sheen - only the accent hairline and the
+   words. A 98%-opaque gradient here was the other black box on the globe. */
 .cmc-app[data-route='home'] .cmc-intelligence-module {
   --module-accent: #52e8ff;
   --module-accent-rgb: 82, 232, 255;
   min-height: 66px;
   padding: 10px 14px;
-  overflow: hidden;
-  border: 1px solid rgba(var(--module-accent-rgb), .52) !important;
-  border-top-color: rgba(205, 250, 255, .82) !important;
-  border-bottom-color: rgba(var(--module-accent-rgb), .34) !important;
-  border-radius: 16px !important;
-  background: linear-gradient(145deg, rgba(10, 31, 57, .98), rgba(4, 15, 33, .97) 68%, rgba(8, 19, 42, .98)) !important;
+  overflow: visible;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
   color: #f1faff !important;
-  text-shadow: 0 1px 1px rgba(0,0,0,.55);
-  box-shadow: inset 0 1px rgba(237, 252, 255, .24), inset 0 -4px 0 rgba(var(--module-accent-rgb), .08),
-    0 2px 0 rgba(139, 245, 255, .2), 0 8px 0 rgba(1, 7, 19, .84),
-    0 13px 24px rgba(0, 0, 0, .42), 0 0 22px rgba(var(--module-accent-rgb), .15) !important;
+  text-shadow: 0 1px 5px rgba(2, 6, 16, .95), 0 0 12px rgba(2, 6, 16, .8);
+  box-shadow: none !important;
   transform-origin: center;
-  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, filter .2s ease;
+  transition: color .2s ease, filter .2s ease;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-module::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  border-radius: inherit;
-  content: '';
-  pointer-events: none;
-  background: linear-gradient(115deg, rgba(255,255,255,.13), transparent 36%, transparent 68%, rgba(var(--module-accent-rgb), .08));
+  content: none !important;
+  display: none !important;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-module--assessment { --module-accent: #50eaff; --module-accent-rgb: 80, 234, 255; }
 .cmc-app[data-route='home'] .cmc-intelligence-module--analytics { --module-accent: #c18bff; --module-accent-rgb: 193, 139, 255; }
@@ -2771,64 +2813,53 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
 .cmc-app[data-route='home'] .cmc-intelligence-module:hover,
 .cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible {
   color: #fff !important;
-  border-color: rgba(var(--module-accent-rgb), .88) !important;
-  background: linear-gradient(145deg, rgba(13, 42, 70, .99), rgba(6, 20, 41, .99) 72%, rgba(13, 25, 49, .99)) !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.34), inset 0 -4px 0 rgba(var(--module-accent-rgb), .12),
-    0 2px 0 rgba(177, 250, 255, .26), 0 10px 0 rgba(1, 7, 19, .82),
-    0 17px 30px rgba(0, 0, 0, .48), 0 0 28px rgba(var(--module-accent-rgb), .3) !important;
-  transform: translateY(-4px) translateZ(18px) !important;
-  filter: saturate(1.12);
-  outline: 2px solid rgba(var(--module-accent-rgb), .76) !important;
-  outline-offset: 3px;
+  background: none !important;
+  box-shadow: none !important;
+  transform: translateY(-2px) !important;
+  filter: saturate(1.12) drop-shadow(0 0 10px rgba(var(--module-accent-rgb), .55));
+  outline: 0 !important;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-module:active {
-  transform: translateY(3px) translateZ(5px) !important;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,.34), 0 2px 0 rgba(var(--module-accent-rgb), .18),
-    0 4px 8px rgba(0,0,0,.32) !important;
+  transform: translateY(1px) !important;
+  box-shadow: none !important;
 }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module {
-  background: linear-gradient(145deg, #ffffff 0%, #f0f9fe 62%, #e5f2fa 100%) !important;
+  background: none !important;
   color: #173550 !important;
-  text-shadow: none;
-  border-color: rgba(var(--module-accent-rgb), .52) !important;
-  border-top-color: rgba(255,255,255,.98) !important;
-  border-bottom-color: rgba(var(--module-accent-rgb), .62) !important;
-  box-shadow: inset 0 1px #fff, inset 0 -4px 0 rgba(var(--module-accent-rgb), .1),
-    0 2px 0 rgba(255,255,255,.9), 0 7px 0 rgba(48, 102, 132, .17),
-    0 12px 22px rgba(28, 71, 102, .2), 0 0 20px rgba(var(--module-accent-rgb), .15) !important;
+  text-shadow: 0 1px 4px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.8);
+  border: 0 !important;
+  box-shadow: none !important;
 }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics {
-  background: linear-gradient(145deg, #fff 0%, #f8f4ff 60%, #eee8fa 100%) !important;
+  background: none !important;
 }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module::before {
-  background: linear-gradient(115deg, rgba(255,255,255,.62), transparent 38%, transparent 70%, rgba(var(--module-accent-rgb), .08));
+  content: none !important;
+  display: none !important;
 }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module__copy strong { color: #203752 !important; }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module__arrow { color: #47637d !important; }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module:hover,
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible {
-  background: linear-gradient(145deg, #fff 0%, #eaf7fc 62%, #dceef8 100%) !important;
-  box-shadow: inset 0 1px #fff, inset 0 -4px 0 rgba(var(--module-accent-rgb), .14),
-    0 2px 0 #fff, 0 9px 0 rgba(31, 83, 112, .2),
-    0 16px 28px rgba(28, 71, 102, .24), 0 0 26px rgba(var(--module-accent-rgb), .24) !important;
+  background: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 10px rgba(var(--module-accent-rgb), .45));
 }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:hover,
 html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus-visible {
-  background: linear-gradient(145deg, #fff 0%, #f4edff 62%, #e7ddf7 100%) !important;
+  background: none !important;
 }
 @media (max-width: 620px) {
   .cmc-app[data-route='home'] .cmc-intelligence-module {
     min-height: 58px;
     padding: 7px 9px;
-    border-radius: 13px !important;
-    box-shadow: inset 0 1px rgba(237,252,255,.2), inset 0 -3px 0 rgba(var(--module-accent-rgb), .08),
-      0 2px 0 rgba(139,245,255,.18), 0 5px 0 rgba(1,7,19,.8), 0 9px 16px rgba(0,0,0,.36) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
   .cmc-app[data-route='home'] .cmc-intelligence-module:hover,
-  .cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible { transform: translateY(-2px) translateZ(12px) !important; }
+  .cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible { transform: translateY(-2px) !important; }
   html.light .cmc-app[data-route='home'] .cmc-intelligence-module {
-    box-shadow: inset 0 1px #fff, inset 0 -3px 0 rgba(var(--module-accent-rgb), .09),
-      0 2px 0 rgba(255,255,255,.9), 0 5px 0 rgba(48,102,132,.16), 0 8px 15px rgba(28,71,102,.18) !important;
+    box-shadow: none !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
