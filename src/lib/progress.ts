@@ -5,7 +5,7 @@
 // this module does is turn the things a learner *actually did on this device*
 // — pages opened, a game finished, a mock test started — into a small, local,
 // legible record of momentum. Nothing leaves the browser; clearing storage
-// resets it; it never gates content.
+// resets it; it can unlock optional expedition content, but never role access.
 //
 // Design rules:
 //   · a day counts once (opening nine pages is one day, not nine);
@@ -19,6 +19,8 @@
 //
 // Pure functions only — no DOM, no React — so the maths is testable and the
 // hook that persists it stays a thin shell.
+
+import { HORIZON_GATES, readCrossings, type HorizonGateId } from './eventHorizon';
 
 /** localStorage key. Versioned so a shape change can be migrated. */
 export const PROGRESS_KEY = 'cmc-progress-v1';
@@ -52,6 +54,7 @@ export interface ProgressState {
   achievements: string[];
   /** Stable IDs of learning activities completed on this device. */
   completed: string[];
+  horizonCrossings: HorizonGateId[];
   /** Last day a visit was counted, so a reload does not farm XP. */
   lastDay: string;
 }
@@ -64,6 +67,7 @@ export const EMPTY_PROGRESS: ProgressState = {
   lastSeen: {},
   achievements: [],
   completed: [],
+  horizonCrossings: [],
   lastDay: '',
 };
 
@@ -149,6 +153,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     earned: (s) => s.streak >= 7 },
   { id: 'xp-100', title: 'Getting real', hint: 'Collect 100 Knowledge Energy', icon: 'rocket',
     earned: (s) => s.xp >= 100 },
+  { id: 'horizon-pathfinder', title: 'Beyond the Event Horizon', hint: 'Cross all three black holes on the Event Horizon expedition', icon: 'trophy',
+    earned: (s) => readCrossings(s.horizonCrossings).length === HORIZON_GATES.length },
   { id: 'xp-500', title: 'Deep in it', hint: 'Collect 500 Knowledge Energy', icon: 'trophy',
     earned: (s) => s.xp >= 500 },
 ] as const;
@@ -278,12 +284,13 @@ export function parseProgress(raw: unknown): ProgressState {
   }
   return {
     xp: num(o.xp),
-    days: strs(o.days),
+    days: strs(o.days).slice(-400),
     streak: num(o.streak),
     seen,
     lastSeen,
     achievements: strs(o.achievements),
     completed: [...new Set(strs(o.completed).filter((id) => ACTIVITY_ID.test(id)))],
+    horizonCrossings: readCrossings(o.horizonCrossings),
     lastDay: typeof o.lastDay === 'string' ? o.lastDay : '',
   };
 }

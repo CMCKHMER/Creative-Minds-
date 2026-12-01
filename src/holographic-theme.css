@@ -2961,3 +2961,20 @@ html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__note
 .cmc-core-prompts { display:flex; flex-wrap:wrap; gap:6px; padding:10px 14px 2px; }
 .cmc-core-prompts button { padding:.45rem .65rem; border:1px solid currentColor; border-radius:999px; font-size:.72rem; text-align:left; }
 .cmc-core-result-detail { font-size:.73rem; line-height:1.4; }
+
+.cmc-atlas-filter { display:flex; gap:10px; align-items:center; padding:8px 14px; font-size:.8rem; }
+.cmc-atlas-filter select { min-width:0; max-width:100%; border:1px solid currentColor; border-radius:8px; padding:4px 8px; background:#182740; color:#edf6ff; }
+html.light .cmc-atlas-filter select { background:#f5faff; color:#203755; }
+.cmc-atlas-dot { --atlas-hue:#5e7da9; width:21px; height:21px; flex:none; border-radius:50%; border:1px solid #829bc8; background:radial-gradient(circle at 33% 25%,#e0ebff,var(--atlas-hue) 36%,#192647 82%); }
+.cmc-atlas-dot[data-sector='Teacher System'] { --atlas-hue:#edbf65; }
+.cmc-atlas-dot[data-sector='AI Academy'] { --atlas-hue:#ad80ed; }
+.cmc-atlas-dot[data-sector='TOEFL World'] { --atlas-hue:#82ceee; }
+.cmc-atlas-dot[data-sector='Knowledge Vault'] { --atlas-hue:#4acaa2; }
+.cmc-atlas-dot[data-sector='Games Planet'] { --atlas-hue:#ec854c; }
+.cmc-atlas-dot[data-sector='Research Labs'] { --atlas-hue:#d68c86; }
+.cmc-atlas-dot[data-sector='Community Network'] { --atlas-hue:#ef98d6; }
+.cmc-atlas-dot[data-sector='Deep Space'] { --atlas-hue:#79609f; }
+.cmc-atlas-dot[data-charted='true'] { outline:1px solid #62bfa5; outline-offset:2px; }
+.cmc-atlas-entry { flex:none; border:1px solid #748ab8; padding:6px 12px; min-height:38px; border-radius:999px; background:#142039; color:#e4f0ff; font-size:.75rem; font-weight:750; }
+html.light .cmc-atlas-entry { background:#f4f8ff; color:#172d50; }
+.cmc-world-panel--standalone > .cmc-atlas-entry { position:relative; z-index:2; margin:8px; }

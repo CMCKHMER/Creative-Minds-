@@ -234,3 +234,11 @@ html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: v
 #galaxy-core:is(:hover,:focus-visible) { outline: 2px solid #99e9ff; outline-offset: 3px; }
 html.light #galaxy-core { background: var(--cmc-marble-face, #f4faff); color: #102d4d; border-color: #6481ac; box-shadow: var(--cmc-marble-depth); }
 html.light #galaxy-core :is(span,small) { color: #234c73; }
+
+.galaxy-flight #galaxy-atlas {
+  display:flex; align-items:center; min-height:44px; padding:0 11px; border:1px solid #6e8bb5; border-radius:999px;
+  pointer-events:auto; color:var(--flight-ink); background:var(--flight-face); font:700 11px system-ui,sans-serif; text-decoration:none;
+}
+.galaxy-flight #galaxy-atlas[hidden] { display:none; }
+.galaxy-flight #galaxy-atlas:focus-visible { outline:2px solid #74a7ef; outline-offset:3px; }
+#galaxy-map [data-world='event-horizon'] .cmc-galaxy-link__caption { border-color:#ae8958; }
