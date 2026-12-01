@@ -690,6 +690,46 @@ html.light .tcc-starmap{border-color:#aebed6;background:linear-gradient(147deg,#
 html.light #tcc-galaxy-links .cmc-galaxy-link__caption{background:var(--cmc-marble-face);box-shadow:var(--cmc-marble-depth)}
 html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
 @media(prefers-reduced-motion:reduce){#tcc-galaxy-links .cmc-galaxy-link__orb{transition:none}#tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__orb{transform:none}}
+
+/* Forward observation deck: visual instrument panels lead into the actual
+   workspaces. The public deck does not simulate or fetch private records. */
+.tcc-bridge {
+  --bridge-surface:#101c32; --bridge-line:#536d95; --bridge-ink:#edf6ff; --bridge-muted:#bbd1ec;
+  position:relative; isolation:isolate; overflow:hidden; max-width:1260px; margin:0 auto 30px;
+  padding:clamp(17px,4vw,45px); border:1px solid var(--bridge-line); border-radius:28px;
+  color:var(--bridge-ink); background:
+    radial-gradient(ellipse at 50% 22%,#294364 0,transparent 57%),
+    repeating-linear-gradient(90deg,transparent 0 99px,#6b9dd820 100px 101px), #0a1022;
+  box-shadow:inset 0 3px #a0bfec24,0 21px 64px #02040b99;
+}
+.tcc-bridge::before { content:''; position:absolute; z-index:-1; inset:9px; border:1px solid #7596bf4d; border-radius:20px; pointer-events:none; }
+.tcc-bridge__heading { display:flex; align-items:flex-end; justify-content:space-between; gap:13px; margin-bottom:22px; }
+.tcc-bridge h2 { margin:4px 0 0; font-size:clamp(1.5rem,4vw,2.6rem); line-height:1.05; }
+.tcc-bridge__heading p { margin:0; max-width:32ch; color:var(--bridge-muted); font-size:.8rem; }
+.tcc-bridge__panels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2.8vw,28px); }
+.tcc-bridge__screen { --accent:#6fdaff; display:grid; align-content:start; justify-items:center; gap:8px; padding:clamp(13px,2vw,26px); text-align:center; text-decoration:none; min-width:0;
+  border:1px solid var(--bridge-line); border-radius:18px; color:var(--bridge-ink); background:var(--bridge-surface);
+  box-shadow:inset 0 1px color-mix(in srgb,var(--accent) 38%,transparent),0 10px 24px #040b1d65;
+  transition:transform .24s,border-color .24s; }
+.tcc-bridge__screen:nth-child(2){--accent:#cca5ff}.tcc-bridge__screen:nth-child(3){--accent:#ffcf7b}
+.tcc-bridge__screen:is(:hover,:focus-visible){transform:translateY(-4px);border-color:var(--accent)}
+.tcc-bridge__screen b { font-size:clamp(.93rem,1.6vw,1.25rem); }
+.tcc-bridge__screen small { color:var(--bridge-muted); font-size:.75rem; line-height:1.4; }
+.tcc-bridge__sphere { position:relative; display:grid; place-items:center; width:clamp(48px,9vw,92px); aspect-ratio:1; border-radius:50%; margin-bottom:8px;
+  background:radial-gradient(circle at 30% 23%,#f7fcff,var(--accent) 26%,#294574 64%,#0c172e 91%);
+  box-shadow:inset 0 -6px 9px #060f2599,0 0 19px color-mix(in srgb,var(--accent) 45%,transparent); }
+.tcc-bridge__sphere::after { content:''; position:absolute; inset:30% -19%; border:1px solid var(--accent); border-radius:50%; transform:rotate(-24deg); animation:tcc-bridge-orbit 13s linear infinite; }
+.tcc-bridge__sphere svg { width:35%; color:#101c32; }
+@keyframes tcc-bridge-orbit { to { transform:rotate(336deg); } }
+html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --bridge-ink:#12294b; --bridge-muted:#354e71;
+  background:linear-gradient(147deg,#fff,#e7f0fb 61%,#ccd9ee); box-shadow:inset 0 1px #fff,0 15px 32px #1b345129; }
+@media(max-width:700px) {
+  .tcc-bridge__heading { display:block; } .tcc-bridge__heading p { margin-top:8px; }
+  .tcc-bridge__panels { grid-template-columns:1fr; }
+  .tcc-bridge__screen { grid-template-columns:auto minmax(0,1fr); justify-items:start; align-items:center; text-align:left; column-gap:16px; }
+  .tcc-bridge__sphere { grid-row:span 3; margin:0 4px; }
+}
+@media(prefers-reduced-motion:reduce){.tcc-bridge__sphere::after{animation:none}.tcc-bridge__screen{transition:none}.tcc-bridge__screen:is(:hover,:focus-visible){transform:none}}
 </style>
 </head>
 <body>
@@ -706,7 +746,7 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
 
   <header class="tcc-hero">
     <span class="tcc-eyebrow"><i aria-hidden="true"></i> CREATIVE MINDS CAMBODIA · CENTRAL OPERATIONS</span>
-    <a class="tcc-hero-orb" href="./" data-app-root aria-label="CMC CORE OS — return to the CMC Network Hub">
+    <a class="tcc-hero-orb" href="./?core=1" data-app-core aria-label="Ask the CMC AI Core">
       <span class="tcc-hero-orb__wire tcc-hero-orb__wire--a" aria-hidden="true"></span>
       <span class="tcc-hero-orb__wire tcc-hero-orb__wire--b" aria-hidden="true"></span>
       <span class="tcc-hero-orb__wire tcc-hero-orb__wire--c" aria-hidden="true"></span>
@@ -719,6 +759,24 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
     <p class="tcc-subtitle">The Intelligence Core Behind Every Classroom</p>
     <p class="tcc-mantra">Plan. Teach. Assess. Analyze. Create.</p>
   </header>
+
+  <section class="tcc-bridge" aria-labelledby="tcc-bridge-title">
+    <header class="tcc-bridge__heading"><div><span class="tcc-index">FORWARD OBSERVATION DECK</span><h2 id="tcc-bridge-title">Starship Bridge</h2></div><p>Plot a course to your classes, assessment tools, or the CMC AI Core.</p></header>
+    <nav class="tcc-bridge__panels" aria-label="Bridge displays">
+      <a class="tcc-bridge__screen" data-route="live-results" href="./#live-results">
+        <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i"><use href="#i-chart"></use></svg></span>
+        <span class="tcc-index">01 / TELEMETRY</span><b>Class Performance Planets</b><small>View your class roster, scored averages and submissions in the teacher workspace.</small>
+      </a>
+      <a class="tcc-bridge__screen" data-app-core href="./?core=1">
+        <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i"><use href="#i-sparkles"></use></svg></span>
+        <span class="tcc-index">02 / NAVIGATION</span><b>CMC AI Core</b><small>Ask for a teaching tool or resource and open a route through the galaxy.</small>
+      </a>
+      <a class="tcc-bridge__screen" data-route="toefl-itp-planner" href="./#toefl-itp-planner">
+        <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i"><use href="#i-calendar"></use></svg></span>
+        <span class="tcc-index">03 / FLIGHT PLAN</span><b>Assessment Operations</b><small>Plot the next eight weeks of classes and check the bi-weekly study plan.</small>
+      </a>
+    </nav>
+  </section>
 
   <section class="tcc-starmap" aria-labelledby="tcc-starmap-title">
     <p class="tcc-index">00 / NAVIGATION</p>
@@ -782,7 +840,7 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
           <i class="tcc-particle" style="--particle-x:88%;--particle-y:34%;--particle-delay:-5.58s"></i>
         </div>
 
-        <a class="tcc-hub-orb" href="./" data-app-root aria-label="CMC CORE OS — return to the CMC Network Hub">
+        <a class="tcc-hub-orb" href="./?core=1" data-app-core aria-label="Ask the CMC AI Core">
           <span class="tcc-hub-orb__ring tcc-hub-orb__ring--one" aria-hidden="true"></span>
           <span class="tcc-hub-orb__ring tcc-hub-orb__ring--two" aria-hidden="true"></span>
           <span class="tcc-hub-orb__grid" aria-hidden="true"></span>
@@ -885,6 +943,9 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
     try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
   }
 
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-app-core]'), function (a) {
+    a.setAttribute('href', root + '?core=1');
+  });
   Array.prototype.forEach.call(document.querySelectorAll('a[data-app-root]'), function (a) {
     a.setAttribute('href', root);
   });

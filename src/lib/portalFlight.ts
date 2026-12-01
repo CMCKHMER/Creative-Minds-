@@ -7,7 +7,7 @@ const ice = { mode: 'portal', color: '#a9ddff', label: 'Ice portal' } as const;
 const gold = { mode: 'portal', color: '#ffcf72', label: 'Knowledge gate' } as const;
 const amber = { mode: 'warp', color: '#ff8b46', label: 'Warp jump' } as const;
 const styles: ReadonlyMap<string, PortalStyle> = new Map([
-  ['teacher-command-center', gold], ['teacher-tools', gold], ['resources', gold],
+  ['teacher-command-center', gold], ['teacher-tools', gold], ['live-results', gold], ['resources', gold],
   ['interactive-demo', { mode: 'wormhole', color: '#b98bff', label: 'Neural wormhole' }],
   ['toefl-junior-assessments', ice], ['toefl-ibt-mock', ice], ['toefl-itp-planner', ice],
   ['toefl-mini-test', { mode: 'wormhole', color: '#a9ddff', label: 'Assessment wormhole' }],
