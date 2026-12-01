@@ -609,3 +609,9 @@ body.light .review-status.visible { color: #0e7490; }
   body[data-sheet-type="reviewtest"] .unscramble-card .word-bank { border: 0; padding-left: 0; background: #fff !important; }
   body[data-sheet-type="reviewtest"] .review-status { display: none; }
 }
+
+/* Preserve the worksheet theme, not the animated grid under the reading area. */
+@media screen {
+  body[data-sheet-type] .content { border-radius: 18px; background: #10182a; }
+  body[data-sheet-type].light .content, html.light body[data-sheet-type] .content, html[data-theme='light'] body[data-sheet-type] .content { background: #f3f6fc; }
+}

@@ -1,0 +1,52 @@
+/* A reading task is a surface, never a window into the galaxy. The assignment
+   dialog is portaled to body, outside the transformed/animated page stack. */
+:root {
+  --cmc-learning-desk: #0d1728;
+  --cmc-learning-tile: #17253a;
+  --cmc-learning-ink: #eff5ff;
+  --cmc-learning-copy: #c2d2e8;
+  --cmc-learning-muted: #a6bbd5;
+}
+html.light {
+  --cmc-learning-desk: #f3f6fc;
+  --cmc-learning-tile: #ffffff;
+  --cmc-learning-ink: #13213a;
+  --cmc-learning-copy: #31455f;
+  --cmc-learning-muted: #485d79;
+}
+.cmc-assignment-overlay { z-index: 95; background: #070d18; }
+html.light .cmc-assignment-overlay { background: #dce4f0; }
+.cmc-assignment-dialog { background: #162135; border-color: #506079; color-scheme: dark; }
+.cmc-assignment-dialog #assignment-tab-panel { background: #0e182a; }
+.cmc-assignment-dialog .assignment-paper { background: #fff; color: #172438; color-scheme: light; }
+.cmc-assignment-dialog .assignment-paper :is(.text-slate-400,.text-slate-500) { color: #475569; }
+.cmc-assignment-dialog .assignment-paper :is(.text-xs,.text-sm) { font-size: .9rem; line-height: 1.6; }
+.cmc-assignment-dialog .assignment-paper .text-base { font-size: 1.03rem; line-height: 1.65; }
+html.light .cmc-assignment-dialog { background: #fff; color: #13213a; color-scheme: light; border-color: #aabbd0; }
+html.light .cmc-assignment-dialog > :is(header,footer,div:not(#assignment-tab-panel)) { background: #f6f8fc; border-color: #c7d3e5; }
+html.light .cmc-assignment-dialog #assignment-tab-panel { background: #e6edf7; }
+html.light .cmc-assignment-dialog [role='tablist'] { background: #e3edf5; border-color: #aebed1; }
+html.light .cmc-assignment-dialog :is(.text-white,.text-slate-300,.text-slate-200,.text-slate-400,.text-slate-500) { color: #31455f; }
+html.light .cmc-assignment-dialog .text-teal-300 { color: #11685f; }
+html.light .cmc-assignment-dialog button:focus-visible { outline-color: #1257a0; }
+
+:root .cmc-app .cmc-world-panel--page[data-learning-surface] {
+  background: var(--cmc-learning-desk) !important;
+  color: var(--cmc-learning-ink);
+  backdrop-filter: none !important;
+  animation: none;
+  will-change: auto;
+  isolation: isolate;
+  pointer-events: auto;
+}
+:root .cmc-app .cmc-world-panel--page[data-learning-surface] :is(.cmc-section, article, .cmc-assessment-module, .cmc-assessment-holo-header, [data-testid='assessment-workspace'] > div) {
+  background-color: var(--cmc-learning-tile) !important;
+  backdrop-filter: none !important;
+}
+:root .cmc-app .cmc-world-panel--page[data-learning-surface] :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: var(--cmc-learning-muted) !important; }
+:root .cmc-app .cmc-world-panel--page[data-learning-surface] :is(.cmc-assessment-module,.cmc-assessment-holo-header) { background: var(--cmc-learning-tile) !important; }
+html:not(.light) .cmc-app .cmc-nav { background: linear-gradient(160deg,#10112a,#050814 70%) !important; }
+html.light .cmc-app .cmc-nav {
+  background: var(--cmc-marble-face) !important;
+  box-shadow: inset 0 -2px #aabad4,0 5px 18px #1c355129;
+}

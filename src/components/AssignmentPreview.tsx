@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowDownToLine, ArrowRight, BookOpen, Check, ClipboardList, Pause, Play, Printer, Volume2, X, LockKeyhole } from 'lucide-react';
 import type { AssignmentQuestion, AssignmentSection, ClassroomAssignment } from '../types/assignment';
@@ -161,7 +162,7 @@ function StudentSection({ assignment, section, sectionIndex, firstQuestionNumber
       </div>
       <p className="mt-3 text-sm leading-relaxed text-slate-600"><strong className="text-slate-800">Directions</strong> {section.directions}</p>
       {section.wordBank && (
-        <div className="mt-4 rounded-lg border border-teal-100 bg-teal-50/70 p-3 text-sm leading-relaxed text-slate-700">
+        <div className="mt-4 rounded-lg border border-teal-100 bg-teal-50 p-3 text-sm leading-relaxed text-slate-700">
           <strong className="mr-2 block text-[10px] font-bold tracking-[0.14em] text-teal-800 uppercase">Word bank</strong>
           {section.wordBank}
         </div>
@@ -225,7 +226,7 @@ function StudentCopy({ assignment }: { assignment: ClassroomAssignment }) {
         <div className="flex items-end gap-2"><strong className="shrink-0 text-slate-700">Date</strong><span className="h-5 flex-1 border-b border-slate-300" /></div>
       </div>
 
-      <div className="mt-5 rounded-lg border-l-[3px] border-teal-500 bg-teal-50/70 p-4">
+      <div className="mt-5 rounded-lg border-l-[3px] border-teal-500 bg-teal-50 p-4">
         <h4 className="text-[10px] font-extrabold tracking-[0.12em] text-teal-900 uppercase">Today, I will</h4>
         <ul className="mt-2 space-y-1.5">
           {assignment.objectives.map((objective) => <li key={objective} className="flex items-start gap-2 text-xs leading-relaxed text-slate-700"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden="true" />{objective}</li>)}
@@ -246,7 +247,7 @@ function StudentCopy({ assignment }: { assignment: ClassroomAssignment }) {
           </ul>
         </section>
       )}
-      <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-3 text-[9px] text-slate-400">
+      <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-3 text-[10px] text-slate-600">
         <span>Original classroom practice material</span><span>Creative Minds Network</span>
       </div>
     </article>
@@ -286,7 +287,7 @@ function TeacherKey({ assignment }: { assignment: ClassroomAssignment }) {
               </div>
               <div className="mt-4 space-y-3">
                 {section.audioScript && (
-                  <div className="rounded-lg border border-violet-100 bg-violet-50/70 p-4">
+                  <div className="rounded-lg border border-violet-100 bg-violet-50 p-4">
                     <p className="text-[10px] font-bold tracking-[0.12em] text-violet-800 uppercase">Teacher read-aloud script</p>
                     <div className="mt-2 space-y-2 font-serif text-sm leading-relaxed text-slate-700">
                       {section.audioScript.map((paragraph, index) => <p key={`${section.title}-audio-${index}`}>{paragraph}</p>)}
@@ -317,7 +318,7 @@ function TeacherKey({ assignment }: { assignment: ClassroomAssignment }) {
           </div>
         </section>
       )}
-      <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-3 text-[9px] text-slate-400">
+      <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-3 text-[10px] text-slate-600">
         <span>Original classroom practice material</span><span>Creative Minds Network</span>
       </div>
     </article>
@@ -402,14 +403,14 @@ export function AssignmentPreview({ assignment, onClose }: AssignmentPreviewProp
     if (event.key === 'Escape') onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/85 p-2 backdrop-blur-sm sm:p-5" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={handleBackdropKeyDown}>
+  return createPortal(
+    <div className="cmc-assignment-overlay fixed inset-0 flex items-center justify-center p-2 sm:p-5" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={handleBackdropKeyDown}>
       <section
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="assignment-dialog-title"
-        className="flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl"
+        className="cmc-assignment-dialog flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl"
       >
         <header className="flex items-start justify-between gap-5 border-b border-white/10 px-4 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
@@ -459,6 +460,7 @@ export function AssignmentPreview({ assignment, onClose }: AssignmentPreviewProp
           </div>
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -12,6 +12,7 @@ import "./future-learning.css";
 import "./gold.css";
 // Site-wide command-sphere visual system, shared by the homepage and all routed pages.
 import "./holographic-theme.css";
+import "./learning-surfaces.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 

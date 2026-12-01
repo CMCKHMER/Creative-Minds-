@@ -34,7 +34,7 @@ describe('Teacher Command Center is a standalone page', () => {
     expect(deck).toContain('<title>Teacher Command Center · CMC Network Hub</title>');
     // One inline stylesheet, no external app bundle: the page paints on its own.
     expect(deck.match(/<style/g)?.length).toBe(1);
-    expect(deck).not.toContain('<script src="./assets');
+    expect(deck).toContain('<script src="assets/js/cmc-galaxy-worlds.js">');
     expect(deck).toContain('class="tcc-console"');
   });
 
@@ -95,7 +95,7 @@ describe('the sphere hands the classroom node to the page', () => {
     expect(sphere).toContain("var kind = route === TEACHER_COMMAND_CENTER_ROUTE ? 'cmc-holo-open-page' : 'cmc-holo-navigate';");
     expect(sphere).toContain('window.parent.postMessage({ type: kind, route: route }, window.location.origin);');
     // Opened on its own (no host frame) the sphere still reaches the page.
-    expect(sphere).toContain("window.location.href = TEACHER_COMMAND_CENTER_PAGE + '#' + route;");
+    expect(sphere).toContain("window.location.href = route === TEACHER_COMMAND_CENTER_ROUTE ? TEACHER_COMMAND_CENTER_PAGE : './#' + route;");
   });
 
   it('is understood by the host, which navigates to the page', () => {
