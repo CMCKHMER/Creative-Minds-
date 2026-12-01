@@ -15,10 +15,11 @@ import { BiWeeklyScoresCard } from './BiWeeklyScoresCard';
 import { BiWeeklyTestsPanel } from './BiWeeklyTestsPanel';
 import { PracticeReviewPanel } from './PracticeReviewPanel';
 import { loadTestCounts } from '../lib/testCounts';
-import { buildAttemptFeed, feedStats, feedWhen } from '../lib/attemptFeed';
+import { buildAttemptFeed, feedStats, feedWhen, summarizeClassMissions } from '../lib/attemptFeed';
 import { fetchInviteScores, inviteAttemptCount } from '../lib/inviteScores';
 import type { InviteScores } from '../lib/inviteScores';
 import type { TestCounts } from '../lib/testCounts';
+import { CLASSROOM_CREATED_SIGNAL } from '../lib/universeSignals';
 import './command-center.css';
 
 export function FirebaseDashboard() {
@@ -237,6 +238,7 @@ export function FirebaseDashboard() {
       gradeLevel: newClassGrade,
     });
     if (id) {
+      window.dispatchEvent(new Event(CLASSROOM_CREATED_SIGNAL));
       setNewClassName('');
       setShowCreateClass(false);
       await loadData();
@@ -321,6 +323,7 @@ export function FirebaseDashboard() {
   };
 
   const stats = allStats;
+  const classMissions = useMemo(() => summarizeClassMissions(attempts), [attempts]);
 
   if (!firebaseReady) {
     return (
@@ -457,17 +460,24 @@ export function FirebaseDashboard() {
             <div className="cmcdc-panel overflow-hidden">
               <div className="cmcdc-panel-head">
                 <span className="cmcdc-panel-code">MDL-R01</span>
-                <span className="cmcdc-led" />Class Roster
+                <span className="cmcdc-led" />Class Performance Planets
                 <i className="cmcdc-lead" aria-hidden="true" />
                 <span className="cmcdc-panel-tag">{classes.length} units</span>
               </div>
               <div className="space-y-2 p-3">
               {classes.length === 0 && <p className="text-xs text-slate-600">No classes yet. Create one to get started.</p>}
-              {classes.map((c: any) => (
+              {classes.map((c: any, index) => {
+                const mission = classMissions.get(c.id);
+                const score = mission?.avgScore;
+                return (
                 <div key={c.id} className="relative">
-                  <button onClick={() => setSelectedClass(c.id)} className={`cmcdc-key w-full rounded-lg border p-3 pr-9 text-left transition ${selectedClass === c.id ? 'border-cyan-500/50 bg-cyan-500/10 cmcdc-key--on' : 'border-white/10 bg-slate-950/40 hover:border-white/20'}`}>
-                    <p className="text-xs font-bold text-white">{c.name}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-500">{c.program} · Code: {c.code}</p>
+                  <button onClick={() => setSelectedClass(c.id)} aria-pressed={selectedClass === c.id} className={`cmcdc-class-planet cmcdc-key w-full rounded-lg border p-3 pr-9 text-left transition ${selectedClass === c.id ? 'border-cyan-500/50 bg-cyan-500/10 cmcdc-key--on' : 'border-white/10 bg-slate-950/40 hover:border-white/20'}`}>
+                    <span aria-hidden="true" className="cmcdc-class-planet__orb" data-orbit={index % 4} />
+                    <span className="cmcdc-class-planet__copy">
+                      <strong className="text-xs font-bold text-white">{c.name}</strong>
+                      <span className="cmcdc-class-planet__detail">{c.program} · {c.code} · {mission?.submissions ?? 0} submissions</span>
+                      <span className="cmcdc-class-planet__detail">{score == null ? 'No scored missions' : `${score}% scored average`}</span>
+                    </span>
                   </button>
                   {deletingId === c.id ? (
                     <div className="absolute inset-0 rounded-lg border border-rose-500/50 bg-slate-950/95 p-2.5">
@@ -493,7 +503,7 @@ export function FirebaseDashboard() {
                     </button>
                   )}
                 </div>
-              ))}
+              ); })}
               {classes.length > 0 && (
                 <p className="pt-1 text-[10px] leading-relaxed text-slate-600">
                   Students join with the code: they sign in, then use "Join a class" below.

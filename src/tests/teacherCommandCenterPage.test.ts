@@ -62,19 +62,20 @@ describe('every deck control reaches a real site page', () => {
 
   it('wires every row, dock button and hub chip to a page the app resolves', () => {
     const known = new Set(SITE_PAGES.map((page) => page.id));
-    // 6 quick actions + 1 studio + 10 hub modules + 4 feed rows + 1 generate + 6 dock = 28
-    expect(deckRoutes.length).toBe(28);
+    // 6 quick actions + 1 studio + 10 hub modules + 4 feed rows + 1 generate + 6 dock = 28 existing routes + 2 bridge displays
+    expect(deckRoutes.length).toBe(30);
     for (const route of deckRoutes) expect(known.has(route)).toBe(true);
     // …and each has the matching href the hand-off script rewrites.
     for (const route of deckRoutes) expect(deck).toContain(`data-route="${route}"`);
   });
 
-  it('sends the brand and the CORE OS hub back to the Network Hub home', () => {
+  it('opens the shared AI Core from both bridge orbs, with a separate home link', () => {
     const hubLinks = Array.from(deck.matchAll(/<a class="(?:tcc-hero-orb|tcc-hub-orb)"[^>]*>/g), (m) => m[0]);
     expect(hubLinks).toHaveLength(2);
     for (const link of hubLinks) {
-      expect(link).toContain('data-app-root');
-      expect(link).toMatch(/aria-label="CMC CORE OS — return to the CMC Network Hub"/);
+      expect(link).toContain('data-app-core');
+      expect(link).toContain('href="./?core=1"');
+      expect(link).toMatch(/aria-label="Ask the CMC AI Core"/);
     }
     expect(deck).toContain('Back to CMC Network Hub');
   });

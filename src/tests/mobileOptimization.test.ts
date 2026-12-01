@@ -51,7 +51,7 @@ describe('Mobile optimization & layout bug guards', () => {
     const app = read('src/App.tsx');
 
     expect(ticker).toContain('pb-[env(safe-area-inset-bottom)]');
-    expect(ticker).toContain('active:[animation-play-state:paused]');
+    expect(ticker).toContain('paused || hovered || focused || expanded || reduce');
     expect(app).toContain('env(safe-area-inset-bottom)');
   });
 

@@ -14,8 +14,9 @@
 //
 // The palette is lazy-mounted by the navbar: it costs nothing until first use.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Clock3, CornerDownLeft, Search, X } from 'lucide-react';
-import { searchPages, type SearchHit } from '../lib/searchPages';
+import { ArrowRight, Clock3, CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
+import type { SearchHit } from '../lib/searchPages';
+import { CORE_PROMPTS, corePathLabel, searchCore } from '../lib/coreSearch';
 import { PAGE_GROUPS, type SitePage } from '../lib/sitePages';
 import { useProgress } from '../hooks/useProgress';
 
@@ -39,7 +40,7 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
   const restoreFocusTo = useRef<HTMLElement | null>(null);
   const listId = useId();
 
-  const hits = useMemo(() => searchPages(query), [query]);
+  const hits = useMemo(() => searchCore(query), [query]);
 
   // What to show before typing: the pages this visitor opened recently.
   const recents = useMemo(() => {
@@ -67,7 +68,6 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
     };
   }, [open]);
 
-  useEffect(() => setActive(0), [query]);
 
   // Keep the highlighted row in view when arrow-keying past the fold.
   useEffect(() => {
@@ -88,6 +88,7 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
       onClose();
       return;
     }
+    if (event.target !== inputRef.current) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActive((i) => (rows.length ? (i + 1) % rows.length : 0));
@@ -137,24 +138,33 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
         className="cmc-palette"
         role="dialog"
         aria-modal="true"
-        aria-label="Search pages"
+        aria-label="CMC AI Core"
         onKeyDown={onPanelKeyDown}
       >
+        <div className="cmc-core-guide">
+          <span className="cmc-core-guide__orb" aria-hidden="true"><Sparkles size={20} /></span>
+          <div><strong>CMC AI CORE</strong><p>Ask a question or search for a destination. This guide searches the CMC catalog.</p></div>
+          <button type="button" onClick={onClose} aria-label="Close CMC AI Core"><X size={18} aria-hidden="true" /></button>
+        </div>
         <div className="cmc-palette-input">
           <Search className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pages, games, tests…"
-            aria-label="Search pages"
+            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+            placeholder="Show me TOEFL speaking resources…"
+            aria-label="Ask the CMC AI Core"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={rows[active] ? `${listId}-${active}` : undefined}
             autoComplete="off"
             spellCheck={false}
+            maxLength={180}
           />
           {query ? (
-            <button type="button" className="cmc-palette-clear" onClick={() => { setQuery(''); inputRef.current?.focus(); }} aria-label="Clear search">
+            <button type="button" className="cmc-palette-clear" onClick={() => { setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
@@ -162,12 +172,15 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
           )}
         </div>
 
+        {!query && <div className="cmc-core-prompts" aria-label="Suggested questions">
+          {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
+        </div>}
         <div className="cmc-palette-list" id={listId} role="listbox" aria-label="Results">
           {!query && recents.length > 0 && (
             <p className="cmc-palette-heading"><Clock3 className="h-3 w-3" aria-hidden="true" /> Pick up where you left off</p>
           )}
           {!query && recents.length === 0 && (
-            <p className="cmc-palette-heading">Type to search all 27 pages</p>
+            <p className="cmc-palette-heading">Choose a suggestion or type to find a pathway</p>
           )}
 
           {rows.map((page, index) => {
@@ -191,7 +204,8 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
                       ? (<>{title.slice(0, range[0])}<mark>{title.slice(range[0], range[1])}</mark>{title.slice(range[1])}</>)
                       : title}
                   </span>
-                  <span className="cmc-palette-row-sub">{groupLabel(page)}</span>
+                  <span className="cmc-palette-row-sub">{corePathLabel(page.id) ? `CMC AI Core → ${corePathLabel(page.id)}` : groupLabel(page)}</span>
+                  {query && <span className="cmc-core-result-detail">{page.blurb}</span>}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity" aria-hidden="true" />
               </button>
@@ -200,7 +214,7 @@ export function CommandPalette({ open, onClose, onOpenPage }: CommandPaletteProp
 
           {query && rows.length === 0 && (
             <p className="cmc-palette-empty">
-              Nothing matches “{query}”.
+              No catalog match for “{query}”. Try a subject, skill, or tool name.
             </p>
           )}
         </div>

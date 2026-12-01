@@ -38,7 +38,7 @@ describe('living education network shell', () => {
     for (const href of hrefs) expect(SITE_PAGES.some((page) => page.id === href), href).toBe(true);
   });
 
-  it('restores the scrolling activity ticker above the sphere on home and standalone pages', () => {
+  it('keeps Universe Activity above the sphere on home and standalone pages', () => {
     expect(appSource).toContain("import { TickerBanner } from './components/TickerBanner';");
     expect(appSource.match(/<TickerBanner onOpenTeacherPass=/g)).toHaveLength(2);
     expect(themeSource).toContain(".cmc-app [aria-label='Live activity ticker'] {");
