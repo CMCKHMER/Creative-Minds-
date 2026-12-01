@@ -1,0 +1,30 @@
+/* The frame is transparent at departure, so the gate starts over its source
+   world. The canvas fills the view from inside the tunnel; no flash to white. */
+.cmc-hyperspace {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+  padding: 0 1rem max(28px, 9dvh);
+  color: #e4f4ff;
+}
+.cmc-hyperspace__scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.cmc-hyperspace__label {
+  padding: .65rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--portal-hue) 50%, #384363);
+  border-radius: 14px;
+  color: var(--portal-hue);
+  background: #0b1429;
+  text-align: center;
+  max-width: 100%;
+  font: 700 11px/1.4 system-ui, sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  animation: cmc-portal-caption var(--portal-duration) ease both;
+}
+.cmc-hyperspace__label strong { display: block; margin-top: .24em; color: #f0f7ff; font-size: clamp(16px, 3vw, 26px); letter-spacing: 0; text-transform: none; }
+@keyframes cmc-portal-caption { 0% { opacity: 0; } 20%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cmc-hyperspace { display: none; } }
