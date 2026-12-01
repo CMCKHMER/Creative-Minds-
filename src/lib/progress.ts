@@ -50,6 +50,8 @@ export interface ProgressState {
   lastSeen: Record<string, number>;
   /** Achievement ids already granted. */
   achievements: string[];
+  /** Stable IDs of learning activities completed on this device. */
+  completed: string[];
   /** Last day a visit was counted, so a reload does not farm XP. */
   lastDay: string;
 }
@@ -61,6 +63,7 @@ export const EMPTY_PROGRESS: ProgressState = {
   seen: [],
   lastSeen: {},
   achievements: [],
+  completed: [],
   lastDay: '',
 };
 
@@ -144,9 +147,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     earned: (s) => s.streak >= 3 },
   { id: 'streak-7', title: 'Week strong', hint: 'Visit 7 days in a row', icon: 'flame',
     earned: (s) => s.streak >= 7 },
-  { id: 'xp-100', title: 'Getting real', hint: 'Bank 100 XP', icon: 'rocket',
+  { id: 'xp-100', title: 'Getting real', hint: 'Collect 100 Knowledge Energy', icon: 'rocket',
     earned: (s) => s.xp >= 100 },
-  { id: 'xp-500', title: 'Deep in it', hint: 'Bank 500 XP', icon: 'trophy',
+  { id: 'xp-500', title: 'Deep in it', hint: 'Collect 500 Knowledge Energy', icon: 'trophy',
     earned: (s) => s.xp >= 500 },
 ] as const;
 
@@ -209,6 +212,24 @@ export function award(state: ProgressState, kind: ActionKind): ProgressState {
   return { ...state, xp: state.xp + gain };
 }
 
+const ACTIVITY_ID = /^[a-z0-9][a-z0-9:_-]{0,79}$/;
+
+/** A completion is rewarded once per activity, not per result-screen render. */
+export function completeActivity(state: ProgressState, id: unknown): ProgressState {
+  if (typeof id !== 'string' || !ACTIVITY_ID.test(id) || state.completed.includes(id)) return state;
+  return { ...award(state, 'complete'), completed: [...state.completed, id] };
+}
+
+export function knowledgeSummary(state: ProgressState) {
+  const level = levelFor(state.xp).level;
+  return {
+    energy: state.xp,
+    intelligence: state.completed.length * 100,
+    rank: ['Cadet', 'Pathfinder', 'Navigator', 'Scholar', 'Architect', 'Luminary'][level - 1],
+    discovery: new Set(state.seen).size,
+  };
+}
+
 /**
  * Record that a page was opened: XP once per page id, a timestamp for
  * "continue learning", and the new achievements it unlocked.
@@ -262,6 +283,7 @@ export function parseProgress(raw: unknown): ProgressState {
     seen,
     lastSeen,
     achievements: strs(o.achievements),
+    completed: [...new Set(strs(o.completed).filter((id) => ACTIVITY_ID.test(id)))],
     lastDay: typeof o.lastDay === 'string' ? o.lastDay : '',
   };
 }

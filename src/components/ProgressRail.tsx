@@ -1,7 +1,7 @@
 // ProgressRail — the gamification surface for the home page.
 //
 // Shows momentum from what this device actually did (see lib/progress.ts):
-// level + XP bar, streak, achievement shelf, and a five-stop learning journey
+// level + Energy bar, streak, achievement shelf, and a five-stop learning journey
 // that fills in as real pages get opened.
 //
 // Honesty rules that shape the UI:
@@ -79,7 +79,7 @@ export function ProgressRail({ onOpenPage }: ProgressRailProps) {
             </span>
             <span className="cmc-rail__chip" title="Experience points earned on this device">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <strong>{progress.state.xp}</strong> XP
+              <strong>{progress.state.xp}</strong> Energy
             </span>
           </div>
         )}
@@ -95,9 +95,9 @@ export function ProgressRail({ onOpenPage }: ProgressRailProps) {
       </div>
       <p className="cmc-rail__bar-note">
         {Number.isFinite(progress.level.ceiling)
-          ? <>{progress.level.ceiling - progress.state.xp} XP to level {progress.level.level + 1}</>
+          ? <>{progress.level.ceiling - progress.state.xp} Energy to level {progress.level.level + 1}</>
           : <>Top level reached — keep exploring for the fun of it.</>}
-        {progress.lastGain > 0 && <span className="cmc-rail__gain">+{progress.lastGain} XP</span>}
+        {progress.lastGain > 0 && <span className="cmc-rail__gain">+{progress.lastGain} Energy</span>}
       </p>
 
       {/* The journey map */}
