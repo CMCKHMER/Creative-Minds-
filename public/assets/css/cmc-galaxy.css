@@ -220,20 +220,23 @@ html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: v
   .cmc-galaxy-relic[data-artifact='key'] span { animation-delay: -2.5s; }
 }
 
-/* The existing large WebGL sphere is the Core, not a second competing orb. */
+/* The Core link is a transparent hit surface projected onto the WebGL sphere. */
 #galaxy-core {
-  position: absolute; z-index: 7; left: 50%; top: 59%; translate: -50% -50%;
-  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px;
-  padding: 8px 13px; min-height: 44px; border: 1px solid #75daff; border-radius: 12px;
-  color: #f1fbff; background: #09172c; box-shadow: 0 0 21px #49d2ff48, inset 0 1px #84d6ff45;
-  text-decoration: none; font: 700 12px/1.22 system-ui, sans-serif; letter-spacing: .10em;
+  position: absolute; z-index: 5; left: 0; top: 0; translate: -50% -50%;
+  display: grid; place-items: center; width: var(--core-hit, 44px); height: var(--core-hit, 44px);
+  border-radius: 50%; color: #f1fbff; text-decoration: none;
 }
 #galaxy-core[hidden] { display: none; }
-#galaxy-core > span { grid-row: span 2; color: #89e3ff; font-size: 22px; }
-#galaxy-core small { color: #bde2ff; font: 600 10px/1.2 system-ui, sans-serif; letter-spacing: 0; }
-#galaxy-core:is(:hover,:focus-visible) { outline: 2px solid #99e9ff; outline-offset: 3px; }
-html.light #galaxy-core { background: var(--cmc-marble-face, #f4faff); color: #102d4d; border-color: #6481ac; box-shadow: var(--cmc-marble-depth); }
-html.light #galaxy-core :is(span,small) { color: #234c73; }
+#galaxy-core span {
+  pointer-events: none; position: absolute; top: 72%; white-space: nowrap;
+  font: 800 clamp(9px, 1.1vw, 12px)/1.2 system-ui, sans-serif; letter-spacing: .19em;
+  text-shadow: 0 1px 3px #021121, 0 0 5px #021121, 0 0 12px #14659a;
+}
+#galaxy-core:focus-visible { outline: 2px solid #99e9ff; outline-offset: 3px; }
+@media (max-width: 699px) {
+  html.galaxy-exploring #galaxy-core span { top: 64%; width: 57px; white-space: normal; text-align: center; letter-spacing: .1em; }
+}
+html.light #galaxy-core:focus-visible { outline-color: #164477; }
 
 .galaxy-flight #galaxy-atlas {
   display:flex; align-items:center; min-height:44px; padding:0 11px; border:1px solid #6e8bb5; border-radius:999px;
@@ -263,6 +266,8 @@ html.light #galaxy-core :is(span,small) { color: #234c73; }
 #galaxy-orbits ellipse { opacity: .28; stroke-width: 1; }
 #galaxy-orbits ellipse.orbit-active { opacity: .7; stroke-width: 1.6; }
 #galaxy-orbits .orbit-glow { stroke-width: 9; opacity: .28; filter: blur(4px); }
+#galaxy-orbits .orbit-lane { stroke-width: 1.15; opacity: .28; }
+#galaxy-orbits .orbit-origin { fill: var(--orbit-ink); filter: drop-shadow(0 0 6px var(--orbit-ink)); }
 #galaxy-orbits .orbit-line { stroke-width: 2.2; stroke-linecap: round; }
 #galaxy-orbits .orbit-pulse { stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 8 105; stroke-dashoffset: 9; opacity: .85; }
 #galaxy-map :is([data-ring='inner'], [data-orbit='inner']) { --orbit-ink: #70c8ff; --orbit-light: #166793; }
@@ -281,10 +286,13 @@ html.light :is(.galaxy-rings button, #galaxy-route-controls) { color: #152747; b
 #galaxy-launch { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px;
   border-radius: 8px; background: #c7e5ff; color: #152747; text-decoration: none; white-space: nowrap; }
 #galaxy-launch:hover { background: #ecf7ff; }
-html.galaxy-exploring #galaxy-core { top: 53%; }
 @media (prefers-reduced-motion: no-preference) {
-  #galaxy-orbits .orbit-pulse { animation: cmc-orbit-signal 2.4s linear 2; }
+  #galaxy-orbits .orbit-glow { animation: cmc-orbit-glow .65s ease-out both; }
+  #galaxy-orbits .orbit-line { animation: cmc-orbit-draw .62s ease-out both; }
+  #galaxy-orbits .orbit-pulse { animation: cmc-orbit-signal 2.2s .24s linear 2; }
 }
+@keyframes cmc-orbit-draw { from { stroke-dasharray: 100; stroke-dashoffset: 100; } to { stroke-dasharray: 100; stroke-dashoffset: 0; } }
+@keyframes cmc-orbit-glow { from { opacity: 0; } to { opacity: .28; } }
 @keyframes cmc-orbit-signal { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -104; } }
 @media (max-width: 699px) {
   .galaxy-rings button { padding-inline: 10px; }
@@ -295,10 +303,30 @@ html.galaxy-exploring #galaxy-core { top: 53%; }
   #galaxy-region { top: var(--galaxy-controls-top); left: auto; right: 16px; }
   #galaxy-route-controls { left: 16px; bottom: 18px; translate: none; }
 }
-@media (max-width: 699px), (max-height: 540px) {
-  html.galaxy-exploring #galaxy-core { display: grid; place-items: center; top: 48%; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
-  html.galaxy-exploring #galaxy-core > span { font-size: 19px; }
-  html.galaxy-exploring #galaxy-core :is(strong, small) { display: none; }
-  html.galaxy-exploring #galaxy-core[hidden] { display: none; }
-}
 @media (max-width: 420px) { #galaxy-energy-chip { display: none; } }
+
+/* Teacher Studio's visible shield is part of the existing gateway, not a new lock. */
+#galaxy-map [data-world='lms-workspace'][data-locked='true'] .cmc-galaxy-link__orb::after {
+  width: 23px; height: 23px; margin: 1px 0 0 auto;
+  border-color: #ffe2a3; background-color: #271c32; background-size: 13px;
+  box-shadow: 0 0 10px #ffd38cbf, 0 0 22px #ad8cf17a;
+}
+#galaxy-map [data-world='lms-workspace'][data-locked='true'] .cmc-galaxy-link__caption { border-color: #b49264; }
+#galaxy-route-name[data-sealed='true'] { color: #ffdca3; }
+html.light #galaxy-route-name[data-sealed='true'] { color: #704919; }
+@media (prefers-reduced-motion: no-preference) {
+  #galaxy-map [data-world='lms-workspace'][data-locked='true'] .cmc-galaxy-link__orb::after { animation: cmc-shield-lock 7s ease-in-out infinite; }
+}
+@keyframes cmc-shield-lock { 50% { box-shadow: 0 0 15px #ffe2a3e0, 0 0 26px #ad8cf194; } }
+
+/* A collectible has a gold halo and a journal entry, not a destination link. */
+.cmc-galaxy-relic[data-collectible] {
+  --relic-hue: #ffdc94;
+  border: 1px dashed #e9c9899c;
+  background: radial-gradient(circle, #a377482b 0, #271b4599 46%, transparent 70%);
+}
+.cmc-galaxy-relic[data-collectible] span { width: 18px; height: 21px; }
+html.light .cmc-galaxy-relic[data-collectible] { border-color: #936a32; }
+#artifact-recovery { margin-top: .75em; color: #ffdba3; }
+html.light #artifact-recovery { color: #714c1c; }
+#galaxy-collection { margin: 4px 0 0; padding-inline-start: 16px; color: var(--flight-copy); font: 600 11px/1.5 system-ui, sans-serif; }
