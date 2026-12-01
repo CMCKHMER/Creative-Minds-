@@ -1,3 +1,4 @@
+import { rewardCompletion } from '../hooks/useProgress';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -758,6 +759,7 @@ export function ReaderWorkbook({ workbook, onClose, onOpenPdf }: ReaderWorkbookP
         readWorkbookOutbox().filter((item) => item.drillSlug === workbook.drillSlug).length,
       );
       if (res.ok && res.receipt) {
+        rewardCompletion(`workbook:${workbook.id}`);
         setState((prev) => ({
           ...prev,
           studentName: cleanedName,

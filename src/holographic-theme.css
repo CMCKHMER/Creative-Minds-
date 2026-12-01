@@ -433,6 +433,12 @@ html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
   transition: opacity .18s ease, visibility .18s ease;
 }
 
+/* In the outward view, the map replaces the orbit HUD rather than competing
+   with its links. The app's header stays available. */
+.cmc-app[data-galaxy-map-open] :is(.cmc-intelligence-overlay, .cmc-news-earth-slot--sphere) {
+  display: none !important;
+}
+
 .cmc-sphere-environment__frame {
   position: absolute;
   inset: 0;

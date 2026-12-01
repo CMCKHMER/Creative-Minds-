@@ -1026,7 +1026,7 @@ export function KnowledgeGalaxy({ query = '' }: KnowledgeGalaxyProps) {
                 <div className="cmc-galaxy-progress">
                   <div className="cmc-galaxy-progress-head">
                     <span>{progress.level.title}</span>
-                    <span>{progress.state.xp} XP</span>
+                    <span>{progress.state.xp} Energy</span>
                   </div>
                   <div
                     className="cmc-galaxy-progress-bar"

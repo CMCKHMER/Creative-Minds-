@@ -58,3 +58,63 @@ html.light #galaxy-discovery { background: #fbfdff; color: #2b4161; }
 html.light #galaxy-map .cmc-galaxy-link__caption { background: var(--cmc-marble-face, #f9fbff); box-shadow: var(--cmc-marble-depth, 0 3px 10px #0005); }
 .cmc-galaxy-link[data-discovered] strong::after { content:' ✓'; color:#7af1b4; }
 html.light .cmc-galaxy-link[data-discovered] strong::after { color:#116543; }
+
+/* The close-up remains the command sphere. These controls make the next
+   scale discoverable without requiring a wheel or a pinch gesture. */
+.galaxy-flight {
+  --flight-face: #0b1326;
+  --flight-ink: #eff7ff;
+  --flight-copy: #bad0e9;
+  position: absolute;
+  inset: max(92px, 11.5%) 0 auto;
+  z-index: 8;
+  display: flex;
+  justify-content: center;
+  align-items: start;
+  gap: 7px;
+  pointer-events: none;
+}
+html.light .galaxy-flight { --flight-face: #f7faff; --flight-ink: #132747; --flight-copy: #334b66; }
+.galaxy-flight[hidden], .galaxy-flight details[hidden] { display: none; }
+.galaxy-flight :is(button, summary) {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #6e8bb5;
+  border-radius: 999px;
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--flight-ink);
+  background: var(--flight-face);
+  font: 700 12px/1.18 system-ui,sans-serif;
+  box-shadow: 0 4px 18px #0005;
+}
+html.light .galaxy-flight :is(button, summary) { background: var(--cmc-marble-face); box-shadow: var(--cmc-marble-depth); }
+.galaxy-flight :is(button, summary):focus-visible { outline: 2px solid #74a7ef; outline-offset: 3px; }
+.galaxy-flight details { pointer-events: auto; }
+.galaxy-flight__card {
+  width: min(285px, calc(100vw - 24px));
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 13px;
+  border: 1px solid #6e8bb5;
+  border-radius: 15px;
+  color: var(--flight-ink);
+  background: var(--flight-face);
+  box-shadow: 0 10px 28px #0005;
+}
+.galaxy-flight__card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.galaxy-flight__card dt, .galaxy-flight__card p { color: var(--flight-copy); font: 600 11px/1.45 system-ui,sans-serif; }
+.galaxy-flight__card dd { font: 750 14px/1.4 system-ui,sans-serif; margin: 3px 0 0; }
+.galaxy-flight__card p { margin: 9px 0 0; }
+#galaxy-discovery { top: calc(max(92px, 11.5%) + 50px); }
+html.galaxy-exploring #labels { visibility: hidden; }
+@media (max-width: 699px) {
+  .galaxy-flight { inset-block-start: max(80px, 10%); }
+  .galaxy-flight :is(button, summary) { padding-inline: 10px; font-size: 11px; }
+  #galaxy-discovery { top: calc(max(80px, 10%) + 49px); }
+}

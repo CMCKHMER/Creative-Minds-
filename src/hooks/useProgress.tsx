@@ -10,11 +10,12 @@
 // disabled) degrades to an in-memory session instead of crashing the app.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  EMPTY_PROGRESS, PROGRESS_KEY, award, dayKey, earnedAchievements, levelFor, liveStreak,
+  EMPTY_PROGRESS, PROGRESS_KEY, award, completeActivity, dayKey, earnedAchievements, knowledgeSummary, levelFor, liveStreak,
+  newlyEarned, XP_REWARDS,
   parseProgress, recentPages, registerDay, visitPage,
   type Achievement, type ProgressState,
 } from '../lib/progress';
-import { findPage, hashKey } from '../lib/sitePages';
+import { TEACHER_COMMAND_CENTER_ROUTE, findPage, hashKey } from '../lib/sitePages';
 
 /** Fired by a game/practice component when the learner actually finishes. */
 export const COMPLETE_EVENT = 'cmc-complete';
@@ -46,6 +47,8 @@ function writeStored(state: ProgressState) {
 
 export interface ProgressApi {
   state: ProgressState;
+  knowledge: ReturnType<typeof knowledgeSummary>;
+  recordDiscovery: (route: string) => void;
   /** Streak as of now (0 if a day was missed). */
   streak: number;
   level: ReturnType<typeof levelFor>;
@@ -66,7 +69,12 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
   const [state, setState] = useState<ProgressState>({ ...EMPTY_PROGRESS });
   const [fresh, setFresh] = useState<Achievement[]>([]);
   const [lastGain, setLastGain] = useState(0);
-  const mounted = useRef(false);
+  const latest = useRef(state);
+  const commit = useCallback((next: ProgressState) => {
+    latest.current = next;
+    setState(next);
+    writeStored(next);
+  }, []);
 
   // Hydrate from storage, then count today.
   useEffect(() => {
@@ -75,27 +83,22 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
     const withVisitXp = isNewDay
       ? award(next, 'dailyVisit')
       : next;
-    setState(withVisitXp);
-    writeStored(withVisitXp);
-    mounted.current = true;
+    commit(withVisitXp);
     // One-shot hydration. registerDay is idempotent within a day.
-  }, []);
+  }, [commit]);
 
   // Record the page currently open (and every page change).
   const record = useCallback((hash: string) => {
     const key = hashKey(hash);
     const page = findPage(key);
     // Anchors and home are not "explored pages".
-    if (!page) return;
-    setState((prev) => {
-      const { state: next, xpGain, unlocked } = visitPage(prev, page.id);
-      if (next === prev) return prev;
-      writeStored(next);
-      if (xpGain) setLastGain(xpGain);
-      if (unlocked.length) setFresh((f) => [...f, ...unlocked]);
-      return next;
-    });
-  }, []);
+    const id = page?.id ?? (key === TEACHER_COMMAND_CENTER_ROUTE ? key : null);
+    if (!id) return;
+    const { state: next, xpGain, unlocked } = visitPage(latest.current, id);
+    commit(next);
+    if (xpGain) setLastGain(xpGain);
+    if (unlocked.length) setFresh((f) => [...f, ...unlocked]);
+  }, [commit]);
 
   useEffect(() => {
     record(window.location.hash);
@@ -106,16 +109,27 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
 
   // A game or practice set finished.
   useEffect(() => {
-    const onComplete = () => {
-      setState((prev) => {
-        const next = award(prev, 'complete');
-        writeStored(next);
-        setLastGain(25);
-        return next;
-      });
+    const onComplete = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: unknown }>).detail?.id;
+      const next = completeActivity(latest.current, id);
+      if (next === latest.current) return;
+      const unlocked = newlyEarned(next, next.achievements);
+      commit({ ...next, achievements: [...next.achievements, ...unlocked.map((item) => item.id)] });
+      if (unlocked.length) setFresh((f) => [...f, ...unlocked]);
+      setLastGain(XP_REWARDS.complete);
     };
-    window.addEventListener(COMPLETE_EVENT, onComplete as EventListener);
-    return () => window.removeEventListener(COMPLETE_EVENT, onComplete as EventListener);
+    window.addEventListener(COMPLETE_EVENT, onComplete);
+    return () => window.removeEventListener(COMPLETE_EVENT, onComplete);
+  }, [commit]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== PROGRESS_KEY && event.key !== null) return;
+      latest.current = readStored();
+      setState(latest.current);
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
   }, []);
 
   // Drop the "+5 XP" flash after a beat.
@@ -127,6 +141,8 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
 
   const api = useMemo<ProgressApi>(() => ({
     state,
+    knowledge: knowledgeSummary(state),
+    recordDiscovery: record,
     streak: liveStreak(state),
     level: levelFor(state.xp),
     earned: earnedAchievements(state),
@@ -136,7 +152,7 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
       .map((r) => ({ ...r, page: findPage(r.id) }))
       .filter((r) => r.page),
     lastGain,
-  }), [state, fresh, currentPageId, lastGain]);
+  }), [state, fresh, currentPageId, lastGain, record]);
 
   return <ProgressContext.Provider value={api}>{children}</ProgressContext.Provider>;
 }
