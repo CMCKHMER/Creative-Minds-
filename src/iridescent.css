@@ -32,110 +32,20 @@
    component skins and differ through the same set of color tokens.
    ============================================================ */
 
-:root {
-  /* The learning-studio stops — sky blue → teal → soft green → sunshine. */
-  --iri-a: #58bde8;   /* clear sky */
-  --iri-b: #27a8ad;   /* lagoon teal */
-  --iri-c: #55b99a;   /* soft green */
-  --iri-d: #f2c653;   /* sunny yellow */
-
-  /* The edge: 135deg carries sky/teal from the top-left into sunshine
-     toward the bottom-right, keeping the surface lively but restrained. */
-  --iri-edge: linear-gradient(
-    135deg,
-    rgba(88, 189, 232, 0.96) 0%,
-    rgba(39, 168, 173, 0.92) 34%,
-    rgba(85, 185, 154, 0.94) 68%,
-    rgba(242, 198, 83, 0.98) 100%
-  );
-  /* A muted edge for resting cards that must not shout. */
-  --iri-edge-soft: linear-gradient(
-    135deg,
-    rgba(88, 189, 232, 0.42) 0%,
-    rgba(39, 168, 173, 0.34) 35%,
-    rgba(85, 185, 154, 0.38) 70%,
-    rgba(242, 198, 83, 0.46) 100%
-  );
-
-  /* Card face: smoked glass over the page art. */
-  --iri-face: linear-gradient(
-    160deg,
-    rgba(36, 42, 34, 0.92) 0%,
-    rgba(27, 34, 27, 0.94) 55%,
-    rgba(22, 29, 23, 0.96) 100%
-  );
-  --iri-face-hover: linear-gradient(
-    160deg,
-    rgba(48, 57, 44, 0.95) 0%,
-    rgba(34, 43, 34, 0.96) 55%,
-    rgba(26, 37, 29, 0.98) 100%
-  );
-
-  /* The bloom that sits under a hovered/focus card. */
-  --iri-bloom:
-    0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 18px 40px -24px rgba(88, 189, 232, 0.55),
-    0 30px 70px -40px rgba(85, 185, 154, 0.55);
-  --iri-bloom-strong:
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 22px 48px -26px rgba(88, 189, 232, 0.7),
-    0 38px 84px -42px rgba(85, 185, 154, 0.7);
-
-  /* Inset top highlight — the glass lip that makes cards read as panes. */
-  --iri-lip: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-
-  /* Text on the card face. */
-  --iri-ink: #f6f4ff;
-  --iri-body: #ccd3e6;
-  --iri-mute: #94a3b8;
-  --iri-eyebrow: #8ff3ff;
-
-  --iri-radius: 1.5rem;
-  --iri-radius-sm: 1rem;
-}
-
+:root,
 html.light {
-  /* Creamy white glass with calm sky/teal edges and a small sunshine note. */
-  --iri-edge: linear-gradient(
-    135deg,
-    rgba(34, 151, 202, 0.72) 0%,
-    rgba(25, 151, 159, 0.62) 34%,
-    rgba(67, 165, 137, 0.62) 68%,
-    rgba(224, 169, 48, 0.7) 100%
-  );
-  --iri-edge-soft: linear-gradient(
-    135deg,
-    rgba(34, 151, 202, 0.28) 0%,
-    rgba(25, 151, 159, 0.22) 35%,
-    rgba(67, 165, 137, 0.23) 70%,
-    rgba(224, 169, 48, 0.28) 100%
-  );
-  --iri-face: linear-gradient(
-    160deg,
-    rgba(255, 255, 251, 0.96) 0%,
-    rgba(248, 251, 246, 0.94) 55%,
-    rgba(238, 247, 243, 0.96) 100%
-  );
-  --iri-face-hover: linear-gradient(
-    160deg,
-    rgba(255, 255, 253, 0.98) 0%,
-    rgba(251, 253, 247, 0.97) 55%,
-    rgba(237, 248, 245, 0.98) 100%
-  );
-  --iri-bloom:
-    0 0 0 1px rgba(255, 255, 255, 0.72),
-    0 16px 36px -22px rgba(34, 151, 202, 0.24),
-    0 28px 60px -38px rgba(224, 169, 48, 0.22);
-  --iri-bloom-strong:
-    0 0 0 1px rgba(255, 255, 255, 0.78),
-    0 20px 44px -24px rgba(34, 151, 202, 0.32),
-    0 34px 74px -40px rgba(224, 169, 48, 0.3);
-  --iri-lip: inset 0 1px 0 rgba(255, 255, 255, 0.96);
-
-  --iri-ink: #19384a;
-  --iri-body: #49616a;
-  --iri-mute: #71858b;
-  --iri-eyebrow: #137c96;
+  --iri-edge: linear-gradient(135deg, var(--iri-a), var(--iri-b), var(--iri-c), var(--iri-d));
+  --iri-edge-soft: linear-gradient(135deg, var(--cmc-card-edge), color-mix(in srgb, var(--iri-c) 26%, transparent), color-mix(in srgb, var(--iri-d) 24%, transparent));
+  --iri-face: linear-gradient(var(--cmc-card-face), var(--cmc-card-face));
+  --iri-face-hover: linear-gradient(var(--cmc-card-raised), var(--cmc-card-raised));
+  --iri-bloom: var(--cmc-card-glow);
+  --iri-bloom-strong: var(--cmc-card-glow-hover);
+  --iri-lip: var(--cmc-specular);
+  --iri-ink: var(--cmc-ink);
+  --iri-body: var(--cmc-copy);
+  --iri-mute: var(--cmc-muted);
+  --iri-eyebrow: var(--cmc-focus);
+  --iri-radius: var(--cmc-radius);
 }
 
 /* ============================================================
@@ -162,8 +72,6 @@ html.light {
   background:
     var(--iri-face) padding-box,
     var(--iri-edge-current) border-box !important;
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
-  backdrop-filter: blur(22px) saturate(145%);
   box-shadow: var(--iri-lip), 0 20px 50px -34px rgba(4, 8, 20, 0.85);
   transition: box-shadow 0.35s ease, background 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -263,149 +171,45 @@ html.light .cmc-quick:hover .cmc-quick-chip::before {
    halo come from this layer. Existing .cmc-quick--{accent} rules in
    index.css still set `color`, and colour is not touched here. */
 
-/* ============================================================
-   3. BUTTONS — gradient pills with a lit edge
-   The reference's CTA: a saturated gradient pill with a glass
-   highlight along its top edge and a coloured shadow underneath.
-   ============================================================ */
-
+/* Shared action skins, including standalone React demos that do not render
+   .cmc-app. The sphere stylesheet also applies these materials to its rails. */
 .cmc-btn-primary,
 .cmc-btn-3d,
 .cmc-btn-3d--violet,
-.cmc-btn-3d--emerald {
+.cmc-btn-3d--emerald,
+.cmc-btn-ghost {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 0 !important; /* solid gradient fill — no border area needed */
-  border-radius: 999px !important;
+  border: 1px solid var(--cmc-secondary-edge) !important;
+  border-radius: var(--cmc-pill) !important;
   padding: 0.9rem 1.75rem !important;
   font-size: 0.72rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.14em !important;
   text-transform: uppercase !important;
-  color: #080d18 !important;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 52%),
-    linear-gradient(105deg, var(--iri-a) 0%, var(--iri-b) 38%, var(--iri-c) 72%, var(--iri-d) 100%) !important;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
-    0 10px 26px -12px rgba(88, 189, 232, 0.65),
-    0 14px 34px -16px rgba(85, 185, 154, 0.65) !important;
-  transition:
-    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.18s ease,
-    filter 0.2s ease;
+  color: var(--cmc-ink) !important;
+  background: var(--cmc-secondary-face) !important;
+  box-shadow: var(--cmc-specular) !important;
+  transition: transform var(--cmc-action-time), box-shadow var(--cmc-action-time);
 }
-
-/* A travelling sheen — the "premium" glint on the reference button. */
-.cmc-btn-primary::after,
-.cmc-btn-3d::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    100deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.45) 45%,
-    rgba(255, 255, 255, 0.12) 55%,
-    transparent 75%
-  );
-  transform: translateX(-120%);
-  transition: transform 0.7s ease;
-  pointer-events: none;
+.cmc-btn-primary {
+  border-color: transparent !important;
+  background: var(--cmc-primary-face) !important;
+  color: var(--cmc-primary-ink) !important;
 }
-
-.cmc-btn-primary:hover::after,
-.cmc-btn-3d:hover::after {
-  transform: translateX(120%);
-}
-
-.cmc-btn-primary:hover,
-.cmc-btn-3d:hover,
-.cmc-btn-3d--violet:hover,
-.cmc-btn-3d--emerald:hover {
-  transform: translateY(-2px) !important;
-  filter: saturate(1.12) brightness(1.05) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-    0 14px 32px -12px rgba(88, 189, 232, 0.8),
-    0 20px 44px -18px rgba(85, 185, 154, 0.8) !important;
-}
-
-.cmc-btn-primary:active,
-.cmc-btn-3d:active,
-.cmc-btn-3d--violet:active,
-.cmc-btn-3d--emerald:active {
-  transform: translateY(1px) scale(0.99) !important;
-  filter: brightness(0.98) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 4px 12px -6px rgba(88, 189, 232, 0.55) !important;
-}
-
-html.light .cmc-btn-primary,
-html.light .cmc-btn-3d,
-html.light .cmc-btn-3d--violet,
-html.light .cmc-btn-3d--emerald {
-  color: #080d18 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.10),
-    0 10px 24px -14px rgba(34, 151, 202, 0.45),
-    0 14px 30px -18px rgba(224, 169, 48, 0.45) !important;
-}
-
-/* Ghost buttons: a glass pill whose edge lights up in the same gradient. */
 .cmc-btn-ghost {
-  border: 1px solid transparent !important;
-  border-radius: 999px !important;
-  padding: 0.9rem 1.6rem !important;
-  font-size: 0.72rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-  color: var(--iri-ink) !important;
-  background:
-    linear-gradient(160deg, rgba(32, 38, 30, 0.82), rgba(20, 27, 21, 0.88)) padding-box,
-    var(--iri-edge-soft) border-box !important;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--iri-lip), 0 12px 28px -20px rgba(4, 8, 20, 0.8);
-  transition: box-shadow 0.25s ease, transform 0.18s ease;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
-
-.cmc-btn-ghost:hover {
-  --iri-edge-soft: var(--iri-edge);
-  border: 1px solid transparent !important;
-  background:
-    linear-gradient(160deg, rgba(40, 47, 37, 0.9), rgba(27, 35, 26, 0.92)) padding-box,
-    var(--iri-edge) border-box !important;
-  box-shadow: var(--iri-lip), var(--iri-bloom);
-  transform: translateY(-1px);
+:is(.cmc-btn-primary, .cmc-btn-3d, .cmc-btn-3d--violet, .cmc-btn-3d--emerald, .cmc-btn-ghost):not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
+  transform: translateY(var(--cmc-action-lift));
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
 }
-
-html.light .cmc-btn-ghost {
-  border: 1px solid transparent !important;
-  color: var(--iri-ink) !important;
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(240, 244, 252, 0.88)) padding-box,
-    var(--iri-edge-soft) border-box !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 26px -20px rgba(15, 23, 42, 0.35);
+:is(.cmc-btn-primary, .cmc-btn-3d, .cmc-btn-3d--violet, .cmc-btn-3d--emerald, .cmc-btn-ghost):not(:disabled, [aria-disabled='true']):active {
+  transform: translateY(2px);
 }
-html.light .cmc-btn-ghost:hover {
-  border: 1px solid transparent !important;
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 255, 0.94)) padding-box,
-    var(--iri-edge) border-box !important;
-}
-
-/* The arrow inside a ghost pill keeps the reference's accent instead of
-   the hard-coded cyan-200, which loses contrast on light glass. */
 .cmc-btn-ghost svg { color: currentColor; opacity: 0.72; }
 
 /* ============================================================
@@ -718,7 +522,7 @@ html.light .iri-ring {
 /* Assessment packs — the list rows, which are cards without a fill */
 #toefl-junior-assessments article {
   border: 1px solid transparent !important;
-  border-radius: var(--iri-radius-sm) !important;
+  border-radius: var(--cmc-radius) !important;
   padding-inline: 1rem;
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01)) padding-box,
@@ -917,8 +721,6 @@ html.light .cmc-my-score-btn:focus-visible {
   box-shadow:
     var(--iri-lip),
     0 40px 90px -40px rgba(4, 8, 20, 0.9) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  backdrop-filter: blur(24px) saturate(140%);
 }
 html.light .cmc-score-sheet {
   border: 1px solid transparent !important;
@@ -1086,8 +888,6 @@ html.light .cmc-score-alert {
   background:
     linear-gradient(160deg, rgba(32, 38, 30, 0.72), rgba(20, 27, 21, 0.8)) padding-box,
     linear-gradient(120deg, color-mix(in srgb, var(--shelf) 62%, transparent), rgba(255, 255, 255, 0.14) 55%, color-mix(in srgb, var(--shelf) 28%, transparent)) border-box;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
   box-shadow: var(--iri-lip), 0 10px 24px -20px rgba(4, 8, 20, 0.8);
   cursor: pointer;
   transition: transform 0.18s ease, box-shadow 0.25s ease, background 0.25s ease;

@@ -15,6 +15,7 @@ function contrastRatio(foreground: string, background: string) {
 
 const mainSource = readFileSync('src/main.tsx', 'utf8');
 const appSource = readFileSync('src/App.tsx', 'utf8');
+const tokens = readFileSync('public/assets/css/cmc-system.css', 'utf8');
 const theme = readFileSync('src/holographic-theme.css', 'utf8');
 
 describe('site-wide holographic sphere visual system', () => {
@@ -77,15 +78,15 @@ describe('site-wide holographic sphere visual system', () => {
   it('keeps light mode readable in the cyan-blue-violet spatial palette', () => {
     expect(theme).toContain('--spatial-cyan: #087d99;');
     expect(theme).toContain('--spatial-violet: #7152b8;');
-    expect(theme).toContain('--iri-d: #a9489d;');
+    expect(tokens).toContain('--iri-d: #12F7D6;');
     expect(theme).toContain('color: #1d2f49 !important;');
     expect(theme).toContain('html.light .cmc-app .cmc-intelligence-module');
   });
 
   it('applies one readable dark/light spatial skin to every page opened from the sphere', () => {
     expect(appSource).toContain('<div className="cmc-page-body">{body}</div>');
-    expect(theme).toContain('--route-face: rgba(8, 20, 37, .9);');
-    expect(theme).toContain('--route-face: rgba(244, 249, 252, .96);');
+    expect(theme).toContain('--route-face: var(--cmc-card-face);');
+    expect(tokens).toContain('--cmc-card-face: rgba(10, 20, 35, .70);');
     expect(theme).toContain('.cmc-app .cmc-page-body :is(h1, h2, h3, h4)');
     expect(theme).toContain('.cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel');
     expect(theme).toContain('backdrop-filter: none !important;');
@@ -111,19 +112,19 @@ describe('site-wide holographic sphere visual system', () => {
     expect(appSource).toContain('<TeacherCommandCenterHandoff pageHref={TEACHER_COMMAND_CENTER_PAGE} />');
     expect(SITE_PAGES.length).toBeGreaterThan(20);
     expect(theme).toContain('html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel');
-    expect(theme).toContain('background: linear-gradient(145deg, #fff 0%, #f5f9fc 68%, #faf8f1 100%) !important;');
+    expect(theme).toContain('background: var(--cmc-card-face) !important;');
     expect(theme).toContain('transform: perspective(1100px) translate3d(0,-5px,16px);');
     expect(theme).toContain('html.light .cmc-app .cmc-game-card-3d:hover');
     expect(theme).toContain('.cmc-app .cmc-page-body :is(h1, h2, h3, h4)');
-    expect(theme).toContain('--route-ink: #172d47;');
-    expect(theme).toContain('--route-copy: #3e556e;');
+    expect(theme).toContain('--route-ink: var(--cmc-ink);');
+    expect(theme).toContain('--route-copy: var(--cmc-copy);');
   });
 
   it('keeps shared route ink above WCAG AA contrast on both light and dark card faces', () => {
-    expect(contrastRatio('#172d47', '#f5f9fc')).toBeGreaterThan(7);
-    expect(contrastRatio('#3e556e', '#f5f9fc')).toBeGreaterThan(4.5);
-    expect(contrastRatio('#e6f0fb', '#081425')).toBeGreaterThan(10);
-    expect(contrastRatio('#c2d1e1', '#081425')).toBeGreaterThan(8);
+    expect(contrastRatio('#12233B', '#EFF7FF')).toBeGreaterThan(7);
+    expect(contrastRatio('#263D56', '#EFF7FF')).toBeGreaterThan(4.5);
+    expect(contrastRatio('#FFFFFF', '#192A42')).toBeGreaterThan(10);
+    expect(contrastRatio('#D8E6F3', '#192A42')).toBeGreaterThan(8);
   });
 
   it('uses a bright console stage and opaque 3D stats/panels in light mode', () => {

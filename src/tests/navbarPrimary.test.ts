@@ -68,7 +68,7 @@ describe('desktop primary navbar stays decluttered', () => {
   it('wraps action rows and gives shared controls rounded depth without blur', () => {
     expect(THEME_CSS).toContain('.cmc-app :is(.cmc-hero-actions, .cmc-page-bar-steps');
     expect(THEME_CSS).toContain('flex-wrap: wrap;');
-    expect(THEME_CSS).toContain('border-radius: 999px !important;');
+    expect(THEME_CSS).toContain('border-radius: var(--cmc-pill) !important;');
     expect(THEME_CSS).toContain('backdrop-filter: none !important;');
   });
 });

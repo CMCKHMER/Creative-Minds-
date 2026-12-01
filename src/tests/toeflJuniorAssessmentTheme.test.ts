@@ -19,7 +19,7 @@ describe('TOEFL Junior assessment spatial theme', () => {
     expect(theme).toContain('font-weight: 800 !important;');
     expect(theme).toContain('text-shadow: 0 0 15px rgba(73,233,255,.13);');
     expect(theme).toContain('html.light #toefl-junior-assessments .cmc-assessment-module');
-    expect(theme).toContain('background: linear-gradient(145deg, rgba(7,18,35,.94)');
-    expect(theme).toContain('background: linear-gradient(145deg, rgba(252,254,255,.98)');
+    expect(theme).toMatch(/#toefl-junior-assessments \.cmc-assessment-module \{[^}]*background: var\(--cmc-card-face\)/);
+    expect(theme).toMatch(/#toefl-junior-assessments \.cmc-assessment-module:hover \{[^}]*background: var\(--cmc-card-raised\)/);
   });
 });

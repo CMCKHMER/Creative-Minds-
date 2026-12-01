@@ -5,7 +5,6 @@
    requested steel-blue and midnight-navy regular-page palette. */
 html.light {
   --g-mute: #5c7477;
-  --iri-mute: #5c7477;
   --cmc-l-text-soft: #526a70;
   --cmc-l-text-dim: #4b6268;
 }
@@ -273,25 +272,6 @@ html.light .cmc-quick .cmc-stat-row > .cmc-stat { border-left-color: rgba(24, 68
   .cmc-page-card:focus-visible { transform: none !important; }
 }
 
-/* Palette update: reference-board navy/steel blue for the regular page;
-   the light toggle becomes crisp white with understated antique gold. */
-:root {
-  --iri-a: #415a77;
-  --iri-b: #526a83;
-  --iri-c: #b3af8f;
-  --iri-d: #e0e1dd;
-  --iri-edge: linear-gradient(135deg, #415a77 0%, #526a83 42%, #8f927f 70%, #b3af8f 100%);
-  --iri-edge-soft: linear-gradient(135deg, rgba(65, 90, 119, 0.52), rgba(82, 106, 131, 0.4) 42%, rgba(179, 175, 143, 0.52));
-  --iri-face: linear-gradient(160deg, rgba(27, 38, 59, 0.94), rgba(13, 27, 42, 0.97));
-  --iri-face-hover: linear-gradient(160deg, rgba(45, 61, 83, 0.96), rgba(20, 37, 56, 0.98));
-  --iri-bloom: 0 0 0 1px rgba(224, 225, 221, 0.04), 0 18px 40px -24px rgba(65, 90, 119, 0.56), 0 30px 70px -40px rgba(179, 175, 143, 0.3);
-  --iri-bloom-strong: 0 0 0 1px rgba(224, 225, 221, 0.06), 0 22px 48px -26px rgba(65, 90, 119, 0.68), 0 38px 84px -42px rgba(179, 175, 143, 0.4);
-  --iri-ink: #e0e1dd;
-  --iri-body: #d2d2ca;
-  --iri-mute: #b3af8f;
-  --iri-eyebrow: #b3af8f;
-}
-
 html.light {
   --cmc-l-page: #ffffff;
   --cmc-l-surface: #fbfaf6;
@@ -314,20 +294,6 @@ html.light {
   --g-warm: #b3af8f;
   --g-pill: #b3af8f;
   --g-pill-ink: #0d1b2a;
-  --iri-a: #415a77;
-  --iri-b: #526a83;
-  --iri-c: #b3af8f;
-  --iri-d: #8b8057;
-  --iri-edge: linear-gradient(135deg, rgba(65, 90, 119, 0.42), rgba(82, 106, 131, 0.3) 36%, rgba(179, 175, 143, 0.72) 72%, #b3af8f 100%);
-  --iri-edge-soft: linear-gradient(135deg, rgba(65, 90, 119, 0.18), rgba(82, 106, 131, 0.14) 36%, rgba(179, 175, 143, 0.34) 72%, rgba(179, 175, 143, 0.42));
-  --iri-face: linear-gradient(160deg, #ffffff 0%, #fffefa 58%, #f8f5eb 100%);
-  --iri-face-hover: linear-gradient(160deg, #ffffff 0%, #fffdf7 55%, #f3f0e5 100%);
-  --iri-bloom: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 16px 36px -22px rgba(65, 90, 119, 0.16), 0 28px 60px -38px rgba(179, 175, 143, 0.3);
-  --iri-bloom-strong: 0 0 0 1px rgba(255, 255, 255, 0.96), 0 20px 44px -24px rgba(65, 90, 119, 0.2), 0 34px 74px -40px rgba(179, 175, 143, 0.4);
-  --iri-ink: #0d1b2a;
-  --iri-body: #1b263b;
-  --iri-mute: #6f6c58;
-  --iri-eyebrow: #786f4b;
 }
 
 html.light body { background-color: #fff; color: #1b263b; }
@@ -428,8 +394,6 @@ html.light .cmc-quick .text-slate-400 { color: #5f6470; }
 html.light .cmc-quick > span.cmc-quick-bg { background: linear-gradient(90deg, rgba(255,255,255,.96), rgba(255,255,255,.76) 58%, rgba(243,240,229,.38)); }
 html.light .cmc-quick-rack-button { color: #0d1b2a; border-color: rgba(179,175,143,.62); }
 html.light .cmc-quick-rack-button:hover { background: #b3af8f; }
-html.light .cmc-btn-primary,
-html.light .cmc-btn-3d { color: #0d1b2a !important; background: linear-gradient(135deg, #c4c0a5, #b3af8f 62%, #a49d76) !important; }
 html.light [data-keep-dark] [class~="bg-slate-950"],
 html.light [data-keep-dark] .bg-slate-950,
 html.light [data-keep-dark][class~="bg-slate-950"] { background-color: #0d1b2a; }
@@ -446,22 +410,13 @@ html.light [data-keep-dark] [class~="bg-slate-950/60"] { background-color: rgba(
 html.light [data-keep-dark] [class~="bg-slate-950/70"] { background-color: rgba(13, 27, 42, 0.7); }
 html.light [data-keep-dark] [class~="bg-slate-950/80"] { background-color: rgba(13, 27, 42, 0.8); }
 html.light [data-keep-dark] [class~="bg-slate-950/90"] { background-color: rgba(13, 27, 42, 0.9); }
-/* Quick-launch cards use the same luminous marble glass in light mode. The
-   shared iridescent surface reads these local tokens; hover swaps in the
-   indigo edge and bloom for a clear mouse/focus response. */
+/* Quick-launch cards use the shared surface in light mode; these rules keep local text and focus contrast. */
 html.light .cmc-quick {
-  --iri-face: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(247, 248, 255, 0.91) 55%, rgba(238, 240, 252, 0.94));
-  --iri-face-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.98), rgba(246, 247, 255, 0.96) 55%, rgba(235, 237, 253, 0.98));
-  --iri-edge: linear-gradient(135deg, rgba(99, 102, 241, 0.92), rgba(129, 140, 248, 0.9) 48%, rgba(79, 70, 229, 0.94));
-  --iri-edge-soft: linear-gradient(135deg, rgba(99, 102, 241, 0.36), rgba(129, 140, 248, 0.3) 48%, rgba(79, 70, 229, 0.36));
-  --iri-bloom: 0 0 0 1px rgba(99, 102, 241, 0.16), 0 18px 42px -22px rgba(79, 70, 229, 0.42), 0 30px 62px -36px rgba(129, 140, 248, 0.32);
-  --iri-lip: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(99, 102, 241, 0.08);
   color: #1e1b4b;
   box-shadow: var(--iri-lip), 0 18px 42px -30px rgba(55, 48, 163, 0.22);
 }
 html.light .cmc-quick:hover,
 html.light .cmc-quick:focus-visible {
-  --iri-edge-current: var(--iri-edge);
   box-shadow: var(--iri-lip), var(--iri-bloom);
 }
 html.light .cmc-quick .text-white { color: #1e1b4b; }
