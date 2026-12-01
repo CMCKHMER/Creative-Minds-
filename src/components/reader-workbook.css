@@ -77,7 +77,7 @@ html.light .cmc-rwb {
   padding: 0.55rem 0.85rem;
   background: var(--rwb-bar);
   border-bottom: 1px solid var(--rwb-border);
-  backdrop-filter: blur(12px);
+
 }
 
 .cmc-rwb-body {
@@ -92,7 +92,7 @@ html.light .cmc-rwb {
   background: var(--rwb-bar);
   border-top: 1px solid var(--rwb-border);
   padding: 0.6rem 0.85rem;
-  backdrop-filter: blur(12px);
+
 }
 
 .cmc-rwb-btn {
@@ -161,7 +161,7 @@ html.light .cmc-rwb {
 @media (min-width: 640px) {
   .cmc-rwb-sheet {
     padding: 1.4rem;
-  }
+}
 }
 
 .cmc-rwb-card {
@@ -437,25 +437,25 @@ html.light .cmc-rwb {
 @media print {
   body > *:not(.cmc-rwb) {
     display: none !important;
-  }
+}
   .cmc-rwb {
     position: static !important;
     display: block !important;
     background: #ffffff !important;
     color: #0f172a !important;
-  }
+}
   .cmc-rwb-header,
   .cmc-rwb-footer,
   .cmc-rwb-screen-only {
     display: none !important;
-  }
+}
   .cmc-rwb-body {
     overflow: visible !important;
-  }
+}
   .cmc-rwb-print-only {
     display: block !important;
     padding: 12mm;
     color: #0f172a !important;
     background: #ffffff !important;
-  }
+}
 }

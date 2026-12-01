@@ -49,7 +49,7 @@ describe('living education network shell', () => {
   it('gives floating quick links readable HUD cards and section text compact panels', () => {
     expect(themeSource).toContain('.cmc-app .cmc-intelligence-node,');
     expect(themeSource).toContain('.cmc-app .cmc-qdrawer-btn {');
-    expect(themeSource).toContain('background: linear-gradient(145deg, rgba(7,18,35,.96)');
+    expect(themeSource).toContain('background: var(--cmc-card-face) !important;');
     expect(themeSource).toContain('.cmc-app .cmc-section :is(header, article');
     expect(themeSource).toContain('html.light .cmc-app .cmc-intelligence-node');
   });
@@ -62,11 +62,7 @@ describe('living education network shell', () => {
     expect(themeSource).toContain('@keyframes cmc-module-float-a');
     expect(themeSource).toContain('.cmc-intelligence-telemetry');
     expect(themeSource).toContain(".cmc-app[data-route='home'] .cmc-intelligence-module {");
-    expect(themeSource).toContain('border-radius: 16px !important;');
-    expect(themeSource).toContain('--module-accent: #50eaff');
-    expect(themeSource).toContain('--module-accent: #c18bff');
-    expect(themeSource).toContain('html.light .cmc-app[data-route=\'home\'] .cmc-intelligence-module');
-    expect(themeSource).toContain('html.light .cmc-app[data-route=\'home\'] .cmc-intelligence-module--analytics');
+    expect(themeSource).toContain('background: var(--cmc-marble-face) !important;');
     expect(themeSource).toContain('cmc-intelligence-orbit,\n  .cmc-intelligence-module { animation: none !important; }');
   });
 
@@ -84,7 +80,7 @@ describe('living education network shell', () => {
     expect(markup.match(/cmc-footer-link-card/g)).toHaveLength(4);
     expect(markup).toContain('cmc-footer-legal');
     expect(themeSource).toContain('.cmc-app footer.cmc-network-footer .cmc-footer-link-card');
-    expect(themeSource).toContain('background: linear-gradient(145deg, rgba(6, 19, 38, .97)');
+    expect(themeSource).toContain('background: var(--cmc-card-face) !important;');
   });
 
   it('defaults to the midnight universe while preserving an explicitly saved light theme', () => {
@@ -94,10 +90,10 @@ describe('living education network shell', () => {
   });
 
   it('respects reduced motion and colors the network by learning layer', () => {
-    expect(themeSource).toContain('--holo-learning: #00d4ff');
-    expect(themeSource).toContain('--holo-ai: #a855f7');
-    expect(themeSource).toContain('--holo-achievement: #ffc857');
-    expect(themeSource).toContain('--holo-community: #34d399');
+    expect(themeSource).toContain('--holo-learning: var(--iri-a)');
+    expect(themeSource).toContain('--holo-ai: var(--iri-c)');
+    expect(themeSource).toContain('--holo-achievement: var(--iri-b)');
+    expect(themeSource).toContain('--holo-community: var(--iri-d)');
     expect(themeSource).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*?\.cmc-intelligence-routes path \{ animation: none; \}/);
   });
 });

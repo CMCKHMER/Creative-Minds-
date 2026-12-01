@@ -328,8 +328,6 @@ html.light .cmc-card {
   background:
     linear-gradient(145deg, rgba(43, 189, 218, 0.075), transparent 48%),
     linear-gradient(160deg, var(--g-glass-2), var(--g-glass));
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(135%);
-  backdrop-filter: blur(var(--g-blur)) saturate(135%);
   box-shadow: inset 0 1px 0 var(--g-line), var(--g-shadow);
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
@@ -346,8 +344,6 @@ html.light .cmc-glass {
   border-radius: 1.5rem;
   border: 1px solid var(--g-line);
   background: linear-gradient(160deg, var(--g-glass-2), var(--g-glass));
-  -webkit-backdrop-filter: blur(26px) saturate(140%);
-  backdrop-filter: blur(26px) saturate(140%);
   box-shadow: inset 0 1px 0 var(--g-line-2), var(--g-shadow);
 }
 .cmc-glass:hover,
@@ -359,8 +355,6 @@ html.light .cmc-glass:hover {
 html.light .glass-panel {
   background: var(--g-pane);
   border-color: var(--g-line);
-  -webkit-backdrop-filter: blur(var(--g-blur));
-  backdrop-filter: blur(var(--g-blur));
 }
 .glass-panel-light,
 html.light .glass-panel-light,
@@ -441,8 +435,6 @@ html.light .cmc-nav {
 html.light .cmc-nav.cmc-nav-scrolled {
   background-color: var(--g-pane);
   border-bottom: 1px solid var(--g-line);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  backdrop-filter: blur(24px) saturate(140%);
   box-shadow: 0 24px 40px -34px rgba(8, 14, 30, 0.6);
 }
 .cmc-nav-link,
@@ -468,8 +460,6 @@ html.light .cmc-nav .bg-slate-800\/80 {
   border-radius: 999px;
   border-color: var(--g-line-2);
   background-color: var(--g-glass);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
   color: var(--g-ink);
 }
 html.light .cmc-nav .bg-slate-900\/90,
@@ -848,8 +838,6 @@ html.light .cmc-hero::after { display: none; }
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.82);
   background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.06) 60%);
-  -webkit-backdrop-filter: blur(5px) brightness(1.08);
-  backdrop-filter: blur(5px) brightness(1.08);
   box-shadow: 0 30px 50px -30px rgba(10, 20, 60, 0.5), inset 0 0 26px rgba(255, 255, 255, 0.16);
   animation: g-disc-float 13s ease-in-out infinite alternate;
 }
@@ -868,8 +856,6 @@ html.light .cmc-hero::after { display: none; }
   inset: 0 auto 0 0;
   width: 100%;
   background: linear-gradient(180deg, var(--g-pane), var(--g-pane));
-  -webkit-backdrop-filter: blur(30px) saturate(125%);
-  backdrop-filter: blur(30px) saturate(125%);
   border-right: 1px solid var(--g-line);
   pointer-events: none;
 }
@@ -1027,8 +1013,6 @@ html.light .cmc-app > .fixed .bg-slate-900\/90 {
   border-color: var(--g-line-2);
   background-color: var(--g-pane);
   color: var(--g-ink);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
 }
 html.light .cmc-app > .fixed .bg-slate-900\/90 { border-color: rgba(17, 21, 28, 0.14); }
 
@@ -1144,8 +1128,6 @@ html.light .cmc-app footer { background-color: transparent; border-color: var(--
   border-radius: 999px;
   border: 1px solid var(--g-line);
   background: linear-gradient(160deg, var(--g-glass-2), var(--g-glass));
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(135%);
-  backdrop-filter: blur(var(--g-blur)) saturate(135%);
   color: var(--g-mute);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -1212,8 +1194,6 @@ html.light .cmc-directory-rule { background: linear-gradient(90deg, rgba(17, 21,
   border-radius: 1.15rem;
   border: 1px solid var(--g-line);
   background: linear-gradient(160deg, var(--g-glass-2), var(--g-glass));
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(135%);
-  backdrop-filter: blur(var(--g-blur)) saturate(135%);
   box-shadow: inset 0 1px 0 var(--g-line), 0 22px 40px -34px rgba(0, 0, 0, 0.6);
   color: var(--g-ink);
   text-align: left;
@@ -1343,8 +1323,6 @@ html.light .cmc-page-card-post svg { color: #96501f; }
   border-radius: 999px;
   border: 1px solid var(--g-line);
   background: linear-gradient(160deg, var(--g-glass-2), var(--g-glass));
-  -webkit-backdrop-filter: blur(var(--g-blur));
-  backdrop-filter: blur(var(--g-blur));
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1438,8 +1416,6 @@ html.light .cmc-page-body .cmc-section::before { display: none; }
   z-index: 40;
   border-bottom: 1px solid var(--g-line);
   background: var(--g-pane);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  backdrop-filter: blur(24px) saturate(140%);
 }
 html.light .cmc-subbar { border-bottom-color: rgba(17, 21, 28, 0.08); }
 .cmc-subbar > div { min-height: 60px; }
@@ -1502,8 +1478,6 @@ html.light .cmc-subbar-mark { background: radial-gradient(circle at 30% 25%, #ff
   z-index: -1;
   width: 100%;
   background: var(--g-pane);
-  -webkit-backdrop-filter: blur(30px) saturate(125%);
-  backdrop-filter: blur(30px) saturate(125%);
   border-right: 1px solid var(--g-line);
 }
 .cmc-board-inner {
@@ -1591,8 +1565,6 @@ html.light .cmc-subpage [data-keep-dark][class*='border-white/'] { border-color:
    stayed dark slabs under dark words in the light theme) */
 .cmc-subpage [class*='bg-gradient-to-br']:is([class*='from-slate-9'], [class*='via-slate-9']):not([data-keep-dark], [data-keep-dark] *) {
   background-image: linear-gradient(160deg, var(--g-glass-2), var(--g-glass));
-  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(135%);
-  backdrop-filter: blur(var(--g-blur)) saturate(135%);
   box-shadow: inset 0 1px 0 var(--g-line), var(--g-shadow);
 }
 html.light .cmc-subpage [class*='bg-gradient-to-br']:is([class*='from-slate-9'], [class*='via-slate-9']):not([data-keep-dark], [data-keep-dark] *) .text-white,
@@ -1695,7 +1667,7 @@ html.light .cmc-qdrawer-search-wrap {
 
 .cmc-qdrawer-search-icon { color: var(--g-mute); }
 .cmc-qdrawer-search {
-  background: rgba(6, 11, 22, 0.72);
+  background: var(--cmc-card-face);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--g-ink);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -2281,9 +2253,8 @@ html.light .cmc-holo-stage {
   font-weight: 700;
   letter-spacing: 0.1em;
   color: #e2e8f0;
-  background: rgba(5, 10, 26, 0.78);
+  background: var(--cmc-secondary-face);
   border: 1px solid rgba(167, 139, 250, 0.36);
-  backdrop-filter: blur(8px);
 }
 .cmc-holo-pulse {
   width: 0.38rem;
@@ -3123,7 +3094,7 @@ html.light .cmc-holo-tag {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  background: rgba(5, 10, 26, 0.76);
+  background: var(--cmc-card-face);
   border: 1px solid rgba(139, 92, 246, 0.32);
 }
 html.light .cmc-holo-blueprint {

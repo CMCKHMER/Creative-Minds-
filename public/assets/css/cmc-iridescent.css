@@ -21,89 +21,22 @@
      .btn / .btn-primary / button.primary        → gradient pill
    ============================================================ */
 
-:root {
-  --iri-a: #ff5ed2;
-  --iri-b: #a78bfa;
-  --iri-c: #22d3ee;
-  --iri-d: #5eead4;
+@import url("./cmc-system.css");
 
-  --iri-edge: linear-gradient(
-    135deg,
-    rgba(255, 94, 210, 0.95) 0%,
-    rgba(167, 139, 250, 0.85) 32%,
-    rgba(34, 211, 238, 0.9) 68%,
-    rgba(94, 234, 212, 0.95) 100%
-  );
-  --iri-edge-soft: linear-gradient(
-    135deg,
-    rgba(255, 94, 210, 0.42) 0%,
-    rgba(167, 139, 250, 0.30) 35%,
-    rgba(34, 211, 238, 0.38) 70%,
-    rgba(94, 234, 212, 0.42) 100%
-  );
-
-  --iri-face: linear-gradient(
-    160deg,
-    rgba(28, 18, 46, 0.90) 0%,
-    rgba(13, 20, 38, 0.92) 55%,
-    rgba(10, 26, 40, 0.94) 100%
-  );
-  --iri-face-hover: linear-gradient(
-    160deg,
-    rgba(38, 22, 60, 0.93) 0%,
-    rgba(17, 26, 48, 0.94) 55%,
-    rgba(12, 34, 50, 0.95) 100%
-  );
-
-  --iri-bloom:
-    0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 18px 40px -24px rgba(255, 94, 210, 0.55),
-    0 30px 70px -40px rgba(34, 211, 238, 0.55);
-  --iri-lip: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --iri-ink: #f6f4ff;
-  --iri-body: #ccd3e6;
-  --iri-mute: #94a3b8;
-  --iri-eyebrow: #8ff3ff;
-  --iri-radius: 20px;
-}
-
-/* Light theme: these pages mark it on <body>. */
+:root,
 body.light {
-  --iri-edge: linear-gradient(
-    135deg,
-    rgba(219, 39, 119, 0.72) 0%,
-    rgba(124, 58, 237, 0.60) 32%,
-    rgba(8, 145, 178, 0.66) 68%,
-    rgba(13, 148, 136, 0.72) 100%
-  );
-  --iri-edge-soft: linear-gradient(
-    135deg,
-    rgba(219, 39, 119, 0.34) 0%,
-    rgba(124, 58, 237, 0.26) 35%,
-    rgba(8, 145, 178, 0.30) 70%,
-    rgba(13, 148, 136, 0.34) 100%
-  );
-  --iri-face: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.94) 0%,
-    rgba(244, 246, 252, 0.90) 55%,
-    rgba(232, 238, 248, 0.92) 100%
-  );
-  --iri-face-hover: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.97) 0%,
-    rgba(246, 249, 255, 0.94) 55%,
-    rgba(236, 243, 253, 0.96) 100%
-  );
-  --iri-bloom:
-    0 0 0 1px rgba(255, 255, 255, 0.55),
-    0 16px 36px -22px rgba(219, 39, 119, 0.30),
-    0 28px 60px -38px rgba(8, 145, 178, 0.32);
-  --iri-lip: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --iri-ink: #0f172d;
-  --iri-body: #334155;
-  --iri-mute: #5b6b80;
-  --iri-eyebrow: #0e7490;
+  --iri-edge: linear-gradient(135deg, var(--iri-a), var(--iri-b), var(--iri-c), var(--iri-d));
+  --iri-edge-soft: linear-gradient(135deg, var(--cmc-card-edge), color-mix(in srgb, var(--iri-c) 26%, transparent), color-mix(in srgb, var(--iri-d) 24%, transparent));
+  --iri-face: linear-gradient(var(--cmc-card-face), var(--cmc-card-face));
+  --iri-face-hover: linear-gradient(var(--cmc-card-raised), var(--cmc-card-raised));
+  --iri-bloom: var(--cmc-card-glow);
+  --iri-bloom-strong: var(--cmc-card-glow-hover);
+  --iri-lip: var(--cmc-specular);
+  --iri-ink: var(--cmc-ink);
+  --iri-body: var(--cmc-copy);
+  --iri-mute: var(--cmc-muted);
+  --iri-eyebrow: var(--cmc-focus);
+  --iri-radius: var(--cmc-radius);
 }
 
 /* ============================================================
@@ -113,30 +46,19 @@ body.light {
    iridescent cards.
    ============================================================ */
 
+body {
+  color: var(--cmc-copy);
+  line-height: var(--cmc-leading);
+}
+body :is(h1, h2, h3, h4) { line-height: var(--cmc-heading-leading); }
+
 body .container {
   /* A real 1px border is required: the iridescent gradient paints the
      border box, so a zero-width border leaves nothing to show through. */
   border: 1px solid transparent !important;
-  border-radius: calc(var(--iri-radius) + 6px) !important;
-  background:
-    linear-gradient(180deg, rgba(9, 13, 24, 0.94), rgba(7, 11, 20, 0.96)) padding-box,
-    var(--iri-edge) border-box !important;
-  box-shadow:
-    var(--iri-lip),
-    0 30px 90px -40px rgba(0, 0, 0, 0.85),
-    0 0 80px -60px rgba(255, 94, 210, 0.5),
-    0 0 100px -70px rgba(34, 211, 238, 0.5) !important;
-}
-
-body.light .container {
-  border: 1px solid transparent !important;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(240, 244, 251, 0.96)) padding-box,
-    var(--iri-edge) border-box !important;
-  box-shadow:
-    var(--iri-lip),
-    0 28px 70px -40px rgba(15, 23, 42, 0.35),
-    0 0 70px -60px rgba(219, 39, 119, 0.30) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--iri-face) padding-box, var(--iri-edge) border-box !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 
 /* Inner cards that already have a rounded fill. */
@@ -155,7 +77,7 @@ body.light .container {
   background:
     var(--iri-face) padding-box,
     var(--iri-edge-soft) border-box !important;
-  box-shadow: var(--iri-lip), 0 16px 38px -30px rgba(4, 8, 20, 0.8) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   transition: box-shadow 0.35s ease, background 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -170,12 +92,23 @@ body.light .container {
   background:
     var(--iri-face-hover) padding-box,
     var(--iri-edge) border-box !important;
-  box-shadow: var(--iri-lip), var(--iri-bloom) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
   transform: translateY(-2px);
 }
 
+/* Only designated, in-flow worksheet cards get blur. Popup and shared-panel
+   controls keep their own tint without sampling the backdrop. */
+body *, body *::before, body *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body :is(.container, .passage-card, .hw-card, .quiz-card, .question-card, .section-card) {
+  -webkit-backdrop-filter: var(--cmc-card-blur) !important;
+  backdrop-filter: var(--cmc-card-blur) !important;
+}
+
 /* `.stat` is a small readout — it should not lift on hover. */
-.stat:hover { transform: none; box-shadow: var(--iri-lip), 0 16px 38px -30px rgba(4, 8, 20, 0.8) !important; }
+.stat:hover { transform: none; box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important; }
 
 /* ============================================================
    2. STAT NUMERALS — gradient ink, like the reference's "48 / 14.2k"
@@ -211,7 +144,7 @@ body.light .stat-num {
 .brand,
 .badge {
   border: 1px solid transparent !important;
-  border-radius: 999px !important;
+  border-radius: var(--cmc-pill) !important;
   background:
     linear-gradient(160deg, rgba(20, 26, 44, 0.75), rgba(12, 20, 36, 0.82)) padding-box,
     var(--iri-edge) border-box !important;
@@ -236,81 +169,46 @@ body.light .badge {
   box-shadow: 0 0 12px var(--iri-c), 0 0 22px rgba(255, 94, 210, 0.55) !important;
 }
 
-/* ============================================================
-   4. BUTTONS — gradient pills
-   ============================================================ */
-
-.btn,
-.btn-primary,
-button.primary,
-input[type='submit'] {
+/* Shared action family; anchors styled as actions opt into Marble-3D. */
+body :is(.btn, .btn-primary, button.primary, input[type='submit']) {
   position: relative;
-  border: 0 !important; /* solid gradient fill — no border area needed */
-  border-radius: 999px !important;
+  border: 1px solid var(--cmc-secondary-edge) !important;
+  border-radius: var(--cmc-pill) !important;
+  color: var(--cmc-ink) !important;
+  background: var(--cmc-secondary-face) !important;
+  box-shadow: var(--cmc-specular) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  letter-spacing: 0.12em !important;
+  letter-spacing: .12em !important;
   text-transform: uppercase !important;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.2s ease !important;
+  transition: transform var(--cmc-action-time), box-shadow var(--cmc-action-time) !important;
 }
-
-/* Primary action: the saturated gradient pill. */
-.btn-primary,
-button.primary,
-input[type='submit'] {
-  color: #080d18 !important;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 52%),
-    linear-gradient(105deg, var(--iri-a) 0%, var(--iri-b) 38%, var(--iri-c) 72%, var(--iri-d) 100%) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    0 10px 26px -12px rgba(255, 94, 210, 0.65),
-    0 14px 34px -16px rgba(34, 211, 238, 0.65) !important;
+body :is(.btn-primary, button.primary, input[type='submit']) {
+  border-color: transparent !important;
+  background: var(--cmc-primary-face) !important;
+  color: var(--cmc-primary-ink) !important;
 }
-
-.btn-primary:hover,
-button.primary:hover,
-input[type='submit']:hover {
-  transform: translateY(-2px);
-  filter: saturate(1.12) brightness(1.05);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 14px 32px -12px rgba(255, 94, 210, 0.8),
-    0 20px 44px -18px rgba(34, 211, 238, 0.8) !important;
+body :is(.btn-ghost, .btn-tertiary):not(.btn-primary) {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
-
-.btn-primary:active,
-button.primary:active,
-input[type='submit']:active {
-  transform: translateY(1px) scale(0.99);
-  filter: brightness(0.98);
+body a.btn:not(.btn-primary) {
+  border-color: var(--cmc-marble-edge) !important;
+  background: var(--cmc-marble-face) !important;
+  color: var(--cmc-marble-ink) !important;
+  box-shadow: var(--cmc-marble-depth) !important;
 }
-
-/* Secondary action: glass pill whose edge lights up on hover. */
-.btn:not(.btn-primary) {
-  border: 1px solid transparent !important;
-  color: var(--iri-ink) !important;
-  background:
-    linear-gradient(160deg, rgba(22, 28, 48, 0.85), rgba(13, 20, 36, 0.9)) padding-box,
-    var(--iri-edge-soft) border-box !important;
-  box-shadow: var(--iri-lip), 0 12px 28px -20px rgba(4, 8, 20, 0.8) !important;
+body :is(.btn, .btn-primary, button.primary, input[type='submit']):not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
+  transform: translateY(var(--cmc-action-lift));
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
 }
-.btn:not(.btn-primary):hover {
-  border: 1px solid transparent !important;
-  background:
-    linear-gradient(160deg, rgba(30, 36, 60, 0.92), rgba(18, 28, 48, 0.94)) padding-box,
-    var(--iri-edge) border-box !important;
-  box-shadow: var(--iri-lip), var(--iri-bloom) !important;
-  transform: translateY(-1px);
+body a.btn:not(.btn-primary, [aria-disabled='true']):is(:hover, :focus-visible) {
+  box-shadow: var(--cmc-marble-depth-hover) !important;
 }
-
-body.light .btn:not(.btn-primary) {
-  border: 1px solid transparent !important;
-  color: var(--iri-ink) !important;
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(240, 244, 252, 0.92)) padding-box,
-    var(--iri-edge-soft) border-box !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 12px 26px -20px rgba(15, 23, 42, 0.35) !important;
+body :is(.btn, .btn-primary, button.primary, input[type='submit']):focus-visible {
+  outline: 2px solid var(--cmc-focus);
+  outline-offset: 3px;
 }
 
 /* The theme toggle keeps its small pill but joins the system. */
@@ -352,7 +250,7 @@ body.light .grad {
 
 .option {
   border: 1px solid transparent !important;
-  border-radius: 12px !important;
+  border-radius: var(--cmc-radius) !important;
   background:
     linear-gradient(160deg, rgba(20, 26, 44, 0.72), rgba(12, 20, 36, 0.8)) padding-box,
     linear-gradient(135deg, rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0.10)) border-box !important;

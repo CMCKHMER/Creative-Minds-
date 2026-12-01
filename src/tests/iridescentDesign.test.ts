@@ -95,7 +95,7 @@ describe('iridescent layer — the gradient border is real', () => {
 
 describe('iridescent layer — both themes', () => {
   it('defines the same tokens for dark (:root) and light (html.light)', () => {
-    const rootBlock = /:root\s*\{([^}]*)\}/.exec(appCss)?.[1] ?? '';
+    const rootBlock = /:root,\s*html\.light\s*\{([^}]*)\}/.exec(appCss)?.[1] ?? '';
     const lightBlock = /html\.light\s*\{([^}]*)\}/.exec(appCss)?.[1] ?? '';
     for (const token of ['--iri-edge', '--iri-face', '--iri-bloom', '--iri-ink', '--iri-lip']) {
       expect(rootBlock, `:root ${token}`).toContain(token);
@@ -265,7 +265,7 @@ describe('iridescent layer — wins the cascade', () => {
     ['.cmc-page-card:hover', 'background', true],
     ['.cmc-score-sheet', 'background', true],
     ['.cmc-my-score-btn', 'background', true],
-    ['.cmc-btn-ghost', 'background', true],
+    ['.cmc-btn-ghost', 'background', false],
     ['.cmc-eyebrow', 'background', true],
     ['.cmc-quick-chip', 'background', true],
     // The primary CTA is a saturated gradient fill, not a two-layer edge.

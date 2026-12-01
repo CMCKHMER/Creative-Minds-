@@ -7,10 +7,10 @@ const theme = readFileSync('src/holographic-theme.css', 'utf8');
 /**
  * The home page renders an overlay *on top of* the sphere iframe
  * (`IntelligenceOverlay`, z-index 1) plus the news chip (z-index 35). Every
- * element in those layers floats directly on the live canvas, so a background
- * fill there is a black box on the globe.
+ * label and identity block in those layers must stay transparent. The
+ * individual, interactive shortcuts may use Marble-3D, but no backdrop blur.
  *
- * Four of them kept a plate for a long time and were reported repeatedly —
+ * Several elements kept a plate for a long time and were reported repeatedly —
  * each time because a rule *further down the file* re-added the fill with
  * `!important`, beating the transparency that looked correct higher up:
  *
@@ -24,9 +24,7 @@ const theme = readFileSync('src/holographic-theme.css', 'utf8');
  * regression: a new opaque fill added anywhere below these rules fails here.
  */
 const FLOATING = [
-  '.cmc-intelligence-node',
   '.cmc-intelligence-identity',
-  '.cmc-intelligence-module',
   '.cmc-news-earth-launch__meta',
 ];
 
@@ -90,6 +88,6 @@ describe('surfaces that float on the sphere paint no plate', () => {
     // The network hub and quick drawer live inside a page; a readable card
     // there is correct and must not be stripped along with the sphere overlays.
     const hub = winner('.cmc-network-hub__node', FILL_PROPS);
-    expect(hub).toContain('linear-gradient');
+    expect(hub).toBe('var(--cmc-card-face)');
   });
 });

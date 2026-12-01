@@ -22,8 +22,7 @@ function rulesFor(selector: string): string {
  * block over the sphere. This was reported on both desktop and mobile, with the
  * block landing under the node labels.
  *
- * Static chrome (topbar, legend, panel, zoom, reset) may keep the effect — it
- * never moves, so there is no layer churn to get wrong.
+ * Even static chrome floats over the moving canvas and cannot use blur.
  */
 describe('sphere readability over the live canvas', () => {
   it('keeps backdrop-filter off every label that sits on the sphere', () => {
@@ -106,8 +105,10 @@ describe('sphere readability over the live canvas', () => {
     expect(spherePage).toContain('rgba(2,4,12,.42) 72%,rgba(1,2,8,.82) 100%');
   });
 
-  it('still lets the static chrome use glass', () => {
-    expect(rulesFor('.glass')).toContain('backdrop-filter:blur(18px)');
+  it('never samples the canvas, including under the static chrome', () => {
+    const inlineCss = /<style[^>]*>([\s\S]*?)<\/style>/.exec(spherePage)?.[1] ?? '';
+    expect(inlineCss).toContain('#app *::after');
+    expect(inlineCss).not.toMatch(/backdrop-filter:\s*(?:blur\(|var\()/);
   });
 
   it('removes the boot layer from the document instead of leaving it faded', () => {

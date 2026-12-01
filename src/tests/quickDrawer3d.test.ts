@@ -34,7 +34,7 @@ describe('QuickDrawer 3D buttons & dark/light theme parity', () => {
     expect(css).toContain('.cmc-app .cmc-qdrawer-btn .cmc-qdrawer-arrow');
     expect(css).toContain('right: 12px;');
     expect(css).toContain('width: 24px !important;');
-    expect(css).toContain('border-radius: 50%;');
+    expect(css).toContain('border-radius: var(--cmc-circle);');
     expect(css).toContain('padding-inline-end: 3rem !important;');
   });
 
