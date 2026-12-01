@@ -479,7 +479,8 @@ html.embedded .hud .read-br { display:none; }
    would still be an empty focusable region with a close button, and clicking a
    node must open the category, not a blank rectangle. */
 #panel,
-#tooltip {
+#tooltip,
+.panel {
   display: none !important;
 }
 
@@ -1599,7 +1600,14 @@ try {
 } catch (e) { /* opened standalone */ }
 
 /* ------------------------------------------------------------ DOM: panel */
+/* The panel is hidden outright (see "no dark glass over the scene" above), so
+   it can never cover the sphere. The host used to be told a panel was open -
+   it then raised this frame above its own home chrome and faded the overlay
+   and the news card for a panel nobody can see. Report closed instead. If the
+   panel is ever shown again, flip this to true with the CSS. */
+var PANEL_SHOWN = false;
 function notifyPanelState(open) {
+  if (!PANEL_SHOWN) open = false;
   if (window.parent && window.parent !== window && document.documentElement.classList.contains('embedded')) {
     window.parent.postMessage({ type: 'cmc-holo-panel', open: !!open }, window.location.origin);
   }
