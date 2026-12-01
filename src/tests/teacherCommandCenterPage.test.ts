@@ -93,7 +93,7 @@ describe('every deck control reaches a real site page', () => {
 describe('the sphere hands the classroom node to the page', () => {
   it('posts a page hand-off instead of an in-app route', () => {
     expect(sphere).toContain("var kind = route === TEACHER_COMMAND_CENTER_ROUTE ? 'cmc-holo-open-page' : 'cmc-holo-navigate';");
-    expect(sphere).toContain('window.parent.postMessage({ type: kind, route: route }, window.location.origin);');
+    expect(sphere).toContain('window.parent.postMessage({ type: kind, route: route, origin: origin }, window.location.origin);');
     // Opened on its own (no host frame) the sphere still reaches the page.
     expect(sphere).toContain("window.location.href = route === TEACHER_COMMAND_CENTER_ROUTE ? TEACHER_COMMAND_CENTER_PAGE : './#' + route;");
   });
