@@ -60,7 +60,7 @@ export const GALAXIES: readonly Galaxy[] = [
     hint: 'What is new, what CMC is, and how it works',
     revealAt: 0,
     hue: 'cyan',
-    pages: ['announcements', 'news', 'features', 'whats-live', 'toolkit', 'faq'],
+    pages: ['announcements', 'news', 'features', 'whats-live', 'toolkit', 'faq', 'event-horizon'],
   },
   {
     id: 'assessment',

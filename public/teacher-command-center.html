@@ -782,6 +782,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
     <p class="tcc-index">00 / NAVIGATION</p>
     <h2 id="tcc-starmap-title">Classroom sectors</h2>
     <nav id="tcc-galaxy-links" aria-label="Classroom sector destinations"></nav>
+    <p><a class="tcc-return" data-app-atlas href="./?atlas=1">Open the Star Atlas</a></p>
   </section>
   <script src="assets/js/cmc-galaxy-worlds.js"></script>
 
@@ -943,6 +944,9 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
     try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
   }
 
+  Array.prototype.forEach.call(document.querySelectorAll('a[data-app-atlas]'), function (a) {
+    a.setAttribute('href', root + '?atlas=1');
+  });
   Array.prototype.forEach.call(document.querySelectorAll('a[data-app-core]'), function (a) {
     a.setAttribute('href', root + '?core=1');
   });
