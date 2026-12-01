@@ -1,0 +1,60 @@
+import { searchPages, type SearchHit } from './searchPages';
+import { findPage, TEACHER_COMMAND_CENTER_ROUTE, type SitePage } from './sitePages';
+
+export const SPEAKING_PRACTICE = {
+  id: 'toefl-speaking-practice', title: 'TOEFL iBT Speaking practice',
+  path: './toefl-ibt/toeflspeaking-MIGRATED.html', sector: 'TOEFL World',
+} as const;
+
+const speakingPage: SitePage = {
+  id: SPEAKING_PRACTICE.id, title: SPEAKING_PRACTICE.title,
+  blurb: 'Open the dedicated speaking practice with prompts and local microphone recording.',
+  group: 'tests', icon: 'graduation', kind: 'standalone',
+};
+const bridgePage: SitePage = {
+  id: TEACHER_COMMAND_CENTER_ROUTE, title: 'Teacher Command Center',
+  blurb: 'Visit the starship bridge for classroom operations and performance workspaces.',
+  group: 'classroom', icon: 'activity', kind: 'standalone',
+};
+
+export const CORE_PROMPTS = ['Show me TOEFL speaking resources', 'Find my class results', 'Recommend a learning game'];
+const ignore = new Set(['show', 'me', 'find', 'open', 'where', 'can', 'i', 'please', 'help', 'with', 'my', 'the', 'a', 'some', 'want', 'need', 'to', 'recommend', 'give', 'resources', 'for']);
+
+/** Site navigation only. It never sends prompts out or invents content. */
+export function searchCore(query: string): SearchHit[] {
+  if (!query.trim()) return [];
+  const words: string[] = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const has = (...choices: string[]) => choices.some((choice) => words.includes(choice));
+  const curated: SitePage[] = [];
+  function recommend(id: string) { const page = findPage(id); if (page) curated.push(page); }
+  if (has('speaking', 'pronunciation', 'speak') && (has('toefl', 'ibt', 'practice') || words.length === 1)) {
+    curated.push(speakingPage);
+    recommend('toefl-ibt-mock');
+  } else if (has('command', 'bridge') && has('teacher', 'classroom', 'center', 'centre', 'bridge')) {
+    curated.push(bridgePage); recommend('live-results');
+  } else if (has('results', 'performance', 'analytics', 'roster') && has('class', 'classroom', 'teacher', 'my', 'student')) {
+    recommend('live-results');
+  } else if (has('classroom') && has('create', 'new', 'start')) {
+    recommend('live-results');
+  } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge')) {
+    recommend(has('arcade') ? 'brain-lounge' : 'games');
+    recommend(has('arcade') ? 'games' : 'brain-lounge');
+  }
+  const filtered = words.filter((word) => !ignore.has(word)).join(' ');
+  const hits = searchPages(query);
+  const more = (filtered && filtered !== query.trim().toLowerCase()) ? searchPages(filtered) : [];
+  const all = [...curated.map((page) => ({ page, score: 2000 })), ...hits, ...more];
+  const seen = new Set<string>();
+  return all.filter(({ page }) => { if (seen.has(page.id)) return false; seen.add(page.id); return true; }).slice(0, 7);
+}
+
+export function corePathLabel(id: string): string | undefined {
+  if (id === SPEAKING_PRACTICE.id || id.startsWith('toefl-')) return 'TOEFL World';
+  if ([TEACHER_COMMAND_CENTER_ROUTE, 'live-results', 'lms-workspace', 'teacher-tools', 'daily-assessment'].includes(id)) return 'Teacher System';
+  if (id === 'games' || id === 'brain-lounge') return 'Games Planet';
+  if (id === 'library' || id === 'resources') return 'Knowledge Vault';
+  if (id === 'interactive-demo') return 'AI Academy';
+  if (id === 'kid-grades') return 'Student Universe';
+  if (id === 'gep-isec') return 'Research Labs';
+  if (id === 'announcements' || id === 'news') return 'Community Network';
+}

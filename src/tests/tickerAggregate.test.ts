@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { computeTickerStats, startOfTodayMs, weekStartMs } from '../../functions/lib/aggregate.cjs';
 
 /**
- * Pins the ticker stats semantics shared by the client-side aggregation
- * (src/components/TickerBanner.tsx, aggregate()) and the server-side
- * rollupTicker Cloud Function (functions/index.js via lib/aggregate.cjs).
- * If these tests change, BOTH implementations must move together.
+ * Pins the semantics of the server-side rollupTicker Cloud Function.
+ * The Universe Activity client consumes only the aggregated counts.
  *
  * Time anchors use Cambodia time (ICT, UTC+7) — the fixed offset the server
  * function relies on instead of a browser timezone.

@@ -168,3 +168,25 @@ export function feedStats(rows: FeedRow[], now: number): FeedStats {
     recentCount: rows.filter((r) => r.at > 0 && now - r.at < 86_400_000).length,
   };
 }
+
+
+export interface ClassMissionSummary { submissions: number; avgScore: number | null }
+
+/** Group only enrolled class attempts. Pending assignments count as submissions,
+ * not as zeroes; share-link tests without a class never enter a class planet. */
+export function summarizeClassMissions(attempts: readonly Record<string, unknown>[]): Map<string, ClassMissionSummary> {
+  const totals = new Map<string, { submissions: number; scored: number; sum: number }>();
+  for (const attempt of attempts) {
+    const id = attempt.classId;
+    if (typeof id !== 'string' || !id) continue;
+    const bucket = totals.get(id) ?? { submissions: 0, scored: 0, sum: 0 };
+    bucket.submissions++;
+    const score = attempt.scorePct;
+    if (attempt.drillSource !== 'assignment' && typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 100) {
+      bucket.scored++;
+      bucket.sum += score;
+    }
+    totals.set(id, bucket);
+  }
+  return new Map([...totals].map(([id, entry]) => [id, { submissions: entry.submissions, avgScore: entry.scored ? Math.round(entry.sum / entry.scored) : null }]));
+}

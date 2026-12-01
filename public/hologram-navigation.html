@@ -616,6 +616,9 @@ html.embedded .hud .read-br { display:none; }
     </div>
   </details>
 </div>
+<a id="galaxy-core" href="./?core=1" aria-label="Ask the CMC AI Core" hidden>
+  <span aria-hidden="true">✦</span> <strong>CMC AI CORE</strong><small>Ask · Search · Navigate</small>
+</a>
 <nav id="galaxy-map" aria-label="Galaxy destinations" hidden>
   <p id="galaxy-discovery"></p>
   <div id="galaxy-artifact" class="galaxy-artifact" role="region" aria-labelledby="artifact-name" hidden>
@@ -1631,6 +1634,12 @@ function layoutDeepSky() {
 /* Each destination is a real camera-space object. Its native HTML anchor is
    projected above it, so keyboard, touch and open-in-new-tab work normally. */
 var galaxyMap = document.getElementById('galaxy-map');
+var coreLink = document.getElementById('galaxy-core');
+coreLink.addEventListener('click', function (event) {
+  if (window.parent === window || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  event.preventDefault();
+  window.parent.postMessage({ type: 'cmc-core-open' }, location.origin);
+});
 var discovery = document.getElementById('galaxy-discovery');
 var flightControls = document.getElementById('galaxy-flight');
 var galaxyToggle = document.getElementById('galaxy-toggle');
@@ -1820,6 +1829,7 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
       galaxyWorlds[i].emergedAt = elapsedSceneTime;
       updateGalaxyWorlds(REDUCED ? 0 : elapsedSceneTime);
       announceMap(world.name + ' revealed. ' + (survey.nextSignal() ? 'Another signal is now detectable.' : 'All hidden signals resolved.'));
+      if (window.parent !== window) window.parent.postMessage({ type: 'cmc-sector-charted', route: world.route }, location.origin);
       link.focus();
     });
     galaxyMap.append(signal);
@@ -1961,6 +1971,7 @@ function updateGalaxyWorlds(t) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-mode', open: expanded }, location.origin);
   }
   flightControls.hidden = !available;
+  coreLink.hidden = !available || Boolean(openArtifact);
   galaxyMap.hidden = !expanded;
   if (!expanded && openArtifact) closeArtifact(false);
   galaxyWorlds.forEach(function (entry) {
@@ -2660,7 +2671,7 @@ document.addEventListener('keydown', function (e) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
     revealGalaxy(false); return;
   }
-  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight')) return;
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') { if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); } else if (focus.node >= 0) unfocus(); else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); } return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {

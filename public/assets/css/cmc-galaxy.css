@@ -219,3 +219,18 @@ html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: v
   .cmc-galaxy-relic[data-artifact='cube'] span { animation-delay: -1.5s; }
   .cmc-galaxy-relic[data-artifact='key'] span { animation-delay: -2.5s; }
 }
+
+/* The existing large WebGL sphere is the Core, not a second competing orb. */
+#galaxy-core {
+  position: absolute; z-index: 7; left: 50%; top: 59%; translate: -50% -50%;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px;
+  padding: 8px 13px; min-height: 44px; border: 1px solid #75daff; border-radius: 12px;
+  color: #f1fbff; background: #09172c; box-shadow: 0 0 21px #49d2ff48, inset 0 1px #84d6ff45;
+  text-decoration: none; font: 700 12px/1.22 system-ui, sans-serif; letter-spacing: .10em;
+}
+#galaxy-core[hidden] { display: none; }
+#galaxy-core > span { grid-row: span 2; color: #89e3ff; font-size: 22px; }
+#galaxy-core small { color: #bde2ff; font: 600 10px/1.2 system-ui, sans-serif; letter-spacing: 0; }
+#galaxy-core:is(:hover,:focus-visible) { outline: 2px solid #99e9ff; outline-offset: 3px; }
+html.light #galaxy-core { background: var(--cmc-marble-face, #f4faff); color: #102d4d; border-color: #6481ac; box-shadow: var(--cmc-marble-depth); }
+html.light #galaxy-core :is(span,small) { color: #234c73; }
