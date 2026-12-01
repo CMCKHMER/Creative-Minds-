@@ -1,0 +1,82 @@
+/* Shared visual tokens. React sets .light on <html>; worksheets use <body>. */
+:root {
+  --cmc-radius: 24px;
+  --cmc-pill: 999px;
+  --cmc-circle: 50%;
+  --cmc-space-0: #05070A;
+  --cmc-space-1: #08111C;
+  --cmc-space-2: #0E1624;
+  --cmc-space-3: #142238;
+  --cmc-space-4: #192A42;
+  --iri-a: #00E5FF;
+  --iri-b: #3AA8FF;
+  --iri-c: #8C5EFF;
+  --iri-d: #12F7D6;
+  --cmc-ink: #FFFFFF;
+  --cmc-copy: #D8E6F3;
+  --cmc-muted: #9AB3C8;
+  /* Decorative only on dark glass; use --cmc-muted for small text. */
+  --cmc-faint: #657586;
+  --cmc-card-face: rgba(10, 20, 35, .70);
+  --cmc-card-raised: color-mix(in srgb, var(--cmc-space-4) 82%, transparent);
+  --cmc-snow: rgba(255, 255, 255, .05);
+  --cmc-card-edge: color-mix(in srgb, var(--iri-a) 23%, transparent);
+  --cmc-card-glow: 0 0 40px rgba(0, 229, 255, .12);
+  --cmc-card-glow-hover: 0 0 60px rgba(0, 229, 255, .25);
+  --cmc-specular: inset 0 1px 0 rgba(255, 255, 255, .18);
+  --cmc-card-blur: blur(18px);
+  --cmc-leading: 1.6;
+  --cmc-heading-leading: 1.12;
+  --cmc-action-time: 300ms ease-out;
+  --cmc-action-lift: -3px;
+
+  /* White doesn't meet WCAG AA on this gradient. Deep navy clears AA at both stops. */
+  --cmc-primary-ink: #08111C;
+  --cmc-primary-face: linear-gradient(110deg, var(--iri-a), var(--iri-b));
+  --cmc-secondary-face: var(--cmc-snow);
+  --cmc-secondary-edge: rgba(255, 255, 255, .64);
+  --cmc-focus: var(--iri-a);
+
+  --cmc-marble-ink: #FFFFFF;
+  --cmc-marble-vein: var(--iri-c);
+  --cmc-marble-edge: #BEA4FF;
+  --cmc-marble-top: #48347F;
+  --cmc-marble-mid: #362966;
+  --cmc-marble-base: #242044;
+  --cmc-marble-bevel: #6C52AC;
+}
+
+html.light,
+body.light {
+  --cmc-ink: #12233B;
+  --cmc-copy: #263D56;
+  --cmc-muted: #435B76;
+  --cmc-faint: #5C6F88;
+  --cmc-card-face: rgba(239, 247, 255, .94);
+  --cmc-card-raised: rgba(247, 251, 255, .98);
+  --cmc-card-edge: rgba(29, 101, 155, .32);
+  --cmc-card-glow: 0 0 40px rgba(16, 100, 174, .10);
+  --cmc-card-glow-hover: 0 0 60px rgba(16, 100, 174, .18);
+  --cmc-specular: inset 0 1px 0 rgba(255, 255, 255, .95);
+  --cmc-secondary-face: rgba(238, 247, 255, .88);
+  --cmc-secondary-edge: #6884A1;
+  --cmc-focus: #1257A0;
+  --cmc-marble-ink: #0B284B;
+  --cmc-marble-vein: var(--iri-b);
+  --cmc-marble-edge: #3D79BF;
+  --cmc-marble-top: #ECF9FF;
+  --cmc-marble-mid: #C0E4FF;
+  --cmc-marble-base: #8DC3F4;
+  --cmc-marble-bevel: #619BD1;
+}
+
+/* Resolve theme-dependent layers at both theme roots. */
+:root, html.light, body.light {
+  --cmc-marble-face:
+    linear-gradient(180deg, rgba(255, 255, 255, .23), transparent 38%, transparent 78%, rgba(255, 255, 255, .12)),
+    repeating-linear-gradient(122deg, transparent 0 24px, color-mix(in srgb, var(--cmc-marble-vein) 38%, transparent) 25px, transparent 27px 48px),
+    radial-gradient(ellipse at 78% 0%, color-mix(in srgb, var(--cmc-marble-vein) 47%, transparent), transparent 68%),
+    linear-gradient(155deg, var(--cmc-marble-top), var(--cmc-marble-mid) 58%, var(--cmc-marble-base));
+  --cmc-marble-depth: var(--cmc-specular), inset 0 -2px 0 var(--cmc-marble-bevel), 0 3px 0 var(--cmc-marble-base), 0 0 16px color-mix(in srgb, var(--cmc-marble-vein) 24%, transparent);
+  --cmc-marble-depth-hover: var(--cmc-specular), inset 0 -2px 0 var(--cmc-marble-bevel), 0 5px 0 var(--cmc-marble-base), 0 0 24px color-mix(in srgb, var(--cmc-marble-vein) 52%, transparent);
+}

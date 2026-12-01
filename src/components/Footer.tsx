@@ -123,7 +123,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
                     <button
                       type="submit"
                       disabled={newsletterBusy || !newsletterConsent}
-                      className="cmc-btn-primary !min-h-0 shrink-0 !rounded-xl !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-45"
+                      className="cmc-btn-primary !min-h-0 shrink-0 !px-4 !py-2.5 !text-xs disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <span>{newsletterBusy ? 'Saving…' : 'Opt in'}</span>
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />

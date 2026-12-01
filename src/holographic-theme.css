@@ -2,58 +2,49 @@
  * AETHER — shared holographic command-sphere skin.
  * Loaded after the component skins so routed pages share the visual language
  * of public/hologram-navigation.html without changing their content or flows.
- * Light mode keeps the existing white-and-gold option.
+ * Shared palette and material tokens live in public/assets/css/cmc-system.css.
  */
 
 :root {
-  --holo-cyan: #00dff5;
-  --holo-blue: #3d8bff;
-  --holo-violet: #9b5cff;
-  --holo-gold: #ffb547;
+  --holo-cyan: var(--iri-a);
+  --holo-blue: var(--iri-b);
+  --holo-violet: var(--iri-c);
+  --holo-teal: var(--iri-d);
   --holo-grid: rgba(76, 157, 224, 0.075);
   --holo-line: rgba(0, 218, 255, 0.24);
-  --holo-panel: rgba(5, 14, 31, 0.82);
-
-  /* Re-skin shared iridescent components across every React route. */
-  --iri-a: #00dff5;
-  --iri-b: #3d8bff;
-  --iri-c: #8063ff;
-  --iri-d: #ffb547;
-  --iri-edge: linear-gradient(135deg, rgba(0, 229, 255, .96), rgba(61, 139, 255, .94) 42%, rgba(155, 92, 255, .92) 72%, rgba(255, 181, 71, .96));
-  --iri-edge-soft: linear-gradient(135deg, rgba(0, 229, 255, .42), rgba(61, 139, 255, .34) 42%, rgba(155, 92, 255, .32) 72%, rgba(255, 181, 71, .38));
-  --iri-face: linear-gradient(155deg, rgba(10, 23, 46, .96), rgba(5, 12, 27, .97) 65%, rgba(10, 16, 38, .98));
-  --iri-face-hover: linear-gradient(155deg, rgba(14, 35, 63, .97), rgba(8, 18, 39, .98) 65%, rgba(17, 20, 48, .98));
-  --iri-bloom: 0 0 0 1px rgba(255,255,255,.05), 0 16px 40px -24px rgba(0,229,255,.55), 0 28px 64px -38px rgba(155,92,255,.48);
-  --iri-bloom-strong: 0 0 0 1px rgba(255,255,255,.08), 0 20px 48px -24px rgba(0,229,255,.7), 0 36px 78px -38px rgba(155,92,255,.62);
-  --iri-eyebrow: #7beeff;
+  --holo-panel: color-mix(in srgb, var(--cmc-space-3) 82%, transparent);
 }
 
 html.light {
   --holo-grid: rgba(139, 128, 87, 0.07);
   --holo-line: rgba(139, 128, 87, 0.28);
   --holo-panel: rgba(255, 255, 255, 0.88);
-  --iri-a: #2086aa;
-  --iri-b: #4276a6;
-  --iri-c: #75678e;
-  --iri-d: #b28b3a;
-  --iri-edge: linear-gradient(135deg, rgba(49, 144, 177, .66), rgba(74, 122, 164, .55) 42%, rgba(135, 112, 153, .48) 72%, rgba(183, 145, 62, .78));
-  --iri-edge-soft: linear-gradient(135deg, rgba(49, 144, 177, .3), rgba(74, 122, 164, .24) 42%, rgba(135, 112, 153, .2) 72%, rgba(183, 145, 62, .34));
-  --iri-face: linear-gradient(155deg, rgba(255,255,255,.97), rgba(249,250,247,.96) 65%, rgba(250,247,239,.98));
-  --iri-face-hover: linear-gradient(155deg, #fff, rgba(250,252,250,.98) 65%, rgba(255,250,236,.99));
-  --iri-bloom: 0 0 0 1px rgba(255,255,255,.82), 0 16px 38px -24px rgba(49,144,177,.22), 0 24px 52px -36px rgba(183,145,62,.3);
-  --iri-bloom-strong: 0 0 0 1px rgba(255,255,255,.9), 0 20px 46px -24px rgba(49,144,177,.3), 0 32px 68px -38px rgba(183,145,62,.38);
-  --iri-eyebrow: #8a6b2c;
 }
 
 html:not(.light) body {
-  background: #03050e;
+  background: var(--cmc-space-0);
 }
 
 .cmc-app {
+  color: var(--cmc-copy) !important;
+  line-height: var(--cmc-leading);
   position: relative;
   isolation: isolate;
   background: transparent !important;
 }
+
+/* The fixed sphere iframe sits behind all app routes, including the modal layer.
+   Cover utility and inline filters as well as component pseudo-elements. */
+.cmc-app,
+.cmc-app::before,
+.cmc-app::after,
+.cmc-app *,
+.cmc-app *::before,
+.cmc-app *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app :is(h1, h2, h3, h4) { line-height: var(--cmc-heading-leading); }
 
 /* Ambient command-deck lighting and a fine technical grid behind every page. */
 .cmc-app::before {
@@ -62,14 +53,14 @@ html:not(.light) body {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #03050e;
+  background-color: var(--cmc-space-0);
   background-image:
     radial-gradient(ellipse at 50% 28%, rgba(0, 158, 220, .13), transparent 36%),
     radial-gradient(ellipse at 88% 58%, rgba(76, 70, 208, .105), transparent 32%),
     radial-gradient(ellipse at 12% 76%, rgba(0, 190, 202, .08), transparent 30%),
     linear-gradient(var(--holo-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--holo-grid) 1px, transparent 1px),
-    linear-gradient(180deg, #03050e 0%, #071326 58%, #030711 100%);
+    linear-gradient(180deg, var(--cmc-space-0) 0%, var(--cmc-space-2) 58%, var(--cmc-space-1) 100%);
   background-size: auto, auto, auto, 72px 72px, 72px 72px, auto;
 }
 
@@ -98,8 +89,6 @@ html.light .cmc-nav.cmc-nav-scrolled {
   background: rgba(4, 11, 25, .88) !important;
   border-bottom: 1px solid rgba(0, 218, 255, .24) !important;
   box-shadow: 0 12px 34px rgba(0, 0, 0, .24), 0 1px 0 rgba(85, 157, 255, .08) inset !important;
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
-  backdrop-filter: blur(20px) saturate(145%);
 }
 
 html.light .cmc-nav,
@@ -206,8 +195,6 @@ html.light .cmc-app footer {
   border-top: 1px solid rgba(0, 218, 255, .34) !important;
   background-color: rgba(3, 9, 21, .94) !important;
   box-shadow: 0 -12px 32px rgba(0, 0, 0, .3), 0 -1px 0 rgba(155, 92, 255, .1) inset;
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
 }
 html.light .cmc-app [aria-label='Live activity ticker'] {
   background-color: rgba(255,255,255,.96) !important;
@@ -246,8 +233,6 @@ html.light .cmc-app :focus-visible {
     var(--iri-face) padding-box,
     var(--iri-edge-soft) border-box !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 36px -28px rgba(0,0,0,.72) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
 }
 
 .cmc-app .cmc-card:hover,
@@ -283,7 +268,7 @@ html.light .cmc-app :focus-visible {
   flex: 0 0 24px;
   overflow: visible;
   border: 1px solid rgba(0, 218, 255, .4);
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   color: #b6f3ff;
   opacity: .9;
   background: rgba(0, 218, 255, .08);
@@ -434,7 +419,7 @@ html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
   z-index: 0;
   padding: 0 !important;
   overflow: hidden;
-  background: #03050e;
+  background: var(--cmc-space-0);
   pointer-events: auto;
 }
 /* When a sphere category panel is open, raise its iframe above the home HUD
@@ -457,7 +442,7 @@ html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: #03050e;
+  background: var(--cmc-space-0);
   box-shadow: none;
 }
 
@@ -484,8 +469,6 @@ html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
   border-radius: 24px;
   background: linear-gradient(145deg, rgba(4, 12, 26, .76), rgba(5, 12, 26, .68));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 30px 90px rgba(0,0,0,.36), 0 0 48px rgba(0,218,255,.08);
-  -webkit-backdrop-filter: blur(7px) saturate(130%);
-  backdrop-filter: blur(7px) saturate(130%);
   pointer-events: auto;
 }
 
@@ -777,7 +760,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
   content: '';
   position: absolute;
   inset: 8%;
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   background: rgba(0, 190, 255, .28);
   filter: blur(12px);
 }
@@ -809,7 +792,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
   position: absolute;
   inset: 3%;
   border: 1px solid rgba(102, 231, 255, .34);
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   transform: rotate(-24deg) scaleY(.34);
   animation: cmc-earth-orbit-spin 16s linear infinite;
   pointer-events: none;
@@ -821,7 +804,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
   left: 50%;
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   background: #e7fdff;
   box-shadow: 0 0 9px 3px rgba(0, 224, 255, .8);
 }
@@ -835,7 +818,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
   gap: 4px;
   padding: 5px 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--cmc-pill);
   color: rgba(221, 248, 255, .95);
   background: none;
   -webkit-backdrop-filter: none;
@@ -852,7 +835,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 .cmc-news-earth-launch__eyebrow > span {
   width: 4px;
   height: 4px;
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   background: #59efc2;
   box-shadow: 0 0 7px rgba(89, 239, 194, .8);
 }
@@ -933,17 +916,17 @@ html.light .cmc-news-earth-launch__count { color: #5e6b7b; }
 
 /* ── Living network atmosphere ───────────────────────────────────── */
 :root {
-  --holo-learning: #00d4ff;
-  --holo-ai: #a855f7;
-  --holo-achievement: #ffc857;
-  --holo-community: #34d399;
+  --holo-learning: var(--iri-a);
+  --holo-ai: var(--iri-c);
+  --holo-achievement: var(--iri-b);
+  --holo-community: var(--iri-d);
   --holo-danger: #ff6b6b;
   --holo-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --holo-orbit: 'Orbitron', 'Space Grotesk', sans-serif;
 }
 
 html:not(.light) body {
-  background-color: #03050e;
+  background-color: var(--cmc-space-0);
   background-image:
     radial-gradient(1px 1px at 8% 17%, rgba(216,230,255,.72) 48%, transparent 56%),
     radial-gradient(1px 1px at 19% 72%, rgba(0,212,255,.52) 48%, transparent 56%),
@@ -1001,7 +984,7 @@ html:not(.light) body {
   width: 6px;
   height: 6px;
   flex: 0 0 6px;
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   background: var(--holo-community);
   box-shadow: 0 0 12px rgba(52,211,153,.8);
   animation: cmc-signal-pulse 2.8s ease-in-out infinite;
@@ -1064,7 +1047,7 @@ html:not(.light) body {
   flex: 0 0 31px;
   place-items: center;
   border: 1px solid currentColor;
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   color: var(--node-color, var(--holo-learning));
   background: rgba(4, 11, 24, .48);
   box-shadow: 0 0 17px color-mix(in srgb, var(--node-color, var(--holo-learning)) 24%, transparent);
@@ -1080,7 +1063,7 @@ html:not(.light) body {
    first when it scales, overlaps a neighbour, or is composited on a buggy GPU),
    and an explicit `none` keeps a backdrop filter off the canvas beneath. */
 .cmc-intelligence-node {
-  border-radius: 999px;
+  border-radius: var(--cmc-pill);
   background: radial-gradient(125% 150% at 20% 50%, rgba(3, 9, 22, .52), rgba(3, 9, 22, .24) 62%, rgba(3, 9, 22, 0) 100%);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -1178,7 +1161,7 @@ html:not(.light) body {
   height: 42px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--node-color) 56%, transparent);
-  border-radius: 50%;
+  border-radius: var(--cmc-circle);
   color: var(--node-color);
   background: #060e1d;
   box-shadow: 0 0 22px color-mix(in srgb, var(--node-color) 14%, transparent), inset 0 0 12px color-mix(in srgb, var(--node-color) 8%, transparent);
@@ -1358,9 +1341,9 @@ html.light .cmc-reading-shelf__grid::before {
    Keep semantic controls and their content; remove the enclosing slabs.
    ────────────────────────────────────────────────────────────────────────── */
 :root {
-  --spatial-cyan: #49e9ff;
-  --spatial-blue: #5a91ff;
-  --spatial-violet: #b887ff;
+  --spatial-cyan: var(--iri-a);
+  --spatial-blue: var(--iri-b);
+  --spatial-violet: var(--iri-c);
   --spatial-magenta: #f079ff;
   --spatial-wire: rgba(73, 233, 255, .3);
 }
@@ -1463,15 +1446,14 @@ html.light .cmc-app .cmc-world-panel {
 }
 .cmc-app .cmc-section { border-color: transparent !important; }
 
-/* Holographic content floats by itself. Only an energy trace defines its edge. */
+/* Shared cards have their own tint and depth, without sampling the canvas. */
 .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
-  .glass-card-interactive, .cmc-page-card, .cmc-qdrawer-btn,
-  .cmc-grow-card__panel, .cmc-world-panel, .cmc-score-face) {
-  border: 0 !important;
-  border-top: 1px solid rgba(73,233,255,.42) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  .glass-card-interactive, .cmc-page-card,
+  .cmc-grow-card__panel, .cmc-score-face) {
+  border: 1px solid var(--cmc-card-edge) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   transform-style: preserve-3d;
@@ -1677,7 +1659,7 @@ html.light .cmc-app[data-route='home']::before {
 .cmc-app .cmc-intelligence-node__icon,
 .cmc-app .cmc-network-hub__node-icon {
   border: 1px solid currentColor !important;
-  border-radius: 50% !important;
+  border-radius: var(--cmc-circle) !important;
   background: transparent !important;
   box-shadow: 0 0 20px color-mix(in srgb, currentColor 22%, transparent) !important;
   translate: 0 0 12px;
@@ -1764,7 +1746,6 @@ html.light {
   --holo-cyan: #087f9d;
   --holo-blue: #356bc5;
   --holo-violet: #7152b8;
-  --holo-gold: #ad4b9f;
   --holo-learning: #087f9d;
   --holo-ai: #7651bc;
   --holo-achievement: #9b4caf;
@@ -1778,13 +1759,6 @@ html.light {
   --spatial-violet: #7152b8;
   --spatial-magenta: #a9489d;
   --spatial-wire: rgba(31, 133, 164, .34);
-  --iri-a: #087f9d;
-  --iri-b: #356bc5;
-  --iri-c: #7152b8;
-  --iri-d: #a9489d;
-  --iri-edge: linear-gradient(135deg, #168eaa, #4b7ddd 42%, #805fc0 72%, #bb5cac);
-  --iri-edge-soft: linear-gradient(135deg, rgba(22,142,170,.42), rgba(75,125,221,.34) 42%, rgba(128,95,192,.3) 72%, rgba(187,92,172,.36));
-  --iri-eyebrow: #176e89;
 }
 html.light body,
 html.light .cmc-app {
@@ -2087,15 +2061,15 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
 .cmc-app .cmc-qdrawer-btn {
   border: 1px solid rgba(73,233,255,.24) !important;
   border-left: 2px solid var(--node-color, var(--spatial-cyan)) !important;
-  border-radius: 13px !important;
-  background: linear-gradient(145deg, rgba(7,18,35,.96), rgba(9,15,34,.92)) !important;
-  box-shadow: inset 0 1px rgba(226,247,255,.08), 0 12px 28px -20px rgba(0,0,0,.86), 0 0 16px rgba(73,233,255,.08) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 .cmc-app .cmc-intelligence-node {
   border: 0 !important;
-  border-radius: 999px !important;
+  border-radius: var(--cmc-pill) !important;
   background: none !important;
   background-image: none !important;
   box-shadow: none !important;
@@ -2118,7 +2092,7 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
 .cmc-app .cmc-qdrawer-btn:hover,
 .cmc-app .cmc-qdrawer-btn:focus-visible {
   border-color: rgba(73,233,255,.72) !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 0 22px rgba(73,233,255,.17), 0 16px 34px -20px rgba(0,0,0,.9) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   filter: drop-shadow(0 0 9px rgba(73,233,255,.18));
 }
 /* On the sphere the hover cue is the glow on the words, never a plate. */
@@ -2140,10 +2114,10 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
   box-shadow: none;
 }
 .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) {
-  border-radius: 14px !important;
-  background: linear-gradient(145deg, rgba(7,18,35,.9), rgba(9,15,34,.84)) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
   border-color: rgba(73,233,255,.22) !important;
-  box-shadow: inset 0 1px rgba(226,247,255,.06), 0 14px 30px -24px rgba(0,0,0,.72) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) :is(h1,h2,h3,h4) {
   color: #eaf6ff;
@@ -2158,17 +2132,17 @@ html.light .cmc-assessment-open:focus-visible { color: #142d45 !important; borde
 #toefl-junior-assessments .cmc-assessment-module {
   border: 1px solid rgba(73,233,255,.23) !important;
   border-top: 1px solid rgba(105,234,255,.58) !important;
-  border-radius: 15px !important;
+  border-radius: var(--cmc-radius) !important;
   padding: 18px 18px !important;
-  background: linear-gradient(145deg, rgba(7,18,35,.94), rgba(9,15,34,.9)) !important;
-  box-shadow: inset 0 1px rgba(226,247,255,.08), 0 14px 34px -22px rgba(0,0,0,.82), 0 0 18px rgba(73,233,255,.06) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 #toefl-junior-assessments .cmc-assessment-holo-header { padding: clamp(22px,3vw,38px) !important; }
 #toefl-junior-assessments .cmc-assessment-module { border-bottom-color: rgba(194,160,255,.22) !important; }
 #toefl-junior-assessments .cmc-assessment-module:hover {
   border-color: rgba(105,234,255,.66) !important;
-  background: linear-gradient(145deg, rgba(10,27,49,.97), rgba(15,20,45,.94)) !important;
-  box-shadow: inset 0 1px rgba(226,247,255,.12), 0 0 26px rgba(73,233,255,.14), 0 18px 36px -22px rgba(0,0,0,.84) !important;
+  background: var(--cmc-card-raised) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
 }
 /* Light mode: plates are for the copies that sit ON a page. The two surfaces
    that float on the sphere (.cmc-intelligence-node, .cmc-intelligence-identity)
@@ -2178,8 +2152,8 @@ html.light .cmc-app .cmc-network-hub__node,
 html.light .cmc-app .cmc-qdrawer-btn,
 html.light .cmc-app .cmc-section :is(header, article, [class*="cmc-card"], [class*="cmc-page-card"]) {
   border-color: rgba(8,125,153,.28) !important;
-  background: linear-gradient(145deg, rgba(250,253,255,.97), rgba(237,246,252,.94)) !important;
-  box-shadow: inset 0 1px #fff, 0 12px 28px -22px rgba(33,78,107,.2), 0 0 14px rgba(8,125,153,.06) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 html.light .cmc-app .cmc-intelligence-node {
   border: 0 !important;
@@ -2216,12 +2190,12 @@ html.light #toefl-junior-assessments .cmc-assessment-holo-header,
 html.light #toefl-junior-assessments .cmc-assessment-module {
   border-color: rgba(8,125,153,.28) !important;
   border-top-color: rgba(8,125,153,.52) !important;
-  background: linear-gradient(145deg, rgba(252,254,255,.98), rgba(237,246,252,.96)) !important;
-  box-shadow: inset 0 1px #fff, 0 12px 28px -20px rgba(33,78,107,.18), 0 0 15px rgba(8,125,153,.05) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 html.light #toefl-junior-assessments .cmc-assessment-module:hover {
-  background: linear-gradient(145deg, #fff, rgba(238,249,255,.98)) !important;
-  box-shadow: inset 0 1px #fff, 0 0 22px rgba(8,125,153,.14), 0 16px 32px -22px rgba(33,78,107,.22) !important;
+  background: var(--cmc-card-raised) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .cmc-app .cmc-intelligence-node,
@@ -2273,54 +2247,62 @@ html.light .cmc-app .cmc-title-solid {
   -webkit-text-stroke: 0 transparent !important;
 }
 
-/* Compact touch targets and round, sculpted glass controls. These surfaces
-   use translucent color and inset highlights, not backdrop blur. */
+/* Shared actions. Contextual navigation links get Marble-3D; explicit primary
+   actions remain cyan → blue even when rendered as an anchor. */
 .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) {
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock :where(button),
+  .cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all) {
   position: relative;
   isolation: isolate;
-  border: 1px solid rgba(103,220,255,.34) !important;
-  border-radius: 999px !important;
-  background-image: linear-gradient(155deg, rgba(255,255,255,.19), rgba(255,255,255,.035) 48%, rgba(73,233,255,.12)) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.18), 0 5px 0 rgba(3,12,27,.62), 0 9px 18px -10px rgba(0,0,0,.76), 0 0 14px rgba(73,233,255,.08) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  border: 1px solid var(--cmc-secondary-edge) !important;
+  border-radius: var(--cmc-pill) !important;
+  background: var(--cmc-secondary-face) !important;
+  color: var(--cmc-ink) !important;
+  box-shadow: var(--cmc-specular) !important;
+  text-shadow: none !important;
   translate: none !important;
-  transform: translateY(0);
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, filter .18s ease;
+  transform: none;
+  transition: transform var(--cmc-action-time), box-shadow var(--cmc-action-time), border-color var(--cmc-action-time);
+}
+.cmc-app :is(.cmc-btn-primary, .cmc-nav-signup) {
+  border-color: transparent !important;
+  background: var(--cmc-primary-face) !important;
+  color: var(--cmc-primary-ink) !important;
+}
+.cmc-app .cmc-btn-primary :is(span, svg) { color: inherit; }
+.cmc-app .cmc-btn-ghost {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.cmc-app :is(.cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all,
+  :where(a).cmc-btn-3d, :where(a).cmc-btn-3d--violet, :where(a).cmc-btn-3d--emerald, :where(a).cmc-btn-ghost):not(.cmc-btn-primary) {
+  border-color: var(--cmc-marble-edge) !important;
+  background: var(--cmc-marble-face) !important;
+  color: var(--cmc-marble-ink) !important;
+  box-shadow: var(--cmc-marble-depth) !important;
 }
 .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):hover,
-.cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):focus-visible {
-  border-color: rgba(111,231,255,.76) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(0,0,0,.12), 0 3px 0 rgba(3,12,27,.56), 0 12px 24px -12px rgba(0,0,0,.74), 0 0 18px rgba(73,233,255,.18) !important;
-  transform: translateY(-2px);
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock :where(button),
+  .cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all):not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) {
+  border-color: var(--cmc-focus) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
+  transform: translateY(var(--cmc-action-lift));
+  filter: none;
+}
+.cmc-app :is(.cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all,
+  :where(a).cmc-btn-3d, :where(a).cmc-btn-3d--violet, :where(a).cmc-btn-3d--emerald, :where(a).cmc-btn-ghost):not(.cmc-btn-primary):is(:hover, :focus-visible) {
+  box-shadow: var(--cmc-marble-depth-hover) !important;
 }
 .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):active {
-  box-shadow: inset 0 2px 5px rgba(0,0,0,.24), 0 1px 0 rgba(3,12,27,.48) !important;
-  transform: translateY(2px) scale(.99);
+  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock :where(button),
+  .cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all):not(:disabled, [aria-disabled='true']):active {
+  transform: translateY(2px);
 }
-html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) {
-  border-color: rgba(8,125,153,.3) !important;
-  background-image: linear-gradient(155deg, rgba(255,255,255,.88), rgba(238,247,252,.64) 50%, rgba(8,125,153,.1)) !important;
-  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(8,65,92,.08), 0 4px 0 rgba(54,94,119,.16), 0 8px 18px -10px rgba(33,78,107,.28) !important;
-}
-html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):hover,
-html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
-  .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-  .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all):focus-visible {
-  border-color: rgba(8,125,153,.58) !important;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(54,94,119,.14), 0 10px 20px -10px rgba(33,78,107,.28), 0 0 14px rgba(8,125,153,.12) !important;
+.cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
+  .cmc-btn-3d--emerald, .cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all)::after {
+  /* Don't replay the retired rainbow sweep over the marble or gradient. */
+  content: none;
 }
 
 /* Action rows wrap instead of letting neighboring controls collide. */
@@ -2364,13 +2346,16 @@ html.light .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-
 @media (prefers-reduced-motion: reduce) {
   .cmc-app :is(.cmc-btn-primary, .cmc-btn-ghost, .cmc-btn-3d, .cmc-btn-3d--violet,
     .cmc-btn-3d--emerald, .cmc-nav-search, .cmc-nav-signup, .cmc-dock button,
-    .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) { transition: none !important; }
+    .cmc-page-bar-back, .cmc-page-bar-steps a, .cmc-page-more-all) {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 /* Keep the navbar's icon controls on the same rounded, raised material. */
 .cmc-app .cmc-nav :is(button[aria-label='Toggle Mobile Menu'], button[aria-label='Open Quick Navigation Menu'], button[aria-label^='Switch to '], button[aria-label^='Signed in as']) {
   border: 1px solid rgba(103,220,255,.3) !important;
-  border-radius: 999px !important;
+  border-radius: var(--cmc-pill) !important;
   background-image: linear-gradient(155deg, rgba(255,255,255,.17), rgba(255,255,255,.025) 55%, rgba(73,233,255,.1)) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 4px 0 rgba(3,12,27,.52), 0 8px 16px -10px rgba(0,0,0,.72) !important;
   translate: none !important;
@@ -2421,22 +2406,20 @@ html.light .cmc-app .cmc-nav :is(button[aria-label='Toggle Mobile Menu'], button
    sphere. Keep the shared page shell open so the 3D scene remains visible;
    content cards use opaque-enough color and crisp edges rather than blur. */
 .cmc-app {
-  --route-ink: #e6f0fb;
-  --route-copy: #c2d1e1;
-  --route-muted: #9eafc2;
-  --route-edge: rgba(116, 202, 232, .24);
-  --route-face: rgba(8, 20, 37, .9);
-  --route-face-raised: rgba(12, 29, 50, .96);
-  --route-glow: rgba(47, 190, 224, .1);
+  --route-ink: var(--cmc-ink);
+  --route-copy: var(--cmc-copy);
+  --route-muted: var(--cmc-muted);
+  --route-edge: var(--cmc-card-edge);
+  --route-face: var(--cmc-card-face);
+  --route-face-raised: var(--cmc-card-raised);
 }
 html.light .cmc-app {
-  --route-ink: #172d47;
-  --route-copy: #3e556e;
-  --route-muted: #5d7085;
-  --route-edge: rgba(61, 130, 157, .24);
-  --route-face: rgba(244, 249, 252, .96);
-  --route-face-raised: rgba(255, 255, 255, .99);
-  --route-glow: rgba(41, 135, 164, .08);
+  --route-ink: var(--cmc-ink);
+  --route-copy: var(--cmc-copy);
+  --route-muted: var(--cmc-muted);
+  --route-edge: var(--cmc-card-edge);
+  --route-face: var(--cmc-card-face);
+  --route-face-raised: var(--cmc-card-raised);
 }
 
 .cmc-app .cmc-page-body {
@@ -2465,9 +2448,10 @@ html.light .cmc-app {
   .glass-card-interactive, .cmc-page-card, .cmc-assessment-module),
 .cmc-app .cmc-page-more .cmc-page-card {
   border: 1px solid var(--route-edge) !important;
-  border-radius: 17px !important;
+  border-radius: var(--cmc-radius) !important;
   background-color: var(--route-face) !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 14px 34px -26px rgba(0,0,0,.76), 0 0 18px var(--route-glow) !important;
+  color: var(--route-ink) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -2479,7 +2463,7 @@ html.light .cmc-app {
 .cmc-app .cmc-page-more .cmc-page-card:focus-visible {
   border-color: rgba(89, 218, 244, .54) !important;
   background-color: var(--route-face-raised) !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 16px 38px -24px rgba(0,0,0,.78), 0 0 24px rgba(47,190,224,.14) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
 }
 html.light .cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
   .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):hover,
@@ -2488,12 +2472,12 @@ html.light .cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .gla
 html.light .cmc-app .cmc-page-more .cmc-page-card:hover,
 html.light .cmc-app .cmc-page-more .cmc-page-card:focus-visible {
   border-color: rgba(27, 131, 163, .5) !important;
-  box-shadow: inset 0 1px #fff, 0 14px 32px -22px rgba(35,78,101,.2), 0 0 20px rgba(41,135,164,.1) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
 }
 html.light .cmc-app .cmc-page-body :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
   .glass-card-interactive, .cmc-page-card, .cmc-assessment-module),
 html.light .cmc-app .cmc-page-more .cmc-page-card {
-  box-shadow: inset 0 1px #fff, 0 13px 30px -23px rgba(35,78,101,.2), 0 0 16px var(--route-glow) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 
 /* The common GlassPage hero board becomes a readable spatial text stage,
@@ -2527,7 +2511,7 @@ html.light .cmc-app .cmc-board-pane {
 .cmc-app .cmc-page-body .cmc-board-lead { color: var(--route-copy); }
 .cmc-app .cmc-page-body .cmc-board-fact {
   border-color: var(--route-edge);
-  border-radius: 999px;
+  border-radius: var(--cmc-pill);
   background: var(--route-face);
   color: var(--route-copy);
 }
@@ -2554,10 +2538,10 @@ html.light .cmc-app .cmc-board-pane {
 html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
   .glass-card-interactive, .cmc-page-card, .cmc-assessment-module) {
   border: 1px solid rgba(42, 111, 142, .2) !important;
-  border-radius: 17px !important;
-  background: linear-gradient(145deg, #fff 0%, #f5f9fc 68%, #faf8f1 100%) !important;
-  color: #172d47;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 16px 34px -26px rgba(25,62,84,.32), 0 0 0 1px rgba(14,116,144,.035) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
+  color: var(--cmc-ink) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   transform-style: preserve-3d;
@@ -2567,8 +2551,8 @@ html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
 html.light .cmc-app :is(.cmc-card, .cmc-glass, .glass-panel, .glass-panel-light,
   .glass-card-interactive, .cmc-page-card, .cmc-assessment-module):focus-visible {
   border-color: rgba(8, 125, 153, .48) !important;
-  background: linear-gradient(145deg, #fff 0%, #f8fbfd 68%, #fffdf6 100%) !important;
-  box-shadow: inset 0 1px 0 #fff, 0 23px 40px -25px rgba(25,62,84,.3), 0 0 22px rgba(8,125,153,.1) !important;
+  background: var(--cmc-card-raised) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
   transform: perspective(1100px) translate3d(0,-5px,16px);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -2599,9 +2583,9 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   margin: clamp(24px, 6vh, 64px) auto;
   padding: clamp(20px, 3vw, 34px);
   border: 1px solid rgba(106, 226, 246, .3);
-  border-radius: 20px;
-  background: linear-gradient(150deg, rgba(6, 19, 38, .96), rgba(4, 13, 29, .94));
-  box-shadow: inset 0 1px rgba(234, 250, 255, .08), 0 24px 60px -34px rgba(0, 0, 0, .9);
+  border-radius: var(--cmc-radius);
+  background: var(--cmc-card-face);
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow);
 }
 .cmc-tcc-handoff__kicker {
   font: 600 11px/1 var(--holo-mono);
@@ -2633,7 +2617,7 @@ html.light .cmc-app .cmc-game-card-3d .text-white\/80 { color: rgba(255,255,255,
   gap: 8px;
   min-height: 42px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--cmc-pill);
   font: 600 12px/1 var(--holo-mono);
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -2683,9 +2667,9 @@ html.light .cmc-tcc-handoff__actions .cmc-btn-ghost {
 .cmc-app footer.cmc-network-footer .cmc-footer-privacy {
   border: 1px solid rgba(83, 207, 237, .27) !important;
   border-top-color: rgba(91, 229, 255, .53) !important;
-  border-radius: 16px !important;
-  background: linear-gradient(145deg, rgba(6, 19, 38, .97), rgba(4, 13, 29, .95)) !important;
-  box-shadow: inset 0 1px rgba(234, 250, 255, .08), 0 18px 42px -26px rgba(0, 0, 0, .88), 0 0 24px rgba(45, 197, 230, .08) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -2750,8 +2734,6 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-legal,
 html.light .cmc-app footer.cmc-network-footer .cmc-footer-privacy {
   border-color: rgba(42, 133, 161, .24) !important;
   border-top-color: rgba(20, 133, 168, .48) !important;
-  background: linear-gradient(145deg, rgba(250, 253, 255, .98), rgba(237, 246, 251, .97)) !important;
-  box-shadow: inset 0 1px #fff, 0 15px 34px -25px rgba(25, 73, 98, .24), 0 0 18px rgba(41, 135, 164, .07) !important;
 }
 html.light .cmc-app footer.cmc-network-footer .cmc-footer-brand-card p,
 html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card ul,
@@ -2774,96 +2756,48 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
   .cmc-app footer.cmc-network-footer .cmc-footer-link-card { padding: 15px !important; }
 }
 
-/* Quick-route controls on the home HUD. Color coding stays cyan for
-   assessments and violet for analytics in both theme modes.
-   These two float on the sphere canvas, so they are lettering, not raised
-   cards: no fill, no plate shadow, no sheen - only the accent hairline and the
-   words. A 98%-opaque gradient here was the other black box on the globe. */
+/* Compact, self-contained Marble-3D links over the sphere; the orbit and
+   its identity remain paintless. No link creates a backdrop sampling layer. */
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) {
+  border: 1px solid var(--cmc-marble-edge) !important;
+  border-radius: var(--cmc-pill) !important;
+  background: var(--cmc-marble-face) !important;
+  color: var(--cmc-marble-ink) !important;
+  box-shadow: var(--cmc-marble-depth) !important;
+  text-shadow: none;
+  animation: none;
+  transition: transform var(--cmc-action-time), box-shadow var(--cmc-action-time);
+}
 .cmc-app[data-route='home'] .cmc-intelligence-module {
-  --module-accent: #52e8ff;
-  --module-accent-rgb: 82, 232, 255;
   min-height: 66px;
   padding: 10px 14px;
-  overflow: visible;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: none !important;
-  color: #f1faff !important;
-  text-shadow: 0 1px 5px rgba(2, 6, 16, .95), 0 0 12px rgba(2, 6, 16, .8);
-  box-shadow: none !important;
-  transform-origin: center;
-  transition: color .2s ease, filter .2s ease;
 }
-.cmc-app[data-route='home'] .cmc-intelligence-module::before {
-  content: none !important;
-  display: none !important;
+.cmc-app[data-route='home'] .cmc-intelligence-module::before { content: none; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node__label, .cmc-intelligence-node__layer, .cmc-intelligence-node__icon,
+  .cmc-intelligence-module__icon,
+  .cmc-intelligence-module__copy small, .cmc-intelligence-module__copy strong,
+  .cmc-intelligence-module__arrow) {
+  color: inherit !important;
+  text-shadow: none;
 }
-.cmc-app[data-route='home'] .cmc-intelligence-module--assessment { --module-accent: #50eaff; --module-accent-rgb: 80, 234, 255; }
-.cmc-app[data-route='home'] .cmc-intelligence-module--analytics { --module-accent: #c18bff; --module-accent-rgb: 193, 139, 255; }
-.cmc-app[data-route='home'] .cmc-intelligence-module__icon,
-.cmc-app[data-route='home'] .cmc-intelligence-module__copy,
-.cmc-app[data-route='home'] .cmc-intelligence-module__arrow {
-  position: relative;
-  z-index: 1;
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):is(:hover, :focus-visible) {
+  box-shadow: var(--cmc-marble-depth-hover) !important;
+  transform: translateY(var(--cmc-action-lift)) !important;
+  filter: none;
 }
-.cmc-app[data-route='home'] .cmc-intelligence-module__icon { color: var(--module-accent) !important; }
-.cmc-app[data-route='home'] .cmc-intelligence-module__copy small { color: var(--module-accent) !important; }
-.cmc-app[data-route='home'] .cmc-intelligence-module__copy strong { color: #f3faff !important; font-size: 11px; }
-.cmc-app[data-route='home'] .cmc-intelligence-module__arrow { color: rgba(226, 244, 255, .82) !important; }
-.cmc-app[data-route='home'] .cmc-intelligence-module:hover,
-.cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible {
-  color: #fff !important;
-  background: none !important;
-  box-shadow: none !important;
-  transform: translateY(-2px) !important;
-  filter: saturate(1.12) drop-shadow(0 0 10px rgba(var(--module-accent-rgb), .55));
-  outline: 0 !important;
-}
-.cmc-app[data-route='home'] .cmc-intelligence-module:active {
-  transform: translateY(1px) !important;
-  box-shadow: none !important;
-}
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module {
-  background: none !important;
-  color: #173550 !important;
-  text-shadow: 0 1px 4px rgba(255,255,255,.95), 0 0 10px rgba(255,255,255,.8);
-  border: 0 !important;
-  box-shadow: none !important;
-}
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics {
-  background: none !important;
-}
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module::before {
-  content: none !important;
-  display: none !important;
-}
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module__copy strong { color: #203752 !important; }
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module__arrow { color: #47637d !important; }
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module:hover,
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible {
-  background: none !important;
-  box-shadow: none !important;
-  filter: drop-shadow(0 0 10px rgba(var(--module-accent-rgb), .45));
-}
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:hover,
-html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus-visible {
-  background: none !important;
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):focus-visible {
+  outline: 2px solid var(--cmc-focus) !important;
+  outline-offset: 3px;
 }
 @media (max-width: 620px) {
-  .cmc-app[data-route='home'] .cmc-intelligence-module {
-    min-height: 58px;
-    padding: 7px 9px;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-  }
-  .cmc-app[data-route='home'] .cmc-intelligence-module:hover,
-  .cmc-app[data-route='home'] .cmc-intelligence-module:focus-visible { transform: translateY(-2px) !important; }
-  html.light .cmc-app[data-route='home'] .cmc-intelligence-module {
-    box-shadow: none !important;
-  }
+  .cmc-app[data-route='home'] .cmc-intelligence-module { min-height: 58px; padding: 7px 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cmc-app[data-route='home'] .cmc-intelligence-module { animation: none !important; }
+  .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module),
+  .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):is(:hover, :focus-visible) {
+    transform: none !important;
+    transition: none !important;
+  }
 }
 
 /* Daily Student Assessment: smoked-glass hero and preview panels with raised
@@ -2873,10 +2807,9 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus
   position: relative;
   border: 1px solid rgba(86, 218, 244, .26) !important;
   border-top-color: rgba(117, 238, 255, .62) !important;
-  border-radius: 24px !important;
-  background: linear-gradient(145deg, rgba(7, 21, 40, .88), rgba(4, 13, 28, .83) 70%, rgba(8, 20, 40, .89)) !important;
-  box-shadow: inset 0 1px rgba(238, 251, 255, .12), inset 0 -1px rgba(73, 233, 255, .1),
-    0 22px 50px -32px rgba(0, 0, 0, .9), 0 0 28px rgba(73, 233, 255, .08) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   /* No blur over the sphere - it re-samples the WebGL canvas and comes back
      stair-stepped (see the sphere-is-the-backdrop block above). */
   -webkit-backdrop-filter: none !important;
@@ -2889,7 +2822,7 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview {
   padding: clamp(18px, 2.5vw, 26px) !important;
-  border-radius: 22px !important;
+  border-radius: var(--cmc-radius) !important;
   transform: perspective(1250px) rotateY(-2deg) translateZ(16px);
   transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease;
 }
@@ -2898,10 +2831,10 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus
   position: absolute;
   z-index: 0;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--cmc-radius) !important;
   content: '';
   pointer-events: none;
-  background: linear-gradient(118deg, rgba(255,255,255,.09), transparent 34%, transparent 72%, rgba(73,233,255,.045));
+  background: linear-gradient(118deg, var(--cmc-snow), transparent 44%);
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro > *,
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview > * {
@@ -2914,27 +2847,25 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__overview {
   border: 1px solid rgba(101, 222, 244, .23) !important;
-  border-radius: 10px !important;
-  background: linear-gradient(145deg, rgba(10, 31, 54, .94), rgba(6, 19, 37, .9)) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
   color: #c5d8e9 !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 3px 0 rgba(1,7,19,.56), 0 7px 16px rgba(0,0,0,.2) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row {
   min-height: 60px;
   padding: 9px 11px !important;
   border: 1px solid rgba(105, 189, 220, .14);
-  border-radius: 14px !important;
-  background: linear-gradient(145deg, rgba(11, 29, 50, .83), rgba(5, 17, 34, .76)) !important;
-  box-shadow: inset 0 1px rgba(234, 250, 255, .07), inset 0 -1px rgba(2, 7, 19, .38),
-    0 3px 0 rgba(1, 7, 19, .62), 0 8px 18px -12px rgba(0, 0, 0, .66) !important;
+  border-radius: var(--cmc-radius) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
   transform: perspective(900px) translateZ(5px);
   transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease;
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row:hover {
   border-color: rgba(78, 222, 247, .35) !important;
-  background: linear-gradient(145deg, rgba(14, 40, 64, .92), rgba(7, 23, 43, .88)) !important;
-  box-shadow: inset 0 1px rgba(240, 253, 255, .1), 0 4px 0 rgba(1, 7, 19, .56),
-    0 12px 22px -12px rgba(0, 0, 0, .7), 0 0 16px rgba(73, 233, 255, .08) !important;
+  background: var(--cmc-card-raised) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
   transform: perspective(900px) translate3d(0, -2px, 10px);
 }
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row > span:nth-child(2) > span:first-child {
@@ -2948,39 +2879,6 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-module--analytics:focus
   border-color: rgba(142, 212, 235, .18) !important;
   color: rgba(192, 213, 231, .76) !important;
 }
-.cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(225, 255, 255, .7) !important;
-  border-radius: 14px !important;
-  background: linear-gradient(145deg, #c5fbff 0%, #61e4ed 45%, #3fbfd9 100%) !important;
-  color: #042238 !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.92), inset 0 -3px 0 rgba(1,69,100,.14),
-    0 2px 0 rgba(224,255,255,.52), 0 7px 0 rgba(7,76,102,.78),
-    0 13px 23px rgba(0,0,0,.37), 0 0 20px rgba(73,233,255,.19) !important;
-  transform: perspective(900px) translate3d(0, 0, 12px);
-  transition: transform .2s ease, filter .2s ease, box-shadow .2s ease;
-}
-.cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch:hover,
-.cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch:focus-visible {
-  border-color: #fff !important;
-  background: linear-gradient(145deg, #e1feff 0%, #83f1f0 45%, #57d5e6 100%) !important;
-  box-shadow: inset 0 1px #fff, inset 0 -3px 0 rgba(1,69,100,.13),
-    0 2px 0 rgba(232,255,255,.62), 0 9px 0 rgba(7,76,102,.76),
-    0 18px 28px rgba(0,0,0,.42), 0 0 27px rgba(73,233,255,.36) !important;
-  transform: perspective(900px) translate3d(0, -3px, 18px);
-  filter: saturate(1.08);
-}
-.cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch:active {
-  transform: perspective(900px) translate3d(0, 4px, 3px);
-  box-shadow: inset 0 2px 5px rgba(1, 46, 65, .28), 0 2px 0 rgba(73, 211, 230, .38),
-    0 5px 10px rgba(0,0,0,.26) !important;
-}
-.cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch--secondary {
-  border-color: rgba(255, 255, 255, .68) !important;
-  background: linear-gradient(145deg, #edfbff, #96eaf0 55%, #71cbdc) !important;
-  color: #09253b !important;
-}
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro .cmc-h2,
 .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro .cmc-lead {
   text-shadow: 0 2px 18px rgba(0,0,0,.5);
@@ -2990,28 +2888,27 @@ html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intr
 html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview {
   border-color: rgba(49, 139, 169, .28) !important;
   border-top-color: rgba(23, 139, 168, .52) !important;
-  background: linear-gradient(145deg, rgba(250, 253, 255, .91), rgba(237, 246, 251, .88) 70%, rgba(230, 241, 249, .92)) !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.98), inset 0 -1px rgba(29,132,163,.08),
-    0 20px 44px -30px rgba(26, 71, 97, .28), 0 0 24px rgba(41,135,164,.08) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview-head {
   border-color: rgba(44, 114, 142, .17) !important;
 }
 html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__overview {
   border-color: rgba(32, 133, 162, .27) !important;
-  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(226,241,248,.96)) !important;
+  background: var(--cmc-card-face) !important;
   color: #38546c !important;
-  box-shadow: inset 0 1px #fff, 0 3px 0 rgba(35,94,122,.13), 0 7px 14px rgba(35,78,101,.1) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row {
   border-color: rgba(46, 123, 153, .18) !important;
-  background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(236,246,251,.91)) !important;
-  box-shadow: inset 0 1px #fff, 0 3px 0 rgba(57,111,137,.12), 0 7px 16px -12px rgba(35,78,101,.2) !important;
+  background: var(--cmc-card-face) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow) !important;
 }
 html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row:hover {
   border-color: rgba(8,125,153,.38) !important;
-  background: linear-gradient(145deg, #fff, #eaf6fb) !important;
-  box-shadow: inset 0 1px #fff, 0 4px 0 rgba(57,111,137,.14), 0 10px 19px -12px rgba(35,78,101,.24) !important;
+  background: var(--cmc-card-raised) !important;
+  box-shadow: var(--cmc-specular), var(--cmc-card-glow-hover) !important;
 }
 html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row > span:nth-child(2) > span:first-child {
   color: #203a53 !important;
@@ -3023,30 +2920,16 @@ html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__note
   border-color: rgba(44, 114, 142, .18) !important;
   color: #536a80 !important;
 }
-html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch {
-  border-color: rgba(255,255,255,.9) !important;
-  background: linear-gradient(145deg, #21bad0, #39c6c1 55%, #41aee0) !important;
-  color: #06263a !important;
-  box-shadow: inset 0 1px rgba(255,255,255,.84), inset 0 -3px 0 rgba(0,76,104,.18),
-    0 2px 0 #fff, 0 7px 0 rgba(15,91,124,.26), 0 12px 22px rgba(24,73,101,.2) !important;
-}
-html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch:hover,
-html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch:focus-visible {
-  background: linear-gradient(145deg, #43d4e3, #65dbcd 55%, #66c1ea) !important;
-  box-shadow: inset 0 1px #fff, 0 2px 0 #fff, 0 9px 0 rgba(15,91,124,.26),
-    0 16px 26px rgba(24,73,101,.24), 0 0 20px rgba(8,125,153,.18) !important;
-}
 @media (max-width: 1023px) {
   .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro { transform: none; }
   .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview { transform: perspective(1200px) translateZ(8px); }
 }
 @media (max-width: 640px) {
-  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro { padding: 18px !important; border-radius: 18px !important; }
-  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview { padding: 16px !important; border-radius: 18px !important; transform: none; }
+  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__intro { padding: 18px !important; border-radius: var(--cmc-radius) !important; }
+  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview { padding: 16px !important; border-radius: var(--cmc-radius) !important; transform: none; }
   .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row { min-height: 56px; padding: 8px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__preview,
-  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row,
-  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__launch { transition: none !important; }
+  .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row { transition: none !important; }
 }

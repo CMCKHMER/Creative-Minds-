@@ -47,7 +47,7 @@ export function DailyAssessmentCard({ onOpenAuth }: { onOpenAuth?: () => void } 
                   onClick={() => setWorkspaceOpen((v) => !v)}
                   aria-expanded={workspaceOpen}
                   aria-controls="assessment-workspace-panel"
-                  className="cmc-daily-assessment__launch group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-cyan-300 via-teal-200 to-sky-300 px-5 py-3 text-sm font-bold text-slate-950 shadow-[0_12px_36px_-14px_rgba(45,212,191,.72)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_44px_-14px_rgba(45,212,191,.82)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200"
+                  className="cmc-daily-assessment__launch cmc-btn-primary group px-5 py-3 text-sm"
                 >
                   {workspaceOpen ? 'Close the assessment workspace' : 'Open the assessment workspace'}
                   <ArrowUpRight className={`h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 ${workspaceOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -71,7 +71,7 @@ export function DailyAssessmentCard({ onOpenAuth }: { onOpenAuth?: () => void } 
                     <button
                       type="button"
                       onClick={onOpenAuth}
-                      className="cmc-daily-assessment__launch cmc-daily-assessment__launch--secondary mt-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-300 to-amber-200 px-3 py-1.5 text-[11px] font-bold text-slate-950 transition hover:-translate-y-0.5"
+                      className="cmc-daily-assessment__launch cmc-btn-3d mt-3 px-3 py-1.5 text-xs"
                     >
                       Sign in as teacher <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                     </button>
