@@ -1,0 +1,60 @@
+/* The star map shares navigation, materials and focus states with the deck. */
+.cmc-galaxy-link {
+  --world-hue: #7feaff;
+  --world-bg: #070f1e;
+  --world-ink: #edf7ff;
+  --world-detail: #b7cde0;
+  color: var(--world-ink);
+  text-decoration: none;
+  display: inline-grid;
+  justify-items: center;
+  text-align: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 14px;
+}
+html.light .cmc-galaxy-link { --world-bg: #f9fbff; --world-ink: #152747; --world-detail: #405472; }
+.cmc-galaxy-link:focus-visible { outline: 2px solid var(--cmc-focus, #83efff); outline-offset: 4px; }
+.cmc-galaxy-link__orb {
+  display: block;
+  border-radius: 50%;
+  width: var(--world-diameter, 42px);
+  height: var(--world-diameter, 42px);
+}
+.cmc-galaxy-link__caption {
+  display: grid;
+  gap: 2px;
+  padding: 4px 7px;
+  line-height: 1.15;
+  background: var(--world-bg);
+  border: 1px solid color-mix(in srgb, var(--world-hue) 40%, var(--world-bg));
+  border-radius: 9px;
+  box-shadow: 0 3px 12px #0005;
+  white-space: nowrap;
+}
+.cmc-galaxy-link strong { font: 700 11px/1.22 system-ui, sans-serif; }
+.cmc-galaxy-link__status { color: var(--world-detail); font: 600 10px/1.25 system-ui, sans-serif; }
+.cmc-galaxy-link__status:empty { display: none; }
+.cmc-galaxy-link[data-locked='true'] .cmc-galaxy-link__orb::after {
+  content: '';
+  width: 15px;
+  height: 15px;
+  display: block;
+  margin: 2px 0 0 auto;
+  border: 1px solid #a8bce7;
+  border-radius: 50%;
+  background: center / 10px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5'%3E%3Crect x='3' y='7' width='10' height='7' rx='1'/%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E") #131329;
+}
+#galaxy-map { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+#galaxy-map .cmc-galaxy-link { position: absolute; top: 0; left: 0; pointer-events: auto; translate: -50% calc(var(--world-diameter, 42px) / -2); }
+#galaxy-map .cmc-galaxy-link:is(:hover, :focus-visible) .cmc-galaxy-link__caption { border-color: var(--world-hue); }
+#galaxy-map .cmc-galaxy-link[hidden] { display: none; }
+#galaxy-discovery { position: absolute; top: max(83px, 11%); left: 50%; translate: -50% 0; margin: 0; padding: 6px 10px; border: 1px solid #6888aa; border-radius: 999px; background: #0b1324; color: #d2e5f9; font: 600 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
+html.light #galaxy-discovery { background: #fbfdff; color: #2b4161; }
+@media (max-width: 699px) { #galaxy-discovery { top: max(65px, 9%); } .cmc-galaxy-link strong { font-size: 10px; } }
+@keyframes cmc-clearance { from { opacity: 1; scale: .6; } to { opacity: 0; scale: 1.7; } }
+.cmc-galaxy-link[data-cleared] .cmc-galaxy-link__orb::before { content:''; display:block; width:100%; height:100%; border:1px solid var(--world-hue); border-radius:50%; animation:cmc-clearance 700ms ease-out both; }
+@media(prefers-reduced-motion: reduce) { .cmc-galaxy-link[data-cleared] .cmc-galaxy-link__orb::before { animation:none; display:none; } }
+html.light #galaxy-map .cmc-galaxy-link__caption { background: var(--cmc-marble-face, #f9fbff); box-shadow: var(--cmc-marble-depth, 0 3px 10px #0005); }
+.cmc-galaxy-link[data-discovered] strong::after { content:' ✓'; color:#7af1b4; }
+html.light .cmc-galaxy-link[data-discovered] strong::after { color:#116543; }

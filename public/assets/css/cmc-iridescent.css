@@ -27,8 +27,8 @@
 body.light {
   --iri-edge: linear-gradient(135deg, var(--iri-a), var(--iri-b), var(--iri-c), var(--iri-d));
   --iri-edge-soft: linear-gradient(135deg, var(--cmc-card-edge), color-mix(in srgb, var(--iri-c) 26%, transparent), color-mix(in srgb, var(--iri-d) 24%, transparent));
-  --iri-face: linear-gradient(var(--cmc-card-face), var(--cmc-card-face));
-  --iri-face-hover: linear-gradient(var(--cmc-card-raised), var(--cmc-card-raised));
+  --iri-face: linear-gradient(#142238, #101a2c);
+  --iri-face-hover: linear-gradient(#1b2d46, #142238);
   --iri-bloom: var(--cmc-card-glow);
   --iri-bloom-strong: var(--cmc-card-glow-hover);
   --iri-lip: var(--cmc-specular);
@@ -39,10 +39,15 @@ body.light {
   --iri-radius: var(--cmc-radius);
 }
 
+body.light {
+  --iri-face: linear-gradient(#fff, #edf3fb);
+  --iri-face-hover: linear-gradient(#fff, #e5eef9);
+}
+
 /* ============================================================
    1. CARDS
-   `.container` is the page shell — it keeps its own translucent fill
-   and simply gains the iridescent edge. Inner panels become full
+   `.container` is the page shell — it gets an opaque fill
+   with its existing iridescent edge. Inner panels become full
    iridescent cards.
    ============================================================ */
 
@@ -96,15 +101,14 @@ body .container {
   transform: translateY(-2px);
 }
 
-/* Only designated, in-flow worksheet cards get blur. Popup and shared-panel
-   controls keep their own tint without sampling the backdrop. */
+/* Reading and answer surfaces must not sample the decoration behind them. */
 body *, body *::before, body *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-body :is(.container, .passage-card, .hw-card, .quiz-card, .question-card, .section-card) {
-  -webkit-backdrop-filter: var(--cmc-card-blur) !important;
-  backdrop-filter: var(--cmc-card-blur) !important;
+@media screen {
+  body main.assignment { border-radius: 20px; background: #111b2c; }
+  body.light main.assignment { background: #f3f6fb; }
 }
 
 /* `.stat` is a small readout — it should not lift on hover. */

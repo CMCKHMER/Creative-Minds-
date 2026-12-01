@@ -712,7 +712,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 /* The sphere is the backdrop: passive page text lets mouse gestures reach it,
    while links, buttons, and form controls remain normal interactive targets. */
 .cmc-app .cmc-world-panel { pointer-events: none; }
-.cmc-app .cmc-world-panel * { pointer-events: none !important; }
+.cmc-app .cmc-world-panel:not([data-learning-surface]) * { pointer-events: none !important; }
 .cmc-app .cmc-world-panel :is(a, button, input, select, textarea, summary, label, iframe, video, audio, [role='button'], [role='tab'], [role='menuitem'], [contenteditable='true'], [tabindex]:not([tabindex='-1'])) {
   pointer-events: auto !important;
 }

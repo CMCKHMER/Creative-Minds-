@@ -198,10 +198,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Middle Nav Links - Desktop. Hard-capped at 4 primary links
                 (see src/tests/navbarPrimary.test.ts): with the Menu button,
                 brand, theme toggle, Demo and the user pill, anything more
-                overlaps the logo at 1280px. Features + FAQ live in the
+                can overlap the logo on narrow desktops. Show the inline row only
+                where all account states fit. Features + FAQ live in the
                 footer/mobile menu; every other destination is in the
                 Quick Links drawer. */}
-            <nav className="hidden min-w-0 flex-1 items-center justify-center gap-5 xl:flex" aria-label="Primary">
+            <nav className="hidden min-w-0 flex-1 items-center justify-center gap-4 min-[1536px]:flex" aria-label="Primary">
               <a href="#toefl-junior-assessments" className="cmc-nav-link">Assessments</a>
               <a href="#toefl-ibt-mock" className="cmc-nav-link" title="TOEFL iBT Full Mock Test">TOEFL iBT</a>
               <a href="#games" className="cmc-nav-link">Games</a>

@@ -3,7 +3,7 @@
  * The sphere is the sole home-page directory; its routes map to the canonical
  * page ids in src/lib/sitePages.ts.
  */
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
@@ -49,8 +49,20 @@ function PageCard({ page }: { page: SitePage }) {
   );
 }
 
-export function SectionDirectory({ immersive = false }: { immersive?: boolean }) {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false }: {
+  immersive?: boolean;
+  galaxyActive?: boolean;
+  teacher?: boolean;
+  member?: boolean;
+}) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
+  const syncGalaxy = useCallback(() => {
+    sphereFrame.current?.contentWindow?.postMessage(
+      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member },
+      window.location.origin,
+    );
+  }, [galaxyActive, teacher, member]);
+  useEffect(syncGalaxy, [syncGalaxy]);
 
   useEffect(() => {
     let scrollInertiaFrame = 0;
@@ -142,7 +154,7 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
       if (!(event.target instanceof Element)) return;
       const worldPanel = event.target.closest('.cmc-world-panel');
       const target = event.target;
-      if (!worldPanel || target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      if (!worldPanel || worldPanel.hasAttribute('data-learning-surface') || target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
       const onControl = target.closest('a, button, [role="button"], [role="tab"], [role="menuitem"]');
       if (isMouse && onControl) return;
       gesture = {
@@ -234,6 +246,7 @@ export function SectionDirectory({ immersive = false }: { immersive?: boolean })
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
+          onLoad={syncGalaxy}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
           src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"

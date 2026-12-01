@@ -122,9 +122,8 @@ describe('sphere readability over the live canvas', () => {
     expect(spherePage).toContain('body.mesh.material.uniforms.uTime.value = skyTime');
   });
 
-  it('boosts sphere chroma by silhouette without grading the far sky', () => {
-    expect(spherePage).toMatch(/float satBoost=[^;]+\*mask\*/);
-    expect(spherePage).toContain('col=clamp(col+(col-luma)*satBoost,0.0,1.0);');
+  it('keeps the original sphere coloring without changing the render-target format', () => {
+    expect(spherePage).not.toContain('satBoost');
     expect(spherePage).toContain('var rtType = THREE.UnsignedByteType, rtSamples = 0;');
   });
 

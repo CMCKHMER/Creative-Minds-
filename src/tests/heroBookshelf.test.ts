@@ -49,7 +49,7 @@ describe('hero bookshelf buttons', () => {
     expect(hero).toMatch(/onOpenPdfLibrary:\s*\(\)\s*=>\s*void/);
     expect(hero).toMatch(/onOpenInteractiveBooks:\s*\(\)\s*=>\s*void/);
     expect(app).not.toContain('<Hero');
-    expect(app).toContain('<SectionDirectory immersive />');
+    expect(app).toContain('<SectionDirectory immersive galaxyActive={!page');
   });
 
   it('routes interactive books to the coming-soon panel rather than nowhere', () => {

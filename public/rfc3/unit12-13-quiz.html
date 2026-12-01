@@ -184,6 +184,19 @@ html[data-theme="light"] [style*="color:#6ee7b7"]{color:#047857!important}
 html[data-theme="light"] [style*="color:#fecaca"]{color:#b91c1c!important}
 html[data-theme="light"] #toast{color:#e2e8f0!important}
 </style>
+<style>
+@media screen {
+  body { --quiz-base:#101a2d; --quiz-card:#19253b; }
+  html[data-theme="light"] body { --quiz-base:#f4f7fc; --quiz-card:#fff; }
+  html body :is(.passage,.sec,.qcard,.secure-bar) { background: var(--quiz-card); backdrop-filter:none; }
+  html[data-theme="light"] body :is(.passage,.sec,.qcard,.secure-bar) { background: var(--quiz-card); }
+  html body .passage { background: var(--quiz-base); }
+  html[data-theme="light"] .quiz-shell .hero { background:#f4f7fc; border-radius:14px; padding:18px; }
+  html[data-theme="light"] .quiz-shell .opt b { color:#075985; }
+  html[data-theme="light"] .quiz-shell .hero [style*="color:#c4b5fd"] { color:#5b3aa5!important; }
+  html[data-theme="light"] .quiz-shell [style*="color:#94a3b8"] { color:#475569!important; }
+}
+</style>
 </head>
 <body>
 <a id="cmc-back-btn" class="back" href="https://cmckhmer.github.io/Creative-Minds-/"><i class="fa-solid fa-arrow-left"></i> <span>Back to CMC</span></a>

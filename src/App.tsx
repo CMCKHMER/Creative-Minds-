@@ -109,6 +109,11 @@ interface NavState {
  * page — the progress record (streak / XP / achievements) and the ⌘K palette —
  * and hands the rest to <AppBody>, which is the page itself.
  */
+const LEARNING_SURFACE_ROUTES = new Set<string>([
+  'toefl-junior-assessments', 'toefl-ibt-mock', 'toefl-mini-test', 'toefl-itp-planner',
+  'daily-assessment', 'resources', 'kid-grades', 'gep-isec', 'library',
+]);
+
 export function App() {
   return (
     <ProgressProvider>
@@ -388,10 +393,10 @@ function AppBody() {
   // Standalone section pages share the same sphere backdrop and rise into the
   // same transparent floating panel as the regular section routes.
   const standaloneFrame = (content: ReactNode) => (
-    <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100">
-      <SectionDirectory immersive />
+    <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100" data-route={route}>
+      <SectionDirectory immersive galaxyActive={false} />
       <div className="cmc-standalone-shell__content">
-        <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone">
+        <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone" data-learning-surface={LEARNING_SURFACE_ROUTES.has(route) ? 'true' : undefined}>
           {content}
         </div>
       </div>
@@ -617,7 +622,11 @@ function AppBody() {
     >
       {/* The sphere stays mounted through route changes, so site content opens
           inside the same interactive 3D environment instead of replacing it. */}
-      <SectionDirectory immersive />
+      <SectionDirectory immersive galaxyActive={!page && !isTeacherCommandCenter}
+        teacher={Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
+          (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))}
+        member={Boolean(firebaseAuth.session || memberAuth.status === 'active')}
+      />
 
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
@@ -641,7 +650,7 @@ function AppBody() {
       {page && body ? (
         /* A selected section rises into view as a floating panel over the sphere. */
         <main className="cmc-page cmc-world-content cmc-world-content--page flex-1" key={page.id}>
-          <div className="cmc-world-panel cmc-world-panel--page">
+          <div className="cmc-world-panel cmc-world-panel--page" data-learning-surface={LEARNING_SURFACE_ROUTES.has(page.id) ? 'true' : undefined}>
             <PageBar page={page} />
             <div className="cmc-page-body">{body}</div>
             <MoreInGroup page={page} />

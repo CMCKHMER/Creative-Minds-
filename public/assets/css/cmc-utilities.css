@@ -4,61 +4,102 @@
 body:has(#test-form) > .relative.z-10.max-w-4xl { isolation: isolate; }
 body:has(#test-form) #test-header {
   margin: 1rem 0; padding: clamp(1rem,2.5vw,1.6rem); border: 1px solid rgba(145,193,231,.22); border-radius: 20px;
-  color: #edf5ff; background: linear-gradient(145deg,rgba(19,33,52,.9),rgba(12,24,40,.84));
+  color: #edf5ff; background: linear-gradient(145deg,#132134,#0c1828);
   box-shadow: inset 0 1px rgba(255,255,255,.08),0 18px 44px -30px rgba(0,0,0,.8);
-  -webkit-backdrop-filter: blur(8px) saturate(115%); backdrop-filter: blur(8px) saturate(115%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:has(#test-form) #test-header>h1 { color: #f4f8ff; }
 body:has(#test-form) #test-header>p { color: #c3cfdf; }
 body:has(#test-form) #qmap {
-  border: 1px solid rgba(145,193,231,.2); border-radius: 16px; background: rgba(13,25,42,.94);
+  border: 1px solid rgba(145,193,231,.2); border-radius: 16px; background: #0d192a;
   box-shadow: 0 12px 28px -22px rgba(0,0,0,.85),inset 0 1px rgba(255,255,255,.06);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:has(#test-form) #test-form {
   display: grid; gap: 1rem; padding: clamp(.85rem,2.4vw,1.5rem); border: 1px solid rgba(145,193,231,.24); border-radius: 22px;
-  color: #eaf2fc; background: linear-gradient(150deg,rgba(21,34,53,.91),rgba(12,23,39,.93));
+  color: #eaf2fc; background: linear-gradient(150deg,#152235,#0c1727);
   box-shadow: inset 0 1px rgba(255,255,255,.08),0 28px 66px -44px rgba(0,0,0,.9);
-  -webkit-backdrop-filter: blur(10px) saturate(112%); backdrop-filter: blur(10px) saturate(112%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:has(#test-form) .question-card {
-  padding: clamp(.9rem,2vw,1.15rem); border-color: rgba(150,190,224,.2); border-radius: 14px; background: rgba(29,43,62,.78);
+  padding: clamp(.9rem,2vw,1.15rem); border-color: rgba(150,190,224,.2); border-radius: 14px; background: #1d2b3e;
   box-shadow: inset 0 1px rgba(255,255,255,.045);
 }
-body:has(#test-form) .option { border-color: rgba(165,194,222,.18); border-radius: 10px; background: rgba(239,247,255,.045); color: #dce7f5; }
+body:has(#test-form) .option { border-color: rgba(165,194,222,.18); border-radius: 10px; background: #243248; color: #dce7f5; }
 body:has(#test-form) .option:hover,
-body:has(#test-form) .option:has(input:checked) { background: rgba(56,189,248,.12); border-color: rgba(125,211,252,.52); }
+body:has(#test-form) .option:has(input:checked) { background: #193b53; border-color: rgba(125,211,252,.52); }
 body:has(#test-form) .review-modal-card {
-  border: 1px solid rgba(145,193,231,.28); border-radius: 20px; background: rgba(16,29,47,.97);
+  border: 1px solid rgba(145,193,231,.28); border-radius: 20px; background: #101d2f;
   box-shadow: inset 0 1px rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.42);
 }
 html[data-theme="light"] body:has(#test-form) #test-header {
-  border-color: rgba(57,110,153,.18); color: #18334b; background: linear-gradient(145deg,rgba(250,253,255,.94),rgba(231,240,248,.9));
+  border-color: rgba(57,110,153,.18); color: #18334b; background: linear-gradient(145deg,#fafdff,#e7f0f8);
   box-shadow: inset 0 1px #fff,0 18px 42px -32px rgba(43,79,109,.28);
 }
 html[data-theme="light"] body:has(#test-form) #test-header>h1 { color: #17314a; }
 html[data-theme="light"] body:has(#test-form) #test-header>p { color: #50677e; }
 html[data-theme="light"] body:has(#test-form) #qmap {
-  border-color: rgba(57,110,153,.16); background: rgba(242,248,252,.96); box-shadow: inset 0 1px #fff,0 10px 24px -20px rgba(43,79,109,.24);
+  border-color: rgba(57,110,153,.16); background: #f2f8fc; box-shadow: inset 0 1px #fff,0 10px 24px -20px rgba(43,79,109,.24);
 }
 html[data-theme="light"] body:has(#test-form) #test-form {
-  border-color: rgba(57,110,153,.18); color: #20364d; background: linear-gradient(150deg,rgba(250,253,255,.94),rgba(232,241,248,.9));
+  border-color: rgba(57,110,153,.18); color: #20364d; background: linear-gradient(150deg,#fafdff,#e8f1f8);
   box-shadow: inset 0 1px #fff,0 24px 56px -42px rgba(43,79,109,.32);
 }
 html[data-theme="light"] body:has(#test-form) .question-card {
-  border-color: rgba(70,116,150,.16); background: rgba(255,255,255,.78); box-shadow: inset 0 1px #fff,0 8px 20px -18px rgba(43,79,109,.25);
+  border-color: rgba(70,116,150,.16); background: #fff; box-shadow: inset 0 1px #fff,0 8px 20px -18px rgba(43,79,109,.25);
 }
-html[data-theme="light"] body:has(#test-form) .option { border-color: rgba(70,116,150,.15); background: rgba(239,247,252,.76); color: #30485f; }
+html[data-theme="light"] body:has(#test-form) .option { border-color: rgba(70,116,150,.15); background: #eff7fc; color: #30485f; }
 html[data-theme="light"] body:has(#test-form) .option:hover,
-html[data-theme="light"] body:has(#test-form) .option:has(input:checked) { border-color: rgba(8,125,153,.42); background: rgba(8,125,153,.09); }
+html[data-theme="light"] body:has(#test-form) .option:has(input:checked) { border-color: rgba(8,125,153,.42); background: #deeff5; }
 html[data-theme="light"] body:has(#test-form) .review-modal-card {
-  border-color: rgba(57,110,153,.2); background: rgba(248,252,255,.98); box-shadow: inset 0 1px #fff,0 24px 60px rgba(36,67,94,.2);
+  border-color: rgba(57,110,153,.2); background: #f8fcff; box-shadow: inset 0 1px #fff,0 24px 60px rgba(36,67,94,.2);
 }
 @media (max-width: 640px) {
   body:has(#test-form) #test-header { border-radius: 16px; }
   body:has(#test-form) #test-form { border-radius: 17px; }
   body:has(#test-form) #qmap { top: 8px; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  body:has(#test-form) #test-header,body:has(#test-form) #qmap,body:has(#test-form) #test-form { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* The legacy TOEFL templates set different translucent fills inline. Scope
+   this late shared layer to their assessment surface, not unrelated pages. */
+@media screen {
+  body:has(:is(.toefl-main,.toefl-learning-desk)) { --toefl-desk: #0d1728; --toefl-paper: #18253b; --toefl-reading: #111d30; --toefl-copy: #dce7f8; }
+  html[data-theme='light'] body:has(:is(.toefl-main,.toefl-learning-desk)) { --toefl-desk: #e9eff8; --toefl-paper: #fff; --toefl-reading: #f5f8fc; --toefl-copy: #273c56; }
+  html body :is(.toefl-main,.toefl-learning-desk) { background: var(--toefl-desk); }
+  html body :is(.toefl-main,.toefl-learning-desk,.toefl-sidebar) :is(.glass-frame,.glass-card,.question-frame,.reading-passage,.passage-text,.article-text) {
+    background: var(--toefl-paper) !important;
+    color: var(--toefl-copy) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  html body :is(.toefl-main,.toefl-learning-desk) :is(.reading-passage,.passage-text,.article-text) { background: var(--toefl-reading) !important; }
+  html body :is(.toefl-main,.toefl-learning-desk) :is(.reading-passage,.passage-text,.article-text) p { color: var(--toefl-copy) !important; }
+}
+
+/* Small labels need the same AA contrast as the questions they identify. */
+html[data-theme='light'] body:has(#test-form) .question-card .option-letter { color: #075985; }
+@media screen {
+  html body :is(.toefl-main,.toefl-learning-desk) .question-block { background: #1c2a41; }
+  html body :is(.toefl-main,.toefl-learning-desk) :is(.text-slate-400,.text-slate-500) { color: #b7c9e2 !important; }
+  html body :is(.toefl-main,.toefl-learning-desk) .badge-blue { background: #193458; color: #b6dbff; }
+  html body :is(.toefl-main,.toefl-learning-desk) .badge-green { background: #153d37; color: #a5f3ce; }
+  html body :is(.toefl-main,.toefl-learning-desk) .badge-purple { background: #342850; color: #e3cbff; }
+  html body :is(.toefl-main,.toefl-learning-desk) .badge-orange { background: #473021; color: #ffd2a5; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) .question-block { background: #eef3fa; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) :is(.text-slate-400,.text-slate-500) { color: #465b77 !important; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) .badge-blue { background: #dcecff; color: #184784; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) .badge-green { background: #def6ed; color: #105847; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) .badge-purple { background: #efe4fb; color: #5e3885; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) .badge-orange { background: #ffecde; color: #7d3910; }
+}
+
+@media screen {
+  html body :is(.toefl-main,.toefl-learning-desk) .module-content.fade-in,
+  html body #test-container:has(.toefl-learning-desk).fade-in { animation: none; }
+  html[data-theme='light'] body :is(.toefl-main,.toefl-learning-desk) button.check-btn { background: #d9ecfa !important; color: #123b60 !important; }
+}
+
+@media screen {
+  html body .toefl-learning-desk .transcript-box { background: #111d30; }
+  html[data-theme='light'] body .toefl-learning-desk :is(.transcript-box,.conversation-bubble) { background: #edf3fa; }
+  html[data-theme='light'] body .toefl-learning-desk .conversation-bubble.right { background: #e2f1f9; }
 }
