@@ -101,8 +101,31 @@ describe('sphere readability over the live canvas', () => {
   it('keeps the environment dark instead of lifting it to dusk', () => {
     // The nebula wash was bright enough to look like a lit sky; the vignette
     // and the deck glow were also lifting the room around the sphere.
-    expect(spherePage).toContain('vec3 col=vec3(0.004,0.006,0.018)');
+    expect(spherePage).toContain('vec3 col=vec3(0.002,0.003,0.010)');
+    expect(spherePage).toMatch(/var postState = \{[^}]+intro: 1/);
     expect(spherePage).toContain('rgba(2,4,12,.42) 72%,rgba(1,2,8,.82) 100%');
+  });
+
+  it('places the deep-sky bodies behind the sphere with viewport-aware anchors', () => {
+    expect(spherePage.match(/makeSkyBody\(holeShader,/g)).toHaveLength(2);
+    expect(spherePage.match(/makeSkyBody\(galaxyShader,/g)).toHaveLength(2);
+    expect(spherePage).toContain('var nearStars = new THREE.Points');
+    expect(spherePage).toContain('anchor = IS_NARROW ? style.narrow : style.wide');
+    expect(spherePage).toContain('blending: blending, depthWrite: false, depthTest: true');
+    expect(spherePage).toContain('float alpha=max(horizon,coverage*uStrength)');
+  });
+
+  it('animates the accretion flow and galaxies without moving the reduced-motion sky', () => {
+    expect(spherePage).toContain('float flow=phi-uTime*uSpin;');
+    expect(spherePage).toContain('q=rotateSky(q,uTime*uSpin);');
+    expect(spherePage).toContain('var skyTime = REDUCED ? 0 : time;');
+    expect(spherePage).toContain('body.mesh.material.uniforms.uTime.value = skyTime');
+  });
+
+  it('boosts sphere chroma by silhouette without grading the far sky', () => {
+    expect(spherePage).toMatch(/float satBoost=[^;]+\*mask\*/);
+    expect(spherePage).toContain('col=clamp(col+(col-luma)*satBoost,0.0,1.0);');
+    expect(spherePage).toContain('var rtType = THREE.UnsignedByteType, rtSamples = 0;');
   });
 
   it('never samples the canvas, including under the static chrome', () => {
