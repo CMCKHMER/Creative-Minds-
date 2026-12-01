@@ -2,20 +2,39 @@
    pages still enforce their own roles and entitlements. */
 (function () {
   'use strict';
+  var rings = {
+    inner: { name: 'Inner Ring', reach: .63, flight: 1.62 },
+    mid: { name: 'Mid Ring', reach: .80, flight: 1.82 },
+    outer: { name: 'Outer Ring', reach: 1, flight: 2.05 }
+  };
+  // Angles are screen-space bearings clockwise from the right. Depth is a
+  // camera-space distance; size is the apparent width in short-side units.
   var worlds = [
-    { route: 'teacher-command-center', name: 'Teacher System', form: 'station', signature: 'authority', color: '#ffcf72', detail: 'Gold knowledge rings · Teacher Command Center', depth: 18, radius: .073, wide: [-.48,.48], narrow: [-.61,.56], bands: 3, direct: true, sector: true },
-    { route: 'kid-grades', name: 'Student Universe', form: 'ocean', signature: 'learning', color: '#4f9fff', detail: 'Ocean world · Kid 5–12 learning pathway', depth: 22, radius: .084, wide: [.43,.41], narrow: [.61,.51], bands: 2, deck: 'Kid 5–12', sector: true },
-    { route: 'interactive-demo', name: 'AI Academy', form: 'nebula', signature: 'neural', color: '#b988ff', detail: 'Neural network and drifting data · Teaching demos', depth: 25, radius: .123, wide: [-.76,.17], narrow: [-.63,.22], bands: 1, deck: 'Teaching demos', sector: true },
-    { route: 'toefl-junior-assessments', name: 'TOEFL World', form: 'crystal', signature: 'ice', color: '#a9ddff', detail: 'Ice crystals and communication arcs · Assessments', depth: 12, radius: .096, wide: [.73,.13], narrow: [.63,.17], bands: 1, deck: 'Assessments', sector: true },
-    { route: 'gep-isec', signal: 'fracture', name: 'Research Labs', form: 'rock', signature: 'survey', color: '#ff9a89', detail: 'Rock fragments · Language research and lessons', depth: 27, radius: .081, wide: [-.75,-.18], narrow: [-.62,-.15], bands: 1, sector: true },
-    { route: 'library', signal: 'veil', name: 'Knowledge Vault', form: 'ocean', signature: 'archive', color: '#65f3aa', detail: 'Emerald archive · Reading room', depth: 17, radius: .078, wide: [.76,-.21], narrow: [.62,-.20], bands: 3, deck: 'Reading materials', sector: true },
-    { route: 'brain-lounge', name: 'Games Planet', form: 'gas', signature: 'competition', color: '#ff8b46', detail: 'Orange ion trails · Arcade and competition', depth: 14, radius: .091, wide: [-.41,-.47], narrow: [-.64,-.52], bands: 2, sector: true },
-    { route: 'announcements', signal: 'echo', name: 'Community Network', form: 'crystal', signature: 'relay', color: '#ff9bdf', detail: 'Pink relay beacons · Community updates', depth: 24, radius: .073, wide: [.38,-.50], narrow: [.63,-.53], bands: 3, sector: true },
-    { route: 'lms-workspace', name: 'Teacher Studio', color: '#73a9ff', gate: 'teacher', portal: 0, deck: 'Verified teacher access' },
-    { route: 'toefl-mini-test', name: 'Mini Mock', color: '#e0a8ff', gate: 'member', portal: 1, deck: 'Member practice' },
-    { route: 'event-horizon', name: 'The Event Horizon', color: '#ffd28a', portal: 2, expedition: true },
+    { route: 'teacher-command-center', ring: 'inner', bearing: 211, depth: 14, size: 0.098, name: 'Teacher System', form: 'station', signature: 'authority', color: '#ffcf72', detail: 'Gold knowledge rings · Teacher Command Center', bands: 3, direct: true, sector: true },
+    { route: 'kid-grades', ring: 'inner', bearing: 329, depth: 17, size: 0.07, name: 'Student Universe', form: 'ocean', signature: 'learning', color: '#4f9fff', detail: 'Ocean world · Kid 5–12 learning pathway', bands: 2, deck: 'Kid 5–12', sector: true },
+    { route: 'interactive-demo', ring: 'inner', bearing: 90, depth: 20, size: 0.113, name: 'AI Academy', form: 'nebula', signature: 'neural', color: '#b988ff', detail: 'Neural network and drifting data · Teaching demos', bands: 1, deck: 'Teaching demos', sector: true },
+    { route: 'toefl-junior-assessments', ring: 'mid', bearing: 321, depth: 26, size: 0.126, name: 'TOEFL World', form: 'crystal', signature: 'ice', color: '#a9ddff', detail: 'Ice crystals and communication arcs · Assessments', bands: 1, deck: 'Assessments', sector: true },
+    { route: 'gep-isec', ring: 'mid', bearing: 218, depth: 29, size: 0.055, signal: 'fracture', name: 'Research Labs', form: 'rock', signature: 'survey', color: '#ff9a89', detail: 'Rock fragments · Language research and lessons', bands: 1, sector: true },
+    { route: 'library', ring: 'mid', bearing: 83, depth: 31, size: 0.088, signal: 'veil', name: 'Knowledge Vault', form: 'ocean', signature: 'archive', color: '#65f3aa', detail: 'Emerald archive · Reading room', bands: 3, deck: 'Reading materials', sector: true },
+    { route: 'brain-lounge', ring: 'outer', bearing: 135, depth: 38, size: 0.066, name: 'Games Planet', form: 'gas', signature: 'competition', color: '#ff8b46', detail: 'Orange ion trails · Arcade and competition', bands: 2, sector: true },
+    { route: 'announcements', ring: 'outer', bearing: 222, depth: 43, size: 0.032, signal: 'echo', name: 'Community Network', form: 'crystal', signature: 'relay', color: '#ff9bdf', detail: 'Pink relay beacons · Community updates', bands: 3, sector: true },
+    { route: 'lms-workspace', ring: 'outer', bearing: 315, depth: 47, size: 0.325, name: 'Teacher Studio', color: '#73a9ff', gate: 'teacher', portal: 0, deck: 'Verified teacher access' },
+    { route: 'toefl-mini-test', ring: 'outer', bearing: 28, depth: 50, size: 0.186, name: 'Mini Mock', color: '#e0a8ff', gate: 'member', portal: 1, deck: 'Member practice' },
+    { route: 'event-horizon', ring: 'outer', bearing: 74, depth: 53, size: 0.216, name: 'The Event Horizon', color: '#ffd28a', portal: 2, expedition: true },
     { route: 'resources', name: 'Resource Library', color: '#9ceeff', deck: 'Worksheets & handouts', deckOnly: true }
   ];
+  function orbitPoint(frame, ring, degrees) {
+    var angle = degrees * Math.PI / 180;
+    var extent = rings[ring].reach;
+    return { x: frame.x + Math.cos(angle) * frame.rx * extent, y: frame.y + Math.sin(angle) * frame.ry * extent };
+  }
+  function routePath(start, end) {
+    var dx = end.x - start.x, dy = end.y - start.y;
+    // Bend off the direct radial line, then approach along the ring.
+    return 'M ' + start.x + ' ' + start.y + ' C ' +
+      (start.x + dx * .26 - dy * .24) + ' ' + (start.y + dy * .26 + dx * .24) + ' ' +
+      (end.x - dx * .20 - dy * .19) + ' ' + (end.y - dy * .20 + dx * .19) + ' ' + end.x + ' ' + end.y;
+  }
   // Artifacts are map discoveries, not products, rewards or access tokens.
   var artifacts = [
     { id: 'lesson-crystal', world: 'gep-isec', destination: 'gep-isec', form: 'crystal', name: 'Lesson Crystal', kind: 'Ancient lesson', action: 'Open World Class 1 lessons', detail: 'Recover the World Class 1 lesson archive. Start with Units 1–12 in GEP & ISEC.' },
@@ -78,6 +97,7 @@
     link.className = 'cmc-galaxy-link' + (world.portal !== undefined ? ' cmc-galaxy-link--portal' : '');
     link.href = href(world);
     link.dataset.world = world.route;
+    if (world.ring) link.dataset.ring = world.ring;
     if (world.signature) link.dataset.signature = world.signature;
     if (world.detail) link.title = world.detail;
     link.toggleAttribute('data-discovered', visited().indexOf(world.route) >= 0);
@@ -91,10 +111,10 @@
     if (world.gate) link.dataset.locked = 'true';
     if (world.expedition) status.textContent = '0/3 crossings · Briefing';
     caption.append(title, status); link.append(orb, caption);
-    link.addEventListener('click', function () { record(world.route); link.setAttribute('data-discovered', ''); });
+    if (deck) link.addEventListener('click', function () { record(world.route); link.setAttribute('data-discovered', ''); });
     return link;
   }
-  window.CMCGalaxy = Object.freeze({ worlds: worlds, artifacts: artifacts, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
+  window.CMCGalaxy = Object.freeze({ worlds: worlds, rings: rings, orbitPoint: orbitPoint, routePath: routePath, record: record, artifacts: artifacts, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
   var deck = document.getElementById('tcc-galaxy-links');
   if (deck) worlds.filter(function (w) { return w.deck; }).forEach(function (w) { deck.append(makeLink(w, true)); });
 })();
