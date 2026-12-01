@@ -965,21 +965,28 @@ var matComposite = passMat([
   '  col=pow(max(col,0.0),vec3(2.2))+pow(max(bloom,0.0),vec3(2.2))*1.05;',
   '  col=aces(col*uExposure);',
   '  col=pow(col,vec3(1.0/2.2));',
+  /* Add chroma inside the sphere silhouette, not across the black sky. Ease
+     off the strongest highlights to keep stars and the node centers white. */
+  '  float luma=dot(col,vec3(0.2126,0.7152,0.0722));',
+  '  float peak=max(col.r,max(col.g,col.b)),lo=min(col.r,min(col.g,col.b));',
+  '  float satBoost=0.70*mask*smoothstep(0.04,0.27,peak-lo)*(1.0-smoothstep(0.72,1.0,peak)*0.67);',
+  '  col=clamp(col+(col-luma)*satBoost,0.0,1.0);',
   '  col*=1.0-r2*0.75*(1.0+uFocusBlur*0.5);',
   '  float scan=0.965+0.035*sin(uv.y*900.0);col*=mix(1.0,scan,0.6);',
-  '  col+=(hash21(uv*uRes+fract(uTime)*7.0)-0.5)*0.028;',
+  '  col+=(hash21(uv*uRes+fract(uTime)*7.0)-0.5)*mix(0.012,0.028,mask);',
   '  col+=vec3(0.55,0.9,1.0)*uFlash;',
   '  col+=vec3(0.25,0.75,1.0)*(1.0-uIntro)*0.35;',
   '  gl_FragColor=vec4(col,1.0);}'
 ].join('\n'), {
   tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tDof: { value: null },
   uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uFocusBlur: { value: 0 }, uRadius: { value: 1.32 },
-  uFlash: { value: 0 }, uGlitch: { value: 0 }, uIntro: { value: 0 }, uCamPos: { value: new THREE.Vector3() },
+  uFlash: { value: 0 }, uGlitch: { value: 0 }, uIntro: { value: 1 }, uCamPos: { value: new THREE.Vector3() },
   uInvVP: { value: new THREE.Matrix4() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
 });
 
 var _invVP = new THREE.Matrix4(), _vp = new THREE.Matrix4();
-var postState = { focusBlur: 0, flash: 0, glitch: 0, intro: 0, bloomStrength: 1 };
+/* The page starts at full intro scale; do not leave an intro tint over the sky. */
+var postState = { focusBlur: 0, flash: 0, glitch: 0, intro: 1, bloomStrength: 1 };
 
 function resize() {
   var cssW = window.innerWidth, cssH = window.innerHeight;
@@ -1005,6 +1012,7 @@ function resize() {
   if (focus.node < 0 && !camAnim && !view.dragging) view.distTarget = DIST_DEFAULT;
   matComposite.uniforms.uRes.value.set(W, H);
   matComposite.uniforms.uAspect.value = cssW / cssH;
+  layoutDeepSky();
 }
 
 function renderFrame(time) {
@@ -1216,13 +1224,14 @@ function resetPoly(p) {
 for (var pi = 0; pi < N_POLYS; pi++) { var p = {}; resetPoly(p); p.life = -pi * 1.3; POLYS.push(p); }
 
 /* ---------------------------------------------------------- materials */
-function pointsMaterial(refl, opacity) {
+function pointsMaterial(refl, opacity, fixedPositions) {
   return new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uScale: { value: 500 }, uOpacity: { value: opacity }, uReflect: { value: refl } },
     vertexShader: [
       'attribute float aSize;attribute vec3 aColor;attribute float aSpeed;attribute float aPhase;attribute float aTwinkle;',
       'uniform float uTime,uScale,uOpacity,uReflect;varying vec3 vColor;varying float vAlpha;varying float vWY;',
-      'void main(){float a=uTime*aSpeed+aPhase;vec3 p=position;float c=cos(a),s=sin(a);p=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);',
+      'void main(){vec3 p=position;',
+      fixedPositions ? '' : 'float a=uTime*aSpeed+aPhase;float c=cos(a),s=sin(a);p=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);',
       'vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=min(aSize*uScale/max(-mv.z,0.001),90.0);gl_Position=projectionMatrix*mv;',
       'vColor=aColor;float tw=aTwinkle>0.0?0.6+0.4*sin(uTime*aTwinkle+aPhase*13.0):1.0;vAlpha=tw*uOpacity;',
       'vec4 wp=modelMatrix*vec4(p,1.0);vWY=wp.y;}'
@@ -1464,12 +1473,11 @@ var nebulaMat = new THREE.ShaderMaterial({
     'void main(){vec3 d=normalize(vD);',
     'float n1=fbm(d*2.2+vec3(0.0,uTime*0.004,0.0));float n2=fbm(d*4.6+vec3(3.0,1.0,uTime*0.003));',
     'float c1=smoothstep(-0.15,0.75,n1);float c2=smoothstep(0.0,0.8,n2);',
-    'vec3 axis=normalize(vec3(0.35,0.8,0.45));float band=exp(-pow(dot(d,axis)*2.4,2.0));',
+    'vec3 axis=normalize(vec3(0.35,0.8,0.45));float off=dot(d,axis)*3.6;float band=exp(-off*off);',
     /* Deep space, not dusk. The nebula wash was reading as a lit haze that
        washed the whole scene out; the sky now stays near-black at the edges and
        keeps its colour only in the galactic band behind the sphere. */
-    'vec3 col=vec3(0.004,0.006,0.018)+vec3(0.15,0.07,0.33)*c1*0.17+vec3(0.03,0.22,0.33)*c2*0.07+vec3(0.05,0.10,0.38)*band*0.19*(0.6+0.4*c1);',
-    'col+=vec3(0.95,0.78,0.5)*band*c2*0.03;',
+    'vec3 col=vec3(0.002,0.003,0.010)+vec3(0.08,0.04,0.28)*c1*0.10+vec3(0.03,0.12,0.30)*c2*0.052+vec3(0.055,0.075,0.32)*band*0.09*(0.4+0.6*c1);',
     'col*=mix(0.3,1.0,smoothstep(-0.7,0.05,d.y));',
     'gl_FragColor=vec4(col,1.0);}'
   ].join('\n'),
@@ -1479,18 +1487,137 @@ var nebula = new THREE.Mesh(new THREE.SphereGeometry(95, 48, 32), nebulaMat);
 nebula.renderOrder = -1000; nebula.frustumCulled = false; env.add(nebula);
 
 /* stars */
-var N_STARS = MOBILE ? 1600 : 2600;
+var N_STARS = MOBILE ? 1900 : 3800;
 var geoStars = pointsGeometry(N_STARS, function (i, a) {
-  var d = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize();
+  var z = rnd() * 2 - 1, phi = rnd() * TAU, ring = Math.sqrt(1 - z * z);
+  var d = new THREE.Vector3(Math.cos(phi) * ring, z, Math.sin(phi) * ring);
   var r = 45 + rnd() * 30;
   a.pos[i * 3] = d.x * r; a.pos[i * 3 + 1] = d.y * r; a.pos[i * 3 + 2] = d.z * r;
   var t = rnd();
   var c = t < 0.55 ? new THREE.Color(0xffffff) : t < 0.75 ? new THREE.Color(0x9fd0ff) : t < 0.9 ? new THREE.Color(0x6f8cff) : t < 0.97 ? new THREE.Color(0xffd9a0) : new THREE.Color(0xc89bff);
   writeColor(a.col, i, c, 0.35 + Math.pow(rnd(), 2.5) * 1.1);
-  a.size[i] = 0.12 + Math.pow(rnd(), 2) * 0.32; a.speed[i] = 0; a.phase[i] = rnd() * TAU; a.tw[i] = 0.2 + rnd() * 1.4;
+  a.size[i] = 0.24 + Math.pow(rnd(), 3.4) * 0.47; a.speed[i] = 0; a.phase[i] = rnd() * TAU; a.tw[i] = 0.2 + rnd() * 1.4;
 });
-var stars = new THREE.Points(geoStars, pointsMaterial(0, 1));
+var stars = new THREE.Points(geoStars, pointsMaterial(0, 1, true));
 stars.frustumCulled = false; stars.renderOrder = -900; env.add(stars);
+
+/* Deep-sky bodies share one quad and use the existing scene pass. They are
+   placed at different world depths, not painted on the HUD: camera parallax
+   moves them relative to nearby dust and the foreground sphere. */
+var skyQuad = new THREE.PlaneGeometry(2, 2);
+var skyVertex = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+var skyHeader = [
+  'uniform float uTime,uTilt,uSpin,uStrength;uniform vec3 uCool,uHot;varying vec2 vUv;',
+  'vec2 rotateSky(vec2 p,float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c)*p;}',
+  'float sparkHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'
+].join('\n');
+
+var galaxyShader = [skyHeader,
+  'void main(){',
+  'vec2 q=rotateSky((vUv-0.5)*2.0,uTilt);',
+  'q.y*=1.65;float r=length(q);if(r>=0.99)discard;',
+  /* Two spiral arms and a dust lane, with the gas and the embedded stars
+     rotating together in the plane of the disk. */
+  'q=rotateSky(q,uTime*uSpin);',
+  'float phi=atan(q.y,q.x+0.00001);',
+  'float phase=2.0*phi-5.7*log(0.22+r);',
+  'float arms=pow(0.5+0.5*cos(phase),4.2);',
+  'float lanes=0.49+0.51*pow(0.5+0.5*cos(phase+0.8),1.6);',
+  'float cloud=0.64+0.21*sin(q.x*43.0+sin(q.y*29.0))+0.15*cos(q.y*55.0-q.x*18.0);',
+  'float fade=1.0-smoothstep(0.28,0.99,r);',
+  'float bulge=exp(-r*r*72.0),haze=exp(-r*r*4.5);',
+  'vec2 cell=q*69.0;vec2 dotPos=fract(cell)-0.5;',
+  'float star=step(0.82,sparkHash(floor(cell)))*(1.0-smoothstep(0.06,0.35,length(dotPos)));',
+  'float knot=arms*lanes*cloud*fade;',
+  'vec3 gas=mix(uCool,uHot,0.16+0.47*bulge+0.22*cloud);',
+  'vec3 col=uCool*haze*0.17+gas*knot*0.76+uHot*bulge*0.81+vec3(0.70,0.83,1.0)*star*(knot*0.62+bulge*0.50);',
+  'gl_FragColor=vec4(col*(0.55+0.45*fade),uStrength*fade);}'
+].join('\n');
+
+var holeShader = [skyHeader,
+  'float ringBand(float x,float c,float width){return 1.0-smoothstep(0.0,width,abs(x-c));}',
+  'void main(){',
+  'vec2 p=rotateSky((vUv-0.5)*2.0,uTilt+0.055*sin(uTime*0.36));',
+  'float r=length(p);if(r>=0.98)discard;',
+  /* The front half of the tilted disk passes in front of the silhouette.
+     A bent far-side arc and thin photon ring carry the shape above it. */
+  'float front=1.0-smoothstep(-0.026,0.018,p.y);',
+  'float horizon=1.0-smoothstep(0.216,0.234,r);',
+  'vec2 q=vec2(p.x,p.y*4.2);',
+  'float d=length(q),phi=atan(q.y,q.x+0.00001);',
+  'float flow=phi-uTime*uSpin;',
+  'float filaments=0.60+0.24*sin(d*79.0+flow*3.0)+0.16*sin(d*131.0-flow*5.0);',
+  'float boost=0.61+0.39*smoothstep(-0.72,0.72,p.x);',
+  'float disk=smoothstep(0.24,0.33,d)*(1.0-smoothstep(0.42,0.84,d));',
+  'disk*=filaments*boost*(1.0-horizon*(1.0-front));',
+  'float glow=ringBand(d,0.49,0.47)*(1.0-horizon)*0.17;',
+  'float arc=r+0.075*p.x-0.025;',
+  'float upper=smoothstep(-0.03,0.12,p.y)*(1.0-smoothstep(0.21,0.36,abs(p.x)));',
+  'float lens=(ringBand(arc,0.32,0.046)*0.69+ringBand(arc,0.285,0.012)*0.39)*upper;',
+  'float echo=ringBand(arc,0.28,0.038)*front*0.25;',
+  'float photon=ringBand(r,0.229,0.018)*0.51;',
+  'vec3 fiery=mix(uCool,uHot,clamp(disk*1.42+lens*0.9,0.0,1.0));',
+  'vec3 emission=fiery*disk*1.36+uCool*(glow+echo)+uHot*(lens+photon);',
+  'float coverage=clamp(horizon+disk*0.88+lens+echo+photon+glow,0.0,1.0);',
+  'float alpha=max(horizon,coverage*uStrength)*(1.0-smoothstep(0.84,0.98,r));',
+  /* Normal blending allows the horizon to actually occlude the stars. */
+  'gl_FragColor=vec4(emission/max(0.001,coverage),alpha);}'
+].join('\n');
+
+function makeSkyBody(shader, style, order, blending) {
+  var body = new THREE.Mesh(skyQuad, new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uTilt: { value: style.tilt }, uSpin: { value: style.spin },
+      uCool: { value: new THREE.Vector3().fromArray(style.cool) },
+      uHot: { value: new THREE.Vector3().fromArray(style.hot) }, uStrength: { value: style.strength }
+    },
+    vertexShader: skyVertex, fragmentShader: shader, transparent: true,
+    blending: blending, depthWrite: false, depthTest: true
+  }));
+  body.renderOrder = order;
+  env.add(body);
+  return { mesh: body, style: style };
+}
+
+var galaxies = [
+  makeSkyBody(galaxyShader, { depth: 48, size: 0.58, wide: [-0.63, 0.46], narrow: [-0.53, 0.58], tilt: 0.43, spin: 0.075, cool: [0.28, 0.25, 1.0], hot: [1.0, 0.58, 0.83], strength: 0.96 }, -890, THREE.AdditiveBlending),
+  makeSkyBody(galaxyShader, { depth: 39, size: 0.43, wide: [0.61, -0.37], narrow: [0.50, -0.60], tilt: -0.45, spin: -0.05, cool: [0.12, 0.62, 1.0], hot: [0.62, 0.94, 1.0], strength: 0.82 }, -889, THREE.AdditiveBlending)
+];
+var blackHoles = [
+  makeSkyBody(holeShader, { depth: 25, size: 0.49, wide: [0.65, 0.34], narrow: [0.48, 0.43], tilt: -0.36, spin: 1.05, cool: [0.52, 0.23, 0.92], hot: [1.0, 0.67, 0.32], strength: 1.0 }, -880, THREE.NormalBlending),
+  makeSkyBody(holeShader, { depth: 34, size: 0.26, wide: [-0.71, -0.31], narrow: [-0.55, -0.41], tilt: 0.49, spin: -0.82, cool: [0.32, 0.38, 1.0], hot: [0.93, 0.64, 1.0], strength: 0.85 }, -879, THREE.NormalBlending)
+];
+var skyBodies = galaxies.concat(blackHoles);
+var skyPitch = new THREE.Quaternion(), skyAxis = new THREE.Vector3(1, 0, 0);
+function layoutDeepSky() {
+  /* Place against the reference camera on resize only. The bodies then stay
+     anchored in the world as zoom, pointer parallax and focus move the camera. */
+  skyPitch.setFromAxisAngle(skyAxis, -Math.atan2(CAM_H - LOOK_Y, DIST_DEFAULT));
+  var slope = Math.tan(camera.fov * PI / 360);
+  skyBodies.forEach(function (body) {
+    var style = body.style, anchor = IS_NARROW ? style.narrow : style.wide;
+    var halfH = slope * style.depth;
+    var size = style.size * halfH * Math.min(1, camera.aspect * 1.35);
+    body.mesh.position.set(anchor[0] * halfH * camera.aspect, anchor[1] * halfH, -style.depth)
+      .applyQuaternion(skyPitch).add(new THREE.Vector3(0, CAM_H, DIST_DEFAULT));
+    body.mesh.quaternion.copy(skyPitch);
+    body.mesh.scale.set(size, size, 1);
+  });
+}
+
+/* A closer sparse star layer has brighter points and more visible parallax. */
+var nearStars = new THREE.Points(pointsGeometry(MOBILE ? 480 : 900, function (i, a) {
+  a.pos[i * 3] = (rnd() * 2 - 1) * 32;
+  a.pos[i * 3 + 1] = (rnd() * 2 - 1) * 18;
+  a.pos[i * 3 + 2] = -13 - rnd() * 14;
+  var tint = i % 9 === 0 ? 0xffc796 : i % 4 === 0 ? 0xb7afff : 0xd9efff;
+  writeColor(a.col, i, new THREE.Color(tint), 0.56 + rnd() * 0.64);
+  a.size[i] = 0.11 + Math.pow(rnd(), 3.0) * 0.22;
+  a.phase[i] = rnd() * TAU; a.tw[i] = 0.45 + rnd() * 0.7;
+}), pointsMaterial(0, 1, true));
+nearStars.renderOrder = -875;
+nearStars.frustumCulled = false;
+env.add(nearStars);
 
 /* ambient dust near the viewer */
 var N_DUST = MOBILE ? 180 : 320;
@@ -1576,17 +1703,17 @@ var COLUMN_COLORS = [0x2a6bff, 0x7a4cff, 0x00c8ff, 0x3d8bff];
 for (var ci = 0; ci < 12; ci++) {
   var ang = ci / 12 * TAU + 0.2, rad = 6.2 + (ci % 3) * 1.9, h = 8 + (ci % 4) * 2.4, cr = 0.05 + (ci % 3) * 0.03;
   var m = new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(COLUMN_COLORS[ci % 4]) }, uOpacity: { value: 0.16 + (ci % 3) * 0.05 } },
+    uniforms: { uColor: { value: new THREE.Color(COLUMN_COLORS[ci % 4]) }, uOpacity: { value: 0.047 + (ci % 3) * 0.022 } },
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader: 'uniform vec3 uColor;uniform float uOpacity;varying vec2 vUv;void main(){float a=pow(1.0-vUv.y,1.8)*uOpacity;gl_FragColor=vec4(uColor*2.0,a);}',
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide
   });
   var col = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr, h, 12, 1, true), m);
   col.position.set(Math.cos(ang) * rad, FLOOR_Y + h / 2, Math.sin(ang) * rad); col.renderOrder = -600; env.add(col); DECK_OBJS.push(col);
-  var cap = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: COLUMN_COLORS[ci % 4], transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  var cap = new THREE.Sprite(new THREE.SpriteMaterial({ map: texGlow, color: COLUMN_COLORS[ci % 4], transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   cap.scale.set(1.1, 1.1, 1); cap.position.set(Math.cos(ang) * rad, FLOOR_Y + 0.1, Math.sin(ang) * rad); cap.renderOrder = -590; env.add(cap); DECK_OBJS.push(cap);
 }
-[{ r: 6.4, y: FLOOR_Y + 0.06, color: 0x2a6bff, op: 0.35 }, { r: 9.9, y: FLOOR_Y + 2.6, color: 0x7a4cff, op: 0.22 }].forEach(function (d) {
+[{ r: 6.4, y: FLOOR_Y + 0.06, color: 0x2a6bff, op: 0.17 }, { r: 9.9, y: FLOOR_Y + 2.6, color: 0x7a4cff, op: 0.08 }].forEach(function (d) {
   var m = new THREE.Mesh(torusGeo(d.r, 0.035), new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: d.op, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   m.rotation.x = PI / 2; m.position.y = d.y; m.renderOrder = -580; env.add(m); DECK_OBJS.push(m);
 });
@@ -1595,7 +1722,7 @@ for (var ci = 0; ci < 12; ci++) {
 var FOG_SPRITES = [];
 for (var fi = 0; fi < 7; fi++) {
   var fa = fi / 7 * TAU, fr = 2.6 + (fi % 3) * 1.4;
-  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSoft, color: [VIOLET, BLUE, CYAN][fi % 3], transparent: true, opacity: 0.05 + (fi % 2) * 0.03, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSoft, color: [VIOLET, BLUE, CYAN][fi % 3], transparent: true, opacity: 0.022 + (fi % 2) * 0.016, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   var s = 4 + (fi % 3) * 2; sp.scale.set(s, s * 0.7, 1);
   sp.position.set(Math.cos(fa) * fr, FLOOR_Y + 0.6 + (fi % 3) * 0.9, Math.sin(fa) * fr); sp.renderOrder = -500;
   env.add(sp); FOG_SPRITES.push({ sp: sp, a: fa, r: fr, y: sp.position.y, speed: 0.02 + (fi % 3) * 0.01 });
@@ -2293,14 +2420,20 @@ function applyHolo(h, dt, hoverAmt) {
 }
 
 function updateEnv() {
-  nebulaMat.uniforms.uTime.value = time; gridMat.uniforms.uTime.value = time; gridMat.uniforms.uCursor.value.copy(_floorPt);
+  var skyTime = REDUCED ? 0 : time;
+  nebulaMat.uniforms.uTime.value = skyTime; gridMat.uniforms.uTime.value = time; gridMat.uniforms.uCursor.value.copy(_floorPt);
   pedestalMat.uniforms.uTime.value = time; shaftMat.uniforms.uTime.value = time;
-  stars.rotation.y = time * 0.004;
+  stars.rotation.y = skyTime * 0.004;
+  nearStars.rotation.y = skyTime * -0.0015;
+  skyBodies.forEach(function (body) { body.mesh.material.uniforms.uTime.value = skyTime; });
   FOG_SPRITES.forEach(function (f) { var a = f.a + time * f.speed; f.sp.position.set(Math.cos(a) * f.r, f.y + Math.sin(time * 0.2 + f.a) * 0.3, Math.sin(a) * f.r); });
-  halo.material.opacity = 0.075 + 0.022 * Math.sin(time * 0.7); halo2.material.opacity = 0.055 + 0.022 * Math.sin(time * 1.1 + 2);
+  halo.material.opacity = 0.055 + 0.015 * Math.sin(time * 0.7); halo2.material.opacity = 0.043 + 0.015 * Math.sin(time * 1.1 + 2);
   streak.quaternion.copy(camera.quaternion); streakV.quaternion.copy(camera.quaternion);
   streak.material.opacity = 0.4 + 0.1 * Math.sin(time * 2.3); shaftGlow.material.opacity = 0.3 + 0.08 * Math.sin(time * 2.1);
-  [stars.material, dust.material].forEach(function (m) { m.uniforms.uTime.value = time; m.uniforms.uScale.value = pointsScale; });
+  stars.material.uniforms.uTime.value = skyTime;
+  nearStars.material.uniforms.uTime.value = skyTime;
+  stars.material.uniforms.uScale.value = nearStars.material.uniforms.uScale.value = pointsScale;
+  dust.material.uniforms.uTime.value = time; dust.material.uniforms.uScale.value = pointsScale;
 }
 
 function updateCamera(dt) {
@@ -2590,7 +2723,7 @@ var DIAG = (function () {
     target: function () { return { rtType: rtType, samples: rtSamples, webgl2: !!IS_WEBGL2, dpr: DPR, drawing: [W, H] }; }
   };
   var P = {
-    nebula: [nebula], stars: [stars], dust: [dust], grid: [grid], pedestal: [pedestal],
+    nebula: [nebula], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust], grid: [grid], pedestal: [pedestal],
     halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow],
     core: [holo.core], rings: holo.rings.map(function (r) { return r.mesh; }),
     conns: holo.conns.map(function (c) { return c.mesh; }), polys: holo.polys,
@@ -2608,7 +2741,7 @@ if (/[?&]diag=1/.test(location.search)) setTimeout(function () { DIAG.on(); DIAG
 /* --------------------------------------------------------------- start */
 window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, search: search, trail: trail, get time() { return time; }, get intro() { return introT; }, get anim() { return !!camAnim; },
   focusNode: focusNode, unfocus: unfocus, resetView: resetView, renderer: renderer, scene: scene, camera: camera, THREE: THREE, renderFrame: renderFrame, rtScene: rtScene, BEADS: BEADS, connState: connState, EDGES: EDGES, nodes_: nodes, rtType: rtType, matBright: matBright, matComposite: matComposite,
-  parts: { fog: FOG_SPRITES.map(function (f) { return f.sp; }), halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow], pedestal: [pedestal], deck: DECK_OBJS, grid: [grid], nebula: [nebula], stars: [stars], dust: [dust],
+  parts: { fog: FOG_SPRITES.map(function (f) { return f.sp; }), halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow], pedestal: [pedestal], deck: DECK_OBJS, grid: [grid], nebula: [nebula], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust],
     refl: [reflRoot], nucleus: [holo.nucleus, holoRefl.nucleus], shell: [holo.shell, holoRefl.shell], comets: [holo.comets, holoRefl.comets], neural: [holo.neuralLines, holo.neuralPts, holo.signals, holoRefl.neuralLines, holoRefl.neuralPts, holoRefl.signals],
     rings: holo.rings.map(function (r) { return r.mesh; }), conns: holo.conns.map(function (c) { return c.mesh; }), core: [holo.core], polys: holo.polys, beads: [holo.beads],
     satlines: [holo.satLines, holoRefl.satLines],
