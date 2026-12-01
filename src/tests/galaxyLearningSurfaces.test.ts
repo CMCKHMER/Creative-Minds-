@@ -73,13 +73,19 @@ interface Survey {
   recover: (id: string) => boolean;
 }
 
+type Ring = 'inner' | 'mid' | 'outer';
+type MapPoint = { x: number; y: number };
+
 function surveyFixture() {
   const context = {
     window: {} as { CMCGalaxy: {
       makeSurvey: (storage: Pick<Storage, 'getItem' | 'setItem'>) => Survey;
       surveyKey: string;
       artifacts: { id: string; world: string; destination: string; form: string }[];
-      worlds: { route: string; gate?: string; sector?: boolean; signature?: string; color: string }[];
+      worlds: { route: string; ring?: Ring; gate?: string; sector?: boolean; signature?: string; color: string; depth: number; size: number; bearing: number; portal?: number }[];
+      rings: Record<Ring, { reach: number; flight: number }>;
+      orbitPoint: (frame: MapPoint & { rx: number; ry: number }, ring: Ring, degrees: number) => MapPoint;
+      routePath: (start: MapPoint, end: MapPoint) => string;
     } },
     document,
   };
@@ -139,5 +145,45 @@ describe('sector identities', () => {
       .map((world) => [world.signature, world.color]))).toEqual({
       authority: '#ffcf72', ice: '#a9ddff', neural: '#b988ff', competition: '#ff8b46',
     });
+  });
+});
+
+
+describe('distance zones and Core routes', () => {
+  it('places the requested destinations in order of reach, camera distance and depth', () => {
+    const { rings, worlds } = surveyFixture();
+    const inRing = (ring: Ring) => worlds.filter((world) => world.ring === ring);
+    expect(inRing('inner').map(({ route }) => route)).toEqual(['teacher-command-center', 'kid-grades', 'interactive-demo']);
+    expect(inRing('mid').map(({ route }) => route)).toEqual(['toefl-junior-assessments', 'gep-isec', 'library']);
+    expect(worlds.filter((world) => world.portal !== undefined).every((world) => world.ring === 'outer')).toBe(true);
+    for (const [near, far] of [['inner', 'mid'], ['mid', 'outer']] as const) {
+      expect(rings[near].reach).toBeLessThan(rings[far].reach);
+      expect(rings[near].flight).toBeLessThan(rings[far].flight);
+      expect(Math.max(...inRing(near).map(({ depth }) => depth))).toBeLessThan(Math.min(...inRing(far).map(({ depth }) => depth)));
+    }
+  });
+
+  it('gives Teacher Studio at least twice the width of the largest planet without changing its gate', () => {
+    const { worlds } = surveyFixture();
+    const planets = worlds.filter((world) => world.sector);
+    const studio = worlds.find(({ route }) => route === 'lms-workspace')!;
+    const sizes = planets.map(({ size }) => size);
+    expect(Math.max(...sizes) / Math.min(...sizes)).toBeGreaterThan(3);
+    expect(studio.size / Math.max(...sizes)).toBeGreaterThanOrEqual(2);
+    expect(studio.gate).toBe('teacher');
+  });
+
+  it('projects each destination onto its ellipse and traces a curved route between the two endpoints', () => {
+    const { orbitPoint, routePath, rings, worlds } = surveyFixture();
+    const frame = { x: 160, y: 338, rx: 95, ry: 75 };
+    for (const world of worlds) {
+      if (!world.ring) continue;
+      const point = orbitPoint(frame, world.ring, world.bearing);
+      expect(Math.hypot((point.x - frame.x) / frame.rx, (point.y - frame.y) / frame.ry)).toBeCloseTo(rings[world.ring].reach);
+    }
+    const path = routePath({ x: 160, y: 338 }, { x: 240, y: 338 });
+    expect(path).toMatch(/^M 160 338 C /);
+    expect(path).toMatch(/ 240 338$/);
+    expect(Number(path.split(' ')[5])).toBeGreaterThan(338);
   });
 });
