@@ -108,7 +108,7 @@ describe('sphere readability over the live canvas', () => {
 
   it('places the deep-sky bodies behind the sphere with viewport-aware anchors', () => {
     expect(spherePage.match(/makeSkyBody\(holeShader,/g)).toHaveLength(3);
-    expect(spherePage).toContain('blackHoles[2].mesh.visible = expanded;');
+    expect(spherePage).toContain('object.visible = expanded ? inRing : !entry.world.expedition;');
     expect(spherePage.match(/makeSkyBody\(galaxyShader,/g)).toHaveLength(2);
     expect(spherePage).toContain('var nearStars = new THREE.Points');
     expect(spherePage).toContain('anchor = IS_NARROW ? style.narrow : style.wide');
