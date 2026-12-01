@@ -32,6 +32,7 @@ import { useGalaxyTransit } from './hooks/useGalaxyTransit';
 import { IntelligenceOverlay } from './components/IntelligenceOverlay';
 import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHandoff';
 import { ProgressProvider, useProgress } from './hooks/useProgress';
+import { SPEAKING_PRACTICE } from './lib/coreSearch';
 import { CommandPalette } from './components/CommandPalette';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import type { PortalOrigin } from './lib/portalFlight';
@@ -127,7 +128,15 @@ export function App() {
 
 function AppBody() {
   const [quickDrawerOpen, setQuickDrawerOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(() => new URLSearchParams(window.location.search).get('core') === '1');
+  const openCore = useCallback(() => setPaletteOpen(true), []);
+  const closeCore = useCallback(() => setPaletteOpen(false), []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('core')) return;
+    url.searchParams.delete('core');
+    try { window.history.replaceState(window.history.state, '', url.href); } catch { /* The guide still opens. */ }
+  }, []);
   const [teacherPassModalOpen, setTeacherPassModalOpen] = useState(false);
   const [studentDemoModalOpen, setStudentDemoModalOpen] = useState(false);
   /** Which bookshelf shelf the hero asked about; null = panel closed. */
@@ -218,6 +227,10 @@ function AppBody() {
   const { flight, startFlight, cancelFlight } = useGalaxyTransit();
   const flyToPage = useCallback((id: string, title?: string, origin?: PortalOrigin) => {
     const direct = id === TEACHER_COMMAND_CENTER_ROUTE;
+    if (id === SPEAKING_PRACTICE.id) {
+      startFlight({ route: 'toefl-ibt-mock', title: SPEAKING_PRACTICE.title, origin }, () => window.location.assign(SPEAKING_PRACTICE.path));
+      return;
+    }
     const page = findPage(id);
     if (!direct && page?.id !== id) return;
     const label = title || page?.title || 'Teacher System';
@@ -422,7 +435,7 @@ function AppBody() {
   // same transparent floating panel as the regular section routes.
   const standaloneFrame = (content: ReactNode) => (
     <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100" data-route={route}>
-      <SectionDirectory immersive galaxyActive={false} />
+      <SectionDirectory immersive galaxyActive={false} transiting={Boolean(flight)} />
       <GalaxyTransit flight={flight} />
       <div className="cmc-standalone-shell__content" role="group" aria-label={page?.title} data-galaxy-arrival tabIndex={-1}>
         <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone" data-learning-surface={LEARNING_SURFACE_ROUTES.has(route) ? 'true' : undefined}>
@@ -439,6 +452,7 @@ function AppBody() {
         onClose={() => setQuickDrawerOpen(false)}
         onSelectAction={handleQuickLinkSelect}
       />
+      <CommandPalette open={paletteOpen} onClose={closeCore} onOpenPage={flyToPage} />
       {authModal}
     </div>
   );
@@ -652,7 +666,7 @@ function AppBody() {
       {/* The sphere stays mounted through route changes, so site content opens
           inside the same interactive 3D environment instead of replacing it. */}
       <SectionDirectory immersive galaxyActive={!page && !isTeacherCommandCenter}
-        transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight}
+        transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight} onOpenCore={openCore}
         teacher={Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
           (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))}
         member={Boolean(firebaseAuth.session || memberAuth.status === 'active')}
@@ -666,7 +680,7 @@ function AppBody() {
       {/* Sticky Top Navbar */}
       <Navbar
         onOpenQuickLinks={() => setQuickDrawerOpen(true)}
-        onOpenSearch={() => setPaletteOpen(true)}
+        onOpenSearch={openCore}
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
@@ -708,8 +722,8 @@ function AppBody() {
       {/* ⌘K command palette — the fastest route to any of the 27 pages. */}
       <CommandPalette
         open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onOpenPage={openPage}
+        onClose={closeCore}
+        onOpenPage={flyToPage}
       />
 
       {/* Teacher Free Pass Modal — uses Firebase Authentication (Email/Password

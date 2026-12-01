@@ -11,6 +11,7 @@ import {
   type SitePage,
 } from '../lib/sitePages';
 import { readPortalOrigin, type PortalOrigin } from '../lib/portalFlight';
+import { chartedSector, SECTOR_CHARTED_SIGNAL } from '../lib/universeSignals';
 import { PAGE_ICONS } from './pageIcons';
 
 function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
@@ -60,7 +61,7 @@ function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, transiting = false, flyToPage, cancelFlight }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, transiting = false, flyToPage, cancelFlight, onOpenCore }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
@@ -68,6 +69,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   transiting?: boolean;
   flyToPage?: FlyToPage;
   cancelFlight?: () => void;
+  onOpenCore?: () => void;
 }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
   const progress = useProgress();
@@ -121,6 +123,12 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
       const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      if (message.type === 'cmc-sector-charted') {
+        const sector = galaxyActive && chartedSector(message.route);
+        if (sector) window.dispatchEvent(new CustomEvent(SECTOR_CHARTED_SIGNAL, { detail: sector.route }));
+        return;
+      }
+      if (message.type === 'cmc-core-open') { if (galaxyActive) onOpenCore?.(); return; }
       if (message.type === 'cmc-galaxy-travel-cancel') { cancelFlight?.(); return; }
       if (message.type === 'cmc-galaxy-travel') {
         if (!galaxyActive || !flyToPage || typeof message.route !== 'string') return;
@@ -296,7 +304,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore]);
 
   return (
     <section

@@ -36,13 +36,12 @@ describe('Homepage ticker feature promotions', () => {
     }
   });
 
-  it('renders the What’s New spotlight and clickable promoted items inside TickerBanner ahead of live stats', () => {
+  it('shows clickable featured dispatches without fictitious live records before the network responds', () => {
     const markup = renderToStaticMarkup(createElement(TickerBanner));
-    const whatsNewIdx = markup.indexOf("What&#x27;s New");
-    const drillsTodayIdx = markup.indexOf('Drills today');
-    expect(whatsNewIdx).toBeGreaterThan(-1);
-    expect(drillsTodayIdx).toBeGreaterThan(whatsNewIdx);
-
+    expect(markup).toContain('Universe Activity');
+    expect(markup).toContain('Featured dispatch');
+    expect(markup).not.toContain('Learners online');
+    expect(markup).not.toContain('Sophea');
     for (const item of TICKER_HIGHLIGHTS) {
       expect(markup).toContain(item.title);
       expect(markup).toContain(`href="${item.href}"`);

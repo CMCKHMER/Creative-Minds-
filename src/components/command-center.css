@@ -368,3 +368,19 @@ html.light .hudp-strip b{color:#0369a1}
   .cmcdc-hudframe i{width:18px;height:18px}
   .cmcdc-panel-code{display:none}
 }
+
+/* These planets live inside the existing authenticated teacher dashboard; no
+   classroom identifiers or performance values are sent to the public bridge. */
+.cmcdc-class-planet { display:flex; align-items:center; gap:10px; }
+.cmcdc-class-planet__copy { min-width:0; display:grid; gap:3px; overflow-wrap:anywhere; }
+.cmcdc-class-planet__detail { color:#acbfda; font-size:10px; }
+.cmcdc-class-planet__orb {
+  --planet:#58d3ff; flex:none; position:relative; width:31px; height:31px; border-radius:50%;
+  background:radial-gradient(circle at 33% 27%, #f1fcff,var(--planet) 34%,#172646 79%);
+  box-shadow:0 0 13px color-mix(in srgb,var(--planet) 51%,transparent);
+}
+.cmcdc-class-planet__orb::after { content:''; position:absolute; inset:38% -14%; border:1px solid var(--planet); border-radius:50%; transform:rotate(-24deg); }
+.cmcdc-class-planet__orb[data-orbit='1'] { --planet:#bca0ff; }
+.cmcdc-class-planet__orb[data-orbit='2'] { --planet:#ffcb78; }
+.cmcdc-class-planet__orb[data-orbit='3'] { --planet:#73ecc4; }
+html.light .cmcdc-class-planet__detail { color:#344d70; }
