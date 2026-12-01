@@ -11,6 +11,7 @@ import { sessionAccountTitle, sessionBadgeLabel } from '../lib/userProfile';
 import { requestAuth } from '../lib/authPrompt';
 import { ThemeToggle } from './ThemeToggle';
 import { SpinLogo } from './SpinLogo';
+import { KnowledgeProfile } from './KnowledgeProfile';
 import { AvatarBadge } from './AvatarBadge';
 import { useAvatar } from '../hooks/useAvatar';
 
@@ -264,7 +265,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {userMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl z-50"
+                      className="absolute right-0 mt-2 w-64 max-h-[75dvh] overflow-y-auto max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl z-50"
                     >
                       <div className="px-3 py-2 border-b border-slate-700/60 mb-1">
                         <div className="flex items-center gap-2.5">
@@ -287,6 +288,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           )}
                         </div>
                       </div>
+                      <KnowledgeProfile />
                       <button
                         type="button"
                         role="menuitem"
