@@ -843,9 +843,15 @@ var texStar = canvasTex(64, function (ctx, s) {
 });
 
 /* ------------------------------------------------- post-processing */
+/* Render targets: force the plain 8-bit, non-multisampled path.
+   Half-float FBOs and multisampled render-to-texture are the two most
+   driver-bug-prone WebGL2 features and manifest as stray black rectangles
+   over the canvas on some GPUs (measured: a screen-centered black band that
+   changed size with the viewport). The ACES + bloom pipeline is tuned for
+   LDR input, so this is visually near-identical and far more compatible. */
 var rtType = THREE.UnsignedByteType, rtSamples = 0;
-if (IS_WEBGL2 && gl.getExtension('EXT_color_buffer_float')) { rtType = THREE.HalfFloatType; rtSamples = 4; }
-else if (gl.getExtension('EXT_color_buffer_half_float')) { rtType = THREE.HalfFloatType; }
+if (false && IS_WEBGL2 && gl.getExtension('EXT_color_buffer_float')) { rtType = THREE.HalfFloatType; rtSamples = 4; }
+else if (false && gl.getExtension('EXT_color_buffer_half_float')) { rtType = THREE.HalfFloatType; }
 
 function makeRT(w, h, opts) {
   var o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: rtType, depthBuffer: false, stencilBuffer: false };
