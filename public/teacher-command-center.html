@@ -25,6 +25,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/cmc-system.css">
+<link rel="stylesheet" href="assets/css/cmc-galaxy.css">
 <style>
 /* ==========================================================================
    Teacher Command Center — standalone command deck
@@ -40,7 +42,7 @@
      the webfont cannot load (offline preview, blocked CDN). */
   --holo-mono:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,monospace;
   --font-display:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --tcc-house:#03050e;
+  --tcc-house:#020305;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -674,6 +676,20 @@ a.tcc-hero-orb{overflow:hidden}
 @media (max-width:640px){ nav.tcc-access{overflow-x:auto;scrollbar-width:none} nav.tcc-access::-webkit-scrollbar{display:none} }
 a.tcc-hero-orb:focus-visible,a.tcc-hub-orb:focus-visible{outline:2px solid #54eaff;outline-offset:6px}
 a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{box-shadow:0 0 26px rgba(84,234,255,.5)}
+/* Navigation is planetary; work controls below remain solid and legible. */
+.tcc-starmap{margin:0 auto clamp(24px,4vw,52px);padding:clamp(18px,3vw,34px);max-width:1100px;text-align:center;border:1px solid #32435d;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#15233f,#070a14 72%);box-shadow:inset 0 1px #7286ae42,0 22px 70px #0008}
+.tcc-starmap h2{margin:.35rem 0 1.15rem;font-size:clamp(1.38rem,3vw,2rem)}
+#tcc-galaxy-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:16px 10px}
+#tcc-galaxy-links a{align-content:start;gap:9px;min-width:0}
+#tcc-galaxy-links .cmc-galaxy-link__caption{width:100%;white-space:normal;min-height:52px;align-content:center}
+#tcc-galaxy-links .cmc-galaxy-link__orb{background:radial-gradient(circle at 32% 26%,#fff 0%,var(--world-hue) 18%,color-mix(in srgb,var(--world-hue) 42%,#121428) 49%,#030409 81%);box-shadow:inset 0 -2px 3px #fff4,0 0 16px color-mix(in srgb,var(--world-hue) 42%,transparent);transition:transform .3s ease}
+#tcc-galaxy-links .cmc-galaxy-link--portal .cmc-galaxy-link__orb{background:radial-gradient(circle,#000 48%,var(--world-hue) 53%,#1f153d 64%,transparent 73%);outline:1px solid color-mix(in srgb,var(--world-hue) 45%,transparent);outline-offset:3px}
+#tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__orb{transform:translateY(-3px)}
+html.light body{background:#edf0f7;background-image:radial-gradient(ellipse at 30% 0%,#fff 4%,transparent 62%),repeating-linear-gradient(124deg,transparent 0 94px,#b8c9e641 97px,transparent 109px 198px)}
+html.light .tcc-starmap{border-color:#aebed6;background:linear-gradient(147deg,#fff,#f9fbff 51%,#dce5f3);box-shadow:inset 0 2px #fff,inset 0 -3px #bdcee4,0 12px 28px #21335324}
+html.light #tcc-galaxy-links .cmc-galaxy-link__caption{background:var(--cmc-marble-face);box-shadow:var(--cmc-marble-depth)}
+html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
+@media(prefers-reduced-motion:reduce){#tcc-galaxy-links .cmc-galaxy-link__orb{transition:none}#tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__orb{transform:none}}
 </style>
 </head>
 <body>
@@ -704,6 +720,13 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
     <p class="tcc-mantra">Plan. Teach. Assess. Analyze. Create.</p>
   </header>
 
+  <section class="tcc-starmap" aria-labelledby="tcc-starmap-title">
+    <p class="tcc-index">00 / NAVIGATION</p>
+    <h2 id="tcc-starmap-title">Classroom sectors</h2>
+    <nav id="tcc-galaxy-links" aria-label="Classroom sector destinations"></nav>
+  </section>
+  <script src="assets/js/cmc-galaxy-worlds.js"></script>
+
   <section class="tcc-console" id="tcc-console" aria-label="Teacher command deck">
 
     <!-- 01 · Commands ------------------------------------------------------ -->
@@ -713,14 +736,14 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
         <h2 id="tcc-actions-title">Quick Generate</h2>
       </div>
       <div class="tcc-action-list">
-        <a class="tcc-action" data-route="lms-workspace" href="#lms-workspace"><svg class="tcc-i" aria-hidden="true"><use href="#i-wand"></use></svg><span>AI Lesson Studio</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-        <a class="tcc-action" data-route="interactive-demo" href="#interactive-demo"><svg class="tcc-i" aria-hidden="true"><use href="#i-sparkles"></use></svg><span>Generate quiz</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-        <a class="tcc-action" data-route="interactive-demo" href="#interactive-demo"><svg class="tcc-i" aria-hidden="true"><use href="#i-file"></use></svg><span>Build worksheet</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-        <a class="tcc-action" data-route="toefl-ibt-mock" href="#toefl-ibt-mock"><svg class="tcc-i" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Create exam</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-        <a class="tcc-action" data-route="library" href="#library"><svg class="tcc-i" aria-hidden="true"><use href="#i-book"></use></svg><span>Reading activities</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-        <a class="tcc-action" data-route="teacher-tools" href="#teacher-tools"><svg class="tcc-i" aria-hidden="true"><use href="#i-graduation"></use></svg><span>ESL Studio</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="tcc-action" data-route="lms-workspace" href="./#lms-workspace"><svg class="tcc-i" aria-hidden="true"><use href="#i-wand"></use></svg><span>AI Lesson Studio</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="tcc-action" data-route="interactive-demo" href="./#interactive-demo"><svg class="tcc-i" aria-hidden="true"><use href="#i-sparkles"></use></svg><span>Generate quiz</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="tcc-action" data-route="interactive-demo" href="./#interactive-demo"><svg class="tcc-i" aria-hidden="true"><use href="#i-file"></use></svg><span>Build worksheet</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="tcc-action" data-route="toefl-ibt-mock" href="./#toefl-ibt-mock"><svg class="tcc-i" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Create exam</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="tcc-action" data-route="library" href="./#library"><svg class="tcc-i" aria-hidden="true"><use href="#i-book"></use></svg><span>Reading activities</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a class="tcc-action" data-route="teacher-tools" href="./#teacher-tools"><svg class="tcc-i" aria-hidden="true"><use href="#i-graduation"></use></svg><span>ESL Studio</span><svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
       </div>
-      <a class="tcc-generate" data-route="lms-workspace" href="#lms-workspace">
+      <a class="tcc-generate" data-route="lms-workspace" href="./#lms-workspace">
         <svg class="tcc-i" aria-hidden="true"><use href="#i-plus"></use></svg> Open creation studio
       </a>
     </aside>
@@ -772,16 +795,16 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
         </a>
 
         <div class="tcc-module-list">
-          <a class="tcc-module" data-route="lms-workspace" href="#lms-workspace" style="--module-x:50%;--module-y:4%;--module-delay:-0s" aria-label="AI Lesson Studio — open the Creative Minds Studio"><svg class="tcc-i" aria-hidden="true"><use href="#i-wand"></use></svg><span>AI Lesson Studio</span></a>
-          <a class="tcc-module" data-route="toefl-junior-assessments" href="#toefl-junior-assessments" style="--module-x:76%;--module-y:10%;--module-delay:-.22s" aria-label="Assessment Center — open TOEFL Junior assessments"><svg class="tcc-i" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Assessment Center</span></a>
-          <a class="tcc-module" data-route="live-results" href="#live-results" style="--module-x:91%;--module-y:29%;--module-delay:-.44s" aria-label="Student Intelligence — open live class results"><svg class="tcc-i" aria-hidden="true"><use href="#i-users"></use></svg><span>Student Intelligence</span></a>
-          <a class="tcc-module" data-route="toefl-itp-planner" href="#toefl-itp-planner" style="--module-x:92%;--module-y:68%;--module-delay:-.66s" aria-label="Curriculum Planner — open the bi-weekly TOEFL ITP planner"><svg class="tcc-i" aria-hidden="true"><use href="#i-calendar"></use></svg><span>Curriculum Planner</span></a>
-          <a class="tcc-module" data-route="resources" href="#resources" style="--module-x:75%;--module-y:90%;--module-delay:-.88s" aria-label="Resource Vault — open the resource library"><svg class="tcc-i" aria-hidden="true"><use href="#i-boxes"></use></svg><span>Resource Vault</span></a>
-          <a class="tcc-module" data-route="interactive-demo" href="#interactive-demo" style="--module-x:50%;--module-y:96%;--module-delay:-1.1s" aria-label="Worksheet Factory — open the live worksheet maker"><svg class="tcc-i" aria-hidden="true"><use href="#i-file"></use></svg><span>Worksheet Factory</span></a>
-          <a class="tcc-module" data-route="live-results" href="#live-results" style="--module-x:25%;--module-y:90%;--module-delay:-1.32s" aria-label="Gradebook — open live class results"><svg class="tcc-i" aria-hidden="true"><use href="#i-chart"></use></svg><span>Gradebook</span></a>
-          <a class="tcc-module" data-route="daily-assessment" href="#daily-assessment" style="--module-x:8%;--module-y:68%;--module-delay:-1.54s" aria-label="Attendance — open daily assessment records"><svg class="tcc-i" aria-hidden="true"><use href="#i-scan"></use></svg><span>Attendance</span></a>
-          <a class="tcc-module" data-route="live-results" href="#live-results" style="--module-x:9%;--module-y:29%;--module-delay:-1.76s" aria-label="Analytics Engine — open live class results"><svg class="tcc-i" aria-hidden="true"><use href="#i-activity"></use></svg><span>Analytics Engine</span></a>
-          <a class="tcc-module" data-route="teacher-tools" href="#teacher-tools" style="--module-x:24%;--module-y:10%;--module-delay:-1.98s" aria-label="Parent Communication — open teacher tools"><svg class="tcc-i" aria-hidden="true"><use href="#i-megaphone"></use></svg><span>Parent Communication</span></a>
+          <a class="tcc-module" data-route="lms-workspace" href="./#lms-workspace" style="--module-x:50%;--module-y:4%;--module-delay:-0s" aria-label="AI Lesson Studio — open the Creative Minds Studio"><svg class="tcc-i" aria-hidden="true"><use href="#i-wand"></use></svg><span>AI Lesson Studio</span></a>
+          <a class="tcc-module" data-route="toefl-junior-assessments" href="./#toefl-junior-assessments" style="--module-x:76%;--module-y:10%;--module-delay:-.22s" aria-label="Assessment Center — open TOEFL Junior assessments"><svg class="tcc-i" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Assessment Center</span></a>
+          <a class="tcc-module" data-route="live-results" href="./#live-results" style="--module-x:91%;--module-y:29%;--module-delay:-.44s" aria-label="Student Intelligence — open live class results"><svg class="tcc-i" aria-hidden="true"><use href="#i-users"></use></svg><span>Student Intelligence</span></a>
+          <a class="tcc-module" data-route="toefl-itp-planner" href="./#toefl-itp-planner" style="--module-x:92%;--module-y:68%;--module-delay:-.66s" aria-label="Curriculum Planner — open the bi-weekly TOEFL ITP planner"><svg class="tcc-i" aria-hidden="true"><use href="#i-calendar"></use></svg><span>Curriculum Planner</span></a>
+          <a class="tcc-module" data-route="resources" href="./#resources" style="--module-x:75%;--module-y:90%;--module-delay:-.88s" aria-label="Resource Vault — open the resource library"><svg class="tcc-i" aria-hidden="true"><use href="#i-boxes"></use></svg><span>Resource Vault</span></a>
+          <a class="tcc-module" data-route="interactive-demo" href="./#interactive-demo" style="--module-x:50%;--module-y:96%;--module-delay:-1.1s" aria-label="Worksheet Factory — open the live worksheet maker"><svg class="tcc-i" aria-hidden="true"><use href="#i-file"></use></svg><span>Worksheet Factory</span></a>
+          <a class="tcc-module" data-route="live-results" href="./#live-results" style="--module-x:25%;--module-y:90%;--module-delay:-1.32s" aria-label="Gradebook — open live class results"><svg class="tcc-i" aria-hidden="true"><use href="#i-chart"></use></svg><span>Gradebook</span></a>
+          <a class="tcc-module" data-route="daily-assessment" href="./#daily-assessment" style="--module-x:8%;--module-y:68%;--module-delay:-1.54s" aria-label="Attendance — open daily assessment records"><svg class="tcc-i" aria-hidden="true"><use href="#i-scan"></use></svg><span>Attendance</span></a>
+          <a class="tcc-module" data-route="live-results" href="./#live-results" style="--module-x:9%;--module-y:29%;--module-delay:-1.76s" aria-label="Analytics Engine — open live class results"><svg class="tcc-i" aria-hidden="true"><use href="#i-activity"></use></svg><span>Analytics Engine</span></a>
+          <a class="tcc-module" data-route="teacher-tools" href="./#teacher-tools" style="--module-x:24%;--module-y:10%;--module-delay:-1.98s" aria-label="Parent Communication — open teacher tools"><svg class="tcc-i" aria-hidden="true"><use href="#i-megaphone"></use></svg><span>Parent Communication</span></a>
         </div>
       </div>
       <p class="tcc-hub-caption"><span></span> TEN CONNECTED SYSTEMS <span></span> ONE CLASSROOM INTELLIGENCE CORE</p>
@@ -794,28 +817,28 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
         <h2 id="tcc-daily-title">Your command feed</h2>
       </div>
       <div class="tcc-daily-list">
-        <a class="tcc-daily-item" data-route="live-results" href="#live-results">
+        <a class="tcc-daily-item" data-route="live-results" href="./#live-results">
           <span class="tcc-daily-icon"><svg class="tcc-i" aria-hidden="true"><use href="#i-calendar"></use></svg></span>
           <span class="tcc-daily-copy"><b>Today's classes</b><small>Open the live roster</small></span>
           <span class="tcc-daily-number">01</span>
         </a>
-        <a class="tcc-daily-item" data-route="toefl-itp-planner" href="#toefl-itp-planner">
+        <a class="tcc-daily-item" data-route="toefl-itp-planner" href="./#toefl-itp-planner">
           <span class="tcc-daily-icon"><svg class="tcc-i" aria-hidden="true"><use href="#i-clipboard"></use></svg></span>
           <span class="tcc-daily-copy"><b>Assignments due</b><small>Review the planner</small></span>
           <span class="tcc-daily-number">02</span>
         </a>
-        <a class="tcc-daily-item" data-route="live-results" href="#live-results">
+        <a class="tcc-daily-item" data-route="live-results" href="./#live-results">
           <span class="tcc-daily-icon"><svg class="tcc-i" aria-hidden="true"><use href="#i-bell"></use></svg></span>
           <span class="tcc-daily-copy"><b>Student alerts</b><small>Check learner activity</small></span>
           <span class="tcc-daily-number">03</span>
         </a>
-        <a class="tcc-daily-item" data-route="daily-assessment" href="#daily-assessment">
+        <a class="tcc-daily-item" data-route="daily-assessment" href="./#daily-assessment">
           <span class="tcc-daily-icon"><svg class="tcc-i" aria-hidden="true"><use href="#i-activity"></use></svg></span>
           <span class="tcc-daily-copy"><b>Pending reviews</b><small>Open assessment records</small></span>
           <span class="tcc-daily-number">04</span>
         </a>
       </div>
-      <a class="tcc-generate tcc-generate--wide" data-route="interactive-demo" href="#interactive-demo">
+      <a class="tcc-generate tcc-generate--wide" data-route="interactive-demo" href="./#interactive-demo">
         <svg class="tcc-i" aria-hidden="true"><use href="#i-sparkles"></use></svg> Quick Generate
       </a>
       <p class="tcc-data-note">Live classroom records open in their connected CMC workspaces.</p>
@@ -825,12 +848,12 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
   <!-- Direct access dock --------------------------------------------------- -->
   <nav class="tcc-access" aria-label="Teacher command shortcuts">
     <span class="tcc-access__label">DIRECT ACCESS</span>
-    <a data-route="lms-workspace" href="#lms-workspace">Lessons<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-    <a data-route="toefl-junior-assessments" href="#toefl-junior-assessments">Assessments<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-    <a data-route="live-results" href="#live-results">Analytics<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-    <a data-route="resources" href="#resources">Resources<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-    <a data-route="kid-grades" href="#kid-grades">Students<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
-    <a data-route="interactive-demo" href="#interactive-demo">AI Tools<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    <a data-route="lms-workspace" href="./#lms-workspace">Lessons<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    <a data-route="toefl-junior-assessments" href="./#toefl-junior-assessments">Assessments<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    <a data-route="live-results" href="./#live-results">Analytics<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    <a data-route="resources" href="./#resources">Resources<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    <a data-route="kid-grades" href="./#kid-grades">Students<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+    <a data-route="interactive-demo" href="./#interactive-demo">AI Tools<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
   </nav>
 
   <footer class="tcc-footer"><span class="tcc-footer__pin"></span> CREATIVE MINDS CAMBODIA <i></i> CENTRAL INTELLIGENCE NETWORK</footer>
@@ -846,8 +869,8 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
    ------------------------------------------------------------------------- */
 (function () {
   var hash = String(window.location.hash || '').replace(/^#/, '');
-  // The deck lives beside the app's index.html, so ".." is the site root.
-  var root = new URL('../', window.location.href).pathname;
+  // The deck and the app index are siblings, including under GitHub Pages.
+  var root = new URL('./', window.location.href).pathname;
 
   Array.prototype.forEach.call(document.querySelectorAll('a[data-route]'), function (a) {
     var route = a.getAttribute('data-route');
@@ -855,12 +878,12 @@ a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{
     a.setAttribute('href', root + '#' + route);
     // Keep a printable, copyable destination and a screen-reader hint.
     if (!a.title) a.title = 'Open in the CMC app: #' + route;
-    // Arriving from the app with a hash (#teacher-command-center) should not
-    // leave that hash on this page; drop it once the deck has painted.
-    if (hash) {
-      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-    }
   });
+
+  // Only the legacy app route is superseded, not in-page destinations.
+  if (hash === 'teacher-command-center') {
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+  }
 
   Array.prototype.forEach.call(document.querySelectorAll('a[data-app-root]'), function (a) {
     a.setAttribute('href', root);

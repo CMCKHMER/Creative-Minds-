@@ -7,9 +7,10 @@
 <meta name="theme-color" content="#03050e">
 <title>Creative Minds Network — Holographic Section Sphere</title>
 <link rel="stylesheet" href="./assets/css/cmc-system.css">
+<link rel="stylesheet" href="./assets/css/cmc-galaxy.css">
 <script>
   // The iframe and its host share the theme preference; standalone retains the
-  // dark default. Light mode changes control materials, not the WebGL scene.
+  // dark default. Light mode swaps the nearby worlds to a polished material.
   (function () {
     function syncTheme() {
       try { document.documentElement.classList.toggle('light', localStorage.getItem('cmc-theme') === 'light'); }
@@ -600,6 +601,8 @@ html.embedded .hud .read-br { display:none; }
 </style>
 </head>
 <body>
+<nav id="galaxy-map" aria-label="Galaxy destinations" hidden><p id="galaxy-discovery"></p></nav>
+<script src="./assets/js/cmc-galaxy-worlds.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
   <div id="vignette"></div>
@@ -943,11 +946,12 @@ var matComposite = passMat([
   'uniform sampler2D tScene;uniform sampler2D tBloomA;uniform sampler2D tBloomB;uniform sampler2D tDof;',
   'uniform vec2 uRes;uniform float uTime;uniform float uFocusBlur;uniform float uRadius;uniform float uFlash;uniform float uGlitch;',
   'uniform float uIntro;uniform vec3 uCamPos;uniform mat4 uInvVP;uniform float uExposure;uniform float uAspect;',
-  'varying vec2 vUv;',
+  'uniform vec3 uGateway0,uGateway1;varying vec2 vUv;',
+  'vec2 bendRays(vec2 uv,vec3 gate){vec2 d=uv-gate.xy;float r=length(d*vec2(uAspect,1.0))/max(gate.z,.0001);float ring=smoothstep(.20,.33,r)*(1.0-smoothstep(.58,1.0,r));return d*ring*.095;}',
   'float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
   'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}',
   'void main(){',
-  '  vec2 uv=vUv;',
+  '  vec2 uv=vUv+bendRays(vUv,uGateway0)+bendRays(vUv,uGateway1);',
   '  float holo=0.0009*(0.35+0.65*uFocusBlur);',
   '  uv.x+=sin(uv.y*70.0+uTime*1.7)*holo*0.35;',
   '  uv.y+=sin(uv.x*110.0-uTime*1.1)*holo*0.18;',
@@ -965,12 +969,6 @@ var matComposite = passMat([
   '  col=pow(max(col,0.0),vec3(2.2))+pow(max(bloom,0.0),vec3(2.2))*1.05;',
   '  col=aces(col*uExposure);',
   '  col=pow(col,vec3(1.0/2.2));',
-  /* Add chroma inside the sphere silhouette, not across the black sky. Ease
-     off the strongest highlights to keep stars and the node centers white. */
-  '  float luma=dot(col,vec3(0.2126,0.7152,0.0722));',
-  '  float peak=max(col.r,max(col.g,col.b)),lo=min(col.r,min(col.g,col.b));',
-  '  float satBoost=0.70*mask*smoothstep(0.04,0.27,peak-lo)*(1.0-smoothstep(0.72,1.0,peak)*0.67);',
-  '  col=clamp(col+(col-luma)*satBoost,0.0,1.0);',
   '  col*=1.0-r2*0.75*(1.0+uFocusBlur*0.5);',
   '  float scan=0.965+0.035*sin(uv.y*900.0);col*=mix(1.0,scan,0.6);',
   '  col+=(hash21(uv*uRes+fract(uTime)*7.0)-0.5)*mix(0.012,0.028,mask);',
@@ -981,7 +979,7 @@ var matComposite = passMat([
   tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tDof: { value: null },
   uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uFocusBlur: { value: 0 }, uRadius: { value: 1.32 },
   uFlash: { value: 0 }, uGlitch: { value: 0 }, uIntro: { value: 1 }, uCamPos: { value: new THREE.Vector3() },
-  uInvVP: { value: new THREE.Matrix4() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
+  uInvVP: { value: new THREE.Matrix4() }, uGateway0: { value: new THREE.Vector3() }, uGateway1: { value: new THREE.Vector3() }, uExposure: { value: 1.04 }, uAspect: { value: 1 }
 });
 
 var _invVP = new THREE.Matrix4(), _vp = new THREE.Matrix4();
@@ -1580,12 +1578,12 @@ function makeSkyBody(shader, style, order, blending) {
 }
 
 var galaxies = [
-  makeSkyBody(galaxyShader, { depth: 48, size: 0.58, wide: [-0.63, 0.46], narrow: [-0.53, 0.58], tilt: 0.43, spin: 0.075, cool: [0.28, 0.25, 1.0], hot: [1.0, 0.58, 0.83], strength: 0.96 }, -890, THREE.AdditiveBlending),
-  makeSkyBody(galaxyShader, { depth: 39, size: 0.43, wide: [0.61, -0.37], narrow: [0.50, -0.60], tilt: -0.45, spin: -0.05, cool: [0.12, 0.62, 1.0], hot: [0.62, 0.94, 1.0], strength: 0.82 }, -889, THREE.AdditiveBlending)
+  makeSkyBody(galaxyShader, { depth: 48, size: 0.58, wide: [-0.63, 0.46], narrow: [-0.53, 0.58], tilt: 0.43, spin: 0.075, cool: [0.28, 0.25, 1.0], hot: [1.0, 0.58, 0.83], strength: 0.60 }, -890, THREE.AdditiveBlending),
+  makeSkyBody(galaxyShader, { depth: 39, size: 0.43, wide: [0.61, -0.37], narrow: [0.50, -0.60], tilt: -0.45, spin: -0.05, cool: [0.12, 0.62, 1.0], hot: [0.62, 0.94, 1.0], strength: 0.53 }, -889, THREE.AdditiveBlending)
 ];
 var blackHoles = [
-  makeSkyBody(holeShader, { depth: 25, size: 0.49, wide: [0.65, 0.34], narrow: [0.48, 0.43], tilt: -0.36, spin: 1.05, cool: [0.52, 0.23, 0.92], hot: [1.0, 0.67, 0.32], strength: 1.0 }, -880, THREE.NormalBlending),
-  makeSkyBody(holeShader, { depth: 34, size: 0.26, wide: [-0.71, -0.31], narrow: [-0.55, -0.41], tilt: 0.49, spin: -0.82, cool: [0.32, 0.38, 1.0], hot: [0.93, 0.64, 1.0], strength: 0.85 }, -879, THREE.NormalBlending)
+  makeSkyBody(holeShader, { depth: 25, size: 0.52, wide: [0.70, 0.53], narrow: [-0.61, 0.60], tilt: -0.36, spin: 1.05, cool: [0.52, 0.23, 0.92], hot: [1.0, 0.67, 0.32], strength: 1.0 }, -880, THREE.NormalBlending),
+  makeSkyBody(holeShader, { depth: 34, size: 0.37, wide: [-0.70, -0.56], narrow: [-0.61, -0.64], tilt: 0.49, spin: -0.82, cool: [0.32, 0.38, 1.0], hot: [0.93, 0.64, 1.0], strength: 0.85 }, -879, THREE.NormalBlending)
 ];
 var skyBodies = galaxies.concat(blackHoles);
 var skyPitch = new THREE.Quaternion(), skyAxis = new THREE.Vector3(1, 0, 0);
@@ -1594,14 +1592,149 @@ function layoutDeepSky() {
      anchored in the world as zoom, pointer parallax and focus move the camera. */
   skyPitch.setFromAxisAngle(skyAxis, -Math.atan2(CAM_H - LOOK_Y, DIST_DEFAULT));
   var slope = Math.tan(camera.fov * PI / 360);
+  var cameraOrigin = new THREE.Vector3(0, CAM_H, DIST_DEFAULT);
   skyBodies.forEach(function (body) {
     var style = body.style, anchor = IS_NARROW ? style.narrow : style.wide;
     var halfH = slope * style.depth;
     var size = style.size * halfH * Math.min(1, camera.aspect * 1.35);
     body.mesh.position.set(anchor[0] * halfH * camera.aspect, anchor[1] * halfH, -style.depth)
-      .applyQuaternion(skyPitch).add(new THREE.Vector3(0, CAM_H, DIST_DEFAULT));
+      .applyQuaternion(skyPitch).add(cameraOrigin);
     body.mesh.quaternion.copy(skyPitch);
     body.mesh.scale.set(size, size, 1);
+  });
+  layoutGalaxyWorlds(slope, skyPitch, cameraOrigin);
+}
+
+/* Each destination is a real camera-space object. Its native HTML anchor is
+   projected above it, so keyboard, touch and open-in-new-tab work normally. */
+var galaxyMap = document.getElementById('galaxy-map');
+var discovery = document.getElementById('galaxy-discovery');
+var galaxyAccess = { teacher: null, member: null };
+var galaxyActive = true;
+var worldGeometry = new THREE.SphereGeometry(1, 26, 18);
+var worldRing = new THREE.TorusGeometry(1.43, 0.021, 5, 52);
+var worldVertex = 'varying vec3 vLocal,vView;void main(){vLocal=position;vView=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+var worldFragment = [
+  'uniform vec3 uHue;uniform float uBands,uTime,uPearl;varying vec3 vLocal,vView;',
+  'void main(){vec3 p=normalize(vLocal);vec3 n=normalize(vView);',
+  'float lambert=max(dot(n,normalize(vec3(-.55,.68,.52))),0.0);',
+  'float rim=pow(1.0-clamp(n.z,0.0,1.0),2.8);',
+  'float vein=sin(p.y*(13.0+4.0*uBands)+sin(p.x*8.0+cos(p.z*9.0))*2.4+sin(p.z*17.0-p.x*8.0)*.72);',
+  'float clouds=mix(.85, .58+.42*smoothstep(-.15,.72,vein),step(.5,uBands));',
+  'float spec=pow(max(dot(n,normalize(vec3(-.33,.36,.87))),0.0),25.0);',
+  'vec3 color=uHue*(.035+lambert*.40)*clouds+uHue*rim*.17+vec3(.69,.82,1.0)*spec*.29;',
+  'vec3 marble=mix(vec3(.67,.76,.90),vec3(.98,.99,1.0),smoothstep(-.4,.7,vein));',
+  'marble=mix(marble,uHue,pow(max(vein,0.0),10.0)*.45);',
+  'color=mix(color,marble*(.09+lambert*.52)+vec3(.90,.95,1.0)*spec*.34,uPearl);',
+  'color+=uHue*(.015+.012*sin(uTime*.4))*smoothstep(.64,.99,vein);',
+  'gl_FragColor=vec4(color,1.0);}'
+].join('\n');
+var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).map(function (world, i) {
+  var link = window.CMCGalaxy.makeLink(world, false);
+  galaxyMap.append(link);
+  var hue = new THREE.Color().setStyle(world.color);
+  var portal = world.portal === undefined ? null : blackHoles[world.portal];
+  var group = new THREE.Group(), planet = null, ring = null, pathway = null;
+  if (portal) {
+    portal.mesh.material.uniforms.uHot.value.lerp(new THREE.Vector3(hue.r,hue.g,hue.b), .34);
+    portal.mesh.material.uniforms.uStrength.value = .63;
+    pathway = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(25*3), 3)),
+      new THREE.LineBasicMaterial({ color: hue, transparent: true, opacity: .28, depthWrite: false, blending: THREE.AdditiveBlending }));
+    pathway.visible = false; pathway.frustumCulled = false; pathway.renderOrder = -885; env.add(pathway);
+  } else {
+    planet = new THREE.Mesh(worldGeometry, new THREE.ShaderMaterial({ vertexShader: worldVertex, fragmentShader: worldFragment,
+      uniforms: { uHue: { value: new THREE.Vector3(hue.r,hue.g,hue.b) }, uBands: { value: world.bands }, uTime: { value: 0 }, uPearl: { value: 0 } }, transparent: true, depthWrite: false }));
+    planet.renderOrder = -852;
+    group.add(planet);
+    if (world.bands >= 2) {
+      ring = new THREE.Mesh(worldRing, new THREE.MeshBasicMaterial({ color: hue, transparent: true, opacity: .26, depthWrite: false, blending: THREE.AdditiveBlending }));
+      ring.rotation.set(1.13, .17 + i*.08, i*.55); ring.renderOrder = -851; group.add(ring);
+    }
+    env.add(group);
+  }
+  link.addEventListener('click', function (event) {
+    updateDiscovery();
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && window.parent !== window) {
+      event.preventDefault(); navigateToRoute(world.route);
+    }
+  });
+  return { world: world, link: link, group: group, planet: planet, portal: portal, pathway: pathway, home: new THREE.Vector3(), index: i };
+});
+var worldProjection = new THREE.Vector3();
+function layoutGalaxyWorlds(halfHeight, pitch, cameraOrigin) {
+  galaxyWorlds.forEach(function (entry) {
+    var w = entry.world;
+    if (entry.portal) {
+      var endpoint = entry.portal.mesh.position;
+      var guide = endpoint.clone().multiplyScalar(.54).add(new THREE.Vector3(0, -1.1, 0));
+      var curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -.15, -.8), guide, endpoint);
+      var positions = entry.pathway.geometry.attributes.position;
+      curve.getPoints(24).forEach(function (p, i) { positions.setXYZ(i, p.x, p.y, p.z); });
+      positions.needsUpdate = true;
+      return;
+    }
+    var anchor = IS_NARROW ? w.narrow : w.wide, h = halfHeight*w.depth;
+    entry.home.set(anchor[0]*h*camera.aspect, anchor[1]*h, -w.depth).applyQuaternion(pitch).add(cameraOrigin);
+    entry.group.position.copy(entry.home);
+    entry.group.scale.setScalar(h*w.radius*Math.min(1,camera.aspect*1.45));
+  });
+}
+function updateDiscovery() {
+  if (!window.CMCGalaxy) return;
+  var visited = window.CMCGalaxy.visited();
+  discovery.textContent = 'Star chart · ' + visited.length + '/' + galaxyWorlds.length + ' discovered';
+  galaxyWorlds.forEach(function (entry) { entry.link.toggleAttribute('data-discovered', visited.indexOf(entry.world.route) >= 0); });
+}
+updateDiscovery();
+window.addEventListener('storage', function (event) { if (event.key === 'cmc-galaxy-discovered-v1' || event.key === null) updateDiscovery(); });
+window.addEventListener('message', function (event) {
+  if (window.parent === window || event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'cmc-galaxy-presentation') return;
+  galaxyActive = event.data.active === true;
+  galaxyAccess.teacher = event.data.teacher === true;
+  galaxyAccess.member = event.data.member === true;
+  galaxyWorlds.forEach(function (entry) {
+    if (!entry.world.gate) return;
+    var cleared = galaxyAccess[entry.world.gate];
+    var wasLocked = entry.link.dataset.locked === 'true';
+    entry.link.toggleAttribute('data-cleared', cleared && (wasLocked || entry.link.hasAttribute('data-cleared')));
+    entry.link.dataset.locked = String(!cleared);
+    entry.link.querySelector('small').textContent = cleared ? 'Gateway online' : entry.world.gate === 'teacher' ? 'Teacher clearance' : 'Member clearance';
+    entry.portal.mesh.material.uniforms.uStrength.value = cleared ? .87 : .63;
+  });
+});
+function updateGalaxyWorlds(t) {
+  var width = innerWidth, height = innerHeight, pearl = document.documentElement.classList.contains('light') ? 1 : 0;
+  galaxyMap.hidden = !galaxyActive || focus.node >= 0 || search.active;
+  galaxyWorlds.forEach(function (entry) {
+    var object = entry.portal ? entry.portal.mesh : entry.group;
+    if (entry.pathway) {
+      entry.pathway.visible = galaxyActive && galaxyAccess[entry.world.gate] === true;
+      entry.pathway.material.opacity = .21 + Math.sin(t*.8+entry.index)*.062;
+    }
+    if (entry.planet) {
+      var phase = entry.index*1.8;
+      entry.group.position.copy(entry.home);
+      entry.group.position.x += Math.sin(t*.16+phase)*entry.group.scale.x*.16;
+      entry.group.position.y += Math.sin(t*.21+phase)*entry.group.scale.x*.13;
+      entry.planet.rotation.set(.18, t*.16+phase, entry.index*.67);
+      entry.planet.material.uniforms.uTime.value = t;
+      entry.planet.material.uniforms.uPearl.value = pearl;
+    }
+    if (galaxyMap.hidden && !entry.portal) return;
+    worldProjection.copy(object.position).project(camera);
+    var distance = object.position.distanceTo(camera.position);
+    var halfH = distance*Math.tan(camera.fov*PI/360);
+    if (entry.portal) matComposite.uniforms['uGateway' + entry.world.portal].value.set(
+      worldProjection.x*.5+.5, worldProjection.y*.5+.5, object.scale.x/Math.max(.01, 2*halfH));
+    if (galaxyMap.hidden) return;
+    var x = (worldProjection.x*.5+.5)*width, y = (.5-worldProjection.y*.5)*height;
+    var radius = object.scale.x*(entry.portal ? .26 : 1);
+    var diameter = Math.max(26, Math.min(74, height*radius/Math.max(.01, halfH)));
+    entry.link.hidden = worldProjection.z >= 1 || x < 24 || x > width-24 || y < 40 || y > height-45;
+    if (!entry.link.hidden) {
+      entry.link.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+      entry.link.style.setProperty('--world-diameter', Math.round(diameter) + 'px');
+    }
   });
 }
 
@@ -1968,7 +2101,7 @@ var DIST_DEFAULT = 3.4, DIST_MIN = 2.0, IS_NARROW = innerWidth < 700;
 var CAM_H = 0.95, LOOK_Y = -0.12;
 var connState = EDGES.map(function (e, k) { return { hl: 0, dim: 1, arc: 0.06 + (k % 3) * 0.04 }; });
 var cursorLocal = new THREE.Vector3(0, 0, 1);
-var glitchT = 0, fpsEma = 1 / 60, qualityT = 0, hudT = 0, actT = 0, clockT = 0;
+var fpsEma = 1 / 60, qualityT = 0, hudT = 0, actT = 0, clockT = 0;
 
 var _tmpC = new THREE.Color();
 function slerpDir(a, b, t, out) {
@@ -2081,7 +2214,7 @@ function navigateToRoute(route) {
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: kind, route: route }, window.location.origin);
   } else {
-    window.location.href = TEACHER_COMMAND_CENTER_PAGE + '#' + route;
+    window.location.href = route === TEACHER_COMMAND_CENTER_ROUTE ? TEACHER_COMMAND_CENTER_PAGE : './#' + route;
   }
 }
 function enterSection(i) {
@@ -2219,10 +2352,9 @@ function handleClick(e) {
     focusNode(hovered.node, hovered.sat); return;
   }
   if (focus.node >= 0) { unfocus(); return; }
-  postState.flash = Math.max(postState.flash, 0.12);
 }
 document.addEventListener('keydown', function (e) {
-  if (e.target === searchInput) return;
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map a')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') { if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); } else if (focus.node >= 0) unfocus(); else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); } return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -2426,6 +2558,7 @@ function updateEnv() {
   stars.rotation.y = skyTime * 0.004;
   nearStars.rotation.y = skyTime * -0.0015;
   skyBodies.forEach(function (body) { body.mesh.material.uniforms.uTime.value = skyTime; });
+  updateGalaxyWorlds(skyTime);
   FOG_SPRITES.forEach(function (f) { var a = f.a + time * f.speed; f.sp.position.set(Math.cos(a) * f.r, f.y + Math.sin(time * 0.2 + f.a) * 0.3, Math.sin(a) * f.r); });
   halo.material.opacity = 0.055 + 0.015 * Math.sin(time * 0.7); halo2.material.opacity = 0.043 + 0.015 * Math.sin(time * 1.1 + 2);
   streak.quaternion.copy(camera.quaternion); streakV.quaternion.copy(camera.quaternion);
@@ -2579,7 +2712,6 @@ function updateLabels(dt) {
 function updateUi(dt) {
   focus.amount = damp(focus.amount, focus.node >= 0 ? 1 : 0, 2.5, dt);
   postState.focusBlur = focus.amount * 0.85;
-  if (!REDUCED) { if (glitchT > 0) glitchT -= dt; else if (Math.random() < dt * 0.07) glitchT = 0.22; postState.glitch = glitchT > 0 ? Math.min(1, glitchT / 0.12) : 0; }
   if (introT < 1) { introT = Math.min(1, introT + dt / 2.2); var b = introT; introScale = 1 + 2.2 * Math.pow(b - 1, 3) + 1.2 * Math.pow(b - 1, 2); postState.flash = 0.5 * Math.pow(1 - introT, 2); postState.intro = introT; }
   postState.flash = Math.max(0, postState.flash - dt * 0.6);
   trailArcs.forEach(function (a) { a.amount = damp(a.amount, 1, 2.5, dt); });

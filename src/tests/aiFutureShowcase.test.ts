@@ -55,7 +55,7 @@ describe('AiFutureShowcase — futuristic floating-3D holographic AI cards', () 
   });
 
   it('keeps the initial screen focused on the sphere and opens AI cards only after a route is selected', () => {
-    expect(appSrc).toContain('<SectionDirectory immersive />');
+    expect(appSrc).toContain('<SectionDirectory immersive galaxyActive={!page');
     expect(appSrc).not.toContain('<SphereCoreMap');
     expect(appSrc).not.toContain('<AiFutureShowcase />');
     expect(holoCss).toContain('cmc-world-panel-rise');

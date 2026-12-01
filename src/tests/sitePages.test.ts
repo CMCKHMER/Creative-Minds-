@@ -136,7 +136,7 @@ describe('App.tsx', () => {
   });
 
   it('keeps the sphere shell and fixed activity ticker on home and routed pages', () => {
-    expect(appSrc.match(/<SectionDirectory immersive \/>/g)).toHaveLength(2);
+    expect(appSrc.match(/<SectionDirectory immersive\b/g)).toHaveLength(2);
     expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
     expect(appSrc).toContain('cmc-world-panel--standalone');
     expect(appSrc).toContain('cmc-news-earth-slot--sphere');
