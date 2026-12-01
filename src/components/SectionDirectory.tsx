@@ -1,3 +1,4 @@
+import { useProgress } from '../hooks/useProgress';
 /*
  * The home-page section sphere and the frame of a section page.
  * The sphere is the sole home-page directory; its routes map to the canonical
@@ -56,12 +57,16 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   member?: boolean;
 }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
+  const progress = useProgress();
+  const knowledge = progress?.knowledge;
+  const recordDiscovery = progress?.recordDiscovery;
+  const discovered = progress?.state.seen;
   const syncGalaxy = useCallback(() => {
     sphereFrame.current?.contentWindow?.postMessage(
-      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member },
+      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, knowledge, discovered },
       window.location.origin,
     );
-  }, [galaxyActive, teacher, member]);
+  }, [galaxyActive, teacher, member, knowledge, discovered]);
   useEffect(syncGalaxy, [syncGalaxy]);
 
   useEffect(() => {
@@ -74,6 +79,11 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
       const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      if (message.type === 'cmc-galaxy-mode') {
+        const app = sphereFrame.current?.closest<HTMLElement>('.cmc-app');
+        app?.toggleAttribute('data-galaxy-map-open', message.open === true && app.dataset.route === 'home');
+        return;
+      }
       if (message.type === 'cmc-holo-panel') {
         const environment = sphereFrame.current?.closest('.cmc-sphere-environment');
         const app = environment?.closest<HTMLElement>('.cmc-app');
@@ -117,6 +127,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (message.type === 'cmc-holo-open-page') {
         if (typeof message.route !== 'string') return;
         if (message.route !== TEACHER_COMMAND_CENTER_ROUTE) return;
+        recordDiscovery?.(TEACHER_COMMAND_CENTER_ROUTE);
         window.location.assign(TEACHER_COMMAND_CENTER_PAGE);
         return;
       }
@@ -235,7 +246,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive]);
+  }, [immersive, recordDiscovery]);
 
   return (
     <section
@@ -254,7 +265,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
           allow="fullscreen"
         />
       </div>
-      <p className="sr-only">Drag the sphere to rotate, use the zoom buttons, and choose a sphere node to open that area of the site inside the environment. On touch screens, swipe vertically to scroll the page, swipe horizontally to rotate, and pinch to zoom.</p>
+      <p className="sr-only">Use Explore galaxy or zoom out to find its eight sectors. Drag to rotate the command sphere, or choose one of its nodes to enter a category. On touch screens, swipe vertically to scroll the page, swipe horizontally to rotate, and pinch to zoom.</p>
     </section>
   );
 }

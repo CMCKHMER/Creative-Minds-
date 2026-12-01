@@ -23,12 +23,12 @@ function deckFixture() {
 }
 
 describe('discoverable galaxy worlds stay connected to real destinations', () => {
-  it('has seven differently sized planets and two clearance gateways', () => {
+  it('has eight mapped sectors and two additional clearance gateways', () => {
     const routes = [...worldScript.matchAll(/route: '([^']+)'/g)].map((match) => match[1]);
-    expect(new Set(routes).size).toBe(9);
+    expect(new Set(routes).size).toBe(11);
     const known = new Set([...SITE_PAGES.map((page) => page.id), TEACHER_COMMAND_CENTER_ROUTE]);
     expect(routes.every((route) => known.has(route))).toBe(true);
-    expect(worldScript.match(/radius: /g)).toHaveLength(7);
+    expect(worldScript.match(/sector: true/g)).toHaveLength(8);
     expect(worldScript.match(/gate: '(teacher|member)'/g)).toHaveLength(2);
   });
 

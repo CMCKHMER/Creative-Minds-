@@ -1,3 +1,4 @@
+import { rewardCompletion } from '../hooks/useProgress';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -228,6 +229,10 @@ export function MiniMockTest({ accessStatus, member, onOpenAuth, onSignOut, fire
       });
     }
   }, [phase, timeRemaining, questions, answers]);
+
+  useEffect(() => {
+    if (phase === 'results' && Object.keys(answers).length > 0) rewardCompletion('practice:mini-mock');
+  }, [phase, answers]);
 
   useEffect(() => () => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACHIEVEMENTS, EMPTY_PROGRESS, XP_REWARDS, award, dayKey, daysBetween, earnedAchievements,
-  levelFor, liveStreak, newlyEarned, parseProgress, recentPages, registerDay, visitPage,
+  completeActivity, knowledgeSummary, levelFor, liveStreak, newlyEarned, parseProgress, recentPages, registerDay, visitPage,
   type ProgressState,
 } from '../lib/progress';
 
@@ -226,5 +226,21 @@ describe('parseProgress', () => {
   it('round-trips a real record', () => {
     const state = visitPage(registerDay(base(), '2026-11-01').state, 'games').state;
     expect(parseProgress(JSON.parse(JSON.stringify(state)))).toEqual(state);
+  });
+});
+
+describe('Knowledge Energy', () => {
+  it('keeps historical energy and starts completion metrics at zero', () => {
+    const state = parseProgress({ xp: 70, seen: ['games', 'resources'] });
+    expect(knowledgeSummary(state)).toEqual({ energy: 70, intelligence: 0, rank: 'Pathfinder', discovery: 2 });
+  });
+
+  it('rewards each real activity exactly once and rejects malformed IDs', () => {
+    const active = completeActivity(EMPTY_PROGRESS, 'practice:mini-mock');
+    expect(active.xp).toBe(XP_REWARDS.complete);
+    expect(knowledgeSummary(active).intelligence).toBe(100);
+    expect(completeActivity(active, 'practice:mini-mock')).toBe(active);
+    expect(completeActivity(active, { id: 'fake' })).toBe(active);
+    expect(parseProgress(JSON.parse(JSON.stringify(active)))).toEqual(active);
   });
 });
