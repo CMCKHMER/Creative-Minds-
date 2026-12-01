@@ -4,12 +4,13 @@ import { useProgress } from '../hooks/useProgress';
  * The sphere is the sole home-page directory; its routes map to the canonical
  * page ids in src/lib/sitePages.ts.
  */
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
   DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
   type SitePage,
 } from '../lib/sitePages';
+import { readPortalOrigin, type PortalOrigin } from '../lib/portalFlight';
 import { PAGE_ICONS } from './pageIcons';
 
 function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
@@ -27,14 +28,23 @@ function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset
   card.style.setProperty('--card-tilt-y', `${((x - 0.5) * 6).toFixed(2)}deg`);
 }
 
+type FlyToPage = (route: string, title?: string, origin?: PortalOrigin) => void;
+
+function travelByLink(event: ReactMouseEvent<HTMLAnchorElement>, page: SitePage, flyToPage?: FlyToPage) {
+  if (!flyToPage || event.button !== 0 || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  flyToPage(page.id, page.title);
+}
+
 /** One card = one page, used for neighbouring-page links on section pages. */
-function PageCard({ page }: { page: SitePage }) {
+function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }) {
   const Icon = PAGE_ICONS[page.icon];
   return (
     <a
       href={`#${page.id}`}
       className="cmc-page-card group"
       data-page={page.id}
+      onClick={(event) => travelByLink(event, page, flyToPage)}
       onPointerMove={(event) => setDirectoryCardTilt(event)}
       onPointerLeave={(event) => setDirectoryCardTilt(event, true)}
     >
@@ -50,11 +60,14 @@ function PageCard({ page }: { page: SitePage }) {
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, transiting = false, flyToPage, cancelFlight }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
   member?: boolean;
+  transiting?: boolean;
+  flyToPage?: FlyToPage;
+  cancelFlight?: () => void;
 }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
   const progress = useProgress();
@@ -63,11 +76,40 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   const discovered = progress?.state.seen;
   const syncGalaxy = useCallback(() => {
     sphereFrame.current?.contentWindow?.postMessage(
-      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, knowledge, discovered },
+      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, knowledge, discovered, transiting },
       window.location.origin,
     );
-  }, [galaxyActive, teacher, member, knowledge, discovered]);
-  useEffect(syncGalaxy, [syncGalaxy]);
+  }, [galaxyActive, teacher, member, knowledge, discovered, transiting]);
+  useLayoutEffect(syncGalaxy, [syncGalaxy]);
+
+  const syncHeaderClearance = useCallback(() => {
+    const frame = sphereFrame.current;
+    const header = frame?.closest('.cmc-app')?.querySelector<HTMLElement>('header.cmc-nav');
+    if (!immersive || !frame || !header) return;
+    const clearance = Math.ceil(Math.max(0, header.getBoundingClientRect().bottom - frame.getBoundingClientRect().top));
+    frame.contentWindow?.postMessage({ type: 'cmc-galaxy-header', clearance }, window.location.origin);
+  }, [immersive]);
+  useEffect(() => {
+    if (!immersive) return;
+    const app = sphereFrame.current?.closest('.cmc-app');
+    if (!app) return;
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(syncHeaderClearance) : null;
+    const observeHeader = () => {
+      sizes?.disconnect();
+      app.querySelectorAll('header.cmc-nav, .cmc-topbar').forEach((el) => sizes?.observe(el));
+      syncHeaderClearance();
+    };
+    const changes = new MutationObserver(observeHeader);
+    changes.observe(app, { childList: true });
+    observeHeader();
+    window.addEventListener('scroll', syncHeaderClearance, { passive: true });
+    window.addEventListener('resize', syncHeaderClearance);
+    return () => {
+      sizes?.disconnect(); changes.disconnect();
+      window.removeEventListener('scroll', syncHeaderClearance);
+      window.removeEventListener('resize', syncHeaderClearance);
+    };
+  }, [immersive, syncHeaderClearance]);
 
   useEffect(() => {
     let scrollInertiaFrame = 0;
@@ -78,7 +120,13 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      if (message.type === 'cmc-galaxy-travel-cancel') { cancelFlight?.(); return; }
+      if (message.type === 'cmc-galaxy-travel') {
+        if (!galaxyActive || !flyToPage || typeof message.route !== 'string') return;
+        flyToPage(message.route, typeof message.title === 'string' ? message.title.slice(0, 80) : undefined, readPortalOrigin(message.origin));
+        return;
+      }
       if (message.type === 'cmc-galaxy-mode') {
         const app = sphereFrame.current?.closest<HTMLElement>('.cmc-app');
         app?.toggleAttribute('data-galaxy-map-open', message.open === true && app.dataset.route === 'home');
@@ -127,6 +175,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (message.type === 'cmc-holo-open-page') {
         if (typeof message.route !== 'string') return;
         if (message.route !== TEACHER_COMMAND_CENTER_ROUTE) return;
+        if (galaxyActive && flyToPage) { flyToPage(TEACHER_COMMAND_CENTER_ROUTE, undefined, readPortalOrigin(message.origin)); return; }
         recordDiscovery?.(TEACHER_COMMAND_CENTER_ROUTE);
         window.location.assign(TEACHER_COMMAND_CENTER_PAGE);
         return;
@@ -135,7 +184,8 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       // The iframe may navigate only to a known in-app page or the direct
       // Teacher Command Center neural-core route (not part of the page menu).
       if (message.route !== TEACHER_COMMAND_CENTER_ROUTE && !SITE_PAGES.some((page) => page.id === message.route)) return;
-      window.location.hash = message.route;
+      if (galaxyActive && flyToPage) flyToPage(message.route, undefined, readPortalOrigin(message.origin));
+      else window.location.hash = message.route;
     };
 
     type DragGesture = {
@@ -246,7 +296,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, recordDiscovery]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery]);
 
   return (
     <section
@@ -257,7 +307,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
-          onLoad={syncGalaxy}
+          onLoad={() => { syncGalaxy(); syncHeaderClearance(); }}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
           src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"
@@ -265,14 +315,14 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
           allow="fullscreen"
         />
       </div>
-      <p className="sr-only">Use Explore galaxy or zoom out to find its eight sectors. Drag to rotate the command sphere, or choose one of its nodes to enter a category. On touch screens, swipe vertically to scroll the page, swipe horizontally to rotate, and pinch to zoom.</p>
+      <p className="sr-only">Use Explore galaxy or zoom out to chart the sectors. Scan unknown signals and investigate artifacts to find more destinations. Drag to rotate the command sphere, or choose one of its nodes to enter a category. On touch screens, swipe vertically to scroll the page, swipe horizontally to rotate, and pinch to zoom.</p>
     </section>
   );
 }
 
 /** The strip at the top of a section page: return to the sphere, show the
  *  current location, and link to the previous / next page. */
-export function PageBar({ page }: { page: SitePage }) {
+export function PageBar({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }) {
   const group = PAGE_GROUPS.find((g) => g.id === page.group);
   const around = neighbours(page.id);
   return (
@@ -288,10 +338,10 @@ export function PageBar({ page }: { page: SitePage }) {
         </p>
         {around && (
           <span className="cmc-page-bar-steps">
-            <a href={`#${around.previous.id}`} title={`Previous: ${around.previous.title}`} aria-label={`Previous page: ${around.previous.title}`}>
+            <a href={`#${around.previous.id}`} onClick={(event) => travelByLink(event, around.previous, flyToPage)} title={`Previous: ${around.previous.title}`} aria-label={`Previous page: ${around.previous.title}`}>
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
-            <a href={`#${around.next.id}`} title={`Next: ${around.next.title}`} aria-label={`Next page: ${around.next.title}`}>
+            <a href={`#${around.next.id}`} onClick={(event) => travelByLink(event, around.next, flyToPage)} title={`Next: ${around.next.title}`} aria-label={`Next page: ${around.next.title}`}>
               <span className="hidden sm:inline">{around.next.title}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
@@ -303,7 +353,7 @@ export function PageBar({ page }: { page: SitePage }) {
 }
 
 /** The other pages of the same group, at the foot of a section page. */
-export function MoreInGroup({ page }: { page: SitePage }) {
+export function MoreInGroup({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }) {
   const group = PAGE_GROUPS.find((g) => g.id === page.group);
   const others = pagesInGroup(page.group).filter((other) => other.id !== page.id);
   if (!group || others.length === 0) return null;
@@ -316,7 +366,7 @@ export function MoreInGroup({ page }: { page: SitePage }) {
           <a href={`#${DIRECTORY_HASH}`} className="cmc-page-more-all">All pages <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></a>
         </div>
         <div className="cmc-directory-grid">
-          {others.map((other) => <PageCard key={other.id} page={other} />)}
+          {others.map((other) => <PageCard key={other.id} page={other} flyToPage={flyToPage} />)}
         </div>
       </div>
     </aside>

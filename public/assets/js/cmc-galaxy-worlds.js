@@ -3,18 +3,62 @@
 (function () {
   'use strict';
   var worlds = [
-    { route: 'teacher-command-center', name: 'Teacher System', form: 'station', color: '#9bd9ff', depth: 18, radius: .073, wide: [-.48,.48], narrow: [-.61,.56], bands: 3, direct: true, sector: true },
-    { route: 'kid-grades', name: 'Student Universe', form: 'ocean', color: '#4f9fff', depth: 22, radius: .084, wide: [.43,.41], narrow: [.61,.51], bands: 2, deck: 'Kid 5–12', sector: true },
-    { route: 'interactive-demo', name: 'AI Academy', form: 'nebula', color: '#b988ff', depth: 25, radius: .123, wide: [-.76,.17], narrow: [-.63,.22], bands: 1, deck: 'Teaching demos', sector: true },
-    { route: 'toefl-junior-assessments', name: 'TOEFL World', form: 'crystal', color: '#3ff0ff', depth: 12, radius: .096, wide: [.73,.13], narrow: [.63,.17], bands: 1, deck: 'Assessments', sector: true },
-    { route: 'gep-isec', name: 'Research Labs', form: 'rock', color: '#ff9a89', depth: 27, radius: .081, wide: [-.75,-.18], narrow: [-.62,-.15], bands: 1, sector: true },
-    { route: 'library', name: 'Knowledge Vault', form: 'ocean', color: '#65f3aa', depth: 17, radius: .078, wide: [.76,-.21], narrow: [.62,-.20], bands: 3, deck: 'Reading materials', sector: true },
-    { route: 'brain-lounge', name: 'Games Planet', form: 'gas', color: '#ffcf75', depth: 14, radius: .091, wide: [-.41,-.47], narrow: [-.64,-.52], bands: 2, sector: true },
-    { route: 'announcements', name: 'Community Network', form: 'crystal', color: '#ff9bdf', depth: 24, radius: .073, wide: [.38,-.50], narrow: [.63,-.53], bands: 3, sector: true },
+    { route: 'teacher-command-center', name: 'Teacher System', form: 'station', signature: 'authority', color: '#ffcf72', detail: 'Gold knowledge rings · Teacher Command Center', depth: 18, radius: .073, wide: [-.48,.48], narrow: [-.61,.56], bands: 3, direct: true, sector: true },
+    { route: 'kid-grades', name: 'Student Universe', form: 'ocean', signature: 'learning', color: '#4f9fff', detail: 'Ocean world · Kid 5–12 learning pathway', depth: 22, radius: .084, wide: [.43,.41], narrow: [.61,.51], bands: 2, deck: 'Kid 5–12', sector: true },
+    { route: 'interactive-demo', name: 'AI Academy', form: 'nebula', signature: 'neural', color: '#b988ff', detail: 'Neural network and drifting data · Teaching demos', depth: 25, radius: .123, wide: [-.76,.17], narrow: [-.63,.22], bands: 1, deck: 'Teaching demos', sector: true },
+    { route: 'toefl-junior-assessments', name: 'TOEFL World', form: 'crystal', signature: 'ice', color: '#a9ddff', detail: 'Ice crystals and communication arcs · Assessments', depth: 12, radius: .096, wide: [.73,.13], narrow: [.63,.17], bands: 1, deck: 'Assessments', sector: true },
+    { route: 'gep-isec', signal: 'fracture', name: 'Research Labs', form: 'rock', signature: 'survey', color: '#ff9a89', detail: 'Rock fragments · Language research and lessons', depth: 27, radius: .081, wide: [-.75,-.18], narrow: [-.62,-.15], bands: 1, sector: true },
+    { route: 'library', signal: 'veil', name: 'Knowledge Vault', form: 'ocean', signature: 'archive', color: '#65f3aa', detail: 'Emerald archive · Reading room', depth: 17, radius: .078, wide: [.76,-.21], narrow: [.62,-.20], bands: 3, deck: 'Reading materials', sector: true },
+    { route: 'brain-lounge', name: 'Games Planet', form: 'gas', signature: 'competition', color: '#ff8b46', detail: 'Orange ion trails · Arcade and competition', depth: 14, radius: .091, wide: [-.41,-.47], narrow: [-.64,-.52], bands: 2, sector: true },
+    { route: 'announcements', signal: 'echo', name: 'Community Network', form: 'crystal', signature: 'relay', color: '#ff9bdf', detail: 'Pink relay beacons · Community updates', depth: 24, radius: .073, wide: [.38,-.50], narrow: [.63,-.53], bands: 3, sector: true },
     { route: 'lms-workspace', name: 'Teacher Studio', color: '#73a9ff', gate: 'teacher', portal: 0, deck: 'Verified teacher access' },
     { route: 'toefl-mini-test', name: 'Mini Mock', color: '#e0a8ff', gate: 'member', portal: 1, deck: 'Member practice' },
     { route: 'resources', name: 'Resource Library', color: '#9ceeff', deck: 'Worksheets & handouts', deckOnly: true }
   ];
+  // Artifacts are map discoveries, not products, rewards or access tokens.
+  var artifacts = [
+    { id: 'lesson-crystal', world: 'gep-isec', destination: 'gep-isec', form: 'crystal', name: 'Lesson Crystal', kind: 'Ancient lesson', action: 'Open World Class 1 lessons', detail: 'Recover the World Class 1 lesson archive. Start with Units 1–12 in GEP & ISEC.' },
+    { id: 'quiz-cube', world: 'toefl-junior-assessments', destination: 'toefl-mini-test', form: 'cube', name: 'Cipher Cube', kind: 'Secret quiz', action: 'Open the TOEFL Mini Mock', detail: 'This data cube points to a short timed TOEFL practice set. Existing membership requirements apply.' },
+    { id: 'teacher-key', world: 'teacher-command-center', destination: 'resources', form: 'key', name: 'Quantum Key', kind: 'Teacher resources', action: 'Open the Resource Library', detail: 'Find printable worksheets and handouts. The key is a map marker, not permission to open protected materials.' },
+    { id: 'challenge-relic', world: 'brain-lounge', destination: 'games', form: 'relic', name: 'Energy Relic', kind: 'Hidden challenge', action: 'Open the Learning Games', detail: 'Follow the relic to vocabulary, grammar and reading challenges in the Play Lab.' }
+  ];
+  var surveyKey = 'cmc-galaxy-survey-v1';
+  function makeSurvey(storage) {
+    var survey = { signals: [], relics: [] };
+    var signalIds = worlds.filter(function (w) { return w.signal; }).map(function (w) { return w.route; });
+    var relicIds = artifacts.map(function (a) { return a.id; });
+    function revealed(id) { return !signalIds.includes(id) || survey.signals.includes(id); }
+    function refresh() {
+      try {
+        var raw = JSON.parse(storage.getItem(surveyKey));
+        // Keep this tab usable if browser storage is blocked or cleared.
+        if (!raw) return;
+        [['signals', signalIds], ['relics', relicIds]].forEach(function (entry) {
+          var kind = entry[0], valid = entry[1];
+          survey[kind] = valid.filter(function (id) {
+            return survey[kind].includes(id) || (Array.isArray(raw[kind]) && raw[kind].includes(id));
+          });
+        });
+      } catch (_) { /* In-memory surveys still work. */ }
+    }
+    function mark(kind, id, allowed) {
+      refresh();
+      if (!allowed() || survey[kind].includes(id)) return false;
+      survey[kind].push(id);
+      try { storage.setItem(surveyKey, JSON.stringify(survey)); } catch (_) { /* Optional persistence. */ }
+      return true;
+    }
+    function nextSignal() { return signalIds.find(function (id) { return !survey.signals.includes(id); }); }
+    refresh();
+    return {
+      refresh: refresh,
+      nextSignal: nextSignal,
+      revealed: revealed,
+      found: function (id) { return survey.relics.includes(id); },
+      scan: function (id) { return mark('signals', id, function () { return id === nextSignal(); }); },
+      recover: function (id) { return mark('relics', id, function () { return artifacts.some(function (artifact) { return artifact.id === id && revealed(artifact.world); }); }); }
+    };
+  }
   var visitKey = 'cmc-galaxy-discovered-v1';
   function visited() {
     try {
@@ -33,6 +77,8 @@
     link.className = 'cmc-galaxy-link' + (world.portal !== undefined ? ' cmc-galaxy-link--portal' : '');
     link.href = href(world);
     link.dataset.world = world.route;
+    if (world.signature) link.dataset.signature = world.signature;
+    if (world.detail) link.title = world.detail;
     link.toggleAttribute('data-discovered', visited().indexOf(world.route) >= 0);
     link.style.setProperty('--world-hue', world.color);
     var orb = document.createElement('span');
@@ -46,7 +92,7 @@
     link.addEventListener('click', function () { record(world.route); link.setAttribute('data-discovered', ''); });
     return link;
   }
-  window.CMCGalaxy = Object.freeze({ worlds: worlds, visited: visited, makeLink: makeLink });
+  window.CMCGalaxy = Object.freeze({ worlds: worlds, artifacts: artifacts, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
   var deck = document.getElementById('tcc-galaxy-links');
   if (deck) worlds.filter(function (w) { return w.deck; }).forEach(function (w) { deck.append(makeLink(w, true)); });
 })();

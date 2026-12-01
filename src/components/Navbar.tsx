@@ -164,10 +164,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           : 'bg-slate-950/50 backdrop-blur-sm border-b border-white/5 py-3 sm:py-4'
       }`}>
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <div className="cmc-nav-row flex items-center justify-between gap-2 sm:gap-4">
             
             {/* Left: Quick Links button + Logo */}
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="cmc-nav-brand flex min-w-0 items-center gap-2 sm:gap-4">
               <button
                 onClick={onOpenQuickLinks}
                 className="group relative flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-xl bg-slate-900/90 border border-slate-700/60 hover:border-cyan-500/50 text-slate-200 hover:text-white transition shadow-sm hover:shadow-cyan-500/10 active:scale-95 cursor-pointer"
@@ -183,13 +183,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {/* Official CMC logo — the spinning coin (teacher's 360° spin video) */}
-              <a href="#top" aria-label="CMC Network home" className="flex items-center gap-2 sm:gap-2.5 group">
-                <SpinLogo size={56} className="w-11 h-11 sm:w-[56px] sm:h-[56px]" />
-                <div className="flex flex-col leading-none">
-                  <span className="cmc-nav-wordmark hidden whitespace-nowrap font-bold text-base sm:inline sm:text-lg tracking-tight text-white group-hover:text-cyan-200 transition">
+              <a href="#top" aria-label="CMC Network home" className="flex min-w-0 items-center gap-2 sm:gap-2.5 group">
+                <SpinLogo size={56} className="shrink-0 w-11 h-11 sm:w-[56px] sm:h-[56px]" />
+                <div className="min-w-0 flex flex-col leading-none">
+                  <span className="cmc-nav-wordmark hidden truncate font-bold text-base sm:inline sm:text-lg tracking-tight text-white group-hover:text-cyan-200 transition">
                     CMC Network Hub
                   </span>
-                  <span className="text-[10px] text-slate-500 font-medium hidden xl:inline">
+                  <span className="truncate text-[10px] text-slate-500 font-medium hidden xl:inline">
                     Creative Minds Network
                   </span>
                 </div>
@@ -203,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 where all account states fit. Features + FAQ live in the
                 footer/mobile menu; every other destination is in the
                 Quick Links drawer. */}
-            <nav className="hidden min-w-0 flex-1 items-center justify-center gap-4 min-[1536px]:flex" aria-label="Primary">
+            <nav className="cmc-nav-primary" aria-label="Primary">
               <a href="#toefl-junior-assessments" className="cmc-nav-link">Assessments</a>
               <a href="#toefl-ibt-mock" className="cmc-nav-link" title="TOEFL iBT Full Mock Test">TOEFL iBT</a>
               <a href="#games" className="cmc-nav-link">Games</a>
@@ -211,10 +211,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </nav>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-1.5 sm:gap-3">
-              {/* Search — opens the ⌘K palette. On a phone there is no
-                  keyboard, so this button is the only way in; on desktop it
-                  advertises the shortcut. */}
+            <div className="cmc-nav-actions flex shrink-0 items-center gap-1.5 sm:gap-3">
+              {/* Search — compact at all widths; the tooltip provides the shortcut. */}
               <button
                 type="button"
                 onClick={onOpenSearch}
@@ -223,8 +221,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 title="Search pages (⌘K)"
               >
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden 2xl:inline">Search</span>
-                <kbd className="hidden 2xl:inline" aria-hidden="true">⌘K</kbd>
               </button>
 
               {/* Light/dark theme toggle — site-wide, choice persisted */}

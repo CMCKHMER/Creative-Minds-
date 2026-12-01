@@ -616,7 +616,15 @@ html.embedded .hud .read-br { display:none; }
     </div>
   </details>
 </div>
-<nav id="galaxy-map" aria-label="Galaxy destinations" hidden><p id="galaxy-discovery"></p></nav>
+<nav id="galaxy-map" aria-label="Galaxy destinations" hidden>
+  <p id="galaxy-discovery"></p>
+  <div id="galaxy-artifact" class="galaxy-artifact" role="region" aria-labelledby="artifact-name" hidden>
+    <button id="artifact-close" type="button" aria-label="Close artifact">×</button>
+    <p id="artifact-kind"></p><h2 id="artifact-name"></h2><p id="artifact-detail"></p>
+    <a id="artifact-destination"></a>
+  </div>
+</nav>
+<p id="galaxy-announcement" class="galaxy-sr-only" role="status"></p>
 <script src="./assets/js/cmc-galaxy-worlds.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
@@ -1629,6 +1637,38 @@ var galaxyToggle = document.getElementById('galaxy-toggle');
 var flightLog = document.getElementById('galaxy-log');
 var flightStats = ['energy', 'intelligence', 'rank', 'level'].map(function (key) { return document.getElementById('galaxy-' + key); });
 var energyChip = document.getElementById('galaxy-energy-chip');
+var survey = window.CMCGalaxy?.makeSurvey({
+  getItem: function (key) { return localStorage.getItem(key); },
+  setItem: function (key, value) { localStorage.setItem(key, value); }
+});
+var artifactPanel = document.getElementById('galaxy-artifact');
+var artifactClose = document.getElementById('artifact-close');
+var artifactDestination = document.getElementById('artifact-destination');
+var mapAnnouncement = document.getElementById('galaxy-announcement');
+var openArtifact = null;
+function announceMap(text) { mapAnnouncement.textContent = text; }
+function closeArtifact(restore) {
+  var marker = openArtifact?.marker;
+  openArtifact = null;
+  artifactPanel.hidden = true;
+  if (restore) marker?.focus();
+}
+function portalOrigin(x, y) {
+  return { x: Math.max(0, Math.min(1, x/innerWidth)), y: Math.max(0, Math.min(1, y/innerHeight)) };
+}
+function followGalaxyLink(event, route, title) {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || window.parent === window) return;
+  event.preventDefault();
+  var orb = event.currentTarget.querySelector('.cmc-galaxy-link__orb') || event.currentTarget;
+  var bounds = orb.getBoundingClientRect();
+  var origin = portalOrigin(bounds.left+bounds.width/2, bounds.top+bounds.height/2);
+  if (!REDUCED) departurePendingUntil = performance.now() + 750;
+  window.parent.postMessage({ type: 'cmc-galaxy-travel', route: route, title: title, origin: origin }, location.origin);
+}
+artifactClose.addEventListener('click', function () { closeArtifact(true); });
+artifactDestination.addEventListener('click', function (event) {
+  if (openArtifact) followGalaxyLink(event, openArtifact.data.destination);
+});
 var galaxyMapRequested = false;
 var hostDiscoveries = [];
 var galaxyShowing = false;
@@ -1636,7 +1676,10 @@ function galaxyDistance() { return DIST_DEFAULT * 1.62; }
 function revealGalaxy(open) {
   if (!galaxyActive) return;
   if (open) resetAfterSelection();
-  if (!open && galaxyMap.contains(document.activeElement)) galaxyToggle.focus();
+  if (!open) {
+    if (galaxyMap.contains(document.activeElement)) galaxyToggle.focus();
+    closeArtifact(false);
+  }
   camAnim = null;
   galaxyMapRequested = open;
   view.distTarget = open ? galaxyDistance() : DIST_DEFAULT;
@@ -1654,6 +1697,8 @@ function showKnowledge(stats) {
 }
 var galaxyAccess = { teacher: null, member: null };
 var galaxyActive = true;
+var galaxyTransiting = false;
+var departurePendingUntil = 0;
 var worldGeometry = new THREE.SphereGeometry(1, 26, 18);
 var crystalGeometry = new THREE.IcosahedronGeometry(1, 0);
 var rockGeometry = new THREE.IcosahedronGeometry(1, 1);
@@ -1681,12 +1726,107 @@ var worldFragment = [
   'if(uForm==2.0){float cloud=smoothstep(-.59,1.12,field+vein*.39);color=uHue*(.23+.57*cloud)+vec3(.22,.12,.48)*spec;alpha=(.15+.73*cloud)*(1.0-rim);}',
   'gl_FragColor=vec4(color,alpha);}'
 ].join('\n');
+/* Silhouettes remain distinct even without color. Each sector gets a small
+   set of local 3D objects, animated only when the view is expanded. */
+var dataCube = new THREE.BoxGeometry(1, 1, 1);
+function makeWorldSignature(world, hue) {
+  var group = new THREE.Group();
+  function add(mesh) { mesh.renderOrder = -849; group.add(mesh); return mesh; }
+  function material(color, opacity, wireframe) {
+    return new THREE.MeshBasicMaterial({ color: color, opacity: opacity, wireframe: wireframe, transparent: true, depthWrite: false });
+  }
+  function ring(radius, tilt, twist, opacity, arc) {
+    var geometry = arc ? new THREE.TorusGeometry(1.43, .023, 5, 32, arc) : worldRing;
+    var band = add(new THREE.Mesh(geometry, material(hue, opacity, false)));
+    band.scale.setScalar(radius); band.rotation.set(tilt, .18, twist);
+    return band;
+  }
+  function lines(coords, opacity) {
+    var geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+    return add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: hue, opacity: opacity, transparent: true, depthWrite: false })));
+  }
+  function points(coords, size, color, opacity) {
+    var geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+    return add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: color, size: size, transparent: true, opacity: opacity, depthWrite: false })));
+  }
+  function satellite(geometry, color, size, x, y, z) {
+    var mesh = add(new THREE.Mesh(geometry, material(color, .78, geometry === dataCube)));
+    mesh.position.set(x,y,z); mesh.scale.setScalar(size); mesh.rotation.set(.45,.66,.28); return mesh;
+  }
+  var i, a, x, y, z, field = [], marks = [];
+  switch(world.signature) {
+    case 'authority':
+      ring(.86, 1.16, .08, .87); ring(1.12, 1.16, .08, .65); ring(1.32, 1.16, .08, .32);
+      for (i = 0; i < 20; i++) {
+        a = i*TAU/20; x = Math.cos(a); y = Math.sin(a)*.36; z = Math.sin(a)*.93;
+        marks.push(x*1.66,y*1.66,z*1.66,x*1.83,y*1.83,z*1.83);
+      }
+      lines(marks,.72); break;
+    case 'ice':
+      ring(1, .76, -.55, .8, 1.75); ring(1.19, .76, -.62, .56, 1.55);
+      for (i = 0; i < 35; i++) {
+        a = i*2.4; var r = 1.10+(i*11%23)*.029;
+        field.push(Math.cos(a)*r, Math.sin(a)*r*.75, (i*3%11-5)*.21);
+      }
+      points(field,.095, '#eafaff', .82);
+      satellite(crystalGeometry,'#e0f2ff',.18,-1.31,.42,.3); satellite(crystalGeometry,'#9aceff',.13,1.26,-.34,0); break;
+    case 'neural':
+      for (i = 0; i < 12; i++) {
+        a = i*TAU/12;
+        field.push(Math.cos(a)*(1.22+i%3*.13),Math.sin(a)*.86,(i%4-1.5)*.43);
+      }
+      for (i = 0; i < 12; i++) {
+        var j = (i+3)%12;
+        marks.push(field[i*3],field[i*3+1],field[i*3+2],field[j*3],field[j*3+1],field[j*3+2]);
+      }
+      lines(marks,.58); points(field,.14,'#e7cdff',.9);
+      satellite(dataCube,hue,.29,-1.5,-.53,.3); satellite(dataCube,hue,.24,1.48,.63,.5); break;
+    case 'competition':
+      ring(1.03, 1.12, -.62, .74, 2.13); ring(1.15, 1.12, 2.18, .85, 1.95);
+      for (i = 0; i < 14; i++) {
+        a = i*TAU/14; x = Math.cos(a); y = Math.sin(a)*.58; z = Math.sin(a)*.82;
+        var end = 1.58+(i%3)*.16;
+        marks.push(x*1.27,y*1.27,z*1.27,x*end,y*end,z*end);
+      }
+      lines(marks,.82); break;
+    case 'learning':
+      ring(.98, .65, 1.04, .36); satellite(worldGeometry,'#a8dbff',.22,1.33,.44,.7); break;
+    case 'archive':
+      ring(.87, .42, 1.14, .66); ring(1.22, .52, -.47, .62, 2.8);
+      satellite(dataCube,hue,.22,-1.2,.62,.56); break;
+    case 'survey':
+      satellite(rockGeometry,hue,.29,-1.33,.24,.38); satellite(rockGeometry,'#ffe4b7',.15,.72,.99,.35);
+      satellite(rockGeometry,hue,.10,1.1,-.58,.3); break;
+    case 'relay':
+      lines([-1.24,.49,.22, .45,1.12,.28, .45,1.12,.28, 1.3,-.58,.41, 1.3,-.58,.41, -1.24,.49,.22],.63);
+      points([-1.24,.49,.22,.45,1.12,.28,1.3,-.58,.41],.19,'#ffc3ee',.9); break;
+  }
+  return group;
+}
 var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(function (world) { return !world.deckOnly; }).map(function (world, i) {
   var link = window.CMCGalaxy.makeLink(world, false);
   galaxyMap.append(link);
+  var signal = null;
+  if (world.signal) {
+    signal = document.createElement('button');
+    signal.type = 'button'; signal.className = 'cmc-galaxy-signal';
+    signal.dataset.signal = world.signal;
+    signal.title = 'Scan this signal to chart a hidden sector';
+    signal.hidden = true;
+    signal.innerHTML = '<span aria-hidden="true"></span><strong>Unknown signal detected</strong>';
+    signal.addEventListener('click', function () {
+      if (!survey.scan(world.route)) return;
+      updateDiscovery();
+      galaxyWorlds[i].emergedAt = elapsedSceneTime;
+      updateGalaxyWorlds(REDUCED ? 0 : elapsedSceneTime);
+      announceMap(world.name + ' revealed. ' + (survey.nextSignal() ? 'Another signal is now detectable.' : 'All hidden signals resolved.'));
+      link.focus();
+    });
+    galaxyMap.append(signal);
+  }
   var hue = new THREE.Color().setStyle(world.color);
   var portal = world.portal === undefined ? null : blackHoles[world.portal];
-  var group = new THREE.Group(), planet = null, ring = null, pathway = null;
+  var group = new THREE.Group(), planet = null, signature = null, pathway = null;
   if (portal) {
     portal.mesh.material.uniforms.uHot.value.lerp(new THREE.Vector3(hue.r,hue.g,hue.b), .34);
     portal.mesh.material.uniforms.uStrength.value = .63;
@@ -1698,22 +1838,47 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
       uniforms: { uHue: { value: new THREE.Vector3(hue.r,hue.g,hue.b) }, uBands: { value: world.bands }, uTime: { value: 0 }, uPearl: { value: 0 }, uForm: { value: forms[world.form] } }, transparent: true, depthWrite: false }));
     planet.renderOrder = -852;
     group.add(planet);
-    if (world.form === 'nebula') planet.scale.set(1.24, .72, .93);
-    if (world.bands >= 2) {
-      ring = new THREE.Mesh(worldRing, new THREE.MeshBasicMaterial({ color: hue, transparent: true, opacity: .26, depthWrite: false, blending: THREE.AdditiveBlending }));
-      ring.rotation.set(1.13, .17 + i*.08, i*.55); ring.renderOrder = -851; group.add(ring);
-    }
+    signature = makeWorldSignature(world, hue);
+    group.add(signature);
     env.add(group);
   }
   link.addEventListener('click', function (event) {
     updateDiscovery();
-    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && window.parent !== window) {
-      event.preventDefault(); navigateToRoute(world.route);
-    }
+    followGalaxyLink(event, world.route, world.name);
   });
-  return { world: world, link: link, group: group, planet: planet, portal: portal, pathway: pathway, home: new THREE.Vector3(), index: i };
+  return { world: world, link: link, signal: signal, emergedAt: 0, group: group, planet: planet, signature: signature, portal: portal, pathway: pathway, home: new THREE.Vector3(), index: i };
+});
+var artifactMarkers = (window.CMCGalaxy?.artifacts || []).map(function (data) {
+  var marker = document.createElement('button');
+  marker.type = 'button'; marker.className = 'cmc-galaxy-relic';
+  marker.dataset.artifact = data.form;
+  marker.hidden = true;
+  marker.innerHTML = '<span aria-hidden="true"></span>';
+  var entry = { data: data, marker: marker };
+  marker.addEventListener('click', function () {
+    var first = survey.recover(data.id);
+    openArtifact = entry;
+    document.getElementById('artifact-kind').textContent = data.kind;
+    document.getElementById('artifact-name').textContent = data.name;
+    document.getElementById('artifact-detail').textContent = data.detail;
+    artifactPanel.dataset.form = data.form;
+    artifactDestination.href = window.CMCGalaxy.href({ route: data.destination });
+    artifactDestination.textContent = data.action;
+    artifactPanel.hidden = false;
+    artifactClose.focus();
+    if (first) announceMap('Artifact recovered: ' + data.name + '.');
+    updateDiscovery();
+  });
+  galaxyMap.insertBefore(marker, artifactPanel);
+  return entry;
+});
+artifactMarkers.forEach(function (artifact) {
+  var host = galaxyWorlds.find(function (entry) { return entry.world.route === artifact.data.world; });
+  if (host) host.artifact = artifact;
 });
 var worldProjection = new THREE.Vector3();
+var elapsedSceneTime = 0;
+var nextSignal;
 function layoutGalaxyWorlds(halfHeight, pitch, cameraOrigin) {
   galaxyWorlds.forEach(function (entry) {
     var w = entry.world;
@@ -1736,15 +1901,38 @@ function updateDiscovery() {
   if (!window.CMCGalaxy) return;
   var visited = window.CMCGalaxy.visited().concat(hostDiscoveries);
   var sectors = galaxyWorlds.filter(function (entry) { return entry.world.sector; });
-  var count = sectors.filter(function (entry) { return visited.indexOf(entry.world.route) !== -1; }).length;
-  discovery.textContent = 'Galaxy map · ' + count + '/' + sectors.length + ' sectors charted';
+  var count = sectors.filter(function (entry) {
+    return entry.signal ? survey.revealed(entry.world.route) : visited.includes(entry.world.route);
+  }).length;
+  nextSignal = survey.nextSignal();
+  var recovered = artifactMarkers.filter(function (artifact) {
+    var found = survey.found(artifact.data.id);
+    var label = found ? 'Recovered artifact: ' + artifact.data.name : 'Investigate ' + artifact.data.form + ' artifact';
+    artifact.marker.title = label;
+    artifact.marker.setAttribute('aria-label', label);
+    artifact.marker.toggleAttribute('data-recovered', found);
+    return found;
+  }).length;
+  discovery.textContent = count + '/' + sectors.length + ' sectors charted · ' + recovered + '/' + artifactMarkers.length + ' artifacts';
   galaxyWorlds.forEach(function (entry) { entry.link.toggleAttribute('data-discovered', visited.indexOf(entry.world.route) >= 0); });
 }
 updateDiscovery();
-window.addEventListener('storage', function (event) { if (event.key === 'cmc-galaxy-discovered-v1' || event.key === null) updateDiscovery(); });
+window.addEventListener('storage', function (event) {
+  if (!window.CMCGalaxy) return;
+  if (event.key === window.CMCGalaxy.surveyKey || event.key === null) survey.refresh();
+  if (event.key === 'cmc-galaxy-discovered-v1' || event.key === window.CMCGalaxy.surveyKey || event.key === null) updateDiscovery();
+});
 window.addEventListener('message', function (event) {
-  if (window.parent === window || event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'cmc-galaxy-presentation') return;
+  if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
+  if (event.data?.type === 'cmc-galaxy-header') {
+    if (Number.isFinite(event.data.clearance)) document.documentElement.style.setProperty('--galaxy-header-clearance', Math.max(0, Math.min(innerHeight, event.data.clearance)) + 'px');
+    return;
+  }
+  if (event.data?.type !== 'cmc-galaxy-presentation') return;
   galaxyActive = event.data.active === true;
+  if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
+  galaxyTransiting = event.data.transiting === true;
+  if (!galaxyActive) closeArtifact(false);
   showKnowledge(event.data.knowledge);
   hostDiscoveries = Array.isArray(event.data.discovered) ? event.data.discovered : [];
   updateDiscovery();
@@ -1761,6 +1949,7 @@ window.addEventListener('message', function (event) {
   });
 });
 function updateGalaxyWorlds(t) {
+  elapsedSceneTime = t;
   var width = innerWidth, height = innerHeight, pearl = document.documentElement.classList.contains('light') ? 1 : 0;
   var available = galaxyActive && focus.node < 0 && !search.active;
   var expanded = available && galaxyMapRequested && view.dist > DIST_DEFAULT * 1.12;
@@ -1773,19 +1962,29 @@ function updateGalaxyWorlds(t) {
   }
   flightControls.hidden = !available;
   galaxyMap.hidden = !expanded;
+  if (!expanded && openArtifact) closeArtifact(false);
   galaxyWorlds.forEach(function (entry) {
     var object = entry.portal ? entry.portal.mesh : entry.group;
+    var known = !entry.signal || survey.revealed(entry.world.route);
     if (entry.pathway) {
       entry.pathway.visible = expanded && galaxyAccess[entry.world.gate] === true;
       entry.pathway.material.opacity = .21 + Math.sin(t*.8+entry.index)*.062;
     }
     if (entry.planet) {
-      entry.group.visible = expanded;
+      entry.group.visible = expanded && known;
+      // A newly charted sphere resolves from a distant point without flashing.
+      var reveal = REDUCED || !entry.emergedAt ? 1 : clamp((t-entry.emergedAt)/.65, 0, 1);
+      var size = .28 + .72 * (1-Math.pow(1-reveal, 3));
+      if (entry.world.form === 'nebula') entry.planet.scale.set(1.24*size, .72*size, .93*size);
+      else entry.planet.scale.setScalar(size);
       var phase = entry.index*1.8;
       entry.group.position.copy(entry.home);
       entry.group.position.x += Math.sin(t*.16+phase)*entry.group.scale.x*.16;
       entry.group.position.y += Math.sin(t*.21+phase)*entry.group.scale.x*.13;
       entry.planet.rotation.set(.18, t*.16+phase, entry.index*.67);
+      entry.signature.scale.setScalar(size);
+      entry.signature.rotation.y = entry.world.signature === 'competition' ? t*.71 : t*.24;
+      entry.signature.rotation.z = entry.world.signature === 'competition' ? t*.37 : Math.sin(t*.32)*.12;
       entry.planet.material.uniforms.uTime.value = t;
       entry.planet.material.uniforms.uPearl.value = pearl;
     }
@@ -1799,10 +1998,24 @@ function updateGalaxyWorlds(t) {
     var x = (worldProjection.x*.5+.5)*width, y = (.5-worldProjection.y*.5)*height;
     var radius = object.scale.x*(entry.portal ? .26 : 1);
     var diameter = Math.max(26, Math.min(74, height*radius/Math.max(.01, halfH)));
-    entry.link.hidden = worldProjection.z >= 1 || x < 24 || x > width-24 || y < 40 || y > height-45;
+    var offscreen = worldProjection.z >= 1 || x < 24 || x > width-24 || y < 40 || y > height-45;
+    var position = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+    entry.link.hidden = offscreen || !known;
     if (!entry.link.hidden) {
-      entry.link.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+      entry.link.style.transform = position;
       entry.link.style.setProperty('--world-diameter', Math.round(diameter) + 'px');
+    }
+    if (entry.signal) {
+      entry.signal.hidden = offscreen || entry.world.route !== nextSignal;
+      if (!entry.signal.hidden) entry.signal.style.transform = position;
+    }
+    if (entry.artifact) {
+      var marker = entry.artifact.marker;
+      marker.hidden = offscreen || !known;
+      if (!marker.hidden) {
+        var offset = Math.max(49, diameter*.8);
+        marker.style.transform = 'translate3d(' + Math.round(x + (x < width/2 ? offset : -offset)) + 'px,' + Math.round(y+10) + 'px,0)';
+      }
     }
   });
 }
@@ -2274,6 +2487,8 @@ function resetAfterSelection() {
 }
 function navigateToRoute(route) {
   if (!route) return;
+  var selected = focus.node >= 0 ? nodes[focus.node] : null;
+  var origin = selected && Number.isFinite(selected.sx) ? portalOrigin(selected.sx, selected.sy) : undefined;
   notifyPanelState(false);
   panelEl.classList.remove('show');
   resetAfterSelection();
@@ -2281,7 +2496,8 @@ function navigateToRoute(route) {
      instead of routing the in-app world to it. */
   var kind = route === TEACHER_COMMAND_CENTER_ROUTE ? 'cmc-holo-open-page' : 'cmc-holo-navigate';
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: kind, route: route }, window.location.origin);
+    if (galaxyActive && !REDUCED) departurePendingUntil = performance.now() + 750;
+    window.parent.postMessage({ type: kind, route: route, origin: origin }, window.location.origin);
   } else {
     window.location.href = route === TEACHER_COMMAND_CENTER_ROUTE ? TEACHER_COMMAND_CENTER_PAGE : './#' + route;
   }
@@ -2433,8 +2649,18 @@ function handleClick(e) {
   if (focus.node >= 0) { unfocus(); return; }
 }
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape' && galaxyMapRequested && e.target !== searchInput) { revealGalaxy(false); return; }
-  if (e.target === searchInput || e.target.closest?.('#galaxy-map a, #galaxy-flight')) return;
+  if (e.key === 'Escape' && galaxyTransiting) {
+    window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin); return;
+  }
+  if (e.key === 'Escape' && openArtifact) {
+    if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
+    closeArtifact(true); return;
+  }
+  if (e.key === 'Escape' && galaxyMapRequested && e.target !== searchInput) {
+    if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
+    revealGalaxy(false); return;
+  }
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') { if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); } else if (focus.node >= 0) unfocus(); else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); } return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -2816,7 +3042,11 @@ setTimeout(bootDone, REDUCED ? 600 : 3100);
 var lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  var dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000)); lastT = now; time += dt;
+  var dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
+  // Keep the departure frame behind the portal, without rendering two
+  // animated scenes at once. The host resumes the sphere on arrival/cancel.
+  if (galaxyTransiting || now < departurePendingUntil) return;
+  time += dt;
   updateCamera(dt);
   var hoverAmt = updateNodes(dt);
   var s = Math.max(0.001, introScale);

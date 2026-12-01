@@ -49,9 +49,9 @@ html.light .cmc-galaxy-link { --world-bg: #f9fbff; --world-ink: #152747; --world
 #galaxy-map .cmc-galaxy-link { position: absolute; top: 0; left: 0; pointer-events: auto; translate: -50% calc(var(--world-diameter, 42px) / -2); }
 #galaxy-map .cmc-galaxy-link:is(:hover, :focus-visible) .cmc-galaxy-link__caption { border-color: var(--world-hue); }
 #galaxy-map .cmc-galaxy-link[hidden] { display: none; }
-#galaxy-discovery { position: absolute; top: max(83px, 11%); left: 50%; translate: -50% 0; margin: 0; padding: 6px 10px; border: 1px solid #6888aa; border-radius: 999px; background: #0b1324; color: #d2e5f9; font: 600 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#galaxy-discovery { position: absolute; left: 50%; translate: -50% 0; margin: 0; padding: 6px 10px; border: 1px solid #6888aa; border-radius: 999px; background: #0b1324; color: #d2e5f9; font: 600 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
 html.light #galaxy-discovery { background: #fbfdff; color: #2b4161; }
-@media (max-width: 699px) { #galaxy-discovery { top: max(65px, 9%); } .cmc-galaxy-link strong { font-size: 10px; } }
+@media (max-width: 699px) { .cmc-galaxy-link strong { font-size: 10px; } }
 @keyframes cmc-clearance { from { opacity: 1; scale: .6; } to { opacity: 0; scale: 1.7; } }
 .cmc-galaxy-link[data-cleared] .cmc-galaxy-link__orb::before { content:''; display:block; width:100%; height:100%; border:1px solid var(--world-hue); border-radius:50%; animation:cmc-clearance 700ms ease-out both; }
 @media(prefers-reduced-motion: reduce) { .cmc-galaxy-link[data-cleared] .cmc-galaxy-link__orb::before { animation:none; display:none; } }
@@ -66,7 +66,7 @@ html.light .cmc-galaxy-link[data-discovered] strong::after { color:#116543; }
   --flight-ink: #eff7ff;
   --flight-copy: #bad0e9;
   position: absolute;
-  inset: max(92px, 11.5%) 0 auto;
+  inset: var(--galaxy-controls-top) 0 auto;
   z-index: 8;
   display: flex;
   justify-content: center;
@@ -111,10 +111,111 @@ html.light .galaxy-flight :is(button, summary) { background: var(--cmc-marble-fa
 .galaxy-flight__card dt, .galaxy-flight__card p { color: var(--flight-copy); font: 600 11px/1.45 system-ui,sans-serif; }
 .galaxy-flight__card dd { font: 750 14px/1.4 system-ui,sans-serif; margin: 3px 0 0; }
 .galaxy-flight__card p { margin: 9px 0 0; }
-#galaxy-discovery { top: calc(max(92px, 11.5%) + 50px); }
+:root { --galaxy-controls-top: max(92px, 11.5vh, calc(var(--galaxy-header-clearance, 0px) + 12px)); }
+#galaxy-discovery { top: calc(var(--galaxy-controls-top) + 50px); }
 html.galaxy-exploring #labels { visibility: hidden; }
 @media (max-width: 699px) {
-  .galaxy-flight { inset-block-start: max(80px, 10%); }
+  :root { --galaxy-controls-top: max(80px, 10vh, calc(var(--galaxy-header-clearance, 0px) + 12px)); }
   .galaxy-flight :is(button, summary) { padding-inline: 10px; font-size: 11px; }
-  #galaxy-discovery { top: calc(max(80px, 10%) + 49px); }
+
+}
+
+/* Unresolved signals are anonymous, and only the nearest echo is detectable. */
+#galaxy-map [hidden] { display: none; }
+.galaxy-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cmc-galaxy-signal, .cmc-galaxy-relic {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 0;
+  z-index: 1;
+}
+.cmc-galaxy-signal {
+  --signal: #ffb5a5;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  translate: -50% -18px;
+}
+.cmc-galaxy-signal[data-signal='veil'] { --signal: #8bfdc5; }
+.cmc-galaxy-signal[data-signal='echo'] { --signal: #ffd1fd; }
+.cmc-galaxy-signal span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px dashed var(--signal);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 28%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--signal) 25%, transparent), #151d39 65%);
+}
+.cmc-galaxy-signal[data-signal='fracture'] span { transform: skew(-16deg); border-width: 1px 3px; }
+.cmc-galaxy-signal[data-signal='veil'] span { clip-path: inset(0 0 0 40%); }
+.cmc-galaxy-signal[data-signal='echo'] span { background: radial-gradient(circle, var(--signal) 0 2px, #171628 10% 24%, transparent 60%); }
+.cmc-galaxy-signal strong {
+  max-width: 98px;
+  padding: 4px 7px;
+  border: 1px solid #7485a4;
+  border-radius: 9px;
+  background: #141b32;
+  color: #f3f6ff;
+  text-align: center;
+  font: 650 10px/1.2 system-ui, sans-serif;
+}
+html.light .cmc-galaxy-signal strong { background: #f8faff; color: #263652; }
+.cmc-galaxy-relic {
+  --relic-hue: #96f6ff;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.cmc-galaxy-relic[data-artifact='cube'] { --relic-hue: #c2a6ff; }
+.cmc-galaxy-relic[data-artifact='relic'] { --relic-hue: #ffc788; }
+.cmc-galaxy-relic[data-artifact='key'] { --relic-hue: #a1f4bc; }
+.cmc-galaxy-relic span {
+  width: 25px;
+  height: 29px;
+  background: linear-gradient(120deg, #fff, var(--relic-hue) 36%, #33426b 62%, var(--relic-hue));
+  border: 1px solid #e5f7ff;
+  clip-path: polygon(50% 0, 93% 45%, 70% 80%, 50% 100%, 10% 54%);
+}
+.cmc-galaxy-relic[data-artifact='cube'] span { clip-path: polygon(50% 0, 100% 24%, 100% 77%, 50% 100%, 0 77%, 0 24%); }
+.cmc-galaxy-relic[data-artifact='relic'] span { clip-path: polygon(30% 0, 70% 0, 100% 24%, 75% 43%, 91% 72%, 50% 100%, 9% 72%, 25% 43%, 0 24%); }
+.cmc-galaxy-relic[data-artifact='key'] span { clip-path: polygon(50% 0, 83% 18%, 79% 43%, 60% 52%, 60% 65%, 78% 65%, 78% 79%, 60% 79%, 60% 100%, 40% 100%, 40% 52%, 20% 43%, 17% 18%); }
+.cmc-galaxy-relic:not([data-recovered]) { filter: drop-shadow(0 0 7px var(--relic-hue)); }
+.cmc-galaxy-relic[data-recovered]::after {
+  content: '✓'; position: absolute; right: 0; bottom: 0; padding: 1px 4px;
+  border: 1px solid #6aa28d; border-radius: 50%; background: #132032; color: #a1f4bc; font: 700 11px system-ui;
+}
+.cmc-galaxy-relic:hover { background: #738bd13b; }
+.cmc-galaxy-signal:focus-visible, .cmc-galaxy-relic:focus-visible, .galaxy-artifact :focus-visible { outline: 2px solid #75aaff; outline-offset: 2px; }
+.galaxy-artifact {
+  pointer-events: auto;
+  position: absolute;
+  z-index: 3;
+  left: 50%; top: 53%; translate: -50% -50%;
+  box-sizing: border-box;
+  width: min(310px, calc(100% - 28px));
+  padding: 19px;
+  border: 1px solid #8499ce; border-radius: 16px;
+  color: #e3edff; background: #11192e; box-shadow: 0 12px 50px #02040ab0;
+  font: 500 13px/1.5 system-ui, sans-serif;
+}
+html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: var(--cmc-marble-depth); }
+.galaxy-artifact h2 { margin: 4px 0; font-size: 21px; }
+.galaxy-artifact p { margin: 0; }
+#artifact-kind { margin-right: 33px; text-transform: uppercase; letter-spacing: .12em; font-size: 10px; font-weight: 800; }
+#artifact-close { position: absolute; top: 4px; right: 4px; min-width: 40px; min-height: 40px; background: transparent; color: inherit; border: 0; cursor: pointer; font-size: 22px; }
+#artifact-destination { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+@keyframes cmc-artifact-drift { 50% { transform: translateY(-4px) rotate(7deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cmc-galaxy-relic span { animation: cmc-artifact-drift 4s ease-in-out infinite; }
+  .cmc-galaxy-relic[data-artifact='cube'] span { animation-delay: -1.5s; }
+  .cmc-galaxy-relic[data-artifact='key'] span { animation-delay: -2.5s; }
 }
