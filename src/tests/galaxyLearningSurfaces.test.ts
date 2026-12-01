@@ -69,6 +69,7 @@ interface Survey {
   nextSignal: () => string | undefined;
   revealed: (id: string) => boolean;
   found: (id: string) => boolean;
+  detectable: (id: string) => boolean;
   scan: (id: string) => boolean;
   recover: (id: string) => boolean;
 }
@@ -82,6 +83,7 @@ function surveyFixture() {
       makeSurvey: (storage: Pick<Storage, 'getItem' | 'setItem'>) => Survey;
       surveyKey: string;
       artifacts: { id: string; world: string; destination: string; form: string }[];
+      collectibles: { id: string; name: string; ring: Ring; bearing: number; after?: string; destination?: string; action?: string }[];
       worlds: { route: string; ring?: Ring; gate?: string; sector?: boolean; signature?: string; color: string; depth: number; size: number; bearing: number; portal?: number }[];
       rings: Record<Ring, { reach: number; flight: number }>;
       orbitPoint: (frame: MapPoint & { rx: number; ry: number }, ring: Ring, degrees: number) => MapPoint;
@@ -185,5 +187,38 @@ describe('distance zones and Core routes', () => {
     expect(path).toMatch(/^M 160 338 C /);
     expect(path).toMatch(/ 240 338$/);
     expect(Number(path.split(' ')[5])).toBeGreaterThan(338);
+  });
+});
+
+
+describe('rare collectibles', () => {
+  it('scatters four unique keepsakes across the three rings without linking to pages or granting access', () => {
+    const { collectibles, artifacts, worlds } = surveyFixture();
+    expect(collectibles.map(({ name }) => name)).toEqual(['Quantum Crystal', 'Ancient Data Key', 'Lost Archive', 'Knowledge Relic']);
+    expect(new Set(collectibles.map(({ ring }) => ring))).toEqual(new Set(['inner', 'mid', 'outer']));
+    expect(collectibles.every((item) => !('destination' in item) && !('action' in item) && !('gate' in item))).toBe(true);
+    expect(collectibles.some((item) => artifacts.some(({ id }) => id === item.id) || worlds.some(({ route }) => route === item.id))).toBe(false);
+  });
+
+  it('honors survey discoveries, migrates existing finds, and records each collectible once', () => {
+    const { makeSurvey } = surveyFixture();
+    let raw = JSON.stringify({ signals: ['gep-isec'], relics: ['lesson-crystal', 'invalid-id'] });
+    const storage = { getItem: () => raw, setItem: (_key: string, value: string) => { raw = value; } };
+    const survey = makeSurvey(storage);
+    expect(survey.found('lesson-crystal')).toBe(true);
+    expect(survey.detectable('ancient-data-key')).toBe(false);
+    expect(survey.recover('ancient-data-key')).toBe(false);
+    expect(survey.detectable('quantum-crystal')).toBe(true);
+    expect(survey.recover('quantum-crystal')).toBe(true);
+    expect(survey.recover('quantum-crystal')).toBe(false);
+    expect(survey.scan('library')).toBe(true);
+    expect(survey.recover('ancient-data-key')).toBe(true);
+    const reloaded = makeSurvey(storage);
+    expect(reloaded.found('ancient-data-key')).toBe(true);
+    expect(reloaded.found('quantum-crystal')).toBe(true);
+    expect(reloaded.found('invalid-id')).toBe(false);
+    expect(reloaded.detectable('knowledge-relic')).toBe(false);
+    expect(reloaded.scan('announcements')).toBe(true);
+    expect(reloaded.recover('knowledge-relic')).toBe(true);
   });
 });
