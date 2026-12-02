@@ -22,7 +22,7 @@ function fixture() {
   const disconnect = subscribeCoreInteractions((event, capture) => { if (event && capture !== false) memory.observe(event); });
   memory.setScope('firebase:a');
   const catalog = readUniverseMemory(w.CMCGalaxy);
-  const context = (extra: Partial<DecisionContext> = {}): DecisionContext => ({ memory: memory.getSnapshot(), location: 'home', catalog, access: {}, survey: null, ...extra });
+  const context = (extra: Partial<DecisionContext> = {}): DecisionContext => ({ memory: memory.getSnapshot(), location: 'home', catalog, access: { account: true }, survey: null, ...extra });
   return { memory, context, w, disconnect, catalog };
 }
 afterEach(() => vi.unstubAllGlobals());

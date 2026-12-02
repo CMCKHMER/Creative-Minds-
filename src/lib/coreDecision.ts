@@ -1,3 +1,4 @@
+import { buildContentIndex, contentStatus, type ContentItem } from './coreContent';
 import type { CoreMemorySnapshot, RecommendationFeedback } from './coreMemory';
 import { memoryPathway } from './coreMemoryCatalog';
 import { knownRoute, readUniverseMemory } from './coreMemoryCatalog';
@@ -33,6 +34,7 @@ export type CoreDecision = DecisionAction & Readonly<{
   target: string | null;
   confidence: CoreConfidence;
   evidence: readonly Readonly<CoreEvidence>[];
+  content?: Readonly<{ id: string; title: string; route: string }>;
 }>;
 
 export type DecisionContext = {
@@ -45,7 +47,7 @@ export type DecisionContext = {
   now?: number; // supplied by the application, never read from a clock in policy
 };
 export type DecisionTrace = { stage: 'availability' | 'related'; route: string; outcome: string; score?: number; rank?: number };
-export type DecisionRequest = { type: 'next' } | { type: 'selected'; route: string } | { type: 'search'; candidates: readonly string[] };
+export type DecisionRequest = { type: 'next' } | { type: 'selected'; route: string } | { type: 'search'; candidates: readonly string[]; contentIds?: readonly string[] };
 function grounded(choice: DecisionAction, target: string | null, ...evidence: CoreEvidence[]): CoreDecision {
   // Confidence describes support for this step, never the learner's ability or permission.
   const confidence: CoreConfidence = evidence.some(({ type }) => type === 'open-task' || type === 'repeated-completion') ? 'HIGH'
@@ -85,7 +87,13 @@ export function feedbackPattern(feedback: readonly RecommendationFeedback[], pre
 /** A decision is data only: no clock, randomness, storage, navigation, or generated text. */
 export function decideCore(context: DecisionContext, request: DecisionRequest = { type: 'next' }, trace?: DecisionTrace[]): CoreDecision {
   const { memory, location, access, catalog, survey, crossings } = context;
-  const activityRoute = (id: string | null) => graphActivityRoute(catalog.graph, id);
+  const items = buildContentIndex(catalog);
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.id, (counts.get(item.id) ?? 0) + 1);
+  const usable = (item: ContentItem) => item.recommendable && counts.get(item.id) === 1 && contentStatus(item, catalog, access, survey) === 'available';
+  const activityContent = (id: string | null) => id ? items.find((item) => item.memoryId === id && usable(item)) : undefined;
+  const routeContent = (route: string) => items.find((item) => item.route === route && usable(item));
+  const activityRoute = (id: string | null) => { const item = activityContent(id); return item?.route && graphActivityRoute(catalog.graph, id) === item.route ? item.route : null; };
   const destinations = new Map(catalog.destinations.map((destination) => [destination.id, destination]));
   const seen = new Set(memory.session.recentDestinations);
   const done = memory.learning.completedActivities ?? [];
@@ -126,7 +134,13 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
     .filter(({ id }) => done.some((item) => item.id === id))
     .map(({ id, count }) => ({ id, count, route: activityRoute(id) }));
 
+  function evaluate(): CoreDecision {
   if (request.type !== 'next') {
+    if (request.type === 'search' && request.contentIds?.length) {
+      const match = request.contentIds.map((id) => items.find((item) => item.id === id)).find((item) => item && usable(item) && item.route && canSuggest(item.route));
+      if (!match?.route) return none;
+      return { ...open('PRACTICE', 'requested-practice', match.route, { type: 'catalog-match' }), content: { id: match.id, title: match.title, route: match.route } };
+    }
     const ids = request.type === 'selected' ? [request.route] : request.candidates;
     if (request.type === 'selected' && catalog.sealedSignals.some(({ id }) => id === request.route)) return sealed;
     // A direct request takes priority over preferences and recent feedback. Search
@@ -146,7 +160,10 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
     const repeat = preferredPractice.find((item) => item.route === route);
     if (repeat) return open('PRACTICE', 'preferred-practice', route, { type: 'repeated-completion', activity: repeat.id, count: repeat.count });
     if (recentPractice && recentPracticeRoute === route) return open('PRACTICE', 'recent-practice', route, { type: 'recent-completion', activity: recentPractice.id });
-    if (catalog.graph.outgoing(graphKey('destination', route), 'supports').some(({ to }) => to === graphKey('learning-area', 'practice'))) return open('PRACTICE', 'requested-practice', route, basis);
+    if (catalog.graph.outgoing(graphKey('destination', route), 'supports').some(({ to }) => to === graphKey('learning-area', 'practice'))) {
+      if (request.type === 'search' && !routeContent(route)) return none;
+      return open('PRACTICE', 'requested-practice', route, basis);
+    }
     return open('EXPLORE', request.type === 'selected' ? 'selected-route' : 'requested-route', route, basis);
   }
 
@@ -166,13 +183,13 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
 
   const source = location ? destinations.get(location) : undefined;
   const worlds = memory.preferences.frequentlyVisitedWorlds ?? [];
-  const skills = new Set([...(memory.learning.skillsPracticed ?? []), ...done.flatMap(({ id }) => graphActivitySkills(catalog.graph, id))]);
+  const skills = new Set([...(memory.learning.skillsPracticed ?? []), ...done.filter(({ id }) => Boolean(activityContent(id))).flatMap(({ id }) => graphActivitySkills(catalog.graph, id))]);
   const related = [...destinations.values()].filter((destination) => {
     if (destination.id === location || seen.has(destination.id)) {
       trace?.push({ stage: 'related', route: destination.id, outcome: destination.id === location ? 'Current location' : 'Recently visited' });
       return false;
     }
-    return available(destination.id);
+    return Boolean(routeContent(destination.id)) && available(destination.id);
   })
     .map((destination) => {
       const evidence: CoreEvidence[] = [];
@@ -180,8 +197,7 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
       if (source?.connectedDestinations.includes(destination.id)) { score += 4; evidence.push({ type: 'connected-route', route: source.id }); }
       const world = worlds.find(({ id }) => id === destination.pathway);
       if (world) { score += 2; evidence.push({ type: 'repeat-visits', count: world.count }); }
-      const skill = catalog.graph.outgoing(graphKey('destination', destination.id), 'contains')
-        .flatMap(({ to }) => { const item = catalog.graph.get(to); return item ? graphActivitySkills(catalog.graph, item.id) : []; })
+      const skill = items.filter((item) => item.route === destination.id && usable(item)).flatMap((item) => item.skills)
         .find((item) => skills.has(item));
       if (skill) { score += 1; evidence.push({ type: 'shared-skill', skill }); }
       // Feedback can adjust an independently grounded candidate, never invent one.
@@ -203,6 +219,16 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
     return grounded({ kind: 'DISCOVER', reason: 'available-signal', action: { type: 'show-survey', ...survey.signal } }, id, { type: 'detectable-signal', ring: survey.signal.ring });
   }
   return none;
+  }
+  const decision = evaluate();
+  const route = decision.action?.type === 'open-route' ? decision.action.route : decision.action?.type === 'stay' ? location : null;
+  const activityEvidence = decision.evidence.find((e) => e.type === 'open-task' || e.type === 'attempt-with-misses' || e.type === 'recent-completion' || e.type === 'repeated-completion');
+  const exact = activityEvidence && 'activity' in activityEvidence ? activityContent(activityEvidence.activity) : undefined;
+  const skillEvidence = decision.evidence.find((e) => e.type === 'shared-skill');
+  const matchedSkill = route && skillEvidence?.type === 'shared-skill' ? items.find((item) => item.route === route && usable(item) && item.skills.includes(skillEvidence.skill)) : undefined;
+  const content = decision.content ? items.find((item) => item.id === decision.content?.id && usable(item)) : exact ?? matchedSkill ?? (route && (request.type !== 'selected' || decision.reason === 'related-world') ? routeContent(route) : undefined);
+  if (content?.route && route === content.route) return { ...decision, content: { id: content.id, title: content.title, route: content.route } };
+  return decision;
 }
 
 export function readCoreSurvey(ready = true): CoreSurvey | null {
