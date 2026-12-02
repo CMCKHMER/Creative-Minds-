@@ -679,6 +679,36 @@ html.embedded .hud .read-br { display:none; }
 <script src="./assets/js/cmc-universe-interactions.js"></script>
 <script src="./assets/js/cmc-galaxy-worlds.js"></script>
 <script src="./assets/js/cmc-core-dialogue.js"></script>
+<script>
+/* If the optional voice file fails to load, preserve map controls and the
+   application-owned access checks. This is not a second decision engine. */
+if (!window.CMCCoreDialogue) {
+  (function () {
+    var states = {
+      UNDETECTED: ['No signal detected', '', ''],
+      DETECTED: ['Unknown signal detected', 'An unknown signal is available to analyze.', 'Analyze signal'],
+      ANALYZING: ['Analyzing signal', 'Analysis is underway.', 'Continue analysis'],
+      PARTIALLY_DECODED: ['Partially decoded', 'The destination is not yet known.', 'Resolve coordinates'],
+      COORDINATES_FOUND: ['Coordinates found', 'Coordinates are ready to chart. Access is checked separately.', 'Chart sector'],
+      WORLD_DISCOVERED: ['Sector discovered', 'Coordinates resolved. The sector is charted; access is checked separately.', ''],
+      UNLOCKED: ['Access confirmed', 'Access has been confirmed by the application.', '']
+    };
+    window.CMCCoreDialogue = Object.freeze({
+      explain: function () { return undefined; },
+      signal: function (state) {
+        var cue = Object.prototype.hasOwnProperty.call(states, state) ? states[state] : null;
+        return cue ? { status: cue[0], message: cue[1], action: cue[2] } : undefined;
+      },
+      resolve: function (destination, state) {
+        if (state.mode === 'report') return { status: 'Sealed signal', message: 'No entry route is available.', action: 'View signal report' };
+        if (state.mode === 'access') return { status: 'Clearance required', message: 'This destination requires access. View the requirements.', action: 'View access' };
+        if (destination.expedition) return { status: 'Expedition briefing', message: 'The archive has separate requirements.', action: 'Open expedition briefing' };
+        return { status: state.charted ? 'Sector charted' : 'Route ready', message: 'The route is ready.', action: 'Enter ' + destination.name };
+      }
+    });
+  })();
+}
+</script>
 <script src="./assets/js/cmc-core-presence.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
