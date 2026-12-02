@@ -1,5 +1,7 @@
 # CMC AI Core Decision Engine
 
+The permanent voice and trust contract is documented in [Core personality](core-personality.md).
+
 `decideCore(context, request)` is a pure, deterministic function. It returns a decision kind, a bounded reason code, and a typed action descriptor (or `null`). It has no write or navigation API. It uses the same Core Memory snapshot, public world catalog, live clearance facts, and survey that the application already maintains. It never queries class records or treats a memory of an unlock as permission.
 
 | Decision | Evidence required |
