@@ -1,3 +1,4 @@
+import { reportMapInteraction } from '../lib/universeInteractions';
 import { useProgress } from '../hooks/useProgress';
 /*
  * The home-page section sphere and the frame of a section page.
@@ -125,6 +126,10 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
       const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      if (message.type === 'cmc-universe-interaction') {
+        if (galaxyActive) reportMapInteraction(message);
+        return;
+      }
       if (message.type === 'cmc-sector-charted') {
         const sector = galaxyActive && chartedSector(message.route);
         if (sector) window.dispatchEvent(new CustomEvent(SECTOR_CHARTED_SIGNAL, { detail: sector.route }));
