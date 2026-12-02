@@ -34,7 +34,7 @@ describe('Core route dialogue', () => {
   it('uses specific, concise guidance with a single confirmation action', () => {
     const toefl = cue({ route: 'toefl-junior-assessments', name: 'TOEFL World' }, { access: {} });
     expect(toefl.action).toBe('Enter TOEFL World');
-    expect(toefl.message).toBe('TOEFL World located. Ready to continue your training?');
+    expect(toefl.message).toBe('TOEFL World contains assessment packs. Choose a resource to explore.');
     expect(toefl).not.toHaveProperty('suggestion');
   });
 
@@ -65,14 +65,32 @@ describe('Core route dialogue', () => {
     expect(cue(studio, { access: {}, charted: true }).mode).toBe('access');
   });
 
+  it('uses context-specific, calibrated language without inventing user history', () => {
+    const { explain, resolve } = window.CMCCoreDialogue;
+    expect(explain('selected-route', 'LOW')).toMatch(/selected.*not a personal recommendation/i);
+    expect(explain('available-signal', 'LOW')).toMatch(/map.*signal/i);
+    expect(explain('requested-practice', 'LOW')).toMatch(/not a personal recommendation/i);
+    expect(explain('requested-creation', 'LOW')).toMatch(/not a personal recommendation/i);
+    expect(explain('missed-items', 'MEDIUM')).toMatch(/latest recorded attempt/i);
+    expect(explain('preferred-practice', 'HIGH')).toMatch(/more than once/i);
+    expect(explain('missed-items', 'LOW')).toBeUndefined();
+    expect(explain('no-evidence', 'HIGH')).toBeUndefined();
+    expect(explain('constructor', '__proto__')).toBeUndefined();
+    const ai = resolve({ route: 'interactive-demo', name: 'AI Academy' }, { mode: 'enter' });
+    expect(ai.message).toMatch(/demos.*do not save work or call an AI service/i);
+    expect(ai.message).not.toMatch(/your work|welcome|amazing|great job/i);
+    expect(explain('related-world', 'MEDIUM')).toBe(explain('related-world', 'MEDIUM'));
+  });
+
   it('uses neutral copy for future routes without fabricating progress', () => {
     expect(cue({ route: 'future-world', name: 'Future World' }, { access: {} })).toMatchObject({ mode: 'enter', message: 'Future World located. The route is ready.' });
     expect(cue({ route: 'future-world', name: 'Future World', gate: 'future' }, { access: {} }).mode).toBe('access');
+    expect(window.CMCCoreDialogue.resolve({ route: 'future-world', name: 'Future World', gate: '__proto__' }, { mode: 'access' }).message).toBe('Clearance has not been confirmed for this gateway.');
   });
   it('only turns recognized reasons into plain text and does not select actions', () => {
-    expect(window.CMCCoreDialogue.explain('missed-items', 'MEDIUM')).toMatch(/may be useful/);
-    expect(window.CMCCoreDialogue.explain('no-evidence', 'LOW')).toMatch(/don't have enough activity/);
-    expect(window.CMCCoreDialogue.explain('active-task', 'HIGH')).toMatch(/strongest next step/);
+    expect(window.CMCCoreDialogue.explain('missed-items', 'MEDIUM')).toMatch(/review may help/i);
+    expect(window.CMCCoreDialogue.explain('no-evidence', 'LOW')).toMatch(/not have enough recorded activity/);
+    expect(window.CMCCoreDialogue.explain('active-task', 'HIGH')).toMatch(/still open/);
     expect(window.CMCCoreDialogue.explain('catalog-match', 'HIGH')).toBeUndefined();
     for (const reason of ['__proto__', 'constructor', 'Unlock or award an achievement', '<img src=x>']) {
       expect(window.CMCCoreDialogue.explain(reason)).toBeUndefined();
