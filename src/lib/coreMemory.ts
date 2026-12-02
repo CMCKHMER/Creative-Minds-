@@ -14,7 +14,7 @@ type RecommendationMemory = { id: string; feedback: 'accepted' | 'dismissed'; at
 type LearningActivity = { id: string; phase: 'started' | 'finished'; at: number };
 type Trail = {
   currentDestination: string | null; previousDestination: string | null; recentDestinations: string[]; recentSelections: string[];
-  recentArrivals: { id: string; at: number }[]; recentSearches: SearchMemory[]; recentLearningActivities: LearningActivity[]; currentTask: string | null;
+  recentSearches: SearchMemory[]; recentLearningActivities: LearningActivity[]; currentTask: string | null;
   recentRecommendations: RecommendationMemory[]; observedAchievements: string[]; observedWorldUnlocks: string[];
 };
 type Profile = {
@@ -24,7 +24,7 @@ type Profile = {
 const LIMIT = 96, RECENT = 16;
 export const CORE_MEMORY_SESSION_KEY = 'cmc-core-memory-session-v1';
 export const CORE_MEMORY_ACCOUNT_PREFIX = 'cmc-core-memory-account-v1:';
-const emptyTrail = (): Trail => ({ currentDestination: null, previousDestination: null, recentDestinations: [], recentSelections: [], recentArrivals: [], recentSearches: [], recentLearningActivities: [], currentTask: null, recentRecommendations: [], observedAchievements: [], observedWorldUnlocks: [] });
+const emptyTrail = (): Trail => ({ currentDestination: null, previousDestination: null, recentDestinations: [], recentSelections: [], recentSearches: [], recentLearningActivities: [], currentTask: null, recentRecommendations: [], observedAchievements: [], observedWorldUnlocks: [] });
 const emptyProfile = (): Profile => ({ visits: [], completed: [], accepted: [], dismissed: [], artifacts: [], unlocks: [], results: [], feedback: [] });
 const machineId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9:_-]{0,79}$/.test(id);
 const activityId = (id: unknown): id is string => machineId(id) && (/^(game|workbook|practice):/.test(id) || id === 'toefl-mini-test' || Object.prototype.hasOwnProperty.call(practiceSkills, id));
@@ -82,7 +82,6 @@ function readTrail(value: unknown): Trail {
   return {
     currentDestination: destination(row.currentDestination), previousDestination: destination(row.previousDestination),
     recentDestinations: ids(row.recentDestinations, knownRoute, RECENT),
-    recentArrivals: list(row.recentArrivals, RECENT).flatMap((value) => { const { id, at } = record(value); return machineId(id) && knownRoute(id) && time(at) ? [{ id, at }] : []; }),
     recentSelections: list(row.recentSelections, RECENT).filter((id): id is string => machineId(id) && (knownDestination(id) || id === 'dark-matter-planet')),
     recentSearches: list(row.recentSearches, RECENT).flatMap((value) => {
       const { topic, at } = record(value);
@@ -190,8 +189,7 @@ export function createCoreMemory(io: MemoryIO) {
   function arrive(id: string | null) {
     if (scope === undefined || (id !== null && !knownDestination(id)) || trail.currentDestination === id) return;
     trail = { ...trail, currentDestination: id, previousDestination: trail.currentDestination ?? trail.previousDestination,
-      recentDestinations: id && knownRoute(id) ? prepend(trail.recentDestinations.filter((prior) => prior !== id), id) : trail.recentDestinations,
-      recentArrivals: id && knownRoute(id) ? prepend(trail.recentArrivals, { id, at: io.now() }) : trail.recentArrivals, currentTask: null };
+      recentDestinations: id && knownRoute(id) ? prepend(trail.recentDestinations.filter((prior) => prior !== id), id) : trail.recentDestinations, currentTask: null };
     taskToken = null;
     if (id && knownRoute(id)) updateProfile((p) => ({ ...p, visits: increment(p.visits, id) }));
     publish();
