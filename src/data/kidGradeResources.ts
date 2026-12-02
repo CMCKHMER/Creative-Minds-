@@ -413,6 +413,18 @@ const kid11Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid11-u12-13-quiz',
     hideUntilShared: true,
   },
+  // Unit 16 — Secure Live Quiz (teacher-only companion to the Unit 16 homework).
+  // Same per-homework share gate as the Units 12–13 quiz: the teacher shares ONE
+  // quiz via hw-kid11-u16-quiz and students see it only after it is shared.
+  {
+    id: 'kid-11-secure-quiz-u16',
+    title: 'Reading Future Create 3 · Unit 16 Secure Live Quiz — Domestication (Live 30-min)',
+    kind: 'Review test',
+    description: 'Teacher-only secure live worksheet for Unit 16 (Domestication): reading comprehension, vocabulary, true/false & comparatives + write-in — 40 items, 44 pts, 30-min timed, anti-screenshot / anti-switch-window with violation report & class leaderboard. Companion to Unit 16 Homework 1–3 — share from this card to assign.',
+    href: './rfc3/unit16-quiz.html',
+    shareDoc: 'hw-kid11-u16-quiz',
+    hideUntilShared: true,
+  },
 ];
 
 const kidGradeResources = ([
