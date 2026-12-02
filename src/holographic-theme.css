@@ -2996,3 +2996,11 @@ html.light .cmc-atlas-entry { background:#f4f8ff; color:#172d50; }
 /* Optional, non-modal feedback belongs to the recommendation, not navigation. */
 .cmc-core-next-step > .cmc-core-feedback { flex: 1 0 100%; display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; font-size:.7rem; opacity:.85; }
 .cmc-core-next-step .cmc-core-feedback button { min-height: 32px; padding:.2rem .5rem; font-weight:600; }
+
+/* Compact optional mission disclosure inside the Core palette. */
+.cmc-daily-missions { margin:.6rem .9rem .2rem; padding:.65rem; border:1px solid currentColor; border-radius:.7rem; font-size:.75rem; }
+.cmc-daily-missions summary { cursor:pointer; font-weight:700; }
+.cmc-daily-missions section { margin-top:.75rem; padding-top:.65rem; border-top:1px solid currentColor; }
+.cmc-daily-missions p { margin:.25rem 0; }
+.cmc-daily-missions button { min-height:36px; margin:.35rem .4rem 0 0; padding:.35rem .6rem; border:1px solid currentColor; border-radius:.5rem; }
+.cmc-daily-missions button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
