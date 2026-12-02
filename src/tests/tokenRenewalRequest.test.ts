@@ -24,6 +24,7 @@ const HOMEWORK_PAGES = [
   'public/rfc3/unit2hw.html',
   'public/rfc3/unit3hw.html',
   'public/rfc3/unit4hw.html',
+  'public/rfc3/unit16hw.html',
   'public/rfc3/unit13hw.html',
   'public/rfc3/unit15hw.html',
   'public/rfc3/doctor-fish.html',
