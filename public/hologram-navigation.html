@@ -657,7 +657,8 @@ html.embedded .hud .read-br { display:none; }
     <a id="artifact-destination" hidden></a>
   </div>
 </nav>
-<svg id="core-dialogue-tether" aria-hidden="true" hidden><path/><circle r="3"/></svg>
+<svg id="core-presence-circuit" aria-hidden="true" hidden><path pathLength="100"/><path pathLength="100"/><path pathLength="100"/></svg>
+<svg id="core-dialogue-tether" aria-hidden="true" hidden><path pathLength="100"/><circle r="3"/></svg>
 <section id="galaxy-route-controls" role="region" aria-labelledby="galaxy-route-name" hidden>
   <header class="core-dialogue-head">
     <span aria-hidden="true" class="core-dialogue-beacon"></span><span>CMC AI CORE</span>
@@ -677,6 +678,7 @@ html.embedded .hud .read-br { display:none; }
 <script src="./assets/js/cmc-universe-interactions.js"></script>
 <script src="./assets/js/cmc-galaxy-worlds.js"></script>
 <script src="./assets/js/cmc-core-dialogue.js"></script>
+<script src="./assets/js/cmc-core-presence.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
   <div id="vignette"></div>
@@ -804,7 +806,9 @@ if (!window.THREE) { bootError('3D engine failed to initialise. Please reload th
 var TAU = Math.PI * 2, PI = Math.PI;
 var FLOOR_Y = -1.95;          // mirror plane (projector deck)
 var R = 1.0;                   // radius of the holographic sphere in local units
-var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+var REDUCED = reducedMotion.matches;
+reducedMotion.addEventListener('change', function (event) { REDUCED = event.matches; });
 var MOBILE = window.innerWidth < 700;
 
 var CYAN = 0x00e5ff, BLUE = 0x3d8bff, VIOLET = 0x9b5cff, GOLD = 0xffb547;
@@ -1296,16 +1300,17 @@ function resetPoly(p) {
 for (var pi = 0; pi < N_POLYS; pi++) { var p = {}; resetPoly(p); p.life = -pi * 1.3; POLYS.push(p); }
 
 /* ---------------------------------------------------------- materials */
-function pointsMaterial(refl, opacity, fixedPositions) {
+function pointsMaterial(refl, opacity, fixedPositions, reactive) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 500 }, uOpacity: { value: opacity }, uReflect: { value: refl } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 500 }, uOpacity: { value: opacity }, uReflect: { value: refl }, uWarp: { value: 0 }, uTint: { value: new THREE.Color(CYAN) }, uTintMix: { value: 0 } },
     vertexShader: [
       'attribute float aSize;attribute vec3 aColor;attribute float aSpeed;attribute float aPhase;attribute float aTwinkle;',
-      'uniform float uTime,uScale,uOpacity,uReflect;varying vec3 vColor;varying float vAlpha;varying float vWY;',
+      'uniform float uTime,uScale,uOpacity,uReflect,uWarp,uTintMix;uniform vec3 uTint;varying vec3 vColor;varying float vAlpha;varying float vWY;',
       'void main(){vec3 p=position;',
       fixedPositions ? '' : 'float a=uTime*aSpeed+aPhase;float c=cos(a),s=sin(a);p=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);',
+      reactive ? 'p+=uWarp*vec3(sin(p.y*4.0+uTime*.85+aPhase),cos(p.z*5.0-uTime*.52+aPhase),sin(p.x*4.0-uTime*.68+aPhase));' : '',
       'vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=min(aSize*uScale/max(-mv.z,0.001),90.0);gl_Position=projectionMatrix*mv;',
-      'vColor=aColor;float tw=aTwinkle>0.0?0.6+0.4*sin(uTime*aTwinkle+aPhase*13.0):1.0;vAlpha=tw*uOpacity;',
+      'vColor=mix(aColor,uTint,uTintMix);float tw=aTwinkle>0.0?0.6+0.4*sin(uTime*aTwinkle+aPhase*13.0):1.0;vAlpha=tw*uOpacity;',
       'vec4 wp=modelMatrix*vec4(p,1.0);vWY=wp.y;}'
     ].join('\n'),
     fragmentShader: [
@@ -1328,11 +1333,11 @@ function makeCoreMaterial(refl) {
     uniforms: {
       uTime: { value: 0 }, uCamPos: { value: new THREE.Vector3() }, uCursor: { value: new THREE.Vector3(0, 0, 1) },
       uFocusDir: { value: new THREE.Vector3(0, 0, 1) }, uFocus: { value: 0 }, uOpacity: { value: 1 }, uReflect: { value: refl },
-      uColorA: { value: new THREE.Color(CYAN) }, uColorB: { value: new THREE.Color(VIOLET) }, uColorC: { value: new THREE.Color(GOLD) }
+      uDistortion: { value: 0 }, uColorA: { value: new THREE.Color(CYAN) }, uColorB: { value: new THREE.Color(VIOLET) }, uColorC: { value: new THREE.Color(GOLD) }
     },
     vertexShader: [
-      'uniform float uTime;varying vec3 vN;varying vec3 vW;varying vec3 vL;varying float vWY;', SNOISE,
-      'void main(){vec3 p=position;float n=snoise(p*2.2+vec3(0.0,uTime*0.12,uTime*0.05));p+=normal*n*0.012;vL=p;',
+      'uniform float uTime,uDistortion;varying vec3 vN;varying vec3 vW;varying vec3 vL;varying float vWY;', SNOISE,
+      'void main(){vec3 p=position;float n=snoise(p*2.2+vec3(0.0,uTime*0.12,uTime*0.05));p+=normal*n*(0.012+uDistortion);vL=p;',
       'vec4 wp=modelMatrix*vec4(p,1.0);vW=wp.xyz;vWY=wp.y;vN=normalize(mat3(modelMatrix)*normal);',
       'gl_Position=projectionMatrix*viewMatrix*wp;}'
     ].join('\n'),
@@ -1458,7 +1463,7 @@ var RING_ANGLES = RING_DEFS.map(function () { return 0; });
 
 /* ------------------------------------------------------------ factory */
 function buildHolo(isRefl) {
-  var h = { refl: isRefl, group: new THREE.Group(), mats: [], nodes: [], rings: [], conns: [], polys: [], trail: null };
+  var h = { refl: isRefl, group: new THREE.Group(), mats: [], nodes: [], rings: [], emitters: [], conns: [], polys: [], trail: null };
   var G = h.group, refl = isRefl ? 1 : 0;
   var center = new THREE.Vector3(0, isRefl ? 2 * FLOOR_Y : 0, 0);
   G.rotation.order = 'YXZ';
@@ -1470,6 +1475,13 @@ function buildHolo(isRefl) {
     var m = makeRingMaterial(def.color, def.speed, def.opacity, refl, center); h.mats.push(m);
     var mesh = new THREE.Mesh(torusGeo(def.r, def.tube), m); mesh.frustumCulled = false; mesh.rotation.order = 'YXZ';
     G.add(mesh); h.rings.push({ def: def, mesh: mesh, mat: m });
+    // Reuse two nucleus toruses for the travelling wave; the original bands stay intact.
+    if (def.kind === 'nucleus' && h.emitters.length < 2) {
+      var waveMat = makeRingMaterial(def.color, .08, 0, refl, center);
+      var waveMesh = new THREE.Mesh(mesh.geometry, waveMat);
+      waveMesh.frustumCulled = false; waveMesh.visible = false; G.add(waveMesh);
+      h.emitters.push({ mesh: waveMesh, source: mesh, radius: def.r, mat: waveMat });
+    }
   });
 
   /* nucleus */
@@ -1490,7 +1502,7 @@ function buildHolo(isRefl) {
 
   /* satellite lines, particles, neural web, signals, beads, comets */
   h.satLines = new THREE.LineSegments(geoSatLines, lineMaterial(refl, 0.9, true)); h.satLines.frustumCulled = false; G.add(h.satLines);
-  h.shell = new THREE.Points(geoShell, pointsMaterial(refl, 0.85)); h.shell.frustumCulled = false; h.mats.push(h.shell.material); G.add(h.shell);
+  h.shell = new THREE.Points(geoShell, pointsMaterial(refl, 0.85, false, true)); h.shell.frustumCulled = false; h.mats.push(h.shell.material); G.add(h.shell);
   h.neuralPts = new THREE.Points(geoNeuralPts, pointsMaterial(refl, 0.9)); h.neuralPts.frustumCulled = false; h.mats.push(h.neuralPts.material); G.add(h.neuralPts);
   h.neuralMat = makeNeuralLineMaterial(refl); h.mats.push(h.neuralMat);
   h.neuralLines = new THREE.LineSegments(geoNeuralLines, h.neuralMat); h.neuralLines.frustumCulled = false; G.add(h.neuralLines);
@@ -1721,6 +1733,7 @@ atlasLink.addEventListener('click', function (event) {
 coreLink.addEventListener('click', function (event) {
   if (window.parent === window || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
+  if (galaxyActive && !galaxyTransiting && !activeDialogue) presence.listen();
   window.parent.postMessage({ type: 'cmc-core-open' }, location.origin);
 });
 var ringControls = document.getElementById('galaxy-region');
@@ -1738,6 +1751,17 @@ var dialogueRecommendation = document.getElementById('core-dialogue-recommendati
 var dialogueSuggestion = document.getElementById('core-dialogue-suggestion');
 var dialogueTip = document.getElementById('core-dialogue-tip');
 var coreDecisionRequest = 0;
+var presenceCircuit = document.getElementById('core-presence-circuit');
+var circuitPaths = [...presenceCircuit.querySelectorAll('path')];
+var presenceRoot = document.documentElement;
+presenceRoot.dataset.corePresence = 'IDLE';
+var presence = window.CMCCorePresence.create(function () { return performance.now(); }, function (cue) {
+  presenceRoot.dataset.corePresence = cue.state;
+  // Sound adapters can subscribe locally later. The hook carries no user data or autoplay.
+  window.dispatchEvent(new CustomEvent('cmc-core-presencechange', { detail: Object.freeze({ state: cue.state }) }));
+});
+var presenceCue = presence.sample();
+var pendingAchievement = 0;
 var activeDialogue = null, dialogueSize = { width: 300, height: 164 }, lastDialoguePosition = '';
 if (typeof ResizeObserver === 'function') new ResizeObserver(function (entries) {
   var box = entries[0].target;
@@ -1808,12 +1832,22 @@ function openCoreDialogue(destination, trigger, confirm) {
   routeControls.hidden = dialogueTether.hidden = false;
   dialogueSize = { width: routeControls.offsetWidth, height: routeControls.offsetHeight };
   if (first) notifyCoreDialogue(true);
+  presence.cancel();
+  syncRoutePresence();
   requestCoreDecision();
   launchLink.focus({ preventScroll: true });
 }
+function syncRoutePresence(previousMode) {
+  var route = activeDialogue.destination.route;
+  if (activeDialogue.mode === 'report') presence.show('WARNING', route);
+  else if (activeDialogue.mode === 'access') presence.show('LOCKED', route);
+  else if (previousMode === 'access') presence.show('UNLOCKED', route);
+}
 function requestCoreDecision() {
-  if (!activeDialogue || window.parent === window || activeDialogue.mode === 'report') return;
+  if (!activeDialogue || activeDialogue.mode === 'report') return;
+  if (window.parent === window) { if (activeDialogue.mode === 'enter') presence.listen(); return; }
   activeDialogue.requestId = ++coreDecisionRequest;
+  if (activeDialogue.mode === 'enter') presence.begin(activeDialogue.requestId, activeDialogue.destination.route);
   window.parent.postMessage({ type: 'cmc-core-decision-request', route: activeDialogue.destination.route, requestId: activeDialogue.requestId }, location.origin);
 }
 function notifyCoreDialogue(open) {
@@ -1823,6 +1857,7 @@ function closeCoreDialogue(restore) {
   if (!activeDialogue) return;
   var trigger = activeDialogue.trigger;
   activeDialogue = null;
+  presence.cancel();
   routeControls.hidden = dialogueTether.hidden = true;
   notifyCoreDialogue(false);
   if (restore) {
@@ -2113,6 +2148,7 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
       if (!survey.scan(world.route)) return;
       reportMap('unknown_signal_discovered', world.signal);
       reportMap('destination_unlocked', world.route);
+      presence.show('UNLOCKED', world.route);
       updateDiscovery();
       galaxyWorlds[i].emergedAt = elapsedSceneTime;
       updateGalaxyWorlds(REDUCED ? 0 : elapsedSceneTime);
@@ -2156,6 +2192,7 @@ var artifactMarkers = (window.CMCGalaxy?.artifacts || []).concat(window.CMCGalax
     if (!survey.detectable(data.id)) return;
     var first = survey.recover(data.id);
     clearGalaxyRoute();
+    presence.show('DISCOVERY');
     openArtifact = entry;
     document.getElementById('artifact-kind').textContent = data.kind;
     document.getElementById('artifact-name').textContent = data.name;
@@ -2222,8 +2259,9 @@ var echoMarkers = (window.CMCGalaxy?.echoSites || []).map(function (data) {
   return entry;
 });
 function openDiscovery(entry, kind) {
-  openArtifact = entry;
   var site = entry.data;
+  presence.show(site.form === 'dark-matter' ? 'WARNING' : 'DISCOVERY');
+  openArtifact = entry;
   artifactPanel.dataset.form = site.form;
   document.getElementById('artifact-kind').textContent = kind;
   document.getElementById('artifact-name').textContent = site.name;
@@ -2416,6 +2454,17 @@ window.addEventListener('message', function (event) {
     }
     return;
   }
+  if (event.data?.type === 'cmc-core-achievement') {
+    // Hold one recent live award until the sphere is visible; never replay stored history.
+    pendingAchievement = performance.now() + 30000;
+    return;
+  }
+  if (event.data?.type === 'cmc-core-scope-reset') {
+    pendingAchievement = 0;
+    presence.cancel();
+    if (activeDialogue) syncRoutePresence();
+    return;
+  }
   if (event.data?.type === 'cmc-core-decision-refresh') {
     if (activeDialogue) {
       activeDialogue.decision = null;
@@ -2430,6 +2479,7 @@ window.addEventListener('message', function (event) {
         ['HIGH', 'MEDIUM', 'LOW'].includes(event.data.confidence) && typeof event.data.why === 'string' && event.data.why.length <= 400) {
       activeDialogue.decision = { reason: event.data.reason, confidence: event.data.confidence, why: event.data.why };
       refreshCoreDialogue();
+      presence.resolve(event.data.requestId, event.data.recommended === true && !dialogueRecommendation.hidden);
     }
     return;
   }
@@ -2441,6 +2491,7 @@ window.addEventListener('message', function (event) {
       selectGalaxyRing(event.data.ring);
       revealGalaxy(true);
       galaxyToggle.focus({ preventScroll: true });
+      presence.show('DISCOVERY');
       announceMap('Signal detected in the ' + window.CMCGalaxy.rings[activeRing].name + '.');
     }
     return;
@@ -2457,13 +2508,14 @@ window.addEventListener('message', function (event) {
   galaxyActive = event.data.active === true;
   if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
   galaxyTransiting = event.data.transiting === true;
-  if (!galaxyActive || galaxyTransiting) { pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); }
+  if (!galaxyActive || galaxyTransiting) { pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); presence.cancel(); }
   showKnowledge(event.data.knowledge);
   hostDiscoveries = Array.isArray(event.data.discovered) ? event.data.discovered : [];
   updateDiscovery();
   galaxyAccess.teacher = event.data.teacher === true;
   galaxyAccess.member = event.data.member === true;
   ['account', 'planner', 'admin'].forEach(function (gate) { galaxyAccess[gate] = event.data[gate] === true; });
+  var previousCrossings = horizonCrossings;
   var reportedCrossings = event.data.horizon;
   horizonCrossings = Number.isInteger(reportedCrossings) && reportedCrossings >= 0 && reportedCrossings <= 3 ? reportedCrossings : null;
   var crossings = horizonCrossings ?? 0;
@@ -2486,9 +2538,41 @@ window.addEventListener('message', function (event) {
   if (previousMode !== activeDialogue?.mode && activeDialogue) {
     activeDialogue.decision = null;
     refreshCoreDialogue();
+    syncRoutePresence(previousMode);
     requestCoreDecision();
   }
+  if (galaxyActive && !galaxyTransiting && previousCrossings === 2 && crossings === 3 && !activeDialogue) {
+    presence.show('UNLOCKED', 'event-horizon');
+  }
 });
+function paintPresenceCircuit() {
+  var cue = presenceCue;
+  var routed = cue.state === 'LOCKED' || cue.state === 'UNLOCKED';
+  var entry = routed && galaxyWorlds.find(function (item) { return item.world.route === cue.target; });
+  var end = entry && !entry.link.hidden && !galaxyMap.hidden ? entry.screen : null;
+  if (!end && entry?.portal?.mesh.visible) {
+    worldProjection.copy(entry.portal.mesh.position).project(camera);
+    if (worldProjection.z < 1 && Math.abs(worldProjection.x) < 1 && Math.abs(worldProjection.y) < 1) {
+      end = { x: Math.round((worldProjection.x * .5 + .5) * innerWidth), y: Math.round((.5 - worldProjection.y * .5) * innerHeight) };
+    }
+  }
+  if (!end && routed && activeDialogue?.destination.route === cue.target && focus.node >= 0) {
+    var node = nodes[focus.node];
+    var point = focus.sat >= 0 ? node.sats[focus.sat] : node;
+    worldProjection.copy(point.worldPos).project(camera);
+    if (worldProjection.z < 1 && Math.abs(worldProjection.x) < 1 && Math.abs(worldProjection.y) < 1) {
+      end = { x: Math.round((worldProjection.x * .5 + .5) * innerWidth), y: Math.round((.5 - worldProjection.y * .5) * innerHeight) };
+    }
+  }
+  presenceRoot.toggleAttribute('data-core-circuit', Boolean(end));
+  presenceCircuit.toggleAttribute('hidden', !end);
+  routeTrace.toggleAttribute('data-presence-covered', Boolean(end && entry && entry === selectedWorld));
+  if (!end) return;
+  var path = window.CMCGalaxy.routePath(coreScreen, end);
+  if (circuitPaths[0].getAttribute('d') !== path) circuitPaths.forEach(function (part) { part.setAttribute('d', path); });
+  var travel = REDUCED ? 82 : Math.min(105, cue.progress * 145) - 12;
+  circuitPaths[2].style.strokeDashoffset = cue.state === 'LOCKED' ? '0' : String(-travel);
+}
 function updateGalaxyWorlds(t) {
   elapsedSceneTime = t;
   var width = innerWidth, height = innerHeight, pearl = document.documentElement.classList.contains('light') ? 1 : 0;
@@ -2505,7 +2589,7 @@ function updateGalaxyWorlds(t) {
   flightControls.hidden = !available;
   atlasLink.hidden = !expanded;
   coreLink.hidden = !available || Boolean(openArtifact);
-  layoutCore(expanded, !coreLink.hidden || Boolean(activeDialogue));
+  layoutCore(expanded, !coreLink.hidden || Boolean(activeDialogue) || presenceCue.state === 'UNLOCKED');
   galaxyMap.hidden = !expanded;
   if (!expanded && openArtifact) closeArtifact(false);
   if (!expanded && selectedWorld) clearGalaxyRoute();
@@ -2620,6 +2704,7 @@ function updateGalaxyWorlds(t) {
     darkPlanetMarker.style.transform = 'translate3d(' + shadowX + 'px,' + shadowY + 'px,0)';
   }
   if (expanded && selectedWorld) paintGalaxyRoute();
+  paintPresenceCircuit();
 }
 
 /* A closer sparse star layer has brighter points and more visible parallax. */
@@ -3397,7 +3482,7 @@ function updateShared(dt) {
 
   var sg = geoSignals.attributes.position.array;
   SIGNALS.forEach(function (s, i) {
-    s.t += dt * s.speed;
+    s.t += dt * s.speed * presenceLight.signalSpeed;
     if (s.t >= 1) { s.t = 0; s.from = s.to; var nb = NEURAL.adj[s.from]; s.to = nb.length ? nb[Math.floor(Math.random() * nb.length)] : (s.from + 1) % NEURAL.pts.length; }
     var a = NEURAL.pts[s.from], b = NEURAL.pts[s.to];
     sg[i * 3] = a.x + (b.x - a.x) * s.t; sg[i * 3 + 1] = a.y + (b.y - a.y) * s.t; sg[i * 3 + 2] = a.z + (b.z - a.z) * s.t;
@@ -3427,28 +3512,83 @@ function updateShared(dt) {
     p.opacity = p.life < 0 ? 0 : Math.pow(Math.sin(PI * k), 0.8) * 0.75;
     p.grow = 0.15 + 0.85 * smoothstep(0, 0.3, k); p.angle = (p.angle || 0) + p.spin * dt;
   });
-  RING_DEFS.forEach(function (def, i) { RING_ANGLES[i] += def.spin * dt * (REDUCED ? 0 : .55); });
+  RING_DEFS.forEach(function (def, i) { RING_ANGLES[i] += def.spin * dt * (REDUCED ? 0 : presenceLight.spin); });
 }
 
+// Art direction only: tint the existing membrane, orbit bands, nucleus and neural web.
+var presencePalette = {
+  IDLE:          [CYAN, VIOLET, .44, 0, 1, 0],
+  LISTENING:     [0x62edff, 0x328ce6, .48, .18, 1, 0],
+  THINKING:      [0x5fe4ff, 0x9d70ff, .62, .70, 1.55, 0],
+  RECOMMENDING:  [0xc1edff, 0x64aaff, .48, .18, 1.05, 0],
+  DISCOVERY:     [0x9777ff, 0x7134c4, .32, .26, .78, .12],
+  ACHIEVEMENT:   [0xffdb87, 0xcc8c38, .48, .12, 1, 0],
+  WARNING:       [0xd9a05a, 0x795036, .27, 0, .76, 0],
+  LOCKED:        [0xb48a60, 0x524568, .21, 0, .65, 0],
+  UNLOCKED:      [0xbbfaff, 0x4dc9ff, .49, .36, 1.25, 0]
+};
+var presenceLight = { a: new THREE.Color(CYAN), b: new THREE.Color(VIOLET), spin: .44, neural: 0, signalSpeed: 1, warp: 0, tint: 0 };
+var lightTarget = new THREE.Color();
+function updatePresenceLight(dt) {
+  var state = presenceCue.state, profile = presencePalette[state];
+  var blend = REDUCED ? 1 : 1 - Math.exp(-dt * 6);
+  presenceLight.a.lerp(lightTarget.setHex(profile[0]), blend);
+  presenceLight.b.lerp(lightTarget.setHex(profile[1]), blend);
+  presenceLight.spin = lerp(presenceLight.spin, profile[2], blend);
+  presenceLight.neural = lerp(presenceLight.neural, profile[3], blend);
+  presenceLight.signalSpeed = lerp(presenceLight.signalSpeed, profile[4], blend);
+  presenceLight.warp = lerp(presenceLight.warp, profile[5], blend);
+  presenceLight.tint = lerp(presenceLight.tint, state === 'IDLE' ? 0 : .64, blend);
+}
 function applyHolo(h, dt, hoverAmt) {
   var refl = h.refl, cam = camera.position, intro = introScale;
   var coreTime = REDUCED ? 0 : time;
+  var state = presenceCue.state, phase = presenceCue.progress, light = presenceLight;
+  var inward = state === 'LISTENING';
+  var outward = state === 'RECOMMENDING' || state === 'ACHIEVEMENT' || state === 'UNLOCKED';
+  var wave = inward || outward ? (REDUCED ? .22 : Math.pow(Math.sin(PI * phase), 1.25)) : 0;
   var cu = h.coreMat.uniforms; cu.uTime.value = coreTime; cu.uCamPos.value.copy(cam); cu.uCursor.value.copy(cursorLocal);
+  cu.uColorA.value.copy(light.a); cu.uColorB.value.copy(light.b);
+  cu.uDistortion.value = light.warp * .58;
   if (focus.node >= 0) cu.uFocusDir.value.copy(nodes[focus.node].dir); cu.uFocus.value = focus.amount;
   h.rings.forEach(function (r, k) {
     var def = r.def, ang = RING_ANGLES[k], m = r.mesh; m.rotation.order = 'YXZ';
     if (def.kind === 'lat') { m.rotation.set(PI / 2, ang, 0); m.position.set(0, def.y, 0); }
     else if (def.kind === 'lon') m.rotation.set(0, ang, 0);
     else { m.rotation.set(def.tilt[0], def.tilt[1], def.tilt[2]); m.rotateOnAxis(def.axis, ang); }
-    var ru = r.mat.uniforms; ru.uTime.value = time; ru.uCamPos.value.copy(cam);
+    var ru = r.mat.uniforms; ru.uTime.value = coreTime; ru.uCamPos.value.copy(cam);
+    var emitter = def.kind === 'nucleus';
+    ru.uColor.value.setHex(def.color).lerp(emitter || def.kind === 'lat' ? light.a : light.b, light.tint);
     ru.uHighlight.value = (def.kind === 'outer' || def.kind === 'nucleus') ? focus.amount * 0.8 + hoverAmt * 0.3 : 0;
+    if (emitter) ru.uHighlight.value += wave * .24;
   });
+  h.emitters.forEach(function (band, i) {
+    var p = clamp((phase - i * .13) / (1 - i * .13), 0, 1);
+    band.mesh.visible = (inward || outward) && !REDUCED && p > 0 && p < 1;
+    if (!band.mesh.visible) return;
+    var radius = inward ? 1.24 - .98 * p : .28 + 1.26 * p;
+    band.mesh.scale.setScalar(radius / band.radius);
+    band.mesh.quaternion.copy(band.source.quaternion);
+    var u = band.mat.uniforms;
+    u.uTime.value = coreTime; u.uCamPos.value.copy(cam);
+    u.uOpacity.value = Math.sin(PI * p) * (i ? .27 : .46);
+    u.uColor.value.copy(i ? light.b : light.a);
+  });
+  h.nucGlow.material.color.copy(light.b); h.nucGlow2.material.color.copy(light.a);
+  h.shell.material.uniforms.uWarp.value = light.warp;
+  h.shell.material.uniforms.uTint.value.copy(light.b);
+  h.shell.material.uniforms.uTintMix.value = light.tint * .58;
+  h.signals.material.uniforms.uTint.value.copy(light.a);
+  h.signals.material.uniforms.uTintMix.value = light.tint;
+  h.signals.material.uniforms.uOpacity.value = .76 + light.neural * .5;
+  h.neuralMat.uniforms.uColor.value.setHex(0x49c9ff).lerp(light.b, light.tint);
+  h.neuralMat.uniforms.uOpacity.value = .55 + light.neural * .24;
   if (!refl) coreHighlight = damp(coreHighlight, (selectedWorld || coreLink.matches(':hover, :focus-visible')) && !coreLink.hidden ? 1 : 0, 3, dt);
   h.nucleus.rotation.set(Math.sin(coreTime * .18) * .25, coreTime * .22, 0);
   h.nucWire.rotation.set(coreTime * .19, -coreTime * .26, coreTime * .12);
-  h.nucCore.scale.setScalar(0.19 * (1 + .045 * Math.sin(coreTime * .72) + focus.amount * .2 + coreHighlight * .13));
+  h.nucCore.scale.setScalar(0.19 * (1 + wave * .16 + .045 * Math.sin(coreTime * .72) + focus.amount * .2 + coreHighlight * .13));
   h.nucGlow.scale.setScalar(.88 * (1 + .035 * Math.sin(coreTime * .67) + coreHighlight * .14));
-  h.nucGlow2.scale.setScalar(1.22 * (1 + .026 * Math.sin(coreTime * .54 + 1)));
+  h.nucGlow2.scale.setScalar(1.22 * (1 + wave * .13 + .026 * Math.sin(coreTime * .54 + 1)));
   h.conns.forEach(function (c, k) {
     var st = connState[k], u = c.mat.uniforms;
     u.uA.value.copy(nodes[c.a].dir); u.uB.value.copy(nodes[c.b].dir); u.uTime.value = time; u.uCamPos.value.copy(cam); u.uHighlight.value = st.hl; u.uDim.value = st.dim;
@@ -3681,6 +3821,14 @@ function frame(now) {
   // Keep the departure frame behind the portal, without rendering two
   // animated scenes at once. The host resumes the sphere on arrival/cancel.
   if (galaxyTransiting || now < departurePendingUntil) return;
+  presenceCue = presence.sample();
+  if (pendingAchievement && now >= pendingAchievement) pendingAchievement = 0;
+  if (pendingAchievement && galaxyActive && !activeDialogue && presenceCue.state === 'IDLE') {
+    pendingAchievement = 0;
+    presence.show('ACHIEVEMENT');
+    presenceCue = presence.sample();
+  }
+  updatePresenceLight(dt);
   time += dt;
   updateCamera(dt);
   var hoverAmt = updateNodes(dt);
