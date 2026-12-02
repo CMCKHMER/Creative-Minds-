@@ -423,7 +423,12 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                     <div className="relative z-10 mt-4"><h3 className="text-sm font-semibold leading-snug text-cyan-50">{GRADE_BOOK_NAMES[resource.grade] ?? `Kid ${resource.grade} learning materials`}</h3><p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">Select an existing resource to open its worksheet page:</p></div>
                     <div className="relative z-10 mt-3 space-y-2">
                       {sheets.map((material) => {
-                        const isSecureQuiz = material.shareDoc === 'hw-kid11-u12-13-quiz';
+                        // Every shareDoc-gated sheet is a secure quiz (Units 12–13, Unit 15,
+                        // Unit 16 …). Keying the treatment to the FIRST quiz's doc left the
+                        // later quiz registrations without the teacher share button and let
+                        // students open their links before the quiz was shared — gate on the
+                        // material's own share gate instead.
+                        const isSecureQuiz = Boolean(material.shareDoc && material.hideUntilShared);
                         const sDoc = material.shareDoc ?? '';
                         const sStatus: HomeworkShareStatus = (sDoc && shareStatus[sDoc]) || 'pending';
                         const sOpen = sStatus === 'open';
@@ -453,7 +458,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                               {isSecureQuiz && sOpen && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/30 bg-emerald-200/10 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-emerald-100 uppercase"><CheckCircle2 className="h-2.5 w-2.5" /> Live</span>}
                               {isSecureQuiz && !sOpen && !isTeacher && sPending && <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-slate-400 uppercase"><Clock3 className="h-2.5 w-2.5" /> Checking</span>}
                             </span>
-                            <span className="mt-1 block text-[9px] leading-relaxed text-slate-500">{material.kind}{material.units ? ` · ${material.units} units` : ''} {isSecureQuiz ? '· 35-min · Secure · Leaderboard' : ''}</span>
+                            <span className="mt-1 block text-[9px] leading-relaxed text-slate-500">{material.kind}{material.units ? ` · ${material.units} units` : ''} {isSecureQuiz ? '· Timed · Secure · Leaderboard' : ''}</span>
                             <span className="mt-1 block text-[9px] leading-relaxed text-slate-600">{material.description}</span>
                             {isSecureQuiz && !sOpen && isTeacher && <span className="mt-1 block text-[9px] font-semibold text-amber-200">Not shared — students can’t see or open this quiz until you share it (key button).</span>}
                           </span>
