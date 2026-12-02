@@ -43,6 +43,9 @@ import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHE
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 
+// The inspector is compiled out of production builds, including for administrators.
+const DevBrainInspector = import.meta.env.DEV ? lazy(() => import('./components/BrainInspector').then((module) => ({ default: module.BrainInspector }))) : null;
+
 /**
  * The sections that used to be stacked on the one-page home. Each is now a
  * page of its own (see src/lib/sitePages.ts) and still (a) its own async
@@ -571,6 +574,7 @@ function AppBody() {
     <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100" data-route={route}>
       <SectionDirectory immersive galaxyActive={false} transiting={Boolean(flight)} />
       <GalaxyTransit flight={flight} />
+      {DevBrainInspector && <Suspense fallback={null}><DevBrainInspector decisionContext={decisionContext} /></Suspense>}
       <div className="cmc-standalone-shell__content" role="group" aria-label={page?.title} data-galaxy-arrival tabIndex={-1}>
         <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone" data-learning-surface={LEARNING_SURFACE_ROUTES.has(route) ? 'true' : undefined}>
           <button type="button" className="cmc-atlas-entry" onClick={openAtlas}>Star Atlas</button>
@@ -809,6 +813,7 @@ function AppBody() {
       />
 
       <GalaxyTransit flight={flight} />
+      {DevBrainInspector && <Suspense fallback={null}><DevBrainInspector decisionContext={decisionContext} /></Suspense>}
 
       {/* Thank-you overlay after an invited bi-weekly test submission (?thanks=1) */}
       <TestThanksOverlay />
