@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../assets/js/cmc-auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 16 · Domestication — Kid 11 Online Homework (Homeworks 1–3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/cmc-iridescent.css">
+<style>
+/* ================= FOUNDATION ================= */
+:root{
+  --head:68px;
+  --ink:#14110f; --ink2:#1e1915; --ink3:#2a231d;
+  --paper:#f9f2e4; --paper2:#f1e7d2;
+  --blue:#2f6fdb; --gold:#e0a63a; --rose:#d94f8c; --green:#3fa66a; --cyan:#39b8d8;
+  --red:#d64545; --slate:#5b6472; --cream:#fff8ea;
+  --ok:#2f8f57; --bad:#c0453a; --warn:#c98a1f; --info:#2f6fdb;
+  --glass:rgba(18,14,11,.92);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scrollbar-color:var(--gold) var(--ink);scrollbar-width:thin}
+body{
+  font-family:'Outfit',system-ui,sans-serif;color:#f3ead9;min-height:100vh;overflow-x:hidden;
+  background:linear-gradient(176deg,var(--ink) 0%,var(--ink2) 48%,var(--ink3) 100%) fixed;
+}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:#191410;border-left:1px solid rgba(224,166,58,.16)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--gold),#8a5a1c);border-radius:9px;border:3px solid #191410}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--cyan),var(--rose))}
+::-webkit-scrollbar-corner{background:#191410}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:5px}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ================= ANIMATION DESK WORLD ================= */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.desk{position:absolute;inset:0;opacity:.5;
+  background-image:
+    radial-gradient(ellipse 420px 260px at 14% 12%,rgba(224,166,58,.16),transparent 65%),
+    radial-gradient(ellipse 380px 300px at 86% 58%,rgba(47,111,219,.14),transparent 65%),
+    radial-gradient(ellipse 460px 240px at 48% 98%,rgba(217,79,140,.12),transparent 65%)}
+.grain{position:absolute;inset:0;opacity:.08;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.7'/%3E%3C/svg%3E")}
+.field-grid{position:absolute;inset:0;opacity:.06;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(249,242,228,.5) 0 1px,transparent 1px 120px),
+    repeating-linear-gradient(90deg,rgba(249,242,228,.5) 0 1px,transparent 1px 180px)}
+.lamp{position:absolute;border-radius:50%;filter:blur(96px);opacity:.24;animation:flicker 18s ease-in-out infinite alternate}
+.lamp.l1{width:46vw;height:46vw;left:-14vw;top:-14vw;background:radial-gradient(circle,var(--gold),transparent 70%)}
+.lamp.l2{width:38vw;height:38vw;right:-12vw;top:30vh;background:radial-gradient(circle,var(--blue),transparent 70%);animation-delay:-8s;opacity:.18}
+.lamp.l3{width:40vw;height:40vw;left:32vw;bottom:-20vw;background:radial-gradient(circle,var(--rose),transparent 70%);animation-delay:-14s;opacity:.16}
+@keyframes flicker{0%{opacity:.18;transform:scale(1)}50%{opacity:.3}100%{opacity:.22;transform:scale(1.1)}}
+.spark{position:absolute;bottom:-20px;border-radius:50%;background:rgba(224,166,58,.6);
+  box-shadow:0 0 10px rgba(224,166,58,.7);animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}12%{opacity:.9}100%{transform:translate(30px,-116vh);opacity:0}}
+.vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(8,6,4,.72) 100%)}
+
+/* ================= HEADER ================= */
+.site-head{position:fixed;top:0;left:0;right:0;height:var(--head);z-index:60;display:flex;align-items:center;gap:14px;
+  padding:0 18px;background:var(--glass);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(224,166,58,.34);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand svg{width:34px;height:34px;color:var(--gold);flex-shrink:0;filter:drop-shadow(0 0 8px rgba(224,166,58,.5))}
+.brand b{font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:800;letter-spacing:-.2px;display:block;line-height:1;white-space:nowrap}
+.brand small{font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:1.9px;color:#a8977e;display:block;margin-top:3px}
+.tabs{margin-left:auto;display:flex;gap:7px;overflow-x:auto;max-width:60vw;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:1px solid rgba(224,166,58,.3);background:rgba(255,255,255,.03);color:#e8dcc6;border-radius:8px;
+  padding:8px 15px;font-size:12px;font-weight:600;letter-spacing:.5px;display:flex;align-items:center;gap:7px;transition:.18s;white-space:nowrap}
+.tab .dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.tab[data-mode="a"] .dot{background:var(--blue);color:var(--blue)}
+.tab[data-mode="b"] .dot{background:var(--gold);color:var(--gold)}
+.tab[data-mode="c"] .dot{background:var(--rose);color:var(--rose)}
+.tab:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 0 16px rgba(224,166,58,.22)}
+body[data-mode="a"] .tab[data-mode="a"]{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+body[data-mode="b"] .tab[data-mode="b"]{background:var(--gold);color:#241a06;border-color:var(--gold);font-weight:700}
+body[data-mode="c"] .tab[data-mode="c"]{background:var(--rose);color:#fff;border-color:var(--rose);font-weight:700}
+.sound{width:38px;height:38px;border-radius:8px;border:1px solid rgba(224,166,58,.3);background:rgba(224,166,58,.08);
+  color:var(--gold);display:grid;place-items:center;font-size:15px;transition:.16s;flex-shrink:0}
+.sound:hover{border-color:var(--gold);background:rgba(224,166,58,.2)}
+.sound.on{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* ================= THEMES ================= */
+.assignment{position:relative;z-index:10;max-width:960px;margin:0 auto;padding:calc(var(--head) + 24px) 16px 80px}
+#hw-a{--acc:#2f6fdb;--btn:#2456ad;--on-btn:#fff;--acc-ink:#1e4a96;--paper:#f7f9fe;--panel:#e9effb;--ink:#1f2836;
+  --line:#d3ddec;--soft:#eaf0f9;--glow:rgba(47,111,219,.3)}
+#hw-b{--acc:#e0a63a;--btn:#b8801f;--on-btn:#fff;--acc-ink:#8a5f14;--paper:#fdf9ef;--panel:#f7ecd4;--ink:#33291a;
+  --line:#eeddc0;--soft:#f9f1de;--glow:rgba(224,166,58,.3)}
+#hw-c{--acc:#d94f8c;--btn:#b8326c;--on-btn:#fff;--acc-ink:#a3245c;--paper:#fdf6fa;--panel:#f8e6f0;--ink:#33202a;
+  --line:#f0d4e2;--soft:#faeaf2;--glow:rgba(217,79,140,.3)}
+
+/* ================= HERO ================= */
+.hero{background:var(--paper);color:var(--ink);border-radius:12px;padding:34px 32px 28px;margin-bottom:20px;
+  border:1px solid var(--line);position:relative;overflow:hidden;
+  box-shadow:0 24px 64px rgba(0,0,0,.55),inset 0 0 80px var(--soft)}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;
+  background:linear-gradient(90deg,var(--acc),var(--gold),var(--acc))}
+.hero::after{content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;border-radius:50%;
+  border:1px solid var(--line);opacity:.6}
+.kicker{display:inline-block;background:var(--acc);color:var(--on-btn);font-family:'IBM Plex Mono',monospace;
+  font-size:10px;font-weight:600;letter-spacing:2.2px;padding:6px 14px;border-radius:5px;margin-bottom:14px;position:relative}
+.hero h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(30px,5.2vw,50px);line-height:1.02;
+  margin-bottom:12px;letter-spacing:-.6px;position:relative}
+.hero h1 em{font-style:normal;color:var(--btn)}
+.brief{max-width:680px;line-height:1.75;color:#54504a;font-size:15.5px;position:relative;font-family:'Newsreader',Georgia,serif}
+.seal{position:absolute;right:28px;top:34px;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;
+  border:2px solid var(--acc);color:var(--acc);font-family:'Bricolage Grotesque',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1px;text-align:center;line-height:1.25;transform:rotate(-8deg);opacity:.75;background:var(--soft)}
+.meta{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;position:relative}
+.meta input{border:1.5px solid var(--line);background:#fffdf7;border-radius:6px;padding:9px 13px;font-size:14px;color:var(--ink);width:auto}
+.meta input::placeholder{color:#a2957f}
+.hero-stats{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap;position:relative}
+.hero-stats span{background:var(--soft);border:1px solid var(--line);color:var(--acc-ink);font-family:'IBM Plex Mono',monospace;
+  font-size:10px;font-weight:600;padding:6px 12px;border-radius:5px}
+
+/* ================= TOOLBAR ================= */
+.toolbar{position:sticky;top:var(--head);z-index:40;display:flex;align-items:center;gap:13px;flex-wrap:wrap;
+  background:var(--glass);backdrop-filter:blur(14px);border:1px solid rgba(224,166,58,.26);
+  border-radius:10px;padding:11px 16px;margin-bottom:22px;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.progress{flex:1;min-width:170px}
+.progress-label{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:1.5px;color:var(--gold);font-weight:600;margin-bottom:6px}
+.progress-track{height:9px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.progress-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--gold));
+  box-shadow:0 0 14px var(--glow);transition:width .4s ease}
+.btn{border-radius:7px;padding:10px 21px;font-weight:600;font-size:13px;letter-spacing:.4px;transition:.16s;
+  display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.primary{background:var(--btn);color:var(--on-btn);box-shadow:0 4px 16px var(--glow)}
+.btn.primary:hover{filter:brightness(1.12);transform:translateY(-2px)}
+.btn.ghost{border:1px solid rgba(232,220,198,.4);color:#e8dcc6;background:transparent}
+.btn.ghost:hover{border-color:var(--gold);background:rgba(224,166,58,.1)}
+.btn.paper{background:var(--soft);color:var(--acc-ink);border:1px solid var(--line)}
+.btn.paper:hover{border-color:var(--acc)}
+.btn.sm{padding:8px 15px;font-size:12px}
+
+/* ================= STORYBOARD CARDS ================= */
+.task{background:var(--paper);color:var(--ink);border-radius:12px;padding:28px;margin-bottom:22px;
+  border:1px solid var(--line);position:relative;overflow:hidden;
+  box-shadow:0 18px 48px rgba(0,0,0,.45);scroll-margin-top:calc(var(--head) + 90px)}
+.task::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;
+  background-image:repeating-linear-gradient(180deg,var(--acc) 0 12px,transparent 12px 20px)}
+.task-head{display:flex;align-items:center;gap:13px;margin-bottom:7px;flex-wrap:wrap;padding-left:10px}
+.tnum{font-family:'IBM Plex Mono',monospace;background:var(--acc);color:var(--on-btn);font-size:12.5px;font-weight:600;
+  min-width:46px;height:34px;display:grid;place-items:center;border-radius:6px;letter-spacing:.5px;
+  box-shadow:0 3px 10px var(--glow)}
+.task-head h2{font-family:'Bricolage Grotesque',sans-serif;font-size:23px;font-weight:700;letter-spacing:-.3px}
+.pts{margin-left:auto;background:var(--soft);border:1px solid var(--line);color:var(--acc-ink);
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;letter-spacing:1.2px;padding:4px 11px;border-radius:5px}
+.hint{color:#6d6152;font-size:13.5px;margin-bottom:18px;line-height:1.65;padding-left:10px;font-family:'Newsreader',serif}
+.hl{background:#e8f0cf;padding:1px 5px;border-radius:3px;font-weight:600;color:#3a4a24}
+.fb{display:block;font-size:12px;font-weight:600;margin-top:9px;min-height:1em;font-family:'IBM Plex Mono',monospace}
+.correct .fb{color:#1f6b40}.wrong .fb{color:#a02e22}
+.g-item.correct,.write-task.correct{background:#eaf6ec;border-radius:8px}
+.g-item.wrong,.write-task.wrong{background:#fbeae7;border-radius:8px}
+
+input[type=text],select,textarea{border:1.5px solid var(--line);border-radius:6px;padding:9px 12px;font-size:14px;
+  background:#fffdf7;color:var(--ink);width:100%;transition:.15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+.correct input,.correct select{border-color:var(--ok)}
+.wrong input,.wrong select{border-color:var(--bad)}
+textarea{min-height:106px;resize:vertical;line-height:1.75;font-family:'Newsreader',Georgia,serif;font-size:15.5px}
+.field-row{display:grid;grid-template-columns:1fr minmax(190px,300px);gap:7px 16px;align-items:center;
+  padding:11px 12px;border-radius:8px;margin-bottom:4px}
+.field-row label{font-size:15px;line-height:1.55;font-family:'Newsreader',Georgia,serif}
+.field-row label b{color:var(--acc-ink);font-family:'Outfit',sans-serif;font-size:13px}
+.field-row .fb{grid-column:1/-1;margin-top:2px}
+
+.q{padding:13px 14px;margin-bottom:6px;border-radius:8px}
+.q p{font-size:15px;line-height:1.6;font-family:'Newsreader',Georgia,serif}
+.q p b{font-family:'Outfit',sans-serif;font-size:13px;color:var(--acc-ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opt{border:1.5px solid var(--line);background:#fffdf7;border-radius:6px;padding:9px 15px;font-size:13.5px;
+  color:var(--ink);transition:.15s;text-align:left}
+.opt:hover{border-color:var(--acc);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.09)}
+.opt.picked{background:var(--btn);border-color:var(--btn);color:var(--on-btn);font-weight:600}
+.correct .opt.picked{background:var(--ok);border-color:var(--ok);color:#fff}
+.wrong .opt.picked{background:var(--bad);border-color:var(--bad);color:#fff}
+
+.tray{display:flex;flex-wrap:wrap;gap:9px;padding:15px;background:var(--soft);border:1.5px dashed var(--line);
+  border-radius:8px;margin-bottom:14px;min-height:64px}
+.tray-label,.bin-sub{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1.4px;font-weight:600;color:#96897a}
+.tray-label{width:100%}
+.sort-card{border:1.5px solid var(--line);border-left:4px solid var(--acc);background:#fffdf7;border-radius:6px;
+  padding:9px 14px;font-size:13.5px;color:var(--ink);transition:.15s;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,.07);
+  font-family:'Newsreader',Georgia,serif}
+.sort-card:hover{transform:translateY(-2px) rotate(-.4deg);box-shadow:0 6px 16px rgba(0,0,0,.14);border-color:var(--acc)}
+.sort-card.selected{border-color:var(--btn);box-shadow:0 0 0 3px var(--soft);transform:translateY(-2px)}
+.sort-card.correct{border-color:var(--ok);border-left-color:var(--ok);background:#eaf6ec}
+.sort-card.wrong{border-color:var(--bad);border-left-color:var(--bad);background:#fbeae7}
+.bins{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bin{border:1.5px dashed var(--line);border-radius:8px;padding:15px;min-height:134px;background:#fffdf7;transition:.15s;cursor:pointer}
+.bin:hover,.bin:focus-visible{border-color:var(--acc);background:var(--soft);outline:none}
+.bin h4{font-family:'Bricolage Grotesque',sans-serif;font-size:17px;font-weight:700;margin-bottom:3px}
+.bin-a h4{color:var(--info)}.bin-b h4{color:var(--btn)}
+.bin-body{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bin-body .sort-card{font-size:13px;padding:7px 11px}
+
+.order-list{list-style:none;counter-reset:ord;display:flex;flex-direction:column;gap:9px}
+.order-list li{counter-increment:ord;display:flex;align-items:center;gap:12px;background:#fffdf7;
+  border:1.5px solid var(--line);border-radius:7px;padding:11px 14px;transition:.15s}
+.order-list li::before{content:counter(ord);font-family:'IBM Plex Mono',monospace;background:var(--acc);color:var(--on-btn);
+  font-weight:600;min-width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.order-list li.correct{border-color:var(--ok);background:#eaf6ec}
+.order-list li.wrong{border-color:var(--bad);background:#fbeae7}
+.ord-text{flex:1;font-size:14px;line-height:1.55;font-family:'Newsreader',Georgia,serif}
+.ord-ctl{display:flex;gap:5px;flex-shrink:0}
+.ord-btn{border:1.5px solid var(--line);background:#fffdf7;width:32px;height:32px;border-radius:6px;font-size:14px;
+  color:var(--ink);transition:.14s}
+.ord-btn:hover{border-color:var(--acc);background:var(--soft)}
+
+.write-meta{display:flex;align-items:center;gap:10px;margin:8px 0}
+.wc{font-family:'IBM Plex Mono',monospace;background:var(--soft);border:1px solid var(--line);color:var(--acc-ink);
+  font-size:11px;font-weight:600;padding:5px 12px;border-radius:5px}
+.checks{list-style:none;display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.checks li{display:flex;align-items:center;gap:9px;font-size:13px;color:#6d6152;transition:.2s}
+.checks .dot{width:18px;height:18px;border-radius:4px;border:1.5px solid #cdc0aa;display:grid;place-items:center;
+  font-size:11px;color:#fff;flex-shrink:0;transition:.2s}
+.checks li.ok{color:#1f6b40;font-weight:600}
+.checks li.ok .dot{background:var(--ok);border-color:var(--ok)}
+.checks li.ok .dot::after{content:"✓"}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.chips span{background:var(--soft);border:1px solid var(--line);color:var(--acc-ink);font-size:12px;font-weight:500;padding:4px 11px;border-radius:5px}
+.bank span{display:inline-block;background:#e8f0cf;border-radius:5px;padding:5px 13px;margin:3px;font-weight:600;font-size:13.5px;color:#3a4a24;
+  font-family:'Newsreader',serif}
+.client{display:flex;gap:14px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:15px 17px;margin-bottom:15px}
+.client .avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--btn));
+  display:grid;place-items:center;font-size:23px;flex-shrink:0;border:2px solid var(--paper)}
+.client p{font-size:14px;line-height:1.6;color:#54504a;font-family:'Newsreader',serif}
+details.model,details.passage{margin-top:13px;border-top:1.5px dashed var(--line);padding-top:12px}
+details.passage{margin-top:0;border-top:none;padding-top:0}
+details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc-ink)}
+details summary:hover{color:var(--btn)}
+details p{font-size:15px;line-height:1.8;color:#4e4438;margin-top:10px;font-family:'Newsreader',Georgia,serif}
+details.passage p{background:var(--soft);border-radius:8px;padding:14px 16px;border-left:3px solid var(--acc)}
+details.passage p:first-of-type::first-letter{font-family:'Bricolage Grotesque',sans-serif;font-size:2.8em;line-height:.86;
+  float:left;padding:.06em .12em 0 0;font-weight:800;color:var(--btn)}
+.sub-q{margin-bottom:22px}
+.sub-q>label{display:block;font-size:15px;font-weight:600;margin-bottom:8px;line-height:1.55}
+.ready-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.ready-list label{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;line-height:1.55;cursor:pointer;font-family:'Newsreader',serif}
+.ready-list input{width:19px;height:19px;margin-top:2px;accent-color:var(--btn);flex-shrink:0}
+.ready-count{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--acc-ink);font-size:12px}
+
+/* ================= RESULTS ================= */
+.results{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.ring{width:126px;height:126px;flex-shrink:0}
+.ring circle{fill:none;stroke-width:11;stroke-linecap:round}
+.ring .ring-bg{stroke:var(--line)}
+.ring .ring-fg{stroke:var(--btn);stroke-dasharray:326.73;stroke-dashoffset:326.73;transform:rotate(-90deg);
+  transform-origin:center;transition:stroke-dashoffset 1s ease;filter:drop-shadow(0 0 8px var(--glow))}
+.ring-wrap{position:relative}
+.ring-pct{position:absolute;inset:0;display:grid;place-items:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;color:var(--btn)}
+.results-body{flex:1;min-width:230px}
+.results-body h2{font-family:'Bricolage Grotesque',sans-serif;font-size:25px;font-weight:800;margin-bottom:6px}
+.score-line{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px;color:var(--acc-ink);margin-bottom:8px}
+.results-body p{font-size:15px;color:#54504a;line-height:1.65;margin-bottom:15px;font-family:'Newsreader',serif}
+.results-actions{display:flex;gap:9px;flex-wrap:wrap}
+.confetti{position:absolute;bottom:-10px;border-radius:2px;animation:pop 2.1s ease-out forwards;pointer-events:none}
+@keyframes pop{to{transform:translateY(-300px) rotate(240deg);opacity:0}}
+
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.js .reveal.in{opacity:1;transform:none}
+
+@media(max-width:760px){
+  .brand small{display:none}.brand b{font-size:16px}
+  .tab{padding:7px 10px;font-size:11px}
+  .site-head{padding:0 11px;gap:9px}
+  .field-row,.bins{grid-template-columns:1fr}
+  .seal{display:none}.task{padding:22px 18px}.hero{padding:28px 20px 24px}
+  .assignment{padding:calc(var(--head) + 16px) 12px 60px}
+  .task-head,.hint{padding-left:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+}
+/* ── CMC site furniture (Kid 11 online homework) — namespaced hw-/cmc- ── */
+#cmc-back-btn{position:fixed;top:14px;right:14px;z-index:60;display:flex;align-items:center;
+  gap:8px;padding:9px 16px;border-radius:999px;background:rgba(3,20,24,.9);
+  border:1px solid rgba(45,212,191,.45);color:#e6f4f4;font-family:'Outfit',system-ui,sans-serif;
+  font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:.2s}
+#cmc-back-btn:hover{background:rgba(45,212,191,.16);transform:translateY(-1px)}
+/* the fixed worksheet header owns the top edge — leave room for the back pill.
+   The teacher's file stacks the header at z-index:60, same as the pill, and the
+   header paints later — so the header drops to 50 (still above the sticky
+   toolbar at 40) and the pill stays clickable, like the other homework pages. */
+.site-head{padding-right:170px;z-index:50}
+@media(max-width:680px){
+  .site-head{padding-right:58px}
+  #cmc-back-btn{font-size:0;padding:9px;gap:0;top:10px;right:10px}
+  #cmc-back-btn svg{width:15px;height:15px}
+}
+/* The underwater background uses fixed layers that intentionally bleed past
+   the edges. overflow-x:clip stops sideways scroll WITHOUT creating a scroll
+   container, so the sticky toolbars of the three homeworks keep working. */
+html,body{overflow-x:clip}
+/* Name/date fields stay readable on the white hero boxes — pinned so a later
+   generic input rule can never flip them again. */
+.meta input{color:var(--ink)!important;caret-color:var(--ink)!important;font-weight:600}
+.meta input::placeholder{color:#93a8ab;opacity:1;font-weight:600}
+.meta input:-webkit-autofill{-webkit-text-fill-color:var(--ink);
+  -webkit-box-shadow:0 0 0 1000px #fff inset;transition:background-color 99999s}
+/* Teacher preview banner (teacher + at least one homework still unshared) */
+#hwBanner{display:none;position:relative;z-index:1;max-width:950px;margin:calc(var(--head) + 16px) auto -6px;
+  background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.45);color:#ffd54f;
+  border-radius:12px;padding:10px 16px;font-size:13px;line-height:1.55;font-family:'Outfit',system-ui,sans-serif}
+html.hw-teacher-locked #hwBanner{display:block}
+/* Bottom action bar: Submit to Teacher + Share */
+.hw-bar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(3,20,24,.94);
+  backdrop-filter:blur(8px);border-top:1px solid rgba(45,212,191,.25);
+  padding:12px 16px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.hw-btn{border:none;border-radius:999px;padding:11px 24px;font:inherit;font-weight:700;font-size:14px;
+  cursor:pointer;transition:.18s}
+.hw-btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.hw-btn-submit{background:linear-gradient(90deg,#4fb060,#2f7d43);color:#fff}
+.hw-btn-submit:disabled{opacity:.7;cursor:progress;filter:none}
+.hw-btn-submit.done{background:linear-gradient(90deg,#2c6b39,#4fb060)}
+.hw-btn-ghost{background:transparent;border:2px solid rgba(184,212,216,.5);color:#cfe9e9}
+.hw-btn-ghost:hover{border-color:#fff}
+.assignment{padding-bottom:130px!important}
+.needs-name{animation:needPulse 1.8s ease}
+@keyframes needPulse{0%,100%{box-shadow:none}25%,75%{box-shadow:0 0 0 4px rgba(63,168,96,.35);border-color:#e05252}}
+.cmc-toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(14px);
+  z-index:70;background:#fff;border:2px solid #2f7d43;color:#2c6b39;
+  padding:10px 18px;border-radius:999px;font-weight:700;font-size:13.5px;font-family:'Outfit',system-ui,sans-serif;
+  box-shadow:0 12px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:all .3s;
+  max-width:88vw;text-align:center}
+.cmc-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.cmc-toast.err{border-color:var(--bad);color:var(--bad)}
+.cmc-share{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:70;
+  background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);
+  padding:14px 16px;display:none;gap:8px;flex-wrap:wrap;justify-content:center;
+  align-items:center;max-width:92vw}
+.cmc-share.open{display:flex}
+.cmc-share button{border:2px solid #cfd8dc;background:#fff;border-radius:999px;
+  padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.cmc-share button:hover{border-color:#0e7c86;color:#0e7c86}
+.cmc-share .close{border-color:transparent;color:#607d8b}
+/* ── Share gate: each homework opens only when the teacher shares it ── */
+.tabs .tab[hidden]{display:none!important}
+html.hw-pending body>*:not(#hwGate){display:none!important}
+html.hw-pending body{overflow:hidden!important}
+#hwGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:linear-gradient(178deg,#03191d,#062a31 55%,#0a444b)}
+#hwGate .hw-gate-card{max-width:430px;width:100%;text-align:center;background:#f6fdfc;color:#1c3231;
+  border-radius:18px;padding:34px 28px;border-top:6px solid #2dd4bf;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#hwGate .hw-gate-icon{width:58px;height:58px;margin:0 auto;border-radius:16px;display:grid;place-items:center;
+  font-size:26px;background:linear-gradient(135deg,#0e7c86,#2dd4bf);color:#04241f}
+#hwGate h1{font-family:'Newsreader',Georgia,serif;font-size:23px;margin:16px 0 0}
+#hwGate p{font-size:13.5px;line-height:1.65;color:#4f6467;margin:12px auto 0;max-width:340px}
+#hwGate .hw-gate-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#hwGate a{display:inline-flex;margin-top:20px;padding:12px 22px;border-radius:999px;text-decoration:none;
+  background:linear-gradient(90deg,#0e7c86,#2dd4bf);color:#04241f;font-weight:700;font-size:13px}
+#hwGate button#hwGateCheck{display:inline-flex;margin-top:20px;padding:12px 22px;border-radius:999px;cursor:pointer;
+  border:2px solid #0e7c86;background:#fff;color:#0e7c86;font-weight:700;font-size:13px;font-family:inherit}
+#hwGate button#hwGateCheck:hover{background:#eaf7f6}
+#hwGate button#hwGateCheck:disabled{opacity:.6;cursor:wait}
+
+@media print{
+  .hw-bar,#cmc-back-btn,#hwBanner,.cmc-share,.cmc-toast,#hwGate{display:none!important}
+}
+@media print{
+  .bg,.site-head,.toolbar,.results,.no-print,details.model,.fb{display:none!important}
+  body{background:#fff;color:#000}
+  .assignment{padding:0;max-width:100%}
+  .hero,.task{background:#fff!important;color:#000!important;box-shadow:none;border:1px solid #bbb;break-inside:avoid;opacity:1!important;transform:none!important}
+  .task::before,.hero::after{display:none}
+  .brief,.hint,details p,.client p{color:#333!important}
+  textarea{min-height:70px}
+}
+</style>
+<script>
+/* ── Kid 11 homework share gate — ONE switch per homework ────────────────
+   Unit 16 · Domestication contains three interactive homeworks. Each of the
+   three homeworks is gated by its own Firestore doc (biweekly_tests/
+   hw-kid11-u16-hw1|2|3 — public read, teacher-only write, same collection
+   the bi-weekly tests use, so NO rules change):
+     · students see ONLY the homeworks the teacher has shared — the other
+       tabs do not exist for them (hidden, not merely locked);
+     · no homework shared → a full-page locked overlay;
+     · teachers (same heuristic as teacher-gate.js / RoleGate) always get in
+       with a preview banner, and can preview any homework by deep link;
+     · a deep link to an unshared homework (#hw-b) falls back to the first
+       shared one instead of revealing content;
+   The gate RE-CHECKS by itself — every 15s, on tab focus/visibility, and via
+   a Check-again button — so sharing (or closing) a homework in another
+   tab/device updates this page without a reload. */
+(function () {
+  'use strict';
+  var FS = 'https://firestore.googleapis.com/v1/projects/creative-minds-cambodia/databases/(default)/documents/biweekly_tests/';
+  var HW_DOCS = [
+    { mode: 'a', doc: 'hw-kid11-u16-hw1' },
+    { mode: 'b', doc: 'hw-kid11-u16-hw2' },
+    { mode: 'c', doc: 'hw-kid11-u16-hw3' }
+  ];
+  var known = { a: null, b: null, c: null }; // null = share state not read yet
+  function ls(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function isTeacher() {
+    if (!ls('cmc-student-token')) return false;
+    var role = ls('cmc-student-role');
+    var email = ls('cmc-student-email').toLowerCase();
+    var uid = ls('cmc-student-uid');
+    // School-domain gate: only the school's own domain is a teacher by email
+    // (mirrors DEFAULT_TEACHER_EMAIL_DOMAINS in src/lib/userProfile.ts and
+    // isAllowedSchoolDomain() in firestore.rules — a foreign .edu is not).
+    return role === 'teacher' || /(^|@)aii\.edu\.kh$/.test(email) || uid === '5iLvnjzmV8QY7WFZhyTq6PIgcI63';
+  }
+  // Lock BEFORE first paint for everyone who is not a teacher — applyState()
+  // below lifts it (at least one homework shared) or builds the overlay.
+  window.CMC_HW_TEACHER = isTeacher();
+  if (!window.CMC_HW_TEACHER) document.documentElement.classList.add('hw-pending');
+
+  function buildGate() {
+    if (document.getElementById('hwGate')) return;
+    var g = document.createElement('div');
+    g.id = 'hwGate';
+    g.setAttribute('role', 'dialog');
+    g.setAttribute('aria-modal', 'true');
+    g.setAttribute('aria-label', 'Homework not shared yet');
+    g.innerHTML =
+      '<div class="hw-gate-card">' +
+      '<div class="hw-gate-icon" aria-hidden="true">🔒</div>' +
+      '<h1>Homework not shared yet</h1>' +
+      '<p>Your teacher hasn\u2019t opened the <b>Unit 16 homework</b> (Domestication) for the class yet. ' +
+      'Ask your teacher to share it from the <b>Kid 11 card</b> on the CMC homepage — this page unlocks by itself, no refresh needed.</p>' +
+      '<div class="hw-gate-actions">' +
+      '<button type="button" id="hwGateCheck">Check again</button>' +
+      '<a href="https://cmckhmer.github.io/Creative-Minds-/">Back to CMC home</a>' +
+      '</div>' +
+      '</div>';
+    document.body.appendChild(g);
+    var btn = document.getElementById('hwGateCheck');
+    if (btn) btn.addEventListener('click', function () {
+      btn.disabled = true; btn.textContent = 'Checking…';
+      check();
+      window.setTimeout(function () { btn.disabled = false; btn.textContent = 'Check again'; }, 1200);
+    });
+  }
+
+  function dropGate() {
+    var g = document.getElementById('hwGate');
+    if (g) g.remove();
+  }
+
+  // Students only get tab buttons for homeworks the teacher has shared —
+  // the unshared ones are hidden entirely (owner request), never shown locked.
+  function setTabs() {
+    var teacher = window.CMC_HW_TEACHER;
+    HW_DOCS.forEach(function (h) {
+      var btn = document.querySelector('.tab[data-mode="' + h.mode + '"]');
+      if (btn) btn.hidden = !teacher && known[h.mode] !== true;
+    });
+  }
+
+  function firstSharedMode() {
+    for (var i = 0; i < HW_DOCS.length; i++) {
+      if (known[HW_DOCS[i].mode] === true) return HW_DOCS[i].mode;
+    }
+    return null;
+  }
+  function hwSetMode(m) {
+    if (typeof window.CMC_HW_SETMODE === 'function') window.CMC_HW_SETMODE(m);
+  }
+
+  function applyState() {
+    var root = document.documentElement;
+    // Re-read the teacher heuristic EVERY check — the session may appear
+    // after this page loaded (sign-in in another tab, token refresh).
+    window.CMC_HW_TEACHER = isTeacher();
+    var want = (location.hash.match(/^#hw-([abc])$/) || [])[1] || '';
+    if (window.CMC_HW_TEACHER) {
+      root.classList.remove('hw-pending');
+      root.classList.toggle('hw-teacher-locked', !(known.a === true && known.b === true && known.c === true));
+      dropGate();
+      setTabs();
+      if (want && want !== document.body.getAttribute('data-mode')) hwSetMode(want); // teachers may preview any homework
+      return;
+    }
+    var anyShared = known.a === true || known.b === true || known.c === true;
+    if (anyShared) {
+      root.classList.remove('hw-pending', 'hw-teacher-locked');
+      root.classList.add('hw-open');
+      dropGate();
+      setTabs();
+      var m = document.body.getAttribute('data-mode') || 'a';
+      if (want && known[want] === true) {
+        if (want !== m) hwSetMode(want);
+      } else if (known[m] !== true) {
+        var f = firstSharedMode();
+        if (f && f !== m) hwSetMode(f);
+      }
+    } else {
+      // Everything closed again (or still nothing shared) → full lock.
+      root.classList.remove('hw-open', 'hw-teacher-locked');
+      root.classList.add('hw-pending');
+      buildGate();
+    }
+  }
+
+  function shareState(d) {
+    return !!(d && d.fields && d.fields.shared && d.fields.shared.booleanValue === true);
+  }
+
+  var checking = false;
+  function check() {
+    if (checking) return;
+    checking = true;
+    // Each doc settles INDEPENDENTLY — one slow/failed read must never hold
+    // the other homeworks' state hostage. The checking flag releases as soon
+    // as this round's docs have settled, with a fixed timer as hang safety
+    // so a hanging request can never stop future re-checks.
+    var pending = HW_DOCS.length;
+    function done() { pending--; if (pending <= 0) checking = false; }
+    window.setTimeout(function () { checking = false; }, 8000);
+    HW_DOCS.forEach(function (h) {
+      function settle(v) {
+        // A network blip must not re-lock a homework the student already
+        // saw open — keep the last known state; only the very first read
+        // fails closed (locked) so a blip can never open the homework.
+        if (v === null) { if (known[h.mode] === null) known[h.mode] = false; }
+        else known[h.mode] = v;
+        applyState();
+        done();
+      }
+      fetch(FS + h.doc)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { settle(shareState(d)); })
+        .catch(function () { settle(null); });
+    });
+  }
+
+  function startPolling() {
+    window.setInterval(check, 15000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') check();
+    });
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { check(); startPolling(); });
+  } else {
+    check();
+    startPolling();
+  }
+})();
+</script>
+<!-- CMC Simple Print (auto-generated; see scripts/print-simple/) -->
+<style id="cmcPrintSimpleCss">
+/* ============================================================
+   CMC Simple Print — paper stylesheet, shared by every Creative
+   Minds live worksheet. On screen the sheet node is hidden; when
+   the page prints / saves as PDF, ONLY #cmcPrintSheet renders —
+   plain black on white, no dark theme, buttons, banners or QR.
+   Injected per worksheet by scripts/print-simple/inject.py.
+   ============================================================ */
+#cmcPrintSheet{display:none}
+@media print{
+  /* The whole live page makes way for the generated sheet. Doubled ID
+     selectors out-rank page CSS like `html.hw-pending body>*:not(#hwGate)`
+     (which carries an ID inside :not) without needing !important wars. */
+  #cmcPrintSheet#cmcPrintSheet{display:block!important}
+  body>*:not(#cmcPrintSheet){display:none!important}
+  /* Overlay-style gates (e.g. the account gate hides page content with
+     visibility:hidden) must not blank the printed sheet. */
+  #cmcPrintSheet#cmcPrintSheet,#cmcPrintSheet#cmcPrintSheet *{visibility:visible!important}
+  html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important}
+  /* The worksheets set color-scheme:dark on <html> for the dark UI; that
+     paints the whole print canvas (margins included) dark in Chromium.
+     Force the light scheme for paper. */
+  html{color-scheme:light!important}
+  @page{size:A4;margin:13mm 12mm 15mm}
+  #cmcPrintSheet{
+    color:#000!important;background:#fff!important;
+    font-family:Arial,'Helvetica Neue',Helvetica,sans-serif!important;
+    font-size:11.5pt!important;line-height:1.5!important;
+  }
+  #cmcPrintSheet *{
+    color:#000!important;background:transparent!important;
+    box-shadow:none!important;text-shadow:none!important;
+    border-radius:0!important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .cps-wrap{width:100%}
+
+  /* Header block */
+  .cps-banner{text-align:center;margin:0 0 2.5mm}
+  .cps-banner img{height:12mm;max-width:60%}
+  .cps-doctitle{text-align:center;font-size:15.5pt;font-weight:800;margin:0 0 1mm;letter-spacing:.2pt}
+  .cps-sub{display:flex;justify-content:space-between;font-size:9pt;margin:0 0 2.5mm;border-bottom:.8pt solid #000;padding-bottom:1.5mm}
+  .cps-idrow{display:flex;gap:5mm;margin:2.5mm 0 3.5mm;font-size:11pt;font-weight:700}
+  .cps-idrow .f{flex:1 1 0;white-space:nowrap}
+  .cps-idrow .v{display:inline-block;min-width:26mm;border-bottom:.8pt solid #000;min-height:5mm;font-weight:400;padding:0 2mm}
+
+  /* One unit per section; whole packs put each unit on its own page. */
+  .cps-unit+.cps-unit{page-break-before:always}
+  .cps-utitle{font-size:13.5pt;font-weight:800;border-bottom:1.3pt solid #000;padding-bottom:1.5mm;margin:0 0 2mm}
+  .cps-track{font-size:10pt;margin:0 0 1.5mm}
+  .cps-instr{font-size:10pt;font-style:italic;margin:0 0 3mm}
+  .cps-sec{font-size:12pt;font-weight:800;margin:4mm 0 2mm;border-bottom:.8pt solid #000;padding-bottom:1mm}
+  .cps-note{font-size:9pt;font-style:italic;font-weight:400}
+  .cps-bank{border:.9pt solid #000;padding:2mm 3mm;margin:0 0 3mm;font-size:11pt;font-weight:700;text-align:center}
+
+  /* Questions */
+  .cps-item{margin:0 0 3mm;font-size:11.5pt;break-inside:avoid}
+  .cps-item .n{font-weight:800;margin-right:1mm}
+  .o{margin:0 0 1.2mm 8mm;font-size:11pt;break-inside:avoid}
+  .cps-blank{display:inline-block;min-width:32mm;border-bottom:.8pt solid #000;height:4.8mm;margin:0 1mm}
+  .cps-box{display:inline-block;min-width:11mm;border:.9pt solid #000;height:5.6mm;vertical-align:middle;margin:0 1mm}
+  .cps-gap{white-space:nowrap}
+  .cps-gap .gn{font-size:8.5pt;font-weight:800}
+  .cps-gap .ln{display:inline-block;min-width:24mm;border-bottom:.8pt solid #000;height:4.8mm;margin:0 1mm}
+  .cps-gap .ln.long{min-width:42mm}
+  .cps-gap .ln.short{min-width:12mm}
+  .cps-lines{margin:1mm 0 2mm}
+  .cps-lines .wl{border-bottom:.8pt solid #000;height:8.5mm}
+  .cps-tf{letter-spacing:2pt}
+  .cps-legend{font-size:10pt;margin:0 0 2.5mm;border:.6pt solid #000;padding:2mm 3mm}
+  .cps-legend div{margin:0 0 .6mm 4mm}
+
+  /* Passages — left-aligned: justify cannot stretch lines that contain
+     nowrap blanks, and the overfull lines would clip at the page edge. */
+  .cps-pass{font-size:12pt;line-height:2.45;text-align:left;margin:0 0 3mm}
+  .cps-read{font-size:11pt;line-height:1.65;margin:1.5mm 0 2.5mm;text-align:left}
+  .cps-chips{font-weight:700}
+
+  /* Tables (word list / matching) */
+  .cps-table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:0 0 2mm}
+  .cps-table th,.cps-table td{border:.6pt solid #000;padding:1.3mm 1.8mm;vertical-align:top;text-align:left}
+  .cps-table th{background:#e9e9e9;font-size:9.5pt;text-transform:uppercase;letter-spacing:.4pt}
+  .cps-table thead{display:table-header-group}
+  .cps-table tr{break-inside:avoid}
+  .cps-table td.c,.c{text-align:center}
+  .cps-match{width:100%;border-collapse:collapse;font-size:11pt;margin:0 0 2.5mm}
+  .cps-match td{border:.6pt solid #000;padding:2mm 2.4mm;vertical-align:middle}
+  .cps-match td:last-child{width:46%}
+
+  /* Score + footer */
+  .cps-score{margin-top:2mm;font-size:11pt;font-weight:700}
+  .cps-score .v{display:inline-block;min-width:24mm;border-bottom:.8pt solid #000}
+  .cps-foot{margin-top:6mm;border-top:.6pt solid #000;padding-top:1.5mm;font-size:8.5pt;text-align:center}
+}
+
+</style>
+</head>
+<body data-mode="a">
+
+<script>CMC_GATE.guard('account', 'Sign up free to open this worksheet.');</script>
+<!-- Back to CMC home (same fixture as the other Reading Future worksheets) -->
+<a id="cmc-back-btn" href="https://cmckhmer.github.io/Creative-Minds-/" target="_self" rel="noopener noreferrer" aria-label="Back to CMC home">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5m0 0 6 6m-6-6 6-6" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Back to CMC
+</a>
+
+<!-- Teacher preview banner (only shown to a teacher while at least one homework is still locked) -->
+<div id="hwBanner">👩‍🏫 <b>Teacher preview</b> — homeworks you haven't shared stay invisible to students. Flip the <b>Share with students</b> switches on the Kid&nbsp;11 card (CMC homepage, Kid Program section) to open Homework 1, 2 or 3 for the class.</div>
+
+<div class="bg" aria-hidden="true">
+  <div class="desk"></div><div class="field-grid"></div><div class="grain"></div>
+  <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div>
+  <span class="spark" style="left:8%;width:5px;height:5px;animation-duration:19s"></span>
+  <span class="spark" style="left:23%;width:3px;height:3px;animation-duration:15s;animation-delay:3s"></span>
+  <span class="spark" style="left:40%;width:6px;height:6px;animation-duration:23s;animation-delay:6s"></span>
+  <span class="spark" style="left:57%;width:4px;height:4px;animation-duration:17s;animation-delay:2s"></span>
+  <span class="spark" style="left:74%;width:5px;height:5px;animation-duration:21s;animation-delay:8s"></span>
+  <span class="spark" style="left:90%;width:3px;height:3px;animation-duration:14s;animation-delay:5s"></span>
+  <div class="vignette"></div>
+</div>
+
+<header class="site-head">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34V19M20 24C10 24 5 18 5 10c9 0 15 5 15 14ZM20 19c0-8 6-13 15-13 0 8-5 13-15 13ZM11 34h18"/></svg>
+    <div><b>Domestication</b><small>UNIT 16 · SCIENCE · HOMEWORKS 1–3</small></div>
+  </div>
+  <nav class="tabs" aria-label="Choose homework">
+    <button type="button" class="tab" data-mode="a"><span class="dot"></span>01 Field Notes</button>
+    <button type="button" class="tab" data-mode="b"><span class="dot"></span>02 Detective</button>
+    <button type="button" class="tab" data-mode="c"><span class="dot"></span>03 Science Writer</button>
+  </nav>
+  <button type="button" class="sound on" id="soundBtn" aria-pressed="true" title="Mute feedback sounds">🔊</button>
+</header>
+
+<main class="assignment" id="hw-a">
+  <section class="hero reveal">
+    <span class="seal">SCIENCE<br>№ 16</span>
+    <span class="kicker">HOMEWORK 1 · VOCABULARY &amp; READING</span>
+    <h1>Farm Field Notes</h1>
+    <p class="brief">Learn eight farm words and use the passage to explain how people domesticated plants and animals. <b>30 points.</b></p>
+    <div class="meta"><input type="text" placeholder="Student name" aria-label="Your name"><input type="text" placeholder="Date" aria-label="Date"></div>
+  </section>
+  <div class="toolbar">
+    <div class="progress"><div class="progress-label">PROGRESS · <span class="progress-label-text">0 / 30 answered</span></div><div class="progress-track"><div class="progress-fill"></div></div></div>
+    <button type="button" class="btn primary sm" data-action="check">Check answers</button>
+    <button type="button" class="btn ghost sm" data-action="reset">Reset</button>
+    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">🖨</button>
+  </div>
+<section class="task reveal"><details class="passage" open><summary>📖 Reading passage — Domestication</summary><p>Domestication is when humans take something from the wild and keep them under their control for their own use. There are two main types of domestication.</p><p>One type is the domestication of plants. People started domesticating plants over 10,000 years ago. They collected the <span class="hl">seeds</span> of wild plants and grew them on their land. <span class="hl">Wheat</span>, rice, and potatoes were the first plants to be grown in <span class="hl">crops</span>. People harvested the <span class="hl">crops</span> for food. People also domesticated plants for clothing, such as cotton, and for <span class="hl">decoration</span>, such as flowers.</p><p>The other type is the domestication of animals. When people started domesticating plants, they also started domesticating animals. They used animals for their <span class="hl">fur</span> and food. Sheep were kept for their wool, which people used to make warm clothing. Goats, pigs, and chickens were kept on farms for food. People also domesticated animals for other purposes. Larger animals such as oxen and horses were used to pull heavy things on the farm. Dogs are an example of a domesticated animal kept as a <span class="hl">pet</span> because they make good <span class="hl">companions</span>. They were also used to help people hunt for food in the <span class="hl">forest</span>.</p><p>Domesticated plants and animals once lived in the wild, but now must be taken care of by humans.</p></details></section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">1.0</span><h2>Warm-up</h2><span class="pts">REFLECT</span></div>
+    <p class="hint">Think about a farm you have seen in real life or in a picture.</p>
+<label for="warmup">Which animals were there? Why do people raise them? Besides food, why do people grow plants?</label><textarea id="warmup" placeholder="Write a few ideas before you begin."></textarea>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">1.1</span><h2>Match the New Words</h2><span class="pts">8 PTS</span></div>
+    <p class="hint">Choose the meaning of each highlighted word.</p>
+    <div class="g-item field-row" data-answer="h"><label for="u16-answer-1">1. The <span class="hl">seed</span> grew into a huge tree.</label><select id="u16-answer-1"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="f"><label for="u16-answer-2">2. The farmer harvests <span class="hl">wheat</span> every September.</label><select id="u16-answer-2"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="d"><label for="u16-answer-3">3. The corn <span class="hl">crop</span> failed because there wasn’t enough rain.</label><select id="u16-answer-3"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="g"><label for="u16-answer-4">4. The shop sells <span class="hl">decoration</span> for weddings.</label><select id="u16-answer-4"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="e"><label for="u16-answer-5">5. I stroked the rabbit’s soft <span class="hl">fur</span>.</label><select id="u16-answer-5"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="b"><label for="u16-answer-6">6. Raising a <span class="hl">pet</span> is a big responsibility.</label><select id="u16-answer-6"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="a"><label for="u16-answer-7">7. My cousin has been my closest <span class="hl">companion</span> since childhood.</label><select id="u16-answer-7"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="c"><label for="u16-answer-8">8. Every summer, my family goes camping in the <span class="hl">forest</span>.</label><select id="u16-answer-8"><option value="">— choose —</option><option value="a">someone you spend time with and enjoy being with</option><option value="b">an animal kept at home for pleasure</option><option value="c">a large area covered with trees and bushes</option><option value="d">a plant that farmers grow</option><option value="e">the hairy coat of an animal</option><option value="f">a grain used to make flour</option><option value="g">something added to make a thing look more attractive</option><option value="h">a small object from which a new plant can grow</option></select><small class="fb"></small></div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">1.2</span><h2>Complete the Farm Notes</h2><span class="pts">8 PTS</span></div>
+    <p class="hint">Use each word once: seed, wheat, crop, decoration, fur, pet, companion, forest.</p>
+    <div class="g-item field-row" data-answer="seed"><label for="u16-answer-9">1. The farmer plants one ______ in each hole.</label><input id="u16-answer-9" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="wheat"><label for="u16-answer-10">2. People grind ______ into flour for bread.</label><input id="u16-answer-10" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="crop"><label for="u16-answer-11">3. The farmer grows a ______ of rice every year.</label><input id="u16-answer-11" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="decoration"><label for="u16-answer-12">4. We put a bright ribbon on the basket as a ______.</label><input id="u16-answer-12" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="fur"><label for="u16-answer-13">5. The rabbit’s thick ______ keeps it warm.</label><input id="u16-answer-13" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="pet"><label for="u16-answer-14">6. My little sister keeps a hamster as a ______.</label><input id="u16-answer-14" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="companion"><label for="u16-answer-15">7. A friend who keeps you company is a ______.</label><input id="u16-answer-15" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="forest"><label for="u16-answer-16">8. Many wild animals live among the trees in the ______.</label><input id="u16-answer-16" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">1.3</span><h2>Read for Details</h2><span class="pts">5 PTS</span></div>
+    <p class="hint">Choose the answer supported by the passage.</p>
+    <div class="g-item q" data-answer="a"><p><b>1.</b> What is domestication?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">Keeping wild plants or animals under human care for use</button><button type="button" class="opt" data-val="b" aria-pressed="false">Moving farm animals into the forest</button><button type="button" class="opt" data-val="c" aria-pressed="false">Buying food at a market</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="b"><p><b>2.</b> When did people start domesticating plants?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">About 100 years ago</button><button type="button" class="opt" data-val="b" aria-pressed="false">Over 10,000 years ago</button><button type="button" class="opt" data-val="c" aria-pressed="false">After people built factories</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="c"><p><b>3.</b> What does the passage say people used cotton for?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">Making flour</button><button type="button" class="opt" data-val="b" aria-pressed="false">Pulling heavy things</button><button type="button" class="opt" data-val="c" aria-pressed="false">Making clothing</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="a"><p><b>4.</b> Why were sheep kept?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">To make warm clothing from their wool</button><button type="button" class="opt" data-val="b" aria-pressed="false">To pull heavy things</button><button type="button" class="opt" data-val="c" aria-pressed="false">To hunt for food</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="b"><p><b>5.</b> What two purposes did dogs serve?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">Wool and food</button><button type="button" class="opt" data-val="b" aria-pressed="false">Companionship and hunting</button><button type="button" class="opt" data-val="c" aria-pressed="false">Decoration and clothing</button></div><small class="fb"></small></div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">1.4</span><h2>True or False</h2><span class="pts">5 PTS</span></div>
+    <p class="hint">Decide whether each statement agrees with the passage.</p>
+    <div class="g-item q" data-answer="T"><p><b>1.</b> People grew seeds collected from wild plants.</p><div class="opts"><button type="button" class="opt" data-val="T" aria-pressed="false">True</button><button type="button" class="opt" data-val="F" aria-pressed="false">False</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="F"><p><b>2.</b> All plants were domesticated only for food.</p><div class="opts"><button type="button" class="opt" data-val="T" aria-pressed="false">True</button><button type="button" class="opt" data-val="F" aria-pressed="false">False</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="T"><p><b>3.</b> Oxen and horses helped pull heavy objects.</p><div class="opts"><button type="button" class="opt" data-val="T" aria-pressed="false">True</button><button type="button" class="opt" data-val="F" aria-pressed="false">False</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="F"><p><b>4.</b> People kept chickens mainly for their wool, according to the passage.</p><div class="opts"><button type="button" class="opt" data-val="T" aria-pressed="false">True</button><button type="button" class="opt" data-val="F" aria-pressed="false">False</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="T"><p><b>5.</b> Domesticated plants and animals now depend on human care.</p><div class="opts"><button type="button" class="opt" data-val="T" aria-pressed="false">True</button><button type="button" class="opt" data-val="F" aria-pressed="false">False</button></div><small class="fb"></small></div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">1.5</span><h2>Comparative Adjectives</h2><span class="pts">4 PTS</span></div>
+    <p class="hint">Write the comparative form. Short adjectives usually take <b>-er</b> (large → larger, big → bigger). Use <b>more</b> with longer adjectives (important → more important).</p>
+    <div class="g-item field-row" data-answer="larger"><label for="u16-answer-17">1. An ox is ______ than a goat. (large)</label><input id="u16-answer-17" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="bigger"><label for="u16-answer-18">2. This plot of land is ______ than that one. (big)</label><input id="u16-answer-18" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="kinder"><label for="u16-answer-19">3. This handler is ______ to the animals than the last one. (kind)</label><input id="u16-answer-19" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="more important"><label for="u16-answer-20">4. Water is ______ than a ribbon when you are caring for a plant. (important)</label><input id="u16-answer-20" type="text" autocomplete="off" placeholder="Type the answer"><small class="fb"></small></div>
+  </section>
+  <section class="task results" hidden>
+    <div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><span class="ring-pct">0%</span></div>
+    <div class="results-body"><h2>Your Results</h2><div class="score-line"></div><p class="score-msg"></p>
+      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">🖨 Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
+  </section>
+</main>
+
+<main class="assignment" id="hw-b" hidden>
+  <section class="hero reveal">
+    <span class="seal">SCIENCE<br>№ 16</span>
+    <span class="kicker">HOMEWORK 2 · SEQUENCING &amp; SUMMARIZING</span>
+    <h1>Domestication Detective</h1>
+    <p class="brief">Put farming steps in order, identify what people use plants and animals for, and write a short summary. <b>20 points.</b></p>
+    <div class="meta"><input type="text" placeholder="Student name" aria-label="Your name"><input type="text" placeholder="Date" aria-label="Date"></div>
+  </section>
+  <div class="toolbar">
+    <div class="progress"><div class="progress-label">PROGRESS · <span class="progress-label-text">0 / 20 answered</span></div><div class="progress-track"><div class="progress-fill"></div></div></div>
+    <button type="button" class="btn primary sm" data-action="check">Check answers</button>
+    <button type="button" class="btn ghost sm" data-action="reset">Reset</button>
+    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">🖨</button>
+  </div>
+<section class="task reveal"><details class="passage" open><summary>📖 Reading passage — Domestication</summary><p>Domestication is when humans take something from the wild and keep them under their control for their own use. There are two main types of domestication.</p><p>One type is the domestication of plants. People started domesticating plants over 10,000 years ago. They collected the <span class="hl">seeds</span> of wild plants and grew them on their land. <span class="hl">Wheat</span>, rice, and potatoes were the first plants to be grown in <span class="hl">crops</span>. People harvested the <span class="hl">crops</span> for food. People also domesticated plants for clothing, such as cotton, and for <span class="hl">decoration</span>, such as flowers.</p><p>The other type is the domestication of animals. When people started domesticating plants, they also started domesticating animals. They used animals for their <span class="hl">fur</span> and food. Sheep were kept for their wool, which people used to make warm clothing. Goats, pigs, and chickens were kept on farms for food. People also domesticated animals for other purposes. Larger animals such as oxen and horses were used to pull heavy things on the farm. Dogs are an example of a domesticated animal kept as a <span class="hl">pet</span> because they make good <span class="hl">companions</span>. They were also used to help people hunt for food in the <span class="hl">forest</span>.</p><p>Domesticated plants and animals once lived in the wild, but now must be taken care of by humans.</p></details></section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">2.1</span><h2>From Wild Seed to Crop</h2><span class="pts">4 PTS</span></div>
+    <p class="hint">Use the arrows to put the steps in order, from collecting seeds to harvesting.</p>
+    <div class="order-task" data-solution="select,sow,care,harvest"><ol class="order-list">
+      <li data-key="care"><span class="ord-text">Water and look after the growing plants.</span><span class="ord-ctl"><button type="button" class="ord-btn" data-dir="-1" aria-label="Move up">↑</button><button type="button" class="ord-btn" data-dir="1" aria-label="Move down">↓</button></span></li>
+      <li data-key="harvest"><span class="ord-text">Harvest the mature crop.</span><span class="ord-ctl"><button type="button" class="ord-btn" data-dir="-1" aria-label="Move up">↑</button><button type="button" class="ord-btn" data-dir="1" aria-label="Move down">↓</button></span></li>
+      <li data-key="sow"><span class="ord-text">Sow the selected seeds on farmland.</span><span class="ord-ctl"><button type="button" class="ord-btn" data-dir="-1" aria-label="Move up">↑</button><button type="button" class="ord-btn" data-dir="1" aria-label="Move down">↓</button></span></li>
+      <li data-key="select"><span class="ord-text">Collect seeds from wild plants.</span><span class="ord-ctl"><button type="button" class="ord-btn" data-dir="-1" aria-label="Move up">↑</button><button type="button" class="ord-btn" data-dir="1" aria-label="Move down">↓</button></span></li>
+    </ol><small class="fb"></small></div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">2.2</span><h2>Plants and Animals: Uses</h2><span class="pts">6 PTS</span></div>
+    <p class="hint">Match each example to its use in the passage.</p>
+    <div class="g-item field-row" data-answer="b"><label for="u16-answer-21">1. Cotton</label><select id="u16-answer-21"><option value="">— choose —</option><option value="a">Food</option><option value="b">Fiber for clothing</option><option value="c">Decoration</option><option value="d">Wool for warm clothing</option><option value="e">Pulling heavy things</option><option value="f">Companionship</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="c"><label for="u16-answer-22">2. Flowers</label><select id="u16-answer-22"><option value="">— choose —</option><option value="a">Food</option><option value="b">Fiber for clothing</option><option value="c">Decoration</option><option value="d">Wool for warm clothing</option><option value="e">Pulling heavy things</option><option value="f">Companionship</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="d"><label for="u16-answer-23">3. Sheep</label><select id="u16-answer-23"><option value="">— choose —</option><option value="a">Food</option><option value="b">Fiber for clothing</option><option value="c">Decoration</option><option value="d">Wool for warm clothing</option><option value="e">Pulling heavy things</option><option value="f">Companionship</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="e"><label for="u16-answer-24">4. Oxen or horses</label><select id="u16-answer-24"><option value="">— choose —</option><option value="a">Food</option><option value="b">Fiber for clothing</option><option value="c">Decoration</option><option value="d">Wool for warm clothing</option><option value="e">Pulling heavy things</option><option value="f">Companionship</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="a"><label for="u16-answer-25">5. Goats, pigs, or chickens</label><select id="u16-answer-25"><option value="">— choose —</option><option value="a">Food</option><option value="b">Fiber for clothing</option><option value="c">Decoration</option><option value="d">Wool for warm clothing</option><option value="e">Pulling heavy things</option><option value="f">Companionship</option></select><small class="fb"></small></div>
+    <div class="g-item field-row" data-answer="f"><label for="u16-answer-26">6. Dogs kept as pets</label><select id="u16-answer-26"><option value="">— choose —</option><option value="a">Food</option><option value="b">Fiber for clothing</option><option value="c">Decoration</option><option value="d">Wool for warm clothing</option><option value="e">Pulling heavy things</option><option value="f">Companionship</option></select><small class="fb"></small></div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">2.3</span><h2>Key Point or Supporting Detail?</h2><span class="pts">6 PTS</span></div>
+    <p class="hint">Select a card, then choose its column. Key points belong in a short summary. Supporting details give specific examples.</p>
+    <div class="sort-task">
+      <div class="tray"><span class="tray-label">TAP A CARD, THEN A COLUMN</span>
+        <button type="button" class="sort-card" data-idx="0" data-correct="key">Humans domesticated plants and animals for different uses.</button>
+        <button type="button" class="sort-card" data-idx="1" data-correct="detail">People pull heavy objects with oxen and horses.</button>
+        <button type="button" class="sort-card" data-idx="2" data-correct="key">People grew wild plants on their own land.</button>
+        <button type="button" class="sort-card" data-idx="3" data-correct="detail">Cotton was grown for clothing.</button>
+        <button type="button" class="sort-card" data-idx="4" data-correct="key">Domesticated plants and animals now need human care.</button>
+        <button type="button" class="sort-card" data-idx="5" data-correct="detail">Flowers can be used for decoration.</button>
+      </div><div class="bins">
+        <div class="bin bin-a" data-bin="key" tabindex="0" role="button" aria-label="Place card in Key point"><h4>Key point</h4><div class="bin-body"></div></div>
+        <div class="bin bin-b" data-bin="detail" tabindex="0" role="button" aria-label="Place card in Supporting detail"><h4>Supporting detail</h4><div class="bin-body"></div></div>
+      </div><small class="fb"></small>
+    </div>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">2.4</span><h2>Choose the Stronger Summary</h2><span class="pts">3 PTS</span></div>
+    <p class="hint">Pick the answer that keeps the key ideas without getting lost in examples.</p>
+    <div class="g-item q" data-answer="b"><p><b>1.</b> Which summarizes the whole passage best?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">Dogs help people hunt in forests.</button><button type="button" class="opt" data-val="b" aria-pressed="false">Humans domesticated plants and animals for many uses and now care for them.</button><button type="button" class="opt" data-val="c" aria-pressed="false">Wheat is one crop that people grow.</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="c"><p><b>2.</b> Which detail could you leave out of a one-sentence summary?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">Humans domesticated both plants and animals.</button><button type="button" class="opt" data-val="b" aria-pressed="false">Domesticated plants and animals depend on human care.</button><button type="button" class="opt" data-val="c" aria-pressed="false">Flowers are one example of decoration.</button></div><small class="fb"></small></div>
+    <div class="g-item q" data-answer="a"><p><b>3.</b> Which summarizes the animal paragraph best?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">People kept animals for food, materials, work, and companionship.</button><button type="button" class="opt" data-val="b" aria-pressed="false">Every animal worked on the farm.</button><button type="button" class="opt" data-val="c" aria-pressed="false">Sheep have wool.</button></div><small class="fb"></small></div>
+  </section>
+  <section class="task reveal write-task" id="w-summary">
+    <div class="task-head"><span class="tnum">2.5</span><h2>Write a Short Summary</h2><span class="pts">1 PT</span></div>
+    <p class="hint">Write 30–60 words. Mention plants, animals, and human care. The point checks the requirements below; your teacher can give feedback on your ideas.</p>
+    <textarea aria-label="Write a Short Summary"></textarea><div class="write-meta"><span class="wc">0 words</span></div>
+    <ul class="checks"></ul><details class="model"><summary>See a model response</summary><p>Humans domesticated plants and animals that once lived in the wild. They grew plants for food, clothing, and decoration. They kept animals for food, wool, farm work, hunting, and companionship. Domesticated plants and animals now depend on people to care for them.</p></details><small class="fb"></small>
+  </section>
+  <section class="task results" hidden>
+    <div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><span class="ring-pct">0%</span></div>
+    <div class="results-body"><h2>Your Results</h2><div class="score-line"></div><p class="score-msg"></p>
+      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">🖨 Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
+  </section>
+</main>
+
+<main class="assignment" id="hw-c" hidden>
+  <section class="hero reveal">
+    <span class="seal">SCIENCE<br>№ 16</span>
+    <span class="kicker">HOMEWORK 3 · WRITING &amp; SPEAKING</span>
+    <h1>Farm Science Writer</h1>
+    <p class="brief">Separate facts from opinions, use comparative adjectives, and explain domestication in your own words. <b>11 points.</b></p>
+    <div class="meta"><input type="text" placeholder="Student name" aria-label="Your name"><input type="text" placeholder="Date" aria-label="Date"></div>
+  </section>
+  <div class="toolbar">
+    <div class="progress"><div class="progress-label">PROGRESS · <span class="progress-label-text">0 / 11 answered</span></div><div class="progress-track"><div class="progress-fill"></div></div></div>
+    <button type="button" class="btn primary sm" data-action="check">Check answers</button>
+    <button type="button" class="btn ghost sm" data-action="reset">Reset</button>
+    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">🖨</button>
+  </div>
+<section class="task reveal"><details class="passage" open><summary>📖 Reading passage — Domestication</summary><p>Domestication is when humans take something from the wild and keep them under their control for their own use. There are two main types of domestication.</p><p>One type is the domestication of plants. People started domesticating plants over 10,000 years ago. They collected the <span class="hl">seeds</span> of wild plants and grew them on their land. <span class="hl">Wheat</span>, rice, and potatoes were the first plants to be grown in <span class="hl">crops</span>. People harvested the <span class="hl">crops</span> for food. People also domesticated plants for clothing, such as cotton, and for <span class="hl">decoration</span>, such as flowers.</p><p>The other type is the domestication of animals. When people started domesticating plants, they also started domesticating animals. They used animals for their <span class="hl">fur</span> and food. Sheep were kept for their wool, which people used to make warm clothing. Goats, pigs, and chickens were kept on farms for food. People also domesticated animals for other purposes. Larger animals such as oxen and horses were used to pull heavy things on the farm. Dogs are an example of a domesticated animal kept as a <span class="hl">pet</span> because they make good <span class="hl">companions</span>. They were also used to help people hunt for food in the <span class="hl">forest</span>.</p><p>Domesticated plants and animals once lived in the wild, but now must be taken care of by humans.</p></details></section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">3.1</span><h2>Fact or Opinion?</h2><span class="pts">6 PTS</span></div>
+    <p class="hint">Sort statements you can check against the passage and statements that express a preference.</p>
+    <div class="sort-task">
+      <div class="tray"><span class="tray-label">TAP A CARD, THEN A COLUMN</span>
+        <button type="button" class="sort-card" data-idx="0" data-correct="fact">Sheep were kept for wool.</button>
+        <button type="button" class="sort-card" data-idx="1" data-correct="opinion">Dogs are the best pets.</button>
+        <button type="button" class="sort-card" data-idx="2" data-correct="fact">People collected seeds from wild plants.</button>
+        <button type="button" class="sort-card" data-idx="3" data-correct="opinion">Flowers are more beautiful than trees.</button>
+        <button type="button" class="sort-card" data-idx="4" data-correct="fact">Oxen were used to pull heavy things.</button>
+        <button type="button" class="sort-card" data-idx="5" data-correct="opinion">Farming is the most interesting job.</button>
+      </div><div class="bins">
+        <div class="bin bin-a" data-bin="fact" tabindex="0" role="button" aria-label="Place card in Fact"><h4>Fact</h4><div class="bin-body"></div></div>
+        <div class="bin bin-b" data-bin="opinion" tabindex="0" role="button" aria-label="Place card in Opinion"><h4>Opinion</h4><div class="bin-body"></div></div>
+      </div><small class="fb"></small>
+    </div>
+  </section>
+  <section class="task reveal write-task" id="w-feature">
+    <div class="task-head"><span class="tnum">3.2</span><h2>Write a Farm Science Note</h2><span class="pts">1 PT</span></div>
+    <p class="hint">Write 35–70 words for a younger student. Include food, clothing, and one example of care. The point checks the requirements below; your teacher can give feedback on your ideas.</p>
+    <textarea aria-label="Write a Farm Science Note"></textarea><div class="write-meta"><span class="wc">0 words</span></div>
+    <ul class="checks"></ul><details class="model"><summary>See a model response</summary><p>Farmers grow rice for food and cotton for clothing. They water plants and protect them from damage. Animals need care, too. Sheep can provide wool for warm clothes, but people must give the sheep enough food, clean water, and shelter.</p></details><small class="fb"></small>
+  </section>
+  <section class="task reveal write-task" id="w-compare1">
+    <div class="task-head"><span class="tnum">3.3</span><h2>Compare Two Farm Animals</h2><span class="pts">1 PT</span></div>
+    <p class="hint">Write a sentence of at least 8 words. Use <b>larger</b> or <b>bigger</b> to compare two animals. The point checks the requirements below; your teacher can give feedback on your ideas.</p>
+    <textarea aria-label="Compare Two Farm Animals"></textarea><div class="write-meta"><span class="wc">0 words</span></div>
+    <ul class="checks"></ul><details class="model"><summary>See a model response</summary><p>A horse is larger than a goat and can help pull heavy things.</p></details><small class="fb"></small>
+  </section>
+  <section class="task reveal write-task" id="w-compare2">
+    <div class="task-head"><span class="tnum">3.4</span><h2>Compare Two Farm Needs</h2><span class="pts">1 PT</span></div>
+    <p class="hint">Write a sentence of at least 8 words. Use <b>more important</b> to compare two things a farm might need. The point checks the requirements below; your teacher can give feedback on your ideas.</p>
+    <textarea aria-label="Compare Two Farm Needs"></textarea><div class="write-meta"><span class="wc">0 words</span></div>
+    <ul class="checks"></ul><details class="model"><summary>See a model response</summary><p>Clean water is more important than a decoration when we look after sheep.</p></details><small class="fb"></small>
+  </section>
+  <section class="task reveal write-task" id="w-speaking">
+    <div class="task-head"><span class="tnum">3.5</span><h2>Prepare a Speaking Answer</h2><span class="pts">1 PT</span></div>
+    <p class="hint">Use at least 12 words to explain why humans still care for domesticated plants or animals. Then say your answer aloud. The point checks the requirements below; your teacher can give feedback on your ideas.</p>
+    <textarea aria-label="Prepare a Speaking Answer"></textarea><div class="write-meta"><span class="wc">0 words</span></div>
+    <ul class="checks"></ul><details class="model"><summary>See a model response</summary><p>People care for domesticated plants by giving them water so they can grow and produce food.</p></details><small class="fb"></small>
+  </section>
+  <section class="task reveal">
+    <div class="task-head"><span class="tnum">3.6</span><h2>Choose a Closing Sentence</h2><span class="pts">1 PT</span></div>
+    <p class="hint">Choose a sentence that explains the relationship between people and domesticated life.</p>
+    <div class="g-item q" data-answer="b"><p><b>1.</b> Which conclusion fits the reading?</p><div class="opts"><button type="button" class="opt" data-val="a" aria-pressed="false">Only animals depend on people.</button><button type="button" class="opt" data-val="b" aria-pressed="false">Domesticated plants and animals once lived in the wild and now need human care.</button><button type="button" class="opt" data-val="c" aria-pressed="false">All wild plants and animals are kept on farms.</button></div><small class="fb"></small></div>
+  </section>
+  <section class="task results" hidden>
+    <div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><span class="ring-pct">0%</span></div>
+    <div class="results-body"><h2>Your Results</h2><div class="score-line"></div><p class="score-msg"></p>
+      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">🖨 Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
+  </section>
+</main>
+
+<!-- Bottom action bar: completion submit + share -->
+<div class="hw-bar no-print">
+  <button type="button" class="hw-btn hw-btn-submit" id="submitBtn">Submit to Teacher ✓</button>
+  <button type="button" class="hw-btn hw-btn-ghost" data-cmc-share aria-haspopup="true">Share homework ▾</button>
+</div>
+<div class="cmc-toast" id="cmcToast" role="status" aria-live="polite"></div>
+<div class="cmc-share" id="cmcShare">
+  <button type="button" data-cmc-copy>🔗 Copy Link</button>
+  <button type="button" data-cmc-wa>💬 WhatsApp</button>
+  <button type="button" data-cmc-tg>✈️ Telegram</button>
+  <button type="button" data-cmc-email>✉️ Email</button>
+  <button type="button" class="close" data-cmc-close>✕ Close</button>
+</div>
+
+<noscript><p style="position:relative;z-index:20;text-align:center;padding:24px">Please enable JavaScript to use the interactive homeworks.</p></noscript>
+
+<script>
+(function(){
+'use strict';
+document.documentElement.classList.add('js');
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+var norm=function(s){return String(s==null?'':s).toLowerCase().replace(/[.!?]+$/,'').trim().replace(/\s+/g,' ');};
+var wc=function(s){return (String(s).trim().match(/\S+/g)||[]).length;};
+var UNIT=['cartoon','deliver','management','give up','studio','cancer','decade','courage','animation','film'];
+var unitCount=function(t){return UNIT.filter(function(v){return new RegExp('\\b'+v,'i').test(t);}).length;};
+var AGE=/\b(courage|package|shortage|storage|marriage|village|percentage|baggage)\b/i;
+var SEQ=/\b(first|then|next|later|after|afterwards|finally|however)\b|\bin 19\d\d\b|\bsixteen years\b/i;
+var PERSIST=/\b(give up|kept|continued|persist\w*|never stopped|did not stop|overcame|hard work)\b/i;
+
+/* ---------- SOUND ---------- */
+var Snd={ctx:null,g:null,on:true,ready:false,
+ init:function(){
+  if(this.ready){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume();return;}
+  var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{this.ctx=new AC();this.g=this.ctx.createGain();this.g.gain.value=this.on?.3:0;
+   this.g.connect(this.ctx.destination);this.ready=true;
+   if(this.ctx.state==='suspended')this.ctx.resume();}catch(e){}
+ },
+ mute:function(v){this.on=v;if(this.g&&this.ctx)this.g.gain.setTargetAtTime(v?.3:0,this.ctx.currentTime,.04);},
+ t:function(f,d,ty,v){
+  if(!this.ready||!this.on)return;d=d||.1;ty=ty||'sine';v=v||.15;
+  try{var t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+   o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);
+   g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+   o.connect(g);g.connect(this.g);o.start(t);o.stop(t+d+.02);}catch(e){}
+ },
+ click:function(){this.t(640,.05,'triangle',.08);},
+ place:function(){this.t(420,.07,'sine',.1);},
+ good:function(){var s=this;s.t(587,.12,'sine',.15);setTimeout(function(){s.t(880,.2,'sine',.14);},95);},
+ bad:function(){this.t(175,.2,'sawtooth',.11);},
+ win:function(){var s=this;[523,659,784,1046].forEach(function(f,i){setTimeout(function(){s.t(f,.34,'triangle',.15);},i*95);});}
+};
+
+/* ---------- WRITING CONFIG ---------- */
+var WRITE={
+ 'w-summary':{checks:[{label:'30–60 words',test:function(t){return wc(t)>=30&&wc(t)<=60;}},{label:'Mentions plants, animals, and care',test:function(t){return /\bplants?\b/i.test(t)&&/\banimals?\b/i.test(t)&&/\b(care|look after)\b/i.test(t);}}]},
+ 'w-feature':{checks:[{label:'35–70 words',test:function(t){return wc(t)>=35&&wc(t)<=70;}},{label:'Mentions food, clothing, and care',test:function(t){return /\bfood\b/i.test(t)&&/\b(clothing|clothes)\b/i.test(t)&&/\b(care|water|shelter)\b/i.test(t);}}]},
+ 'w-compare1':{checks:[{label:'At least 8 words',test:function(t){return wc(t)>=8;}},{label:'Uses larger or bigger',test:function(t){return /\b(larger|bigger)\b/i.test(t);}}]},
+ 'w-compare2':{checks:[{label:'At least 8 words',test:function(t){return wc(t)>=8;}},{label:'Uses more important',test:function(t){return /\bmore\s+important\b/i.test(t);}}]},
+ 'w-speaking':{checks:[{label:'At least 12 words',test:function(t){return wc(t)>=12;}},{label:'Mentions care or a specific need',test:function(t){return /\b(care|water|food|feed|shelter)\b/i.test(t);}}]}
+};
+
+/* ---------- PROGRESS ---------- */
+function hasResponse(q){
+ var sel=$('select',q),inp=$('input',q);
+ if(sel)return sel.value!=='';
+ if(inp)return inp.value.trim()!=='';
+ return !!q.getAttribute('data-picked');
+}
+function refreshProgress(root){
+ if(!root)return;
+ var done=0,total=0;
+ $$('.g-item',root).forEach(function(q){total++;if(hasResponse(q))done++;});
+ $$('.sort-task',root).forEach(function(t){var c=$$('.sort-card',t);total+=c.length;
+  done+=c.filter(function(x){return x.closest('.bin');}).length;});
+ $$('.order-task',root).forEach(function(t){var n=$$('li',t).length;total+=n;if(t.getAttribute('data-touched'))done+=n;});
+ $$('.write-task',root).forEach(function(t){total++;if($('textarea,input',t).value.trim())done++;});
+ $('.progress-fill',root).style.width=(total?Math.round(done/total*100):0)+'%';
+ $('.progress-label-text',root).textContent=done+' / '+total+' answered';
+}
+
+/* ---------- WRITING TASKS ---------- */
+$$('.write-task').forEach(function(t){
+ var cfg=WRITE[t.id];if(!cfg)return;
+ var field=$('textarea,input',t),list=$('.checks',t);
+ cfg.checks.forEach(function(c){
+  var li=document.createElement('li');
+  li.innerHTML='<span class="dot"></span><span>'+c.label+'</span>';
+  list.appendChild(li);
+ });
+ var update=function(){
+  var v=field.value,pass=true;
+  cfg.checks.forEach(function(c,i){
+   var ok=c.test(v);list.children[i].classList.toggle('ok',ok);if(!ok)pass=false;
+  });
+  t.setAttribute('data-pass',pass?'1':'0');
+  $('.wc',t).textContent=cfg.unit==='chars'?(v.trim().length+' / 60 characters'):(wc(v)+' words');
+  refreshProgress(t.closest('.assignment'));
+ };
+ field.addEventListener('input',update);
+ t._update=update;update();
+});
+
+/* ---------- SORT PLACEMENT ---------- */
+function placeCard(bin){
+ var task=bin.closest('.sort-task'),root=bin.closest('.assignment');
+ var sel=$('.sort-card.selected',task);
+ if(!sel){$('.fb',task).textContent='👆 Select a card first, then tap a column.';return;}
+ $('.bin-body',bin).appendChild(sel);
+ sel.classList.remove('selected','correct','wrong');
+ $('.fb',task).textContent='';Snd.place();refreshProgress(root);
+}
+
+/* ---------- EVENTS ---------- */
+$$('.assignment').forEach(function(root){
+ root.addEventListener('click',function(e){
+  var act=e.target.closest('[data-action]');
+  if(act){doAction(act.getAttribute('data-action'),root);return;}
+  var opt=e.target.closest('.opt');
+  if(opt){
+   var q=opt.closest('.g-item');
+   $$('.opt',q).forEach(function(b){b.classList.remove('picked');b.setAttribute('aria-pressed','false');});
+   opt.classList.add('picked');opt.setAttribute('aria-pressed','true');q.setAttribute('data-picked',opt.getAttribute('data-val'));
+   q.classList.remove('correct','wrong');$('.fb',q).textContent='';
+   Snd.click();refreshProgress(root);return;
+  }
+  var card=e.target.closest('.sort-card');
+  if(card){
+   var task=card.closest('.sort-task');
+   if(card.closest('.bin')){$('.tray',task).appendChild(card);}
+   else{
+    var sel=$('.sort-card.selected',task);
+    if(sel===card)card.classList.remove('selected');
+    else{if(sel)sel.classList.remove('selected');card.classList.add('selected');}
+   }
+   card.classList.remove('correct','wrong');$('.fb',task).textContent='';
+   Snd.place();refreshProgress(root);return;
+  }
+  var bin=e.target.closest('.bin');
+  if(bin){placeCard(bin);return;}
+  var ob=e.target.closest('.ord-btn');
+  if(ob){
+   var li=ob.closest('li'),dir=parseInt(ob.getAttribute('data-dir'),10);
+   var sib=dir<0?li.previousElementSibling:li.nextElementSibling;
+   if(!sib)return;
+   if(dir<0)li.parentNode.insertBefore(li,sib);else li.parentNode.insertBefore(sib,li);
+   var ot=li.closest('.order-task');ot.setAttribute('data-touched','1');
+   $$('li',ot).forEach(function(x){x.classList.remove('correct','wrong');});
+   $('.fb',ot).textContent='';Snd.place();refreshProgress(root);
+  }
+ });
+ root.addEventListener('keydown',function(e){
+  var bin=e.target.closest('.bin');
+  if(bin&&(e.key==='Enter'||e.key===' ')){e.preventDefault();placeCard(bin);}
+ });
+ var onChange=function(e){
+  var q=e.target.closest('.g-item');
+  if(q&&(e.target.matches('input,select'))){
+   q.classList.remove('correct','wrong');$('.fb',q).textContent='';refreshProgress(root);
+  }
+  if(e.target.matches('.ready-check')){
+   var lbl=$('.ready-count',root);
+   if(lbl)lbl.textContent='Ready: '+$$('.ready-check:checked',root).length+' / 4';
+  }
+ };
+ root.addEventListener('input',onChange);
+ root.addEventListener('change',onChange);
+});
+
+/* ---------- GRADING ---------- */
+function grade(root){
+ var earned=0,total=0,anyWrong=false;
+ $$('.g-item',root).forEach(function(q){
+  total++;
+  var key=q.getAttribute('data-answer'),acc=key.split('|').map(norm);
+  var sel=$('select',q),inp=$('input',q),val='',shown='';
+  if(sel){val=sel.value;var o=sel.querySelector('option[value="'+key+'"]');shown=o?o.textContent:key;}
+  else if(inp){val=inp.value;shown=key.split('|')[0];}
+  else{val=q.getAttribute('data-picked')||'';var b=q.querySelector('.opt[data-val="'+key+'"]');shown=b?b.textContent:key;}
+  var ok=norm(val)!==''&&acc.indexOf(norm(val))>-1;
+  q.classList.toggle('correct',ok);q.classList.toggle('wrong',!ok);
+  $('.fb',q).textContent=ok?'✔ Correct':'✘ Answer: '+shown;
+  if(ok)earned++;else anyWrong=true;
+ });
+ $$('.sort-task',root).forEach(function(t){
+  var cards=$$('.sort-card',t),c=0;
+  cards.forEach(function(card){
+   var bin=card.closest('.bin');
+   var ok=!!bin&&bin.getAttribute('data-bin')===card.getAttribute('data-correct');
+   card.classList.toggle('correct',ok);card.classList.toggle('wrong',!ok);
+   if(ok)c++;else anyWrong=true;
+  });
+  total+=cards.length;earned+=c;
+  $('.fb',t).textContent=c+' / '+cards.length+' in the right column.'+(c===cards.length?' ✔':' — tap a card to move it.');
+ });
+ $$('.order-task',root).forEach(function(t){
+  var sol=t.getAttribute('data-solution').split(','),lis=$$('li',t),c=0;
+  lis.forEach(function(li,i){
+   var ok=li.getAttribute('data-key')===sol[i];
+   li.classList.toggle('correct',ok);li.classList.toggle('wrong',!ok);
+   if(ok)c++;else anyWrong=true;
+  });
+  total+=lis.length;earned+=c;
+  $('.fb',t).textContent=c+' / '+lis.length+' in the right position.'+
+   (c===lis.length?' ✔':' Hint: select seeds → sow → care for plants → harvest.');
+ });
+ $$('.write-task',root).forEach(function(t){
+  total++;
+  var ok=t.getAttribute('data-pass')==='1';
+  t.classList.toggle('correct',ok);t.classList.toggle('wrong',!ok);
+  $('.fb',t).textContent=ok?'✔ Requirements met — well done.':'✘ Finish the live checklist above to earn this point.';
+  if(ok)earned++;else anyWrong=true;
+ });
+ if(anyWrong)Snd.bad();else Snd.good();
+ showResults(root,earned,total);
+}
+function showResults(root,earned,total){
+ var pct=Math.round(earned/total*100),panel=$('.results',root);
+ $('.score-line',panel).textContent=earned+' / '+total+' points';
+ $('.ring-pct',panel).textContent=pct+'%';
+ var msgs=['Excellent work!','Good work — review the marked answers.','Keep going. Check the reading and try again.','Reread the passage and review the marked answers.'];
+ $('.score-msg',panel).textContent=pct>=90?msgs[0]:(pct>=70?msgs[1]:(pct>=50?msgs[2]:msgs[3]));
+ panel.hidden=false;
+ requestAnimationFrame(function(){$('.ring-fg',panel).style.strokeDashoffset=String(326.73*(1-pct/100));});
+ if(pct>=90){Snd.win();celebrate(panel);}
+ panel.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function celebrate(panel){
+ var colors=['#2f6fdb','#e0a63a','#d94f8c','#3fa66a','#39b8d8'];
+ for(var i=0;i<28;i++){
+  var s=document.createElement('span');s.className='confetti';
+  s.style.left=(Math.random()*100)+'%';
+  s.style.animationDelay=(Math.random()*.6)+'s';
+  s.style.background=colors[i%5];
+  var w=6+Math.random()*9;s.style.width=w+'px';s.style.height=(w*.6)+'px';
+  panel.appendChild(s);
+  setTimeout((function(node){return function(){if(node.parentNode)node.parentNode.removeChild(node);};})(s),2800);
+ }
+}
+
+/* ---------- ACTIONS ---------- */
+function doAction(a,root){
+ if(a==='check'){Snd.init();grade(root);}
+ else if(a==='reset')resetAll(root);
+ else if(a==='print')window.print();
+ else if(a==='review'){
+  var first=$('.wrong',root);
+  if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+  else $('.results',root).scrollIntoView({behavior:'smooth'});
+ }
+}
+function resetAll(root){
+ $$('.g-item',root).forEach(function(q){
+  q.classList.remove('correct','wrong');q.removeAttribute('data-picked');
+  var sel=$('select',q);if(sel)sel.value='';
+  var inp=$('input',q);if(inp)inp.value='';
+  $$('.opt',q).forEach(function(b){b.classList.remove('picked');b.setAttribute('aria-pressed','false');});
+  $('.fb',q).textContent='';
+ });
+ $$('.sort-task',root).forEach(function(t){
+  var tray=$('.tray',t);
+  $$('.sort-card',t).sort(function(a,b){
+   return parseInt(a.getAttribute('data-idx'),10)-parseInt(b.getAttribute('data-idx'),10);
+  }).forEach(function(c){c.classList.remove('selected','correct','wrong');tray.appendChild(c);});
+  $('.fb',t).textContent='';
+ });
+ $$('.order-task',root).forEach(function(t){
+  var list=$('.order-list',t);
+  t.getAttribute('data-initial').split(',').forEach(function(k){
+   list.appendChild($('li[data-key="'+k+'"]',t));
+  });
+  t.removeAttribute('data-touched');
+  $$('li',t).forEach(function(li){li.classList.remove('correct','wrong');});
+  $('.fb',t).textContent='';
+ });
+ $$('.write-task',root).forEach(function(t){
+  $('textarea,input',t).value='';
+  t.classList.remove('correct','wrong');$('.fb',t).textContent='';
+  if(t._update)t._update();
+ });
+ $$('.ready-check',root).forEach(function(c){c.checked=false;});
+ var lbl=$('.ready-count',root);if(lbl)lbl.textContent='Ready: 0 / 4';
+ var panel=$('.results',root);panel.hidden=true;
+ $('.ring-fg',panel).style.strokeDashoffset='326.73';
+ refreshProgress(root);Snd.click();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- INIT ---------- */
+$$('.order-task').forEach(function(t){
+ t.setAttribute('data-initial',$$('li',t).map(function(li){return li.getAttribute('data-key');}).join(','));
+});
+function setMode(m){
+ document.body.setAttribute('data-mode',m);
+ $$('.assignment').forEach(function(a){
+  var active=a.id==='hw-'+m;
+  a.hidden=!active;
+  if(active)$$('.reveal',a).forEach(function(el){el.classList.add('in');});
+ });
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+window.CMC_HW_SETMODE=setMode;window.CMC_HW_GRADE=grade;
+$$('.tab').forEach(function(b){
+ b.addEventListener('click',function(){
+  if(b.hidden)return;
+  Snd.init();Snd.click();
+  var mode=b.getAttribute('data-mode');
+  // Keep polling and shared/deep-linked URLs aligned with the selected tab.
+  history.replaceState(history.state,'','#hw-'+mode);
+  setMode(mode);
+ });
+});
+$('#soundBtn').addEventListener('click',function(){
+ Snd.init();Snd.mute(!Snd.on);
+ this.classList.toggle('on',Snd.on);
+ this.textContent=Snd.on?'🔊':'🔇';
+ this.setAttribute('aria-pressed',String(Snd.on));
+ this.title=Snd.on?'Mute feedback sounds':'Unmute feedback sounds';
+ if(Snd.on)Snd.click();
+});
+if('IntersectionObserver' in window){
+ var io=new IntersectionObserver(function(es){
+  es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});
+ },{threshold:.06});
+ $$('.reveal').forEach(function(el){io.observe(el);});
+}else{
+ $$('.reveal').forEach(function(el){el.classList.add('in');});
+}
+$$('.assignment').forEach(refreshProgress);
+if(!/#hw-[abc]/.test(location.hash))setMode('a');
+})();
+</script>
+<script>
+/* ── Kid 11 online homework: hero name/date sync + completion submit + share ──
+   Name and date typed in any homework hero mirror into the other two, so a
+   student who does Homework 1 today and Homework 2 tomorrow keeps their
+   details. Submit-to-Teacher reuses the site-wide drill_attempts pipeline:
+   signed-in students post under their own localStorage session token (with
+   securetoken refresh), visitors through the validated guest branch (empty
+   studentUid, 1-40 char name, classId null) — append-only, no rules change,
+   lands on the teacher's score sheet (homepage → Kid Program → the
+   homework's Scores button) and in the homepage ticker. The payload
+   names the ACTIVE homework (1 Farm Field Notes / 2 Domestication Detective /
+   3 Farm Science Writer) so the teacher can tell the three apart. */
+
+(function () {
+  var CMC_FS = 'https://firestore.googleapis.com/v1/projects/creative-minds-cambodia/databases/(default)/documents/drill_attempts';
+  var CMC_API_KEY = 'AIzaSyDNUq0ru99XKh08D887Xk63h36MPOlXWwc';
+
+  /* ── An email is NEVER a display name ───────────────────────────────
+     Owner report: "students that sign in with their gmail are not showing
+     names on the completion ticker" — Google sign-ins can return an empty
+     displayName and the old auth fallback stored the EMAIL as the name, so
+     submissions carried e.g. "mam.ry@aii.edu.kh". Heals a stored
+     email-as-name once at load and guards every outgoing name ("mam.ry@…"
+     → "Mam Ry"). A real typed name is never touched. */
+  function cmcLooksLikeEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
+  }
+  function cmcFriendlyFromEmail(email) {
+    var local = String(email || '').split('@')[0].trim();
+    if (!local) return '';
+    var words = local.split(/[._+\-]+/).map(function (w) { return w.trim(); }).filter(Boolean);
+    if (!words.length) return local.slice(0, 40);
+    return words.map(function (w) { return (w.charAt(0).toUpperCase() + w.slice(1)).slice(0, 40); }).join(' ').trim().slice(0, 40);
+  }
+  function cmcNameOf(v) {
+    var s = String(v || '').trim();
+    if (!s || !cmcLooksLikeEmail(s)) return s;
+    return cmcFriendlyFromEmail(s) || s;
+  }
+  (function () {
+    try {
+      var stored = localStorage.getItem('cmc-student-name') || '';
+      if (!cmcLooksLikeEmail(stored)) return;
+      var healed = cmcFriendlyFromEmail(stored);
+      if (healed) localStorage.setItem('cmc-student-name', healed);
+      else localStorage.removeItem('cmc-student-name');
+    } catch (e) { /* private mode — nothing to heal */ }
+  })();
+
+
+  var HW_LABELS = {
+    a: 'Homework 1 · Farm Field Notes',
+    b: 'Homework 2 · Domestication Detective',
+    c: 'Homework 3 · Farm Science Writer'
+  };
+
+  function cmcToast(msg, err) {
+    var t = document.getElementById('cmcToast');
+    t.textContent = msg;
+    t.classList.toggle('err', !!err);
+    t.classList.add('show');
+    clearTimeout(cmcToast._tm);
+    cmcToast._tm = setTimeout(function () { t.classList.remove('show'); }, 3600);
+  }
+
+  function cmcSession() {
+    var tok = '', uid = '', name = '';
+    try {
+      tok = localStorage.getItem('cmc-student-token') || '';
+      uid = localStorage.getItem('cmc-student-uid') || '';
+      name = localStorage.getItem('cmc-student-name') || '';
+    } catch (e) {}
+    return { tok: tok, uid: uid, name: cmcNameOf(name), authed: !!(tok && uid) };
+  }
+
+  // Mirror the Name/Date typed in any hero into every other hero (same role
+  // by aria-label), and prefill the Name for signed-in students.
+  function cmcSyncNameDate(from) {
+    var name = '', date = '';
+    document.querySelectorAll('.assignment .meta input').forEach(function (inp) {
+      var label = (inp.getAttribute('aria-label') || '').toLowerCase();
+      if (label.indexOf('date') !== -1) { if (inp.value) date = inp.value; }
+      else { if (inp.value) name = inp.value; }
+    });
+    if (from) {
+      var fl = (from.getAttribute('aria-label') || '').toLowerCase();
+      if (fl.indexOf('date') !== -1) date = from.value; else name = from.value;
+    }
+    document.querySelectorAll('.assignment .meta input').forEach(function (inp) {
+      if (inp === from) return;
+      var label = (inp.getAttribute('aria-label') || '').toLowerCase();
+      if (label.indexOf('date') !== -1) { if (date) inp.value = date; }
+      else { if (name) inp.value = name; }
+    });
+  }
+  document.querySelectorAll('.assignment .meta input').forEach(function (inp) {
+    inp.addEventListener('input', function () { cmcSyncNameDate(inp); });
+  });
+  try {
+    var pre = cmcNameOf(localStorage.getItem('cmc-student-name'));
+    if (pre) {
+      document.querySelectorAll('.assignment .meta input').forEach(function (inp) {
+        if (((inp.getAttribute('aria-label') || '').toLowerCase().indexOf('date')) === -1) inp.value = pre.slice(0, 40);
+      });
+    }
+  } catch (e) {}
+
+  function cmcRefreshToken(cb) {
+    // Same securetoken grant flow as the rfc2/rfc3 worksheets and cmc-shared.js.
+    // The body is a FORM, so the header must say so. This used to say
+    // 'application/json'; Google answers a form body under that header with
+    // HTTP 400, so a sign-in older than one hour was never renewed and the
+    // student's homework could not be handed in under their account.
+    try {
+      var rt = localStorage.getItem('cmc-student-refresh-token');
+      if (!rt) return cb(null);
+      fetch('https://securetoken.googleapis.com/v1/token?key=' + CMC_API_KEY, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt)
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.id_token) {
+          try {
+            localStorage.setItem('cmc-student-token', d.id_token);
+            localStorage.setItem('cmc-student-token-expires', String(Date.now() + ((Number(d.expires_in) || 3600) * 1000) - 60000));
+            if (d.refresh_token) localStorage.setItem('cmc-student-refresh-token', d.refresh_token);
+          } catch (e) {}
+          cb(d.id_token);
+        } else cb(null);
+      }).catch(function () { cb(null); });
+    } catch (e) { cb(null); }
+  }
+
+  function cmcPost(body, token) {
+    var h = { 'Content-Type': 'application/json' };
+    if (token) h['Authorization'] = 'Bearer ' + token;
+    return fetch(CMC_FS, { method: 'POST', headers: h, body: JSON.stringify({ fields: body }) });
+  }
+
+  function cmcActiveRoot() {
+    return document.getElementById('hw-' + (document.body.getAttribute('data-mode') || 'a'));
+  }
+
+  function cmcActiveNameInput(root) {
+    // The heroes keep the teacher's markup order: name first, date second.
+    var inputs = root.querySelectorAll('.meta input');
+    for (var i = 0; i < inputs.length; i++) {
+      if (((inputs[i].getAttribute('aria-label') || '').toLowerCase().indexOf('date')) === -1) return inputs[i];
+    }
+    return inputs[0] || null;
+  }
+
+  function cmcCurrentScore(root) {
+    // Reuse the homework's own grading — the score line reads "E / T points".
+    // ALWAYS grade again at submit: the result panel stays open after a
+    // check, so a student who checked, fixed answers and pressed Submit
+    // without checking again used to send the OLD score.
+    if (window.CMC_HW_GRADE) window.CMC_HW_GRADE(root);
+    try { cmcNoteCheck(root, false); } catch (e) { /* never block the submit */ }
+    return cmcReadScore(root) || { correct: 0, total: 0 };
+  }
+
+  function cmcBuildBody(name, uid, score, mode) {
+    // Field set matches the drill_attempts rules: guest branch requires
+    // studentUid == '', name 1-40 chars, ints in range, classId null.
+    var pct = score.total > 0 ? Math.round(score.correct / score.total * 100) : 0;
+    var body = {
+      drillSlug:   { stringValue: 'unit16hw.html' },
+      drillTitle:  { stringValue: 'Unit 16 · Domestication — ' + (HW_LABELS[mode] || HW_LABELS.a) },
+      drillSource: { stringValue: 'rfc3' },
+      studentName: { stringValue: name },
+      studentUid:  { stringValue: uid },
+      scorePct:      { integerValue: String(pct) },
+      correctCount:  { integerValue: String(score.correct) },
+      totalCount:    { integerValue: String(score.total) },
+      classId:       { nullValue: null },
+      submittedAt:   { timestampValue: new Date().toISOString() }
+    };
+    // First try — see the block above. Left out when there is no record.
+    var tr = cmcTryFor(mode, name);
+    if (tr && tr.t === score.total) {
+      body.firstCorrectCount = { integerValue: String(tr.c) };
+      if (tr.a >= 0) body.firstAnsweredCount = { integerValue: String(tr.a) };
+      body.checkCount = { integerValue: String(tr.n) };
+    }
+    return body;
+  }
+
+  /* ── First try (Nov 2026) ──────────────────────────────────────────────
+     Owner report: "I need their completion score … I don't know how well or
+     bad they did". "Check" shows the right answers and a student may correct
+     and submit again, so the submitted score alone tells the teacher little.
+     Per homework this remembers the score of the FIRST check, how much of
+     the paper was answered then, and how many checks were made, and sends
+     them with the submission (three extra fields — the grading itself and
+     the rules are untouched). Kept in this browser under the student's
+     name, so reloading the page does not turn a corrected paper into a
+     first try; forgotten after 45 days so a new term starts clean. */
+  var CMC_TRY_PREFIX = 'cmc-hw-first:unit16hw.html:';
+  var CMC_TRY_MAX_AGE = 45 * 24 * 60 * 60 * 1000;
+  var cmcTryMem = {};
+  function cmcTryKey(mode, name) {
+    return CMC_TRY_PREFIX + mode + ':' + String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+  function cmcTryGet(mode, name) {
+    var key = cmcTryKey(mode, name), rec = null;
+    try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { rec = null; }
+    if (!rec) rec = cmcTryMem[key] || null;
+    if (!rec || typeof rec.c !== 'number' || typeof rec.t !== 'number' || typeof rec.n !== 'number') return null;
+    if (!(Date.now() - rec.at < CMC_TRY_MAX_AGE)) return null;
+    return rec;
+  }
+  function cmcTrySet(mode, name, rec) {
+    var key = cmcTryKey(mode, name);
+    cmcTryMem[key] = rec;
+    try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) { /* private mode — memory only */ }
+  }
+  function cmcTryDrop(mode, name) {
+    var key = cmcTryKey(mode, name);
+    delete cmcTryMem[key];
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+  function cmcTryName(root) {
+    var el = cmcActiveNameInput(root);
+    return (((el && el.value) || '').trim() || cmcSession().name).slice(0, 40);
+  }
+  // This student's record for this homework. A check made before the name
+  // was typed is filed under no name and moves to the name once there is one.
+  function cmcTryFor(mode, name) {
+    var rec = cmcTryGet(mode, name);
+    if (name) {
+      var loose = cmcTryGet(mode, '');
+      if (loose) {
+        if (rec) rec.n += loose.n; else rec = loose;
+        cmcTrySet(mode, name, rec);
+        cmcTryDrop(mode, '');
+      }
+    }
+    return rec;
+  }
+  function cmcReadScore(root) {
+    var line = root.querySelector('.score-line');
+    var m = line && /^(\d+) \/ (\d+) points$/.exec((line.textContent || '').trim());
+    return m ? { correct: Number(m[1]), total: Number(m[2]) } : null;
+  }
+  // Called right after a grading. `count` is false for the silent re-grade a
+  // submission does, so only real presses of "Check" are counted.
+  function cmcNoteCheck(root, count) {
+    if (!root) return;
+    var s = cmcReadScore(root);
+    if (!s) return;
+    var mode = String(root.id || '').replace('hw-', '');
+    var name = cmcTryName(root);
+    var rec = cmcTryFor(mode, name);
+    if (rec && rec.t !== s.total) rec = null; // the homework itself changed
+    if (!rec) {
+      var label = root.querySelector('.progress-label-text');
+      var p = /^(\d+) \/ (\d+)/.exec(((label && label.textContent) || '').trim());
+      rec = { c: s.correct, t: s.total, a: p ? Number(p[1]) : -1, n: 0, at: Date.now() };
+      count = true; // a first grading always counts, also when Submit made it
+    }
+    if (count) rec.n += 1;
+    cmcTrySet(mode, name, rec);
+  }
+  // The homework's own click handler sits on the .assignment root and grades
+  // synchronously; this listener is on document, so it runs after it.
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.assignment [data-action="check"]') : null;
+    if (!b) return;
+    try { cmcNoteCheck(b.closest('.assignment'), true); } catch (err) { /* never block the homework */ }
+  });
+
+
+  /* ── Outbox: a failed send must never evaporate ──────────────────────
+     Owner report (again): "student said they submitted yet im not seeing
+     anything". Two holes are plugged here. (1) A retry that failed used
+     to toast the SUCCESS text, so the student honestly believed the
+     score had gone through. (2) Any failed send (dead Wi-Fi, expired
+     token) vanished with its toast. Now a failed send is stored on the
+     device and retried automatically on load and when the connection
+     returns; only a server-confirmed send says ✓, and a visible note
+     under the button counts submissions that are still unsent. */
+  var CMC_OUTBOX_PREFIX = 'cmc-hw-outbox:' + location.pathname.split('/').pop() + ':';
+  function cmcOutboxKey(name, mode) { return CMC_OUTBOX_PREFIX + mode + ':' + String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function cmcOutboxList() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(CMC_OUTBOX_PREFIX) === 0) {
+          var v = JSON.parse(localStorage.getItem(k) || 'null');
+          if (v && v.name && typeof v.correct === 'number' && typeof v.total === 'number') out.push(v);
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+  function cmcOutboxNote() {
+    var btn = document.getElementById('submitBtn');
+    var el = document.getElementById('cmcOutboxNote');
+    if (!el && btn && btn.parentNode) {
+      el = document.createElement('div');
+      el.id = 'cmcOutboxNote';
+      el.setAttribute('style', 'flex-basis:100%;font-size:11.5px;line-height:1.5;color:#fde68a;background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);border-radius:8px;padding:7px 10px;margin-top:8px');
+      btn.parentNode.insertBefore(el, btn.nextSibling);
+    }
+    if (!el) return;
+    var n = cmcOutboxList().length;
+    el.style.display = n ? 'block' : 'none';
+    el.textContent = n ? ('⏳ ' + n + (n === 1 ? ' submission is' : ' submissions are') + ' saved on this device — NOT sent yet. It sends itself when this page is open and online. Your teacher cannot see it until the button says ✓ Submitted.') : '';
+  }
+  function cmcOutboxSave(name, mode, score) {
+    try { localStorage.setItem(cmcOutboxKey(name, mode), JSON.stringify({ name: name, mode: mode, correct: score.correct, total: score.total, at: Date.now() })); } catch (e) {}
+    cmcOutboxNote();
+  }
+  function cmcOutboxDrop(name, mode) {
+    try { localStorage.removeItem(cmcOutboxKey(name, mode)); } catch (e) {}
+    cmcOutboxNote();
+  }
+  function cmcFlushOutbox() {
+    var items = cmcOutboxList();
+    cmcOutboxNote();
+    if (!items.length) return;
+    var sess = cmcSession();
+    items.forEach(function (it) {
+      var score = { correct: it.correct, total: it.total };
+      var sent = function () {
+        cmcOutboxDrop(it.name, it.mode);
+        cmcToast('✓ Sent to your teacher: ' + it.name + ' — ' + it.correct + '/' + it.total + ' (an earlier submission that had not gone through).', false);
+      };
+      var guest = function () {
+        return cmcPost(cmcBuildBody(it.name, '', score, it.mode), '').then(function (r) { if (r.ok) sent(); });
+      };
+      if (!sess.authed) { guest().catch(function () {}); return; }
+      cmcPost(cmcBuildBody(it.name, sess.uid, score, it.mode), sess.tok)
+        .then(function (r) {
+          if (r.ok) { sent(); return; }
+          if (r.status === 401) {
+            cmcRefreshToken(function (t) {
+              if (t) cmcPost(cmcBuildBody(it.name, sess.uid, score, it.mode), t).then(function (r2) { if (r2.ok) sent(); else guest().catch(function () {}); }).catch(function () {});
+              else guest().catch(function () {});
+            });
+            return;
+          }
+          guest().catch(function () {});
+        })
+        .catch(function () { guest().catch(function () {}); });
+    });
+  }
+
+  function submitCompletion() {
+    var btn = document.getElementById('submitBtn');
+    var root = cmcActiveRoot();
+    var mode = document.body.getAttribute('data-mode') || 'a';
+    var nameEl = cmcActiveNameInput(root);
+
+    var sess = cmcSession();
+    var name = cmcNameOf((((nameEl && nameEl.value) || '').trim() || sess.name).slice(0, 40));
+    if (!name) {
+      cmcToast('Add your name first — your teacher needs to know who finished the homework.', true);
+      btn.textContent = '⚠ Add your name first';
+      setTimeout(function () { btn.textContent = 'Submit to Teacher ✓'; }, 2600);
+      if (nameEl) {
+        nameEl.focus();
+        nameEl.classList.add('needs-name');
+        setTimeout(function () { nameEl.classList.remove('needs-name'); }, 1900);
+      }
+      var hero = root.querySelector('.hero');
+      if (hero) hero.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.remove('done');
+    btn.textContent = 'Submitting…';
+    var score = cmcCurrentScore(root);
+    var body = cmcBuildBody(name, sess.authed ? sess.uid : '', score, mode);
+    var okMsg = '✓ Submitted! ' + name + ' — ' + score.correct + '/' + score.total + ' sent to your teacher.';
+    var failMsg = '⚠ Not sent yet — saved on this device. It will send automatically when this page is open and online; your teacher cannot see it until the button says ✓ Submitted.';
+
+    var done = function (ok, msg) {
+      if (ok) cmcOutboxDrop(name, mode); else cmcOutboxSave(name, mode, score);
+      btn.disabled = false;
+      btn.classList.toggle('done', ok);
+      btn.textContent = ok ? '✓ Submitted to teacher' : '⚠ Try again';
+      cmcToast(msg, !ok);
+      setTimeout(function () { btn.textContent = 'Submit to Teacher ✓'; }, 4200);
+    };
+
+    cmcPost(body, sess.authed ? sess.tok : '')
+      .then(function (r) {
+        if (r.ok) return done(true, okMsg);
+        if (r.status === 401 && sess.authed) {
+          cmcRefreshToken(function (t) {
+            if (t) {
+              cmcPost(body, t).then(function (r2) { done(r2.ok, r2.ok ? okMsg : failMsg); })
+                .catch(function () { done(false, failMsg); });
+            } else {
+              // Session unrecoverable → validated guest branch.
+              cmcPost(cmcBuildBody(name, '', score, mode), '')
+                .then(function (r3) { done(r3.ok, r3.ok ? okMsg : failMsg); })
+                .catch(function () { done(false, failMsg); });
+            }
+          });
+          return;
+        }
+        // Permission or server error → guest branch fallback (uid must be '').
+        cmcPost(cmcBuildBody(name, '', score, mode), '')
+          .then(function (r3) { done(r3.ok, r3.ok ? okMsg : failMsg); })
+          .catch(function () { done(false, failMsg); });
+      })
+      .catch(function () { done(false, failMsg); });
+  }
+  document.getElementById('submitBtn').addEventListener('click', submitCompletion);
+  cmcFlushOutbox();
+  window.addEventListener('online', cmcFlushOutbox);
+
+  /* ── Share (native sheet when available, fallback options otherwise) ── */
+  function cmcHomeworkUrl() {
+    return location.origin === 'null'
+      ? 'https://cmckhmer.github.io/Creative-Minds-/rfc3/unit16hw.html'
+      : location.href.split('#')[0];
+  }
+  function cmcShareText() {
+    return 'Kid 11 Online Homework — Unit 16 · Domestication · Homeworks 1–3 (auto-graded)';
+  }
+  function cmcToggleShare(force) {
+    var p = document.getElementById('cmcShare');
+    var open = typeof force === 'boolean' ? force : !p.classList.contains('open');
+    p.classList.toggle('open', open);
+  }
+  document.addEventListener('click', function (e) {
+    var p = document.getElementById('cmcShare');
+    if (p.classList.contains('open') && !p.contains(e.target) && !e.target.closest('[data-cmc-share]')) cmcToggleShare(false);
+  });
+  function cmcNativeShare() {
+    if (navigator.share) {
+      navigator.share({ title: 'Unit 16 · Domestication', text: cmcShareText(), url: cmcHomeworkUrl() }).catch(function (e) { if (!e || e.name !== 'AbortError') cmcToggleShare(true); });
+      return true;
+    }
+    return false;
+  }
+  document.querySelector('[data-cmc-share]').addEventListener('click', function () { if (!cmcNativeShare()) cmcToggleShare(); });
+  function cmcCopyLink() {
+    var url = cmcHomeworkUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { cmcToast('Homework link copied — paste it into your class chat'); });
+    } else {
+      var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t);
+      t.select(); document.execCommand('copy'); t.remove();
+      cmcToast('Homework link copied — paste it into your class chat');
+    }
+    cmcToggleShare(false);
+  }
+  document.querySelector('[data-cmc-copy]').addEventListener('click', cmcCopyLink);
+  document.querySelector('[data-cmc-wa]').addEventListener('click', function () {
+    window.open('https://wa.me/?text=' + encodeURIComponent(cmcShareText() + ' ' + cmcHomeworkUrl()), '_blank', 'noopener'); cmcToggleShare(false);
+  });
+  document.querySelector('[data-cmc-tg]').addEventListener('click', function () {
+    window.open('https://t.me/share/url?url=' + encodeURIComponent(cmcHomeworkUrl()) + '&text=' + encodeURIComponent(cmcShareText()), '_blank', 'noopener'); cmcToggleShare(false);
+  });
+  document.querySelector('[data-cmc-email]').addEventListener('click', function () {
+    location.href = 'mailto:?subject=' + encodeURIComponent('Unit 16 · Domestication — Kid 11 Online Homework') + '&body=' + encodeURIComponent(cmcShareText() + '\n' + cmcHomeworkUrl());
+    cmcToggleShare(false);
+  });
+  document.querySelector('[data-cmc-close]').addEventListener('click', function () { cmcToggleShare(false); });
+})();
+</script>
+<!-- CMC Simple Print (auto-generated; see scripts/print-simple/) -->
+<script id="cmcPrintSimpleJs">
+window.CMC_PRINT_CONFIG={family:'homework',data:'',sel:'',book:'Reading Future Create 3',sheetTitle:'Unit 16 Online Homework'};
+/* ============================================================
+   CMC Simple Print — engine shared by every Creative Minds live
+   worksheet (Kid 6 / 7 / 11 sheets + online homework pages).
+
+   WHAT IT DOES
+   The interactive page keeps its live look on screen. The moment
+   the page is printed or saved as PDF — the on-page
+   "Print / Save PDF" button, Ctrl/Cmd+P, or the browser menu —
+   the `beforeprint` event builds a plain, paper-friendly version
+   of the current unit (or the whole pack when no unit is
+   selected) into a hidden `#cmcPrintSheet` node, and the print
+   CSS shows ONLY that node: no dark theme, no buttons, no
+   banners or QR codes — just title, name/date line, questions
+   and writing lines. `afterprint` removes the sheet again.
+
+   The builder for each worksheet family is chosen by
+   window.CMC_PRINT_CONFIG.family, injected per file:
+     dictation  — UNITS { track, text [n] blanks, ans }
+     wordlist   — WORDS/wordData { unit: [{w|word, p|pos, d|def, s|sent}] }
+     unscramble — UNITS { passage [1-4], options A–D scrambled, answers }
+     unittest1  — Reading Future Change 1 unit tests (T array)
+     unittest2  — Reading Future Connect 2 unit tests (UNITS object)
+     reviewtest — Create 3 review tests (TESTS object)
+     homework   — Kid 11 online homework pages (static DOM)
+   ============================================================ */
+(function () {
+  'use strict';
+  if (window.__cmcPrintSimpleLoaded) return;
+  window.__cmcPrintSimpleLoaded = true;
+
+  var CFG = window.CMC_PRINT_CONFIG || {};
+
+  /* ---------- small helpers ---------- */
+  /* Emoji & symbol ranges stripped from printed text (they turn into
+     empty boxes on paper). Circled digits ①–④ (U+2460+) are KEPT —
+     the unscramble/reading passages use them as gap markers. */
+  var EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}]/gu;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* Plain text for the sheet: escaped + emoji-free. */
+  function txt(s) { return esc(String(s == null ? '' : s).replace(EMOJI_RE, '')); }
+
+  /* Data objects are declared with top-level `const` in each worksheet,
+     so they are NOT on `window`. Indirect eval resolves them through the
+     shared global lexical scope (works for const/let/var alike). */
+  function gvar(name) {
+    if (!name) return null;
+    try { return (0, eval)('(' + name + ')'); } catch (e) { return null; }
+  }
+
+  function selectedKey() {
+    if (!CFG.sel) return '';
+    var s = document.getElementById(CFG.sel);
+    return s ? String(s.value || '') : '';
+  }
+  function entries(data) {
+    return Object.keys(data).map(function (k) { return [k, data[k]]; });
+  }
+  function today() {
+    try { return new Date().toLocaleDateString('en-GB'); } catch (e) { return ''; }
+  }
+
+  /* ---------- sheet building blocks ---------- */
+  function banner() {
+    var b = document.querySelector('.aii-banner img');
+    return b ? '<div class="cps-banner"><img src="' + esc(b.getAttribute('src')) + '"></div>' : '';
+  }
+  function idRow(scoreLabel) {
+    var f =
+      '<div class="f"><b>Name:</b><span class="v"></span></div>' +
+      '<div class="f"><b>Date:</b><span class="v"></span></div>' +
+      '<div class="f"><b>Class:</b><span class="v"></span></div>';
+    if (scoreLabel) f += '<div class="f"><b>' + txt(scoreLabel) + ':</b><span class="v"></span></div>';
+    return '<div class="cps-idrow">' + f + '</div>';
+  }
+  function docHead() {
+    return banner() +
+      '<div class="cps-doctitle">' + txt(CFG.sheetTitle || 'Worksheet') + '</div>' +
+      '<div class="cps-sub"><span>Creative Minds Network' + (CFG.book ? ' · ' + txt(CFG.book) : '') + '</span>' +
+      '<span>Print edition · ' + today() + '</span></div>';
+  }
+  function unitHead(label, sub, instr) {
+    return '<div class="cps-utitle">' + txt(label) + '</div>' +
+      (sub ? '<div class="cps-track">' + txt(sub) + '</div>' : '') +
+      (instr ? '<div class="cps-instr">' + txt(instr) + '</div>' : '');
+  }
+  function foot() {
+    return '<div class="cps-foot">' + txt(CFG.book || '') + ' · ' + txt(CFG.sheetTitle || '') +
+      ' — printed from Creative Minds Network</div>';
+  }
+  function sheet(inner) { return '<div class="cps-wrap">' + inner + '</div>'; }
+
+  /* One-line notice sheet (guests, locked homework). */
+  function noticeSheet(msg) {
+    return sheet(docHead() +
+      '<div class="cps-utitle">' + txt(CFG.sheetTitle || 'Worksheet') + '</div>' +
+      '<div class="cps-read">' + txt(msg) + '</div>' + foot());
+  }
+  function mount(html) {
+    var sh = document.getElementById('cmcPrintSheet');
+    if (!sh) {
+      sh = document.createElement('div');
+      sh.id = 'cmcPrintSheet';
+      document.body.appendChild(sh);
+    }
+    sh.innerHTML = html;
+    return true;
+  }
+
+  function gapSpan(n, cls) {
+    return '<span class="cps-gap"><span class="gn">(' + n + ')</span>' +
+      '<span class="ln' + (cls ? ' ' + cls : '') + '"></span></span>';
+  }
+  /* Escape text, then turn its [1] [2] … markers into numbered blanks.
+     `longAt(i)` returns truthy when blank i should print extra wide. */
+  function passageGaps(text, longAt, blankHtml) {
+    return txt(text).replace(/\[(\d+)\]/g, function (m, n) {
+      var i = parseInt(n, 10);
+      return blankHtml(n, longAt && longAt(i));
+    });
+  }
+  function wl(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += '<div class="wl"></div>';
+    return '<div class="cps-lines">' + s + '</div>';
+  }
+  function mcItem(m) {
+    var h = '<div class="cps-item">' + txt(m.q) + ' <span class="cps-box"></span></div>';
+    (m.o || []).forEach(function (o, k) {
+      h += '<div class="o">' + String.fromCharCode(97 + k) + '. ' + txt(o) + '</div>';
+    });
+    return h;
+  }
+  /* Review-test gap sentences: [g1] [g2] … become blanks with their own
+     word choices printed in small type right after the blank. */
+  function gapInPassage(T) {
+    return function (m, tag) {
+      var i = parseInt(tag.slice(1), 10) - 1;
+      var gg = (T.gaps || [])[i];
+      return '<span class="cps-blank"></span>' +
+        (gg ? ' <span class="cps-note">(' + (gg.o || []).map(txt).join(' / ') + ')</span>' : '');
+    };
+  }
+  /* Fill-in sentence: "___" (3+ underscores) becomes a blank. */
+  function fillBlank(t) {
+    var parts = String(t).split(/_{3,}/);
+    if (parts.length === 1) return txt(t) + ' <span class="cps-blank"></span>';
+    var h = txt(parts[0]) + '<span class="cps-blank"></span>';
+    for (var i = 1; i < parts.length; i++) h += (parts[i] ? txt(parts[i]) : '') + (i < parts.length - 1 ? '<span class="cps-blank"></span>' : '');
+    return h;
+  }
+  /* Serialized inline HTML whitelist: text + b/strong/i/em/br only;
+     highlighted vocab (.hl) becomes bold. Used by the homework DOM builder. */
+  function inlineHTML(node) {
+    var clone = node.cloneNode(true);
+    clone.querySelectorAll('select,input,textarea,button,small,.fb').forEach(function (x) { x.remove(); });
+    clone.querySelectorAll('span.hl').forEach(function (s) {
+      var b = document.createElement('b');
+      while (s.firstChild) b.appendChild(s.firstChild);
+      s.replaceWith(b);
+    });
+    function walk(n) {
+      var out = '';
+      n.childNodes.forEach(function (c) {
+        if (c.nodeType === 3) { out += esc(c.nodeValue); }
+        else if (c.nodeType === 1) {
+          if (c.tagName === 'BR') { out += '<br>'; return; }
+          var inner = walk(c);
+          if (c.tagName === 'B' || c.tagName === 'STRONG') out += '<b>' + inner + '</b>';
+          else if (c.tagName === 'I' || c.tagName === 'EM') out += '<i>' + inner + '</i>';
+          else out += inner;
+        }
+      });
+      return out;
+    }
+    return walk(clone).replace(EMOJI_RE, '');
+  }
+  function secHead(sec) {
+    var head = sec.querySelector('.task-head');
+    if (!head) return '';
+    var n = head.querySelector('.tnum'), t = head.querySelector('h2'), p = head.querySelector('.pts');
+    return '<div class="cps-sec">' + (n ? txt(n.textContent) + ' ' : '') + txt(t ? t.textContent : '') +
+      (p ? ' <span class="cps-note">(' + txt(p.textContent) + ')</span>' : '') + '</div>';
+  }
+
+  /* ============ FAMILY BUILDERS ============ */
+
+  /* Dictation — UNITS { track, text, ans } (Kid 6 / 7 / 11). */
+  function bDictation() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var u = en[1];
+      var blanks = (String(u.text).match(/\[\d+\]/g) || []).length;
+      var longAt = function (n) {
+        var a = (u.ans && u.ans[n - 1]) || '';
+        return String(a).charAt(0) === '*';
+      };
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], 'Audio track: ' + txt(u.track || '—') + ' · ' + blanks + ' blanks',
+          'Listen to the audio track and write the missing word on each numbered blank. Spelling counts.') +
+        '<div class="cps-pass">' + passageGaps(u.text, longAt, function (n, long) {
+          return gapSpan(n, long ? 'long' : '');
+        }) + '</div>' +
+        '<div class="cps-score">Score: <span class="v"></span> / ' + blanks + '</div>' +
+        '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Word list — WORDS / wordData { unit: [{w|word, p|pos, d|def, s|sent}] }. */
+  function bWordlist() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var words = en[1] || [];
+      var rows = words.map(function (it, i) {
+        return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + txt(it.w || it.word) + '</b></td>' +
+          '<td class="c">' + txt(it.p || it.pos) + '</td><td>' + txt(it.d || it.def) + '</td>' +
+          '<td>' + txt(it.s || it.sent) + '</td></tr>';
+      }).join('');
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], words.length + ' words',
+          'Study list — cover the Meaning and Example columns to quiz yourself.') +
+        '<table class="cps-table"><thead><tr><th>#</th><th>Word</th><th>Type</th><th>Meaning</th><th>Example</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unscramble — UNITS { passage, options A–D { scrambled }, answers }. */
+  function bUnscramble() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var CIRCLED = { 1: '\u2460', 2: '\u2461', 3: '\u2462', 4: '\u2463' };
+    var out = docHead() + idRow('Score  __ / 8');
+    list.forEach(function (en) {
+      var u = en[1], p1 = '';
+      ['A', 'B', 'C', 'D'].forEach(function (L) {
+        var o = u.options && u.options[L];
+        if (!o) return;
+        p1 += '<div class="cps-item"><span class="n">' + L + '.</span>' +
+          '<span class="cps-chips">[ ' + (o.scrambled || []).map(txt).join('  /  ') + ' ]</span>' +
+          wl(2) + '</div>';
+      });
+      var p2 = passageGaps(u.passage, null, function (n) {
+        return '<span class="cps-gap"><span class="gn">' + (CIRCLED[n] || n) + '</span>' +
+          '<span class="ln short"></span></span>';
+      });
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], null,
+          'Rebuild each sentence in the correct order and write it on the lines. Then write the letter (A–D) of each finished sentence in its matching gap in the passage.') +
+        '<div class="cps-sec">Part 1 · Rebuild the sentences</div>' + p1 +
+        '<div class="cps-sec">Part 2 · The passage — write A, B, C or D in each gap</div>' +
+        '<div class="cps-read">' + p2 + '</div></div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unit test, Reading Future Change 1 (rfc1) — T array of
+     { t, ab[], a[[sentence, key]], bt: 'm'|'s', b, p, cq[[q,a,b,c,key]] }. */
+  function bUnitTest1() {
+    var T = gvar(CFG.data); if (!T) return '';
+    var key = selectedKey();
+    var list = (key !== '' && T[key]) ? [[T[key].t, T[key]]] : T.map(function (u) { return [u.t, u]; });
+    if (!list.length) return '';
+    var out = docHead() + idRow('Score  __ / 15');
+    list.forEach(function (en) {
+      var u = en[1], h = '';
+      h += '<div class="cps-sec">A · Fill in the blank <span class="cps-note">(two words are not used)</span></div>';
+      h += '<div class="cps-bank">' + (u.ab || []).map(txt).join(' · ') + '</div>';
+      (u.a || []).forEach(function (q, j) {
+        var parts = String(q[0]).split('___');
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + txt(parts[0]) +
+          '<span class="cps-blank"></span>' + (parts[1] ? txt(parts[1]) : '') + '</div>';
+      });
+      if (u.bt === 'm') {
+        h += '<div class="cps-sec">B · Match the sentences — write the letter</div>';
+        var sh = [2, 3, 4, 0, 1];
+        h += '<table class="cps-match">';
+        (u.b || []).forEach(function (pr, j) {
+          h += '<tr><td><b>' + (j + 1) + '.</b> ' + txt(pr[0]) + ' <span class="cps-box"></span></td>' +
+            '<td><b>' + String.fromCharCode(65 + j) + '.</b> ' + txt(u.b[sh[j]][1]) + '</td></tr>';
+        });
+        h += '</table>';
+      } else {
+        h += '<div class="cps-sec">B · Unscramble the sentences</div>';
+        (u.b || []).forEach(function (it, j) {
+          h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' +
+            '<span class="cps-chips">[ ' + (it[0] || []).map(txt).join('  /  ') + ' ]</span>' + wl(2) + '</div>';
+        });
+      }
+      h += '<div class="cps-sec">C · Reading comprehension — circle the best answer</div>';
+      h += '<div class="cps-read">' + txt(u.p) + '</div>';
+      (u.cq || []).forEach(function (q, j) {
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + txt(q[0]) + ' <span class="cps-box"></span></div>';
+        ['a', 'b', 'c'].forEach(function (L, k) { h += '<div class="o">' + L + '. ' + txt(q[k + 1]) + '</div>'; });
+      });
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks and in the boxes.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unit test, Reading Future Connect 2 (rfc2) — UNITS object of
+     { A[{s,a}], B{mode:'match',pairs}|{mode:'unscramble',chunks}, P, C[{q,o,a}] }. */
+  function bUnitTest2() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow('Score  __ / 15');
+    list.forEach(function (en) {
+      var u = en[1], h = '';
+      var bank = (u.A || []).map(function (x) { return x.a; });
+      h += '<div class="cps-sec">A · Fill in the blank — words from the box</div>';
+      h += '<div class="cps-bank">' + bank.map(txt).join(' · ') + '</div>';
+      (u.A || []).forEach(function (it, j) {
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + fillBlank(it.s) + '</div>';
+      });
+      if (u.B && u.B.mode === 'match') {
+        h += '<div class="cps-sec">B · Match the sentences — write the letter</div>';
+        var rights = (u.B.pairs || []).map(function (p) { return p.r; });
+        var shuf = rights.slice(2).concat(rights.slice(0, 2));
+        h += '<table class="cps-match">';
+        (u.B.pairs || []).forEach(function (p, i) {
+          h += '<tr><td><b>' + (i + 1) + '.</b> ' + txt(p.l) + ' <span class="cps-box"></span></td>' +
+            '<td><b>' + String.fromCharCode(65 + i) + '.</b> ' + txt(shuf[i]) + '</td></tr>';
+        });
+        h += '</table>';
+      } else if (u.B) {
+        h += '<div class="cps-sec">B · Unscramble the sentences</div>';
+        (u.B.chunks || []).forEach(function (ch, j) {
+          h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' +
+            '<span class="cps-chips">[ ' + ch.map(txt).join('  /  ') + ' ]</span>' + wl(2) + '</div>';
+        });
+      }
+      h += '<div class="cps-sec">C · Reading comprehension — circle the best answer</div>';
+      h += '<div class="cps-read">' + txt(u.P) + '</div>';
+      (u.C || []).forEach(function (q) { h += mcItem(q); });
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks and in the boxes.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Review tests (rfc3) — TESTS { bank, fills, mcB, p1, mcC, p2, gaps,
+     pD1, pD2, written, unsc }. Fields render defensively (missing = skipped). */
+  function bReviewTest() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var T = en[1], h = '';
+      if (T.bank) {
+        h += '<div class="cps-sec">Part 1 · Vocabulary</div>';
+        h += '<div class="cps-bank">' + T.bank.map(txt).join(' · ') + '</div>';
+        (T.fills || []).forEach(function (f) { h += '<div class="cps-item">' + fillBlank(f.t) + '</div>'; });
+      }
+      if (T.mcB && T.mcB.length) {
+        h += '<div class="cps-sec">Part 2 · Multiple choice — circle the best answer</div>';
+        T.mcB.forEach(function (m) { h += mcItem(m); });
+      }
+      if (T.p1) {
+        h += '<div class="cps-read">' + txt(T.p1) + '</div>';
+        (T.mcC || []).forEach(function (m) { h += mcItem(m); });
+      }
+      if (T.p2) {
+        h += '<div class="cps-read">' + txt(T.p2).replace(/\[(g\d+)\]/g, gapInPassage(T)) + '</div>';
+      }
+      if (T.pD1 || T.pD2 || T.written || T.unsc) {
+        h += '<div class="cps-sec">Part 3 · Written answers</div>';
+        if (T.pD1) h += '<div class="cps-read">' + txt(T.pD1) + '</div>';
+        if (T.pD2) h += '<div class="cps-read">' + txt(T.pD2) + '</div>';
+        (T.written || []).forEach(function (w) {
+          h += '<div class="cps-item"><span class="n">' + txt(w.n) + '.</span>' + txt(w.q) + '</div>' + wl(2);
+        });
+        if (T.unsc) {
+          h += '<div class="cps-item"><span class="n">' + txt(T.unsc.n) + '.</span> Rebuild the sentence: ' +
+            '<span class="cps-chips">[ ' + (T.unsc.scrambled || []).map(txt).join('  /  ') + ' ]</span></div>' + wl(2);
+        }
+      }
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks, in the boxes, or on the lines.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Kid 11 online homework pages — static DOM, one <main.assignment> per
+     homework (tabs 01/02/03); the ACTIVE one prints as the paper version. */
+  function bHomework() {
+    var main = document.querySelector('main.assignment:not([hidden])');
+    if (!main) return '';
+    /* Homework locked or still resolving (share state not in yet)? Print
+       the notice, not the paper — unshared homework must not leak to
+       students on paper either. */
+    var rootCls = document.documentElement.classList;
+    var gate = document.getElementById('hwGate');
+    if (rootCls.contains('hw-pending') || (gate && window.getComputedStyle(gate).display !== 'none')) {
+      return noticeSheet('This homework is not open yet. Ask your teacher to share it from the Kid 11 card on the CMC homepage, then print again.');
+    }
+    var hero = main.querySelector('.hero');
+    var kick = hero ? hero.querySelector('.kicker') : null;
+    var h1 = hero ? hero.querySelector('h1') : null;
+    var brief = hero ? hero.querySelector('.brief') : null;
+    var meta = hero ? hero.querySelectorAll('.meta input') : [];
+    var nameV = meta[0] ? String(meta[0].value || '') : '';
+    var dateV = meta[1] ? String(meta[1].value || '') : '';
+    var out = docHead() +
+      '<div class="cps-utitle">' + txt(CFG.sheetTitle || 'Online homework') +
+      (kick ? ' — ' + txt(kick.textContent) : '') + '</div>';
+    if (h1) out += '<div class="cps-track"><b>' + txt(h1.textContent) + '</b>' +
+      (brief ? '<br>' + txt(brief.textContent) : '') + '</div>';
+    out += '<div class="cps-idrow">' +
+      '<div class="f"><b>Name:</b><span class="v">' + esc(nameV) + '</span></div>' +
+      '<div class="f"><b>Date:</b><span class="v">' + esc(dateV) + '</span></div>' +
+      '<div class="f"><b>Score:</b><span class="v"></span></div></div>';
+
+    var pas = main.querySelector('details.passage');
+    if (pas) {
+      var sum = pas.querySelector('summary');
+      out += '<div class="cps-sec">' + (sum ? txt(sum.textContent) : 'Reading passage') + '</div>';
+      pas.querySelectorAll('p').forEach(function (p) { out += '<div class="cps-read">' + inlineHTML(p) + '</div>'; });
+    }
+
+    main.querySelectorAll('section.task').forEach(function (sec) {
+      if (sec.classList.contains('results')) return;
+      if (sec.classList.contains('write-task')) {
+        out += secHead(sec);
+        var hint = sec.querySelector('p.hint');
+        if (hint) out += '<div class="cps-instr">' + txt(hint.textContent) + '</div>';
+        sec.querySelectorAll('.client').forEach(function (c) {
+          out += '<div class="cps-read">' + inlineHTML(c) + '</div>';
+        });
+        out += wl(6);
+        return;
+      }
+      out += secHead(sec);
+      var hint2 = sec.querySelector('p.hint');
+      if (hint2) out += '<div class="cps-instr">' + txt(hint2.textContent) + '</div>';
+      var bank = sec.querySelector('.bank');
+      if (bank) {
+        var words = [];
+        bank.querySelectorAll('span').forEach(function (s) { words.push(s.textContent); });
+        out += '<div class="cps-bank">' + words.map(txt).join(' · ') + '</div>';
+      }
+      /* Matching legend: when every select in the section offers the SAME
+         option list (word meanings, suffix matching), print that list once
+         as a lettered legend and give each item a small answer box. */
+      var sels = Array.prototype.slice.call(sec.querySelectorAll('.g-item select'));
+      var same = false;
+      if (sels.length) {
+        var sig = Array.prototype.map.call(sels[0].options, function (o) {
+          return (o.getAttribute('value') || '') + '|' + o.textContent;
+        }).join('\u0001');
+        same = sels.every(function (s) {
+          return Array.prototype.map.call(s.options, function (o) {
+            return (o.getAttribute('value') || '') + '|' + o.textContent;
+          }).join('\u0001') === sig;
+        });
+        if (same) {
+          out += '<div class="cps-legend">';
+          sels[0].querySelectorAll('option').forEach(function (o) {
+            var v = o.getAttribute('value') || '';
+            if (!v) return;
+            out += '<div><b>' + txt(v) + '.</b> ' + txt(o.textContent.replace(/^[a-z]\.\s*/, '')) + '</div>';
+          });
+          out += '</div>';
+        }
+      }
+      sec.querySelectorAll('.g-item').forEach(function (g) {
+        var q = g.matches('.q') ? g.querySelector('p') : null;
+        if (q) {
+          out += '<div class="cps-item">' + inlineHTML(q) + ' <span class="cps-box"></span></div>';
+          var opts = Array.prototype.slice.call(g.querySelectorAll('.opts .opt'));
+          if (opts.length === 2 && /true/i.test(opts[0].textContent) && /false/i.test(opts[1].textContent)) {
+            out += '<div class="o cps-tf">( circle one )&nbsp;&nbsp; T&nbsp; /&nbsp; F</div>';
+          } else {
+            opts.forEach(function (o, i) {
+              out += '<div class="o">' + String.fromCharCode(97 + i) + '. ' + txt(o.textContent) + '</div>';
+            });
+          }
+          return;
+        }
+        var lab = g.querySelector('label');
+        if (!lab) return;
+        if (g.querySelector('select')) {
+          out += '<div class="cps-item">' + inlineHTML(lab) + ' <span class="cps-box"></span></div>';
+        } else if (g.querySelector('input[type="text"]')) {
+          out += '<div class="cps-item">' + inlineHTML(lab) + ' <span class="cps-blank"></span></div>';
+        }
+      });
+    });
+    return sheet(out + foot());
+  }
+
+  var BUILDERS = {
+    dictation: bDictation,
+    wordlist: bWordlist,
+    unscramble: bUnscramble,
+    unittest1: bUnitTest1,
+    unittest2: bUnitTest2,
+    reviewtest: bReviewTest,
+    homework: bHomework
+  };
+
+  function build() {
+    try {
+      var f = BUILDERS[CFG.family];
+      if (!f) return false;
+      /* Owner policy (cmc-auth-gate.js): guests cannot print or download.
+         While the account-gate overlay is up, print a one-line notice
+         instead of the paper — the button and Ctrl/Cmd+P are already
+         blocked for guests, this covers the browser-menu path too. */
+      if (document.documentElement.getAttribute('data-cmc-gate')) {
+        return mount(noticeSheet('Printing needs a free CMC account — sign up or sign in, then print this worksheet or save it as PDF.'));
+      }
+      var html = f();
+      if (!html) return false;
+      return mount(html);
+    } catch (e) {
+      if (window.console && console.warn) console.warn('CMC simple print failed:', e);
+      return false;
+    }
+  }
+
+  /* Any print path — on-page button, Ctrl/Cmd+P, browser menu — gets the
+     simple sheet. afterprint removes it so the live page is untouched. */
+  window.addEventListener('beforeprint', build);
+  window.addEventListener('afterprint', function () {
+    var sh = document.getElementById('cmcPrintSheet');
+    if (sh && sh.parentNode) sh.parentNode.removeChild(sh);
+  });
+
+  /* Manual access for debugging / preview: window.CMCPrintSimple.build() */
+  window.CMCPrintSimple = { build: build };
+})();
+
+</script>
+</body>
+</html>
