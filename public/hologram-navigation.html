@@ -658,6 +658,15 @@ html.embedded .hud .read-br { display:none; }
     <a id="artifact-destination" hidden></a>
   </div>
 </nav>
+<section id="core-voice-panel" aria-label="CMC Core voice" hidden>
+  <div class="core-voice-controls">
+    <button type="button" id="core-voice-toggle" disabled>Unmute voice</button>
+    <label for="core-voice-mode">Voice mode</label>
+    <select id="core-voice-mode" disabled><option value="SILENT">Silent</option><option value="ESSENTIAL">Essential</option><option value="GUIDE">Guide</option></select>
+  </div>
+  <p id="core-voice-caption" role="status" aria-live="polite" hidden></p>
+  <span id="core-voice-status" role="status"></span>
+</section>
 <svg id="core-presence-circuit" aria-hidden="true" hidden><path pathLength="100"/><path pathLength="100"/><path pathLength="100"/></svg>
 <svg id="core-dialogue-tether" aria-hidden="true" hidden><path pathLength="100"/><circle r="3"/></svg>
 <section id="galaxy-route-controls" role="region" aria-labelledby="galaxy-route-name" hidden>
@@ -710,6 +719,7 @@ if (!window.CMCCoreDialogue) {
 }
 </script>
 <script src="./assets/js/cmc-core-presence.js"></script>
+<script src="./assets/js/cmc-core-speech.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
   <div id="vignette"></div>
@@ -1791,6 +1801,31 @@ var presence = window.CMCCorePresence.create(function () { return performance.no
   // Sound adapters can subscribe locally later. The hook carries no user data or autoplay.
   window.dispatchEvent(new CustomEvent('cmc-core-presencechange', { detail: Object.freeze({ state: cue.state }) }));
 });
+var voiceMode = 'SILENT', voiceLast = 'ESSENTIAL', voiceWelcomed = false, voiceReady = false;
+var voicePanel = document.getElementById('core-voice-panel');
+var voiceCaption = document.getElementById('core-voice-caption');
+var voiceToggle = document.getElementById('core-voice-toggle');
+var voiceSelect = document.getElementById('core-voice-mode');
+var voiceStatus = document.getElementById('core-voice-status');
+var coreSpeech = window.CMCCoreSpeech ? window.CMCCoreSpeech.create(function (event) {
+  if (event === 'speaking') presence.speaking();
+  if (event === 'finished') presence.finished();
+  if (event === 'unavailable') voiceStatus.textContent = 'Voice unavailable; captions remain visible.';
+}) : { setMode: function () {}, speak: function () {}, speakWhenIdle: function () {}, stop: function () {}, checkCaption: function () {} };
+if (!window.CMCCoreSpeech) voiceStatus.textContent = 'Voice unavailable; captions remain visible.';
+function maybeWelcome() {
+  if (voiceWelcomed || !voiceReady || voiceMode === 'SILENT' || !galaxyActive || galaxyTransiting || activeDialogue || voicePanel.hidden) return;
+  voiceWelcomed = true;
+  voiceCaption.textContent = 'Welcome to CMC Universe. Choose a destination to explore.';
+  voiceCaption.hidden = false;
+  coreSpeech.speak(voiceCaption, 'essential');
+}
+function requestVoiceMode(mode) {
+  if (window.parent !== window) window.parent.postMessage({ type: 'cmc-core-voice-mode', mode: mode }, location.origin);
+}
+voiceToggle.addEventListener('click', function () { requestVoiceMode(voiceMode === 'SILENT' ? voiceLast : 'SILENT'); });
+voiceSelect.addEventListener('change', function () { requestVoiceMode(voiceSelect.value); });
+if (typeof MutationObserver === 'function') new MutationObserver(function () { coreSpeech.checkCaption(); }).observe(document.body, { childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'], subtree: true });
 var presenceCue = presence.sample();
 var pendingAchievement = 0;
 var activeDialogue = null, dialogueSize = { width: 300, height: 164 }, lastDialoguePosition = '';
@@ -1814,6 +1849,7 @@ ringButtons.forEach(function (button) {
   button.addEventListener('click', function () { selectGalaxyRing(button.dataset.ring); });
 });
 function clearGalaxyRoute() {
+  coreSpeech.stop(); voiceCaption.hidden = true;
   selectedWorld?.link.removeAttribute('aria-current');
   selectedWorld = null;
   routeTrace.setAttribute('hidden', '');
@@ -1837,6 +1873,7 @@ function refreshCoreDialogue() {
   setCoreDisplay(document.getElementById('core-dialogue-status'), cue.status);
   setCoreDisplay(document.getElementById('galaxy-route-name'), destination.name);
   setCoreDisplay(dialogueMessage, cue.message);
+  coreSpeech.checkCaption();
   setCoreDisplay(document.getElementById('galaxy-launch-label'), cue.action);
   var tipWasFocused = document.activeElement === dialogueTip;
   var decision = activeDialogue.decision;
@@ -1855,6 +1892,7 @@ function refreshCoreDialogue() {
 }
 function openCoreDialogue(destination, trigger, confirm) {
   if (!window.CMCCoreDialogue || !galaxyActive || galaxyTransiting) return;
+  coreSpeech.stop(); voiceCaption.hidden = true;
   var first = !activeDialogue;
   activeDialogue = { destination: destination, trigger: trigger, confirm: confirm };
   dialogueSuggestion.hidden = true;
@@ -1866,6 +1904,19 @@ function openCoreDialogue(destination, trigger, confirm) {
   presence.cancel();
   syncRoutePresence();
   requestCoreDecision();
+  // Only immutable public route copy; never account confirmations, progress or personalized decisions.
+  var safeLines = {
+    'toefl-junior-assessments': 'TOEFL World contains assessment packs. Choose a resource to explore.',
+    'kid-grades': 'Student Universe located. Choose your grade to find its learning materials.',
+    'teacher-command-center': 'Teacher System located. The command bridge is ready to receive you.',
+    'interactive-demo': 'AI Academy contains teaching demos. The previews do not save work or call an AI service.',
+    'brain-lounge': 'Games Planet located. Its challenges are ready to explore.',
+    'gep-isec': 'Research Labs located. Language lessons and practice materials are ahead.',
+    'library': 'Knowledge Vault located. The reading room is ahead.',
+    'announcements': 'Community Network located. Latest dispatches are available.'
+  };
+  if (activeDialogue.mode === 'report' && dialogueMessage.textContent === 'Dark matter signature confirmed. This sector is sealed; no entry route is available.') coreSpeech.speak(dialogueMessage, 'essential');
+  else if (activeDialogue.mode === 'enter' && Object.prototype.hasOwnProperty.call(safeLines, destination.route) && dialogueMessage.textContent === safeLines[destination.route]) coreSpeech.speak(dialogueMessage, 'guide');
   launchLink.focus({ preventScroll: true });
 }
 function syncRoutePresence(previousMode) {
@@ -1885,6 +1936,7 @@ function notifyCoreDialogue(open) {
   if (window.parent !== window) window.parent.postMessage({ type: 'cmc-core-dialogue-mode', open: open }, location.origin);
 }
 function closeCoreDialogue(restore) {
+  coreSpeech.stop();
   if (!activeDialogue) return;
   var trigger = activeDialogue.trigger;
   activeDialogue = null;
@@ -2190,7 +2242,8 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
       presence.show('DISCOVERY');
       updateDiscovery();
       var resolved = window.CMCCoreDialogue.signal('WORLD_DISCOVERED');
-      document.getElementById('galaxy-signal-core').textContent = 'CMC Core · ' + resolved.message;
+      document.getElementById('galaxy-signal-core').textContent = resolved.message;
+      if (resolved.message === 'Coordinates resolved. A new sector has been charted; destination access is checked separately.') coreSpeech.speak(document.getElementById('galaxy-signal-core'), 'essential');
       galaxyWorlds[i].emergedAt = elapsedSceneTime;
       updateGalaxyWorlds(REDUCED ? 0 : elapsedSceneTime);
       announceMap(resolved.message + ' ' + world.name + ' revealed.');
@@ -2508,7 +2561,22 @@ window.addEventListener('message', function (event) {
     pendingAchievement = performance.now() + 30000;
     return;
   }
+  if (event.data?.type === 'cmc-core-voice-preference') {
+    voiceMode = ['SILENT', 'ESSENTIAL', 'GUIDE'].includes(event.data.mode) ? event.data.mode : 'SILENT';
+    voiceLast = event.data.last === 'GUIDE' ? 'GUIDE' : 'ESSENTIAL';
+    coreSpeech.setMode(voiceMode);
+    if (voiceMode === 'SILENT') voiceCaption.hidden = true;
+    voiceToggle.disabled = voiceSelect.disabled = event.data.ready !== true || !window.CMCCoreSpeech;
+    voiceToggle.textContent = voiceMode === 'SILENT' ? 'Unmute voice' : 'Mute voice';
+    voiceToggle.setAttribute('aria-pressed', String(voiceMode !== 'SILENT'));
+    voiceSelect.value = voiceMode;
+    voiceReady = event.data.ready === true;
+    maybeWelcome();
+    return;
+  }
   if (event.data?.type === 'cmc-core-scope-reset') {
+    coreSpeech.stop(); coreSpeech.setMode('SILENT'); voiceMode = 'SILENT';
+    voiceToggle.disabled = voiceSelect.disabled = true; voiceCaption.hidden = true; voiceWelcomed = false; voiceReady = false;
     pendingAchievement = 0;
     presence.cancel();
     if (activeDialogue) syncRoutePresence();
@@ -2529,6 +2597,16 @@ window.addEventListener('message', function (event) {
       activeDialogue.decision = { reason: event.data.reason, confidence: event.data.confidence, why: event.data.why };
       refreshCoreDialogue();
       presence.resolve(event.data.requestId, event.data.recommended === true && !dialogueRecommendation.hidden);
+      // Only generic, explicitly approved recommendation wording, never activity or evidence.
+      var safeRecommendations = {
+        'requested-route': 'This destination matches your request.',
+        'requested-practice': 'This practice matches your request.',
+        'requested-creation': 'The Studio matches your request.'
+      };
+      if (!activeDialogue.voiceRecommendationSpoken && event.data.recommended === true && event.data.confidence === 'MEDIUM' && !dialogueRecommendation.hidden &&
+          Object.prototype.hasOwnProperty.call(safeRecommendations, event.data.reason) && dialogueRecommendation.textContent === safeRecommendations[event.data.reason]) {
+        if (coreSpeech.speakWhenIdle(dialogueRecommendation, 'guide')) activeDialogue.voiceRecommendationSpoken = true;
+      }
     }
     return;
   }
@@ -2555,9 +2633,11 @@ window.addEventListener('message', function (event) {
   }
   if (event.data?.type !== 'cmc-galaxy-presentation') return;
   galaxyActive = event.data.active === true;
+  voicePanel.hidden = !galaxyActive || event.data.transiting === true;
   if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
   galaxyTransiting = event.data.transiting === true;
-  if (!galaxyActive || galaxyTransiting) { pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); presence.cancel(); }
+  maybeWelcome();
+  if (!galaxyActive || galaxyTransiting) { coreSpeech.stop(); pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); presence.cancel(); }
   showKnowledge(event.data.knowledge);
   hostDiscoveries = Array.isArray(event.data.discovered) ? event.data.discovered : [];
   updateDiscovery();
@@ -3426,7 +3506,7 @@ document.addEventListener('keydown', function (e) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
     revealGalaxy(false); return;
   }
-  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core, #galaxy-route-controls')) return;
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core, #galaxy-route-controls, #core-voice-panel')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') { if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); } else if (focus.node >= 0) unfocus(); else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); } return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -3567,6 +3647,8 @@ function updateShared(dt) {
 // Art direction only: tint the existing membrane, orbit bands, nucleus and neural web.
 var presencePalette = {
   IDLE:          [CYAN, VIOLET, .44, 0, 1, 0],
+  SPEAKING:      [0xa9eaff, 0x708de0, .45, .24, 1.05, 0],
+  FINISHED:      [CYAN, VIOLET, .44, .05, 1, 0],
   LISTENING:     [0x62edff, 0x328ce6, .48, .18, 1, 0],
   THINKING:      [0x5fe4ff, 0x9d70ff, .62, .70, 1.55, 0],
   RECOMMENDING:  [0xc1edff, 0x64aaff, .48, .18, 1.05, 0],
@@ -3595,7 +3677,7 @@ function applyHolo(h, dt, hoverAmt) {
   var state = presenceCue.state, phase = presenceCue.progress, light = presenceLight;
   var inward = state === 'LISTENING';
   var outward = state === 'RECOMMENDING' || state === 'ACHIEVEMENT' || state === 'UNLOCKED';
-  var wave = inward || outward ? (REDUCED ? .22 : Math.pow(Math.sin(PI * phase), 1.25)) : 0;
+  var wave = state === 'SPEAKING' ? (REDUCED ? .08 : .10 + .08 * Math.sin(coreTime * 2)) : inward || outward ? (REDUCED ? .22 : Math.pow(Math.sin(PI * phase), 1.25)) : 0;
   var cu = h.coreMat.uniforms; cu.uTime.value = coreTime; cu.uCamPos.value.copy(cam); cu.uCursor.value.copy(cursorLocal);
   cu.uColorA.value.copy(light.a); cu.uColorB.value.copy(light.b);
   cu.uDistortion.value = light.warp * .58;

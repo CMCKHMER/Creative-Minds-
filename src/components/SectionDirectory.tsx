@@ -1,5 +1,6 @@
+import { coreVoicePreferences, connectCoreVoicePreferences, type CoreVoiceMode } from '../lib/coreVoicePreferences';
 import { explainCoreEvidence } from '../lib/coreDecisionVoice';
-import { coreMemory } from '../lib/coreMemory';
+import { coreMemory, type MemoryScope } from '../lib/coreMemory';
 import { hasRecommendationEvidence, subscribeDecisionRefresh } from '../lib/coreIntegration';
 import type { CoreDecision, SurveyBearing } from '../lib/coreDecision';
 import { reportMapInteraction, subscribeCoreInteractions } from '../lib/universeInteractions';
@@ -77,7 +78,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   coreDestination?: { route: string; title: string } | null;
   onCoreDialogueReady?: () => void;
   decideSelectedRoute?: (route: string) => CoreDecision;
-  decisionScope?: string | null;
+  decisionScope?: MemoryScope;
   coreSurvey?: SurveyBearing | null;
   transiting?: boolean;
   flyToPage?: FlyToPage;
@@ -109,9 +110,20 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-survey', ...coreSurvey }, window.location.origin);
   }, [coreSurvey]);
 
+  const syncVoice = useCallback(() => {
+    const preference = coreVoicePreferences.getSnapshot();
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-voice-preference', ...preference }, window.location.origin);
+  }, []);
   useLayoutEffect(() => {
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-scope-reset' }, window.location.origin);
-  }, [decisionScope]);
+    coreVoicePreferences.setScope(decisionScope);
+    syncVoice();
+  }, [decisionScope, syncVoice]);
+  useEffect(() => {
+    const unsubscribe = coreVoicePreferences.subscribe(syncVoice);
+    const disconnect = connectCoreVoicePreferences();
+    return () => { unsubscribe(); disconnect(); };
+  }, [syncVoice]);
 
   useLayoutEffect(() => {
     // Invalidate any visible explanation on an account or decision-context change.
@@ -167,7 +179,11 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown; requestId?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown; requestId?: unknown; mode?: unknown };
+      if (message.type === 'cmc-core-voice-mode') {
+        if (typeof message.mode === 'string' && ['SILENT', 'ESSENTIAL', 'GUIDE'].includes(message.mode)) coreVoicePreferences.setMode(message.mode as CoreVoiceMode);
+        return;
+      }
       if (message.type === 'cmc-core-dialogue-ready') { onCoreDialogueReady?.(); return; }
       if (message.type === 'cmc-core-decision-request') {
         if (!galaxyActive || transiting || !decideSelectedRoute || typeof message.route !== 'string' || !Number.isSafeInteger(message.requestId)) return;
@@ -381,7 +397,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
-          onLoad={() => { syncGalaxy(); syncHeaderClearance(); }}
+          onLoad={() => { syncGalaxy(); syncHeaderClearance(); syncVoice(); }}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
           src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"
