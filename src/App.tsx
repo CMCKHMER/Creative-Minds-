@@ -805,7 +805,7 @@ function AppBody() {
         transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight} onOpenCore={openCore} onOpenAtlas={openAtlas}
         teacher={teacher} member={member} account={account} planner={planner} admin={admin}
         coreDestination={coreDestination} onCoreDialogueReady={markCoreDialogueReady}
-        decideSelectedRoute={decideSelectedRoute} coreSurvey={coreSurvey}
+        decideSelectedRoute={decideSelectedRoute} decisionScope={memoryScope} coreSurvey={coreSurvey}
       />
 
       <GalaxyTransit flight={flight} />
