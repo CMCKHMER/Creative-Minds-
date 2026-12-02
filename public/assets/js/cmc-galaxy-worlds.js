@@ -70,7 +70,8 @@
   ];
   var surveyKey = 'cmc-galaxy-survey-v1';
   function makeSurvey(storage) {
-    var survey = { signals: [], relics: [], echoes: [] };
+    var survey = { signals: [], relics: [], echoes: [], signalProgress: null };
+    var signalStages = ['DETECTED', 'ANALYZING', 'PARTIALLY_DECODED', 'COORDINATES_FOUND'];
     var signalIds = worlds.filter(function (w) { return w.signal; }).map(function (w) { return w.route; });
     var finds = artifacts.concat(collectibles);
     var relicIds = finds.map(function (a) { return a.id; });
@@ -91,6 +92,14 @@
             return survey[kind].includes(id) || (Array.isArray(raw[kind]) && raw[kind].includes(id));
           });
         });
+        // Only the current signal can have intermediate progress. It is map
+        // presentation state, never a role, entitlement, or access decision.
+        var progress = raw.signalProgress;
+        var current = nextSignal();
+        if (progress && progress.id === current && Number.isInteger(progress.step) && progress.step >= 0 && progress.step < signalStages.length) {
+          var old = survey.signalProgress && survey.signalProgress.id === current ? survey.signalProgress.step : 0;
+          survey.signalProgress = { id: current, step: Math.max(old, progress.step) };
+        } else if (survey.signalProgress && survey.signalProgress.id !== current) survey.signalProgress = null;
         // Accept only the contiguous story prefix; old survey saves have no echoes yet.
         var saved = Array.isArray(raw.echoes) ? raw.echoes : [];
         var known = 0;
@@ -106,17 +115,34 @@
       return true;
     }
     function nextSignal() { return signalIds.find(function (id) { return !survey.signals.includes(id); }); }
+    function signalState(id) {
+      if (!signalIds.includes(id)) return null;
+      if (survey.signals.includes(id)) return 'WORLD_DISCOVERED';
+      if (id !== nextSignal()) return 'UNDETECTED';
+      return signalStages[survey.signalProgress && survey.signalProgress.id === id ? survey.signalProgress.step : 0];
+    }
+    function advanceSignal(id) {
+      refresh();
+      if (id !== nextSignal()) return false;
+      var step = survey.signalProgress && survey.signalProgress.id === id ? survey.signalProgress.step : 0;
+      if (step >= signalStages.length - 1) return false;
+      survey.signalProgress = { id: id, step: step + 1 };
+      try { storage.setItem(surveyKey, JSON.stringify(survey)); } catch (_) { /* In-memory only. */ }
+      return true;
+    }
     refresh();
     return {
       refresh: refresh,
       nextSignal: nextSignal,
+      signalState: signalState,
+      advanceSignal: advanceSignal,
       nextEcho: nextEcho,
       decoded: function (id) { return survey.echoes.includes(id); },
       decode: function (id) { return mark('echoes', id, function () { return nextEcho()?.id === id; }); },
       revealed: revealed,
       detectable: detectable,
       found: function (id) { return survey.relics.includes(id); },
-      scan: function (id) { return mark('signals', id, function () { return id === nextSignal(); }); },
+      scan: function (id) { var done = mark('signals', id, function () { return id === nextSignal() && signalState(id) === 'COORDINATES_FOUND'; }); if (done) survey.signalProgress = null; return done; },
       recover: function (id) { return mark('relics', id, function () { return detectable(id); }); }
     };
   }
