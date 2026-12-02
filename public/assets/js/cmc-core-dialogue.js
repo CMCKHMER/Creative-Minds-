@@ -2,16 +2,16 @@
 (function (root) {
   'use strict';
   var transmissions = {
-    'toefl-junior-assessments': 'TOEFL World located. Ready to continue your training?',
+    'toefl-junior-assessments': 'TOEFL World contains assessment packs. Choose a resource to explore.',
     'kid-grades': 'Student Universe located. Choose your grade to find its learning materials.',
     'teacher-command-center': 'Teacher System located. The command bridge is ready to receive you.',
     'lms-workspace': 'Teacher clearance confirmed. The Studio is ready.',
-    'interactive-demo': 'AI Academy located. Explore the tools before bringing them into class.',
+    'interactive-demo': 'AI Academy contains teaching demos. The previews do not save work or call an AI service.',
     'brain-lounge': 'Games Planet located. Its challenges are ready to explore.',
     'gep-isec': 'Research Labs located. Language lessons and practice materials are ahead.',
     'library': 'Knowledge Vault located. The reading room is ahead.',
     'announcements': 'Community Network located. Latest dispatches are available.',
-    'toefl-mini-test': 'Member clearance confirmed. Ready for a timed practice set?'
+    'toefl-mini-test': 'Member access confirmed. The timed practice set is available.'
   };
   var requirements = {
     teacher: 'This gateway requires verified teacher access.',
@@ -21,17 +21,37 @@
     admin: 'This route is reserved for CMC administrators.'
   };
 
-  // Confidence changes wording only. It cannot change the selected action.
+  // Presentation only: reason and confidence are supplied by the decision engine.
+  // Unknown combinations stay silent; language never selects or changes an action.
+  var explanations = Object.freeze({
+    LOW: Object.freeze({
+      'no-evidence': 'I do not have enough recorded activity to suggest a next step.',
+      'sealed': 'This signal has no available destination.',
+      'selected-route': 'You selected this destination. This is not a personal recommendation.',
+      'requested-practice': 'You selected this practice. This is not a personal recommendation.',
+      'requested-creation': 'You selected the Studio. This is not a personal recommendation.',
+      'available-signal': 'The map has detected a signal. Its destination is not yet charted.'
+    }),
+    MEDIUM: Object.freeze({
+      'missed-items': 'Your latest recorded attempt included missed answers. Review may help.',
+      'recent-practice': 'You recently completed this practice. You could continue here.',
+      'preferred-practice': 'Your recorded activity points to this practice as an option.',
+      'requested-practice': 'This practice matches your request.',
+      'related-world': 'This destination has a connection to your current context or recorded activity.',
+      'requested-route': 'This destination matches your request.',
+      'selected-route': 'You selected this destination.',
+      'clearance-required': 'I can show the access requirements, but I cannot grant entry.',
+      'expedition-briefing': 'The briefing is available; the archive has separate requirements.',
+      'requested-creation': 'The Studio matches your request.'
+    }),
+    HIGH: Object.freeze({
+      'active-task': 'This activity is still open. You can continue where you are.',
+      'preferred-practice': 'You have completed this activity more than once. Continuing is an option.'
+    })
+  });
   function explain(reason, confidence) {
-    if (confidence === 'LOW') return "I don't have enough activity yet to make a strong recommendation. Explore the universe and I'll gradually learn what helps you.";
-    if (confidence === 'HIGH' && reason === 'active-task') return 'This activity is still open. Continuing here is your strongest next step.';
-    if (confidence === 'HIGH' && reason === 'preferred-practice') {
-      return "You've been working through this pathway. Continuing here is your strongest next step.";
-    }
-    if (confidence !== 'MEDIUM') return undefined;
-    if (reason === 'missed-items') return 'Revisiting this practice may be useful before you move on.';
-    if (reason === 'clearance-required') return 'I can show you the access requirements, but cannot grant entry.';
-    return 'This may be a useful area to explore next.';
+    var level = Object.prototype.hasOwnProperty.call(explanations, confidence) && explanations[confidence];
+    return level && Object.prototype.hasOwnProperty.call(level, reason) ? level[reason] : undefined;
   }
 
   function resolve(destination, state) {
@@ -39,7 +59,7 @@
     if (state.mode === 'report') return { status: 'Sealed signal', message: 'Dark matter signature confirmed. This sector is sealed; no entry route is available.', action: 'View signal report' };
     if (state.mode === 'access') return {
       status: 'Clearance required',
-      message: requirements[destination.gate] || 'Clearance has not been confirmed for this gateway.', action: 'View access'
+      message: Object.prototype.hasOwnProperty.call(requirements, destination.gate) ? requirements[destination.gate] : 'Clearance has not been confirmed for this gateway.', action: 'View access'
     };
     if (destination.expedition) {
       var count = state.crossings;
