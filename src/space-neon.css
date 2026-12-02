@@ -1,0 +1,289 @@
+/* ============================================================
+   CMC SPACE-NEON LAYER
+   ------------------------------------------------------------
+   Owner request: "bring the colour and details back to the
+   design, with darker like space feeling … text needs some type
+   of transparent panels and buttons. I want buttons for small
+   links to be marble 3D design with neon blue for light and
+   purple for dark."
+
+   Four things live here, all additive (nothing is removed):
+
+   1. DEEP-SPACE CANVAS — nebula glows + a fixed starfield
+      painted as background layers on <body> (dark theme only;
+      the light theme gets a soft daylight aurora instead).
+   2. TEXT-CONTRAST PASS — the muted slate text tokens used all
+      over the site are re-tuned against the space canvas in the
+      dark theme (brighter) and against white in the light theme
+      (darker). Unlayered, so it beats every Tailwind utility
+      layer without !important. Dark slate-400 #94a3b8 lifts to
+      #a9bcdb (≈6.9:1 on #050914); light slate-400 drops to
+      #46536b (≈7.4:1 on white) — both clear WCAG AA body-text.
+   3. TRANSPARENT GLASS PANELS — text-heavy footer surfaces that
+      used to sit flat now float on glass, plus a reusable
+      .cmc-space-glass utility for any future panel.
+   4. MARBLE 3D SMALL-LINK BUTTONS — .cmc-marble-btn: veined
+      marble pill with a 3D bevel, neon-blue marble under the
+      light theme and purple marble under the dark theme.
+
+   Imported LAST from main.tsx so it sits on top of every skin.
+   ============================================================ */
+
+/* ---------- 1. deep-space canvas ---------- */
+html:not(.light) body {
+  background-color: #050914;
+  background-image:
+    /* starfield (two sizes × two tints, scattered) */
+    radial-gradient(1.4px 1.4px at 12% 22%, rgba(226, 240, 255, 0.85) 40%, transparent 41%),
+    radial-gradient(1.1px 1.1px at 28% 68%, rgba(196, 213, 255, 0.65) 40%, transparent 41%),
+    radial-gradient(1.6px 1.6px at 44% 14%, rgba(255, 241, 214, 0.75) 40%, transparent 41%),
+    radial-gradient(1.1px 1.1px at 63% 44%, rgba(226, 240, 255, 0.55) 40%, transparent 41%),
+    radial-gradient(1.5px 1.5px at 78% 74%, rgba(213, 225, 255, 0.7) 40%, transparent 41%),
+    radial-gradient(1.1px 1.1px at 88% 26%, rgba(255, 235, 225, 0.6) 40%, transparent 41%),
+    radial-gradient(1.3px 1.3px at 8% 84%, rgba(226, 240, 255, 0.6) 40%, transparent 41%),
+    radial-gradient(1.2px 1.2px at 34% 40%, rgba(255, 255, 255, 0.5) 40%, transparent 41%),
+    radial-gradient(1.1px 1.1px at 57% 88%, rgba(196, 213, 255, 0.55) 40%, transparent 41%),
+    radial-gradient(1.4px 1.4px at 93% 56%, rgba(255, 255, 255, 0.55) 40%, transparent 41%),
+    radial-gradient(1.2px 1.2px at 20% 6%, rgba(255, 255, 255, 0.5) 40%, transparent 41%),
+    radial-gradient(1.3px 1.3px at 71% 12%, rgba(196, 213, 255, 0.6) 40%, transparent 41%),
+    /* nebula glows */
+    radial-gradient(900px 640px at 82% -8%, rgba(124, 58, 237, 0.17), transparent 62%),
+    radial-gradient(820px 560px at -6% 26%, rgba(14, 165, 233, 0.14), transparent 60%),
+    radial-gradient(760px 620px at 50% 108%, rgba(56, 130, 246, 0.13), transparent 62%);
+  background-attachment: fixed;
+}
+
+html.light body {
+  background-image:
+    radial-gradient(1100px 700px at 85% -10%, rgba(59, 130, 246, 0.09), transparent 60%),
+    radial-gradient(900px 600px at -10% 40%, rgba(124, 58, 237, 0.08), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* ---------- 2. text-contrast pass (both themes) ---------- */
+/* dark theme: muted slate text lifts so it stays readable on the
+   darker space canvas */
+html:not(.light) body .text-slate-300 { color: #c5d3ea; }
+html:not(.light) body .text-slate-400 { color: #a9bcdb; }
+html:not(.light) body .text-slate-500 { color: #8fa1bd; }
+html:not(.light) body .text-slate-600 { color: #7d8fac; }
+/* light theme: muted slate text deepens so it stays readable on white */
+html.light body .text-slate-300 { color: #33415c; }
+html.light body .text-slate-400 { color: #46536b; }
+html.light body .text-slate-500 { color: #56647e; }
+html.light body .text-slate-600 { color: #4b5872; }
+
+/* ---------- 3. transparent glass panels for text ---------- */
+html body .cmc-space-glass,
+html body .cmc-footer-link-card {
+  background: rgba(10, 18, 38, 0.42);
+  border: 1px solid rgba(126, 180, 255, 0.14);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 12px 34px -18px rgba(2, 6, 23, 0.9);
+}
+html body .cmc-footer-link-card {
+  padding: 16px 18px;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+html body .cmc-footer-link-card:hover { border-color: rgba(126, 180, 255, 0.28); }
+html body .cmc-footer-legal,
+html body .cmc-footer-privacy {
+  background: rgba(10, 18, 38, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(126, 180, 255, 0.16);
+}
+html.light body .cmc-space-glass,
+html.light body .cmc-footer-link-card {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(23, 52, 89, 0.14);
+  box-shadow: 0 12px 34px -20px rgba(15, 23, 42, 0.35);
+}
+html.light body .cmc-footer-legal,
+html.light body .cmc-footer-privacy {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(23, 52, 89, 0.15);
+}
+
+/* ---------- 4. marble 3D small-link buttons ---------- */
+/* dark theme: PURPLE marble */
+.cmc-marble-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(216, 196, 255, 0.42);
+  color: #f3ecff;
+  text-shadow: 0 1px 1px rgba(23, 8, 60, 0.5);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(130% 190% at 12% 16%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 40%),
+    conic-gradient(from 210deg at 70% 80%, rgba(167, 139, 250, 0.35), rgba(59, 130, 246, 0.2) 90deg, rgba(236, 72, 153, 0.18) 180deg, rgba(167, 139, 250, 0.35) 360deg),
+    linear-gradient(158deg, #6d4bd8 0%, #7c3aed 30%, #5b2fb8 62%, #8b5cf6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 8px rgba(23, 8, 60, 0.55),
+    0 12px 26px -10px rgba(124, 58, 237, 0.6),
+    0 3px 8px rgba(2, 6, 23, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+/* marble veins — three crossed hairline gradients, blended over the stone */
+.cmc-marble-btn::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(58deg, rgba(30, 12, 66, 0.22) 0 1.5px, transparent 1.5px 12px),
+    repeating-linear-gradient(84deg, rgba(255, 255, 255, 0.09) 0 0.8px, transparent 0.8px 17px);
+  mix-blend-mode: overlay;
+  opacity: 0.85;
+}
+.cmc-marble-btn:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.2) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -3px 8px rgba(23, 8, 60, 0.5),
+    0 16px 34px -10px rgba(139, 92, 246, 0.75),
+    0 4px 10px rgba(2, 6, 23, 0.5);
+}
+.cmc-marble-btn:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow:
+    inset 0 2px 6px rgba(23, 8, 60, 0.6),
+    0 6px 14px -8px rgba(124, 58, 237, 0.5);
+}
+.cmc-marble-btn:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+/* light theme: NEON-BLUE marble */
+html.light .cmc-marble-btn {
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #062a44;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(130% 190% at 12% 16%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%),
+    conic-gradient(from 210deg at 70% 80%, rgba(34, 211, 238, 0.4), rgba(59, 130, 246, 0.25) 90deg, rgba(14, 165, 233, 0.2) 180deg, rgba(34, 211, 238, 0.4) 360deg),
+    linear-gradient(158deg, #7ee7fb 0%, #22d3ee 32%, #38bdf8 64%, #8ff0ff 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -3px 8px rgba(2, 90, 130, 0.35),
+    0 12px 26px -10px rgba(14, 165, 233, 0.65),
+    0 3px 8px rgba(15, 23, 42, 0.25);
+}
+html.light .cmc-marble-btn::after { opacity: 0.65; }
+html.light .cmc-marble-btn:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -3px 8px rgba(2, 90, 130, 0.3),
+    0 16px 34px -10px rgba(34, 211, 238, 0.8),
+    0 4px 10px rgba(15, 23, 42, 0.2);
+}
+html.light .cmc-marble-btn:focus-visible { outline-color: #0284c7; }
+
+/* the holographic skin force-paints every footer link on hover — keep the
+   marble buttons' own high-contrast label instead */
+.cmc-network-footer a.cmc-marble-btn,
+.cmc-network-footer a.cmc-marble-btn:hover { color: #f3ecff !important; }
+html.light .cmc-network-footer a.cmc-marble-btn,
+html.light .cmc-network-footer a.cmc-marble-btn:hover { color: #062a44 !important; }
+
+/* ---------- 5. marble on the footer's bottom-bar links ---------- */
+/* The three small bottom-bar links (Privacy information · Data requests ·
+   Member practice) carry the same marble treatment as .cmc-marble-btn,
+   applied purely in CSS so no JSX moves. Dark theme = purple marble; the
+   legal section's text links sit inside ul/li so the child selector
+   cannot reach them. */
+.cmc-network-footer div.flex.items-center.gap-4 > a[href="#privacy-notice"],
+.cmc-network-footer div.flex.items-center.gap-4 > a[href="#toefl-mini-test"] {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  border: 1px solid rgba(216, 196, 255, 0.42);
+  color: #f3ecff !important;
+  text-shadow: 0 1px 1px rgba(23, 8, 60, 0.5);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(130% 190% at 12% 16%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 40%),
+    conic-gradient(from 210deg at 70% 80%, rgba(167, 139, 250, 0.35), rgba(59, 130, 246, 0.2) 90deg, rgba(236, 72, 153, 0.18) 180deg, rgba(167, 139, 250, 0.35) 360deg),
+    linear-gradient(158deg, #6d4bd8 0%, #7c3aed 30%, #5b2fb8 62%, #8b5cf6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 8px rgba(23, 8, 60, 0.55),
+    0 12px 26px -10px rgba(124, 58, 237, 0.6),
+    0 3px 8px rgba(2, 6, 23, 0.55);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+.cmc-network-footer div.flex.items-center.gap-4 > a[href="#privacy-notice"]::after,
+.cmc-network-footer div.flex.items-center.gap-4 > a[href="#toefl-mini-test"]::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(58deg, rgba(30, 12, 66, 0.22) 0 1.5px, transparent 1.5px 12px),
+    repeating-linear-gradient(84deg, rgba(255, 255, 255, 0.09) 0 0.8px, transparent 0.8px 17px);
+  mix-blend-mode: overlay;
+  opacity: 0.85;
+}
+.cmc-network-footer div.flex.items-center.gap-4 > a[href="#privacy-notice"]:hover,
+.cmc-network-footer div.flex.items-center.gap-4 > a[href="#toefl-mini-test"]:hover {
+  transform: translateY(-2px);
+  filter: saturate(1.2) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -3px 8px rgba(23, 8, 60, 0.5),
+    0 16px 34px -10px rgba(139, 92, 246, 0.75),
+    0 4px 10px rgba(2, 6, 23, 0.5);
+}
+html.light .cmc-network-footer div.flex.items-center.gap-4 > a[href="#privacy-notice"],
+html.light .cmc-network-footer div.flex.items-center.gap-4 > a[href="#toefl-mini-test"] {
+  border-color: rgba(2, 132, 199, 0.45);
+  color: #062a44 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(130% 190% at 12% 16%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 42%),
+    conic-gradient(from 210deg at 70% 80%, rgba(34, 211, 238, 0.4), rgba(59, 130, 246, 0.25) 90deg, rgba(14, 165, 233, 0.2) 180deg, rgba(34, 211, 238, 0.4) 360deg),
+    linear-gradient(158deg, #7ee7fb 0%, #22d3ee 32%, #38bdf8 64%, #8ff0ff 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 -3px 8px rgba(2, 90, 130, 0.35),
+    0 12px 26px -10px rgba(14, 165, 233, 0.65),
+    0 3px 8px rgba(15, 23, 42, 0.25);
+}
+html.light .cmc-network-footer div.flex.items-center.gap-4 > a[href="#privacy-notice"]:hover,
+html.light .cmc-network-footer div.flex.items-center.gap-4 > a[href="#toefl-mini-test"]:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -3px 8px rgba(2, 90, 130, 0.3),
+    0 16px 34px -10px rgba(34, 211, 238, 0.8),
+    0 4px 10px rgba(15, 23, 42, 0.2);
+}

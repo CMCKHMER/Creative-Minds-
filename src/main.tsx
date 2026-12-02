@@ -13,6 +13,10 @@ import "./gold.css";
 // Site-wide command-sphere visual system, shared by the homepage and all routed pages.
 import "./holographic-theme.css";
 import "./learning-surfaces.css";
+// Space-neon finishing layer — deep-space canvas, text-contrast pass for both
+// themes, glass panels for text surfaces and the marble 3D small-link buttons
+// (neon-blue marble in the light theme, purple marble in the dark theme).
+import "./space-neon.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
