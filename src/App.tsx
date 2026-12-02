@@ -27,7 +27,7 @@ import { currentRelativeUrl, parseAuthSearch, safeReturnUrl, stripAuthParams } f
 import type { AccountType } from './lib/userProfile';
 import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
-import { hasActiveAccount, isAwaitingTeacherVerification } from './lib/gameAccess';
+import { hasActiveAccount, hasVerifiedTeacherAccess, isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { GalaxyTransit } from './components/GalaxyTransit';
 import { useGalaxyTransit } from './hooks/useGalaxyTransit';
