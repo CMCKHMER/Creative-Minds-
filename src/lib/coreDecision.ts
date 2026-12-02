@@ -46,7 +46,6 @@ export type DecisionContext = {
   crossings?: number;
   now?: number; // supplied by the application, never read from a clock in policy
 };
-export type DecisionTrace = { stage: 'availability' | 'related'; route: string; outcome: string; score?: number; rank?: number };
 export type DecisionRequest = { type: 'next' } | { type: 'selected'; route: string } | { type: 'search'; candidates: readonly string[]; contentIds?: readonly string[] };
 function grounded(choice: DecisionAction, target: string | null, ...evidence: CoreEvidence[]): CoreDecision {
   // Confidence describes support for this step, never the learner's ability or permission.
@@ -85,7 +84,7 @@ export function feedbackPattern(feedback: readonly RecommendationFeedback[], pre
 }
 
 /** A decision is data only: no clock, randomness, storage, navigation, or generated text. */
-export function decideCore(context: DecisionContext, request: DecisionRequest = { type: 'next' }, trace?: DecisionTrace[]): CoreDecision {
+export function decideCore(context: DecisionContext, request: DecisionRequest = { type: 'next' }): CoreDecision {
   const { memory, location, access, catalog, survey, crossings } = context;
   const items = buildContentIndex(catalog);
   const counts = new Map<string, number>();
@@ -110,12 +109,7 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
   const feedback = memory.preferences.feedback ?? [];
   const routePattern = (id: string) => feedbackPattern(feedback, (row) => row.destination === id, context.now);
   // Suppression is reversible: only the latest 12 explicit ratings count.
-  const available = (id: string) => {
-    const eligible = canSuggest(id);
-    const suppressed = eligible && routePattern(id).weight <= -2;
-    trace?.push({ stage: 'availability', route: id, outcome: !eligible ? 'Unavailable, locked, or not charted' : suppressed ? 'Suppressed by repeated recent feedback' : 'Eligible' });
-    return eligible && !suppressed;
-  };
+  const available = (id: string) => canSuggest(id) && routePattern(id).weight > -2;
 
   // Retain only the latest evidence per activity; an old miss must not override a newer result.
   const reviewed = new Set<string>();
@@ -184,13 +178,7 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
   const source = location ? destinations.get(location) : undefined;
   const worlds = memory.preferences.frequentlyVisitedWorlds ?? [];
   const skills = new Set([...(memory.learning.skillsPracticed ?? []), ...done.filter(({ id }) => Boolean(activityContent(id))).flatMap(({ id }) => graphActivitySkills(catalog.graph, id))]);
-  const related = [...destinations.values()].filter((destination) => {
-    if (destination.id === location || seen.has(destination.id)) {
-      trace?.push({ stage: 'related', route: destination.id, outcome: destination.id === location ? 'Current location' : 'Recently visited' });
-      return false;
-    }
-    return Boolean(routeContent(destination.id)) && available(destination.id);
-  })
+  const related = [...destinations.values()].filter((destination) => destination.id !== location && !seen.has(destination.id) && Boolean(routeContent(destination.id)) && available(destination.id))
     .map((destination) => {
       const evidence: CoreEvidence[] = [];
       let score = 0;
@@ -208,11 +196,9 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
           evidence.push({ type: 'feedback-pattern', count: pattern.count, response: pattern.weight > 0 ? 'helpful' : 'not-for-me' });
         }
       }
-      trace?.push({ stage: 'related', route: destination.id, outcome: score > 0 ? 'Scored' : 'No positive grounded score', score });
       return { id: destination.id, score, evidence };
     }).filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  related.forEach((entry, index) => trace?.push({ stage: 'related', route: entry.id, outcome: index === 0 ? 'Highest score' : entry.score < related[0].score ? 'Lower score than winner' : 'Equal score; route-ID tie-break', score: entry.score, rank: index + 1 }));
   if (related[0]) return open('EXPLORE', 'related-world', related[0].id, ...related[0].evidence);
   if (location === 'home' && survey?.signal) {
     const id = `survey:${survey.signal.signal}`;
