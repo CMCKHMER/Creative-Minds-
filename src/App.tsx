@@ -340,6 +340,18 @@ function AppBody() {
     });
   }, [startFlight, recordDiscovery]);
 
+  const [coreDialogueReady, setCoreDialogueReady] = useState(false);
+  const [coreDestination, setCoreDestination] = useState<{ route: string; title: string } | null>(null);
+  const markCoreDialogueReady = useCallback(() => setCoreDialogueReady(true), []);
+  useEffect(() => { if (route !== 'home') setCoreDestination(null); }, [route]);
+  const chooseCoreDestination = useCallback((id: string) => {
+    // Keep ordinary app navigation usable without WebGL or from standalone panels.
+    if (route !== 'home' || !coreDialogueReady) { flyToPage(id); return; }
+    if (!universeRoute(id) || flight) return;
+    const title = findPage(id)?.title ?? (id === SPEAKING_PRACTICE.id ? SPEAKING_PRACTICE.title : 'Teacher System');
+    setCoreDestination({ route: id, title });
+  }, [route, coreDialogueReady, flight, flyToPage]);
+
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);
 
@@ -767,6 +779,8 @@ function AppBody() {
         teacher={Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
           (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))}
         member={Boolean(firebaseAuth.session || memberAuth.status === 'active')}
+        account={hasActiveAccount(firebaseAuth.session)} planner={hasVerifiedTeacherAccess(firebaseAuth.session)} admin={firebaseAuth.isAdmin}
+        coreDestination={coreDestination} onCoreDialogueReady={markCoreDialogueReady}
       />
 
       <GalaxyTransit flight={flight} />
@@ -821,7 +835,7 @@ function AppBody() {
         open={paletteOpen}
         atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas}
         onClose={closeCore}
-        onOpenPage={flyToPage}
+        onOpenPage={chooseCoreDestination}
       />
 
       {/* Teacher Free Pass Modal — uses Firebase Authentication (Email/Password

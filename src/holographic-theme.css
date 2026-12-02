@@ -2977,3 +2977,8 @@ html.light .cmc-atlas-filter select { background:#f5faff; color:#203755; }
 .cmc-atlas-entry { flex:none; border:1px solid #748ab8; padding:6px 12px; min-height:38px; border-radius:999px; background:#142039; color:#e4f0ff; font-size:.75rem; font-weight:750; }
 html.light .cmc-atlas-entry { background:#f4f8ff; color:#172d50; }
 .cmc-world-panel--standalone > .cmc-atlas-entry { position:relative; z-index:2; margin:8px; }
+
+/* Raise only the existing sphere while it is transmitting an active route. */
+.cmc-app[data-route='home'][data-core-dialogue-open] .cmc-sphere-environment { z-index:45; }
+.cmc-app[data-route='home'][data-core-dialogue-open] :is(.cmc-intelligence-overlay,.cmc-news-earth-slot--sphere) { visibility:hidden; }
+.cmc-app[data-route='home'][data-core-dialogue-open] .cmc-nav { z-index:46; }
