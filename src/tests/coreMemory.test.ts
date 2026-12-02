@@ -23,6 +23,26 @@ const firebase = 'firebase:a';
 const supabase = 'supabase:a';
 
 describe('Core memory', () => {
+  it('keeps explicit, validated feedback scoped, bounded and separate from navigation', () => {
+    const { store, local } = harness();
+    store.setScope(firebase);
+    const guard = store.captureIdentity();
+    const entry = { type: 'PRACTICE' as const, destination: 'games', context: 'home', response: 'helpful' as const };
+    expect(store.recordRecommendationFeedback(entry, guard)).toBe(true);
+    expect(store.getSnapshot().preferences.feedback).toMatchObject([{ ...entry, at: expect.any(Number) }]);
+    expect(store.recordRecommendationFeedback({ ...entry, destination: 'unknown' }, guard)).toBe(false);
+    store.setScope(supabase);
+    expect(store.getSnapshot().preferences.feedback).toBeNull();
+    expect(store.recordRecommendationFeedback(entry, guard)).toBe(false);
+    store.setScope(firebase);
+    expect(store.getSnapshot().preferences.feedback).toHaveLength(1);
+    for (let i = 0; i < 40; i++) store.recordRecommendationFeedback(entry, store.captureIdentity());
+    expect(store.getSnapshot().preferences.feedback).toHaveLength(32);
+    expect(JSON.stringify(local.get(CORE_MEMORY_ACCOUNT_PREFIX + firebase))).not.toContain('email');
+    store.setScope(null);
+    expect(store.getSnapshot().preferences.feedback).toBeNull();
+  });
+
   it('separates selection, locked access and arrival and maintains the current pathway', () => {
     const { store, publish } = harness();
     publish('destination_entered', 'library'); // No actor has resolved yet.

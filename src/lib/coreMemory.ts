@@ -9,6 +9,7 @@ export type Evidence = { id: string; count: number };
 export type SearchMemory = { topic: string | null; at: number };
 export type PracticeResult = { id: string; correct: number; total: number; answered: number; at: number };
 type PrivateResult = PracticeResult & { practiced: readonly string[]; review: readonly string[] };
+export type RecommendationFeedback = { type: 'PRACTICE' | 'EXPLORE' | 'REVIEW' | 'CREATE'; destination: string; context: string | null; at: number; response: 'helpful' | 'not-for-me' };
 type RecommendationMemory = { id: string; feedback: 'accepted' | 'dismissed'; at: number };
 type LearningActivity = { id: string; phase: 'started' | 'finished'; at: number };
 type Trail = {
@@ -18,13 +19,13 @@ type Trail = {
 };
 type Profile = {
   visits: Evidence[]; completed: Evidence[]; accepted: Evidence[]; dismissed: Evidence[];
-  artifacts: string[]; unlocks: string[]; results: PracticeResult[];
+  artifacts: string[]; unlocks: string[]; results: PracticeResult[]; feedback: RecommendationFeedback[];
 };
 const LIMIT = 96, RECENT = 16;
 export const CORE_MEMORY_SESSION_KEY = 'cmc-core-memory-session-v1';
 export const CORE_MEMORY_ACCOUNT_PREFIX = 'cmc-core-memory-account-v1:';
 const emptyTrail = (): Trail => ({ currentDestination: null, previousDestination: null, recentDestinations: [], recentSelections: [], recentSearches: [], recentLearningActivities: [], currentTask: null, recentRecommendations: [], observedAchievements: [], observedWorldUnlocks: [] });
-const emptyProfile = (): Profile => ({ visits: [], completed: [], accepted: [], dismissed: [], artifacts: [], unlocks: [], results: [] });
+const emptyProfile = (): Profile => ({ visits: [], completed: [], accepted: [], dismissed: [], artifacts: [], unlocks: [], results: [], feedback: [] });
 const machineId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9:_-]{0,79}$/.test(id);
 const activityId = (id: unknown): id is string => machineId(id) && (/^(game|workbook|practice):/.test(id) || id === 'toefl-mini-test' || Object.prototype.hasOwnProperty.call(practiceSkills, id));
 const achievementId = (id: string) => ACHIEVEMENTS.some((item) => item.id === id);
@@ -54,9 +55,18 @@ function result(value: unknown): PracticeResult | null {
   return activityId(id) && time(correct) && time(total) && time(answered) && time(at) && total > 0 && total <= 1000 && correct <= answered && answered <= total
     ? { id, correct, total, answered, at } : null;
 }
+function feedbackRecord(value: unknown): RecommendationFeedback | null {
+  const { type, destination, context, at, response } = record(value);
+  if ((type !== 'PRACTICE' && type !== 'EXPLORE' && type !== 'REVIEW' && type !== 'CREATE') ||
+      !machineId(destination) || !knownRoute(destination) || destination === 'toefl-ibt-exam' ||
+      !(context === null || (machineId(context) && knownDestination(context))) || !time(at) ||
+      (response !== 'helpful' && response !== 'not-for-me')) return null;
+  return { type, destination, context, at, response };
+}
 function readProfile(value: unknown): Profile {
   const row = record(value);
   return {
+    feedback: list(row.feedback, 32).flatMap((item) => { const clean = feedbackRecord(item); return clean ? [clean] : []; }),
     visits: evidence(row.visits, knownRoute), completed: evidence(row.completed, activityId),
     accepted: evidence(row.accepted, recommendationId), dismissed: evidence(row.dismissed, recommendationId),
     artifacts: ids(row.artifacts, knownArtifact), unlocks: ids(row.unlocks, knownRoute),
@@ -124,6 +134,7 @@ function summarize(trail: Trail, profile: Profile, privateResults: PrivateResult
       worldsUnlocked: known([...new Set([...profile.unlocks, ...trail.observedWorldUnlocks])]), artifactsDiscovered: known(profile.artifacts),
     },
     preferences: {
+      feedback: known(profile.feedback),
       frequentlyVisitedWorlds: known(repeatedWorlds), contentRevisited: known(repeatedRoutes.map(({ id }) => id)),
       preferredLearningActivities: known(repeatedActivities), recommendationsAccepted: known(profile.accepted),
       recommendationsDismissed: known(profile.dismissed),
@@ -233,6 +244,14 @@ export function createCoreMemory(io: MemoryIO) {
       if (saved === undefined) return;
       profile = readProfile(saved);
       publish(false);
+    },
+    recordRecommendationFeedback(input: Omit<RecommendationFeedback, 'at'>, identityValid: () => boolean) {
+      if (scope === undefined || !identityValid()) return false;
+      const feedback = feedbackRecord({ ...input, at: io.now() });
+      if (!feedback) return false;
+      updateProfile((p) => ({ ...p, feedback: prepend(p.feedback, feedback, 32) }));
+      publish();
+      return true;
     },
     recordSearch(topic: string | null) {
       if (scope === undefined) return;

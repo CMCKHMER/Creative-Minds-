@@ -361,7 +361,7 @@ function AppBody() {
         account: firebaseAuth.hydrated ? account : undefined, planner: firebaseAuth.hydrated ? planner : undefined,
         admin: firebaseAuth.hydrated ? admin : undefined, classroom };
     return { location: route, memory: coreMemory.getSnapshot(), catalog: readUniverseMemory(),
-      access, survey: readCoreSurvey(coreDialogueReady), crossings };
+      access, survey: readCoreSurvey(coreDialogueReady), crossings, now: Date.now() };
   }, [route, firebaseAuth.session, firebaseAuth.hydrated, rolesReady, teacher, member, account, planner, admin, classroom, coreDialogueReady, crossings]);
   const decideSelectedRoute = useCallback((id: string) => decideCore(decisionContext(), { type: 'selected', route: id }), [decisionContext]);
   const showSurvey = useCallback(({ ring, signal }: SurveyBearing) => {

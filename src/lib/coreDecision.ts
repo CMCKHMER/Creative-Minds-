@@ -1,4 +1,5 @@
-import type { CoreMemorySnapshot } from './coreMemory';
+import type { CoreMemorySnapshot, RecommendationFeedback } from './coreMemory';
+import { memoryPathway } from './coreMemoryCatalog';
 import { knownRoute, readUniverseMemory } from './coreMemoryCatalog';
 import { graphActivityRoute, graphActivitySkills, graphKey } from './universeGraph';
 
@@ -19,7 +20,8 @@ export type CoreEvidence =
   | { type: 'connected-route'; route: string }
   | { type: 'repeat-visits'; count: number }
   | { type: 'shared-skill'; skill: string }
-  | { type: 'detectable-signal'; ring: SurveyRing };
+  | { type: 'detectable-signal'; ring: SurveyRing }
+  | { type: 'feedback-pattern'; count: number; response: 'helpful' | 'not-for-me' };
 type DecisionAction =
   | Readonly<{ kind: 'NO_RECOMMENDATION'; reason: 'no-evidence' | 'sealed'; action: null }>
   | Readonly<{ kind: 'CONTINUE'; reason: 'active-task'; action: { type: 'stay' } }>
@@ -40,6 +42,7 @@ export type DecisionContext = {
   catalog: Catalog;
   survey: CoreSurvey | null;
   crossings?: number;
+  now?: number; // supplied by the application, never read from a clock in policy
 };
 export type DecisionRequest = { type: 'next' } | { type: 'selected'; route: string } | { type: 'search'; candidates: readonly string[] };
 function grounded(choice: DecisionAction, target: string | null, ...evidence: CoreEvidence[]): CoreDecision {
@@ -69,6 +72,15 @@ function routeGate(id: string, destination: Catalog['destinations'][number]): Co
   return gate === 'teacher' || gate === 'member' ? gate : undefined;
 }
 
+/** Bounded recency window, not a permanent preference or a claim about ability. */
+export function feedbackPattern(feedback: readonly RecommendationFeedback[], predicate: (row: RecommendationFeedback) => boolean, now?: number) {
+  const rows = feedback.slice(0, 12).filter((row) => (now === undefined || (row.at <= now && now - row.at <= 30 * 86_400_000)) && predicate(row));
+  const helpful = rows.filter((row) => row.response === 'helpful').length;
+  const negative = rows.length - helpful;
+  const difference = helpful - negative;
+  return { count: rows.length, weight: rows.length >= 2 && Math.abs(difference) >= 2 ? Math.sign(difference) * Math.min(2, Math.abs(difference)) : 0 };
+}
+
 /** A decision is data only: no clock, randomness, storage, navigation, or generated text. */
 export function decideCore(context: DecisionContext, request: DecisionRequest = { type: 'next' }): CoreDecision {
   const { memory, location, access, catalog, survey, crossings } = context;
@@ -86,10 +98,10 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
   };
   const charted = (id: string) => !destinations.get(id)?.requirements?.some(({ type }) => type === 'survey') || survey?.charted.includes(id) === true;
   const canSuggest = (id: string) => id !== 'users-admin' && gateStatus(id) === 'open' && (id === location || charted(id));
-  const recentFeedback = new Set(memory.session.recentRecommendations.slice(0, 4).map(({ id }) => id));
-  const dismissed = (id: string) => (memory.preferences.recommendationsDismissed?.find((item) => item.id === id)?.count ?? 0)
-    > (memory.preferences.recommendationsAccepted?.find((item) => item.id === id)?.count ?? 0);
-  const available = (id: string) => canSuggest(id) && !recentFeedback.has(id) && !dismissed(id);
+  const feedback = memory.preferences.feedback ?? [];
+  const routePattern = (id: string) => feedbackPattern(feedback, (row) => row.destination === id, context.now);
+  // Suppression is reversible: only the latest 12 explicit ratings count.
+  const available = (id: string) => canSuggest(id) && routePattern(id).weight > -2;
 
   // Retain only the latest evidence per activity; an old miss must not override a newer result.
   const reviewed = new Set<string>();
@@ -160,13 +172,21 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
         .flatMap(({ to }) => { const item = catalog.graph.get(to); return item ? graphActivitySkills(catalog.graph, item.id) : []; })
         .find((item) => skills.has(item));
       if (skill) { score += 1; evidence.push({ type: 'shared-skill', skill }); }
+      // Feedback can adjust an independently grounded candidate, never invent one.
+      if (score > 0 && destination.pathway) {
+        const pattern = feedbackPattern(feedback, (row) => memoryPathway(row.destination) === destination.pathway, context.now);
+        if (pattern.weight) {
+          score += pattern.weight;
+          evidence.push({ type: 'feedback-pattern', count: pattern.count, response: pattern.weight > 0 ? 'helpful' : 'not-for-me' });
+        }
+      }
       return { id: destination.id, score, evidence };
     }).filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   if (related[0]) return open('EXPLORE', 'related-world', related[0].id, ...related[0].evidence);
   if (location === 'home' && survey?.signal) {
     const id = `survey:${survey.signal.signal}`;
-    if (!recentFeedback.has(id) && !dismissed(id)) return grounded({ kind: 'DISCOVER', reason: 'available-signal', action: { type: 'show-survey', ...survey.signal } }, id, { type: 'detectable-signal', ring: survey.signal.ring });
+    return grounded({ kind: 'DISCOVER', reason: 'available-signal', action: { type: 'show-survey', ...survey.signal } }, id, { type: 'detectable-signal', ring: survey.signal.ring });
   }
   return none;
 }
