@@ -75,3 +75,16 @@ describe('Core presence (display only)', () => {
     expect(advance(3400).state).toBe('IDLE');
   });
 });
+
+describe('audio-linked presence', () => {
+  it('holds speaking for the audio lifecycle and finishes without overriding newer cues', () => {
+    let now = 0;
+    const root = window.CMCCorePresence.create(() => now, () => {}) as Presence & { speaking(): void; finished(): void };
+    root.begin(1, 'library'); root.speaking();
+    now += 10000; expect(root.sample().state).toBe('SPEAKING');
+    root.finished(); expect(root.sample().state).toBe('FINISHED');
+    now += 500; expect(root.sample().state).toBe('IDLE');
+    root.speaking(); root.show('WARNING'); root.finished();
+    expect(root.sample().state).toBe('WARNING');
+  });
+});
