@@ -642,6 +642,7 @@ html.embedded .hud .read-br { display:none; }
     </div>
     <div class="galaxy-telemetry">
       <p id="galaxy-discovery"><span id="galaxy-sector-count"></span><span id="galaxy-artifact-count"></span><span id="galaxy-signal-ring"></span></p>
+      <p id="galaxy-signal-core" class="galaxy-signal-core" role="status" aria-live="polite"></p>
       <button id="echo-bearing" type="button" hidden></button>
     </div>
   </div>
@@ -2141,18 +2142,28 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
     signal.type = 'button'; signal.className = 'cmc-galaxy-signal';
     signal.dataset.signal = world.signal;
     signal.dataset.ring = world.ring;
-    signal.title = 'Scan this signal to chart a hidden sector';
     signal.hidden = true;
-    signal.innerHTML = '<span aria-hidden="true"></span><strong>Unknown signal detected</strong>';
+    signal.innerHTML = '<span aria-hidden="true"></span><strong></strong>';
     signal.addEventListener('click', function () {
-      if (!survey.scan(world.route)) return;
+      var state = survey.signalState(world.route);
+      if (state !== 'COORDINATES_FOUND') {
+        if (!survey.advanceSignal(world.route)) return;
+        updateDiscovery();
+        presence.show('DISCOVERY');
+        return;
+      }
+      // Only the survey implementation can chart the next resolved signal.
+      if (!survey.scan(world.route)) { updateDiscovery(); return; }
       reportMap('unknown_signal_discovered', world.signal);
+      // This existing map event records charting only; destination gates remain authoritative.
       reportMap('destination_unlocked', world.route);
-      presence.show('UNLOCKED', world.route);
+      presence.show('DISCOVERY');
       updateDiscovery();
+      var resolved = window.CMCCoreDialogue.signal('WORLD_DISCOVERED');
+      document.getElementById('galaxy-signal-core').textContent = 'CMC Core · ' + resolved.message;
       galaxyWorlds[i].emergedAt = elapsedSceneTime;
       updateGalaxyWorlds(REDUCED ? 0 : elapsedSceneTime);
-      announceMap(world.name + ' revealed. ' + (survey.nextSignal() ? 'Another signal is now detectable.' : 'All hidden signals resolved.'));
+      announceMap(resolved.message + ' ' + world.name + ' revealed.');
       if (window.parent !== window) window.parent.postMessage({ type: 'cmc-sector-charted', route: world.route }, location.origin);
       link.focus();
     });
@@ -2432,6 +2443,14 @@ function updateDiscovery() {
   }));
   var signalWorld = galaxyWorlds.find(function (entry) { return entry.world.route === nextSignal; });
   var clue = signalWorld ? ' · ' + window.CMCGalaxy.rings[signalWorld.world.ring].name.replace(' Ring', '') + ' signal' : '';
+  var signalCue = signalWorld && window.CMCCoreDialogue.signal(survey.signalState(signalWorld.world.route));
+  document.getElementById('galaxy-signal-core').textContent = signalCue ? 'CMC Core · ' + signalCue.message : 'CMC Core · No unknown signals are currently detectable.';
+  if (signalWorld && signalCue) {
+    signalWorld.signal.dataset.state = survey.signalState(signalWorld.world.route);
+    signalWorld.signal.querySelector('strong').textContent = signalCue.status + ' · ' + signalCue.action;
+    signalWorld.signal.title = signalCue.action;
+    signalWorld.signal.setAttribute('aria-label', signalCue.status + '. ' + signalCue.action);
+  }
   document.getElementById('galaxy-sector-count').textContent = count + '/' + sectors.length + ' charted';
   document.getElementById('galaxy-artifact-count').textContent = ' · ' + recovered + '/' + window.CMCGalaxy.artifacts.length + ' artifacts';
   document.getElementById('galaxy-signal-ring').textContent = clue;
