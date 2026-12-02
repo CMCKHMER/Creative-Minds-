@@ -1,3 +1,4 @@
+import { reportUniverse } from '../lib/universeInteractions';
 import { rewardCompletion } from '../hooks/useProgress';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -586,6 +587,12 @@ export function ReaderWorkbook({ workbook, onClose, onOpenPdf }: ReaderWorkbookP
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const session = useSignedInSession();
+  const startedWorkbook = useRef<string | null>(null);
+  useEffect(() => {
+    if (startedWorkbook.current === workbook.id) return;
+    startedWorkbook.current = workbook.id;
+    reportUniverse('lesson_started', `workbook:${workbook.id}`, 'lesson');
+  }, [workbook.id]);
 
   const [state, setState] = useState<SavedWorkbookState>(() => loadWorkbookState(workbook.id));
   const [sectionIdx, setSectionIdx] = useState(0);
@@ -759,6 +766,7 @@ export function ReaderWorkbook({ workbook, onClose, onOpenPdf }: ReaderWorkbookP
         readWorkbookOutbox().filter((item) => item.drillSlug === workbook.drillSlug).length,
       );
       if (res.ok && res.receipt) {
+        reportUniverse('lesson_completed', `workbook:${workbook.id}`, 'lesson');
         rewardCompletion(`workbook:${workbook.id}`);
         setState((prev) => ({
           ...prev,
