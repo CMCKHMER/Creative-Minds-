@@ -1,15 +1,8 @@
-import { LEARNING_GAMES } from '../data/learningGames';
-import { MINI_MOCK_SKILLS } from '../data/miniMockTest';
 import { atlasDestinations, corePathLabel, SPEAKING_PRACTICE } from './coreSearch';
 import { HORIZON_GATES } from './eventHorizon';
+import { buildUniverseGraph, graphKey, graphActivitySkills, type UniverseGraph } from './universeGraph';
 
 const exam = 'toefl-ibt-exam';
-export const practiceSkills: Readonly<Record<string, readonly string[]>> = Object.freeze(Object.fromEntries([
-  ...LEARNING_GAMES.map(({ id, skill }) => [`game:${id}`, [skill.toLowerCase()]]),
-  ['toefl-ibt-reading', ['reading']], ['toefl-ibt-listening', ['listening']],
-  ['toefl-ibt-writing', ['writing']], ['toefl-ibt-speaking', ['speaking']],
-  [SPEAKING_PRACTICE.id, ['speaking']],
-]));
 
 const pages = atlasDestinations(true);
 const destinations = new Set(['home', exam, ...pages.map(({ id }) => id), ...HORIZON_GATES.map(({ id }) => `horizon-${id}`)]);
@@ -30,33 +23,46 @@ interface GalaxyCatalog {
 }
 declare global { interface Window { CMCGalaxy?: GalaxyCatalog } }
 
+let cachedGalaxy: GalaxyCatalog | undefined;
+let cachedGraph: UniverseGraph | undefined;
+export function universeGraph(galaxy = typeof window === 'undefined' ? undefined : window.CMCGalaxy): UniverseGraph {
+  if (!cachedGraph || cachedGalaxy !== galaxy) { cachedGalaxy = galaxy; cachedGraph = buildUniverseGraph(galaxy); }
+  return cachedGraph;
+}
+
+// Preserve the event allowlist while sourcing skill facts from the graph.
+const practiceGraph = universeGraph();
+export const practiceSkills: Readonly<Record<string, readonly string[]>> = Object.freeze(Object.fromEntries(
+  practiceGraph.nodes.filter((item) => (item.kind === 'activity' && (item.id.startsWith('game:') || item.id === SPEAKING_PRACTICE.id))
+    || (item.kind === 'assessment' && /^toefl-ibt-(reading|listening|speaking|writing)$/.test(item.id)))
+    .map((item) => [item.id, Object.freeze(graphActivitySkills(practiceGraph, item.id))]),
+));
+
 /** Public catalog facts, not a list of routes an individual is allowed to enter. */
 export function readUniverseMemory(galaxy = typeof window === 'undefined' ? undefined : window.CMCGalaxy) {
+  const graph = universeGraph(galaxy);
   const worldMap = new Map(galaxy?.worlds.map((world) => [world.route, world]));
   const routes = [...pages, { id: exam, title: 'TOEFL iBT exam', blurb: 'The standalone four-section exam.', badge: undefined }];
-  const catalog = routes.map(({ id, title, blurb, badge }) => {
+  const catalog = routes.map(({ id, title, blurb }) => {
     const world = worldMap.get(id);
     const pathway = memoryPathway(id);
-    const artifacts = galaxy?.artifacts.filter((item) => item.world === id) ?? [];
-    const clearance = world?.gate ?? badge?.toLowerCase();
-    const requirements = [
-      ...(world?.signal ? [{ type: 'survey', id: world.signal }] : []),
-      ...(clearance ? [{ type: 'clearance', id: clearance }] : []),
-      ...([exam, SPEAKING_PRACTICE.id, 'toefl-ibt-mock'].includes(id) ? [{ type: 'account', id: 'verified-cmc' }] : []),
-    ];
-    const activities = id === 'games' ? LEARNING_GAMES.map((game) => ({ id: `game:${game.id}`, title: game.title, skills: practiceSkills[`game:${game.id}`] }))
-      : id === exam || id === 'toefl-ibt-mock' ? Object.keys(practiceSkills).filter((key) => key.startsWith('toefl-ibt-')).map((key) => ({ id: key, title: practiceSkills[key][0], skills: practiceSkills[key] }))
-      : id === 'toefl-mini-test' ? [{ id, title, skills: MINI_MOCK_SKILLS.map((skill) => skill.toLowerCase()) }]
-      : id === SPEAKING_PRACTICE.id ? [{ id, title, skills: practiceSkills[id] }]
-      : id === 'library' ? [{ id, title: 'Interactive reader workbooks', skills: ['reading'] }] : null;
+    const requirements = graph.outgoing(graphKey('destination', id), 'requires').flatMap(({ to }) => {
+      const value = graph.get(to)?.id ?? ''; const split = value.indexOf(':');
+      if (split < 0 || value.startsWith('horizon:')) return [];
+      return [{ type: value.slice(0, split), id: value.slice(split + 1) }];
+    });
+    const activityNodes = graph.outgoing(graphKey('destination', id), 'contains')
+      .map(({ to }) => graph.get(to)).filter((item) => item && (item.kind === 'activity' || item.kind === 'lesson' || item.kind === 'assessment'));
+    const activities = activityNodes.length ? activityNodes.map((item) => ({ id: item!.id, title: item!.title, skills: graphActivitySkills(graph, item!.id) })) : null;
     return {
       id, title, description: blurb, pathway, world: world?.name ?? null, worldDescription: world?.detail ?? null, ring: world?.ring ?? null,
       requirements: requirements.length ? requirements : null,
-      connectedDestinations: [...new Set([...routes.filter((route) => route.id !== id && pathway && memoryPathway(route.id) === pathway).map((route) => route.id), ...artifacts.map((item) => item.destination).filter((route) => route !== id)])],
+      connectedDestinations: [...new Set(graph.outgoing(graphKey('destination', id), 'related-to').map(({ to }) => graph.get(to)!.id))],
       activities,
     };
   });
   return {
+    graph,
     destinations: catalog,
     worlds: (galaxy?.worlds ?? []).map((world) => {
       const spec = catalog.find((destination) => destination.id === world.route);
