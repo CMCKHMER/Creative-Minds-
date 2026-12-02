@@ -446,3 +446,11 @@ html[data-core-circuit][data-core-presence='LOCKED'] #core-dialogue-tether { opa
 html.light #core-presence-circuit path { stroke:#247397; }
 html.light[data-core-presence='LOCKED'] :is(#core-presence-circuit,#core-dialogue-tether) path { stroke:#916038; }
 html.light[data-core-presence='WARNING'] #core-dialogue-tether path { stroke:#916038; }
+
+#core-voice-panel { --core-ink:#f3f8ff; --core-copy:#cae0f5; --core-accent:#93ddff; --core-edge:#6797bd; --core-face:#0b1728; position:absolute; z-index:12; right:12px; bottom:12px; max-width:min(310px,calc(100vw - 24px)); padding:6px 9px; color:var(--core-ink); background:var(--core-face); border:1px solid var(--core-edge); border-radius:10px; box-shadow:0 4px 18px #0005; pointer-events:auto; }
+#core-voice-panel[hidden], #core-voice-caption[hidden] { display:none; }
+html.light #core-voice-panel { --core-ink:#162d49; --core-copy:#2c4663; --core-accent:#245d84; --core-edge:#91adcb; --core-face:#f6faff; }
+.core-voice-controls { display:flex; align-items:center; flex-wrap:wrap; gap:5px; font:600 11px system-ui,sans-serif; color:var(--core-copy); }
+.core-voice-controls button,.core-voice-controls select { min-height:40px; border:1px solid var(--core-edge); border-radius:6px; background:var(--core-face); color:var(--core-ink); padding:4px 7px; font:inherit; }
+.core-voice-controls :focus-visible { outline:2px solid var(--core-accent); outline-offset:2px; }
+#core-voice-caption, #core-voice-status:not(:empty) { display:block; margin:5px 0 0; color:var(--core-copy); font:500 12px/1.4 system-ui,sans-serif; }
