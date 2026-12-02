@@ -231,6 +231,12 @@ export function createCoreMemory(io: MemoryIO) {
   }
   return {
     setScope, arrive, observe,
+    /** Development inspector only; account learning and application progress are untouched. */
+    clearSessionForDevelopment() {
+      if (!import.meta.env.DEV || scope === undefined) return false;
+      trail = emptyTrail(); privateResults = []; taskToken = null; identity = {};
+      publish(); return true;
+    },
     getScope: () => scope,
     captureIdentity(expected?: MemoryOwner) {
       const captured = identity;
