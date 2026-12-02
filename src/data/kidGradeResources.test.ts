@@ -72,6 +72,7 @@ describe('Kid Program grade resource pathway', () => {
       './rfc3/unit16hw.html#hw-b',
       './rfc3/unit16hw.html#hw-c',
       './rfc3/unit12-13-quiz.html',
+      './rfc3/unit16-quiz.html',
     ]);
     // The online-homework entries are the teacher's Unit 14 (Doctor Fish),
     // Unit 13, Unit 15, Unit 2 (Leonardo da Vinci), Unit 3 (Pocahontas) and
@@ -146,6 +147,20 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid11Secure?.description.toLowerCase()).toContain('teacher-only');
     expect(kid11Secure?.description.toLowerCase()).toContain('violation report');
     expect(kid11Secure?.description.toLowerCase()).toContain('leaderboard');
+    // The Unit 16 secure live quiz (Domestication) uses the same share gate
+    // pattern as the Units 12–13 quiz: teacher shares hw-kid11-u16-quiz and
+    // only then students see it.
+    const kid11SecureU16 = kid11?.materials.find((m) => m.id === 'kid-11-secure-quiz-u16');
+    expect(kid11SecureU16).toBeDefined();
+    expect(kid11SecureU16?.shareDoc).toBe('hw-kid11-u16-quiz');
+    expect(kid11SecureU16?.hideUntilShared).toBe(true);
+    expect(kid11SecureU16?.kind).toBe('Review test');
+    expect(kid11SecureU16?.href).toBe('./rfc3/unit16-quiz.html');
+    expect(kid11SecureU16?.description).toContain('Domestication');
+    expect(kid11SecureU16?.description).toContain('Unit 16 Homework 1–3');
+    expect(kid11SecureU16?.description.toLowerCase()).toContain('teacher-only');
+    expect(kid11SecureU16?.description.toLowerCase()).toContain('violation report');
+    expect(kid11SecureU16?.description.toLowerCase()).toContain('leaderboard');
     expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 11].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
   });
 
