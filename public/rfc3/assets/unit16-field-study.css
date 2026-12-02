@@ -1,0 +1,76 @@
+/* Unit 16 · Field Journal. The screen skin leaves the shared grading,
+   teacher/share controls and plain-paper print view unchanged. */
+@media screen {
+  :root {
+    --ink:#0d1914; --ink2:#15271d; --ink3:#223428;
+    --glass:#14271e; --gold:#e9c17d;
+  }
+  .bg .desk { opacity:1; background:radial-gradient(ellipse at 70% 4%,#7b835b55,transparent 55%); }
+  .bg .field-grid { opacity:.22; background:repeating-radial-gradient(ellipse at 86% 115%,transparent 0 50px,#cad4a624 51px 52px,transparent 53px 70px); }
+  .bg :is(.lamp,.spark) { display:none; }
+  .site-head { border-color:#83986f80; }
+  .site-head .brand { background:#192a21 !important; border-color:#64765c !important; padding:4px 9px; }
+  .site-head .sound { width:54px; font-size:.73rem; font-weight:700; }
+  .brand b { color:#fff3da; }
+  .brand small { color:#d3c3a3; }
+  .tab { border-color:#9aab8b75; }
+  .tab[data-mode="a"] { --tab-color:#afce96; }
+  .tab[data-mode="b"] { --tab-color:#efc680; }
+  .tab[data-mode="c"] { --tab-color:#d0b6e6; }
+  .tabs .tab .dot { color:var(--tab-color); background:currentColor; }
+  body .tabs .tab[data-mode="a"], body .tabs .tab[data-mode="b"], body .tabs .tab[data-mode="c"] { box-shadow:none; }
+  body[data-mode="a"] .tabs .tab[data-mode="a"], body[data-mode="b"] .tabs .tab[data-mode="b"], body[data-mode="c"] .tabs .tab[data-mode="c"] {
+    color:#172316; background:var(--tab-color); border-color:var(--tab-color);
+  }
+  body[data-mode="a"] .tab[data-mode="a"] .dot, body[data-mode="b"] .tab[data-mode="b"] .dot, body[data-mode="c"] .tab[data-mode="c"] .dot { color:#253623; }
+  #hw-a { --acc:#5b813e; --btn:#3e632e; --acc-ink:#32522a; --paper:#faf8ee; --panel:#e9efdc; --ink:#20291c; --line:#cad8b9; --soft:#eaf1df; --glow:#63864038; --folio:#d3e7a9; }
+  #hw-b { --acc:#946327; --btn:#7c511d; --acc-ink:#704716; --paper:#fffaf0; --panel:#f5ead6; --ink:#332818; --line:#e3d0ae; --soft:#f6ecd8; --glow:#b6854438; --folio:#ffda99; }
+  #hw-c { --acc:#805e98; --btn:#63477d; --acc-ink:#583c70; --paper:#fcf8fe; --panel:#f1e8f6; --ink:#2d2335; --line:#e0d0ea; --soft:#f2e9f8; --glow:#8b66ae39; --folio:#ebd0ff; }
+  .assignment .hero { padding:0; overflow:hidden; border-radius:18px; box-shadow:0 21px 49px #060e0a84; }
+  .assignment .hero::before,.assignment .hero::after { content:none; }
+  .field-cover {
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end;
+    min-height:300px; padding:clamp(22px,4.8vw,48px);
+    color:#fff9e9; background-color:#14261b;
+    background-image:linear-gradient(90deg,#101e16f5 0%,#112219db 30%,#15271ba8 56%,#14261904 86%),linear-gradient(0deg,#14241bd9,transparent 62%),url('./unit16-field-study.jpg');
+    background-position:center,center,center 45%; background-size:cover;
+    border-bottom:5px solid var(--acc);
+  }
+  .field-folio { display:inline-flex; gap:8px; align-items:center; color:var(--folio); font:600 11px/1.25 'IBM Plex Mono',monospace; letter-spacing:.17em; margin-bottom:13px; }
+  .field-cover .kicker { margin-bottom:9px; padding:4px 8px; background:#15261e; border:1px solid #e7edd96b; color:#f8f4e8; letter-spacing:.12em; }
+  .field-cover h1 { font-family:'Newsreader',Georgia,serif; color:inherit; max-width:13ch; font-size:clamp(2.4rem,6vw,4.75rem); line-height:.98; letter-spacing:-.035em; margin:0 0 10px; }
+  .field-cover .brief { color:#fff9e9; max-width:43ch; font-size:1.05rem; line-height:1.42; }
+  .field-index { display:flex; align-items:center; flex-wrap:wrap; gap:8px 17px; padding:12px clamp(14px,3vw,30px); background:var(--panel); border-bottom:1px solid var(--line); }
+  .field-index > span { color:var(--acc-ink); font:700 .77rem/1.3 'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.065em; }
+  .field-index ul { display:flex; flex-wrap:wrap; gap:6px; list-style:none; }
+  .field-index li { border:1px solid var(--line); background:var(--paper); border-radius:99px; padding:4px 9px; color:var(--ink); font-size:.72rem; }
+  .assignment .hero .meta { margin:0; padding:12px clamp(14px,3vw,30px); gap:8px; }
+  .assignment .hero .meta { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+  .hero .meta input { background:#fff; min-width:0; width:100%; }
+  .hero .meta input::placeholder { color:#615e50; }
+  .assignment .task { background:var(--paper); border-color:var(--line); border-radius:14px; }
+  .assignment .task-head h2 { font-family:'Newsreader',Georgia,serif; font-size:clamp(1.4rem,3.5vw,1.8rem); }
+  .assignment .task .hint { color:#4e4a42; }
+  .assignment .toolbar { background:var(--glass); border-color:#899c74ab; }
+  body .assignment :is(.toolbar,.results-actions) button.btn.primary { background:var(--folio) !important; color:#172316 !important; border-color:var(--folio) !important; }
+  .hw-bar { background:#14271e; border-color:#899c74ab; }
+  details.passage > summary { color:var(--acc-ink); }
+  details.passage p { background:var(--soft); color:var(--ink); }
+  @media (max-width:600px) {
+    .field-cover { min-height:295px; padding:19px 15px; background-position:center,center,60% 45%; background-image:linear-gradient(90deg,#101e16f0,#112219bf 52%,#15271b20),linear-gradient(0deg,#14241bf0 0%,transparent 87%),url('./unit16-field-study.jpg'); }
+    .field-cover .brief { max-width:33ch; font-size:1rem; }
+    :root { --head:104px; }
+    .site-head { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:48px 45px; column-gap:8px; row-gap:1px; padding:1px 10px 8px; }
+    .site-head .brand { justify-self:start; grid-area:1/1; }
+    .site-head .brand svg { width:24px; height:24px; }
+    .site-head .sound { grid-area:1/2; margin-right:43px; min-height:36px; }
+    .site-head .tabs { grid-area:2/1/3/-1; width:100%; max-width:none; margin:0; align-items:center; }
+    .site-head .tab { min-height:38px; flex:0 0 auto; padding-inline:8px; gap:5px; }
+    .hw-bar { padding:7px 8px calc(7px + env(safe-area-inset-bottom)); flex-wrap:nowrap; gap:6px; }
+    .hw-bar .hw-btn { min-height:44px; padding:7px 10px; font-size:.75rem; }
+    .assignment .toolbar { gap:7px; }
+    .assignment .toolbar .progress { flex-basis:100%; }
+
+  }
+}
+@media print { .field-folio,.field-index { display:none!important; } }
