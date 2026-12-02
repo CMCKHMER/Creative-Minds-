@@ -15,20 +15,22 @@ export interface UniverseContext {
   readonly recent: readonly RecordedInteraction[];
 }
 interface UniverseRuntime {
-  publish: (event: UniverseInteraction) => boolean;
+  publish: (event: UniverseInteraction, captureMemory?: boolean) => boolean;
   getSnapshot: () => UniverseContext;
-  subscribe: (listener: () => void) => () => void;
+  takeStandalone?: (owner: string | null) => readonly RecordedInteraction[];
+  subscribe: (listener: (event?: RecordedInteraction, captureMemory?: boolean) => void) => () => void;
 }
 declare global { interface Window { CMCUniverseInteractions?: UniverseRuntime } }
 const emptyContext: UniverseContext = Object.freeze({ latest: null, lastSelected: null, lastEntered: null, recent: Object.freeze([]) });
 const runtime = () => typeof window === 'undefined' ? undefined : window.CMCUniverseInteractions;
 
-export function reportUniverse(type: UniverseEventType, target: string, source: UniverseEventSource) {
-  runtime()?.publish({ type, target, source });
+export function reportUniverse(type: UniverseEventType, target: string, source: UniverseEventSource, captureMemory = true) {
+  runtime()?.publish({ type, target, source }, captureMemory);
 }
 /** Read-only Core context. Never use a snapshot to make access decisions. */
+export const takeStandaloneInteractions = (owner: string | null) => runtime()?.takeStandalone?.(owner) ?? [];
 export const getCoreInteractionContext = () => runtime()?.getSnapshot() ?? emptyContext;
-export const subscribeCoreInteractions = (listener: () => void) => runtime()?.subscribe(listener) ?? (() => {});
+export const subscribeCoreInteractions = (listener: (event?: RecordedInteraction, captureMemory?: boolean) => void) => runtime()?.subscribe(listener) ?? (() => {});
 
 export function universeRoute(target: string) {
   if (target === TEACHER_COMMAND_CENTER_ROUTE || target === SPEAKING_PRACTICE.id) return target;
