@@ -1,6 +1,5 @@
-import { reportUniverse } from '../lib/universeInteractions';
 import { rewardCompletion } from '../hooks/useProgress';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -231,14 +230,8 @@ export function MiniMockTest({ accessStatus, member, onOpenAuth, onSignOut, fire
     }
   }, [phase, timeRemaining, questions, answers]);
 
-  const reportedResult = useRef(false);
   useEffect(() => {
-    if (phase !== 'results' || Object.keys(answers).length === 0) return;
-    if (!reportedResult.current) {
-      reportedResult.current = true;
-      reportUniverse('assessment_completed', 'toefl-mini-test', 'assessment');
-    }
-    rewardCompletion('practice:mini-mock');
+    if (phase === 'results' && Object.keys(answers).length > 0) rewardCompletion('practice:mini-mock');
   }, [phase, answers]);
 
   useEffect(() => () => {
@@ -284,7 +277,6 @@ export function MiniMockTest({ accessStatus, member, onOpenAuth, onSignOut, fire
       setExpired(false);
       setTimeRemaining(MINI_MOCK_TIME_SECONDS);
       setDeadline(Date.now() + MINI_MOCK_TIME_SECONDS * 1000);
-      reportedResult.current = false;
       setPhase('active');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Member practice is unavailable right now.');
