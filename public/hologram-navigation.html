@@ -645,9 +645,6 @@ html.embedded .hud .read-br { display:none; }
       <button id="echo-bearing" type="button" hidden></button>
     </div>
   </div>
-  <div id="galaxy-route-controls" hidden>
-    <span id="galaxy-route-name"></span><a id="galaxy-launch"><span id="galaxy-launch-label">Launch flight</span> <span aria-hidden="true">↗</span></a>
-  </div>
   <button id="galaxy-dark-planet" type="button" aria-label="Dark Matter Planet · Locked · View signal report" aria-controls="galaxy-artifact" hidden>
     <span class="dark-planet-lock" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg></span>
     <span class="dark-planet-label" aria-hidden="true">Dark Matter Planet</span>
@@ -660,9 +657,25 @@ html.embedded .hud .read-br { display:none; }
     <a id="artifact-destination" hidden></a>
   </div>
 </nav>
+<svg id="core-dialogue-tether" aria-hidden="true" hidden><path/><circle r="3"/></svg>
+<section id="galaxy-route-controls" role="region" aria-labelledby="galaxy-route-name" hidden>
+  <header class="core-dialogue-head">
+    <span aria-hidden="true" class="core-dialogue-beacon"></span><span>CMC AI CORE</span>
+    <button type="button" id="core-dialogue-close" aria-label="Dismiss Core dialogue">×</button>
+  </header>
+  <div id="core-dialogue-status"></div>
+  <h2 id="galaxy-route-name"></h2>
+  <p id="core-dialogue-message" role="status" aria-atomic="true"></p>
+  <div class="core-dialogue-actions">
+    <button type="button" id="galaxy-launch" aria-describedby="core-dialogue-message"><span id="galaxy-launch-label"></span><span aria-hidden="true">↗</span></button>
+    <button type="button" id="core-dialogue-tip" aria-expanded="false" aria-controls="core-dialogue-suggestion" hidden>AI suggestion</button>
+  </div>
+  <p id="core-dialogue-suggestion" role="status" hidden></p>
+</section>
 <p id="galaxy-announcement" class="galaxy-sr-only" role="status"></p>
 <script src="./assets/js/cmc-universe-interactions.js"></script>
 <script src="./assets/js/cmc-galaxy-worlds.js"></script>
+<script src="./assets/js/cmc-core-dialogue.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
   <div id="vignette"></div>
@@ -1718,6 +1731,15 @@ var routeOrigin = routeTrace.querySelector('circle');
 var routeNetwork = document.getElementById('galaxy-route-network');
 var routeControls = document.getElementById('galaxy-route-controls');
 var launchLink = document.getElementById('galaxy-launch');
+var dialogueTether = document.getElementById('core-dialogue-tether');
+var dialogueMessage = document.getElementById('core-dialogue-message');
+var dialogueSuggestion = document.getElementById('core-dialogue-suggestion');
+var dialogueTip = document.getElementById('core-dialogue-tip');
+var activeDialogue = null, dialogueSize = { width: 300, height: 164 }, lastDialoguePosition = '';
+if (typeof ResizeObserver === 'function') new ResizeObserver(function (entries) {
+  var box = entries[0].target;
+  if (!box.hidden) dialogueSize = { width: box.offsetWidth, height: box.offsetHeight };
+}).observe(routeControls);
 var activeRing = 'inner', orbitNeedsLayout = true, selectedWorld = null;
 function selectGalaxyRing(ring) {
   if (activeRing === ring) return;
@@ -1737,15 +1759,67 @@ function clearGalaxyRoute() {
   selectedWorld?.link.removeAttribute('aria-current');
   selectedWorld = null;
   routeTrace.setAttribute('hidden', '');
-  routeControls.hidden = true;
+  closeCoreDialogue(false);
 }
-function showRouteAccess() {
-  if (!selectedWorld) return;
-  var locked = selectedWorld.link.dataset.locked === 'true';
-  document.getElementById('galaxy-route-name').dataset.sealed = String(locked);
-  document.getElementById('galaxy-launch-label').textContent = locked ? 'View access' : 'Launch flight';
-  launchLink.setAttribute('aria-label', locked ? 'View access requirements for ' + selectedWorld.world.name : 'Launch flight to ' + selectedWorld.world.name);
+function setCoreDisplay(node, text) { if (node.textContent !== text) node.textContent = text; }
+function refreshCoreDialogue() {
+  if (!activeDialogue) return;
+  var destination = activeDialogue.destination;
+  var cue = window.CMCCoreDialogue.resolve(destination, {
+    access: galaxyAccess, crossings: horizonCrossings, charted: destination.signal && survey.revealed(destination.route)
+  });
+  if (cue.mode !== activeDialogue.mode && cue.mode !== 'enter') reportMap('destination_locked', destination.route);
+  activeDialogue.mode = cue.mode;
+  routeControls.dataset.mode = cue.mode;
+  setCoreDisplay(document.getElementById('core-dialogue-status'), cue.status);
+  setCoreDisplay(document.getElementById('galaxy-route-name'), destination.name);
+  setCoreDisplay(dialogueMessage, cue.message);
+  setCoreDisplay(document.getElementById('galaxy-launch-label'), cue.action);
+  var tipWasFocused = document.activeElement === dialogueTip;
+  dialogueTip.hidden = !cue.suggestion;
+  setCoreDisplay(dialogueSuggestion, cue.suggestion || '');
+  if (!cue.suggestion && !dialogueSuggestion.hidden) {
+    dialogueSuggestion.hidden = true;
+    dialogueTip.setAttribute('aria-expanded', 'false');
+  }
+  if (!cue.suggestion && tipWasFocused) launchLink.focus({ preventScroll: true });
 }
+function openCoreDialogue(destination, trigger, confirm) {
+  if (!window.CMCCoreDialogue || !galaxyActive || galaxyTransiting) return;
+  var first = !activeDialogue;
+  activeDialogue = { destination: destination, trigger: trigger, confirm: confirm };
+  dialogueSuggestion.hidden = true;
+  dialogueTip.setAttribute('aria-expanded', 'false');
+  refreshCoreDialogue();
+  routeControls.hidden = dialogueTether.hidden = false;
+  dialogueSize = { width: routeControls.offsetWidth, height: routeControls.offsetHeight };
+  if (first) notifyCoreDialogue(true);
+  launchLink.focus({ preventScroll: true });
+}
+function notifyCoreDialogue(open) {
+  if (window.parent !== window) window.parent.postMessage({ type: 'cmc-core-dialogue-mode', open: open }, location.origin);
+}
+function closeCoreDialogue(restore) {
+  if (!activeDialogue) return;
+  var trigger = activeDialogue.trigger;
+  activeDialogue = null;
+  routeControls.hidden = dialogueTether.hidden = true;
+  notifyCoreDialogue(false);
+  if (restore) {
+    var target = trigger?.isConnected && trigger.getClientRects().length ? trigger : coreLink.hidden ? canvas : coreLink;
+    if (target === canvas) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }
+}
+function dismissCoreDialogue() {
+  closeCoreDialogue(true);
+  if (selectedWorld) clearGalaxyRoute();
+}
+document.getElementById('core-dialogue-close').addEventListener('click', dismissCoreDialogue);
+dialogueTip.addEventListener('click', function () {
+  dialogueSuggestion.hidden = !dialogueSuggestion.hidden;
+  dialogueTip.setAttribute('aria-expanded', String(!dialogueSuggestion.hidden));
+});
 function reportMap(action, target) {
   if (window.parent !== window) {
     window.parent.postMessage({ type: 'cmc-universe-interaction', action: action, target: target }, location.origin);
@@ -1755,7 +1829,6 @@ function reportMap(action, target) {
 }
 function plotGalaxyRoute(entry) {
   reportMap('destination_selected', entry.world.route);
-  if (entry.link.dataset.locked === 'true') reportMap('destination_locked', entry.world.route);
   var replacing = Boolean(selectedWorld);
   clearGalaxyRoute();
   // Flush the hidden state so a new route restarts the draw-on animation.
@@ -1764,20 +1837,24 @@ function plotGalaxyRoute(entry) {
   entry.lane.setAttribute('hidden', '');
   entry.link.setAttribute('aria-current', 'true');
   routeTrace.dataset.ring = entry.world.ring;
-  document.getElementById('galaxy-route-name').textContent = entry.world.name;
-  launchLink.href = entry.link.href;
-  showRouteAccess();
-  routeControls.hidden = false;
+  openCoreDialogue(entry.world, entry.link, function () {
+    // The host already records actual arrival; a cancelled flight is not a visit.
+    if (window.parent === window) window.CMCGalaxy.record(entry.world.route);
+    departCoreRoute(entry.world.route, entry.world.name, entry.link);
+  });
   routeTrace.removeAttribute('hidden');
   paintGalaxyRoute();
-  announceMap('Route plotted to ' + entry.world.name + (entry.link.dataset.locked === 'true' ? '. ' + (entry.world.gate === 'teacher' ? 'Teacher' : 'Member') + ' clearance is required. View access requirements to learn more.' : '. Activate Launch flight to depart.'));
 }
-launchLink.addEventListener('click', function (event) {
-  if (!selectedWorld) return;
-  var world = selectedWorld.world;
-  window.CMCGalaxy.record(world.route);
-  updateDiscovery();
-  followGalaxyLink(event, world.route, world.name, selectedWorld.link);
+// Holding Enter on an orbit target must not activate the newly focused confirmation.
+launchLink.addEventListener('keydown', function (event) {
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+});
+launchLink.addEventListener('click', function () {
+  if (!activeDialogue || galaxyTransiting || !galaxyActive) return;
+  refreshCoreDialogue();
+  var confirm = activeDialogue.confirm;
+  closeCoreDialogue(false);
+  confirm();
 });
 var flightControls = document.getElementById('galaxy-flight');
 var galaxyToggle = document.getElementById('galaxy-toggle');
@@ -1820,21 +1897,15 @@ function closeArtifact(restore) {
 function portalOrigin(x, y) {
   return { x: Math.max(0, Math.min(1, x/innerWidth)), y: Math.max(0, Math.min(1, y/innerHeight)) };
 }
-function followGalaxyLink(event, route, title, source) {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || window.parent === window) return;
-  event.preventDefault();
-  var trigger = source || event.currentTarget;
-  var orb = trigger.querySelector('.cmc-galaxy-link__orb') || trigger;
-  var bounds = orb.getBoundingClientRect();
-  var origin = portalOrigin(bounds.left+bounds.width/2, bounds.top+bounds.height/2);
-  if (!REDUCED) departurePendingUntil = performance.now() + 750;
-  window.parent.postMessage({ type: 'cmc-galaxy-travel', route: route, title: title, origin: origin }, location.origin);
-}
 artifactClose.addEventListener('click', function () { closeArtifact(true); });
 artifactDestination.addEventListener('click', function (event) {
   if (openArtifact?.data.destination) {
-    reportMap('destination_selected', openArtifact.data.destination);
-    followGalaxyLink(event, openArtifact.data.destination);
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    var route = openArtifact.data.destination;
+    var marker = openArtifact.marker;
+    closeArtifact(false);
+    requestCoreRoute(route, marker);
   }
 });
 var galaxyMapRequested = false;
@@ -1843,9 +1914,9 @@ var galaxyShowing = false;
 function galaxyDistance() { return DIST_DEFAULT * (window.CMCGalaxy?.rings[activeRing]?.flight || 1.62); }
 function revealGalaxy(open) {
   if (!galaxyActive) return;
-  if (open) resetAfterSelection();
+  if (open) { clearGalaxyRoute(); resetAfterSelection(); }
   if (!open) {
-    if (galaxyMap.contains(document.activeElement)) galaxyToggle.focus();
+    if (routeControls.contains(document.activeElement) || galaxyMap.contains(document.activeElement)) galaxyToggle.focus();
     closeArtifact(false);
     pendingEcho = null;
     clearGalaxyRoute();
@@ -1865,7 +1936,8 @@ function showKnowledge(stats) {
   energyChip.textContent = ' · ' + stats.energy.toLocaleString() + ' Energy';
   flightLog.hidden = false;
 }
-var galaxyAccess = { teacher: null, member: null };
+var galaxyAccess = { teacher: null, member: null, account: null, planner: null, admin: null };
+var horizonCrossings = null;
 var galaxyActive = true;
 var galaxyTransiting = false;
 var departurePendingUntil = 0;
@@ -1917,10 +1989,11 @@ env.add(darkPlanet);
 darkPlanetMarker.addEventListener('click', function () {
   if (darkPlanetMarker.hidden) return;
   reportMap('destination_selected', 'dark-matter-planet');
-  reportMap('destination_locked', 'dark-matter-planet');
   clearGalaxyRoute();
-  openDiscovery({ marker: darkPlanetMarker, data: { form: 'dark-matter', name: 'Dark Matter Planet',
-    detail: 'The scan finds a planet-shaped shadow with a thin violet edge. It is sealed for a future special option. There is no way to enter it yet.' } }, 'Outer Ring · Locked');
+  openCoreDialogue({ route: 'dark-matter-planet', name: 'Dark Matter Planet', sealed: true }, darkPlanetMarker, function () {
+    openDiscovery({ marker: darkPlanetMarker, data: { form: 'dark-matter', name: 'Dark Matter Planet',
+      detail: 'The scan finds a planet-shaped shadow with a thin violet edge. It is sealed for a future special option. There is no way to enter it yet.' } }, 'Outer Ring · Locked');
+  });
 });
 /* Silhouettes remain distinct even without color. Each sector gets a small
    set of local 3D objects, animated only when the view is expanded. */
@@ -2048,7 +2121,6 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) { reportMap('destination_selected', world.route); return; }
     event.preventDefault();
     plotGalaxyRoute(galaxyWorlds[i]);
-    if (event.detail === 0) launchLink.focus({ preventScroll: true });
   });
   return { world: world, link: link, lane: lane, signal: signal, emergedAt: 0, group: group, planet: planet, signature: signature, portal: portal, home: new THREE.Vector3(), index: i };
 });
@@ -2192,9 +2264,32 @@ function layoutCore(expanded, available) {
   // The inner surface opens the Core in command view, leaving the native
   // category satellites exposed. In galaxy view the whole visible disc acts as one target.
   var diameter = Math.round(clamp(innerHeight / focal * R * introScale * (expanded ? .94 : .51), 44, 200));
+  if (activeDialogue) layoutCoreDialogue(diameter / 2);
   coreLink.style.setProperty('--core-hit', diameter + 'px');
   coreLink.style.transform = 'translate3d(' + coreScreen.x + 'px,' + coreScreen.y + 'px,0)';
 }
+function layoutCoreDialogue(radius) {
+  var width = dialogueSize.width, height = dialogueSize.height;
+  var x = coreScreen.x, y = coreScreen.y;
+  var top = dialogueTop, bottom = Math.max(top + 48, innerHeight - 64);
+  var side = innerWidth >= 710;
+  var left = side && innerWidth - x - radius >= width + 28 ? x + radius + 16
+    : side && x - radius >= width + 28 ? x - radius - width - 16 : x - width / 2;
+  left = Math.round(clamp(left, 10, Math.max(10, innerWidth - width - 10)));
+  var upper = Math.round(clamp(side ? y - height / 2 : y + radius + 9, top, Math.max(top, bottom - height)));
+  var position = [left, upper, x, y, width, height, radius].join(',');
+  if (position === lastDialoguePosition) return;
+  lastDialoguePosition = position;
+  routeControls.style.transform = 'translate3d(' + left + 'px,' + upper + 'px,0)';
+  var edgeX = clamp(x, left, left + width), edgeY = clamp(y, upper, upper + height);
+  var length = Math.hypot(edgeX - x, edgeY - y) || 1;
+  var lead = Math.min(radius * .88, length * .6);
+  var sourceX = x + (edgeX - x) * lead / length, sourceY = y + (edgeY - y) * lead / length;
+  dialogueTether.querySelector('path').setAttribute('d', 'M ' + sourceX + ' ' + sourceY + ' L ' + edgeX + ' ' + edgeY);
+  dialogueTether.querySelector('circle').setAttribute('cx', sourceX);
+  dialogueTether.querySelector('circle').setAttribute('cy', sourceY);
+}
+var dialogueTop = 12;
 function positionInOrbit(target, point, depth, width, height, slope) {
   var h = slope * depth;
   return target.set((point.x / width * 2 - 1) * h * camera.aspect, (1 - point.y / height * 2) * h, -depth)
@@ -2289,14 +2384,23 @@ updateDiscovery();
 window.addEventListener('storage', function (event) {
   if (!window.CMCGalaxy) return;
   if (event.key === window.CMCGalaxy.surveyKey || event.key === null) survey.refresh();
-  if (event.key === 'cmc-galaxy-discovered-v1' || event.key === window.CMCGalaxy.surveyKey || event.key === null) updateDiscovery();
+  if (event.key === 'cmc-galaxy-discovered-v1' || event.key === window.CMCGalaxy.surveyKey || event.key === null) { updateDiscovery(); refreshCoreDialogue(); }
 });
 window.addEventListener('message', function (event) {
   if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
   if (event.data?.type === 'cmc-galaxy-header') {
     if (Number.isFinite(event.data.clearance)) {
+      dialogueTop = Math.max(12, Math.min(innerHeight - 82, event.data.clearance + 9));
       document.documentElement.style.setProperty('--galaxy-header-clearance', Math.max(0, Math.min(innerHeight, event.data.clearance)) + 'px');
       orbitNeedsLayout = true;
+    }
+    return;
+  }
+  if (event.data?.type === 'cmc-core-destination') {
+    if (galaxyActive && !galaxyTransiting) {
+      clearGalaxyRoute();
+      closeArtifact(false);
+      requestCoreRoute(event.data.route, coreLink, event.data.title, true);
     }
     return;
   }
@@ -2304,13 +2408,16 @@ window.addEventListener('message', function (event) {
   galaxyActive = event.data.active === true;
   if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
   galaxyTransiting = event.data.transiting === true;
-  if (!galaxyActive) { pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); }
+  if (!galaxyActive || galaxyTransiting) { pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); }
   showKnowledge(event.data.knowledge);
   hostDiscoveries = Array.isArray(event.data.discovered) ? event.data.discovered : [];
   updateDiscovery();
   galaxyAccess.teacher = event.data.teacher === true;
   galaxyAccess.member = event.data.member === true;
-  var crossings = Number.isInteger(event.data.horizon) ? Math.max(0, Math.min(3, event.data.horizon)) : 0;
+  ['account', 'planner', 'admin'].forEach(function (gate) { galaxyAccess[gate] = event.data[gate] === true; });
+  var reportedCrossings = event.data.horizon;
+  horizonCrossings = Number.isInteger(reportedCrossings) && reportedCrossings >= 0 && reportedCrossings <= 3 ? reportedCrossings : null;
+  var crossings = horizonCrossings ?? 0;
   document.getElementById('galaxy-horizon-status').textContent = 'Event Horizon · ' + crossings + ' of 3 crossings';
   galaxyWorlds.forEach(function (entry) {
     if (entry.world.expedition) {
@@ -2325,7 +2432,7 @@ window.addEventListener('message', function (event) {
     entry.link.querySelector('small').textContent = cleared ? 'Gateway online' : entry.world.gate === 'teacher' ? 'Teacher clearance' : 'Member clearance';
     entry.portal.mesh.material.uniforms.uStrength.value = cleared ? .87 : .63;
   });
-  showRouteAccess();
+  refreshCoreDialogue();
 });
 function updateGalaxyWorlds(t) {
   elapsedSceneTime = t;
@@ -2343,7 +2450,7 @@ function updateGalaxyWorlds(t) {
   flightControls.hidden = !available;
   atlasLink.hidden = !expanded;
   coreLink.hidden = !available || Boolean(openArtifact);
-  layoutCore(expanded, !coreLink.hidden);
+  layoutCore(expanded, !coreLink.hidden || Boolean(activeDialogue));
   galaxyMap.hidden = !expanded;
   if (!expanded && openArtifact) closeArtifact(false);
   if (!expanded && selectedWorld) clearGalaxyRoute();
@@ -2886,6 +2993,7 @@ function clearTrail() {
 /* ----------------------------------------------------------- focus logic */
 function focusNode(i, sat) {
   if (i < 0 || i >= nodes.length) return;
+  clearGalaxyRoute();
   var same = focus.node === i;
   var section = SECTIONS[i];
   var target = sat >= 0 ? section.modules[sat]?.[2] : section.route;
@@ -2929,21 +3037,42 @@ function resetAfterSelection() {
   returnToRestingOrbit();
 }
 function navigateToRoute(route) {
-  if (!route) return;
-  var section = SECTIONS[focus.node];
-  var reported = section && (focus.sat >= 0 ? section.modules[focus.sat]?.[2] : section.route);
-  if (route !== reported) reportMap('destination_selected', route);
-  var selected = focus.node >= 0 ? nodes[focus.node] : null;
-  var origin = selected && Number.isFinite(selected.sx) ? portalOrigin(selected.sx, selected.sy) : undefined;
-  notifyPanelState(false);
-  panelEl.classList.remove('show');
-  resetAfterSelection();
-  /* The Teacher Command Center is its own page; the host opens it directly
-     instead of routing the in-app world to it. */
+  requestCoreRoute(route, document.activeElement);
+}
+function requestCoreRoute(route, trigger, catalogTitle, alreadyReported) {
+  if (typeof route !== 'string' || !route || !galaxyActive || galaxyTransiting) return;
+  var fromMap = window.CMCGalaxy.worlds.find(function (world) { return world.route === route; });
+  var modules = SECTIONS.flatMap(function (section) { return section.modules; });
+  var module = modules.find(function (item) { return item[2] === route; });
+  var name = fromMap?.name || module?.[0] || catalogTitle;
+  if (!name) return;
+  var gate = fromMap?.gate || ({
+    'toefl-ibt-mock': 'account', 'toefl-speaking-practice': 'account',
+    'toefl-itp-planner': 'planner', 'users-admin': 'admin'
+  })[route];
+  if (selectedWorld) clearGalaxyRoute();
+  var focused = focus.node >= 0 ? nodes[focus.node] : null;
+  var origin = focused && Number.isFinite(focused.sx) ? portalOrigin(focused.sx, focused.sy) : undefined;
+  if (!alreadyReported) {
+    var section = SECTIONS[focus.node];
+    var reported = section && (focus.sat >= 0 ? section.modules[focus.sat]?.[2] : section.route);
+    if (route !== reported) reportMap('destination_selected', route);
+  }
+  openCoreDialogue({ route: route, name: name, gate: gate, expedition: fromMap?.expedition, signal: fromMap?.signal }, trigger, function () {
+    notifyPanelState(false);
+    resetAfterSelection();
+    departCoreRoute(route, name, null, origin, !alreadyReported);
+  });
+}
+function departCoreRoute(route, title, trigger, origin, fromSatellite) {
   var kind = route === TEACHER_COMMAND_CENTER_ROUTE ? 'cmc-holo-open-page' : 'cmc-holo-navigate';
-  if (window.parent && window.parent !== window) {
-    if (galaxyActive && !REDUCED) departurePendingUntil = performance.now() + 750;
-    window.parent.postMessage({ type: kind, route: route, origin: origin }, window.location.origin);
+  if (trigger) {
+    var bounds = (trigger.querySelector('.cmc-galaxy-link__orb') || trigger).getBoundingClientRect();
+    origin = portalOrigin(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+  }
+  if (window.parent !== window) {
+    if (!REDUCED) departurePendingUntil = performance.now() + 750;
+    window.parent.postMessage({ type: fromSatellite ? kind : 'cmc-galaxy-travel', route: route, title: title, origin: origin }, location.origin);
   } else {
     window.location.href = route === TEACHER_COMMAND_CENTER_ROUTE ? TEACHER_COMMAND_CENTER_PAGE : './#' + route;
   }
@@ -2964,6 +3093,7 @@ function returnToRestingOrbit() {
   };
 }
 function resetView() {
+  clearGalaxyRoute();
   var wasFocused = focus.node >= 0;
   focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
   clearTrail();
@@ -3085,8 +3215,8 @@ canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); s
 function handleClick(e) {
   updateNdc(e); updateHover(true);
   /* The panel and tooltip are transparent override surfaces, so a click on a
-     node goes straight to that category's page. A node with no route has no
-     page to open, so it falls back to focusing it and showing the panel. */
+     node opens the Core's confirmation. A category without a route still
+     focuses the node and opens its panel. */
   if (hovered.node >= 0) {
     var hit = SECTIONS[hovered.node];
     if (hit && hit.route) { navigateToRoute(hit.route); return; }
@@ -3102,18 +3232,12 @@ document.addEventListener('keydown', function (e) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
     closeArtifact(true); return;
   }
-  if (e.key === 'Escape' && selectedWorld) {
-    var trigger = selectedWorld.link;
-    clearGalaxyRoute();
-    trigger.focus();
-    announceMap('Route cleared.');
-    return;
-  }
+  if (e.key === 'Escape' && activeDialogue) { e.preventDefault(); dismissCoreDialogue(); return; }
   if (e.key === 'Escape' && galaxyMapRequested && e.target !== searchInput) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
     revealGalaxy(false); return;
   }
-  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core')) return;
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core, #galaxy-route-controls')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') { if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); } else if (focus.node >= 0) unfocus(); else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); } return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -3645,6 +3769,7 @@ window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, se
     satlines: [holo.satLines, holoRefl.satLines],
     nodes: holo.nodes.map(function (n) { return [n.glow, n.core, n.ring].concat(n.sats.map(function (t) { return t.glow; })); }).concat(holoRefl.nodes.map(function (n) { return [n.glow, n.core, n.ring].concat(n.sats.map(function (t) { return t.glow; })); })) } };
 resize();
+if (window.parent !== window && window.CMCCoreDialogue) window.parent.postMessage({ type: 'cmc-core-dialogue-ready' }, location.origin);
 view.dist = view.distTarget = DIST_DEFAULT;
 hudDist.textContent = view.dist.toFixed(2);
 camera.position.set(0, CAM_H, view.dist); camera.lookAt(0, LOOK_Y, 0); camera.updateMatrixWorld();
