@@ -59,11 +59,42 @@ describe('Core decision policy', () => {
     memory.complete(game);
     expect(decideCore(context())).toMatchObject({ kind: 'PRACTICE', reason: 'recent-practice', action: { route: 'games' } });
     feedback('games', 'recommendation_dismissed');
-    expect(decideCore(context()).action).not.toMatchObject({ route: 'games' });
+    // Closing or navigation alone is not an explicit negative rating.
+    expect(decideCore(context()).action).toMatchObject({ route: 'games' });
     expect(decideCore(context(), query('Recommend a learning game'))).toMatchObject({ kind: 'PRACTICE', action: { route: 'games' } });
     const before = memory.getSnapshot();
     expect(decideCore(context())).toEqual(decideCore(context()));
     expect(memory.getSnapshot()).toBe(before);
+  });
+
+  it('uses repeated explicit feedback, not one rating, and lets preferences evolve', () => {
+    const { memory, context } = setup();
+    memory.complete(game);
+    const rate = (response: 'helpful' | 'not-for-me') => memory.recordRecommendationFeedback({ type: 'PRACTICE', destination: 'games', context: 'home', response }, memory.captureIdentity());
+    expect(rate('not-for-me')).toBe(true);
+    expect(decideCore(context()).action).toMatchObject({ route: 'games' });
+    expect(rate('not-for-me')).toBe(true);
+    expect(decideCore(context()).action).not.toMatchObject({ route: 'games' });
+    expect(decideCore(context(), { type: 'selected', route: 'games' }).action).toMatchObject({ route: 'games' });
+    expect(rate('helpful')).toBe(true); expect(rate('helpful')).toBe(true);
+    expect(decideCore(context()).action).toMatchObject({ route: 'games' });
+    rate('not-for-me'); rate('not-for-me');
+    expect(decideCore(context({ now: 31 * 86_400_000 })).action).toMatchObject({ route: 'games' });
+  });
+
+  it('uses category feedback only to rank already-grounded candidates and explains the signal', () => {
+    const { memory, context } = setup();
+    const candidateCatalog = { ...catalog, destinations: catalog.destinations.map((entry) => entry.id === 'brain-lounge'
+      ? { ...entry, connectedDestinations: ['games', 'resources'] } : entry) };
+    const contextFor = () => context({ location: 'brain-lounge', catalog: candidateCatalog });
+    expect(decideCore(contextFor()).target).toBe('games');
+    const rate = () => memory.recordRecommendationFeedback({ type: 'EXPLORE', destination: 'resources', context: 'brain-lounge', response: 'helpful' }, memory.captureIdentity());
+    rate(); expect(decideCore(contextFor()).target).toBe('games');
+    rate(); const choice = decideCore(contextFor());
+    expect(choice.target).toBe('resources');
+    expect(choice.evidence).toContainEqual({ type: 'feedback-pattern', count: 2, response: 'helpful' });
+    expect(explainCoreEvidence(choice)).toMatch(/recent feedback.*2 ratings/i);
+    expect(decideCore(context({ location: 'home' })).kind).toBe('NO_RECOMMENDATION');
   });
 
   it('can use repeated completion preferences after the tab context has cleared', () => {
