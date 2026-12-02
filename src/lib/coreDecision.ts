@@ -11,12 +11,27 @@ export type CoreSurvey = { charted: readonly string[]; signal: SurveyBearing | n
 
 type RouteReason = 'active-task' | 'missed-items' | 'recent-practice' | 'preferred-practice' | 'requested-practice'
   | 'related-world' | 'requested-route' | 'selected-route' | 'expedition-briefing' | 'requested-creation';
-export type CoreDecision =
+export type CoreConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
+export type CoreEvidence =
+  | { type: 'open-task' | 'attempt-with-misses' | 'recent-completion'; activity: string }
+  | { type: 'repeated-completion'; activity: string; count: number }
+  | { type: 'catalog-match' | 'route-selection' | 'clearance' | 'expedition' }
+  | { type: 'connected-route'; route: string }
+  | { type: 'repeat-visits'; count: number }
+  | { type: 'shared-skill'; skill: string }
+  | { type: 'detectable-signal'; ring: SurveyRing };
+type DecisionAction =
   | Readonly<{ kind: 'NO_RECOMMENDATION'; reason: 'no-evidence' | 'sealed'; action: null }>
   | Readonly<{ kind: 'CONTINUE'; reason: 'active-task'; action: { type: 'stay' } }>
   | Readonly<{ kind: 'DISCOVER'; reason: 'available-signal'; action: { type: 'show-survey' } & SurveyBearing }>
   | Readonly<{ kind: 'UNLOCK'; reason: 'clearance-required'; action: { type: 'view-access'; route: string } }>
   | Readonly<{ kind: 'PRACTICE' | 'EXPLORE' | 'REVIEW' | 'CREATE'; reason: RouteReason; action: { type: 'open-route'; route: string } }>;
+
+export type CoreDecision = DecisionAction & Readonly<{
+  target: string | null;
+  confidence: CoreConfidence;
+  evidence: readonly Readonly<CoreEvidence>[];
+}>;
 
 export type DecisionContext = {
   location: string | null;
@@ -27,11 +42,20 @@ export type DecisionContext = {
   crossings?: number;
 };
 export type DecisionRequest = { type: 'next' } | { type: 'selected'; route: string } | { type: 'search'; candidates: readonly string[] };
-const none: CoreDecision = Object.freeze({ kind: 'NO_RECOMMENDATION', reason: 'no-evidence', action: null });
-const sealed: CoreDecision = Object.freeze({ kind: 'NO_RECOMMENDATION', reason: 'sealed', action: null });
+function grounded(choice: DecisionAction, target: string | null, ...evidence: CoreEvidence[]): CoreDecision {
+  // Confidence describes support for this step, never the learner's ability or permission.
+  const confidence: CoreConfidence = evidence.some(({ type }) => type === 'open-task' || type === 'repeated-completion') ? 'HIGH'
+    : evidence.some(({ type }) => type !== 'route-selection' && type !== 'detectable-signal') ? 'MEDIUM' : 'LOW';
+  return { ...choice, target, confidence, evidence };
+}
+const none = grounded({ kind: 'NO_RECOMMENDATION', reason: 'no-evidence', action: null }, null);
+const sealed = grounded({ kind: 'NO_RECOMMENDATION', reason: 'sealed', action: null }, null);
 
-function open(kind: 'PRACTICE' | 'EXPLORE' | 'REVIEW' | 'CREATE', reason: RouteReason, route: string): CoreDecision {
-  return { kind, reason, action: { type: 'open-route', route } };
+function open(kind: 'PRACTICE' | 'EXPLORE' | 'REVIEW' | 'CREATE', reason: RouteReason, route: string, ...evidence: CoreEvidence[]): CoreDecision {
+  return grounded({ kind, reason, action: { type: 'open-route', route } }, route, ...evidence);
+}
+function continueTask(activity: string) {
+  return grounded({ kind: 'CONTINUE', reason: 'active-task', action: { type: 'stay' } }, activity, { type: 'open-task', activity });
 }
 
 function activityRoute(activity: string | null): string | null {
@@ -80,20 +104,20 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
 
   // Retain only the latest evidence per activity; an old miss must not override a newer result.
   const reviewed = new Set<string>();
-  const reviewRoutes: string[] = [];
+  const reviewRoutes: { route: string; activity: string }[] = [];
   for (const result of [...(memory.learning.assessmentPerformance ?? [])].sort((a, b) => b.at - a.at)) {
     if (reviewed.has(result.id)) continue;
     reviewed.add(result.id);
     if (result.answered > 0 && result.correct < result.answered) {
       const route = activityRoute(result.id);
-      if (route) reviewRoutes.push(route);
+      if (route) reviewRoutes.push({ route, activity: result.id });
     }
   }
   const recentPractice = memory.session.recentLearningActivities.find(({ phase }) => phase === 'finished');
   const recentPracticeRoute = activityRoute(recentPractice?.id ?? null);
   const preferredPractice = (memory.preferences.preferredLearningActivities ?? [])
     .filter(({ id }) => done.some((item) => item.id === id))
-    .map(({ id }) => activityRoute(id)).filter((id): id is string => id !== null);
+    .map(({ id, count }) => ({ id, count, route: activityRoute(id) }));
 
   if (request.type !== 'next') {
     const ids = request.type === 'selected' ? [request.route] : request.candidates;
@@ -103,40 +127,55 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
     const route = ids.find((id) => gateStatus(id) === 'open' && (request.type === 'selected' || charted(id)));
     if (!route) {
       const locked = ids.find((id) => id !== 'users-admin' && gateStatus(id) === 'locked');
-      return locked ? { kind: 'UNLOCK', reason: 'clearance-required', action: { type: 'view-access', route: locked } } : none;
+      return locked ? grounded({ kind: 'UNLOCK', reason: 'clearance-required', action: { type: 'view-access', route: locked } }, locked, { type: 'clearance' }) : none;
     }
-    if (route === currentTaskRoute && route === location) return { kind: 'CONTINUE', reason: 'active-task', action: { type: 'stay' } };
-    if (reviewRoutes.includes(route)) return open('REVIEW', 'missed-items', route);
-    if (route === 'lms-workspace') return open('CREATE', 'requested-creation', route);
-    if (route === 'event-horizon' && crossings !== 3) return open('EXPLORE', 'expedition-briefing', route);
-    if (practiceRoutes.has(route)) return open('PRACTICE', 'requested-practice', route);
-    return open('EXPLORE', request.type === 'selected' ? 'selected-route' : 'requested-route', route);
+    const task = memory.session.currentTask;
+    if (task && route === currentTaskRoute && route === location) return continueTask(task);
+    const review = reviewRoutes.find((item) => item.route === route);
+    if (review) return open('REVIEW', 'missed-items', route, { type: 'attempt-with-misses', activity: review.activity });
+    const basis: CoreEvidence = { type: request.type === 'selected' ? 'route-selection' : 'catalog-match' };
+    if (route === 'lms-workspace') return open('CREATE', 'requested-creation', route, basis);
+    if (route === 'event-horizon' && crossings !== 3) return open('EXPLORE', 'expedition-briefing', route, { type: 'expedition' });
+    const repeat = preferredPractice.find((item) => item.route === route);
+    if (repeat) return open('PRACTICE', 'preferred-practice', route, { type: 'repeated-completion', activity: repeat.id, count: repeat.count });
+    if (recentPractice && recentPracticeRoute === route) return open('PRACTICE', 'recent-practice', route, { type: 'recent-completion', activity: recentPractice.id });
+    if (practiceRoutes.has(route)) return open('PRACTICE', 'requested-practice', route, basis);
+    return open('EXPLORE', request.type === 'selected' ? 'selected-route' : 'requested-route', route, basis);
   }
 
   if (memory.learning.persistence === 'unresolved') return none;
-  if (currentTaskRoute && location === currentTaskRoute && canSuggest(currentTaskRoute)) {
-    return { kind: 'CONTINUE', reason: 'active-task', action: { type: 'stay' } };
+  if (memory.session.currentTask && currentTaskRoute && location === currentTaskRoute && canSuggest(currentTaskRoute)) {
+    return continueTask(memory.session.currentTask);
   }
-  const review = reviewRoutes.find(available);
-  if (review) return open('REVIEW', 'missed-items', review);
-  if (recentPracticeRoute && available(recentPracticeRoute)) return open('PRACTICE', 'recent-practice', recentPracticeRoute);
-  const preferred = preferredPractice.find(available);
-  if (preferred) return open('PRACTICE', 'preferred-practice', preferred);
+  const review = reviewRoutes.find(({ route }) => available(route));
+  if (review) return open('REVIEW', 'missed-items', review.route, { type: 'attempt-with-misses', activity: review.activity });
+  const preferred = preferredPractice.find(({ route }) => route && available(route));
+  if (recentPractice && recentPracticeRoute && available(recentPracticeRoute)) {
+    const repeat = preferredPractice.find(({ route }) => route === recentPracticeRoute);
+    return repeat ? open('PRACTICE', 'preferred-practice', recentPracticeRoute, { type: 'repeated-completion', activity: repeat.id, count: repeat.count })
+      : open('PRACTICE', 'recent-practice', recentPracticeRoute, { type: 'recent-completion', activity: recentPractice.id });
+  }
+  if (preferred?.route) return open('PRACTICE', 'preferred-practice', preferred.route, { type: 'repeated-completion', activity: preferred.id, count: preferred.count });
 
   const source = location ? destinations.get(location) : undefined;
   const worlds = memory.preferences.frequentlyVisitedWorlds ?? [];
   const skills = new Set([...(memory.learning.skillsPracticed ?? []), ...done.flatMap(({ id }) => practiceSkills[id] ?? [])]);
   const related = [...destinations.values()].filter((destination) => destination.id !== location && !seen.has(destination.id) && available(destination.id))
-    .map((destination) => ({ id: destination.id, score:
-      (source?.connectedDestinations.includes(destination.id) ? 4 : 0) +
-      (worlds.some(({ id }) => id === destination.pathway) ? 2 : 0) +
-      (destination.activities?.some((activity) => activity.skills.some((skill) => skills.has(skill))) ? 1 : 0),
-    })).filter(({ score }) => score > 0)
+    .map((destination) => {
+      const evidence: CoreEvidence[] = [];
+      let score = 0;
+      if (source?.connectedDestinations.includes(destination.id)) { score += 4; evidence.push({ type: 'connected-route', route: source.id }); }
+      const world = worlds.find(({ id }) => id === destination.pathway);
+      if (world) { score += 2; evidence.push({ type: 'repeat-visits', count: world.count }); }
+      const skill = destination.activities?.flatMap((activity) => activity.skills).find((skill) => skills.has(skill));
+      if (skill) { score += 1; evidence.push({ type: 'shared-skill', skill }); }
+      return { id: destination.id, score, evidence };
+    }).filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (related[0]) return open('EXPLORE', 'related-world', related[0].id);
+  if (related[0]) return open('EXPLORE', 'related-world', related[0].id, ...related[0].evidence);
   if (location === 'home' && survey?.signal) {
     const id = `survey:${survey.signal.signal}`;
-    if (!recentFeedback.has(id) && !dismissed(id)) return { kind: 'DISCOVER', reason: 'available-signal', action: { type: 'show-survey', ...survey.signal } };
+    if (!recentFeedback.has(id) && !dismissed(id)) return grounded({ kind: 'DISCOVER', reason: 'available-signal', action: { type: 'show-survey', ...survey.signal } }, id, { type: 'detectable-signal', ring: survey.signal.ring });
   }
   return none;
 }

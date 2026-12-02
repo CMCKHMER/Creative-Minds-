@@ -666,9 +666,10 @@ html.embedded .hud .read-br { display:none; }
   <div id="core-dialogue-status"></div>
   <h2 id="galaxy-route-name"></h2>
   <p id="core-dialogue-message" role="status" aria-atomic="true"></p>
+  <p id="core-dialogue-recommendation" hidden></p>
   <div class="core-dialogue-actions">
     <button type="button" id="galaxy-launch" aria-describedby="core-dialogue-message"><span id="galaxy-launch-label"></span><span aria-hidden="true">↗</span></button>
-    <button type="button" id="core-dialogue-tip" aria-expanded="false" aria-controls="core-dialogue-suggestion" hidden>AI suggestion</button>
+    <button type="button" id="core-dialogue-tip" aria-expanded="false" aria-controls="core-dialogue-suggestion" hidden>Why this?</button>
   </div>
   <p id="core-dialogue-suggestion" role="status" hidden></p>
 </section>
@@ -1733,6 +1734,7 @@ var routeControls = document.getElementById('galaxy-route-controls');
 var launchLink = document.getElementById('galaxy-launch');
 var dialogueTether = document.getElementById('core-dialogue-tether');
 var dialogueMessage = document.getElementById('core-dialogue-message');
+var dialogueRecommendation = document.getElementById('core-dialogue-recommendation');
 var dialogueSuggestion = document.getElementById('core-dialogue-suggestion');
 var dialogueTip = document.getElementById('core-dialogue-tip');
 var coreDecisionRequest = 0;
@@ -1776,19 +1778,25 @@ function refreshCoreDialogue() {
   routeControls.dataset.mode = mode;
   var cue = window.CMCCoreDialogue.resolve(destination, {
     mode: mode, crossings: horizonCrossings, charted: destination.signal && survey.revealed(destination.route)
-  }, activeDialogue.reason);
+  });
   setCoreDisplay(document.getElementById('core-dialogue-status'), cue.status);
   setCoreDisplay(document.getElementById('galaxy-route-name'), destination.name);
   setCoreDisplay(dialogueMessage, cue.message);
   setCoreDisplay(document.getElementById('galaxy-launch-label'), cue.action);
   var tipWasFocused = document.activeElement === dialogueTip;
-  dialogueTip.hidden = !cue.suggestion;
-  setCoreDisplay(dialogueSuggestion, cue.suggestion || '');
-  if (!cue.suggestion && !dialogueSuggestion.hidden) {
+  var decision = activeDialogue.decision;
+  var showDecision = decision && ((mode === 'enter' && decision.reason !== 'clearance-required') ||
+    (mode === 'access' && decision.reason === 'clearance-required'));
+  var explanation = showDecision && window.CMCCoreDialogue.explain(decision.reason, decision.confidence);
+  dialogueRecommendation.hidden = !explanation;
+  setCoreDisplay(dialogueRecommendation, explanation || '');
+  dialogueTip.hidden = !explanation;
+  setCoreDisplay(dialogueSuggestion, explanation ? decision.why : '');
+  if (!explanation) {
     dialogueSuggestion.hidden = true;
     dialogueTip.setAttribute('aria-expanded', 'false');
+    if (tipWasFocused) launchLink.focus({ preventScroll: true });
   }
-  if (!cue.suggestion && tipWasFocused) launchLink.focus({ preventScroll: true });
 }
 function openCoreDialogue(destination, trigger, confirm) {
   if (!window.CMCCoreDialogue || !galaxyActive || galaxyTransiting) return;
@@ -1804,7 +1812,7 @@ function openCoreDialogue(destination, trigger, confirm) {
   launchLink.focus({ preventScroll: true });
 }
 function requestCoreDecision() {
-  if (!activeDialogue || window.parent === window || activeDialogue.mode !== 'enter') return;
+  if (!activeDialogue || window.parent === window || activeDialogue.mode === 'report') return;
   activeDialogue.requestId = ++coreDecisionRequest;
   window.parent.postMessage({ type: 'cmc-core-decision-request', route: activeDialogue.destination.route, requestId: activeDialogue.requestId }, location.origin);
 }
@@ -2408,10 +2416,19 @@ window.addEventListener('message', function (event) {
     }
     return;
   }
+  if (event.data?.type === 'cmc-core-decision-refresh') {
+    if (activeDialogue) {
+      activeDialogue.decision = null;
+      refreshCoreDialogue();
+      requestCoreDecision();
+    }
+    return;
+  }
   if (event.data?.type === 'cmc-core-decision') {
-    if (activeDialogue && activeDialogue.mode === 'enter' && activeDialogue.requestId === event.data.requestId &&
-        activeDialogue.destination.route === event.data.route && typeof event.data.reason === 'string') {
-      activeDialogue.reason = event.data.reason;
+    if (activeDialogue && activeDialogue.mode !== 'report' && activeDialogue.requestId === event.data.requestId &&
+        activeDialogue.destination.route === event.data.route && typeof event.data.reason === 'string' &&
+        ['HIGH', 'MEDIUM', 'LOW'].includes(event.data.confidence) && typeof event.data.why === 'string' && event.data.why.length <= 400) {
+      activeDialogue.decision = { reason: event.data.reason, confidence: event.data.confidence, why: event.data.why };
       refreshCoreDialogue();
     }
     return;
@@ -2467,7 +2484,7 @@ window.addEventListener('message', function (event) {
   var previousMode = activeDialogue?.mode;
   refreshCoreDialogue();
   if (previousMode !== activeDialogue?.mode && activeDialogue) {
-    activeDialogue.reason = undefined;
+    activeDialogue.decision = null;
     refreshCoreDialogue();
     requestCoreDecision();
   }

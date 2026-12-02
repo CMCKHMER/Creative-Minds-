@@ -21,26 +21,20 @@
     admin: 'This route is reserved for CMC administrators.'
   };
 
-  // Wording only. Each reason is chosen by application policy. This table has
-  // no routes, action handlers, score inputs, or write capabilities.
-  var explanations = {
-    'active-task': 'A practice activity is still open. Pick it up where you left off.',
-    'missed-items': 'Your recorded attempt has items to revisit. Go over this practice before moving on.',
-    'recent-practice': 'This follows your recent practice. Try another short round while it is fresh.',
-    'preferred-practice': 'You have returned to this kind of practice before. Another round is ready.',
-    'requested-practice': 'A practice route matches your request. Choose one skill to focus on.',
-    'related-world': 'This destination connects to activity or interests already on your chart.',
-    'requested-route': 'This destination matches what you asked for.',
-    'expedition-briefing': 'Check the next crossing requirements before setting out.',
-    'requested-creation': 'The Studio is ready. Start with the resource you need for your next lesson.',
-    'clearance-required': 'Clearance is required. You can review the existing access requirements.',
-    'available-signal': 'An uncharted signal is detectable. Open the map to locate it.'
-  };
-  function explain(reason) {
-    return Object.prototype.hasOwnProperty.call(explanations, reason) ? explanations[reason] : undefined;
+  // Confidence changes wording only. It cannot change the selected action.
+  function explain(reason, confidence) {
+    if (confidence === 'LOW') return "I don't have enough activity yet to make a strong recommendation. Explore the universe and I'll gradually learn what helps you.";
+    if (confidence === 'HIGH' && reason === 'active-task') return 'This activity is still open. Continuing here is your strongest next step.';
+    if (confidence === 'HIGH' && reason === 'preferred-practice') {
+      return "You've been working through this pathway. Continuing here is your strongest next step.";
+    }
+    if (confidence !== 'MEDIUM') return undefined;
+    if (reason === 'missed-items') return 'Revisiting this practice may be useful before you move on.';
+    if (reason === 'clearance-required') return 'I can show you the access requirements, but cannot grant entry.';
+    return 'This may be a useful area to explore next.';
   }
 
-  function resolve(destination, state, reason) {
+  function resolve(destination, state) {
     var name = destination.name;
     if (state.mode === 'report') return { status: 'Sealed signal', message: 'Dark matter signature confirmed. This sector is sealed; no entry route is available.', action: 'View signal report' };
     if (state.mode === 'access') return {
@@ -54,13 +48,13 @@
         status: verified && count === 3 ? 'Archive open' : 'Expedition briefing',
         message: verified && count === 3 ? 'All three crossings logged. The Last Light archive is open.'
           : verified ? count + ' of 3 crossings logged. The Last Light archive remains sealed.' : 'The expedition briefing is open. The archive requires three completed crossings.',
-        action: 'Open expedition briefing', suggestion: verified && count === 3 ? undefined : reason === 'expedition-briefing' ? explain(reason) : undefined
+        action: 'Open expedition briefing'
       };
     }
     var lines = Object.prototype.hasOwnProperty.call(transmissions, destination.route) && transmissions[destination.route];
     return {
       status: state.charted ? 'Sector charted' : 'Route ready', message: lines || name + ' located. The route is ready.',
-      action: 'Enter ' + name, suggestion: explain(reason)
+      action: 'Enter ' + name
     };
   }
 

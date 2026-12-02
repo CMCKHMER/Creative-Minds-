@@ -428,3 +428,5 @@ html.light #galaxy-route-controls:is([data-mode='access'],[data-mode='report']) 
 #core-dialogue-suggestion { margin:7px 0 1px; padding-left:8px; border-left:1px solid var(--core-accent); color:var(--core-copy); font-size:12px; }
 #galaxy-route-controls button:is(:hover,:focus-visible) { outline:2px solid var(--core-accent); outline-offset:2px; }
 @media(max-width:420px) { #galaxy-route-controls { width:min(290px,calc(100vw - 20px)); } }
+#core-dialogue-recommendation { margin:0 0 8px; color:var(--core-copy); font-size:12px; }
+#core-dialogue-recommendation[hidden] { display:none; }
