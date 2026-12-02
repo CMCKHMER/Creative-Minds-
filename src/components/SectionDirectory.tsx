@@ -1,6 +1,6 @@
 import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import type { CoreDecision, SurveyBearing } from '../lib/coreDecision';
-import { reportMapInteraction } from '../lib/universeInteractions';
+import { reportMapInteraction, subscribeCoreInteractions } from '../lib/universeInteractions';
 import { useProgress } from '../hooks/useProgress';
 /*
  * The home-page section sphere and the frame of a section page.
@@ -108,9 +108,18 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   }, [coreSurvey]);
 
   useLayoutEffect(() => {
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-scope-reset' }, window.location.origin);
+  }, [decisionScope]);
+
+  useLayoutEffect(() => {
     // Invalidate any visible explanation on an account or decision-context change.
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision-refresh' }, window.location.origin);
   }, [decideSelectedRoute, decisionScope]);
+
+  useLayoutEffect(() => subscribeCoreInteractions((event, captureMemory) => {
+    if (captureMemory === false || event?.type !== 'achievement_unlocked' || event.source !== 'progress') return;
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-achievement' }, window.location.origin);
+  }), [decisionScope]);
 
   const syncHeaderClearance = useCallback(() => {
     const frame = sphereFrame.current;
@@ -157,7 +166,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
         const decision = decideSelectedRoute(message.route);
         // Only display data crosses the bridge, never an action, raw evidence, or score.
         sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision', route: message.route,
-          requestId: message.requestId, reason: decision.reason, confidence: decision.confidence,
+          requestId: message.requestId, reason: decision.reason, confidence: decision.confidence, recommended: decision.action !== null,
           why: explainCoreEvidence(decision) }, window.location.origin);
         return;
       }
