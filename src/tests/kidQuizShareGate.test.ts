@@ -34,7 +34,8 @@ describe('Kid 11 secure quiz — share switch actually fires', () => {
       .filter((m) => m.shareDoc)
       .map((m) => m.shareDoc as string);
     expect(polled).toContain('hw-kid11-u12-13-quiz');
-    expect(new Set(polled).size).toBe(22); // 21 homeworks + the secure quiz
+    expect(polled).toContain('hw-kid11-u16-quiz');
+    expect(new Set(polled).size).toBe(23); // 21 homeworks + the two secure quizzes
   });
 
   it('the toggle writes the exact field the quiz page reads', () => {
@@ -74,7 +75,7 @@ describe('Kid 11 submissions — students hand in, teacher actually sees it', ()
   });
 
   it('the quiz Scores & violations sheet opens as a whole-page sheet', () => {
-    expect(hub).toContain("wholePage={scoresFor.material.id === 'kid-11-secure-quiz-u12-13'}");
+    expect(hub).toContain("wholePage={scoresFor.material.id === 'kid-11-secure-quiz-u12-13' || scoresFor.material.id === 'kid-11-secure-quiz-u16'}");
     expect(scores).toContain('wholePageRefFromHref');
     expect(hub).toContain('Secure quiz scores & violations');
     expect(scores).toContain('data-violations');
