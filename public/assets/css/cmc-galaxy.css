@@ -386,3 +386,21 @@ html.galaxy-reading #galaxy-map { z-index: 9; }
 @media (max-width: 460px) {
   #galaxy-artifact-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* The Dark Matter Planet is intentionally hard to see; its lock is readable. */
+#galaxy-dark-planet {
+  position:absolute; top:0; left:0; translate:-50% -50%; z-index:1;
+  width:44px; height:44px; display:grid; place-items:center; padding:0;
+  border:1px solid transparent; border-radius:50%; background:transparent; color:#ddd3f6;
+  cursor:pointer; pointer-events:auto;
+}
+#galaxy-dark-planet:is(:hover,:focus-visible) { outline:2px solid #ad96e2; outline-offset:2px; }
+.dark-planet-lock { translate:11px 8px; display:grid; place-items:center; width:18px; height:18px; border:1px solid #897d9d; border-radius:50%; background:#151222; }
+.dark-planet-lock svg { width:11px; height:11px; }
+.dark-planet-label {
+  display:none; position:absolute; top:calc(100% + 3px); left:50%; translate:-50% 0; pointer-events:none;
+  background:#171324; color:#f0e8ff; border:1px solid #8370a9; border-radius:6px;
+  padding:4px 6px; white-space:nowrap; font:650 10px/1.25 system-ui,sans-serif;
+}
+#galaxy-dark-planet:is(:hover,:focus-visible) .dark-planet-label { display:block; }
+html.light .dark-planet-lock, html.light .dark-planet-label { background:#f7f2ff; color:#413258; }

@@ -37,7 +37,7 @@ button{cursor:pointer;border:none;background:none}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:5px}
 .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
 
-/* ================= ANIMATION DESK WORLD ================= */
+/* ================= FIELD JOURNAL BACKDROP ================= */
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .desk{position:absolute;inset:0;opacity:.5;
   background-image:
@@ -647,6 +647,7 @@ html.hw-pending body{overflow:hidden!important}
 }
 
 </style>
+<link rel="stylesheet" href="./assets/unit16-field-study.css">
 </head>
 <body data-mode="a">
 
@@ -682,22 +683,25 @@ html.hw-pending body{overflow:hidden!important}
     <button type="button" class="tab" data-mode="b"><span class="dot"></span>02 Detective</button>
     <button type="button" class="tab" data-mode="c"><span class="dot"></span>03 Science Writer</button>
   </nav>
-  <button type="button" class="sound on" id="soundBtn" aria-pressed="true" title="Mute feedback sounds">🔊</button>
+  <button type="button" class="sound on" id="soundBtn" aria-pressed="true" title="Mute feedback sounds">Sound</button>
 </header>
 
 <main class="assignment" id="hw-a">
   <section class="hero reveal">
-    <span class="seal">SCIENCE<br>№ 16</span>
-    <span class="kicker">HOMEWORK 1 · VOCABULARY &amp; READING</span>
-    <h1>Farm Field Notes</h1>
-    <p class="brief">Learn eight farm words and use the passage to explain how people domesticated plants and animals. <b>30 points.</b></p>
+    <div class="field-cover">
+      <span class="field-folio">UNIT 16 <span aria-hidden="true">/</span> DOMESTICATION</span>
+      <span class="kicker">HOMEWORK 1 · VOCABULARY &amp; READING</span>
+      <h1>Farm Field Notes</h1>
+      <p class="brief">Learn eight farm words and use the passage to explain how people domesticated plants and animals. <b>30 points.</b></p>
+    </div>
+    <div class="field-index"><span>Field Journal / 01</span><ul><li>Vocabulary & comprehension</li><li>Comparative adjectives</li></ul></div>
     <div class="meta"><input type="text" placeholder="Student name" aria-label="Your name"><input type="text" placeholder="Date" aria-label="Date"></div>
   </section>
   <div class="toolbar">
     <div class="progress"><div class="progress-label">PROGRESS · <span class="progress-label-text">0 / 30 answered</span></div><div class="progress-track"><div class="progress-fill"></div></div></div>
     <button type="button" class="btn primary sm" data-action="check">Check answers</button>
     <button type="button" class="btn ghost sm" data-action="reset">Reset</button>
-    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">🖨</button>
+    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">Print</button>
   </div>
 <section class="task reveal"><details class="passage" open><summary>📖 Reading passage — Domestication</summary><p>Domestication is when humans take something from the wild and keep them under their control for their own use. There are two main types of domestication.</p><p>One type is the domestication of plants. People started domesticating plants over 10,000 years ago. They collected the <span class="hl">seeds</span> of wild plants and grew them on their land. <span class="hl">Wheat</span>, rice, and potatoes were the first plants to be grown in <span class="hl">crops</span>. People harvested the <span class="hl">crops</span> for food. People also domesticated plants for clothing, such as cotton, and for <span class="hl">decoration</span>, such as flowers.</p><p>The other type is the domestication of animals. When people started domesticating plants, they also started domesticating animals. They used animals for their <span class="hl">fur</span> and food. Sheep were kept for their wool, which people used to make warm clothing. Goats, pigs, and chickens were kept on farms for food. People also domesticated animals for other purposes. Larger animals such as oxen and horses were used to pull heavy things on the farm. Dogs are an example of a domesticated animal kept as a <span class="hl">pet</span> because they make good <span class="hl">companions</span>. They were also used to help people hunt for food in the <span class="hl">forest</span>.</p><p>Domesticated plants and animals once lived in the wild, but now must be taken care of by humans.</p></details></section>
   <section class="task reveal">
@@ -758,23 +762,26 @@ html.hw-pending body{overflow:hidden!important}
   <section class="task results" hidden>
     <div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><span class="ring-pct">0%</span></div>
     <div class="results-body"><h2>Your Results</h2><div class="score-line"></div><p class="score-msg"></p>
-      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">🖨 Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
+      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
   </section>
 </main>
 
 <main class="assignment" id="hw-b" hidden>
   <section class="hero reveal">
-    <span class="seal">SCIENCE<br>№ 16</span>
-    <span class="kicker">HOMEWORK 2 · SEQUENCING &amp; SUMMARIZING</span>
-    <h1>Domestication Detective</h1>
-    <p class="brief">Put farming steps in order, identify what people use plants and animals for, and write a short summary. <b>20 points.</b></p>
+    <div class="field-cover">
+      <span class="field-folio">UNIT 16 <span aria-hidden="true">/</span> DOMESTICATION</span>
+      <span class="kicker">HOMEWORK 2 · SEQUENCING &amp; SUMMARIZING</span>
+      <h1>Domestication Detective</h1>
+      <p class="brief">Put farming steps in order, identify what people use plants and animals for, and write a short summary. <b>20 points.</b></p>
+    </div>
+    <div class="field-index"><span>Field Journal / 02</span><ul><li>Main ideas & details</li><li>Sequencing & summarizing</li></ul></div>
     <div class="meta"><input type="text" placeholder="Student name" aria-label="Your name"><input type="text" placeholder="Date" aria-label="Date"></div>
   </section>
   <div class="toolbar">
     <div class="progress"><div class="progress-label">PROGRESS · <span class="progress-label-text">0 / 20 answered</span></div><div class="progress-track"><div class="progress-fill"></div></div></div>
     <button type="button" class="btn primary sm" data-action="check">Check answers</button>
     <button type="button" class="btn ghost sm" data-action="reset">Reset</button>
-    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">🖨</button>
+    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">Print</button>
   </div>
 <section class="task reveal"><details class="passage" open><summary>📖 Reading passage — Domestication</summary><p>Domestication is when humans take something from the wild and keep them under their control for their own use. There are two main types of domestication.</p><p>One type is the domestication of plants. People started domesticating plants over 10,000 years ago. They collected the <span class="hl">seeds</span> of wild plants and grew them on their land. <span class="hl">Wheat</span>, rice, and potatoes were the first plants to be grown in <span class="hl">crops</span>. People harvested the <span class="hl">crops</span> for food. People also domesticated plants for clothing, such as cotton, and for <span class="hl">decoration</span>, such as flowers.</p><p>The other type is the domestication of animals. When people started domesticating plants, they also started domesticating animals. They used animals for their <span class="hl">fur</span> and food. Sheep were kept for their wool, which people used to make warm clothing. Goats, pigs, and chickens were kept on farms for food. People also domesticated animals for other purposes. Larger animals such as oxen and horses were used to pull heavy things on the farm. Dogs are an example of a domesticated animal kept as a <span class="hl">pet</span> because they make good <span class="hl">companions</span>. They were also used to help people hunt for food in the <span class="hl">forest</span>.</p><p>Domesticated plants and animals once lived in the wild, but now must be taken care of by humans.</p></details></section>
   <section class="task reveal">
@@ -830,23 +837,26 @@ html.hw-pending body{overflow:hidden!important}
   <section class="task results" hidden>
     <div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><span class="ring-pct">0%</span></div>
     <div class="results-body"><h2>Your Results</h2><div class="score-line"></div><p class="score-msg"></p>
-      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">🖨 Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
+      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
   </section>
 </main>
 
 <main class="assignment" id="hw-c" hidden>
   <section class="hero reveal">
-    <span class="seal">SCIENCE<br>№ 16</span>
-    <span class="kicker">HOMEWORK 3 · WRITING &amp; SPEAKING</span>
-    <h1>Farm Science Writer</h1>
-    <p class="brief">Separate facts from opinions, use comparative adjectives, and explain domestication in your own words. <b>11 points.</b></p>
+    <div class="field-cover">
+      <span class="field-folio">UNIT 16 <span aria-hidden="true">/</span> DOMESTICATION</span>
+      <span class="kicker">HOMEWORK 3 · WRITING &amp; SPEAKING</span>
+      <h1>Farm Science Writer</h1>
+      <p class="brief">Separate facts from opinions, use comparative adjectives, and explain domestication in your own words. <b>11 points.</b></p>
+    </div>
+    <div class="field-index"><span>Field Journal / 03</span><ul><li>Facts & opinions</li><li>Writing & speaking</li></ul></div>
     <div class="meta"><input type="text" placeholder="Student name" aria-label="Your name"><input type="text" placeholder="Date" aria-label="Date"></div>
   </section>
   <div class="toolbar">
     <div class="progress"><div class="progress-label">PROGRESS · <span class="progress-label-text">0 / 11 answered</span></div><div class="progress-track"><div class="progress-fill"></div></div></div>
     <button type="button" class="btn primary sm" data-action="check">Check answers</button>
     <button type="button" class="btn ghost sm" data-action="reset">Reset</button>
-    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">🖨</button>
+    <button type="button" class="btn ghost sm no-print" data-action="print" aria-label="Print">Print</button>
   </div>
 <section class="task reveal"><details class="passage" open><summary>📖 Reading passage — Domestication</summary><p>Domestication is when humans take something from the wild and keep them under their control for their own use. There are two main types of domestication.</p><p>One type is the domestication of plants. People started domesticating plants over 10,000 years ago. They collected the <span class="hl">seeds</span> of wild plants and grew them on their land. <span class="hl">Wheat</span>, rice, and potatoes were the first plants to be grown in <span class="hl">crops</span>. People harvested the <span class="hl">crops</span> for food. People also domesticated plants for clothing, such as cotton, and for <span class="hl">decoration</span>, such as flowers.</p><p>The other type is the domestication of animals. When people started domesticating plants, they also started domesticating animals. They used animals for their <span class="hl">fur</span> and food. Sheep were kept for their wool, which people used to make warm clothing. Goats, pigs, and chickens were kept on farms for food. People also domesticated animals for other purposes. Larger animals such as oxen and horses were used to pull heavy things on the farm. Dogs are an example of a domesticated animal kept as a <span class="hl">pet</span> because they make good <span class="hl">companions</span>. They were also used to help people hunt for food in the <span class="hl">forest</span>.</p><p>Domesticated plants and animals once lived in the wild, but now must be taken care of by humans.</p></details></section>
   <section class="task reveal">
@@ -898,7 +908,7 @@ html.hw-pending body{overflow:hidden!important}
   <section class="task results" hidden>
     <div class="ring-wrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg><span class="ring-pct">0%</span></div>
     <div class="results-body"><h2>Your Results</h2><div class="score-line"></div><p class="score-msg"></p>
-      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">🖨 Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
+      <div class="results-actions no-print"><button type="button" class="btn primary sm" data-action="review">Review mistakes</button><button type="button" class="btn paper sm" data-action="print">Print / PDF</button><button type="button" class="btn paper sm" data-action="reset">Try again</button></div></div>
   </section>
 </main>
 
@@ -1218,7 +1228,7 @@ $$('.tab').forEach(function(b){
 $('#soundBtn').addEventListener('click',function(){
  Snd.init();Snd.mute(!Snd.on);
  this.classList.toggle('on',Snd.on);
- this.textContent=Snd.on?'🔊':'🔇';
+ this.textContent=Snd.on?'Sound':'Muted';
  this.setAttribute('aria-pressed',String(Snd.on));
  this.title=Snd.on?'Mute feedback sounds':'Unmute feedback sounds';
  if(Snd.on)Snd.click();

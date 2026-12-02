@@ -28,4 +28,13 @@ describe('Unit 16 · Domestication', () => {
       expect(item.querySelector('label')?.htmlFor).toBe(item.querySelector('select, input')?.id);
     }
   });
+
+  it('uses a field-journal cover without replacing the worksheet or print structure', () => {
+    expect(page.querySelector('link[href="./assets/unit16-field-study.css"]')).not.toBeNull();
+    expect(page.querySelectorAll('.assignment .hero .field-cover h1')).toHaveLength(3);
+    expect(page.querySelectorAll('.assignment .hero .meta input')).toHaveLength(6);
+    expect(page.querySelectorAll('.assignment .toolbar [data-action="check"]')).toHaveLength(3);
+    expect(page.querySelector('#cmcPrintSimpleJs')).not.toBeNull();
+  });
+
 });
