@@ -25,7 +25,7 @@
   // Unknown combinations stay silent; language never selects or changes an action.
   var explanations = Object.freeze({
     LOW: Object.freeze({
-      'no-evidence': 'I do not have enough recorded activity to suggest a next step.',
+      'no-evidence': "I don't currently have a strong activity to recommend here. You can explore this world manually.",
       'sealed': 'This signal has no available destination.',
       'selected-route': 'You selected this destination. This is not a personal recommendation.',
       'requested-practice': 'You selected this practice. This is not a personal recommendation.',

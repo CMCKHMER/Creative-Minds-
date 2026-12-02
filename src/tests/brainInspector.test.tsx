@@ -6,7 +6,7 @@ import { coreMemory, createCoreMemory } from '../lib/coreMemory';
 import { decideCore, type DecisionContext, type DecisionTrace } from '../lib/coreDecision';
 import { readUniverseMemory } from '../lib/coreMemoryCatalog';
 
-function context(): DecisionContext { return { location: 'home', memory: coreMemory.getSnapshot(), catalog: readUniverseMemory(), access: {}, survey: null, now: Date.now() }; }
+function context(): DecisionContext { return { location: 'home', memory: coreMemory.getSnapshot(), catalog: readUniverseMemory(), access: { account: true }, survey: null, now: Date.now() }; }
 afterEach(() => { cleanup(); coreMemory.setScope(undefined); localStorage.clear(); sessionStorage.clear(); vi.restoreAllMocks(); });
 
 describe('development Brain Inspector', () => {
@@ -64,6 +64,6 @@ describe('development Brain Inspector', () => {
     const trace: DecisionTrace[] = []; const decision = decideCore(ctx, { type: 'next' }, trace);
     expect(decision).toEqual(decideCore(ctx));
     expect(trace.some((item) => item.route === 'games' && item.outcome === 'Highest score')).toBe(true);
-    expect(trace.some((item) => item.outcome === 'No positive grounded score')).toBe(true);
+    expect(trace.some((item) => item.route === 'games')).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 /* Development-only diagnostic surface. Never send snapshots, IDs, or credentials to a service. */
+import { buildContentIndex, validateContentIndex } from '../lib/coreContent';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { coreMemory, createCoreMemory, type CoreMemorySnapshot } from '../lib/coreMemory';
 import { decideCore, type DecisionContext, type DecisionTrace } from '../lib/coreDecision';
@@ -63,7 +64,7 @@ export function BrainInspector({ decisionContext }: { decisionContext: () => Dec
   if (!open) return <button style={{ ...buttonStyle, position: 'fixed', bottom: 12, right: 12, zIndex: 100000 }} onClick={() => setOpen(true)}>Brain Inspector · DEV</button>;
   const context = decisionContext();
   const memory: CoreMemorySnapshot = mode === 'live' ? live : test.current?.getSnapshot() ?? live;
-  const inspected: DecisionContext = mode === 'live' ? { ...context, memory } : { ...context, memory, location: 'home', access: {}, survey: offline ? null : { charted: [], signal: { ring: 'mid', signal: 'fracture' } } };
+  const inspected: DecisionContext = mode === 'live' ? { ...context, memory } : { ...context, memory, location: 'home', access: { account: true }, survey: offline ? null : { charted: [], signal: { ring: 'mid', signal: 'fracture' } } };
   const trace: DecisionTrace[] = [];
   const decision = decideCore(inspected, { type: 'next' }, trace);
   const activities = memory.learning.completedActivities;
@@ -75,6 +76,7 @@ export function BrainInspector({ decisionContext }: { decisionContext: () => Dec
   const charted = inspected.survey?.charted ?? [];
   const orderedTrace = [...trace.filter((item) => item.rank !== undefined), ...trace.filter((item) => item.rank === undefined)];
   const feedback = memory.preferences.feedback ?? [];
+  const issues = validateContentIndex(buildContentIndex(inspected.catalog), inspected.catalog, memory, inspected.access, inspected.survey, decision.content);
   const dangling = inspected.catalog.graph.edges.filter((edge) => !inspected.catalog.graph.get(edge.from) || !inspected.catalog.graph.get(edge.to)).length;
   const counts = { completed: activities?.length ?? 0, visits: memory.session.recentDestinations.length, helpful: feedback.filter((v) => v.response === 'helpful').length, notForMe: feedback.filter((v) => v.response === 'not-for-me').length };
   function exportReport() {
@@ -82,7 +84,7 @@ export function BrainInspector({ decisionContext }: { decisionContext: () => Dec
     const safe = { schema: 'cmc-brain-inspector-v1', source: mode === 'live' ? 'live aggregate' : 'synthetic sandbox', retention: memory.learning.persistence,
       session: { visitedCount: counts.visits, completedCount: counts.completed },
       decision: { kind: decision.kind, confidence: decision.confidence, reason: decision.reason, evidenceTypes: decision.evidence.map((e) => e.type), consideredCount: trace.length },
-      universe: { chartedCount: charted.length, lockedCount: locked.length, artifactCount: memory.learning.artifactsDiscovered?.length ?? 0, catalogCount: inspected.catalog.destinations.length, danglingGraphReferences: dangling },
+      universe: { chartedCount: charted.length, lockedCount: locked.length, artifactCount: memory.learning.artifactsDiscovered?.length ?? 0, catalogCount: inspected.catalog.destinations.length, danglingGraphReferences: dangling, contentIssues: issues.length },
       feedback: { helpfulCount: counts.helpful, notForMeCount: counts.notForMe },
       health: { ai: 'No external AI in Core decision path', responseTime: 'Not instrumented', requests: 'Not instrumented', failures: 'Not instrumented', duplicates: 'Not instrumented', invalidMemory: 'Not instrumented', simulatedFailure: mode !== 'live' && failure, simulatedOffline: mode !== 'live' && offline } };
     const url = URL.createObjectURL(new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' }));
@@ -126,7 +128,7 @@ export function BrainInspector({ decisionContext }: { decisionContext: () => Dec
     </details>
     <details><summary>System health</summary>
       {label('AI request status', 'No external AI service in Core decision path')}{label('Last response time', 'Not instrumented')}{label('AI requests this session', 'Not instrumented; local deterministic decisions only')}{label('Failed requests', 'Not instrumented')}{label('Duplicate events', 'Not instrumented (journal is not globally deduplicated)')}
-      {label('Missing content references', `${dangling} dangling graph edges; other references not checked`)}{label('Invalid memory entries', 'Not instrumented; invalid entries are discarded by parser')}
+      {label('Missing content references', `${dangling} dangling graph edges`)}{label('Content validation', `${issues.length} issues (duplicate IDs, missing content, broken routes, removed history or stale/locked recommendation)`)}{label('Invalid memory entries', 'Not instrumented; invalid entries are discarded by parser')}
       {label('Simulated failure / offline', mode === 'live' ? 'Not active' : `${failure ? 'failure on' : 'failure off'}; ${offline ? 'offline on' : 'offline off'} — isolated scenario only; no network or real Core changes`)}
     </details>
     <h3 style={{ marginBottom: 3 }}>Controls</h3>

@@ -40,7 +40,7 @@ describe('Universe knowledge graph', () => {
     expect(graph.outgoing(k('destination', 'event-horizon'), 'requires')).toEqual([]); // public briefing
     expect(graph.edges.every((edge) => graph.get(edge.from) && graph.get(edge.to) && edge.source)).toBe(true);
   });
-  it('validates the graph and lets new catalog activities drive decisions without new policy branches', () => {
+  it('rejects a graph-only activity until it exists in the authoritative content catalog', () => {
     expect(() => createUniverseGraph({ nodes: [], edges: [{ from: 'missing', relation: 'contains', to: 'missing', source: 'test' }] })).toThrow();
     const customId = 'game:future-game';
     const extended = createUniverseGraph({ nodes: [...graph.nodes, { key: k('activity', customId), kind: 'activity', id: customId, title: 'Future game' }], edges: [...graph.edges,
@@ -50,7 +50,7 @@ describe('Universe knowledge graph', () => {
     const store = createCoreMemory({ read: () => null, write() {}, now: () => 10 });
     store.setScope('firebase:a'); store.complete(customId);
     const catalog = { ...readUniverseMemory(galaxy), graph: extended };
-    expect(decideCore({ location: 'home', memory: store.getSnapshot(), catalog, access: {}, survey: null })).toMatchObject({ kind: 'PRACTICE', action: { route: 'games' }, evidence: [{ activity: customId }] });
+    expect(decideCore({ location: 'home', memory: store.getSnapshot(), catalog, access: { account: true }, survey: null })).toMatchObject({ kind: 'NO_RECOMMENDATION', action: null });
     expect(graphActivityRoute(graph, customId)).toBeNull();
   });
   it('projects only the current store scope and never persists graph or decision proposals', () => {

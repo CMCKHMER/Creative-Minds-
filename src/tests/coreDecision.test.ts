@@ -15,7 +15,7 @@ function setup() {
   let now = 1;
   const memory = createCoreMemory({ read: () => null, write() {}, now: () => (now += 500) });
   memory.setScope('firebase:reader');
-  const context = (fields: Partial<DecisionContext> = {}): DecisionContext => ({ memory: memory.getSnapshot(), location: 'home', survey: null, access: {}, catalog, ...fields });
+  const context = (fields: Partial<DecisionContext> = {}): DecisionContext => ({ memory: memory.getSnapshot(), location: 'home', survey: null, access: { account: true }, catalog, ...fields });
   const feedback = (id: string, type: 'recommendation_accepted' | 'recommendation_dismissed') => memory.observe({ type, target: id, source: 'core', at: now += 500 });
   return { memory, context, feedback };
 }

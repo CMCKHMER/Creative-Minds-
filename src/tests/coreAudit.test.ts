@@ -9,7 +9,7 @@ function device() {
   const create = () => createCoreMemory({ read: (area, key) => (area === 'local' ? local : session).get(key), write: (area, key, value) => (area === 'local' ? local : session).set(key, structuredClone(value)), now: () => at += 500 });
   return { session, local, create };
 }
-const input = (memory: ReturnType<typeof createCoreMemory>, extra: Partial<DecisionContext> = {}): DecisionContext => ({ memory: memory.getSnapshot(), location: 'home', catalog: readUniverseMemory(), survey: null, access: {}, ...extra });
+const input = (memory: ReturnType<typeof createCoreMemory>, extra: Partial<DecisionContext> = {}): DecisionContext => ({ memory: memory.getSnapshot(), location: 'home', catalog: readUniverseMemory(), survey: null, access: { account: true }, ...extra });
 
 describe('Living Brain verification scenarios', () => {
   it('restores only the correct account after reload and clears session across identities', () => {

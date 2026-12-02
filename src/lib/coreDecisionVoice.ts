@@ -5,6 +5,7 @@ import { findPage } from './sitePages';
 // Wording receives a reason and confidence, never the user's score or raw query.
 declare global { interface Window { CMCCoreDialogue?: { explain: (reason: string, confidence: CoreConfidence) => string | undefined } } }
 export function explainCoreDecision(decision: CoreDecision): string | undefined {
+  if (decision.reason === 'no-evidence') return "I don't currently have a strong activity to recommend here. You can explore this world manually.";
   return typeof window === 'undefined' ? undefined : window.CMCCoreDialogue?.explain(decision.reason, decision.confidence);
 }
 

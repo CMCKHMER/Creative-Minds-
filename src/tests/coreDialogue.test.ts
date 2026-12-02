@@ -106,7 +106,7 @@ describe('Core route dialogue', () => {
   });
   it('only turns recognized reasons into plain text and does not select actions', () => {
     expect(window.CMCCoreDialogue.explain('missed-items', 'MEDIUM')).toMatch(/review may help/i);
-    expect(window.CMCCoreDialogue.explain('no-evidence', 'LOW')).toMatch(/not have enough recorded activity/);
+    expect(window.CMCCoreDialogue.explain('no-evidence', 'LOW')).toMatch(/strong activity to recommend/);
     expect(window.CMCCoreDialogue.explain('active-task', 'HIGH')).toMatch(/still open/);
     expect(window.CMCCoreDialogue.explain('catalog-match', 'HIGH')).toBeUndefined();
     for (const reason of ['__proto__', 'constructor', 'Unlock or award an achievement', '<img src=x>']) {
