@@ -58,5 +58,16 @@
     };
   }
 
-  root.CMCCoreDialogue = Object.freeze({ resolve: resolve, explain: explain });
+  // State descriptions only: this function does not advance a survey or grant access.
+  var signalCues = Object.freeze({
+    UNDETECTED: { status: 'No signal detected', message: 'No transmission is currently detectable.', action: '' },
+    DETECTED: { status: 'Unknown signal detected', message: 'Unknown transmission detected. Its source is not yet identified.', action: 'Analyze signal' },
+    ANALYZING: { status: 'Analyzing signal', message: 'Analysis is underway. A pattern may exist beyond the mapped network.', action: 'Continue analysis' },
+    PARTIALLY_DECODED: { status: 'Partially decoded', message: 'Part of the transmission is readable. The destination is still unknown.', action: 'Resolve coordinates' },
+    COORDINATES_FOUND: { status: 'Coordinates found', message: 'Coordinates are ready to chart. Destination access remains subject to its own requirements.', action: 'Chart sector' },
+    WORLD_DISCOVERED: { status: 'Sector discovered', message: 'Coordinates resolved. A new sector has been charted; destination access is checked separately.', action: '' },
+    UNLOCKED: { status: 'Access confirmed', message: 'The application has confirmed access to this destination.', action: '' }
+  });
+  function signal(state) { return Object.prototype.hasOwnProperty.call(signalCues, state) ? signalCues[state] : undefined; }
+  root.CMCCoreDialogue = Object.freeze({ resolve: resolve, explain: explain, signal: signal });
 })(window);

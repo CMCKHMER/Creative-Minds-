@@ -78,6 +78,8 @@ interface EchoSite {
 interface Survey {
   refresh: () => void;
   nextSignal: () => string | undefined;
+  signalState: (id: string) => string | null;
+  advanceSignal: (id: string) => boolean;
   revealed: (id: string) => boolean;
   found: (id: string) => boolean;
   detectable: (id: string) => boolean;
@@ -110,6 +112,15 @@ function surveyFixture() {
   return context.window.CMCGalaxy;
 }
 
+function resolveSignal(survey: Survey, id: string) {
+  expect(survey.signalState(id)).toBe('DETECTED');
+  for (const stage of ['ANALYZING', 'PARTIALLY_DECODED', 'COORDINATES_FOUND']) {
+    expect(survey.advanceSignal(id)).toBe(true);
+    expect(survey.signalState(id)).toBe(stage);
+  }
+  expect(survey.advanceSignal(id)).toBe(false);
+}
+
 describe('galaxy survey', () => {
   it('charts signals one at a time, before revealing the lesson artifact', () => {
     const { makeSurvey, surveyKey } = surveyFixture();
@@ -120,6 +131,7 @@ describe('galaxy survey', () => {
     expect(survey.nextSignal()).toBe('gep-isec');
     expect(survey.scan('library')).toBe(false);
     expect(survey.recover('lesson-crystal')).toBe(false);
+    resolveSignal(survey, 'gep-isec');
     expect(survey.scan('gep-isec')).toBe(true);
     expect(survey.scan('gep-isec')).toBe(false);
     expect(survey.recover('lesson-crystal')).toBe(true);
@@ -130,11 +142,37 @@ describe('galaxy survey', () => {
     expect(restored.nextSignal()).toBe('library');
   });
 
+  it('keeps intermediate state, rejects skipped and out-of-order signals, and migrates charted sectors', () => {
+    const { makeSurvey } = surveyFixture();
+    let value = '';
+    const storage = { getItem: () => value || null, setItem: (_: string, data: string) => { value = data; } };
+    const a = makeSurvey(storage);
+    expect(a.signalState('library')).toBe('UNDETECTED');
+    expect(a.signalState('invalid')).toBeNull();
+    expect(a.advanceSignal('library')).toBe(false);
+    expect(a.scan('gep-isec')).toBe(false);
+    expect(a.advanceSignal('gep-isec')).toBe(true);
+    const b = makeSurvey(storage);
+    expect(b.signalState('gep-isec')).toBe('ANALYZING');
+    expect(b.advanceSignal('gep-isec')).toBe(true);
+    a.refresh(); expect(a.signalState('gep-isec')).toBe('PARTIALLY_DECODED');
+    expect(a.advanceSignal('gep-isec')).toBe(true);
+    expect(a.scan('gep-isec')).toBe(true);
+    b.refresh(); expect(b.signalState('gep-isec')).toBe('WORLD_DISCOVERED');
+    expect(b.signalState('library')).toBe('DETECTED');
+    expect(b.revealed('library')).toBe(false);
+    value = JSON.stringify({ signals: ['gep-isec'], signalProgress: { id: 'announcements', step: 3 } });
+    expect(makeSurvey(storage).signalState('library')).toBe('DETECTED');
+  });
+
   it('keeps discoveries in memory when storage is blocked and rejects unknown artifacts', () => {
     const unavailable = () => { throw new Error('blocked'); };
     const survey = surveyFixture().makeSurvey({ setItem: unavailable, getItem: unavailable });
+    resolveSignal(survey, 'gep-isec');
     expect(survey.scan('gep-isec')).toBe(true);
+    resolveSignal(survey, 'library');
     expect(survey.scan('library')).toBe(true);
+    resolveSignal(survey, 'announcements');
     expect(survey.scan('announcements')).toBe(true);
     expect(survey.nextSignal()).toBeUndefined();
     expect(survey.recover('invalid')).toBe(false);
@@ -226,6 +264,7 @@ describe('rare collectibles', () => {
     expect(survey.detectable('quantum-crystal')).toBe(true);
     expect(survey.recover('quantum-crystal')).toBe(true);
     expect(survey.recover('quantum-crystal')).toBe(false);
+    resolveSignal(survey, 'library');
     expect(survey.scan('library')).toBe(true);
     expect(survey.recover('ancient-data-key')).toBe(true);
     const reloaded = makeSurvey(storage);
@@ -233,6 +272,7 @@ describe('rare collectibles', () => {
     expect(reloaded.found('quantum-crystal')).toBe(true);
     expect(reloaded.found('invalid-id')).toBe(false);
     expect(reloaded.detectable('knowledge-relic')).toBe(false);
+    resolveSignal(reloaded, 'announcements');
     expect(reloaded.scan('announcements')).toBe(true);
     expect(reloaded.recover('knowledge-relic')).toBe(true);
   });
