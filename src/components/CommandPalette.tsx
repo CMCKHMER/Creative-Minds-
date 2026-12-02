@@ -1,4 +1,3 @@
-import { DailyMissions } from './DailyMissions';
 import { buildContentIndex, searchContent } from '../lib/coreContent';
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
@@ -190,12 +189,9 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       onKeyDown(event);
       return;
     }
-    const focusables = [...(panelRef.current?.querySelectorAll<HTMLElement>(
-      'input, select, button, summary, [href], [tabindex]:not([tabindex="-1"])',
-    ) ?? [])].filter((element) => {
-      const closed = element.closest('details:not([open])');
-      return !element.closest('[hidden]') && (!closed || (element.tagName === 'SUMMARY' && element.parentElement === closed));
-    });
+    const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
+      'input, select, button, [href], [tabindex]:not([tabindex="-1"])',
+    );
     if (!focusables || focusables.length === 0) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -265,7 +261,6 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
           {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
-        {!atlas && !query && decisionContext && <DailyMissions decisionContext={decisionContext} onOpenPage={onOpenPage} onClose={onClose} />}
         {showWhy && decision && (
           <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
             <div>
