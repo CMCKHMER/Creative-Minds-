@@ -1,3 +1,4 @@
+import { buildContentIndex, searchContent } from '../lib/coreContent';
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
 import { selectUniverseRoute } from '../lib/universeInteractions';
@@ -64,7 +65,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const charted = useMemo(() => new Set(progress?.state.seen ?? []), [progress?.state.seen]);
   const searchCandidates = hits.filter(({ score, page }) => score === CORE_RECOMMENDATION_SCORE && (admin || page.id !== 'users-admin')).map(({ page }) => page.id);
   const context = open && !atlas ? decisionContext?.() : undefined;
-  const request = query.trim() ? { type: 'search' as const, candidates: searchCandidates } : { type: 'next' as const };
+  const request = query.trim() ? { type: 'search' as const, candidates: searchCandidates, contentIds: context ? searchContent(buildContentIndex(context.catalog), query) : [] } : { type: 'next' as const };
   const decision = context ? decideCore(context, request) : undefined;
   const action = decision?.action;
   const suggestedRoute = action && (action.type === 'open-route' || action.type === 'view-access') ? action.route
@@ -74,13 +75,13 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const explanation = decision && explainCoreDecision(decision);
   const ratingKey = open && !atlas && !query.trim() && decision && nextAction?.type === 'open-route' &&
     (decision.kind === 'PRACTICE' || decision.kind === 'EXPLORE' || decision.kind === 'REVIEW' || decision.kind === 'CREATE')
-    ? JSON.stringify([decision.kind, nextAction.route, context?.location ?? null, coreMemory.getScope()]) : '';
+    ? JSON.stringify([decision.kind, nextAction.route, decision.content ?? null, context?.location ?? null, coreMemory.getScope()]) : '';
   const ratingIdentity = coreMemory.captureIdentity();
   const rate = (response: 'helpful' | 'not-for-me') => {
     if (!ratingKey || ratedRef.current === ratingKey || !decision || !nextAction || nextAction.type !== 'open-route' || !decisionContext) return;
     const latestContext = decisionContext();
     const current = decideCore(latestContext);
-    if (latestContext.location !== context?.location || current.kind !== decision.kind || current.action?.type !== 'open-route' || current.action.route !== nextAction.route || !ratingIdentity()) return;
+    if (latestContext.location !== context?.location || current.kind !== decision.kind || current.action?.type !== 'open-route' || current.action.route !== nextAction.route || JSON.stringify(current.content ?? null) !== JSON.stringify(decision.content ?? null) || !ratingIdentity()) return;
     if (decision.kind !== 'PRACTICE' && decision.kind !== 'EXPLORE' && decision.kind !== 'REVIEW' && decision.kind !== 'CREATE') return;
     ratedRef.current = ratingKey;
     setRated(ratingKey);
@@ -90,8 +91,9 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   };
   const rows: SitePage[] = query ? hits.map((h) => h.page).filter((page) => admin || page.id !== 'users-admin')
     : atlas ? destinations.filter((page) => !sector || corePathLabel(page.id) === sector) : recents.filter(({ id }) => !nextAction || id !== suggestedPage?.id);
-  if (query && suggestedPage && rows.some(({ id }) => id === suggestedPage.id)) {
-    rows.splice(rows.findIndex(({ id }) => id === suggestedPage.id), 1);
+  if (query && suggestedPage && (decision?.content || rows.some(({ id }) => id === suggestedPage.id))) {
+    const previous = rows.findIndex(({ id }) => id === suggestedPage.id);
+    if (previous >= 0) rows.splice(previous, 1);
     rows.unshift(suggestedPage);
   }
   const showWhy = Boolean(decision && (nextAction || (query.trim() && suggestedPage) || (!action && (!query.trim() || !rows.length))));
@@ -133,6 +135,10 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const choose = (page: SitePage | undefined) => {
     rememberSearch(page?.id);
     if (!page) return;
+    if (query.trim() && decision?.content && page.id === suggestedPage?.id && decisionContext) {
+      const latest = decideCore(decisionContext(), request);
+      if (JSON.stringify(latest.content ?? null) !== JSON.stringify(decision.content) || latest.action?.type !== 'open-route' || latest.action.route !== page.id) return;
+    }
     if (!(suggestedPage?.id === page.id && context?.location === page.id && action?.type !== 'view-access')) {
       selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
       onOpenPage(page.id);
@@ -142,8 +148,9 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const acceptNext = () => {
     if (!nextAction || !decisionContext) return;
     // Re-run the application rule against current access/memory before using a CTA.
-    const latest = decideCore(decisionContext()).action;
-    if (!latest || latest.type !== nextAction.type) return;
+    const latestDecision = decideCore(decisionContext());
+    const latest = latestDecision.action;
+    if (!latest || latest.type !== nextAction.type || JSON.stringify(latestDecision.content ?? null) !== JSON.stringify(decision?.content ?? null)) return;
     if (latest.type === 'show-survey' && nextAction.type === 'show-survey' && latest.ring === nextAction.ring && latest.signal === nextAction.signal && onShowSurvey) {
       onShowSurvey(latest);
       onClose();
@@ -257,7 +264,9 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         {showWhy && decision && (
           <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
             <div>
-              {nextAction && <strong>{suggestedPage?.title ?? (nextAction.type === 'stay' ? 'Current activity' : 'Uncharted signal')}</strong>}
+              {nextAction && <strong>{decision.content?.title ?? suggestedPage?.title ?? (nextAction.type === 'stay' ? 'Current activity' : 'Uncharted signal')}</strong>}
+              {decision.content && nextAction?.type === 'open-route' && <p>Open {suggestedPage?.title ?? 'the destination'} and select this activity there.</p>}
+              {decision.content && query.trim() && <p>Matching activity: {decision.content.title}. Open its destination and select it there.</p>}
               {(nextAction || !action) && explanation && <p>{explanation}</p>}
               <details key={JSON.stringify([decision.target, decision.reason, decision.evidence])} className="cmc-core-why">
                 <summary>Why this?</summary>
