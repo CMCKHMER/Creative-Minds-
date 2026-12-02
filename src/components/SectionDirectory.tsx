@@ -1,3 +1,4 @@
+import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import type { CoreDecision, SurveyBearing } from '../lib/coreDecision';
 import { reportMapInteraction } from '../lib/universeInteractions';
 import { useProgress } from '../hooks/useProgress';
@@ -63,7 +64,7 @@ function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, decideSelectedRoute, coreSurvey, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, decideSelectedRoute, decisionScope, coreSurvey, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
@@ -74,6 +75,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   coreDestination?: { route: string; title: string } | null;
   onCoreDialogueReady?: () => void;
   decideSelectedRoute?: (route: string) => CoreDecision;
+  decisionScope?: string | null;
   coreSurvey?: SurveyBearing | null;
   transiting?: boolean;
   flyToPage?: FlyToPage;
@@ -104,6 +106,11 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     if (!coreSurvey) return;
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-survey', ...coreSurvey }, window.location.origin);
   }, [coreSurvey]);
+
+  useLayoutEffect(() => {
+    // Invalidate any visible explanation on an account or decision-context change.
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision-refresh' }, window.location.origin);
+  }, [decideSelectedRoute, decisionScope]);
 
   const syncHeaderClearance = useCallback(() => {
     const frame = sphereFrame.current;
@@ -147,9 +154,11 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (message.type === 'cmc-core-dialogue-ready') { onCoreDialogueReady?.(); return; }
       if (message.type === 'cmc-core-decision-request') {
         if (!galaxyActive || transiting || !decideSelectedRoute || typeof message.route !== 'string' || !Number.isSafeInteger(message.requestId)) return;
-        const { reason } = decideSelectedRoute(message.route);
-        // The iframe receives neither the memory nor a route/action to execute.
-        sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision', route: message.route, requestId: message.requestId, reason }, window.location.origin);
+        const decision = decideSelectedRoute(message.route);
+        // Only display data crosses the bridge, never an action, raw evidence, or score.
+        sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision', route: message.route,
+          requestId: message.requestId, reason: decision.reason, confidence: decision.confidence,
+          why: explainCoreEvidence(decision) }, window.location.origin);
         return;
       }
       if (message.type === 'cmc-core-dialogue-mode') {

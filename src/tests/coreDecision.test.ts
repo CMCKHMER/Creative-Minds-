@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { decideCore, type DecisionContext } from '../lib/coreDecision';
+import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { createCoreMemory } from '../lib/coreMemory';
 import { readUniverseMemory } from '../lib/coreMemoryCatalog';
 import { searchCore, CORE_RECOMMENDATION_SCORE } from '../lib/coreSearch';
@@ -23,7 +24,7 @@ const query = (text: string) => ({ type: 'search' as const, candidates: searchCo
 describe('Core decision policy', () => {
   it('returns no recommendation rather than guessing or inventing permission', () => {
     const { context, memory } = setup();
-    expect(decideCore(context())).toEqual({ kind: 'NO_RECOMMENDATION', reason: 'no-evidence', action: null });
+    expect(decideCore(context())).toMatchObject({ kind: 'NO_RECOMMENDATION', reason: 'no-evidence', action: null, confidence: 'LOW', evidence: [] });
     expect(decideCore(context(), query('Unmatched search'))).toMatchObject({ action: null });
     expect(decideCore(context(), { type: 'selected', route: 'not-a-real-route' })).toMatchObject({ action: null });
     expect(decideCore(context(), { type: 'selected', route: 'toefl-mini-test' })).toMatchObject({ action: null });
@@ -88,15 +89,36 @@ describe('Core decision policy', () => {
 
   it('distinguishes a real map bearing from a sealed signal and does not expose a hidden route', () => {
     const { context } = setup();
-    expect(decideCore(context({ survey: { charted: [], signal: { ring: 'mid', signal: 'fracture' } } }))).toEqual({ kind: 'DISCOVER', reason: 'available-signal', action: { type: 'show-survey', ring: 'mid', signal: 'fracture' } });
-    expect(decideCore(context({ access: { admin: true } }), { type: 'selected', route: 'dark-matter-planet' })).toEqual({ kind: 'NO_RECOMMENDATION', reason: 'sealed', action: null });
+    expect(decideCore(context({ survey: { charted: [], signal: { ring: 'mid', signal: 'fracture' } } }))).toMatchObject({ kind: 'DISCOVER', reason: 'available-signal', confidence: 'LOW', target: 'survey:fracture', evidence: [{ type: 'detectable-signal', ring: 'mid' }], action: { type: 'show-survey', ring: 'mid', signal: 'fracture' } });
+    expect(decideCore(context({ access: { admin: true } }), { type: 'selected', route: 'dark-matter-planet' })).toMatchObject({ kind: 'NO_RECOMMENDATION', reason: 'sealed', action: null, evidence: [] });
     expect(decideCore(context({ crossings: 2 }), { type: 'selected', route: 'event-horizon' })).toMatchObject({ kind: 'EXPLORE', reason: 'expedition-briefing' });
   });
 
   it('only offers existing access requirements for known locks, and offers creation only with clearance', () => {
     const { context } = setup();
-    expect(decideCore(context({ access: { teacher: false } }), query('Create a worksheet'))).toEqual({ kind: 'UNLOCK', reason: 'clearance-required', action: { type: 'view-access', route: 'lms-workspace' } });
+    expect(decideCore(context({ access: { teacher: false } }), query('Create a worksheet'))).toMatchObject({ kind: 'UNLOCK', reason: 'clearance-required', confidence: 'MEDIUM', evidence: [{ type: 'clearance' }], action: { type: 'view-access', route: 'lms-workspace' } });
     expect(decideCore(context({ access: { teacher: true } }), query('Create a worksheet'))).toMatchObject({ kind: 'CREATE', action: { type: 'open-route', route: 'lms-workspace' } });
     expect(decideCore(context({ access: { admin: false } }), { type: 'selected', route: 'users-admin' })).toMatchObject({ action: null });
+  });
+  it('makes confidence traceable to actual scoped observations and names only the evidence it used', () => {
+    const { context, memory } = setup();
+    const noEvidence = decideCore(context());
+    expect(explainCoreEvidence(noEvidence)).toMatch(/no recorded activity/i);
+    const direct = decideCore(context(), { type: 'selected', route: 'games' });
+    expect(direct).toMatchObject({ target: 'games', confidence: 'LOW', evidence: [{ type: 'route-selection' }] });
+    expect(explainCoreEvidence(direct)).toMatch(/you selected/iu);
+    const match = decideCore(context(), query('Recommend a learning game'));
+    expect(match).toMatchObject({ confidence: 'MEDIUM', evidence: [{ type: 'catalog-match' }] });
+    expect(explainCoreEvidence(match)).toMatch(/not a judgment about your progress/);
+    memory.complete(game);
+    expect(decideCore(context())).toMatchObject({ confidence: 'MEDIUM', evidence: [{ type: 'recent-completion', activity: game }] });
+    memory.complete(game);
+    const repeat = decideCore(context());
+    expect(repeat).toMatchObject({ confidence: 'HIGH', evidence: [{ type: 'repeated-completion', activity: game, count: 2 }] });
+    expect(explainCoreEvidence(repeat)).toMatch(/2 completions for Affix Architect/);
+    memory.startTask(game);
+    expect(decideCore(context({ location: 'games' }))).toMatchObject({ confidence: 'HIGH', target: game, evidence: [{ type: 'open-task', activity: game }] });
+    memory.setScope(null);
+    expect(decideCore(context()).evidence).toEqual([]);
   });
 });
