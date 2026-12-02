@@ -15,7 +15,6 @@ import {
   parseProgress, recentPages, registerDay, visitPage,
   type Achievement, type ProgressState,
 } from '../lib/progress';
-import { reportUniverse } from '../lib/universeInteractions';
 import { SPEAKING_PRACTICE } from '../lib/coreSearch';
 import { crossHorizonGate, horizonStatus } from '../lib/eventHorizon';
 import { TEACHER_COMMAND_CENTER_ROUTE, findPage, hashKey } from '../lib/sitePages';
@@ -75,16 +74,10 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
   const [fresh, setFresh] = useState<Achievement[]>([]);
   const [lastGain, setLastGain] = useState(0);
   const latest = useRef(state);
-  const commit = useCallback((next: ProgressState, before = latest.current) => {
-    const today = dayKey();
-    const previousGate = horizonStatus(before, today);
-    const nextGate = horizonStatus(next, today);
+  const commit = useCallback((next: ProgressState) => {
     latest.current = next;
     setState(next);
     writeStored(next);
-    if (nextGate.ready && nextGate.gate && (!previousGate.ready || previousGate.gate?.id !== nextGate.gate.id)) {
-      reportUniverse('destination_unlocked', `horizon-${nextGate.gate.id}`, 'expedition');
-    }
   }, []);
 
   // Hydrate from storage, then count today.
@@ -94,7 +87,7 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
     const withVisitXp = isNewDay
       ? award(next, 'dailyVisit')
       : next;
-    commit(withVisitXp, stored);
+    commit(withVisitXp);
     // One-shot hydration. registerDay is idempotent within a day.
   }, [commit]);
 
@@ -108,7 +101,6 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
     const { state: next, xpGain, unlocked } = visitPage(latest.current, id);
     commit(next);
     if (xpGain) setLastGain(xpGain);
-    unlocked.forEach(({ id }) => reportUniverse('achievement_unlocked', id, 'progress'));
     if (unlocked.length) setFresh((f) => [...f, ...unlocked]);
   }, [commit]);
 
@@ -127,7 +119,6 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
       if (next === latest.current) return;
       const unlocked = newlyEarned(next, next.achievements);
       commit({ ...next, achievements: [...next.achievements, ...unlocked.map((item) => item.id)] });
-      unlocked.forEach(({ id }) => reportUniverse('achievement_unlocked', id, 'progress'));
       if (unlocked.length) setFresh((f) => [...f, ...unlocked]);
       setLastGain(XP_REWARDS.complete);
     };
@@ -150,9 +141,6 @@ export function ProgressProvider({ children, currentPageId }: { children: ReactN
     if (next === latest.current) return;
     const unlocked = newlyEarned(next, next.achievements);
     commit({ ...next, achievements: [...next.achievements, ...unlocked.map((item) => item.id)] });
-    reportUniverse('destination_entered', `horizon-${id}`, 'expedition');
-    if (horizonStatus(next, dayKey()).unlocked) reportUniverse('destination_unlocked', 'last-light', 'expedition');
-    unlocked.forEach(({ id: achievement }) => reportUniverse('achievement_unlocked', achievement, 'progress'));
     if (unlocked.length) setFresh((current) => [...current, ...unlocked]);
   }, [commit]);
 

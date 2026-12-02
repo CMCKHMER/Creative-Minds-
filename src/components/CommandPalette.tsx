@@ -1,4 +1,3 @@
-import { getCoreInteractionContext, reportUniverse, selectUniverseRoute, subscribeCoreInteractions } from '../lib/universeInteractions';
 // The command palette — ⌘K / Ctrl-K from anywhere.
 //
 // Why a palette rather than a bigger search box: the site now has 27 pages in
@@ -14,10 +13,10 @@ import { getCoreInteractionContext, reportUniverse, selectUniverseRoute, subscri
 //   · Escape closes, and clicking the backdrop closes.
 //
 // The palette is lazy-mounted by the navbar: it costs nothing until first use.
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Clock3, CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
 import type { SearchHit } from '../lib/searchPages';
-import { ATLAS_SECTORS, atlasDestinations, CORE_PROMPTS, CORE_RECOMMENDATION_SCORE, corePathLabel, searchCore } from '../lib/coreSearch';
+import { ATLAS_SECTORS, atlasDestinations, CORE_PROMPTS, corePathLabel, searchCore } from '../lib/coreSearch';
 import { PAGE_GROUPS, type SitePage } from '../lib/sitePages';
 import { useProgress } from '../hooks/useProgress';
 
@@ -37,7 +36,6 @@ function groupLabel(page: SitePage): string {
 
 export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage }: CommandPaletteProps) {
   const progress = useProgress();
-  const interaction = useSyncExternalStore(subscribeCoreInteractions, getCoreInteractionContext, getCoreInteractionContext);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [sector, setSector] = useState('');
@@ -86,26 +84,16 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     el?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
 
-  const recommendations = useMemo(() => atlas ? [] : hits
-    .filter(({ page, score }) => score === CORE_RECOMMENDATION_SCORE && (admin || page.id !== 'users-admin'))
-    .map(({ page }) => page.id), [admin, atlas, hits]);
-  const dismiss = () => {
-    recommendations.forEach((id) => reportUniverse('recommendation_dismissed', id, 'core'));
-    onClose();
-  };
-
   const choose = useCallback((page: SitePage | undefined) => {
     if (!page) return;
-    if (recommendations.includes(page.id)) reportUniverse('recommendation_accepted', page.id, 'core');
-    selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
     onOpenPage(page.id);
     onClose();
-  }, [atlas, onOpenPage, onClose, recommendations]);
+  }, [onOpenPage, onClose]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
-      dismiss();
+      onClose();
       return;
     }
     if (event.target !== inputRef.current) return;
@@ -151,13 +139,12 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   return (
     <div
       className="cmc-palette-backdrop"
-      onPointerDown={(e) => { if (e.target === e.currentTarget) dismiss(); }}
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
         ref={panelRef}
         className="cmc-palette"
         role="dialog"
-        data-universe-event={interaction.latest?.type}
         aria-modal="true"
         aria-label={atlas ? "Star Atlas" : "CMC AI Core"}
         onKeyDown={onPanelKeyDown}
@@ -165,7 +152,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         <div className="cmc-core-guide">
           <span className="cmc-core-guide__orb" aria-hidden="true"><Sparkles size={20} /></span>
           <div><strong>{atlas ? 'STAR ATLAS' : 'CMC AI CORE'}</strong><p>{atlas ? `${destinations.filter((page) => charted.has(page.id)).length} of ${destinations.length} destinations charted in this browser.` : 'Ask a question or search for a destination. This guide searches the CMC catalog.'}</p></div>
-          <button type="button" onClick={dismiss} aria-label={atlas ? "Close Star Atlas" : "Close CMC AI Core"}><X size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={onClose} aria-label={atlas ? "Close Star Atlas" : "Close CMC AI Core"}><X size={18} aria-hidden="true" /></button>
         </div>
         <div className="cmc-palette-input">
           <Search className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />

@@ -1,4 +1,3 @@
-import { reportUniverse, selectUniverseRoute } from '../lib/universeInteractions';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { ArrowUpRight, BookOpen, Check, LockKeyhole, Telescope, Trophy } from 'lucide-react';
 import { useProgress } from '../hooks/useProgress';
@@ -39,16 +38,10 @@ export function EventHorizon({ admin, inTransit, startFlight, flyToPage }: Props
   }, [crossings]);
   function cross(id: HorizonGateId, name: string) {
     if (!status?.ready || status.gate?.id !== id) return;
-    reportUniverse('destination_selected', `horizon-${id}`, 'expedition');
     startFlight({ route: `horizon-${id}`, title: name }, () => {
       focusAfterCrossing.current = true;
       progress?.crossGate(id);
     });
-  }
-
-  function selectRoute(route: string) {
-    selectUniverseRoute(route, 'expedition');
-    flyToPage(route);
   }
 
   return <section className="cmc-horizon" aria-labelledby="horizon-title">
@@ -96,15 +89,15 @@ export function EventHorizon({ admin, inTransit, startFlight, flyToPage }: Props
       <h3><BookOpen size={18} aria-hidden="true" /> Teacher’s capstone brief</h3>
       <p>Give groups one transmission to annotate. Have them infer what the crew valued and cite two details. Ask them to write a fourth transmission about a moment when feedback helped them improve, then run a short peer review.</p>
       <div className="cmc-horizon__actions">
-        <button type="button" onClick={() => selectRoute('resources')}>Teacher resource library</button>
-        <button type="button" onClick={() => selectRoute('teacher-command-center')}>Teacher Command Center</button>
-        {admin && <button type="button" onClick={() => selectRoute('users-admin')}>Admin tools</button>}
+        <button type="button" onClick={() => flyToPage('resources')}>Teacher resource library</button>
+        <button type="button" onClick={() => flyToPage('teacher-command-center')}>Teacher Command Center</button>
+        {admin && <button type="button" onClick={() => flyToPage('users-admin')}>Admin tools</button>}
       </div>
       <p className="cmc-horizon__note">Linked workspaces keep their existing access rules.</p>
     </div> : <div className="cmc-horizon__archive">
       <h2><LockKeyhole size={18} aria-hidden="true" /> Last Light archive sealed</h2>
       <p>Complete Learning Games, successful Reader Workbook submissions, or an answered Mini Mock. Some missions require sign-in. Repeating the same mission doesn’t count twice.</p>
-      <div className="cmc-horizon__actions"><button type="button" onClick={() => selectRoute('games')}>Open Learning Games</button><button type="button" onClick={() => selectRoute('library')}>Open Reading Room</button></div>
+      <div className="cmc-horizon__actions"><button type="button" onClick={() => flyToPage('games')}>Open Learning Games</button><button type="button" onClick={() => flyToPage('library')}>Open Reading Room</button></div>
     </div>}
   </section>;
 }
