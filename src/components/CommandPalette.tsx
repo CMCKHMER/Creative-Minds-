@@ -1,3 +1,5 @@
+import { explainCoreDecision } from '../lib/coreDecisionVoice';
+import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
 import { reportUniverse, selectUniverseRoute } from '../lib/universeInteractions';
 import { coreMemory } from '../lib/coreMemory';
 // The command palette — ⌘K / Ctrl-K from anywhere.
@@ -29,6 +31,8 @@ interface CommandPaletteProps {
   onAtlas?: () => void;
   onClose: () => void;
   onOpenPage: (id: string) => void;
+  decisionContext?: () => DecisionContext;
+  onShowSurvey?: (bearing: SurveyBearing) => void;
 }
 
 /** Which group a page belongs to, for the little label on each row. */
@@ -36,7 +40,7 @@ function groupLabel(page: SitePage): string {
   return PAGE_GROUPS.find((g) => g.id === page.group)?.title ?? '';
 }
 
-export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage }: CommandPaletteProps) {
+export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage, decisionContext, onShowSurvey }: CommandPaletteProps) {
   const progress = useProgress();
   const memory = useSyncExternalStore(coreMemory.subscribe, coreMemory.getSnapshot, coreMemory.getSnapshot);
   const [query, setQuery] = useState('');
@@ -56,8 +60,23 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     .map((id) => destinations.find((destination) => destination.id === id))
     .filter((page): page is SitePage => Boolean(page)).slice(0, 4);
   const charted = useMemo(() => new Set(progress?.state.seen ?? []), [progress?.state.seen]);
+  const searchCandidates = hits.filter(({ score, page }) => score === CORE_RECOMMENDATION_SCORE && (admin || page.id !== 'users-admin')).map(({ page }) => page.id);
+  const context = open && !atlas ? decisionContext?.() : undefined;
+  const request = query.trim() ? { type: 'search' as const, candidates: searchCandidates } : { type: 'next' as const };
+  const decision = context ? decideCore(context, request) : undefined;
+  const action = decision?.action;
+  const suggestedRoute = action && (action.type === 'open-route' || action.type === 'view-access') ? action.route
+    : action?.type === 'stay' ? context?.location : null;
+  const suggestedPage = destinations.find(({ id }) => id === suggestedRoute);
+  const nextAction = !query.trim() && action && (action.type !== 'show-survey' || onShowSurvey) ? action : null;
+  const explanation = decision && explainCoreDecision(decision);
+  const feedbackId = action?.type === 'show-survey' && onShowSurvey ? `survey:${action.signal}` : suggestedPage?.id;
   const rows: SitePage[] = query ? hits.map((h) => h.page).filter((page) => admin || page.id !== 'users-admin')
-    : atlas ? destinations.filter((page) => !sector || corePathLabel(page.id) === sector) : recents.filter((page) => admin || page.id !== 'users-admin');
+    : atlas ? destinations.filter((page) => !sector || corePathLabel(page.id) === sector) : recents.filter(({ id }) => !nextAction || id !== suggestedPage?.id);
+  if (query && suggestedPage && rows.some(({ id }) => id === suggestedPage.id)) {
+    rows.splice(rows.findIndex(({ id }) => id === suggestedPage.id), 1);
+    rows.unshift(suggestedPage);
+  }
   const highlightFor = (page: SitePage): [number, number] | undefined =>
     hits.find((h: SearchHit) => h.page.id === page.id)?.titleRange;
 
@@ -83,27 +102,40 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     el?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
 
-  const recommendations = useMemo(() => atlas ? [] : hits
-    .filter(({ page, score }) => score === CORE_RECOMMENDATION_SCORE && (admin || page.id !== 'users-admin'))
-    .map(({ page }) => page.id), [admin, atlas, hits]);
   const searchTopic = rows[0]?.id ?? null;
   const rememberSearch = useCallback((selected?: string) => {
     if (query.trim()) coreMemory.recordSearch(selected ?? searchTopic);
   }, [query, searchTopic]);
   const dismiss = () => {
     rememberSearch();
-    recommendations.forEach((id) => reportUniverse('recommendation_dismissed', id, 'core'));
+    if (feedbackId) reportUniverse('recommendation_dismissed', feedbackId, 'core');
     onClose();
   };
 
-  const choose = useCallback((page: SitePage | undefined) => {
+  const choose = (page: SitePage | undefined) => {
     rememberSearch(page?.id);
     if (!page) return;
-    if (recommendations.includes(page.id)) reportUniverse('recommendation_accepted', page.id, 'core');
-    selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
-    onOpenPage(page.id);
+    if (feedbackId === page.id) reportUniverse('recommendation_accepted', page.id, 'core');
+    if (!(suggestedPage?.id === page.id && context?.location === page.id && action?.type !== 'view-access')) {
+      selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
+      onOpenPage(page.id);
+    }
     onClose();
-  }, [atlas, onOpenPage, onClose, recommendations, rememberSearch]);
+  };
+  const acceptNext = () => {
+    if (!nextAction || !decisionContext) return;
+    // Re-run the application rule against current access/memory before using a CTA.
+    const latest = decideCore(decisionContext()).action;
+    if (!latest || latest.type !== nextAction.type) return;
+    if (latest.type === 'show-survey' && nextAction.type === 'show-survey' && latest.ring === nextAction.ring && latest.signal === nextAction.signal && onShowSurvey) {
+      if (feedbackId) reportUniverse('recommendation_accepted', feedbackId, 'core');
+      onShowSurvey(latest);
+      onClose();
+    } else if (latest.type === 'stay') {
+      if (feedbackId) reportUniverse('recommendation_accepted', feedbackId, 'core');
+      onClose();
+    } else if ('route' in latest && 'route' in nextAction && latest.route === nextAction.route) choose(suggestedPage);
+  };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -124,7 +156,8 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     }
     if (event.key === 'Enter') {
       event.preventDefault();
-      choose(rows[active]);
+      if (!rows[active] && nextAction) acceptNext();
+      else choose(rows[active]);
     }
   };
 
@@ -206,11 +239,20 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
           {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
+        {nextAction && decision && (
+          <section className="cmc-core-next-step" aria-label="Core recommendation">
+            <div>
+              <strong>{suggestedPage?.title ?? (nextAction.type === 'stay' ? 'Current activity' : 'Uncharted signal')}</strong>
+              {explanation && <p>{explanation}</p>}
+            </div>
+            <button type="button" onClick={acceptNext}>{coreDecisionLabel(decision)}</button>
+          </section>
+        )}
         <div className="cmc-palette-list" id={listId} role="listbox" aria-label="Results">
-          {!atlas && !query && recents.length > 0 && (
+          {!atlas && !query && rows.length > 0 && (
             <p className="cmc-palette-heading"><Clock3 className="h-3 w-3" aria-hidden="true" /> Pick up where you left off</p>
           )}
-          {!atlas && !query && recents.length === 0 && (
+          {!atlas && !query && rows.length === 0 && !nextAction && (
             <p className="cmc-palette-heading">Choose a suggestion or type to find a pathway</p>
           )}
 
@@ -237,7 +279,8 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
                       : title}
                   </span>
                   <span className="cmc-palette-row-sub">{atlas ? `${corePathLabel(page.id) ?? groupLabel(page)} · ${charted.has(page.id) ? 'Charted' : 'Uncharted'}` : corePathLabel(page.id) ? `CMC AI Core → ${corePathLabel(page.id)}` : groupLabel(page)}</span>
-                  {query && <span className="cmc-core-result-detail">{page.blurb}</span>}
+                  {query && <span className="cmc-core-result-detail">{suggestedPage?.id === page.id && decision?.action
+                    ? <><strong>{coreDecisionLabel(decision)}</strong>{explanation ? ` · ${explanation}` : ''}</> : page.blurb}</span>}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity" aria-hidden="true" />
               </button>

@@ -22,6 +22,8 @@ export function memoryPathway(id: string) {
 }
 
 interface GalaxyCatalog {
+  surveyKey: string;
+  makeSurvey: (storage: Storage) => { nextSignal: () => string | undefined; revealed: (id: string) => boolean };
   worlds: readonly { route: string; name: string; detail?: string; ring?: string; signal?: string; gate?: string; expedition?: boolean }[];
   artifacts: readonly { id: string; world: string; name: string; destination: string }[];
   collectibles: readonly { id: string; name: string }[];
