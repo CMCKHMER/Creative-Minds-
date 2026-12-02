@@ -259,9 +259,9 @@ describe('kid 11 homework archive — ops contract', () => {
     expect(fn).toContain('.limit(3000)');
   });
 
-  it('reads only the six Grade-11 homework pages, one equality filter each', () => {
+  it('reads only the seven Grade-11 homework pages, one equality filter each', () => {
     expect(KID11_HOMEWORK_SLUGS).toEqual([
-      'unit2hw.html', 'unit3hw.html', 'unit4hw.html',
+      'unit2hw.html', 'unit3hw.html', 'unit4hw.html', 'unit16hw.html',
       'unit13hw.html', 'unit15hw.html', 'doctor-fish.html',
     ]);
     expect(fn).toContain(".where('drillSlug', '==', slug)");

@@ -30,11 +30,12 @@
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The six Grade-11 online-homework pages (Kids 11 → Reading Future Create 3). */
+/** The seven Grade-11 online-homework pages (Kids 11 → Reading Future Create 3). */
 const KID11_HOMEWORK_SLUGS = [
   'unit2hw.html',
   'unit3hw.html',
   'unit4hw.html',
+  'unit16hw.html',
   'unit13hw.html',
   'unit15hw.html',
   'doctor-fish.html',
@@ -45,6 +46,7 @@ const KID11_HOMEWORK_SLUGS = [
 const HOMEWORK_TITLES = {
   'unit2hw.html': ['Unit 2 · Leonardo da Vinci', 'Museum Docent', 'Timeline Curator', 'Exhibition Critic'],
   'unit3hw.html': ['Unit 3 · Pocahontas', 'The Archive Record', 'Timeline Historian', 'Museum Interpreter'],
+  'unit16hw.html': ['Unit 16 · Domestication', 'Farm Field Notes', 'Domestication Detective', 'Farm Science Writer'],
   'unit4hw.html': ['Unit 4 · Walt Disney', 'The Storyboard Desk', 'Timeline Producer', 'Legacy Writer'],
   'unit13hw.html': ['Unit 13 · New Homes for Animals', 'Field Notebook', 'Relocation Mission', 'Campaign Studio'],
   'unit15hw.html': ['Unit 15 · DNA Bank', 'Lab Induction', 'Chain-Reaction Analyst', 'Conservation Campaigner'],

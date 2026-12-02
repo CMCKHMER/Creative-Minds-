@@ -80,6 +80,7 @@ describe('share to class — always responds', () => {
     for (const file of [
       'public/rfc3/doctor-fish.html', 'public/rfc3/unit13hw.html', 'public/rfc3/unit15hw.html',
       'public/rfc3/unit2hw.html', 'public/rfc3/unit3hw.html', 'public/rfc3/unit4hw.html',
+      'public/rfc3/unit16hw.html',
     ]) {
       const html = read(file);
       const block = /function cmcNativeShare\(\) \{[\s\S]*?\n[ ]{2}\}/.exec(html)?.[0] ?? '';

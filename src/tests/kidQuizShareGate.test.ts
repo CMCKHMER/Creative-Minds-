@@ -34,7 +34,7 @@ describe('Kid 11 secure quiz — share switch actually fires', () => {
       .filter((m) => m.shareDoc)
       .map((m) => m.shareDoc as string);
     expect(polled).toContain('hw-kid11-u12-13-quiz');
-    expect(new Set(polled).size).toBe(19); // 18 homeworks + the secure quiz
+    expect(new Set(polled).size).toBe(22); // 21 homeworks + the secure quiz
   });
 
   it('the toggle writes the exact field the quiz page reads', () => {

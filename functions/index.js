@@ -105,7 +105,7 @@ exports.rollupTicker = onSchedule(
 // ── Kid 11 homework archive (daily) ────────────────────────────────────────
 //
 // What this does
-//   Every evening it reads the six Grade-11 online-homework pages out of
+//   Every evening it reads the seven Grade-11 online-homework pages out of
 //   drill_attempts ONCE (one equality query per page — the same single-field
 //   index the teacher's live sheet already uses, so no composite index is
 //   needed) and writes three small documents per page to
@@ -121,7 +121,7 @@ exports.rollupTicker = onSchedule(
 //   answer, so a teacher can download a term's worth of sheets instantly.
 //
 // Cost (why this stays inside the free tier)
-//   6 queries + 18 small writes per day, on rows that exist anyway. Firestore
+//   7 queries + 21 small writes per day, on rows that exist anyway. Firestore
 //   keeps the same free allowances on Blaze (50K reads / 20K writes per day),
 //   so this is well under 1% of them. Cloud Scheduler's first three jobs are
 //   free and this is one job at maxInstances:1 — a stuck run cannot fan out.
