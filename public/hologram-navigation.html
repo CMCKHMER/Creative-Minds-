@@ -661,7 +661,6 @@ html.embedded .hud .read-br { display:none; }
   </div>
 </nav>
 <p id="galaxy-announcement" class="galaxy-sr-only" role="status"></p>
-<script src="./assets/js/cmc-universe-interactions.js"></script>
 <script src="./assets/js/cmc-galaxy-worlds.js"></script>
 <div id="app">
   <canvas id="scene" aria-label="Holographic navigation sphere. Drag to rotate, use the zoom buttons to zoom, and select a category to view its pages. On touch screens, swipe vertically to scroll the page and swipe horizontally to rotate the sphere."></canvas>
@@ -1746,16 +1745,7 @@ function showRouteAccess() {
   document.getElementById('galaxy-launch-label').textContent = locked ? 'View access' : 'Launch flight';
   launchLink.setAttribute('aria-label', locked ? 'View access requirements for ' + selectedWorld.world.name : 'Launch flight to ' + selectedWorld.world.name);
 }
-function reportMap(action, target) {
-  if (window.parent !== window) {
-    window.parent.postMessage({ type: 'cmc-universe-interaction', action: action, target: target }, location.origin);
-  } else {
-    window.CMCUniverseInteractions?.publish({ type: action, target: target, source: 'map' });
-  }
-}
 function plotGalaxyRoute(entry) {
-  reportMap('destination_selected', entry.world.route);
-  if (entry.link.dataset.locked === 'true') reportMap('destination_locked', entry.world.route);
   var replacing = Boolean(selectedWorld);
   clearGalaxyRoute();
   // Flush the hidden state so a new route restarts the draw-on animation.
@@ -1832,10 +1822,7 @@ function followGalaxyLink(event, route, title, source) {
 }
 artifactClose.addEventListener('click', function () { closeArtifact(true); });
 artifactDestination.addEventListener('click', function (event) {
-  if (openArtifact?.data.destination) {
-    reportMap('destination_selected', openArtifact.data.destination);
-    followGalaxyLink(event, openArtifact.data.destination);
-  }
+  if (openArtifact?.data.destination) followGalaxyLink(event, openArtifact.data.destination);
 });
 var galaxyMapRequested = false;
 var hostDiscoveries = [];
@@ -1916,8 +1903,6 @@ darkPlanet.renderOrder = -860;
 env.add(darkPlanet);
 darkPlanetMarker.addEventListener('click', function () {
   if (darkPlanetMarker.hidden) return;
-  reportMap('destination_selected', 'dark-matter-planet');
-  reportMap('destination_locked', 'dark-matter-planet');
   clearGalaxyRoute();
   openDiscovery({ marker: darkPlanetMarker, data: { form: 'dark-matter', name: 'Dark Matter Planet',
     detail: 'The scan finds a planet-shaped shadow with a thin violet edge. It is sealed for a future special option. There is no way to enter it yet.' } }, 'Outer Ring · Locked');
@@ -2018,8 +2003,6 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
     signal.innerHTML = '<span aria-hidden="true"></span><strong>Unknown signal detected</strong>';
     signal.addEventListener('click', function () {
       if (!survey.scan(world.route)) return;
-      reportMap('unknown_signal_discovered', world.signal);
-      reportMap('destination_unlocked', world.route);
       updateDiscovery();
       galaxyWorlds[i].emergedAt = elapsedSceneTime;
       updateGalaxyWorlds(REDUCED ? 0 : elapsedSceneTime);
@@ -2045,7 +2028,7 @@ var galaxyWorlds = (window.CMCGalaxy ? window.CMCGalaxy.worlds : []).filter(func
     env.add(group);
   }
   link.addEventListener('click', function (event) {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) { reportMap('destination_selected', world.route); return; }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     plotGalaxyRoute(galaxyWorlds[i]);
     if (event.detail === 0) launchLink.focus({ preventScroll: true });
@@ -2082,10 +2065,7 @@ var artifactMarkers = (window.CMCGalaxy?.artifacts || []).concat(window.CMCGalax
     artifactPanel.hidden = false;
     document.documentElement.classList.add('galaxy-reading');
     artifactClose.focus();
-    if (first) {
-      reportMap('artifact_discovered', data.id);
-      announceMap((data.ring ? 'Rare collectible' : 'Artifact') + ' recovered: ' + data.name + '.');
-    }
+    if (first) announceMap((data.ring ? 'Rare collectible' : 'Artifact') + ' recovered: ' + data.name + '.');
     updateDiscovery();
   });
   galaxyMap.insertBefore(marker, artifactPanel);
@@ -2115,7 +2095,6 @@ var echoMarkers = (window.CMCGalaxy?.echoSites || []).map(function (data) {
     if (!survey.decoded(data.id)) return;
     openEcho(entry);
     if (newlyDecoded) {
-      reportMap('unknown_signal_discovered', data.id);
       updateDiscovery();
       announceMap(data.coordinates + ' decoded: ' + data.name + '. ' + (survey.nextEcho() ? 'Another echo is readable.' : 'All four echoes recovered.'));
     }
@@ -2887,9 +2866,6 @@ function clearTrail() {
 function focusNode(i, sat) {
   if (i < 0 || i >= nodes.length) return;
   var same = focus.node === i;
-  var section = SECTIONS[i];
-  var target = sat >= 0 ? section.modules[sat]?.[2] : section.route;
-  if (target && (!same || focus.sat !== (sat >= 0 ? sat : -1))) reportMap('destination_selected', target);
   focus.node = i; focus.sat = sat >= 0 ? sat : -1;
   if (!same) {
     if (!trail.length) { trail.push(i); addTrailRing(i); }
@@ -2930,9 +2906,6 @@ function resetAfterSelection() {
 }
 function navigateToRoute(route) {
   if (!route) return;
-  var section = SECTIONS[focus.node];
-  var reported = section && (focus.sat >= 0 ? section.modules[focus.sat]?.[2] : section.route);
-  if (route !== reported) reportMap('destination_selected', route);
   var selected = focus.node >= 0 ? nodes[focus.node] : null;
   var origin = selected && Number.isFinite(selected.sx) ? portalOrigin(selected.sx, selected.sy) : undefined;
   notifyPanelState(false);

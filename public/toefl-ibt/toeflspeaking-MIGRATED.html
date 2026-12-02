@@ -2,7 +2,6 @@
 <html lang="en" data-theme="dark" translate="no">
 <head>
 <script src="../assets/js/cmc-auth-gate.js"></script>
-<script src="../assets/js/cmc-universe-interactions.js"></script>
     <!-- English-only site: block browser auto-translate -->
     <meta name="google" content="notranslate" />
     <meta charset="UTF-8">
@@ -354,16 +353,7 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
 </head>
 <body class="section-speaking">
-<script>
-  (function () {
-    var open = CMC_GATE.guard('account', 'Sign up free to open the TOEFL speaking practice.');
-    function reportArrival() {
-      window.CMCUniverseInteractions?.publish({type: open ? 'destination_entered' : 'destination_locked', target:'toefl-speaking-practice', source:'standalone'});
-    }
-    reportArrival();
-    window.addEventListener('pageshow', function (event) { if (event.persisted) reportArrival(); });
-  })();
-</script>
+<script>CMC_GATE.guard('account', 'Sign up free to open the TOEFL speaking practice.');</script>
 <a id="cmc-back-btn" href="https://cmckhmer.github.io/Creative-Minds-/" target="_self" rel="noopener noreferrer" style="position:fixed; top:16px; right:16px; z-index:99995; display:flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; background:rgba(15,23,42,0.9); backdrop-filter:blur(8px); border:1px solid rgba(34,211,238,0.3); color:#67e8f9; font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; text-decoration:none; transition:all 0.2s ease; box-shadow:0 4px 20px rgba(0,0,0,0.3);" onmouseover="this.style.borderColor='rgba(34,211,238,0.6)';this.style.background='rgba(34,211,238,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='rgba(34,211,238,0.3)';this.style.background='rgba(15,23,42,0.9)';this.style.transform=''" aria-label="Back to CMC home">
     <i class="fas fa-arrow-left" style="font-size:12px;"></i> Back to CMC
 </a>
@@ -1407,7 +1397,6 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
         function updateProgress() {
             const totalQuestions = 11;
             const completed = completedQuestions.size;
-            if (completed && CMC_GATE.isSignedIn()) window.CMCUniverseInteractions?.publish({type:'assessment_completed', target:'toefl-speaking-practice', source:'assessment'});
             const progress = Math.round((completed / totalQuestions) * 100);
 
             document.getElementById('progress-bar').style.width = progress + '%';
