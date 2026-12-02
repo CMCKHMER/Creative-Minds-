@@ -245,7 +245,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-950/55" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-[-13rem] -z-10 h-[36rem] w-[36rem] rounded-full bg-cyan-500/[0.10] blur-[135px]" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 bottom-[-14rem] -z-10 h-[36rem] w-[36rem] rounded-full bg-indigo-500/[0.14] blur-[135px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:42px_42px] [mask-image:radial-gradient(ellipse_at_50%_35%,black,transparent_78%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:42px_42px] bg-[mask-image:radial-gradient(ellipse_at_50%_35%,black,transparent_78%)]" />
 
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
@@ -588,7 +588,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
         </Reveal>
 
         <Reveal className="mt-5">
-        <p className="flex items-start gap-2 text-[10px] leading-relaxed text-slate-600"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300/60" aria-hidden="true" /><span>Kid 6, Kid 7 and Kid 8 worksheets open in this site with a back-to-CMC button and print options; the Kid 7 and Kid 8 dictation answer keys are teacher-locked. Kid 8 Reading Future Change 3 includes the 16-unit Word List, Dictation, and Unscramble sheets plus four 15-question Review Tests covering all 16 units; dictation track numbers follow the supplied PDF, but course audio is not hosted here. Review-test answer guidance is teacher-locked and should be reviewed: the supplied PDF contains no answer key. Kid 11 links to Reading Future Create 3 and its online homework opens here too — the teacher shares each homework separately (Units 2, 3, 4, 13, 14 and 15 each come as three homeworks, plus the Units 12–13 Secure Quiz · Version B live worksheet — 40 pts, 35-min timed, anti-screenshot/window-switch with violation report &amp; leaderboard, companion to Review Tests 1–4 — so students only ever see assigned work). Its homework pages carry a Submit-to-Teacher button and class share link. Grades without linked material are intentionally marked planned. For older learners, see the GEP &amp; ISEC Program Resources section below.</span></p>
+        <p className="flex items-start gap-2 text-[10px] leading-relaxed text-slate-600"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300/60" aria-hidden="true" /><span>Kid 6, Kid 7 and Kid 8 worksheets open in this site with a back-to-CMC button and print options; the Kid 7 and Kid 8 dictation answer keys are teacher-locked. Kid 8 Reading Future Change 3 includes the 16-unit Word List, Dictation, and Unscramble sheets plus four 15-question Review Tests covering all 16 units; dictation track numbers follow the supplied PDF, but course audio is not hosted here. Review-test answer guidance is teacher-locked and should be reviewed: the supplied PDF contains no answer key. Kid 11 links to Reading Future Create 3 and its online homework opens here too — the teacher shares each homework separately (Units 2, 3, 4, 13, 14 and 15 each come as three homeworks, plus the Units 12–13 Secure Quiz · Version B live worksheet — 40 pts, 35-min timed — and the Unit 16 Secure Live Quiz — Domestication (40 items, 44 pts, 30-min timed), each with anti-screenshot/window-switch, violation report &amp; leaderboard, companion to Review Tests 1–4 and Unit 16 Homework 1–3 — so students only ever see assigned work). Its homework pages carry a Submit-to-Teacher button and class share link. Grades without linked material are intentionally marked planned. For older learners, see the GEP &amp; ISEC Program Resources section below.</span></p>
         </Reveal>
       </div>
       {isTeacher && scoresFor && (
@@ -596,9 +596,9 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
           title={scoresFor.material.title}
           href={scoresFor.material.href}
           gradeLabel={`Kid ${scoresFor.grade}`}
-          wholePage={scoresFor.material.id === 'kid-11-secure-quiz-u12-13'}
-          kindLabel={scoresFor.material.id === 'kid-11-secure-quiz-u12-13' ? 'Secure quiz scores & violations' : undefined}
-          submitHint={scoresFor.material.id === 'kid-11-secure-quiz-u12-13' ? 'A score arrives when a student finishes the quiz — it sends itself with the violation report at the end.' : undefined}
+          wholePage={scoresFor.material.id === 'kid-11-secure-quiz-u12-13' || scoresFor.material.id === 'kid-11-secure-quiz-u16'}
+          kindLabel={(scoresFor.material.id === 'kid-11-secure-quiz-u12-13' || scoresFor.material.id === 'kid-11-secure-quiz-u16') ? 'Secure quiz scores & violations' : undefined}
+          submitHint={(scoresFor.material.id === 'kid-11-secure-quiz-u12-13' || scoresFor.material.id === 'kid-11-secure-quiz-u16') ? 'A score arrives when a student finishes the quiz — it sends itself with the violation report at the end.' : undefined}
           onClose={() => setScoresFor(null)}
         />
       )}
