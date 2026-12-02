@@ -616,6 +616,11 @@ html.embedded .hud .read-br { display:none; }
       <p id="galaxy-horizon-status">Event Horizon · 0 of 3 crossings</p>
       <p id="galaxy-collection-status"></p>
       <ul id="galaxy-collection" aria-label="Recovered rare collectibles" hidden></ul>
+      <section class="echo-journal" aria-labelledby="echo-journal-title">
+        <h2 id="echo-journal-title">The Uncharted Echoes</h2>
+        <p id="echo-journal-status"></p>
+        <ul id="echo-journal-list" aria-label="Decoded sites" hidden></ul>
+      </section>
     </div>
   </details>
   <a id="galaxy-atlas" href="./?atlas=1" aria-label="Open Star Atlas" hidden>Atlas</a>
@@ -635,14 +640,18 @@ html.embedded .hud .read-br { display:none; }
       <button type="button" data-ring="mid" aria-pressed="false">Mid Ring</button>
       <button type="button" data-ring="outer" aria-pressed="false">Outer Ring</button>
     </div>
-    <p id="galaxy-discovery"></p>
+    <div class="galaxy-telemetry">
+      <p id="galaxy-discovery"><span id="galaxy-sector-count"></span><span id="galaxy-artifact-count"></span><span id="galaxy-signal-ring"></span></p>
+      <button id="echo-bearing" type="button" hidden></button>
+    </div>
   </div>
   <div id="galaxy-route-controls" hidden>
     <span id="galaxy-route-name"></span><a id="galaxy-launch"><span id="galaxy-launch-label">Launch flight</span> <span aria-hidden="true">↗</span></a>
   </div>
   <div id="galaxy-artifact" class="galaxy-artifact" role="region" aria-labelledby="artifact-name" hidden>
-    <button id="artifact-close" type="button" aria-label="Close artifact">×</button>
+    <button id="artifact-close" type="button" aria-label="Close discovery" aria-describedby="artifact-name">×</button>
     <p id="artifact-kind"></p><h2 id="artifact-name"></h2><p id="artifact-detail"></p>
+    <div id="echo-record" hidden><blockquote id="echo-recording"></blockquote><p id="echo-clue"></p></div>
     <p id="artifact-recovery" hidden>Recovered in this browser. See the Flight log to review your collection.</p>
     <a id="artifact-destination" hidden></a>
   </div>
@@ -1695,9 +1704,8 @@ coreLink.addEventListener('click', function (event) {
   event.preventDefault();
   window.parent.postMessage({ type: 'cmc-core-open' }, location.origin);
 });
-var discovery = document.getElementById('galaxy-discovery');
 var ringControls = document.getElementById('galaxy-region');
-var ringButtons = Array.from(ringControls.querySelectorAll('button'));
+var ringButtons = Array.from(ringControls.querySelectorAll('button[data-ring]'));
 var orbitDisplay = document.getElementById('galaxy-orbits');
 var routeTrace = document.getElementById('galaxy-route-trace');
 var routePaths = Array.from(routeTrace.querySelectorAll('path'));
@@ -1706,19 +1714,19 @@ var routeNetwork = document.getElementById('galaxy-route-network');
 var routeControls = document.getElementById('galaxy-route-controls');
 var launchLink = document.getElementById('galaxy-launch');
 var activeRing = 'inner', orbitNeedsLayout = true, selectedWorld = null;
+function selectGalaxyRing(ring) {
+  if (activeRing === ring) return;
+  activeRing = ring;
+  ringButtons.forEach(function (item) { item.setAttribute('aria-pressed', String(item.dataset.ring === ring)); });
+  clearGalaxyRoute();
+  closeArtifact(false);
+  orbitNeedsLayout = true;
+  view.distTarget = galaxyDistance();
+  if (REDUCED) view.dist = view.distTarget;
+  announceMap(window.CMCGalaxy.rings[ring].name + ' selected.');
+}
 ringButtons.forEach(function (button) {
-  button.addEventListener('click', function () {
-    var ring = button.dataset.ring;
-    if (activeRing === ring) return;
-    activeRing = ring;
-    ringButtons.forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
-    clearGalaxyRoute();
-    closeArtifact(false);
-    orbitNeedsLayout = true;
-    view.distTarget = galaxyDistance();
-    if (REDUCED) view.dist = view.distTarget;
-    announceMap(window.CMCGalaxy.rings[ring].name + ' selected.');
-  });
+  button.addEventListener('click', function () { selectGalaxyRing(button.dataset.ring); });
 });
 function clearGalaxyRoute() {
   selectedWorld?.link.removeAttribute('aria-current');
@@ -1774,12 +1782,26 @@ var collectionList = document.getElementById('galaxy-collection');
 var collectionStatus = document.getElementById('galaxy-collection-status');
 var mapAnnouncement = document.getElementById('galaxy-announcement');
 var openArtifact = null;
+var pendingEcho = null;
+var echoBearing = document.getElementById('echo-bearing');
+var echoRecord = document.getElementById('echo-record');
+var echoJournal = document.getElementById('echo-journal-list');
+echoBearing.addEventListener('click', function () {
+  var next = survey.nextEcho();
+  if (!next) return;
+  selectGalaxyRing(next.ring);
+  announceMap('Unknown coordinates ' + next.coordinates + '. Look for the diamond-shaped scan marker.');
+});
 function announceMap(text) { mapAnnouncement.textContent = text; }
 function closeArtifact(restore) {
   var marker = openArtifact?.marker;
   openArtifact = null;
   artifactPanel.hidden = true;
-  if (restore) marker?.focus();
+  document.documentElement.classList.remove('galaxy-reading');
+  if (restore) {
+    var target = marker && !marker.hidden && !galaxyMap.hidden ? marker : galaxyToggle;
+    target.focus({ preventScroll: true });
+  }
 }
 function portalOrigin(x, y) {
   return { x: Math.max(0, Math.min(1, x/innerWidth)), y: Math.max(0, Math.min(1, y/innerHeight)) };
@@ -1796,7 +1818,7 @@ function followGalaxyLink(event, route, title, source) {
 }
 artifactClose.addEventListener('click', function () { closeArtifact(true); });
 artifactDestination.addEventListener('click', function (event) {
-  if (openArtifact) followGalaxyLink(event, openArtifact.data.destination);
+  if (openArtifact?.data.destination) followGalaxyLink(event, openArtifact.data.destination);
 });
 var galaxyMapRequested = false;
 var hostDiscoveries = [];
@@ -1808,6 +1830,7 @@ function revealGalaxy(open) {
   if (!open) {
     if (galaxyMap.contains(document.activeElement)) galaxyToggle.focus();
     closeArtifact(false);
+    pendingEcho = null;
     clearGalaxyRoute();
   }
   camAnim = null;
@@ -2001,6 +2024,7 @@ var artifactMarkers = (window.CMCGalaxy?.artifacts || []).concat(window.CMCGalax
     document.getElementById('artifact-name').textContent = data.name;
     document.getElementById('artifact-detail').textContent = data.detail;
     artifactPanel.dataset.form = data.form;
+    echoRecord.hidden = true;
     artifactDestination.hidden = !data.destination;
     artifactRecovery.hidden = Boolean(data.destination);
     if (data.destination) {
@@ -2011,6 +2035,7 @@ var artifactMarkers = (window.CMCGalaxy?.artifacts || []).concat(window.CMCGalax
       artifactDestination.textContent = '';
     }
     artifactPanel.hidden = false;
+    document.documentElement.classList.add('galaxy-reading');
     artifactClose.focus();
     if (first) announceMap((data.ring ? 'Rare collectible' : 'Artifact') + ' recovered: ' + data.name + '.');
     updateDiscovery();
@@ -2022,6 +2047,83 @@ artifactMarkers.forEach(function (artifact) {
   var host = galaxyWorlds.find(function (entry) { return entry.world.route === artifact.data.world; });
   if (host) host.artifact = artifact;
 });
+var echoMarkers = (window.CMCGalaxy?.echoSites || []).map(function (data) {
+  var marker = document.createElement('button');
+  marker.type = 'button';
+  marker.className = 'galaxy-echo-marker';
+  marker.dataset.coordinates = data.coordinates;
+  marker.hidden = true;
+  marker.innerHTML = '<span class="echo-glyph" aria-hidden="true"></span><strong></strong>';
+  var journalEntry = document.createElement('li');
+  var journalLink = document.createElement('button');
+  journalLink.type = 'button';
+  journalLink.textContent = data.name;
+  journalEntry.hidden = true;
+  journalEntry.append(journalLink);
+  echoJournal.append(journalEntry);
+  var entry = { data: data, marker: marker, home: new THREE.Vector3(), journalEntry: journalEntry };
+  marker.addEventListener('click', function () {
+    var newlyDecoded = survey.decode(data.id);
+    if (!survey.decoded(data.id)) return;
+    openEcho(entry);
+    if (newlyDecoded) {
+      updateDiscovery();
+      announceMap(data.coordinates + ' decoded: ' + data.name + '. ' + (survey.nextEcho() ? 'Another echo is readable.' : 'All four echoes recovered.'));
+    }
+  });
+  journalLink.addEventListener('click', function () {
+    if (!survey.decoded(data.id)) return;
+    flightLog.open = false;
+    if (galaxyShowing) openEcho(entry);
+    else { pendingEcho = entry; revealGalaxy(true); }
+  });
+  galaxyMap.insertBefore(marker, artifactPanel);
+  return entry;
+});
+function openEcho(entry) {
+  clearGalaxyRoute();
+  openArtifact = entry;
+  var site = entry.data;
+  artifactPanel.dataset.form = site.form;
+  document.getElementById('artifact-kind').textContent = site.coordinates + ' · ' + site.kind;
+  document.getElementById('artifact-name').textContent = site.name;
+  document.getElementById('artifact-detail').textContent = site.detail;
+  document.getElementById('echo-recording').textContent = site.recording;
+  document.getElementById('echo-clue').textContent = site.clue;
+  artifactRecovery.hidden = true;
+  artifactDestination.hidden = true;
+  artifactDestination.removeAttribute('href');
+  artifactDestination.textContent = '';
+  echoRecord.hidden = false;
+  artifactPanel.hidden = false;
+  document.documentElement.classList.add('galaxy-reading');
+  artifactClose.focus({ preventScroll: true });
+}
+function updateEchoJournal() {
+  var next = survey.nextEcho();
+  var name = next && window.CMCGalaxy.rings[next.ring].name;
+  var count = 0;
+  echoMarkers.forEach(function (entry) {
+    var decoded = survey.decoded(entry.data.id);
+    entry.journalEntry.hidden = !decoded;
+    if (decoded) count++;
+    entry.marker.toggleAttribute('data-decoded', decoded);
+    if (decoded) entry.marker.dataset.form = entry.data.form;
+    var label = decoded ? 'Read ' + entry.data.name : 'Scan unknown coordinates ' + entry.data.coordinates;
+    entry.marker.setAttribute('aria-label', label);
+    entry.marker.title = label;
+    entry.marker.querySelector('strong').textContent = entry.data.coordinates;
+  });
+  echoJournal.hidden = count === 0;
+  if (echoBearing.hidden !== !next) orbitNeedsLayout = true;
+  echoBearing.hidden = !next;
+  if (next) {
+    echoBearing.textContent = 'Echo: ' + name;
+    echoBearing.setAttribute('aria-label', 'Locate echo in the ' + name);
+  }
+  document.getElementById('echo-journal-status').textContent = count + '/' + echoMarkers.length + ' decoded · ' +
+    (next ? 'A signal in the ' + name + ' has no entry in the Star Atlas.' : 'All four records recovered in this browser.');
+}
 var worldProjection = new THREE.Vector3();
 var elapsedSceneTime = 0;
 var nextSignal;
@@ -2079,9 +2181,10 @@ function layoutGalaxyWorlds() {
       entry.group.scale.setScalar(entry.mapScale);
     }
   });
-  artifactMarkers.forEach(function (entry) {
+  artifactMarkers.concat(echoMarkers).forEach(function (entry) {
     if (!entry.data.ring) return;
-    var point = window.CMCGalaxy.orbitPoint(frame, entry.data.ring, entry.data.bearing);
+    var bearing = height <= 540 && width >= 700 ? entry.data.shortBearing ?? entry.data.bearing : entry.data.bearing;
+    var point = window.CMCGalaxy.orbitPoint(frame, entry.data.ring, bearing);
     positionInOrbit(entry.home, point, 32, width, height, slope);
   });
 }
@@ -2118,9 +2221,12 @@ function updateDiscovery() {
     var item = document.createElement('li'); item.textContent = name; return item;
   }));
   var signalWorld = galaxyWorlds.find(function (entry) { return entry.world.route === nextSignal; });
-  var clue = signalWorld ? ' · Signal: ' + window.CMCGalaxy.rings[signalWorld.world.ring].name : '';
-  discovery.textContent = count + '/' + sectors.length + ' charted · ' + recovered + '/' + window.CMCGalaxy.artifacts.length + ' artifacts' + clue;
+  var clue = signalWorld ? ' · ' + window.CMCGalaxy.rings[signalWorld.world.ring].name.replace(' Ring', '') + ' signal' : '';
+  document.getElementById('galaxy-sector-count').textContent = count + '/' + sectors.length + ' charted';
+  document.getElementById('galaxy-artifact-count').textContent = ' · ' + recovered + '/' + window.CMCGalaxy.artifacts.length + ' artifacts';
+  document.getElementById('galaxy-signal-ring').textContent = clue;
   galaxyWorlds.forEach(function (entry) { entry.link.toggleAttribute('data-discovered', visited.indexOf(entry.world.route) >= 0); });
+  updateEchoJournal();
 }
 updateDiscovery();
 window.addEventListener('storage', function (event) {
@@ -2141,7 +2247,7 @@ window.addEventListener('message', function (event) {
   galaxyActive = event.data.active === true;
   if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
   galaxyTransiting = event.data.transiting === true;
-  if (!galaxyActive) { closeArtifact(false); clearGalaxyRoute(); }
+  if (!galaxyActive) { pendingEcho = null; closeArtifact(false); clearGalaxyRoute(); }
   showKnowledge(event.data.knowledge);
   hostDiscoveries = Array.isArray(event.data.discovered) ? event.data.discovered : [];
   updateDiscovery();
@@ -2185,6 +2291,10 @@ function updateGalaxyWorlds(t) {
   if (!expanded && openArtifact) closeArtifact(false);
   if (!expanded && selectedWorld) clearGalaxyRoute();
   if (expanded && orbitNeedsLayout) layoutGalaxyWorlds();
+  if (expanded && pendingEcho) {
+    openEcho(pendingEcho);
+    pendingEcho = null;
+  }
   galaxyWorlds.forEach(function (entry) {
     var object = entry.portal ? entry.portal.mesh : entry.group;
     var known = !entry.signal || survey.revealed(entry.world.route);
@@ -2270,6 +2380,18 @@ function updateGalaxyWorlds(t) {
     marker.hidden = worldProjection.z >= 1 || x < 22 || x > width-22 || y < 40 || y > height-42;
     if (!marker.hidden) marker.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
   });
+  if (expanded) {
+    var contact = survey.nextEcho();
+    echoMarkers.forEach(function (entry) {
+      var marker = entry.marker;
+      marker.hidden = entry.data.ring !== activeRing || (entry.data !== contact && !survey.decoded(entry.data.id));
+      if (marker.hidden) return;
+      worldProjection.copy(entry.home).project(camera);
+      var x = Math.round((worldProjection.x*.5+.5)*width), y = Math.round((.5-worldProjection.y*.5)*height);
+      marker.hidden = worldProjection.z >= 1 || x < 22 || x > width-22 || y < 40 || y > height-42;
+      if (!marker.hidden) marker.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    });
+  }
   if (expanded && selectedWorld) paintGalaxyRoute();
 }
 

@@ -65,11 +65,25 @@ describe('learning materials isolate readable ink from scenery', () => {
   });
 });
 
+interface EchoSite {
+  id: string;
+  coordinates: string;
+  ring: Ring;
+  kind: string;
+  recording: string;
+  clue: string;
+  destination?: string;
+}
+
 interface Survey {
+  refresh: () => void;
   nextSignal: () => string | undefined;
   revealed: (id: string) => boolean;
   found: (id: string) => boolean;
   detectable: (id: string) => boolean;
+  nextEcho: () => EchoSite | undefined;
+  decoded: (id: string) => boolean;
+  decode: (id: string) => boolean;
   scan: (id: string) => boolean;
   recover: (id: string) => boolean;
 }
@@ -82,6 +96,7 @@ function surveyFixture() {
     window: {} as { CMCGalaxy: {
       makeSurvey: (storage: Pick<Storage, 'getItem' | 'setItem'>) => Survey;
       surveyKey: string;
+      echoSites: EchoSite[];
       artifacts: { id: string; world: string; destination: string; form: string }[];
       collectibles: { id: string; name: string; ring: Ring; bearing: number; after?: string; destination?: string; action?: string }[];
       worlds: { route: string; ring?: Ring; gate?: string; sector?: boolean; signature?: string; color: string; depth: number; size: number; bearing: number; portal?: number }[];
@@ -220,5 +235,54 @@ describe('rare collectibles', () => {
     expect(reloaded.detectable('knowledge-relic')).toBe(false);
     expect(reloaded.scan('announcements')).toBe(true);
     expect(reloaded.recover('knowledge-relic')).toBe(true);
+  });
+});
+
+
+describe('the Uncharted Echoes', () => {
+  it('uses unique site coordinates and points each recovered transmission to the next ring encounter', () => {
+    const { echoSites } = surveyFixture();
+    expect(echoSites.map(({ kind }) => kind)).toEqual(['Ancient archive', 'Abandoned station', 'Secret AI world', 'Experimental research zone']);
+    expect(new Set(echoSites.map(({ coordinates }) => coordinates)).size).toBe(4);
+    for (const [i, site] of echoSites.entries()) {
+      expect(site.coordinates.startsWith(site.ring.charAt(0).toUpperCase() + '-')).toBe(true);
+      expect(site.recording).toBeTruthy();
+      expect('destination' in site).toBe(false);
+      if (i + 1 < echoSites.length) expect(site.clue).toContain(echoSites[i + 1].coordinates);
+    }
+  });
+
+  it('decodes strictly in order, syncs through reload, and leaves previously charted sectors and relics intact', () => {
+    const { makeSurvey, echoSites } = surveyFixture();
+    let saved = JSON.stringify({ signals: ['gep-isec'], relics: ['quantum-crystal'] });
+    const storage = { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value; } };
+    const survey = makeSurvey(storage);
+    const staleTab = makeSurvey(storage);
+    expect(survey.decode('glassfield')).toBe(false);
+    for (const site of echoSites) {
+      expect(survey.nextEcho()?.id).toBe(site.id);
+      expect(survey.decode(site.id)).toBe(true);
+      expect(survey.decode(site.id)).toBe(false);
+    }
+    staleTab.refresh();
+    expect(staleTab.nextEcho()).toBeUndefined();
+    expect(staleTab.decoded('glassfield')).toBe(true);
+    const restored = makeSurvey(storage);
+    expect(restored.revealed('gep-isec')).toBe(true);
+    expect(restored.found('quantum-crystal')).toBe(true);
+    expect(restored.nextEcho()).toBeUndefined();
+  });
+
+  it('rejects a broken saved sequence and supports exploration when storage is blocked', () => {
+    const { makeSurvey } = surveyFixture();
+    const blocked = () => { throw new Error('blocked'); };
+    const broken = makeSurvey({ getItem: () => JSON.stringify({ echoes: ['palimpsest', 'glassfield', 'waystation'] }), setItem: blocked });
+    expect(broken.decoded('palimpsest')).toBe(true);
+    expect(broken.decoded('glassfield')).toBe(false);
+    expect(broken.nextEcho()?.id).toBe('waystation');
+    expect(broken.decode('waystation')).toBe(true);
+    const inMemory = makeSurvey({ getItem: blocked, setItem: blocked });
+    expect(inMemory.decode('palimpsest')).toBe(true);
+    expect(inMemory.nextEcho()?.id).toBe('waystation');
   });
 });
