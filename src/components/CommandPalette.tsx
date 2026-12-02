@@ -1,4 +1,5 @@
-import { getCoreInteractionContext, reportUniverse, selectUniverseRoute, subscribeCoreInteractions } from '../lib/universeInteractions';
+import { reportUniverse, selectUniverseRoute } from '../lib/universeInteractions';
+import { coreMemory } from '../lib/coreMemory';
 // The command palette — ⌘K / Ctrl-K from anywhere.
 //
 // Why a palette rather than a bigger search box: the site now has 27 pages in
@@ -37,7 +38,7 @@ function groupLabel(page: SitePage): string {
 
 export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage }: CommandPaletteProps) {
   const progress = useProgress();
-  const interaction = useSyncExternalStore(subscribeCoreInteractions, getCoreInteractionContext, getCoreInteractionContext);
+  const memory = useSyncExternalStore(coreMemory.subscribe, coreMemory.getSnapshot, coreMemory.getSnapshot);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [sector, setSector] = useState('');
@@ -48,16 +49,12 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
 
   const hits = useMemo(() => searchCore(query), [query]);
 
-  // What to show before typing: the pages this visitor opened recently.
-  const recents = useMemo(() => {
-    const rows = progress?.recents ?? [];
-    return rows
-      .map((r) => r.page)
-      .filter((p): p is SitePage => Boolean(p))
-      .slice(0, 4);
-  }, [progress]);
-
   const destinations = useMemo(() => atlasDestinations(admin), [admin]);
+  // This list belongs to the current tab and account, not the browser-wide Flight Log.
+  const recents = memory.session.recentDestinations
+    .filter((id) => id !== memory.session.currentDestination)
+    .map((id) => destinations.find((destination) => destination.id === id))
+    .filter((page): page is SitePage => Boolean(page)).slice(0, 4);
   const charted = useMemo(() => new Set(progress?.state.seen ?? []), [progress?.state.seen]);
   const rows: SitePage[] = query ? hits.map((h) => h.page).filter((page) => admin || page.id !== 'users-admin')
     : atlas ? destinations.filter((page) => !sector || corePathLabel(page.id) === sector) : recents.filter((page) => admin || page.id !== 'users-admin');
@@ -89,18 +86,24 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const recommendations = useMemo(() => atlas ? [] : hits
     .filter(({ page, score }) => score === CORE_RECOMMENDATION_SCORE && (admin || page.id !== 'users-admin'))
     .map(({ page }) => page.id), [admin, atlas, hits]);
+  const searchTopic = rows[0]?.id ?? null;
+  const rememberSearch = useCallback((selected?: string) => {
+    if (query.trim()) coreMemory.recordSearch(selected ?? searchTopic);
+  }, [query, searchTopic]);
   const dismiss = () => {
+    rememberSearch();
     recommendations.forEach((id) => reportUniverse('recommendation_dismissed', id, 'core'));
     onClose();
   };
 
   const choose = useCallback((page: SitePage | undefined) => {
+    rememberSearch(page?.id);
     if (!page) return;
     if (recommendations.includes(page.id)) reportUniverse('recommendation_accepted', page.id, 'core');
     selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
     onOpenPage(page.id);
     onClose();
-  }, [atlas, onOpenPage, onClose, recommendations]);
+  }, [atlas, onOpenPage, onClose, recommendations, rememberSearch]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -157,7 +160,6 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         ref={panelRef}
         className="cmc-palette"
         role="dialog"
-        data-universe-event={interaction.latest?.type}
         aria-modal="true"
         aria-label={atlas ? "Star Atlas" : "CMC AI Core"}
         onKeyDown={onPanelKeyDown}

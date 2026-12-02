@@ -1,5 +1,6 @@
+import { coreMemory, memoryOwner } from '../lib/coreMemory';
 import { rewardCompletion } from '../hooks/useProgress';
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Clock3, Copy, Crown, ExternalLink, Flame, Headphones, Heart, Lightbulb, Link2, LockKeyhole, Mail, MessageCircle, Mic, RotateCcw, School, Search, Send, Share2, Sparkles, Target, Timer, Trophy, UserPlus, Volume2, VolumeX, X, XCircle, Zap } from 'lucide-react';
 import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 import { LEARNING_GAMES, gameXpTotal, type GameTier, type LearningGame, type LearningGameSkill } from '../data/learningGames';
@@ -240,7 +241,10 @@ function GamePlay({ game, onExit }: { game: LearningGame; onExit: () => void }) 
     return { score, xp: Math.round(xp * MODE_META[mode].multiplier), streak: live, best, answeredCount };
   }, [activeIds, answers, game, mode]);
 
+  const runIdentity = useRef<() => boolean>(() => false);
   const resetRun = (ids: number[] | null, nextMode: GameMode = mode) => {
+    const owner = memoryOwner('firebase', session?.localId);
+    runIdentity.current = coreMemory.captureIdentity(owner);
     setRetryIds(ids);
     setPos(0);
     setAnswers({});
@@ -289,6 +293,8 @@ function GamePlay({ game, onExit }: { game: LearningGame; onExit: () => void }) 
     }
   };
 
+  useEffect(() => phase === 'playing' && runIdentity.current() ? coreMemory.startTask(`game:${game.id}`) : undefined, [game.id, phase]);
+
   const finishGame = () => {
     if (!signedIn) {
       requestAuth({ mode: 'sign-up', contextPrompt: `Sign up free to finish ${game.title}, save your score and climb the class leaderboard.` });
@@ -300,6 +306,11 @@ function GamePlay({ game, onExit }: { game: LearningGame; onExit: () => void }) 
     if (stats.score / Math.max(1, activeIds.length) >= 0.5) fireConfetti(90);
     // Only full runs post to the leaderboard — retry-missed runs are practice.
     if (!retryIds) {
+      const owner = memoryOwner('firebase', session?.localId);
+      if (owner && coreMemory.getScope() === owner && runIdentity.current()) {
+        coreMemory.complete(`game:${game.id}`);
+        coreMemory.recordResult({ id: `game:${game.id}`, correct: stats.score, total: game.questions.length, answered: stats.answeredCount });
+      }
       rewardCompletion(`game:${game.id}`);
       void submitGameScore({ gameSlug: game.id, gameTitle: game.title, correctCount: stats.score, totalCount: game.questions.length });
     }

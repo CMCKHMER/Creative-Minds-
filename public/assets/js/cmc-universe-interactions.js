@@ -4,6 +4,7 @@
   'use strict';
   if (root.CMCUniverseInteractions) return;
   var KEY = 'cmc-universe-interactions-v1';
+  var HANDOFF = 'cmc-universe-memory-handoff-v1';
   var LIMIT = 64;
   var types = new Set([
     'destination_selected', 'destination_entered', 'destination_locked', 'destination_unlocked',
@@ -38,20 +39,51 @@
       }) : [];
     } catch (_) { return []; }
   }
+  // Standalone documents rejoin the app in the same tab. Only relay observations
+  // with an identified, verified actor; do not backfill from the unowned journal.
+  function readHandoff() {
+    try {
+      var raw = JSON.parse(root.sessionStorage.getItem(HANDOFF) || 'null');
+      if (!raw || typeof raw.owner !== 'string' || !Array.isArray(raw.events)) return null;
+      return raw;
+    } catch (_) { return null; }
+  }
+  function relayStandalone(event) {
+    if (!['bridge', 'standalone', 'assessment'].includes(event.source)) return;
+    try {
+      var actor = root.CMC_GATE?.session();
+      if (!actor?.signedIn || actor.isExpired || actor.isPendingTeacher || !/^[A-Za-z0-9_-]{1,128}$/.test(actor.uid || '')) return;
+      var owner = 'firebase:' + actor.uid;
+      var saved = readHandoff();
+      var prior = saved?.owner === owner ? saved.events : [];
+      root.sessionStorage.setItem(HANDOFF, JSON.stringify({ owner: owner, events: prior.slice(1 - LIMIT).concat(event) }));
+    } catch (_) { /* A blocked handoff cannot affect the original interaction. */ }
+  }
   var state = snapshot(restore());
-  function notify() {
+  function notify(event, captureMemory) {
     listeners.forEach(function (listener) {
-      try { listener(); } catch (_) { /* A consumer cannot interrupt the original interaction. */ }
+      try { listener(event, captureMemory); } catch (_) { /* A consumer cannot interrupt the original interaction. */ }
     });
   }
   root.CMCUniverseInteractions = Object.freeze({
-    publish: function (input) {
+    publish: function (input, captureMemory) {
       var event = parse(input);
       if (!event) return false;
-      state = snapshot(state.recent.slice(1 - LIMIT).concat(Object.freeze(Object.assign(event, { at: Date.now() }))));
+      var recorded = Object.freeze(Object.assign(event, { at: Date.now() }));
+      state = snapshot(state.recent.slice(1 - LIMIT).concat(recorded));
       try { root.sessionStorage.setItem(KEY, JSON.stringify(state.recent)); } catch (_) { /* In-memory fallback. */ }
-      notify();
+      if (captureMemory !== false) relayStandalone(recorded);
+      notify(recorded, captureMemory);
       return true;
+    },
+    takeStandalone: function (owner) {
+      var saved = readHandoff();
+      try { root.sessionStorage.removeItem(HANDOFF); } catch (_) { return []; }
+      if (!saved || !owner || saved.owner !== owner) return [];
+      return saved.events.slice(-LIMIT).flatMap(function (raw) {
+        var event = parse(raw);
+        return event && Number.isSafeInteger(raw.at) && raw.at >= 0 ? [Object.freeze(Object.assign(event, { at: raw.at }))] : [];
+      });
     },
     getSnapshot: function () { return state; },
     subscribe: function (listener) {
