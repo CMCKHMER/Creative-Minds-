@@ -53,6 +53,27 @@ describe('Kid 11 secure quiz — share switch actually fires', () => {
     expect(hub).toContain('sOpen || isTeacher');
     expect(hub).toContain('material.hideUntilShared && !isTeacher && !sOpen');
   });
+
+  it('every share-gated sheet gets the secure-quiz treatment, not just the first quiz', () => {
+    // Owner report: "these two tests need a teacher's share button like the
+    // first one that was already there." The hub keyed isSecureQuiz to the
+    // Units 12–13 quiz's doc, so the Unit 15 and Unit 16 quiz rows rendered
+    // as ordinary worksheets: no "Share quiz with class" button, no
+    // Teacher-only/Live pills, and students could open their links before
+    // the quiz was shared. The treatment must key on the material's own gate.
+    expect(hub).toContain('const isSecureQuiz = Boolean(material.shareDoc && material.hideUntilShared);');
+    expect(hub).not.toContain("const isSecureQuiz = material.shareDoc === 'hw-kid11-u12-13-quiz';");
+    const gatedIds = KID_GRADE_RESOURCES.flatMap((g) => g.materials)
+      .filter((m) => m.shareDoc && m.hideUntilShared)
+      .map((m) => m.id);
+    for (const id of ['kid-11-secure-quiz-u12-13', 'kid-11-secure-quiz-u15', 'kid-11-secure-quiz-u16']) {
+      expect(gatedIds).toContain(id);
+    }
+    // The meta badge no longer hardcodes the first quiz's 35-min timing
+    // (Unit 15/16 run 30 minutes).
+    expect(hub).toContain("'· Timed · Secure · Leaderboard'");
+    expect(hub).not.toContain("'· 35-min · Secure · Leaderboard'");
+  });
 });
 
 describe('Kid 11 submissions — students hand in, teacher actually sees it', () => {
