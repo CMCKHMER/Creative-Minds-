@@ -9,11 +9,12 @@ export type Evidence = { id: string; count: number };
 export type SearchMemory = { topic: string | null; at: number };
 export type PracticeResult = { id: string; correct: number; total: number; answered: number; at: number };
 type PrivateResult = PracticeResult & { practiced: readonly string[]; review: readonly string[] };
+type RecommendationMemory = { id: string; feedback: 'accepted' | 'dismissed'; at: number };
 type LearningActivity = { id: string; phase: 'started' | 'finished'; at: number };
 type Trail = {
   currentDestination: string | null; previousDestination: string | null; recentDestinations: string[]; recentSelections: string[];
   recentSearches: SearchMemory[]; recentLearningActivities: LearningActivity[]; currentTask: string | null;
-  observedAchievements: string[]; observedWorldUnlocks: string[];
+  recentRecommendations: RecommendationMemory[]; observedAchievements: string[]; observedWorldUnlocks: string[];
 };
 type Profile = {
   visits: Evidence[]; completed: Evidence[]; accepted: Evidence[]; dismissed: Evidence[];
@@ -22,11 +23,12 @@ type Profile = {
 const LIMIT = 96, RECENT = 16;
 export const CORE_MEMORY_SESSION_KEY = 'cmc-core-memory-session-v1';
 export const CORE_MEMORY_ACCOUNT_PREFIX = 'cmc-core-memory-account-v1:';
-const emptyTrail = (): Trail => ({ currentDestination: null, previousDestination: null, recentDestinations: [], recentSelections: [], recentSearches: [], recentLearningActivities: [], currentTask: null, observedAchievements: [], observedWorldUnlocks: [] });
+const emptyTrail = (): Trail => ({ currentDestination: null, previousDestination: null, recentDestinations: [], recentSelections: [], recentSearches: [], recentLearningActivities: [], currentTask: null, recentRecommendations: [], observedAchievements: [], observedWorldUnlocks: [] });
 const emptyProfile = (): Profile => ({ visits: [], completed: [], accepted: [], dismissed: [], artifacts: [], unlocks: [], results: [] });
 const machineId = (id: unknown): id is string => typeof id === 'string' && /^[a-z0-9][a-z0-9:_-]{0,79}$/.test(id);
 const activityId = (id: unknown): id is string => machineId(id) && (/^(game|workbook|practice):/.test(id) || id === 'toefl-mini-test' || Object.prototype.hasOwnProperty.call(practiceSkills, id));
 const achievementId = (id: string) => ACHIEVEMENTS.some((item) => item.id === id);
+const recommendationId = (id: string) => knownRoute(id) || id.startsWith('survey:') && typeof window !== 'undefined' && window.CMCGalaxy?.worlds.some(({ signal }) => signal === id.slice(7)) === true;
 const unlockId = (id: string) => knownDestination(id) || id === 'last-light';
 const prepend = <T,>(items: readonly T[], item: T, limit = RECENT): T[] => [item, ...items].slice(0, limit);
 const add = (items: string[], id: string) => prepend(items.filter((item) => item !== id), id, LIMIT);
@@ -56,7 +58,7 @@ function readProfile(value: unknown): Profile {
   const row = record(value);
   return {
     visits: evidence(row.visits, knownRoute), completed: evidence(row.completed, activityId),
-    accepted: evidence(row.accepted, knownRoute), dismissed: evidence(row.dismissed, knownRoute),
+    accepted: evidence(row.accepted, recommendationId), dismissed: evidence(row.dismissed, recommendationId),
     artifacts: ids(row.artifacts, knownArtifact), unlocks: ids(row.unlocks, knownRoute),
     results: list(row.results, LIMIT).flatMap((value) => {
       const score = result(value);
@@ -78,6 +80,10 @@ function readTrail(value: unknown): Trail {
     recentLearningActivities: list(row.recentLearningActivities, RECENT).flatMap((value) => {
       const { id, phase, at } = record(value);
       return activityId(id) && (phase === 'started' || phase === 'finished') && time(at) ? [{ id, phase, at }] : [];
+    }),
+    recentRecommendations: list(row.recentRecommendations, RECENT).flatMap((value) => {
+      const { id, feedback, at } = record(value);
+      return machineId(id) && recommendationId(id) && (feedback === 'accepted' || feedback === 'dismissed') && time(at) ? [{ id, feedback, at }] : [];
     }),
     // Tasks are live UI state; a reload does not prove a task resumed.
     currentTask: null, observedAchievements: ids(row.observedAchievements, achievementId), observedWorldUnlocks: ids(row.observedWorldUnlocks, unlockId),
@@ -205,8 +211,9 @@ export function createCoreMemory(io: MemoryIO) {
       // Historical survey discoveries belong to the observer. Permission and device-wide XP never become personal grants.
       if (source === 'map' && knownRoute(id)) updateProfile((p) => ({ ...p, unlocks: add(p.unlocks, id) }));
       else trail = { ...trail, observedWorldUnlocks: add(trail.observedWorldUnlocks, id) };
-    } else if ((type === 'recommendation_accepted' || type === 'recommendation_dismissed') && knownRoute(id)) {
+    } else if ((type === 'recommendation_accepted' || type === 'recommendation_dismissed') && recommendationId(id)) {
       const field = type === 'recommendation_accepted' ? 'accepted' : 'dismissed';
+      trail = { ...trail, recentRecommendations: prepend(trail.recentRecommendations, { id, feedback: field, at }) };
       updateProfile((p) => ({ ...p, [field]: increment(p[field], id) }));
     } else return;
     publish();

@@ -125,7 +125,7 @@ describe('Core memory', () => {
 
   it('retains verified survey observations without personalizing device-wide unlocks', () => {
     const { store, publish } = harness();
-    vi.stubGlobal('window', { CMCGalaxy: { worlds: [], artifacts: [{ id: 'lesson-crystal', name: 'Lesson Crystal', world: 'gep-isec', destination: 'gep-isec' }], collectibles: [] } });
+    vi.stubGlobal('window', { CMCGalaxy: { surveyKey: '', makeSurvey: () => ({ nextSignal: () => undefined, revealed: () => false }), worlds: [], artifacts: [{ id: 'lesson-crystal', name: 'Lesson Crystal', world: 'gep-isec', destination: 'gep-isec' }], collectibles: [] } });
     try {
       store.setScope(firebase);
       publish('artifact_discovered', 'lesson-crystal', 'map');

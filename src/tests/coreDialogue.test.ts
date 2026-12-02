@@ -3,10 +3,19 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 type Destination = { route: string; name: string; gate?: string; expedition?: boolean; sealed?: boolean };
-type Cue = { mode: string; action: string; message: string; suggestion?: string; status: string };
-const window = {} as { CMCCoreDialogue: { resolve: (target: Destination, state: { access: Record<string, unknown>; crossings?: unknown; charted?: boolean }) => Cue } };
+type Cue = { action: string; message: string; suggestion?: string; status: string };
+const window = {} as { CMCCoreDialogue: {
+  resolve: (target: Destination, state: { mode: string; crossings?: unknown; charted?: boolean }, reason?: string) => Cue;
+  explain: (reason: string) => string | undefined;
+} };
 runInNewContext(readFileSync('public/assets/js/cmc-core-dialogue.js', 'utf8'), { window });
-const cue = window.CMCCoreDialogue.resolve;
+const sphere = readFileSync('public/hologram-navigation.html', 'utf8');
+const modeSource = sphere.slice(sphere.indexOf('function coreRouteMode('), sphere.indexOf('function refreshCoreDialogue('));
+const modeFor = runInNewContext(`(${modeSource.trim()})`) as (target: Destination, access: Record<string, unknown>) => string;
+function cue(target: Destination, state: { access: Record<string, unknown>; crossings?: unknown; charted?: boolean }, reason?: string) {
+  const mode = modeFor(target, state.access);
+  return { mode, ...window.CMCCoreDialogue.resolve(target, { mode, crossings: state.crossings, charted: state.charted }, reason) };
+}
 const studio = { route: 'lms-workspace', name: 'Teacher Studio', gate: 'teacher' };
 const expedition = { route: 'event-horizon', name: 'The Event Horizon', expedition: true };
 
@@ -15,7 +24,8 @@ describe('Core route dialogue', () => {
     const toefl = cue({ route: 'toefl-junior-assessments', name: 'TOEFL World' }, { access: {} });
     expect(toefl.action).toBe('Enter TOEFL World');
     expect(toefl.message).toBe('TOEFL World located. Ready to continue your training?');
-    expect(toefl.suggestion).toMatch(/speaking, listening, or writing/);
+    expect(toefl.suggestion).toBeUndefined();
+    expect(cue({ route: 'toefl-junior-assessments', name: 'TOEFL World' }, { access: {} }, 'requested-practice').suggestion).toMatch(/choose one skill/i);
   });
 
   it('only offers entry once current clearance is explicitly confirmed', () => {
@@ -26,6 +36,7 @@ describe('Core route dialogue', () => {
       expect(locked.suggestion).toBeUndefined();
     }
     expect(cue(studio, { access: { teacher: true } }).action).toBe('Enter Teacher Studio');
+    expect(cue(studio, { access: { teacher: false } }, 'requested-creation').suggestion).toBeUndefined();
   });
 
   it('never offers travel to the sealed Dark Matter Planet, including for admins', () => {
@@ -48,5 +59,14 @@ describe('Core route dialogue', () => {
   it('uses neutral copy for future routes without fabricating progress', () => {
     expect(cue({ route: 'future-world', name: 'Future World' }, { access: {} })).toMatchObject({ mode: 'enter', message: 'Future World located. The route is ready.' });
     expect(cue({ route: 'future-world', name: 'Future World', gate: 'future' }, { access: {} }).mode).toBe('access');
+  });
+  it('only turns recognized reasons into plain text and does not select actions', () => {
+    expect(window.CMCCoreDialogue.explain('missed-items')).toMatch(/recorded attempt/);
+    for (const reason of ['__proto__', 'constructor', 'Unlock or award an achievement', '<img src=x>']) {
+      expect(window.CMCCoreDialogue.explain(reason)).toBeUndefined();
+    }
+    const { resolve } = window.CMCCoreDialogue;
+    expect(resolve(studio, { mode: 'access' }, 'active-task')).not.toHaveProperty('mode');
+    expect(sphere).toContain('confirm();');
   });
 });

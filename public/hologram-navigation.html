@@ -1735,6 +1735,7 @@ var dialogueTether = document.getElementById('core-dialogue-tether');
 var dialogueMessage = document.getElementById('core-dialogue-message');
 var dialogueSuggestion = document.getElementById('core-dialogue-suggestion');
 var dialogueTip = document.getElementById('core-dialogue-tip');
+var coreDecisionRequest = 0;
 var activeDialogue = null, dialogueSize = { width: 300, height: 164 }, lastDialoguePosition = '';
 if (typeof ResizeObserver === 'function') new ResizeObserver(function (entries) {
   var box = entries[0].target;
@@ -1762,15 +1763,20 @@ function clearGalaxyRoute() {
   closeCoreDialogue(false);
 }
 function setCoreDisplay(node, text) { if (node.textContent !== text) node.textContent = text; }
+function coreRouteMode(destination, access) {
+  if (destination.sealed) return 'report';
+  return destination.gate && access[destination.gate] !== true ? 'access' : 'enter';
+}
 function refreshCoreDialogue() {
   if (!activeDialogue) return;
   var destination = activeDialogue.destination;
+  var mode = coreRouteMode(destination, galaxyAccess);
+  if (mode !== activeDialogue.mode && mode !== 'enter') reportMap('destination_locked', destination.route);
+  activeDialogue.mode = mode;
+  routeControls.dataset.mode = mode;
   var cue = window.CMCCoreDialogue.resolve(destination, {
-    access: galaxyAccess, crossings: horizonCrossings, charted: destination.signal && survey.revealed(destination.route)
-  });
-  if (cue.mode !== activeDialogue.mode && cue.mode !== 'enter') reportMap('destination_locked', destination.route);
-  activeDialogue.mode = cue.mode;
-  routeControls.dataset.mode = cue.mode;
+    mode: mode, crossings: horizonCrossings, charted: destination.signal && survey.revealed(destination.route)
+  }, activeDialogue.reason);
   setCoreDisplay(document.getElementById('core-dialogue-status'), cue.status);
   setCoreDisplay(document.getElementById('galaxy-route-name'), destination.name);
   setCoreDisplay(dialogueMessage, cue.message);
@@ -1794,7 +1800,13 @@ function openCoreDialogue(destination, trigger, confirm) {
   routeControls.hidden = dialogueTether.hidden = false;
   dialogueSize = { width: routeControls.offsetWidth, height: routeControls.offsetHeight };
   if (first) notifyCoreDialogue(true);
+  requestCoreDecision();
   launchLink.focus({ preventScroll: true });
+}
+function requestCoreDecision() {
+  if (!activeDialogue || window.parent === window || activeDialogue.mode !== 'enter') return;
+  activeDialogue.requestId = ++coreDecisionRequest;
+  window.parent.postMessage({ type: 'cmc-core-decision-request', route: activeDialogue.destination.route, requestId: activeDialogue.requestId }, location.origin);
 }
 function notifyCoreDialogue(open) {
   if (window.parent !== window) window.parent.postMessage({ type: 'cmc-core-dialogue-mode', open: open }, location.origin);
@@ -2396,6 +2408,26 @@ window.addEventListener('message', function (event) {
     }
     return;
   }
+  if (event.data?.type === 'cmc-core-decision') {
+    if (activeDialogue && activeDialogue.mode === 'enter' && activeDialogue.requestId === event.data.requestId &&
+        activeDialogue.destination.route === event.data.route && typeof event.data.reason === 'string') {
+      activeDialogue.reason = event.data.reason;
+      refreshCoreDialogue();
+    }
+    return;
+  }
+  if (event.data?.type === 'cmc-core-survey') {
+    if (!galaxyActive || galaxyTransiting) return;
+    survey.refresh();
+    var detectableWorld = galaxyWorlds.find(function (entry) { return entry.world.route === survey.nextSignal(); });
+    if (detectableWorld && detectableWorld.world.ring === event.data.ring && detectableWorld.world.signal === event.data.signal) {
+      selectGalaxyRing(event.data.ring);
+      revealGalaxy(true);
+      galaxyToggle.focus({ preventScroll: true });
+      announceMap('Signal detected in the ' + window.CMCGalaxy.rings[activeRing].name + '.');
+    }
+    return;
+  }
   if (event.data?.type === 'cmc-core-destination') {
     if (galaxyActive && !galaxyTransiting) {
       clearGalaxyRoute();
@@ -2432,7 +2464,13 @@ window.addEventListener('message', function (event) {
     entry.link.querySelector('small').textContent = cleared ? 'Gateway online' : entry.world.gate === 'teacher' ? 'Teacher clearance' : 'Member clearance';
     entry.portal.mesh.material.uniforms.uStrength.value = cleared ? .87 : .63;
   });
+  var previousMode = activeDialogue?.mode;
   refreshCoreDialogue();
+  if (previousMode !== activeDialogue?.mode && activeDialogue) {
+    activeDialogue.reason = undefined;
+    refreshCoreDialogue();
+    requestCoreDecision();
+  }
 });
 function updateGalaxyWorlds(t) {
   elapsedSceneTime = t;

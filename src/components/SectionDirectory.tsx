@@ -1,3 +1,4 @@
+import type { CoreDecision, SurveyBearing } from '../lib/coreDecision';
 import { reportMapInteraction } from '../lib/universeInteractions';
 import { useProgress } from '../hooks/useProgress';
 /*
@@ -62,7 +63,7 @@ function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, decideSelectedRoute, coreSurvey, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
@@ -72,6 +73,8 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   admin?: boolean;
   coreDestination?: { route: string; title: string } | null;
   onCoreDialogueReady?: () => void;
+  decideSelectedRoute?: (route: string) => CoreDecision;
+  coreSurvey?: SurveyBearing | null;
   transiting?: boolean;
   flyToPage?: FlyToPage;
   cancelFlight?: () => void;
@@ -96,6 +99,11 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     if (!coreDestination || !galaxyActive) return;
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-destination', ...coreDestination }, window.location.origin);
   }, [coreDestination, galaxyActive]);
+
+  useEffect(() => {
+    if (!coreSurvey) return;
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-survey', ...coreSurvey }, window.location.origin);
+  }, [coreSurvey]);
 
   const syncHeaderClearance = useCallback(() => {
     const frame = sphereFrame.current;
@@ -135,8 +143,15 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown; requestId?: unknown };
       if (message.type === 'cmc-core-dialogue-ready') { onCoreDialogueReady?.(); return; }
+      if (message.type === 'cmc-core-decision-request') {
+        if (!galaxyActive || transiting || !decideSelectedRoute || typeof message.route !== 'string' || !Number.isSafeInteger(message.requestId)) return;
+        const { reason } = decideSelectedRoute(message.route);
+        // The iframe receives neither the memory nor a route/action to execute.
+        sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision', route: message.route, requestId: message.requestId, reason }, window.location.origin);
+        return;
+      }
       if (message.type === 'cmc-core-dialogue-mode') {
         const app = sphereFrame.current?.closest<HTMLElement>('.cmc-app');
         app?.toggleAttribute('data-core-dialogue-open', message.open === true && galaxyActive && app.dataset.route === 'home');
@@ -328,7 +343,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady, decideSelectedRoute, transiting]);
 
   return (
     <section
