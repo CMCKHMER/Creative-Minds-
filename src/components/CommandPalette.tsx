@@ -1,6 +1,6 @@
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
-import { reportUniverse, selectUniverseRoute } from '../lib/universeInteractions';
+import { selectUniverseRoute } from '../lib/universeInteractions';
 import { coreMemory } from '../lib/coreMemory';
 // The command palette — ⌘K / Ctrl-K from anywhere.
 //
@@ -46,6 +46,8 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [sector, setSector] = useState('');
+  const [rated, setRated] = useState('');
+  const ratedRef = useRef('');
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusTo = useRef<HTMLElement | null>(null);
@@ -70,7 +72,22 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const suggestedPage = destinations.find(({ id }) => id === suggestedRoute);
   const nextAction = !query.trim() && action && (action.type !== 'show-survey' || onShowSurvey) ? action : null;
   const explanation = decision && explainCoreDecision(decision);
-  const feedbackId = action?.type === 'show-survey' && onShowSurvey ? `survey:${action.signal}` : suggestedPage?.id;
+  const ratingKey = open && !atlas && !query.trim() && decision && nextAction?.type === 'open-route' &&
+    (decision.kind === 'PRACTICE' || decision.kind === 'EXPLORE' || decision.kind === 'REVIEW' || decision.kind === 'CREATE')
+    ? JSON.stringify([decision.kind, nextAction.route, context?.location ?? null, coreMemory.getScope()]) : '';
+  const ratingIdentity = coreMemory.captureIdentity();
+  const rate = (response: 'helpful' | 'not-for-me') => {
+    if (!ratingKey || ratedRef.current === ratingKey || !decision || !nextAction || nextAction.type !== 'open-route' || !decisionContext) return;
+    const latestContext = decisionContext();
+    const current = decideCore(latestContext);
+    if (latestContext.location !== context?.location || current.kind !== decision.kind || current.action?.type !== 'open-route' || current.action.route !== nextAction.route || !ratingIdentity()) return;
+    if (decision.kind !== 'PRACTICE' && decision.kind !== 'EXPLORE' && decision.kind !== 'REVIEW' && decision.kind !== 'CREATE') return;
+    ratedRef.current = ratingKey;
+    setRated(ratingKey);
+    if (!coreMemory.recordRecommendationFeedback({ type: decision.kind, destination: nextAction.route, context: context?.location ?? null, response }, ratingIdentity)) {
+      ratedRef.current = ''; setRated('');
+    }
+  };
   const rows: SitePage[] = query ? hits.map((h) => h.page).filter((page) => admin || page.id !== 'users-admin')
     : atlas ? destinations.filter((page) => !sector || corePathLabel(page.id) === sector) : recents.filter(({ id }) => !nextAction || id !== suggestedPage?.id);
   if (query && suggestedPage && rows.some(({ id }) => id === suggestedPage.id)) {
@@ -87,6 +104,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     setQuery('');
     setActive(0);
     setSector('');
+    ratedRef.current = ''; setRated('');
     // Wait a frame so the panel is mounted and the input can take focus.
     const t = window.setTimeout(() => inputRef.current?.focus(), 30);
     return () => {
@@ -109,14 +127,12 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   }, [query, searchTopic]);
   const dismiss = () => {
     rememberSearch();
-    if (feedbackId) reportUniverse('recommendation_dismissed', feedbackId, 'core');
     onClose();
   };
 
   const choose = (page: SitePage | undefined) => {
     rememberSearch(page?.id);
     if (!page) return;
-    if (feedbackId === page.id) reportUniverse('recommendation_accepted', page.id, 'core');
     if (!(suggestedPage?.id === page.id && context?.location === page.id && action?.type !== 'view-access')) {
       selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
       onOpenPage(page.id);
@@ -129,11 +145,9 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     const latest = decideCore(decisionContext()).action;
     if (!latest || latest.type !== nextAction.type) return;
     if (latest.type === 'show-survey' && nextAction.type === 'show-survey' && latest.ring === nextAction.ring && latest.signal === nextAction.signal && onShowSurvey) {
-      if (feedbackId) reportUniverse('recommendation_accepted', feedbackId, 'core');
       onShowSurvey(latest);
       onClose();
     } else if (latest.type === 'stay') {
-      if (feedbackId) reportUniverse('recommendation_accepted', feedbackId, 'core');
       onClose();
     } else if ('route' in latest && 'route' in nextAction && latest.route === nextAction.route) choose(suggestedPage);
   };
@@ -251,6 +265,13 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
               </details>
             </div>
             {nextAction && <button type="button" onClick={acceptNext}>{coreDecisionLabel(decision)}</button>}
+            {ratingKey && <div className="cmc-core-feedback" role="group" aria-label="Optional recommendation feedback">
+              {rated === ratingKey ? <span role="status">Thanks for your feedback.</span> : <>
+                <span>Was this useful?</span>
+                <button type="button" onClick={() => rate('helpful')}>Helpful</button>
+                <button type="button" onClick={() => rate('not-for-me')}>Not for me</button>
+              </>}
+            </div>}
           </section>
         )}
         <div className="cmc-palette-list" id={listId} role="listbox" aria-label="Results">

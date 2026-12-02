@@ -2992,3 +2992,7 @@ html.light .cmc-atlas-entry { background:#f4f8ff; color:#172d50; }
 .cmc-core-why { margin-top:.3rem; }
 .cmc-core-why summary { width:fit-content; padding:.25rem .1rem; cursor:pointer; font-size:.72rem; font-weight:700; }
 .cmc-core-why summary:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+
+/* Optional, non-modal feedback belongs to the recommendation, not navigation. */
+.cmc-core-next-step > .cmc-core-feedback { flex: 1 0 100%; display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; font-size:.7rem; opacity:.85; }
+.cmc-core-next-step .cmc-core-feedback button { min-height: 32px; padding:.2rem .5rem; font-weight:600; }
