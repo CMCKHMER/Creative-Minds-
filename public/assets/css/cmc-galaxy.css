@@ -330,3 +330,59 @@ html.light .cmc-galaxy-relic[data-collectible] { border-color: #936a32; }
 #artifact-recovery { margin-top: .75em; color: #ffdba3; }
 html.light #artifact-recovery { color: #714c1c; }
 #galaxy-collection { margin: 4px 0 0; padding-inline-start: 16px; color: var(--flight-copy); font: 600 11px/1.5 system-ui, sans-serif; }
+
+/* Echo survey: unknown coordinates resolve into distinct, readable site glyphs. */
+.galaxy-telemetry { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 8px; max-width: calc(100% - 12px); }
+#echo-bearing, .echo-journal button {
+  pointer-events: auto; cursor: pointer; min-height: 44px; padding: 0 10px;
+  color: #ffdf9f; background: #21182b; border: 1px solid #a9835d; border-radius: 999px;
+  font: 700 11px/1.25 system-ui, sans-serif;
+}
+html.light :is(#echo-bearing, .echo-journal button) { color: #604119; background: #fff8eb; border-color: #926c40; }
+#echo-bearing:focus-visible, .echo-journal button:focus-visible, .galaxy-echo-marker:focus-visible { outline: 2px solid #87b7ff; outline-offset: 3px; }
+.galaxy-echo-marker {
+  --echo-ink: #fdd597;
+  position: absolute; z-index: 1; left: 0; top: 0; translate: -50% -50%;
+  display: grid; place-items: center; gap: 1px; width: 46px; min-height: 46px; padding: 2px;
+  color: var(--echo-ink); background: #17162b; border: 1px dashed #a58769; border-radius: 12px;
+  box-shadow: 0 0 13px #d7a25b35; pointer-events: auto; cursor: pointer;
+}
+.galaxy-echo-marker[data-decoded] { --echo-ink: #acdfff; border-style: solid; border-color: #6e9fc7; }
+.galaxy-echo-marker:hover { border-color: var(--echo-ink); box-shadow: 0 0 14px #87b7ff65; }
+.galaxy-echo-marker strong { font: 750 10px/1 system-ui, sans-serif; letter-spacing: .04em; }
+.echo-glyph { width: 22px; height: 22px; display: block; position: relative; }
+.echo-glyph::before, .echo-glyph::after { content: ''; position: absolute; border: 1px solid currentColor; }
+.echo-glyph::before { inset: 4px; rotate: 45deg; }
+.echo-glyph::after { inset: 9px; rotate: 45deg; background: currentColor; }
+[data-form='archive'] .echo-glyph::before { inset: 4px 2px; border-radius: 3px; rotate: 0deg; }
+[data-form='archive'] .echo-glyph::after { inset: 8px 5px; border-inline: 0; rotate: 0deg; background: none; }
+[data-form='station'] .echo-glyph::before { inset: 2px 7px; border-radius: 2px; rotate: 0deg; }
+[data-form='station'] .echo-glyph::after { inset: 8px 1px; rotate: 0deg; background: none; }
+[data-form='intelligence'] .echo-glyph::before { inset: 2px; border-radius: 50%; }
+[data-form='intelligence'] .echo-glyph::after { inset: 9px 1px; rotate: -35deg; border-radius: 50%; background: none; }
+[data-form='lab'] .echo-glyph::before { inset: 2px 9px; rotate: 0deg; }
+[data-form='lab'] .echo-glyph::after { inset: 4px 1px 12px; border-radius: 50%; rotate: 0deg; background: none; }
+html.light .galaxy-echo-marker { --echo-ink: #583b24; background: #fff9f1; border-color: #927552; }
+html.light .galaxy-echo-marker[data-decoded] { --echo-ink: #234b75; background: #f3f8ff; border-color: #6484ae; }
+.echo-journal { border-top: 1px solid #7486a2; margin-top: 10px; padding-top: 8px; }
+.echo-journal h2 { color: inherit; margin: 0; font: 750 13px/1.25 system-ui, sans-serif; }
+.echo-journal #echo-journal-status { margin-top: 4px; }
+#echo-journal-list { list-style: none; padding: 0; margin: 5px 0 0; }
+.echo-journal button { display: block; min-height: 44px; width: 100%; margin-top: 3px; text-align: left; border-radius: 8px; }
+.galaxy-flight__card { box-sizing: border-box; max-height: max(92px, min(500px, calc(100dvh - var(--galaxy-controls-top) - 108px))); overflow-y: auto; overscroll-behavior: contain; }
+#galaxy-artifact {
+  inset: calc(var(--galaxy-header-clearance, 0px) + 12px) 0 54px; margin: auto; translate: none;
+  height: fit-content; max-height: max(80px, min(535px, calc(100dvh - var(--galaxy-header-clearance, 0px) - 70px)));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+#echo-record blockquote { margin: 12px 0; padding: 8px 0 8px 11px; border-inline-start: 2px solid #a4825e; color: #ffdfa9; }
+#echo-clue { padding-top: 10px; border-top: 1px solid #667a99; }
+html.light #echo-record blockquote { color: #674a2e; }
+@media (prefers-reduced-motion: no-preference) {
+  .galaxy-echo-marker:not([data-decoded]) .echo-glyph { animation: cmc-echo-idle 5s ease-in-out 1; }
+}
+@keyframes cmc-echo-idle { 50% { opacity: .6; } }
+html.galaxy-reading #galaxy-map { z-index: 9; }
+@media (max-width: 460px) {
+  #galaxy-artifact-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
