@@ -286,3 +286,16 @@ describe('the Uncharted Echoes', () => {
     expect(inMemory.nextEcho()?.id).toBe('waystation');
   });
 });
+
+
+it('keeps Dark Matter Planet a sealed Outer Ring report, not a travel destination', () => {
+  const sphere = read('public/hologram-navigation.html');
+  const page = new DOMParser().parseFromString(sphere, 'text/html');
+  const marker = page.querySelector('#galaxy-dark-planet');
+  expect(marker?.tagName).toBe('BUTTON');
+  expect(marker?.getAttribute('aria-label')).toContain('Locked');
+  expect(marker?.hasAttribute('hidden')).toBe(true);
+  expect(marker?.hasAttribute('href')).toBe(false);
+  expect(sphere).toContain("darkPlanet.visible = expanded && activeRing === 'outer';");
+  expect(surveyFixture().worlds.some(({ route }) => /dark-matter/.test(route))).toBe(false);
+});

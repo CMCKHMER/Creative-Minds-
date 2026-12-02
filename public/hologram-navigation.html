@@ -648,6 +648,10 @@ html.embedded .hud .read-br { display:none; }
   <div id="galaxy-route-controls" hidden>
     <span id="galaxy-route-name"></span><a id="galaxy-launch"><span id="galaxy-launch-label">Launch flight</span> <span aria-hidden="true">↗</span></a>
   </div>
+  <button id="galaxy-dark-planet" type="button" aria-label="Dark Matter Planet · Locked · View signal report" aria-controls="galaxy-artifact" hidden>
+    <span class="dark-planet-lock" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg></span>
+    <span class="dark-planet-label" aria-hidden="true">Dark Matter Planet</span>
+  </button>
   <div id="galaxy-artifact" class="galaxy-artifact" role="region" aria-labelledby="artifact-name" hidden>
     <button id="artifact-close" type="button" aria-label="Close discovery" aria-describedby="artifact-name">×</button>
     <p id="artifact-kind"></p><h2 id="artifact-name"></h2><p id="artifact-detail"></p>
@@ -1879,6 +1883,30 @@ var worldFragment = [
   'if(uForm==2.0){float cloud=smoothstep(-.59,1.12,field+vein*.39);color=uHue*(.23+.57*cloud)+vec3(.22,.12,.48)*spec;alpha=(.15+.73*cloud)*(1.0-rim);}',
   'gl_FragColor=vec4(color,alpha);}'
 ].join('\n');
+// A sealed map preview, not a world route or an account entitlement.
+var darkPlanetMarker = document.getElementById('galaxy-dark-planet');
+var darkPlanet = new THREE.Mesh(worldGeometry, new THREE.ShaderMaterial({
+  vertexShader: worldVertex,
+  fragmentShader: [
+    'varying vec3 vLocal,vView;',
+    'void main(){vec3 p=normalize(vLocal),n=normalize(vView);',
+    'float rim=pow(1.0-clamp(n.z,0.0,1.0),3.65);',
+    'float crescent=smoothstep(-.32,.8,dot(n,normalize(vec3(-.71,.59,.22))));',
+    'float fractures=pow(.5+.5*sin(p.y*19.0+sin(p.x*18.0+p.z*9.0)*2.2),6.0);',
+    'vec3 color=vec3(.003,.003,.009)+vec3(.19,.13,.38)*rim*mix(.10,1.0,crescent);',
+    'color+=vec3(.017,.013,.04)*fractures*crescent;',
+    'gl_FragColor=vec4(color,.88);}'
+  ].join('\n'), transparent: true, depthWrite: false
+}));
+darkPlanet.visible = false;
+darkPlanet.renderOrder = -860;
+env.add(darkPlanet);
+darkPlanetMarker.addEventListener('click', function () {
+  if (darkPlanetMarker.hidden) return;
+  clearGalaxyRoute();
+  openDiscovery({ marker: darkPlanetMarker, data: { form: 'dark-matter', name: 'Dark Matter Planet',
+    detail: 'The scan finds a planet-shaped shadow with a thin violet edge. It is sealed for a future special option. There is no way to enter it yet.' } }, 'Outer Ring · Locked');
+});
 /* Silhouettes remain distinct even without color. Each sector gets a small
    set of local 3D objects, animated only when the view is expanded. */
 var dataCube = new THREE.BoxGeometry(1, 1, 1);
@@ -2080,24 +2108,27 @@ var echoMarkers = (window.CMCGalaxy?.echoSites || []).map(function (data) {
   galaxyMap.insertBefore(marker, artifactPanel);
   return entry;
 });
-function openEcho(entry) {
-  clearGalaxyRoute();
+function openDiscovery(entry, kind) {
   openArtifact = entry;
   var site = entry.data;
   artifactPanel.dataset.form = site.form;
-  document.getElementById('artifact-kind').textContent = site.coordinates + ' · ' + site.kind;
+  document.getElementById('artifact-kind').textContent = kind;
   document.getElementById('artifact-name').textContent = site.name;
   document.getElementById('artifact-detail').textContent = site.detail;
-  document.getElementById('echo-recording').textContent = site.recording;
-  document.getElementById('echo-clue').textContent = site.clue;
+  document.getElementById('echo-recording').textContent = site.recording || '';
+  document.getElementById('echo-clue').textContent = site.clue || '';
   artifactRecovery.hidden = true;
   artifactDestination.hidden = true;
   artifactDestination.removeAttribute('href');
   artifactDestination.textContent = '';
-  echoRecord.hidden = false;
+  echoRecord.hidden = !site.recording;
   artifactPanel.hidden = false;
   document.documentElement.classList.add('galaxy-reading');
   artifactClose.focus({ preventScroll: true });
+}
+function openEcho(entry) {
+  clearGalaxyRoute();
+  openDiscovery(entry, entry.data.coordinates + ' · ' + entry.data.kind);
 }
 function updateEchoJournal() {
   var next = survey.nextEcho();
@@ -2181,6 +2212,11 @@ function layoutGalaxyWorlds() {
       entry.group.scale.setScalar(entry.mapScale);
     }
   });
+  var shadow = window.CMCGalaxy.orbitPoint(frame, 'outer', 244);
+  if (width < 700) shadow.x -= 36;
+  shadow.x = clamp(shadow.x, 27, width - 27);
+  positionInOrbit(darkPlanet.position, shadow, 56, width, height, slope);
+  darkPlanet.scale.setScalar(slope * 56 * unit / height * .106);
   artifactMarkers.concat(echoMarkers).forEach(function (entry) {
     if (!entry.data.ring) return;
     var bearing = height <= 540 && width >= 700 ? entry.data.shortBearing ?? entry.data.bearing : entry.data.bearing;
@@ -2391,6 +2427,14 @@ function updateGalaxyWorlds(t) {
       marker.hidden = worldProjection.z >= 1 || x < 22 || x > width-22 || y < 40 || y > height-42;
       if (!marker.hidden) marker.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     });
+  }
+  darkPlanet.visible = expanded && activeRing === 'outer';
+  darkPlanetMarker.hidden = !darkPlanet.visible;
+  if (darkPlanet.visible) {
+    worldProjection.copy(darkPlanet.position).project(camera);
+    var shadowX = Math.round((worldProjection.x * .5 + .5) * width);
+    var shadowY = Math.round((.5 - worldProjection.y * .5) * height);
+    darkPlanetMarker.style.transform = 'translate3d(' + shadowX + 'px,' + shadowY + 'px,0)';
   }
   if (expanded && selectedWorld) paintGalaxyRoute();
 }
