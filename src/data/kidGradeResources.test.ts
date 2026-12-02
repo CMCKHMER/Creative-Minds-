@@ -72,6 +72,7 @@ describe('Kid Program grade resource pathway', () => {
       './rfc3/unit16hw.html#hw-b',
       './rfc3/unit16hw.html#hw-c',
       './rfc3/unit12-13-quiz.html',
+      './rfc3/unit15-quiz.html',
       './rfc3/unit16-quiz.html',
     ]);
     // The online-homework entries are the teacher's Unit 14 (Doctor Fish),
@@ -147,6 +148,20 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid11Secure?.description.toLowerCase()).toContain('teacher-only');
     expect(kid11Secure?.description.toLowerCase()).toContain('violation report');
     expect(kid11Secure?.description.toLowerCase()).toContain('leaderboard');
+    // The Unit 15 secure live quiz (DNA Bank, Version A) uses the same share
+    // gate pattern: teacher shares hw-kid11-u15-quiz and only then students
+    // see it.
+    const kid11SecureU15 = kid11?.materials.find((m) => m.id === 'kid-11-secure-quiz-u15');
+    expect(kid11SecureU15).toBeDefined();
+    expect(kid11SecureU15?.shareDoc).toBe('hw-kid11-u15-quiz');
+    expect(kid11SecureU15?.hideUntilShared).toBe(true);
+    expect(kid11SecureU15?.kind).toBe('Review test');
+    expect(kid11SecureU15?.href).toBe('./rfc3/unit15-quiz.html');
+    expect(kid11SecureU15?.description).toContain('DNA Bank');
+    expect(kid11SecureU15?.description).toContain('Unit 15 Homework 1–3');
+    expect(kid11SecureU15?.description.toLowerCase()).toContain('teacher-only');
+    expect(kid11SecureU15?.description.toLowerCase()).toContain('violation report');
+    expect(kid11SecureU15?.description.toLowerCase()).toContain('leaderboard');
     // The Unit 16 secure live quiz (Domestication) uses the same share gate
     // pattern as the Units 12–13 quiz: teacher shares hw-kid11-u16-quiz and
     // only then students see it.
