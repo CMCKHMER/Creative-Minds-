@@ -1,4 +1,6 @@
 import { explainCoreEvidence } from '../lib/coreDecisionVoice';
+import { coreMemory } from '../lib/coreMemory';
+import { hasRecommendationEvidence, subscribeDecisionRefresh } from '../lib/coreIntegration';
 import type { CoreDecision, SurveyBearing } from '../lib/coreDecision';
 import { reportMapInteraction, subscribeCoreInteractions } from '../lib/universeInteractions';
 import { useProgress } from '../hooks/useProgress';
@@ -114,7 +116,13 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   useLayoutEffect(() => {
     // Invalidate any visible explanation on an account or decision-context change.
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision-refresh' }, window.location.origin);
-  }, [decideSelectedRoute, decisionScope]);
+  }, [decideSelectedRoute]);
+
+  // Feedback and learning can change without changing route/auth props. Refresh
+  // the active Sphere decision, coalescing bursts and discarding old replies.
+  useLayoutEffect(() => subscribeDecisionRefresh(coreMemory, () => {
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision-refresh' }, window.location.origin);
+  }), []);
 
   useLayoutEffect(() => subscribeCoreInteractions((event, captureMemory) => {
     if (captureMemory === false || event?.type !== 'achievement_unlocked' || event.source !== 'progress') return;
@@ -166,7 +174,8 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
         const decision = decideSelectedRoute(message.route);
         // Only display data crosses the bridge, never an action, raw evidence, or score.
         sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision', route: message.route,
-          requestId: message.requestId, reason: decision.reason, confidence: decision.confidence, recommended: decision.action !== null,
+          requestId: message.requestId, reason: decision.reason, confidence: decision.confidence,
+          recommended: hasRecommendationEvidence(decision),
           why: explainCoreEvidence(decision) }, window.location.origin);
         return;
       }

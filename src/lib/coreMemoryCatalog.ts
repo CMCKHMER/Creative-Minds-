@@ -38,9 +38,7 @@ export const practiceSkills: Readonly<Record<string, readonly string[]>> = Objec
     .map((item) => [item.id, Object.freeze(graphActivitySkills(practiceGraph, item.id))]),
 ));
 
-/** Public catalog facts, not a list of routes an individual is allowed to enter. */
-export function readUniverseMemory(galaxy = typeof window === 'undefined' ? undefined : window.CMCGalaxy) {
-  const graph = universeGraph(galaxy);
+function createUniverseMemory(galaxy: GalaxyCatalog | undefined, graph: UniverseGraph) {
   const worldMap = new Map(galaxy?.worlds.map((world) => [world.route, world]));
   const routes = [...pages, { id: exam, title: 'TOEFL iBT exam', blurb: 'The standalone four-section exam.', badge: undefined }];
   const catalog = routes.map(({ id, title, blurb }) => {
@@ -75,6 +73,25 @@ export function readUniverseMemory(galaxy = typeof window === 'undefined' ? unde
     expedition: HORIZON_GATES.map(({ id, name, days, active, missions, destinations }) => ({ id, name, days, active, missions, destinations })),
     sealedSignals: [{ id: 'dark-matter-planet', title: 'Dark Matter Planet', route: null, unlockRequirements: null }],
   };
+}
+
+// Static catalog only. Never cache learner state, current access or survey progress.
+let catalogGraph: UniverseGraph | undefined;
+let catalogCache: ReturnType<typeof createUniverseMemory> | undefined;
+function freezeCatalog(value: unknown): void {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return;
+  for (const child of Object.values(value)) freezeCatalog(child);
+  Object.freeze(value);
+}
+/** Public catalog facts, not a list of routes an individual is allowed to enter. */
+export function readUniverseMemory(galaxy = typeof window === 'undefined' ? undefined : window.CMCGalaxy) {
+  const graph = universeGraph(galaxy);
+  if (!catalogCache || catalogGraph !== graph) {
+    catalogCache = createUniverseMemory(galaxy, graph);
+    freezeCatalog(catalogCache);
+    catalogGraph = graph;
+  }
+  return catalogCache;
 }
 
 export function knownArtifact(id: string) {

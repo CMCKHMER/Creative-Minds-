@@ -21,6 +21,23 @@ const studio = { route: 'lms-workspace', name: 'Teacher Studio', gate: 'teacher'
 const expedition = { route: 'event-horizon', name: 'The Event Horizon', expedition: true };
 
 describe('Core route dialogue', () => {
+  it('keeps map presentation and access guidance usable if the optional dialogue script fails to load', () => {
+    const marker = '/* If the optional voice file fails to load';
+    const start = sphere.indexOf(marker);
+    const end = sphere.indexOf('</script>', start);
+    expect(start).toBeGreaterThan(0);
+    const fallback = {} as { CMCCoreDialogue: typeof window.CMCCoreDialogue };
+    runInNewContext(sphere.slice(start, end), { window: fallback });
+    expect(fallback.CMCCoreDialogue.resolve(studio, { mode: 'access' })).toMatchObject({ action: 'View access' });
+    expect(fallback.CMCCoreDialogue.resolve({ route: 'games', name: 'Learning games' }, { mode: 'enter' }).action).toBe('Enter Learning games');
+    expect(fallback.CMCCoreDialogue.resolve({ route: 'dark-matter-planet', name: 'Dark Matter' }, { mode: 'report' }).action).toBe('View signal report');
+    expect(fallback.CMCCoreDialogue.signal('COORDINATES_FOUND')?.action).toBe('Chart sector');
+    expect(fallback.CMCCoreDialogue.explain('anything', 'HIGH')).toBeUndefined();
+    const original = window.CMCCoreDialogue;
+    runInNewContext(sphere.slice(start, end), { window });
+    expect(window.CMCCoreDialogue).toBe(original);
+  });
+
   it('describes each signal stage without deciding state or granting access', () => {
     const { signal } = window.CMCCoreDialogue;
     const stages = ['UNDETECTED', 'DETECTED', 'ANALYZING', 'PARTIALLY_DECODED', 'COORDINATES_FOUND', 'WORLD_DISCOVERED', 'UNLOCKED'];
