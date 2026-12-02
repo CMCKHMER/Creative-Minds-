@@ -29,6 +29,7 @@ function evidenceSentence(evidence: CoreEvidence): string {
     case 'connected-route': return `The catalog links this destination to ${findPage(evidence.route)?.title ?? 'the destination you are viewing'}.`;
     case 'repeat-visits': return `Your history records ${evidence.count} visits in this pathway.`;
     case 'shared-skill': return `The catalog offers ${evidence.skill} practice, a skill recorded in your activity.`;
+    case 'feedback-pattern': return `Your recent feedback included ${evidence.count} ratings in this pathway; the overall pattern was ${evidence.response === 'helpful' ? 'helpful' : 'not for you'}.`;
     case 'detectable-signal': return 'The map detected an uncharted signal. This suggestion comes from the survey, not from your learning activity.';
   }
 }
