@@ -108,6 +108,11 @@ a{color:inherit}
   --tcc-face: rgba(5, 18, 36, .68);
   --tcc-cyan: #54eaff;
   --tcc-teal: #48f0c7;
+  /* Raised-glass depth + moving-light tokens (theme-aware). */
+  --tcc-panel-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 -1px rgba(1,7,18,.6), 0 2px 8px rgba(0,0,0,.45), 0 26px 60px -28px rgba(0,0,0,.85), 0 44px 96px -52px rgba(0,0,0,.9), 0 0 34px rgba(25,183,220,.1);
+  --tcc-chip-shadow: inset 0 1px rgba(255,255,255,.15), inset 0 -2px 6px rgba(2,8,20,.5), 0 3px 9px -4px rgba(0,0,0,.65), 0 12px 24px -14px rgba(0,0,0,.8);
+  --tcc-sheen: rgba(190,248,255,.13);
+  --tcc-sweep: rgba(233,253,255,.17);
   position: relative;
   isolation: isolate;
   max-width: 1720px;
@@ -148,6 +153,7 @@ a{color:inherit}
   padding: 8px 13px;
   border: 1px solid rgba(112,229,247,.34);
   border-radius: 999px;
+  overflow: hidden;
   background: linear-gradient(145deg, rgba(16,42,68,.72), rgba(5,16,34,.58));
   color: #cdeeff;
   -webkit-backdrop-filter: blur(14px) saturate(145%);
@@ -155,7 +161,7 @@ a{color:inherit}
   font-size: 11px;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.2);
+  box-shadow: var(--tcc-chip-shadow);
   transition: border-color .2s ease, color .2s ease, transform .2s ease;
 }
 .tcc-return svg { width: 14px; height: 14px; }
@@ -268,7 +274,7 @@ a{color:inherit}
   background:
     radial-gradient(130% 70% at 0% 0%, rgba(64,213,238,.12), transparent 64%),
     linear-gradient(150deg, rgba(10,29,51,.76), rgba(5,14,31,.62));
-  box-shadow: inset 0 1px rgba(255,255,255,.14), inset 0 0 26px rgba(105,204,238,.035), 0 22px 54px -30px rgba(0,0,0,.78), 0 0 30px rgba(25,183,220,.08);
+  box-shadow: var(--tcc-panel-shadow), inset 0 0 26px rgba(105,204,238,.05);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   backdrop-filter: blur(18px) saturate(145%);
   transform-style: preserve-3d;
@@ -277,7 +283,7 @@ a{color:inherit}
 .tcc-rail--daily { transform: perspective(1300px) rotateY(-1.7deg) translateZ(8px); }
 html:not(.light) .tcc-rail {
   background: radial-gradient(130% 70% at 0% 0%, rgba(36,117,148,.1), transparent 64%), linear-gradient(150deg, rgba(5,12,24,.88), rgba(2,7,16,.82));
-  box-shadow: inset 0 1px rgba(215,246,255,.11), inset 0 0 28px rgba(0,0,0,.22), 0 24px 58px -30px rgba(0,0,0,.92), 0 0 28px rgba(25,183,220,.07);
+  box-shadow: var(--tcc-panel-shadow), inset 0 0 28px rgba(0,0,0,.24);
 }
 .tcc-rail::before,.tcc-rail::after { content: ''; position: absolute; top: 0; width: 25px; height: 25px; border-top: 1px solid rgba(72,240,199,.55); }
 .tcc-rail::before { left: 0; border-left: 1px solid rgba(72,240,199,.55); }
@@ -293,13 +299,15 @@ html:not(.light) .tcc-rail {
   min-height: 40px;
   padding: 7px 8px;
   border: 1px solid rgba(111,213,237,.14);
-  border-radius: 11px;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, rgba(120,190,222,.075), rgba(7,19,38,.18));
   color: var(--tcc-copy);
   font-size: 10px;
   font-weight: 650;
   text-decoration: none;
-  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 8px 20px -18px rgba(0,0,0,.8);
+  box-shadow: var(--tcc-chip-shadow);
   -webkit-backdrop-filter: blur(10px) saturate(135%);
   backdrop-filter: blur(10px) saturate(135%);
   transform: perspective(900px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg));
@@ -307,7 +315,7 @@ html:not(.light) .tcc-rail {
 }
 .tcc-action svg:first-child { width: 15px; height: 15px; color: var(--tcc-cyan); }
 .tcc-action svg:last-child { width: 12px; height: 12px; margin-left: auto; color: #6e9ab2; }
-.tcc-action:hover,.tcc-action:focus-visible { color: #fff; border-color: rgba(106,226,246,.38); background: linear-gradient(135deg, rgba(73,233,255,.12), rgba(52,90,147,.16)); box-shadow: inset 0 1px rgba(255,255,255,.11), 0 12px 24px -16px rgba(0,0,0,.84), 0 0 18px rgba(73,233,255,.1); transform: perspective(900px) translate3d(3px,-1px,8px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
+.tcc-action:hover,.tcc-action:focus-visible { color: #fff; border-color: rgba(106,226,246,.38); background: linear-gradient(135deg, rgba(73,233,255,.12), rgba(52,90,147,.16)); box-shadow: var(--tcc-chip-shadow), 0 0 22px rgba(73,233,255,.16); transform: perspective(900px) translate3d(3px,-1px,8px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
 .tcc-generate {
   display: flex;
   align-items: center;
@@ -316,7 +324,9 @@ html:not(.light) .tcc-rail {
   min-height: 40px;
   margin-top: 12px;
   border: 1px solid rgba(112,238,223,.48);
-  border-radius: 12px;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(115deg, rgba(26,199,224,.16), rgba(69,106,238,.18)), rgba(4,16,34,.42);
   -webkit-backdrop-filter: blur(12px) saturate(145%);
   backdrop-filter: blur(12px) saturate(145%);
@@ -325,10 +335,10 @@ html:not(.light) .tcc-rail {
   font-weight: 800;
   letter-spacing: .04em;
   text-decoration: none;
-  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 0 18px rgba(48,217,215,.08);
+  box-shadow: var(--tcc-chip-shadow), 0 0 18px rgba(48,217,215,.09);
 }
 .tcc-generate svg { width: 15px; height: 15px; color: var(--tcc-teal); }
-.tcc-generate:hover,.tcc-generate:focus-visible { color: #fff; border-color: #65ffe4; box-shadow: 0 0 24px rgba(48,217,215,.2); }
+.tcc-generate:hover,.tcc-generate:focus-visible { color: #fff; border-color: #65ffe4; box-shadow: var(--tcc-chip-shadow), 0 0 26px rgba(48,217,215,.24); transform: translateY(-1px); }
 .tcc-hub { min-width: 0; }
 .tcc-hub-heading { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 7px; }
 .tcc-live { display: inline-flex; align-items: center; gap: 7px; color: #83f4d9; font-size: 8px; font-weight: 700; }
@@ -407,7 +417,8 @@ html:not(.light) .tcc-rail {
   padding: 8px;
   border: 1px solid rgba(121,222,242,.36);
   border-top-color: rgba(159,250,248,.68);
-  border-radius: 13px;
+  border-radius: 999px;
+  overflow: hidden;
   background:
     linear-gradient(145deg, rgba(14,30,49,.78), rgba(3,8,19,.84)),
     rgba(2,7,17,.78);
@@ -422,7 +433,7 @@ html:not(.light) .tcc-rail {
   text-align: center;
   text-decoration: none;
   text-transform: uppercase;
-  box-shadow: inset 0 1px rgba(255,255,255,.16), inset 0 0 18px rgba(128,224,242,.045), 0 14px 30px -15px rgba(0,0,0,.84), 0 0 19px rgba(73,233,255,.12);
+  box-shadow: var(--tcc-chip-shadow), inset 0 0 18px rgba(128,224,242,.05), 0 0 19px rgba(73,233,255,.12);
   transform: translate(-50%,-50%) translateZ(12px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg));
   transition: border-color .24s ease, color .24s ease, background .24s ease, box-shadow .24s ease, transform .24s ease;
   animation: tcc-node-pulse 4.8s ease-in-out infinite;
@@ -432,14 +443,14 @@ html:not(.light) .tcc-rail {
   content: '';
   position: absolute;
   inset: 1px;
-  border-radius: 12px;
+  border-radius: inherit;
   background: linear-gradient(125deg, rgba(255,255,255,.11), transparent 42%, rgba(89,207,238,.035));
   pointer-events: none;
 }
 .tcc-module > * { position: relative; z-index: 1; }
 .tcc-module svg { width: 16px; height: 16px; color: #63f3df; filter: drop-shadow(0 0 6px rgba(73,233,255,.5)); }
-.tcc-module:hover,.tcc-module:focus-visible { z-index: 3; color: #fff; border-color: #8bfff2; background: linear-gradient(145deg, rgba(25,64,93,.82), rgba(5,17,37,.74)); box-shadow: inset 0 1px rgba(255,255,255,.2), 0 0 30px rgba(73,233,255,.25), 0 20px 34px -16px rgba(0,0,0,.9); transform: translate(-50%,-55%) translateZ(28px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
-@keyframes tcc-node-pulse { 50% { border-color: rgba(73,233,255,.56); box-shadow: inset 0 1px rgba(255,255,255,.12), 0 10px 27px -16px rgba(0,0,0,.9), 0 0 22px rgba(73,233,255,.15); } }
+.tcc-module:hover,.tcc-module:focus-visible { z-index: 3; color: #fff; border-color: #8bfff2; background: linear-gradient(145deg, rgba(25,64,93,.82), rgba(5,17,37,.74)); box-shadow: var(--tcc-chip-shadow), 0 0 30px rgba(73,233,255,.28); transform: translate(-50%,-55%) translateZ(28px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
+@keyframes tcc-node-pulse { 50% { border-color: rgba(73,233,255,.56); box-shadow: var(--tcc-chip-shadow), inset 0 0 18px rgba(128,224,242,.05), 0 0 24px rgba(73,233,255,.2); } }
 .tcc-hub-caption { display: flex; justify-content: center; align-items: center; gap: 10px; margin: -4px 0 0; color: #5a96ad; font-size: 7px; text-align: center; }
 .tcc-hub-caption span { width: 22px; height: 1px; background: linear-gradient(90deg,transparent,#49e9ff); }
 .tcc-hub-caption span:last-child { transform: rotate(180deg); }
@@ -451,18 +462,20 @@ html:not(.light) .tcc-rail {
   min-height: 57px;
   padding: 8px 9px;
   border: 1px solid rgba(111,213,237,.14);
-  border-radius: 12px;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, rgba(120,190,222,.07), rgba(7,19,38,.16));
   color: var(--tcc-copy);
   text-decoration: none;
-  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 8px 20px -18px rgba(0,0,0,.8);
+  box-shadow: var(--tcc-chip-shadow);
   -webkit-backdrop-filter: blur(10px) saturate(135%);
   backdrop-filter: blur(10px) saturate(135%);
   transform: perspective(900px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg));
   transition: color .22s ease, border-color .22s ease, background .22s ease, transform .22s ease, box-shadow .22s ease;
 }
-.tcc-daily-item:hover,.tcc-daily-item:focus-visible { color: #fff; border-color: rgba(106,226,246,.4); background: linear-gradient(135deg, rgba(73,233,255,.12), rgba(52,90,147,.16)); box-shadow: inset 0 1px rgba(255,255,255,.12), 0 14px 26px -16px rgba(0,0,0,.84), 0 0 18px rgba(73,233,255,.1); transform: perspective(900px) translate3d(-2px,-1px,8px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
-.tcc-daily-icon { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid rgba(73,233,255,.3); border-radius: 50%; color: #70eee1; background: rgba(47,194,215,.08); }
+.tcc-daily-item:hover,.tcc-daily-item:focus-visible { color: #fff; border-color: rgba(106,226,246,.4); background: linear-gradient(135deg, rgba(73,233,255,.12), rgba(52,90,147,.16)); box-shadow: var(--tcc-chip-shadow), 0 0 22px rgba(73,233,255,.16); transform: perspective(900px) translate3d(-2px,-1px,8px) rotateX(var(--tcc-tilt-x, 0deg)) rotateY(var(--tcc-tilt-y, 0deg)); }
+.tcc-daily-icon { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid rgba(73,233,255,.3); border-radius: 50%; color: #70eee1; background: rgba(47,194,215,.08); box-shadow: inset 0 1px rgba(255,255,255,.2), inset 0 -2px 4px rgba(2,8,20,.4), 0 3px 8px -3px rgba(0,0,0,.6), 0 0 10px rgba(73,233,255,.16); }
 .tcc-daily-icon svg { width: 14px; height: 14px; }
 .tcc-daily-copy { display: grid; gap: 3px; }
 .tcc-daily-copy b { color: #e1f2ff; font-size: 9px; }
@@ -487,14 +500,14 @@ html:not(.light) .tcc-rail {
   border: 1px solid rgba(112,218,241,.28);
   border-radius: 19px;
   background: linear-gradient(145deg, rgba(13,34,59,.72), rgba(4,14,31,.62));
-  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 18px 44px rgba(0,0,0,.32), 0 0 24px rgba(73,233,255,.09);
+  box-shadow: var(--tcc-panel-shadow);
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   backdrop-filter: blur(18px) saturate(145%);
 }
 .tcc-access__label { padding: 0 10px; color: #55d5e8; font-size: 7px; font-weight: 750; }
-.tcc-access a { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 8px 11px; color: #d1eafa; font-size: 9px; font-weight: 750; letter-spacing: .08em; text-decoration: none; text-transform: uppercase; }
+.tcc-access a { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 8px 14px; border: 1px solid rgba(111,213,237,.2); border-radius: 999px; background: linear-gradient(145deg, rgba(120,190,222,.09), rgba(7,19,38,.28)); box-shadow: var(--tcc-chip-shadow); position: relative; overflow: hidden; color: #d1eafa; font-size: 9px; font-weight: 750; letter-spacing: .08em; text-decoration: none; text-transform: uppercase; }
 .tcc-access a svg { width: 11px; height: 11px; color: #48e4d1; opacity: .6; }
-.tcc-access a:hover,.tcc-access a:focus-visible { color: #fff; background: rgba(73,233,255,.08); }
+.tcc-access a:hover,.tcc-access a:focus-visible { color: #fff; border-color: rgba(106,226,246,.44); background: linear-gradient(135deg, rgba(73,233,255,.14), rgba(52,90,147,.2)); box-shadow: var(--tcc-chip-shadow), 0 0 18px rgba(73,233,255,.15); }
 .tcc-footer { display: flex; justify-content: center; align-items: center; gap: 9px; padding: 5px 0 22px; color: #547f93; font-size: 7px; font-weight: 650; }
 .tcc-footer i { width: 22px; height: 1px; background: linear-gradient(90deg,transparent,rgba(73,233,255,.56),transparent); }
 .tcc-footer__pin { width: 5px; height: 5px; }
@@ -579,6 +592,10 @@ html.light .cmc-teacher-command {
   --tcc-face: rgba(242,248,252,.58);
   --tcc-cyan: #087a98;
   --tcc-teal: #0f766e;
+  --tcc-panel-shadow: inset 0 1px #fff, inset 0 -1px rgba(31,65,88,.12), 0 2px 8px rgba(31,65,88,.1), 0 26px 60px -30px rgba(31,65,88,.38), 0 44px 90px -54px rgba(31,65,88,.42), 0 0 30px rgba(63,137,165,.08);
+  --tcc-chip-shadow: inset 0 1px #fff, inset 0 -2px 6px rgba(31,65,88,.09), 0 3px 8px -4px rgba(31,65,88,.18), 0 12px 24px -16px rgba(31,65,88,.3);
+  --tcc-sheen: rgba(255,255,255,.66);
+  --tcc-sweep: rgba(255,255,255,.92);
 }
 html.light .tcc-return,
 html.light .tcc-rail,
@@ -589,7 +606,7 @@ html.light .tcc-access {
   border-color: rgba(62,126,153,.25);
   background: linear-gradient(145deg, rgba(255,255,255,.72), rgba(232,242,249,.5));
   color: #243d57;
-  box-shadow: inset 0 1px rgba(255,255,255,.94), 0 18px 42px -28px rgba(31,65,88,.32), 0 0 20px rgba(63,137,165,.07);
+  /* depth now flows from the base rules via the theme-aware shadow vars */
   -webkit-backdrop-filter: blur(22px) saturate(155%);
   backdrop-filter: blur(22px) saturate(155%);
 }
@@ -618,6 +635,7 @@ html.light .tcc-module {
   border-top-color: rgba(72,146,172,.48);
   background: linear-gradient(145deg, rgba(255,255,255,.76), rgba(225,239,247,.6));
   color: #203b54;
+  box-shadow: var(--tcc-chip-shadow), inset 0 0 18px rgba(8,125,153,.06), 0 0 16px rgba(8,125,153,.1);
   animation-name: tcc-node-pulse-light;
 }
 html.light .tcc-module::before { background: linear-gradient(125deg, rgba(255,255,255,.72), transparent 48%, rgba(71,155,178,.05)); }
@@ -627,7 +645,7 @@ html.light .tcc-module:focus-visible {
   border-color: rgba(16,123,148,.56);
   background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(231,244,250,.78));
   color: #142c43;
-  box-shadow: inset 0 1px #fff, 0 20px 34px -17px rgba(31,65,88,.3), 0 0 22px rgba(8,125,153,.12);
+  box-shadow: var(--tcc-chip-shadow), 0 0 22px rgba(8,125,153,.14);
 }
 html.light .tcc-action:hover,
 html.light .tcc-action:focus-visible,
@@ -636,10 +654,10 @@ html.light .tcc-daily-item:focus-visible {
   border-color: rgba(16,123,148,.4);
   background: linear-gradient(135deg, rgba(255,255,255,.88), rgba(217,239,246,.72));
   color: #142c43;
-  box-shadow: inset 0 1px #fff, 0 14px 26px -16px rgba(31,65,88,.28), 0 0 18px rgba(8,125,153,.09);
+  box-shadow: var(--tcc-chip-shadow), 0 0 18px rgba(8,125,153,.12);
 }
 @keyframes tcc-node-pulse-light {
-  50% { border-color: rgba(16,123,148,.45); box-shadow: inset 0 1px #fff, 0 14px 27px -18px rgba(31,65,88,.25), 0 0 16px rgba(8,125,153,.1); }
+  50% { border-color: rgba(16,123,148,.45); box-shadow: var(--tcc-chip-shadow), inset 0 0 18px rgba(8,125,153,.06), 0 0 20px rgba(8,125,153,.14); }
 }
 html.light .tcc-daily-copy b { color: #203951; }
 html.light .tcc-daily-copy small,
@@ -648,7 +666,7 @@ html.light .tcc-generate {
   border-color: rgba(16,123,148,.34);
   background: linear-gradient(110deg, rgba(78,207,213,.22), rgba(130,161,234,.22)), rgba(255,255,255,.56);
   color: #174357;
-  box-shadow: inset 0 1px rgba(255,255,255,.9), 0 12px 25px -18px rgba(31,65,88,.28);
+  box-shadow: var(--tcc-chip-shadow), 0 0 18px rgba(16,123,148,.1);
   -webkit-backdrop-filter: blur(16px) saturate(155%);
   backdrop-filter: blur(16px) saturate(155%);
 }
@@ -664,6 +682,38 @@ html.light .tcc-access a:focus-visible { color: #142c43; background: rgba(68,173
 html.light .tcc-footer { color: #506b83; }
 html.light .tcc-footer i { background: linear-gradient(90deg, transparent, rgba(66,147,170,.48), transparent); }
 
+/* ---------- raised-glass light choreography ------------------------------ */
+/* Panels are bevelled slabs (top light, bottom contact shadow, long ambient
+   drop) and every small control is a rounded key that fires a specular sweep
+   when the pointer crosses it. A slower sheen band glides across each panel
+   on its own clock. Both bands tint through --tcc-sheen / --tcc-sweep, so the
+   dark deck and the light deck read the same moving light without new hues. */
+.tcc-sheen{position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 41%,var(--tcc-sheen) 50%,transparent 59%);background-size:280% 100%;background-position:215% 0;animation:tcc-sheen-move 8.4s ease-in-out infinite}
+.tcc-rail--daily .tcc-sheen{animation-delay:-2.8s}
+.tcc-starmap .tcc-sheen{animation-delay:-4.2s}
+.tcc-bridge .tcc-sheen{animation-delay:-1.4s}
+.tcc-access .tcc-sheen{animation-delay:-5.6s}
+@keyframes tcc-sheen-move{0%{background-position:215% 0}62%,100%{background-position:-115% 0}}
+.tcc-action::after,.tcc-daily-item::after,.tcc-generate::after,.tcc-module::after,.tcc-access a::after,.tcc-return::after,.tcc-bridge__screen::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 34%,var(--tcc-sweep) 50%,transparent 66%);transform:translateX(-135%);transition:transform .6s ease;pointer-events:none;z-index:2}
+.tcc-action:is(:hover,:focus-visible)::after,.tcc-daily-item:is(:hover,:focus-visible)::after,.tcc-generate:is(:hover,:focus-visible)::after,.tcc-module:is(:hover,:focus-visible)::after,.tcc-access a:is(:hover,:focus-visible)::after,.tcc-return:is(:hover,:focus-visible)::after,.tcc-bridge__screen:is(:hover,:focus-visible)::after{transform:translateX(135%);transition-duration:.5s}
+/* Light theme: the rounded daily icon and dock keys get frosted-glass depth. */
+html.light .tcc-daily-icon{box-shadow:inset 0 1px #fff,inset 0 -2px 4px rgba(31,65,88,.1),0 3px 8px -3px rgba(31,65,88,.25),0 0 10px rgba(8,125,153,.12)}
+/* Light theme: the hero headline was tuned for the dark deck (white ink +
+   glow) and washed out on the fogged glass — give it the deck's ink instead. */
+html.light .tcc-hero h1{color:#17314b;text-shadow:0 1px 0 rgba(255,255,255,.85),0 12px 30px rgba(23,49,75,.16)}
+/* Solid ink, not a clipped gradient: Chromium drops the background-clipped
+   fill when the unprefixed + -webkit- background-clip pair sits behind a
+   text-shadow (glyphs render hollow). A solid fill is engine-proof, and the
+   dark deck keeps its animated gradient. */
+html.light .tcc-hero h1 span:last-child{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#0b5e74;-webkit-text-fill-color:#0b5e74;text-shadow:none;filter:none}
+html.light .tcc-subtitle{color:#33506c}
+html.light .tcc-mantra{color:#0f766e}
+@media (max-width:640px){.tcc-access .tcc-sheen{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .tcc-sheen{animation:none;background-position:50% 0}
+  .tcc-action::after,.tcc-daily-item::after,.tcc-generate::after,.tcc-module::after,.tcc-access a::after,.tcc-return::after,.tcc-bridge__screen::after{display:none}
+}
+
 /* ---------- inline icon sprite sizing -------------------------------- */
 .tcc-i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tcc-i--arrow{width:13px;height:13px;opacity:.72}
@@ -678,17 +728,18 @@ a.tcc-hero-orb{overflow:hidden}
 a.tcc-hero-orb:focus-visible,a.tcc-hub-orb:focus-visible{outline:2px solid #54eaff;outline-offset:6px}
 a.tcc-hero-orb:hover .tcc-hero-orb__core,a.tcc-hub-orb:hover .tcc-hub-orb__core{box-shadow:0 0 26px rgba(84,234,255,.5)}
 /* Navigation is planetary; work controls below remain solid and legible. */
-.tcc-starmap{margin:0 auto clamp(24px,4vw,52px);padding:clamp(18px,3vw,34px);max-width:1100px;text-align:center;border:1px solid #32435d;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#15233f,#070a14 72%);box-shadow:inset 0 1px #7286ae42,0 22px 70px #0008}
+.tcc-starmap{position:relative;isolation:isolate;margin:0 auto clamp(24px,4vw,52px);padding:clamp(18px,3vw,34px);max-width:1100px;text-align:center;border:1px solid #32435d;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#15233f,#070a14 72%);box-shadow:inset 0 1px #7286ae42,inset 0 -2px 10px #02071466,var(--tcc-panel-shadow)}
 .tcc-starmap h2{margin:.35rem 0 1.15rem;font-size:clamp(1.38rem,3vw,2rem)}
 #tcc-galaxy-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:16px 10px}
 #tcc-galaxy-links a{align-content:start;gap:9px;min-width:0}
-#tcc-galaxy-links .cmc-galaxy-link__caption{width:100%;white-space:normal;min-height:52px;align-content:center}
+#tcc-galaxy-links .cmc-galaxy-link__caption{width:100%;white-space:normal;min-height:52px;align-content:center;border:1px solid rgba(111,213,237,.22);border-radius:999px;background:linear-gradient(145deg,rgba(120,190,222,.08),rgba(7,19,38,.28));box-shadow:var(--tcc-chip-shadow)}
 #tcc-galaxy-links .cmc-galaxy-link__orb{background:radial-gradient(circle at 32% 26%,#fff 0%,var(--world-hue) 18%,color-mix(in srgb,var(--world-hue) 42%,#121428) 49%,#030409 81%);box-shadow:inset 0 -2px 3px #fff4,0 0 16px color-mix(in srgb,var(--world-hue) 42%,transparent);transition:transform .3s ease}
 #tcc-galaxy-links .cmc-galaxy-link--portal .cmc-galaxy-link__orb{background:radial-gradient(circle,#000 48%,var(--world-hue) 53%,#1f153d 64%,transparent 73%);outline:1px solid color-mix(in srgb,var(--world-hue) 45%,transparent);outline-offset:3px}
 #tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__orb{transform:translateY(-3px)}
+#tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__caption{border-color:rgba(106,226,246,.4);color:#fff}
 html.light body{background:#edf0f7;background-image:radial-gradient(ellipse at 30% 0%,#fff 4%,transparent 62%),repeating-linear-gradient(124deg,transparent 0 94px,#b8c9e641 97px,transparent 109px 198px)}
-html.light .tcc-starmap{border-color:#aebed6;background:linear-gradient(147deg,#fff,#f9fbff 51%,#dce5f3);box-shadow:inset 0 2px #fff,inset 0 -3px #bdcee4,0 12px 28px #21335324}
-html.light #tcc-galaxy-links .cmc-galaxy-link__caption{background:var(--cmc-marble-face);box-shadow:var(--cmc-marble-depth)}
+html.light .tcc-starmap{border-color:#aebed6;background:linear-gradient(147deg,#fff,#f9fbff 51%,#dce5f3);box-shadow:inset 0 2px #fff,inset 0 -3px #bdcee4,var(--tcc-panel-shadow)}
+html.light #tcc-galaxy-links .cmc-galaxy-link__caption{background:var(--cmc-marble-face);box-shadow:var(--cmc-marble-depth);border-color:rgba(62,126,153,.24);color:#243d57}
 html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
 @media(prefers-reduced-motion:reduce){#tcc-galaxy-links .cmc-galaxy-link__orb{transition:none}#tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__orb{transform:none}}
 
@@ -701,7 +752,7 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
   color:var(--bridge-ink); background:
     radial-gradient(ellipse at 50% 22%,#294364 0,transparent 57%),
     repeating-linear-gradient(90deg,transparent 0 99px,#6b9dd820 100px 101px), #0a1022;
-  box-shadow:inset 0 3px #a0bfec24,0 21px 64px #02040b99;
+  box-shadow:inset 0 3px #a0bfec24,var(--tcc-panel-shadow);
 }
 .tcc-bridge::before { content:''; position:absolute; z-index:-1; inset:9px; border:1px solid #7596bf4d; border-radius:20px; pointer-events:none; }
 .tcc-bridge__heading { display:flex; align-items:flex-end; justify-content:space-between; gap:13px; margin-bottom:22px; }
@@ -709,11 +760,12 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
 .tcc-bridge__heading p { margin:0; max-width:32ch; color:var(--bridge-muted); font-size:.8rem; }
 .tcc-bridge__panels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2.8vw,28px); }
 .tcc-bridge__screen { --accent:#6fdaff; display:grid; align-content:start; justify-items:center; gap:8px; padding:clamp(13px,2vw,26px); text-align:center; text-decoration:none; min-width:0;
+  position:relative; overflow:hidden;
   border:1px solid var(--bridge-line); border-radius:18px; color:var(--bridge-ink); background:var(--bridge-surface);
-  box-shadow:inset 0 1px color-mix(in srgb,var(--accent) 38%,transparent),0 10px 24px #040b1d65;
-  transition:transform .24s,border-color .24s; }
+  box-shadow:inset 0 1px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 -2px 9px #030a1a99,var(--tcc-chip-shadow);
+  transition:transform .24s,border-color .24s,box-shadow .24s; }
 .tcc-bridge__screen:nth-child(2){--accent:#cca5ff}.tcc-bridge__screen:nth-child(3){--accent:#ffcf7b}
-.tcc-bridge__screen:is(:hover,:focus-visible){transform:translateY(-4px);border-color:var(--accent)}
+.tcc-bridge__screen:is(:hover,:focus-visible){transform:translateY(-6px);border-color:var(--accent);box-shadow:inset 0 1px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 -2px 9px #030a1a99,var(--tcc-chip-shadow),0 0 24px color-mix(in srgb,var(--accent) 20%,transparent)}
 .tcc-bridge__screen b { font-size:clamp(.93rem,1.6vw,1.25rem); }
 .tcc-bridge__screen small { color:var(--bridge-muted); font-size:.75rem; line-height:1.4; }
 .tcc-bridge__sphere { position:relative; display:grid; place-items:center; width:clamp(48px,9vw,92px); aspect-ratio:1; border-radius:50%; margin-bottom:8px;
@@ -762,6 +814,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
   </header>
 
   <section class="tcc-bridge" aria-labelledby="tcc-bridge-title">
+    <i class="tcc-sheen" aria-hidden="true"></i>
     <header class="tcc-bridge__heading"><div><span class="tcc-index">FORWARD OBSERVATION DECK</span><h2 id="tcc-bridge-title">Starship Bridge</h2></div><p>Plot a course to your classes, assessment tools, or the CMC AI Core.</p></header>
     <nav class="tcc-bridge__panels" aria-label="Bridge displays">
       <a class="tcc-bridge__screen" data-route="live-results" href="./#live-results">
@@ -780,6 +833,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
   </section>
 
   <section class="tcc-starmap" aria-labelledby="tcc-starmap-title">
+    <i class="tcc-sheen" aria-hidden="true"></i>
     <p class="tcc-index">00 / NAVIGATION</p>
     <h2 id="tcc-starmap-title">Classroom sectors</h2>
     <nav id="tcc-galaxy-links" aria-label="Classroom sector destinations"></nav>
@@ -791,6 +845,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
 
     <!-- 01 · Commands ------------------------------------------------------ -->
     <aside class="tcc-rail tcc-rail--actions" aria-labelledby="tcc-actions-title">
+      <i class="tcc-sheen" aria-hidden="true"></i>
       <div class="tcc-rail-heading">
         <span class="tcc-index">01 / COMMANDS</span>
         <h2 id="tcc-actions-title">Quick Generate</h2>
@@ -872,6 +927,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
 
     <!-- 03 · Daily operations ---------------------------------------------- -->
     <aside class="tcc-rail tcc-rail--daily" aria-labelledby="tcc-daily-title">
+      <i class="tcc-sheen" aria-hidden="true"></i>
       <div class="tcc-rail-heading">
         <span class="tcc-index">03 / DAILY OPERATIONS</span>
         <h2 id="tcc-daily-title">Your command feed</h2>
@@ -907,6 +963,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
 
   <!-- Direct access dock --------------------------------------------------- -->
   <nav class="tcc-access" aria-label="Teacher command shortcuts">
+    <i class="tcc-sheen" aria-hidden="true"></i>
     <span class="tcc-access__label">DIRECT ACCESS</span>
     <a data-route="lms-workspace" href="./#lms-workspace">Lessons<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
     <a data-route="toefl-junior-assessments" href="./#toefl-junior-assessments">Assessments<svg class="tcc-i tcc-i--arrow" aria-hidden="true"><use href="#i-arrow"></use></svg></a>
