@@ -7,6 +7,7 @@ type Cue = { action: string; message: string; status: string };
 const window = {} as { CMCCoreDialogue: {
   resolve: (target: Destination, state: { mode: string; crossings?: unknown; charted?: boolean }) => Cue;
   explain: (reason: string, confidence?: string) => string | undefined;
+  signal: (state: string) => Cue | undefined;
 } };
 runInNewContext(readFileSync('public/assets/js/cmc-core-dialogue.js', 'utf8'), { window });
 const sphere = readFileSync('public/hologram-navigation.html', 'utf8');
@@ -20,6 +21,16 @@ const studio = { route: 'lms-workspace', name: 'Teacher Studio', gate: 'teacher'
 const expedition = { route: 'event-horizon', name: 'The Event Horizon', expedition: true };
 
 describe('Core route dialogue', () => {
+  it('describes each signal stage without deciding state or granting access', () => {
+    const { signal } = window.CMCCoreDialogue;
+    const stages = ['UNDETECTED', 'DETECTED', 'ANALYZING', 'PARTIALLY_DECODED', 'COORDINATES_FOUND', 'WORLD_DISCOVERED', 'UNLOCKED'];
+    expect(new Set(stages.map((state) => signal(state)?.message)).size).toBe(stages.length);
+    expect(signal('DETECTED')?.message).toMatch(/unknown transmission/i);
+    expect(signal('WORLD_DISCOVERED')?.message).toMatch(/access is checked separately/i);
+    expect(signal('__proto__')).toBeUndefined();
+    expect(signal('COORDINATES_FOUND')?.action).toBe('Chart sector');
+  });
+
   it('uses specific, concise guidance with a single confirmation action', () => {
     const toefl = cue({ route: 'toefl-junior-assessments', name: 'TOEFL World' }, { access: {} });
     expect(toefl.action).toBe('Enter TOEFL World');

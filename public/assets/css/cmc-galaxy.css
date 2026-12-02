@@ -136,14 +136,12 @@ html.galaxy-exploring #labels { visibility: hidden; }
   z-index: 1;
 }
 .cmc-galaxy-signal {
-  --signal: #ffb5a5;
+  --signal: #a9c9ff;
   display: grid;
   justify-items: center;
   gap: 3px;
   translate: -50% -18px;
 }
-.cmc-galaxy-signal[data-signal='veil'] { --signal: #8bfdc5; }
-.cmc-galaxy-signal[data-signal='echo'] { --signal: #ffd1fd; }
 .cmc-galaxy-signal span {
   width: 34px;
   height: 34px;
@@ -152,9 +150,12 @@ html.galaxy-exploring #labels { visibility: hidden; }
   box-shadow: 0 0 16px color-mix(in srgb, var(--signal) 28%, transparent);
   background: radial-gradient(circle, color-mix(in srgb, var(--signal) 25%, transparent), #151d39 65%);
 }
-.cmc-galaxy-signal[data-signal='fracture'] span { transform: skew(-16deg); border-width: 1px 3px; }
-.cmc-galaxy-signal[data-signal='veil'] span { clip-path: inset(0 0 0 40%); }
-.cmc-galaxy-signal[data-signal='echo'] span { background: radial-gradient(circle, var(--signal) 0 2px, #171628 10% 24%, transparent 60%); }
+/* A neutral signature keeps the destination mysterious until charted. */
+.cmc-galaxy-signal[data-state='ANALYZING'] span { border-style: solid; }
+.cmc-galaxy-signal[data-state='PARTIALLY_DECODED'] span { border-style: double; border-width: 3px; }
+.cmc-galaxy-signal[data-state='COORDINATES_FOUND'] span { border-style: solid; box-shadow: 0 0 22px #a9d2ff66, inset 0 0 10px #a9d2ff44; }
+.galaxy-signal-core { max-width: 32rem; margin: .35rem 0; color: #c5d7f5; font: 500 11px/1.4 system-ui, sans-serif; }
+html.light .galaxy-signal-core { color: #263652; }
 .cmc-galaxy-signal strong {
   max-width: 98px;
   padding: 4px 7px;
