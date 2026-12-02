@@ -1,6 +1,6 @@
 import type { CoreMemorySnapshot } from './coreMemory';
-import { knownRoute, practiceSkills, readUniverseMemory } from './coreMemoryCatalog';
-import { SPEAKING_PRACTICE } from './coreSearch';
+import { knownRoute, readUniverseMemory } from './coreMemoryCatalog';
+import { graphActivityRoute, graphActivitySkills, graphKey } from './universeGraph';
 
 export type CoreGate = 'teacher' | 'member' | 'account' | 'planner' | 'admin' | 'classroom';
 export type CoreAccess = Readonly<Partial<Record<CoreGate, boolean>>>;
@@ -58,16 +58,6 @@ function continueTask(activity: string) {
   return grounded({ kind: 'CONTINUE', reason: 'active-task', action: { type: 'stay' } }, activity, { type: 'open-task', activity });
 }
 
-function activityRoute(activity: string | null): string | null {
-  if (!activity) return null;
-  if (activity.startsWith('workbook:')) return 'library';
-  if (activity.startsWith('game:')) return 'games';
-  if (activity === 'toefl-mini-test' || activity === 'practice:mini-mock') return 'toefl-mini-test';
-  if (activity === SPEAKING_PRACTICE.id) return activity;
-  if (activity.startsWith('toefl-ibt-')) return 'toefl-ibt-mock';
-  return null;
-}
-
 // These are recommendation prerequisites, not permissions or navigation rules.
 // Some destinations expose a public landing but strictly gate the activity itself.
 function routeGate(id: string, destination: Catalog['destinations'][number]): CoreGate | undefined {
@@ -79,11 +69,10 @@ function routeGate(id: string, destination: Catalog['destinations'][number]): Co
   return gate === 'teacher' || gate === 'member' ? gate : undefined;
 }
 
-const practiceRoutes = new Set(['toefl-junior-assessments', 'toefl-mini-test', 'toefl-ibt-mock', SPEAKING_PRACTICE.id, 'games', 'brain-lounge', 'gep-isec']);
-
 /** A decision is data only: no clock, randomness, storage, navigation, or generated text. */
 export function decideCore(context: DecisionContext, request: DecisionRequest = { type: 'next' }): CoreDecision {
   const { memory, location, access, catalog, survey, crossings } = context;
+  const activityRoute = (id: string | null) => graphActivityRoute(catalog.graph, id);
   const destinations = new Map(catalog.destinations.map((destination) => [destination.id, destination]));
   const seen = new Set(memory.session.recentDestinations);
   const done = memory.learning.completedActivities ?? [];
@@ -139,7 +128,7 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
     const repeat = preferredPractice.find((item) => item.route === route);
     if (repeat) return open('PRACTICE', 'preferred-practice', route, { type: 'repeated-completion', activity: repeat.id, count: repeat.count });
     if (recentPractice && recentPracticeRoute === route) return open('PRACTICE', 'recent-practice', route, { type: 'recent-completion', activity: recentPractice.id });
-    if (practiceRoutes.has(route)) return open('PRACTICE', 'requested-practice', route, basis);
+    if (catalog.graph.outgoing(graphKey('destination', route), 'supports').some(({ to }) => to === graphKey('learning-area', 'practice'))) return open('PRACTICE', 'requested-practice', route, basis);
     return open('EXPLORE', request.type === 'selected' ? 'selected-route' : 'requested-route', route, basis);
   }
 
@@ -159,7 +148,7 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
 
   const source = location ? destinations.get(location) : undefined;
   const worlds = memory.preferences.frequentlyVisitedWorlds ?? [];
-  const skills = new Set([...(memory.learning.skillsPracticed ?? []), ...done.flatMap(({ id }) => practiceSkills[id] ?? [])]);
+  const skills = new Set([...(memory.learning.skillsPracticed ?? []), ...done.flatMap(({ id }) => graphActivitySkills(catalog.graph, id))]);
   const related = [...destinations.values()].filter((destination) => destination.id !== location && !seen.has(destination.id) && available(destination.id))
     .map((destination) => {
       const evidence: CoreEvidence[] = [];
@@ -167,7 +156,9 @@ export function decideCore(context: DecisionContext, request: DecisionRequest = 
       if (source?.connectedDestinations.includes(destination.id)) { score += 4; evidence.push({ type: 'connected-route', route: source.id }); }
       const world = worlds.find(({ id }) => id === destination.pathway);
       if (world) { score += 2; evidence.push({ type: 'repeat-visits', count: world.count }); }
-      const skill = destination.activities?.flatMap((activity) => activity.skills).find((skill) => skills.has(skill));
+      const skill = catalog.graph.outgoing(graphKey('destination', destination.id), 'contains')
+        .flatMap(({ to }) => { const item = catalog.graph.get(to); return item ? graphActivitySkills(catalog.graph, item.id) : []; })
+        .find((item) => skills.has(item));
       if (skill) { score += 1; evidence.push({ type: 'shared-skill', skill }); }
       return { id: destination.id, score, evidence };
     }).filter(({ score }) => score > 0)

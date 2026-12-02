@@ -82,7 +82,8 @@ describe('Core decision policy', () => {
     const { context } = setup();
     expect(decideCore(context({ location: 'brain-lounge' }))).toMatchObject({ kind: 'EXPLORE', action: { route: 'games' } });
     expect(decideCore(context({ location: 'resources' })).action).not.toMatchObject({ route: 'library' });
-    expect(decideCore(context({ location: 'resources', survey: { charted: ['library'], signal: null } }))).toMatchObject({ kind: 'EXPLORE', action: { route: 'library' } });
+    // A shared atlas label is not evidence of a link, even when the vault is charted.
+    expect(decideCore(context({ location: 'resources', survey: { charted: ['library'], signal: null } })).action).toBeNull();
     // Direct, user-selected catalog links retain their existing behavior.
     expect(decideCore(context(), { type: 'selected', route: 'library' })).toMatchObject({ kind: 'EXPLORE', action: { route: 'library' } });
   });
