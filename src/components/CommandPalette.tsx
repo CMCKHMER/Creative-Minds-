@@ -1,4 +1,4 @@
-import { explainCoreDecision } from '../lib/coreDecisionVoice';
+import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
 import { reportUniverse, selectUniverseRoute } from '../lib/universeInteractions';
 import { coreMemory } from '../lib/coreMemory';
@@ -77,6 +77,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     rows.splice(rows.findIndex(({ id }) => id === suggestedPage.id), 1);
     rows.unshift(suggestedPage);
   }
+  const showWhy = Boolean(decision && (nextAction || (query.trim() && suggestedPage) || (!action && (!query.trim() || !rows.length))));
   const highlightFor = (page: SitePage): [number, number] | undefined =>
     hits.find((h: SearchHit) => h.page.id === page.id)?.titleRange;
 
@@ -239,13 +240,17 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
           {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
-        {nextAction && decision && (
-          <section className="cmc-core-next-step" aria-label="Core recommendation">
+        {showWhy && decision && (
+          <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
             <div>
-              <strong>{suggestedPage?.title ?? (nextAction.type === 'stay' ? 'Current activity' : 'Uncharted signal')}</strong>
-              {explanation && <p>{explanation}</p>}
+              {nextAction && <strong>{suggestedPage?.title ?? (nextAction.type === 'stay' ? 'Current activity' : 'Uncharted signal')}</strong>}
+              {(nextAction || !action) && explanation && <p>{explanation}</p>}
+              <details key={JSON.stringify([decision.target, decision.reason, decision.evidence])} className="cmc-core-why">
+                <summary>Why this?</summary>
+                <p>{explainCoreEvidence(decision)}</p>
+              </details>
             </div>
-            <button type="button" onClick={acceptNext}>{coreDecisionLabel(decision)}</button>
+            {nextAction && <button type="button" onClick={acceptNext}>{coreDecisionLabel(decision)}</button>}
           </section>
         )}
         <div className="cmc-palette-list" id={listId} role="listbox" aria-label="Results">
