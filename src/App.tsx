@@ -1,3 +1,4 @@
+import { connectCoreMemory, coreMemory, importStandaloneMemory, memoryOwner } from './lib/coreMemory';
 import { reportUniverse, selectUniverseRoute, universeRoute } from './lib/universeInteractions';
 /*
  * Copyright © 2026 CMCKHMER.
@@ -26,7 +27,7 @@ import { currentRelativeUrl, parseAuthSearch, safeReturnUrl, stripAuthParams } f
 import type { AccountType } from './lib/userProfile';
 import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
-import { hasActiveAccount, hasVerifiedTeacherAccess, isAwaitingTeacherVerification } from './lib/gameAccess';
+import { hasActiveAccount, isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { GalaxyTransit } from './components/GalaxyTransit';
 import { useGalaxyTransit } from './hooks/useGalaxyTransit';
@@ -178,6 +179,43 @@ function AppBody() {
   const isTeacherCommandCenter = route === TEACHER_COMMAND_CENTER_ROUTE;
   const page = route === 'home' || isTeacherCommandCenter ? undefined : findPage(route);
 
+  // Capture only after the existing auth providers identify the current account.
+  // Firebase and Supabase identifiers occupy distinct namespaces.
+  const authSession = firebaseAuth.session;
+  const memberUser = memberAuth.session?.user;
+  const memoryScope = !firebaseAuth.hydrated ? undefined
+    : authSession ? (hasActiveAccount(authSession) && !authSession.isExpired ? memoryOwner('firebase', authSession.localId) : undefined)
+    : !memberAuth.sessionReady ? undefined
+    : memberUser ? (memberUser.email_confirmed_at ? memoryOwner('supabase', memberUser.id) : undefined) : null;
+  useLayoutEffect(connectCoreMemory, []);
+  useLayoutEffect(() => {
+    coreMemory.setScope(memoryScope);
+    importStandaloneMemory();
+  }, [memoryScope]);
+  useEffect(() => {
+    // Hide stale in-memory context immediately on sign-out/account changes,
+    // including when a suspended document returns via browser Back.
+    const verifyFirebaseOwner = () => {
+      const session = restoreSession();
+      const owner = session && hasActiveAccount(session) && !session.isExpired ? memoryOwner('firebase', session.localId) : undefined;
+      const current = coreMemory.getScope();
+      if (current?.startsWith('firebase:') ? current !== owner : Boolean(session)) coreMemory.setScope(undefined);
+      else importStandaloneMemory();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key.startsWith('cmc-student-') || event.key === 'cmc-account-type') verifyFirebaseOwner();
+    };
+    window.addEventListener('cmc-auth-changed', verifyFirebaseOwner);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', verifyFirebaseOwner);
+    return () => {
+      window.removeEventListener('cmc-auth-changed', verifyFirebaseOwner);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', verifyFirebaseOwner);
+    };
+  }, []);
+  useEffect(() => { if (route === 'home') coreMemory.arrive('home'); }, [route, memoryScope]);
+
   // A sphere popup can be raised above the home HUD while selected. Clear that
   // temporary stacking mode whenever another route takes over the world.
   useEffect(() => {
@@ -260,7 +298,7 @@ function AppBody() {
 
   // Report arrival when the route is displayed, not when a flight is queued.
   // These three destination gates already exist; this never sets clearance.
-  const arrival = useRef<{ route: string; allowed: boolean } | null>(null);
+  const arrival = useRef<{ route: string; allowed: boolean; scope: typeof memoryScope } | null>(null);
   useEffect(() => {
     if (!universeRoute(route) || isTeacherCommandCenter) { arrival.current = null; return; }
     if (arrival.current?.route !== route) arrival.current = null;
@@ -273,11 +311,11 @@ function AppBody() {
         ? Boolean((firebaseAuth.isTeacher && firebaseAuth.session) || (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))
         : true;
     const previous = arrival.current;
-    if (previous?.allowed === allowed) return;
-    arrival.current = { route, allowed };
-    if (allowed && previous?.allowed === false) reportUniverse('destination_unlocked', route, 'app');
+    if (previous?.allowed === allowed && previous.scope === memoryScope) return;
+    arrival.current = { route, allowed, scope: memoryScope };
+    if (allowed && previous?.scope === memoryScope && previous?.allowed === false) reportUniverse('destination_unlocked', route, 'app');
     reportUniverse(allowed ? 'destination_entered' : 'destination_locked', route, 'app');
-  }, [route, isTeacherCommandCenter, firebaseAuth.hydrated, firebaseAuth.session, firebaseAuth.isAdmin, firebaseAuth.isTeacher, memberAuth.status, memberAuth.member]);
+  }, [route, isTeacherCommandCenter, firebaseAuth.hydrated, firebaseAuth.session, firebaseAuth.isAdmin, firebaseAuth.isTeacher, memberAuth.status, memberAuth.member, memoryScope]);
 
   const focusOnArrival = useRef<string | null>(null);
   const recordDiscovery = useProgress()?.recordDiscovery;

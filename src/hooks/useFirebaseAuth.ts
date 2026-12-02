@@ -79,9 +79,11 @@ export function useFirebaseAuth(): FirebaseAuthState & FirebaseAuthActions {
     // Firebase users.
     window.addEventListener('cmc-auth-changed', sync);
     window.addEventListener('storage', sync); // cross-tab sync
+    window.addEventListener('pageshow', sync); // refresh restored documents
     return () => {
       window.removeEventListener('cmc-auth-changed', sync);
       window.removeEventListener('storage', sync);
+      window.removeEventListener('pageshow', sync);
     };
   }, []);
 

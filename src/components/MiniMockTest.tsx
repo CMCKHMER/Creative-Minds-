@@ -1,3 +1,4 @@
+import { coreMemory, memoryOwner } from '../lib/coreMemory';
 import { reportUniverse } from '../lib/universeInteractions';
 import { rewardCompletion } from '../hooks/useProgress';
 import { useEffect, useRef, useState } from 'react';
@@ -231,15 +232,24 @@ export function MiniMockTest({ accessStatus, member, onOpenAuth, onSignOut, fire
     }
   }, [phase, timeRemaining, questions, answers]);
 
+  const attemptIdentity = useRef<() => boolean>(() => false);
+  useEffect(() => phase === 'active' && attemptIdentity.current() ? coreMemory.startTask('toefl-mini-test') : undefined, [phase]);
+
   const reportedResult = useRef(false);
   useEffect(() => {
     if (phase !== 'results' || Object.keys(answers).length === 0) return;
     if (!reportedResult.current) {
       reportedResult.current = true;
-      reportUniverse('assessment_completed', 'toefl-mini-test', 'assessment');
+      const attributable = attemptIdentity.current();
+      reportUniverse('assessment_completed', 'toefl-mini-test', 'assessment', attributable);
+      if (attributable) {
+        const attempted = questions.filter(({ id }) => Object.prototype.hasOwnProperty.call(answers, id));
+        coreMemory.recordResult({ id: 'toefl-mini-test', correct: countCorrect(questions, answers), total: questions.length, answered: attempted.length,
+          practiced: attempted.map(({ skill }) => skill), review: attempted.filter(({ id, correctIndex }) => answers[id] !== correctIndex).map(({ skill }) => skill) });
+      }
     }
     rewardCompletion('practice:mini-mock');
-  }, [phase, answers]);
+  }, [phase, answers, questions]);
 
   useEffect(() => () => {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -273,6 +283,8 @@ export function MiniMockTest({ accessStatus, member, onOpenAuth, onSignOut, fire
   const scoreLabel = correctCount >= 7 ? 'Strong snapshot' : correctCount >= 4 ? 'Developing snapshot' : 'Build your foundation';
 
   const startTest = async () => {
+    const owner = accessStatus === 'active' && member ? memoryOwner('supabase', member.userId) : memoryOwner('firebase', firebaseSession?.localId);
+    attemptIdentity.current = owner ? coreMemory.captureIdentity(owner) : () => false;
     setLoadError('');
     setPhase('loading');
     try {
