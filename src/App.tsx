@@ -1,3 +1,5 @@
+import { decideCore, readCoreSurvey, type CoreAccess, type DecisionContext, type SurveyBearing } from './lib/coreDecision';
+import { readUniverseMemory } from './lib/coreMemoryCatalog';
 import { connectCoreMemory, coreMemory, importStandaloneMemory, memoryOwner } from './lib/coreMemory';
 import { reportUniverse, selectUniverseRoute, universeRoute } from './lib/universeInteractions';
 /*
@@ -318,7 +320,8 @@ function AppBody() {
   }, [route, isTeacherCommandCenter, firebaseAuth.hydrated, firebaseAuth.session, firebaseAuth.isAdmin, firebaseAuth.isTeacher, memberAuth.status, memberAuth.member, memoryScope]);
 
   const focusOnArrival = useRef<string | null>(null);
-  const recordDiscovery = useProgress()?.recordDiscovery;
+  const progress = useProgress();
+  const recordDiscovery = progress?.recordDiscovery;
   const { flight, startFlight, cancelFlight } = useGalaxyTransit();
   const flyToPage = useCallback((id: string, title?: string, origin?: PortalOrigin) => {
     const direct = id === TEACHER_COMMAND_CENTER_ROUTE;
@@ -342,8 +345,32 @@ function AppBody() {
 
   const [coreDialogueReady, setCoreDialogueReady] = useState(false);
   const [coreDestination, setCoreDestination] = useState<{ route: string; title: string } | null>(null);
+  const [coreSurvey, setCoreSurvey] = useState<SurveyBearing | null>(null);
+  const teacher = Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
+    (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')));
+  const member = Boolean(firebaseAuth.session || memberAuth.status === 'active');
+  const account = hasActiveAccount(firebaseAuth.session);
+  const planner = hasVerifiedTeacherAccess(firebaseAuth.session);
+  const admin = firebaseAuth.isAdmin;
+  const classroom = memberAuth.status === 'active' || account ? true : undefined;
+  const rolesReady = firebaseAuth.hydrated && (memberAuth.status !== 'loading' || Boolean(firebaseAuth.session));
+  const crossings = progress?.horizon.crossings.length;
+  const decisionContext = useCallback((): DecisionContext => {
+    const access: CoreAccess = isAwaitingTeacherVerification(firebaseAuth.session) ? {}
+      : { teacher: rolesReady ? teacher : undefined, member: rolesReady ? member : undefined,
+        account: firebaseAuth.hydrated ? account : undefined, planner: firebaseAuth.hydrated ? planner : undefined,
+        admin: firebaseAuth.hydrated ? admin : undefined, classroom };
+    return { location: route, memory: coreMemory.getSnapshot(), catalog: readUniverseMemory(),
+      access, survey: readCoreSurvey(coreDialogueReady), crossings };
+  }, [route, firebaseAuth.session, firebaseAuth.hydrated, rolesReady, teacher, member, account, planner, admin, classroom, coreDialogueReady, crossings]);
+  const decideSelectedRoute = useCallback((id: string) => decideCore(decisionContext(), { type: 'selected', route: id }), [decisionContext]);
+  const showSurvey = useCallback(({ ring, signal }: SurveyBearing) => {
+    if (route !== 'home' || flight || !coreDialogueReady) return;
+    const next = readCoreSurvey()?.signal;
+    if (next?.ring === ring && next.signal === signal) setCoreSurvey({ ring, signal });
+  }, [route, flight, coreDialogueReady]);
   const markCoreDialogueReady = useCallback(() => setCoreDialogueReady(true), []);
-  useEffect(() => { if (route !== 'home') setCoreDestination(null); }, [route]);
+  useEffect(() => { if (route !== 'home') { setCoreDestination(null); setCoreSurvey(null); } }, [route]);
   const chooseCoreDestination = useCallback((id: string) => {
     // Keep ordinary app navigation usable without WebGL or from standalone panels.
     if (route !== 'home' || !coreDialogueReady) { flyToPage(id); return; }
@@ -560,7 +587,7 @@ function AppBody() {
         onClose={() => setQuickDrawerOpen(false)}
         onSelectAction={handleQuickLinkSelect}
       />
-      <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} />
+      <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} decisionContext={decisionContext} />
       {authModal}
     </div>
   );
@@ -776,11 +803,9 @@ function AppBody() {
           inside the same interactive 3D environment instead of replacing it. */}
       <SectionDirectory immersive galaxyActive={!page && !isTeacherCommandCenter}
         transiting={Boolean(flight)} flyToPage={flyToPage} cancelFlight={cancelFlight} onOpenCore={openCore} onOpenAtlas={openAtlas}
-        teacher={Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
-          (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))}
-        member={Boolean(firebaseAuth.session || memberAuth.status === 'active')}
-        account={hasActiveAccount(firebaseAuth.session)} planner={hasVerifiedTeacherAccess(firebaseAuth.session)} admin={firebaseAuth.isAdmin}
+        teacher={teacher} member={member} account={account} planner={planner} admin={admin}
         coreDestination={coreDestination} onCoreDialogueReady={markCoreDialogueReady}
+        decideSelectedRoute={decideSelectedRoute} coreSurvey={coreSurvey}
       />
 
       <GalaxyTransit flight={flight} />
@@ -836,6 +861,7 @@ function AppBody() {
         atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas}
         onClose={closeCore}
         onOpenPage={chooseCoreDestination}
+        decisionContext={decisionContext} onShowSurvey={showSurvey}
       />
 
       {/* Teacher Free Pass Modal — uses Firebase Authentication (Email/Password

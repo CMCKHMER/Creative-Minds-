@@ -35,6 +35,8 @@ export function searchCore(query: string): SearchHit[] {
     curated.push(bridgePage); recommend('live-results');
   } else if (has('results', 'performance', 'analytics', 'roster') && has('class', 'classroom', 'teacher', 'my', 'student')) {
     recommend('live-results');
+  } else if (has('create', 'make', 'design', 'build') && has('worksheet', 'worksheets', 'poster', 'slides', 'handout')) {
+    recommend('lms-workspace');
   } else if (has('classroom') && has('create', 'new', 'start')) {
     recommend('live-results');
   } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge')) {
