@@ -159,3 +159,99 @@
   var deck = document.getElementById('tcc-galaxy-links');
   if (deck) worlds.filter(function (w) { return w.deck; }).forEach(function (w) { deck.append(makeLink(w, true)); });
 })();
+
+/* ── Holo Orbit+Zoom ──────────────────────────────────────────────────────
+   "Implement 360 degree rotation using mouse for zoom and maneuver around
+   the sphere." The page already owns drag-to-orbit (mouse drag spins a full
+   360° around the sphere, pitch tilts toward the poles, with momentum) and
+   the accessible zoom buttons. This layer adds what was missing: the mouse
+   WHEEL zooms the sphere through the page's own stepZoom() pipeline, so the
+   HUD distance readout, the galaxy reveal and the zoom buttons all stay in
+   sync.
+
+   It is a capture-phase listener on document so it intercepts canvas wheels
+   BEFORE the page's inline scroll relay — zoom and page-scroll can never
+   both act on one event. When the sphere is embedded in the homepage, the
+   wheel only hands scrolling back to the parent page once the zoom cannot
+   move any further, so the embed never traps page scrolling. Any other page
+   that loads this file without the sphere canvas and its zoom pipeline is
+   left untouched. */
+(function () {
+  'use strict';
+  function bootZoom() {
+    var canvas = document.getElementById('scene');
+    if (!canvas || canvas.dataset.cmcWheelZoom === '1') return;
+    if (typeof window.stepZoom !== 'function' || !window.view) return;
+    canvas.dataset.cmcWheelZoom = '1';
+    document.addEventListener('wheel', function (e) {
+      if (e.target !== canvas) return; // panels, search and HUD scroll normally
+      e.preventDefault();
+      e.stopPropagation(); // keep the inline scroll relay out of this event
+      var before = typeof window.view.distTarget === 'number' ? window.view.distTarget : null;
+      window.stepZoom(e.deltaY > 0 ? -1 : 1);
+      var after = window.view ? window.view.distTarget : null;
+      var moved = before !== null && after !== null && Math.abs(after - before) > 1e-6;
+      if (!moved && document.documentElement.classList.contains('embedded') && window.parent !== window) {
+        window.parent.postMessage({ type: 'cmc-holo-wheel', deltaY: e.deltaY }, window.location.origin);
+      }
+    }, { capture: true, passive: false });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootZoom);
+  else bootZoom();
+})();
+
+/* ── TRON Legacy accents — certain areas of the space environment ─────────
+   The poster's look, applied in three restrained places: a perspective
+   neon grid floor fading toward the horizon (#cmcTronGrid), thin frame
+   brackets in the viewport corners (#cmcTronFrame), and cyan rims on the
+   zoom buttons, HUD readouts and category legend.
+
+   Pure gradients, borders and shadows — nothing blurs over the live canvas
+   (the composited-snapshot rule). Both layers are decorative aria-hidden
+   chrome with pointer-events:none; the slow pulse is disabled under
+   prefers-reduced-motion; and everything dims when the host page runs the
+   light theme. */
+(function () {
+  'use strict';
+  var css = [
+    '@keyframes cmcTronPulse{0%,100%{opacity:.55}50%{opacity:.3}}',
+    '#cmcTronGrid{position:fixed;left:0;right:0;bottom:0;height:30vh;pointer-events:none;z-index:6;opacity:.55;',
+    'background-image:repeating-linear-gradient(0deg,rgba(0,229,255,.15) 0 1px,transparent 1px 46px),repeating-linear-gradient(90deg,rgba(0,229,255,.12) 0 1px,transparent 1px 46px);',
+    'transform:perspective(560px) rotateX(62deg) scale(1.9);transform-origin:50% 100%;',
+    '-webkit-mask-image:linear-gradient(180deg,transparent,#000 58%);mask-image:linear-gradient(180deg,transparent,#000 58%);}',
+    'html:not(.light) #cmcTronGrid{animation:cmcTronPulse 4.2s ease-in-out infinite}',
+    '#cmcTronFrame{position:fixed;inset:10px;pointer-events:none;z-index:6;opacity:.5;background:',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) left 0 top 0/26px 1px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) left 0 top 0/1px 26px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) right 0 top 0/26px 1px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) right 0 top 0/1px 26px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) left 0 bottom 0/26px 1px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) left 0 bottom 0/1px 26px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) right 0 bottom 0/26px 1px no-repeat,',
+    'linear-gradient(rgba(0,229,255,.55),rgba(0,229,255,.55)) right 0 bottom 0/1px 26px no-repeat;}',
+    '#zoomInBtn,#zoomOutBtn{border:1px solid rgba(0,229,255,.42)!important;box-shadow:0 0 14px rgba(0,229,255,.16),inset 0 0 10px rgba(0,229,255,.07)!important}',
+    '#hudDist,#hudRot,#hudFps{border:1px solid rgba(0,229,255,.3)!important;border-radius:8px!important;box-shadow:inset 0 0 12px rgba(0,229,255,.06)!important}',
+    '#legend{border:1px solid rgba(0,229,255,.26)!important;border-radius:12px!important;box-shadow:0 0 18px rgba(0,229,255,.10),inset 0 0 16px rgba(0,229,255,.05)!important}',
+    'html.light #cmcTronGrid{opacity:.22;animation:none}',
+    'html.light #cmcTronFrame{opacity:.3}',
+    'html.light #zoomInBtn,html.light #zoomOutBtn{border-color:rgba(2,132,199,.4)!important;box-shadow:0 0 14px rgba(2,132,199,.12),inset 0 0 10px rgba(2,132,199,.06)!important}',
+    'html.light #hudDist,html.light #hudRot,html.light #hudFps{border-color:rgba(2,132,199,.3)!important}',
+    '@media (prefers-reduced-motion: reduce){#cmcTronGrid{animation:none!important}}'
+  ].join('\n');
+  function bootTron() {
+    if (document.getElementById('cmcTronGrid')) return;
+    var style = document.createElement('style');
+    style.id = 'cmcTronStyle';
+    style.textContent = css;
+    document.head.appendChild(style);
+    var grid = document.createElement('div');
+    grid.id = 'cmcTronGrid';
+    grid.setAttribute('aria-hidden', 'true');
+    var frame = document.createElement('div');
+    frame.id = 'cmcTronFrame';
+    frame.setAttribute('aria-hidden', 'true');
+    if (document.body) { document.body.appendChild(grid); document.body.appendChild(frame); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTron);
+  else bootTron();
+})();
