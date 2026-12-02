@@ -252,14 +252,14 @@ html.light #galaxy-core:focus-visible { outline-color: #164477; }
   z-index: 2; display: grid; justify-items: center; gap: 4px;
 }
 .galaxy-rings { display: flex; gap: 5px; }
-.galaxy-rings button, #galaxy-route-controls {
+.galaxy-rings button {
   pointer-events: auto;
   background: #0b1428; color: #ecf5ff; border: 1px solid #6e83a8; border-radius: 12px;
   font: 700 12px/1.2 system-ui, sans-serif;
 }
 .galaxy-rings button { cursor: pointer; min-height: 44px; padding: 0 13px; }
 .galaxy-rings button[aria-pressed='true'] { border-color: var(--orbit-ink); box-shadow: inset 0 -3px var(--orbit-ink); color: var(--orbit-ink); }
-.galaxy-rings button:focus-visible, #galaxy-launch:focus-visible { outline: 2px solid #76aaf1; outline-offset: 2px; }
+.galaxy-rings button:focus-visible { outline: 2px solid #76aaf1; outline-offset: 2px; }
 #galaxy-region #galaxy-discovery { position: static; translate: none; padding: 4px 8px; margin: 0; }
 #galaxy-orbits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #galaxy-orbits ellipse, #galaxy-orbits path { fill: none; stroke: var(--orbit-ink); }
@@ -275,17 +275,8 @@ html.light #galaxy-core:focus-visible { outline-color: #164477; }
 #galaxy-map :is([data-ring='outer'], [data-orbit='outer']) { --orbit-ink: #ffd28a; --orbit-light: #86581e; }
 html.light #galaxy-map :is([data-ring], [data-orbit]) { --orbit-ink: var(--orbit-light); }
 html.light #galaxy-map .orbit-pulse { stroke: var(--orbit-ink); }
-html.light :is(.galaxy-rings button, #galaxy-route-controls) { color: #152747; background: var(--cmc-marble-face, #f7faff); }
+html.light .galaxy-rings button { color: #152747; background: var(--cmc-marble-face, #f7faff); }
 #galaxy-map [aria-current='true'] .cmc-galaxy-link__caption { border-color: var(--orbit-ink); outline: 1px solid var(--orbit-ink); }
-#galaxy-route-controls {
-  position: absolute; z-index: 2; left: 50%; bottom: 67px; translate: -50% 0;
-  width: max-content; max-width: calc(100% - 16px); box-sizing: border-box;
-  display: flex; align-items: center; gap: 9px; padding: 3px 4px 3px 9px;
-}
-#galaxy-route-name { overflow-wrap: anywhere; }
-#galaxy-launch { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px;
-  border-radius: 8px; background: #c7e5ff; color: #152747; text-decoration: none; white-space: nowrap; }
-#galaxy-launch:hover { background: #ecf7ff; }
 @media (prefers-reduced-motion: no-preference) {
   #galaxy-orbits .orbit-glow { animation: cmc-orbit-glow .65s ease-out both; }
   #galaxy-orbits .orbit-line { animation: cmc-orbit-draw .62s ease-out both; }
@@ -296,12 +287,10 @@ html.light :is(.galaxy-rings button, #galaxy-route-controls) { color: #152747; b
 @keyframes cmc-orbit-signal { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -104; } }
 @media (max-width: 699px) {
   .galaxy-rings button { padding-inline: 10px; }
-  #galaxy-route-controls { bottom: 63px; }
 }
 @media (max-height: 540px) and (min-width: 700px) {
   html.galaxy-exploring .galaxy-flight { justify-content: start; padding-left: 16px; }
   #galaxy-region { top: var(--galaxy-controls-top); left: auto; right: 16px; }
-  #galaxy-route-controls { left: 16px; bottom: 18px; translate: none; }
 }
 @media (max-width: 420px) { #galaxy-energy-chip { display: none; } }
 
@@ -404,3 +393,38 @@ html.galaxy-reading #galaxy-map { z-index: 9; }
 }
 #galaxy-dark-planet:is(:hover,:focus-visible) .dark-planet-label { display:block; }
 html.light .dark-planet-lock, html.light .dark-planet-label { background:#f7f2ff; color:#413258; }
+
+/* The projected transmission belongs to the sphere, not the orbit UI. */
+#core-dialogue-tether { position:absolute; inset:0; width:100%; height:100%; z-index:10; pointer-events:none; overflow:visible; }
+#core-dialogue-tether path { fill:none; stroke:#83d5ff; stroke-width:1; opacity:.76; }
+#core-dialogue-tether circle { fill:#bcecff; }
+#galaxy-route-controls {
+  --core-ink:#f3f8ff; --core-copy:#cae0f5; --core-accent:#93ddff; --core-edge:#6797bd;
+  --core-face:#0b1728; --core-action:#c4eaff; --core-action-ink:#102338;
+  position:absolute; top:0; left:0; z-index:11; box-sizing:border-box;
+  width:min(310px,calc(100vw - 20px)); max-height:max(110px,calc(100dvh - var(--galaxy-header-clearance, 0px) - 78px));
+  overflow:auto; padding:10px 12px 12px; border:1px solid var(--core-edge); border-left:2px solid var(--core-accent);
+  border-radius:7px 15px 15px 7px; color:var(--core-ink); background:var(--core-face);
+  background-image:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--core-accent) 14%,transparent),transparent 64%);
+  box-shadow:0 10px 38px #02061775,inset 0 1px #ffffff1a;
+  font:500 13px/1.45 system-ui,sans-serif; pointer-events:auto;
+}
+#galaxy-route-controls[hidden],#core-dialogue-tether[hidden],#core-dialogue-tip[hidden],#core-dialogue-suggestion[hidden] { display:none; }
+html.light #galaxy-route-controls { --core-ink:#162d49; --core-copy:#2c4663; --core-accent:#245d84; --core-edge:#91adcb; --core-face:#f6faff; --core-action:#1c5279; --core-action-ink:#fff; box-shadow:0 8px 28px #182d5442,inset 0 1px white; }
+html.light #core-dialogue-tether path { stroke:#193f72; }
+html.light #core-dialogue-tether circle { fill:#193f72; }
+#galaxy-route-controls:is([data-mode='access'],[data-mode='report']) { --core-accent:#ebc28c; }
+html.light #galaxy-route-controls:is([data-mode='access'],[data-mode='report']) { --core-accent:#865821; }
+.core-dialogue-head { display:flex; align-items:center; gap:8px; color:var(--core-accent); font:700 10px/1.25 system-ui,sans-serif; letter-spacing:.18em; }
+.core-dialogue-beacon { width:7px; height:7px; flex:none; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+#core-dialogue-close { margin:-5px -5px -5px auto; width:36px; height:36px; border:0; background:transparent; color:var(--core-ink); font:400 22px/1 system-ui; cursor:pointer; }
+#core-dialogue-status { margin:3px 0 2px; color:var(--core-accent); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+#galaxy-route-name { margin:0; font:750 17px/1.18 system-ui,sans-serif; overflow-wrap:anywhere; }
+#core-dialogue-message { margin:5px 0 8px; color:var(--core-copy); }
+.core-dialogue-actions { display:flex; flex-wrap:wrap; gap:5px; }
+#galaxy-route-controls .core-dialogue-actions button { min-height:40px; padding:5px 9px; font:750 11px/1.2 system-ui,sans-serif; cursor:pointer; border-radius:7px; }
+#galaxy-launch { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--core-action); background:var(--core-action); color:var(--core-action-ink); }
+#core-dialogue-tip { color:var(--core-ink); border:1px solid var(--core-edge); background:transparent; }
+#core-dialogue-suggestion { margin:7px 0 1px; padding-left:8px; border-left:1px solid var(--core-accent); color:var(--core-copy); font-size:12px; }
+#galaxy-route-controls button:is(:hover,:focus-visible) { outline:2px solid var(--core-accent); outline-offset:2px; }
+@media(max-width:420px) { #galaxy-route-controls { width:min(290px,calc(100vw - 20px)); } }

@@ -14,3 +14,9 @@ Each event contains `type`, a stable `target` ID, a `source`, and a runtime-gene
 | `recommendation_accepted`, `recommendation_dismissed` | Existing curated Core results, when chosen or explicitly closed without choosing. Ordinary catalog hits, recent links and Atlas browsing are not recommendations. |
 
 For future ring worlds, add a stable machine ID to the existing map catalog and use its shared plotting path. A truly sealed object may report selection/lock, but must not be given a route just to report those events. The parent accepts map events only from the registered same-origin iframe and does not accept arrivals or learning events from that channel. Mount a new standalone page's recorder only where its real access/arrival lifecycle is known.
+
+## Core route dialogue
+
+The home sphere, its orbit map, linked artifacts, and the home Core/Atlas finder hand a destination to the same projected HUD in `public/hologram-navigation.html`. A selection does not start a flight. The primary action confirms entry, opens the destination's existing access screen, or opens a non-travel signal report. Escape and the dismiss control clear the route; a new selection replaces it. Direct links and navigation elsewhere retain their existing behavior.
+
+`public/assets/js/cmc-core-dialogue.js` resolves short, curated copy from the selected destination and the existing presentation state (account clearance, charted signals, and expedition crossings). It neither grants permissions nor writes progress. Optional suggestions are local and do not assume a learner's history. Sealed Dark Matter has no travel action, and the Event Horizon briefing is separate from its gated archive. The same-origin iframe bridge still forwards interaction observations, and the host retains flight and arrival handling. No model call or additional storage is needed.
