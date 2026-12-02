@@ -156,6 +156,7 @@
     return link;
   }
   window.CMCGalaxy = Object.freeze({ worlds: worlds, rings: rings, orbitPoint: orbitPoint, routePath: routePath, record: record, artifacts: artifacts, collectibles: collectibles, echoSites: echoSites, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
+  if (document.currentScript?.hasAttribute('data-cmc-catalog-only')) return;
   var deck = document.getElementById('tcc-galaxy-links');
   if (deck) worlds.filter(function (w) { return w.deck; }).forEach(function (w) { deck.append(makeLink(w, true)); });
 })();
@@ -178,6 +179,7 @@
    left untouched. */
 (function () {
   'use strict';
+  if (document.currentScript?.hasAttribute('data-cmc-catalog-only')) return;
   function bootZoom() {
     var canvas = document.getElementById('scene');
     if (!canvas || canvas.dataset.cmcWheelZoom === '1') return;
@@ -213,6 +215,7 @@
    light theme. */
 (function () {
   'use strict';
+  if (document.currentScript?.hasAttribute('data-cmc-catalog-only')) return;
   var css = [
     '@keyframes cmcTronPulse{0%,100%{opacity:.55}50%{opacity:.3}}',
     '#cmcTronGrid{position:fixed;left:0;right:0;bottom:0;height:30vh;pointer-events:none;z-index:6;opacity:.55;',

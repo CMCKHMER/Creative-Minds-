@@ -1,3 +1,4 @@
+import { coreMemory } from '../lib/coreMemory';
 import { reportUniverse } from '../lib/universeInteractions';
 import { rewardCompletion } from '../hooks/useProgress';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -587,6 +588,11 @@ export function ReaderWorkbook({ workbook, onClose, onOpenPdf }: ReaderWorkbookP
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const session = useSignedInSession();
+  const workbookIdentity = useRef<() => boolean>(() => false);
+  useEffect(() => {
+    workbookIdentity.current = coreMemory.captureIdentity();
+    return coreMemory.startTask(`workbook:${workbook.id}`);
+  }, [workbook.id]);
   const startedWorkbook = useRef<string | null>(null);
   useEffect(() => {
     if (startedWorkbook.current === workbook.id) return;
@@ -747,6 +753,7 @@ export function ReaderWorkbook({ workbook, onClose, onOpenPdf }: ReaderWorkbookP
       answered: current.answered,
       total: current.total,
     };
+    const sameMemoryOwner = workbookIdentity.current;
     setSubmitting(true);
     try {
       const res = await submitWorkbookToTeacher({
@@ -766,7 +773,7 @@ export function ReaderWorkbook({ workbook, onClose, onOpenPdf }: ReaderWorkbookP
         readWorkbookOutbox().filter((item) => item.drillSlug === workbook.drillSlug).length,
       );
       if (res.ok && res.receipt) {
-        reportUniverse('lesson_completed', `workbook:${workbook.id}`, 'lesson');
+        reportUniverse('lesson_completed', `workbook:${workbook.id}`, 'lesson', sameMemoryOwner());
         rewardCompletion(`workbook:${workbook.id}`);
         setState((prev) => ({
           ...prev,
