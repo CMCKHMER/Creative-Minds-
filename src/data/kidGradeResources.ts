@@ -375,6 +375,34 @@ const kid11Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid11-u4-hw3',
     hideUntilShared: true,
   },
+  // Unit 16 uses the same independent teacher share controls and score sheets.
+  {
+    id: 'kid-11-homework-u16-hw1',
+    title: 'Unit 16 · Homework 1 — Farm Field Notes',
+    kind: 'Online homework',
+    description: 'Domestication: Vocabulary matching, gap fills, reading comprehension, true/false and comparative adjectives — 30 points. Only visible once the teacher shares Homework 1.',
+    href: './rfc3/unit16hw.html#hw-a',
+    shareDoc: 'hw-kid11-u16-hw1',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-11-homework-u16-hw2',
+    title: 'Unit 16 · Homework 2 — Domestication Detective',
+    kind: 'Online homework',
+    description: 'Domestication: Sequence farming steps, match plant and animal uses, sort main ideas, and summarize the passage — 20 points. Only visible once the teacher shares Homework 2.',
+    href: './rfc3/unit16hw.html#hw-b',
+    shareDoc: 'hw-kid11-u16-hw2',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-11-homework-u16-hw3',
+    title: 'Unit 16 · Homework 3 — Farm Science Writer',
+    kind: 'Online homework',
+    description: 'Domestication: Distinguish fact from opinion and practice comparatives, science writing and speaking — 11 points. Only visible once the teacher shares Homework 3.',
+    href: './rfc3/unit16hw.html#hw-c',
+    shareDoc: 'hw-kid11-u16-hw3',
+    hideUntilShared: true,
+  },
   // Units 12–13 — Secure Live Quiz (teacher-only companion to Review Tests 1–4). Same per-homework share gate as the other Kid 11 homeworks: the teacher shares ONE quiz via hw-kid11-u12-13-quiz and students see it only after it is shared. 40 points, 35-min timer, anti-screenshot / anti-window-switch + violation report & leaderboard.
   {
     id: 'kid-11-secure-quiz-u12-13',

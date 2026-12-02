@@ -68,6 +68,9 @@ describe('Kid Program grade resource pathway', () => {
       './rfc3/unit4hw.html#hw-a',
       './rfc3/unit4hw.html#hw-b',
       './rfc3/unit4hw.html#hw-c',
+      './rfc3/unit16hw.html#hw-a',
+      './rfc3/unit16hw.html#hw-b',
+      './rfc3/unit16hw.html#hw-c',
       './rfc3/unit12-13-quiz.html',
     ]);
     // The online-homework entries are the teacher's Unit 14 (Doctor Fish),
@@ -94,6 +97,9 @@ describe('Kid Program grade resource pathway', () => {
       'kid-11-homework-u4-hw1',
       'kid-11-homework-u4-hw2',
       'kid-11-homework-u4-hw3',
+      'kid-11-homework-u16-hw1',
+      'kid-11-homework-u16-hw2',
+      'kid-11-homework-u16-hw3',
     ]);
     expect(kid11Homework.slice(0, 3).map((material) => material.title)).toEqual([
       'Unit 14 · Homework 1 — Spa Intake File',
@@ -123,8 +129,11 @@ describe('Kid Program grade resource pathway', () => {
       'hw-kid11-u4-hw1',
       'hw-kid11-u4-hw2',
       'hw-kid11-u4-hw3',
+      'hw-kid11-u16-hw1',
+      'hw-kid11-u16-hw2',
+      'hw-kid11-u16-hw3',
     ]);
-    expect(kid11Homework.map((material) => material.hideUntilShared)).toEqual(new Array(18).fill(true));
+    expect(kid11Homework.map((material) => material.hideUntilShared)).toEqual(new Array(21).fill(true));
     // The secure quiz is also share-gated (teacher-only until shared) and
     // relates to Kid 11 Review Quiz (Review Tests 1–4).
     const kid11Secure = kid11?.materials.find((m) => m.id === 'kid-11-secure-quiz-u12-13');

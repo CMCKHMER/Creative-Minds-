@@ -190,6 +190,7 @@ describe('iridescent layer — the static worksheet pages load it', () => {
     'public/rfc3/unit2hw.html',
     'public/rfc3/unit3hw.html',
     'public/rfc3/unit4hw.html',
+    'public/rfc3/unit16hw.html',
     'public/rfc3/unscramble.html',
     'public/rfc3/word-list.html',
   ];
