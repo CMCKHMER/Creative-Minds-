@@ -62,11 +62,16 @@ function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
   member?: boolean;
+  account?: boolean;
+  planner?: boolean;
+  admin?: boolean;
+  coreDestination?: { route: string; title: string } | null;
+  onCoreDialogueReady?: () => void;
   transiting?: boolean;
   flyToPage?: FlyToPage;
   cancelFlight?: () => void;
@@ -81,11 +86,16 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   const horizon = progress?.horizon.crossings.length ?? 0;
   const syncGalaxy = useCallback(() => {
     sphereFrame.current?.contentWindow?.postMessage(
-      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, knowledge, discovered, transiting, horizon },
+      { type: 'cmc-galaxy-presentation', active: galaxyActive, teacher, member, account, planner, admin, knowledge, discovered, transiting, horizon },
       window.location.origin,
     );
-  }, [galaxyActive, teacher, member, knowledge, discovered, transiting, horizon]);
+  }, [galaxyActive, teacher, member, account, planner, admin, knowledge, discovered, transiting, horizon]);
   useLayoutEffect(syncGalaxy, [syncGalaxy]);
+
+  useEffect(() => {
+    if (!coreDestination || !galaxyActive) return;
+    sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-destination', ...coreDestination }, window.location.origin);
+  }, [coreDestination, galaxyActive]);
 
   const syncHeaderClearance = useCallback(() => {
     const frame = sphereFrame.current;
@@ -126,6 +136,12 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
       const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown };
+      if (message.type === 'cmc-core-dialogue-ready') { onCoreDialogueReady?.(); return; }
+      if (message.type === 'cmc-core-dialogue-mode') {
+        const app = sphereFrame.current?.closest<HTMLElement>('.cmc-app');
+        app?.toggleAttribute('data-core-dialogue-open', message.open === true && galaxyActive && app.dataset.route === 'home');
+        return;
+      }
       if (message.type === 'cmc-universe-interaction') {
         if (galaxyActive) reportMapInteraction(message);
         return;
@@ -312,7 +328,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady]);
 
   return (
     <section
