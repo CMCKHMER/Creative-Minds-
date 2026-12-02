@@ -413,6 +413,18 @@ const kid11Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid11-u12-13-quiz',
     hideUntilShared: true,
   },
+  // Unit 15 — Secure Live Quiz (teacher-only companion to the Unit 15 homework).
+  // Same per-homework share gate as the other secure quizzes: the teacher shares
+  // ONE quiz via hw-kid11-u15-quiz and students see it only after it is shared.
+  {
+    id: 'kid-11-secure-quiz-u15',
+    title: 'Reading Future Create 3 · Unit 15 Secure Live Quiz — DNA Bank (Version A, Live 30-min)',
+    kind: 'Review test',
+    description: 'Teacher-only secure live worksheet for Unit 15 (DNA Bank): reading comprehension, prefixes/suffixes, word-bank fill-in, vocabulary matching & write-in — 35 questions, 35 pts, 30-min timed, anti-screenshot / anti-switch-window with violation report & class leaderboard. Companion to Unit 15 Homework 1–3 — share from this card to assign.',
+    href: './rfc3/unit15-quiz.html',
+    shareDoc: 'hw-kid11-u15-quiz',
+    hideUntilShared: true,
+  },
   // Unit 16 — Secure Live Quiz (teacher-only companion to the Unit 16 homework).
   // Same per-homework share gate as the Units 12–13 quiz: the teacher shares ONE
   // quiz via hw-kid11-u16-quiz and students see it only after it is shared.
