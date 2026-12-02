@@ -1,3 +1,4 @@
+import { reportUniverse, selectUniverseRoute, universeRoute } from './lib/universeInteractions';
 /*
  * Copyright © 2026 CMCKHMER.
  * All rights reserved.
@@ -224,8 +225,59 @@ function AppBody() {
 
   /** Open a page by its id — the hashchange listener below does the rest. */
   const openPage = useCallback((id: string) => {
+    selectUniverseRoute(id);
     window.location.hash = id;
   }, []);
+
+  // Capture ordinary catalog anchors without taking ownership of their navigation.
+  useEffect(() => {
+    const capture = (event: MouseEvent) => {
+      if ((event.type === 'click' && event.button !== 0) || (event.type === 'auxclick' && event.button !== 1)) return;
+      const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href]');
+      if (!link) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) return;
+      const base = new URL(import.meta.env.BASE_URL, location.href);
+      if (url.pathname === base.pathname || url.pathname === new URL('index.html', base).pathname) {
+        const key = hashKey(url.hash);
+        const id = findPage(key.startsWith('library/') ? 'library' : key)?.id ?? key;
+        selectUniverseRoute(id);
+      } else if (url.pathname === new URL('teacher-command-center.html', base).pathname) {
+        selectUniverseRoute(TEACHER_COMMAND_CENTER_ROUTE);
+      } else if (url.pathname === new URL(SPEAKING_PRACTICE.path, base).pathname) {
+        selectUniverseRoute(SPEAKING_PRACTICE.id);
+      } else if (url.pathname === new URL('toefl-ibt/index.html', base).pathname || url.pathname === new URL('toefl-ibt/', base).pathname) {
+        reportUniverse('destination_selected', 'toefl-ibt-exam', 'app');
+      }
+    };
+    document.addEventListener('click', capture, true);
+    document.addEventListener('auxclick', capture, true);
+    return () => {
+      document.removeEventListener('click', capture, true);
+      document.removeEventListener('auxclick', capture, true);
+    };
+  }, []);
+
+  // Report arrival when the route is displayed, not when a flight is queued.
+  // These three destination gates already exist; this never sets clearance.
+  const arrival = useRef<{ route: string; allowed: boolean } | null>(null);
+  useEffect(() => {
+    if (!universeRoute(route) || isTeacherCommandCenter) { arrival.current = null; return; }
+    if (arrival.current?.route !== route) arrival.current = null;
+    const gated = ['lms-workspace', 'toefl-mini-test', 'users-admin'].includes(route);
+    if ((gated && !firebaseAuth.hydrated) ||
+        ((route === 'lms-workspace' || route === 'toefl-mini-test') && memberAuth.status === 'loading')) return;
+    if (isAwaitingTeacherVerification(firebaseAuth.session)) return;
+    const allowed = route === 'users-admin' ? firebaseAuth.isAdmin : route === 'toefl-mini-test'
+      ? Boolean(firebaseAuth.session || memberAuth.status === 'active') : route === 'lms-workspace'
+        ? Boolean((firebaseAuth.isTeacher && firebaseAuth.session) || (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')))
+        : true;
+    const previous = arrival.current;
+    if (previous?.allowed === allowed) return;
+    arrival.current = { route, allowed };
+    if (allowed && previous?.allowed === false) reportUniverse('destination_unlocked', route, 'app');
+    reportUniverse(allowed ? 'destination_entered' : 'destination_locked', route, 'app');
+  }, [route, isTeacherCommandCenter, firebaseAuth.hydrated, firebaseAuth.session, firebaseAuth.isAdmin, firebaseAuth.isTeacher, memberAuth.status, memberAuth.member]);
 
   const focusOnArrival = useRef<string | null>(null);
   const recordDiscovery = useProgress()?.recordDiscovery;
@@ -245,10 +297,10 @@ function AppBody() {
         window.location.assign(TEACHER_COMMAND_CENTER_PAGE);
       } else {
         focusOnArrival.current = id;
-        openPage(id);
+        window.location.hash = id;
       }
     });
-  }, [startFlight, recordDiscovery, openPage]);
+  }, [startFlight, recordDiscovery]);
 
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);

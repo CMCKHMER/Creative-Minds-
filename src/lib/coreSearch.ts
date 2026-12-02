@@ -17,6 +17,7 @@ const bridgePage: SitePage = {
   group: 'classroom', icon: 'activity', kind: 'standalone',
 };
 
+export const CORE_RECOMMENDATION_SCORE = 2000;
 export const CORE_PROMPTS = ['Show me TOEFL speaking resources', 'Find my class results', 'Recommend a learning game'];
 const ignore = new Set(['show', 'me', 'find', 'open', 'where', 'can', 'i', 'please', 'help', 'with', 'my', 'the', 'a', 'some', 'want', 'need', 'to', 'recommend', 'give', 'resources', 'for']);
 
@@ -43,7 +44,7 @@ export function searchCore(query: string): SearchHit[] {
   const filtered = words.filter((word) => !ignore.has(word)).join(' ');
   const hits = searchPages(query);
   const more = (filtered && filtered !== query.trim().toLowerCase()) ? searchPages(filtered) : [];
-  const all = [...curated.map((page) => ({ page, score: 2000 })), ...hits, ...more];
+  const all = [...curated.map((page) => ({ page, score: CORE_RECOMMENDATION_SCORE })), ...hits, ...more];
   const seen = new Set<string>();
   return all.filter(({ page }) => { if (seen.has(page.id)) return false; seen.add(page.id); return true; }).slice(0, 7);
 }
