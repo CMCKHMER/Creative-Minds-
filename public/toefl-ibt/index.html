@@ -2,7 +2,6 @@
 <html lang="en" data-theme="dark" translate="no">
 <head>
 <script src="../assets/js/cmc-auth-gate.js"></script>
-<script src="../assets/js/cmc-universe-interactions.js"></script>
 <script>/* CMC_NG_NO_EMAIL_AS_NAME: an email is never a display name — Gmail sign-ins showed
    addresses on the completion ticker. Heals cmc-student-name in place
    ("mam.ry@aii.edu.kh" -> "Mam Ry") and guards every read; real names are
@@ -1743,16 +1742,7 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
 </head>
 <body>
-<script>
-  (function () {
-    var open = CMC_GATE.guard('account', 'Sign up free to open the TOEFL iBT mock test.');
-    function reportArrival() {
-      window.CMCUniverseInteractions?.publish({type: open ? 'destination_entered' : 'destination_locked', target:'toefl-ibt-exam', source:'standalone'});
-    }
-    reportArrival();
-    window.addEventListener('pageshow', function (event) { if (event.persisted) reportArrival(); });
-  })();
-</script>
+<script>CMC_GATE.guard('account', 'Sign up free to open the TOEFL iBT mock test.');</script>
 <script id="cmc-role-gate">
 /* CMC role indicator — shows Teacher mode / Student mode badge */
 (function(){
@@ -4709,7 +4699,6 @@ try{window.addEventListener('storage',function(e){if(e.key!=='cmc-theme'||e.newV
             if (confirm('Are you sure you want to submit the Reading section?')) {
                 clearInterval(readingTimer);
                 completedSections.reading = true;
-                if (CMC_GATE.isSignedIn()) window.CMCUniverseInteractions?.publish({type:'assessment_completed', target:'toefl-ibt-reading', source:'assessment'});
                 backToDashboard();
                 /* CMC-FIRESTORE-POST (toefl-ibt section submit) —
                    submit the Reading section attempt (answered/total) to
@@ -4817,7 +4806,6 @@ try{var _st=localStorage.getItem('cmc-student-token');var _sn=(window.CMC_NG?win
             if (confirm('Are you sure you want to submit the Listening section?')) {
                 clearInterval(listeningTimer);
                 completedSections.listening = true;
-                if (CMC_GATE.isSignedIn()) window.CMCUniverseInteractions?.publish({type:'assessment_completed', target:'toefl-ibt-listening', source:'assessment'});
                 backToDashboard();
                 /* CMC-FIRESTORE-POST (toefl-ibt section submit) —
                    submit the Listening section attempt (answered/total) to
@@ -4946,7 +4934,6 @@ try{var _st=localStorage.getItem('cmc-student-token');var _sn=(window.CMC_NG?win
             if (confirm('Are you sure you want to submit the Speaking section?')) {
                 clearInterval(speakingTimer);
                 completedSections.speaking = true;
-                if (CMC_GATE.isSignedIn()) window.CMCUniverseInteractions?.publish({type:'assessment_completed', target:'toefl-ibt-speaking', source:'assessment'});
                 backToDashboard();
                 /* CMC-FIRESTORE-POST (toefl-ibt section submit) —
                    submit the Speaking section attempt (recorded/total) to
@@ -5203,7 +5190,6 @@ try{var _st=localStorage.getItem('cmc-student-token');var _sn=(window.CMC_NG?win
                 if (emailTimer) clearInterval(emailTimer);
                 if (discussionTimer) clearInterval(discussionTimer);
                 completedSections.writing = true;
-                if (CMC_GATE.isSignedIn()) window.CMCUniverseInteractions?.publish({type:'assessment_completed', target:'toefl-ibt-writing', source:'assessment'});
                 backToDashboard();
                 /* CMC-FIRESTORE-POST (toefl-ibt section submit) —
                    submit the Writing section attempt (completed/total) to

@@ -15,7 +15,7 @@ function deckFixture() {
   const base = page.createElement('base');
   base.href = address.href;
   page.head.prepend(base);
-  const context = { window: { location: address, addEventListener() {} }, document: page, localStorage, URL };
+  const context = { window: { location: address }, document: page, localStorage, URL };
   runInNewContext(worldScript, context);
   const rewrite = [...page.scripts].find((script) => script.textContent.includes("a[data-route]"));
   runInNewContext(rewrite?.textContent ?? '', context);
