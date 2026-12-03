@@ -34,6 +34,7 @@ import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDire
 import { GalaxyTransit } from './components/GalaxyTransit';
 import { useGalaxyTransit } from './hooks/useGalaxyTransit';
 import { IntelligenceOverlay } from './components/IntelligenceOverlay';
+import { SpotlightCarousel } from './components/SpotlightCarousel';
 import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHandoff';
 import { ProgressProvider, useProgress } from './hooks/useProgress';
 import { SPEAKING_PRACTICE } from './lib/coreSearch';
@@ -820,6 +821,7 @@ function AppBody() {
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
+      {!page && !isTeacherCommandCenter && <SpotlightCarousel onNavigate={flyToPage} />}
       {!page && <IntelligenceOverlay />}
       {!page && (
         <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
