@@ -13,7 +13,8 @@ describe('home news planet launcher', () => {
     expect(markup).toContain('viewBox="0 0 100 100"');
     expect(markup).toContain('cmc-news-earth-launch__grid');
     expect(markup).toContain('cmc-news-earth-launch__satellite');
-    expect(markup).toContain('Cambodia · Education');
+    expect(markup).toContain('cmc-news-matrix__glyph');
+    expect(markup).toContain('aria-hidden="true"');
     expect(markup).toContain('Open Cambodia education news');
     expect(markup).not.toContain('Refresh headlines');
     expect(markup).not.toContain('Khmer Times');
