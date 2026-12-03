@@ -448,6 +448,15 @@ html.light[data-core-presence='LOCKED'] :is(#core-presence-circuit,#core-dialogu
 html.light[data-core-presence='WARNING'] #core-dialogue-tether path { stroke:#916038; }
 
 #core-voice-panel { --core-ink:#f3f8ff; --core-copy:#cae0f5; --core-accent:#93ddff; --core-edge:#6797bd; --core-face:#0b1728; position:absolute; z-index:12; right:12px; bottom:12px; max-width:min(310px,calc(100vw - 24px)); padding:6px 9px; color:var(--core-ink); background:var(--core-face); border:1px solid var(--core-edge); border-radius:10px; box-shadow:0 4px 18px #0005; pointer-events:auto; }
+/* In the embedded home scene the ticker occupies the bottom edge and the
+   Sphere's zoom/reset rail sits above it. Keep voice controls above both. */
+html.embedded #core-voice-panel { right:max(12px, env(safe-area-inset-right)); bottom:calc(132px + env(safe-area-inset-bottom)); max-height:max(80px, min(240px, calc(100dvh - 132px - env(safe-area-inset-bottom, 0px) - (max(200px, 28vh) + 300px)))); overflow-y:auto; }
+@media (max-width:620px) {
+  html.embedded #core-voice-panel { width:min(290px, calc(100vw - 24px)); bottom:calc(132px + env(safe-area-inset-bottom)); max-height:max(80px, min(240px, calc(100dvh - 132px - env(safe-area-inset-bottom, 0px) - (max(170px, 26vh) + 256px)))); }
+}
+@media (max-height:700px) {
+  html.embedded #core-voice-panel { max-height:max(80px, min(240px, calc(100dvh - 132px - env(safe-area-inset-bottom, 0px) - (max(150px, 25vh) + 238px)))); }
+}
 #core-voice-panel[hidden], #core-voice-caption[hidden] { display:none; }
 html.light #core-voice-panel { --core-ink:#162d49; --core-copy:#2c4663; --core-accent:#245d84; --core-edge:#91adcb; --core-face:#f6faff; }
 .core-voice-controls { display:flex; align-items:center; flex-wrap:wrap; gap:5px; font:600 11px system-ui,sans-serif; color:var(--core-copy); }
