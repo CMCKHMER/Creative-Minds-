@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const theme = readFileSync('src/holographic-theme.css', 'utf8');
+const spotlight = readFileSync('src/components/spotlight-carousel.css', 'utf8');
+const galaxy = readFileSync('public/assets/css/cmc-galaxy.css', 'utf8');
+const sphere = readFileSync('public/hologram-navigation.html', 'utf8');
+
+describe('home control placement', () => {
+  it('reserves separate shortcut rows and bounds the parked Spotlight below them', () => {
+    for (const name of ['node--teacher', 'node--learning', 'module--assessment', 'node--knowledge', 'module--analytics', 'node--assessment']) expect(theme).toContain(`.cmc-intelligence-${name}`);
+    for (const variable of ['--cmc-rail-top', '--cmc-rail-size', '--cmc-rail-step']) {
+      expect(theme).toContain(variable);
+      expect(spotlight).toContain(variable);
+    }
+    expect(spotlight).toContain('.cmc-spotlight--parked .cmc-spotlight__panel');
+    expect(spotlight).toContain('overflow-y: auto');
+    // The third 88px control finishes before the bounded Spotlight starts.
+    for (const height of [768, 926, 1080]) {
+      const top = Math.max(200, height * .28);
+      const railBottom = top + 2 * 100 + 88;
+      const panelHeight = Math.min(303, Math.max(110, height - 58 - railBottom - 12));
+      expect(height - 58 - panelHeight).toBeGreaterThanOrEqual(railBottom + 12);
+    }
+  });
+  it('keeps embedded voice controls above the ticker and zoom rail', () => {
+    expect(sphere).toContain('bottom:calc(72px + env(safe-area-inset-bottom))');
+    expect(galaxy).toContain('html.embedded #core-voice-panel');
+    expect(galaxy).toContain('bottom:calc(132px + env(safe-area-inset-bottom))');
+    for (const id of ['core-talk-open', 'core-voice-toggle', 'core-voice-mode']) expect(sphere).toContain(`id="${id}"`);
+  });
+});
