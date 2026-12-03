@@ -19,7 +19,6 @@ import "./learning-surfaces.css";
 import "./space-neon.css";
 import "./button-depth.css";
 import "./components/readable-shell.css";
-import "./components/orb-nodes.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
