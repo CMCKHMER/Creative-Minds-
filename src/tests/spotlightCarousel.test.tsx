@@ -12,19 +12,30 @@ describe('home spotlight', () => {
     const navigate = vi.fn();
     render(<SpotlightCarousel onNavigate={navigate} />);
     const carousel = screen.getByRole('complementary', { name: 'CMC Spotlight' });
-    expect(carousel.className).toContain('cmc-spotlight--centered');
-    fireEvent.click(screen.getByRole('button', { name: 'Move aside' }));
     expect(carousel.className).toContain('cmc-spotlight--parked');
+    expect(screen.getByRole('button', { name: 'Center spotlight' }).getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Center spotlight' }));
     expect(carousel.className).toContain('cmc-spotlight--centered');
     fireEvent.click(screen.getByRole('button', { name: 'Next spotlight' }));
     expect(screen.getByRole('heading', { name: findPage(SPOTLIGHT_ROUTES[1])!.title })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Explore/ }));
     expect(navigate).toHaveBeenCalledWith(SPOTLIGHT_ROUTES[1]);
+    expect(document.querySelector('.cmc-spotlight-veil--visible')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Return Spotlight to dock' }));
+    expect(carousel.className).toContain('cmc-spotlight--parked');
+    expect(document.querySelector('.cmc-spotlight-veil--visible')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Minimize Spotlight' }));
     expect(screen.queryByRole('button', { name: /Explore/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
     expect(screen.getByRole('button', { name: /Explore/ })).toBeTruthy();
+  });
+  it('returns to the dock with Escape and keeps the current slide', () => {
+    render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next spotlight' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Center spotlight' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Move aside' }), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Center spotlight' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: findPage(SPOTLIGHT_ROUTES[1])!.title })).toBeTruthy();
   });
   it('advances the image and destination every three seconds and can pause', () => {
     vi.useFakeTimers();
@@ -63,6 +74,9 @@ describe('home spotlight', () => {
     for (const attr of ['data-sphere-panel-open', 'data-galaxy-map-open', 'data-core-dialogue-open']) expect(css).toContain(attr);
     for (const part of ['__panel', '__art-shade', '__frame', '__slide h2', '__controls', '__dock']) expect(css).toContain(`html.light .cmc-spotlight${part}`);
     expect(css).toContain('prefers-reduced-motion: reduce');
+    expect(css).toContain('cmc-spotlight-veil');
+    expect(css).toContain('pointer-events: none');
+    expect(css).toContain('opacity: .44');
     const app = readFileSync('src/App.tsx', 'utf8');
     expect(app).toContain('!page && !isTeacherCommandCenter && <SpotlightCarousel');
   });
