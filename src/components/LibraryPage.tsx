@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, BookOpen, PenLine, Search, Trophy } from 'lucide-react';
+import { BarChart3, BookOpen, Gamepad2, PenLine, Search, Trophy } from 'lucide-react';
 import { getReaderWorkbook, type ReaderWorkbookMeta } from '../data/readerWorkbooks';
+import { INTERACTIVE_BOOKS } from '../data/interactiveBooks';
 import { useSignedInSession } from '../hooks/useSignedInSession';
 import { requestAuth } from '../lib/authPrompt';
 import {
@@ -193,6 +194,58 @@ export function LibraryPage({ onBackHome }: { onBackHome: () => void }) {
         <GlassFact>Nothing to download</GlassFact>
         <GlassFact>Your page is remembered</GlassFact>
       </GlassPageHero>
+
+      {/* Interactive books — playable stories (src/data/interactiveBooks.ts).
+          Each card opens the standalone game page shipped under
+          public/library/, so the story runs full-screen with its own
+          saves and sound. */}
+      {INTERACTIVE_BOOKS.length > 0 && (
+        <section className="mx-auto max-w-7xl px-5 pt-12 sm:px-8 sm:pt-16" aria-labelledby="library-interactive">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-cyan-200">Stories you play</p>
+              <h2 id="library-interactive" className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">Interactive books</h2>
+              <p className="mt-2 text-xs text-slate-400">Every choice rewrites the story · your place saves itself · some endings stay hidden</p>
+            </div>
+          </div>
+          <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Only books whose committed sources build cleanly in CI (status
+                'available') get a playable card; coming-soon books are the
+                hero bookshelf's story (BookshelfComingSoonModal). */}
+            {INTERACTIVE_BOOKS.filter((book) => book.status === 'available').map((book) => (
+              <li key={book.id} className="flex flex-col" data-interactive-book={book.id}>
+                <a
+                  href={book.href ?? undefined}
+                  data-open-interactive-book={book.id}
+                  className="group flex h-full flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:border-cyan-300/50 hover:bg-white/[0.07]"
+                >
+                  <span className="relative block overflow-hidden rounded-xl border border-white/10">
+                    <img
+                      src={book.cover}
+                      alt={`${book.title} cover`}
+                      loading="lazy"
+                      className="block aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                    />
+                    <span className="absolute left-3 top-3 rounded-full bg-cyan-300 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#071522]">{book.badge}</span>
+                  </span>
+                  <span className="mt-4 block text-base font-bold leading-snug text-white">{book.title}</span>
+                  <span className="mt-1 block text-xs text-slate-400">{book.credit}</span>
+                  <span className="mt-2 block text-xs leading-relaxed text-slate-300">{book.about}</span>
+                  <span className="mt-3 flex flex-wrap gap-1.5">
+                    {book.facts.map((fact) => (
+                      <span key={fact} className="rounded-lg border border-white/15 bg-white/[0.06] px-2 py-1 text-[10.5px] font-semibold text-slate-200">{fact}</span>
+                    ))}
+                  </span>
+                  <span className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-xl bg-cyan-300 px-4 py-2 text-xs font-bold text-[#071522] transition group-hover:bg-cyan-200">
+                    <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Play the book</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16" aria-labelledby="library-shelves">
         {started.length > 0 && (
