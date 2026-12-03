@@ -38,6 +38,32 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # The Hollow Below interactive book. The cover ships as base64 text
+      # parts (binary files cannot be committed through the text-only
+      # content API), so first assemble it with a SHA256 check, then build
+      # the self-contained game page the Reading Room card opens. This runs
+      # BEFORE the tests: the vitest shipped-assets audit requires both
+      # public/library/the-hollow-below.html and its cover to exist once
+      # the book's status is 'available'. Scene art is fetched from the
+      # image CDN and embedded, so the shipped page needs no network; if
+      # the CDN is unreachable the page is still built — it then loads its
+      # art at runtime or falls back to the generative title art.
+      - name: Assemble + build The Hollow Below book
+        run: |
+          node scripts/assemble_library_books.mjs
+          pip install --quiet pillow
+          OUT=public/library/the-hollow-below.html
+          if python3 library-src/the-hollow-below/tools/build_singlefile.py "$OUT" --datauri --fetch-images; then
+            echo "built with embedded scene art"
+            grep -q "The Hollow Below" "$OUT"
+            grep -q "answer_signal" "$OUT"
+            if grep -q "z-cdn-media" "$OUT"; then echo "ERROR: shipped page still references the CDN"; exit 1; fi
+          else
+            echo "::warning::scene-art CDN unreachable — building the book without embedded art (runtime fallbacks apply)"
+            python3 library-src/the-hollow-below/tools/build_singlefile.py "$OUT"
+            grep -q "The Hollow Below" "$OUT"
+            grep -q "answer_signal" "$OUT"
+          fi
       - name: Lint (eslint)
         run: npm run lint
       - name: Type-check (tsc --noEmit)
