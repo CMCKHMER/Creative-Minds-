@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowUpRight, Clock3, ExternalLink, Globe2, Loader2, Newspaper, RefreshCw, Search } from 'lucide-react';
 import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 
@@ -124,6 +124,13 @@ function useHeadlines(refreshKey = 0) {
    1. NewsSidePanel — a small rotating Earth launcher in the hero corner
    ========================================================================= */
 
+/** Decorative staggered glyphs; the launcher's aria-label remains plain text. */
+function MatrixText({ text }: { text: string }) {
+  return <span className="cmc-news-matrix" aria-hidden="true">{Array.from(text, (char, index) => (
+    <span className="cmc-news-matrix__glyph" key={index} style={{ '--glyph-index': index } as CSSProperties}>{char === ' ' ? '\u00a0' : char}</span>
+  ))}</span>;
+}
+
 export function NewsSidePanel({ onSeeAll }: { onSeeAll: () => void }) {
   const { data, isLoading, error } = useHeadlines();
   const countLabel = isLoading ? 'SYNCING' : error ? 'NEWS OFFLINE' : `${data?.count ?? 0} LIVE STORIES`;
@@ -188,8 +195,8 @@ export function NewsSidePanel({ onSeeAll }: { onSeeAll: () => void }) {
         <span className="cmc-news-earth-launch__satellite" />
       </span>
       <span className="cmc-news-earth-launch__meta">
-        <span className="cmc-news-earth-launch__eyebrow"><span /> Cambodia · Education</span>
-        <span className="cmc-news-earth-launch__count">{countLabel}</span>
+        <span className="cmc-news-earth-launch__eyebrow"><span /><MatrixText text="Cambodia · Education" /></span>
+        <span className="cmc-news-earth-launch__count"><MatrixText text={countLabel} /></span>
         <ArrowUpRight aria-hidden="true" />
       </span>
     </button>

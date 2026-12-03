@@ -1,0 +1,65 @@
+/* Keep the upper identity clear of the first row of navigation orbs. */
+.cmc-app[data-route='home'] .cmc-intelligence-identity {
+  top: 78px; left: clamp(16px, 4.6vw, 70px); width: 230px; padding: 0;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-title {
+  margin: 5px 0 4px; font-size: clamp(19px, 1.8vw, 26px); line-height: 1.02;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-subtitle { font-size: 10px; }
+
+/* The news Earth sits inside the right-hand rail, not on top of its first orb. */
+.cmc-app[data-route='home'] .cmc-news-earth-slot--sphere {
+  top: 110px;
+  right: calc(clamp(12px, 4.6vw, 70px) + var(--cmc-rail-size, 88px) + 22px);
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch {
+  display: flex; flex-direction: row; width: auto; gap: 8px; text-align: left;
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 64px; flex: 0 0 64px; }
+.cmc-app[data-route='home'] .cmc-news-earth-launch__meta {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  font: 700 9px/1.25 var(--holo-mono); letter-spacing: .08em;
+  color: #c4f8ff; text-shadow: 0 1px 5px #020813, 0 0 9px #32cde977;
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch__eyebrow { color: #b6f5ff !important; }
+.cmc-app[data-route='home'] .cmc-news-earth-launch__count { color: #a6e1ee; font-size: 9px; }
+.cmc-app[data-route='home'] .cmc-news-earth-launch__meta > svg { display: none; }
+html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__meta,
+html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__count { color: #c4f8ff; text-shadow: 0 1px 5px #020813, 0 0 9px #32cde977; }
+.cmc-news-matrix { display: inline-block; white-space: nowrap; }
+.cmc-news-matrix__glyph {
+  display: inline-block;
+  animation: cmc-news-matrix-fall 12s ease-out infinite;
+  animation-delay: calc(var(--glyph-index) * 35ms);
+}
+/* Brief, gentle staggered fall, followed by a long readable still period. */
+@keyframes cmc-news-matrix-fall {
+  0% { transform: translateY(-4px); opacity: .65; }
+  7%, 100% { transform: translateY(0); opacity: 1; }
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch:focus-visible { outline: 2px solid #b9f5ff; outline-offset: 5px; border-radius: 8px; }
+@media (max-width: 900px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { width: 165px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top: 76px; right: 12px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 52px; flex-basis: 52px; }
+}
+@media (max-width: 620px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { top: 76px; left: 14px; width: 135px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-title { font-size: 16px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top: 76px; right: 10px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch { gap: 4px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 40px; flex-basis: 40px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__meta { gap: 2px; font-size: 7px; letter-spacing: .02em; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__count { font-size: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-news-matrix__glyph { animation: none; }
+}
+@media (min-width: 901px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-telemetry { top: 82px; }
+}
+@media (max-height: 700px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { top: 72px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-title { font-size: 19px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-subtitle { display: none; }
+}
