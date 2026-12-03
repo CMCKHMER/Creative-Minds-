@@ -23,9 +23,43 @@
 .cmc-spotlight__dock-copy small, .cmc-spotlight__header, .cmc-spotlight__eyebrow { font: 700 10px/1.2 system-ui, sans-serif; letter-spacing: .14em; color: #a7e5fc; }
 .cmc-spotlight__dock-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .cmc-spotlight__discover { display: flex; align-items: center; gap: 3px; color: #c4eaff; font-size: 11px; font-weight: 700; }
-.cmc-spotlight__panel { position: relative; overflow: hidden; background-image: linear-gradient(90deg, #06111ffb 3%, #071628ee 35%, #0813275c 68%, #07101c22 100%), var(--spotlight-art); background-size: cover; background-position: center; }
-.cmc-spotlight__panel::before { content: ''; position: absolute; pointer-events: none; inset: 7px; border: 1px solid #67d9ff32; border-radius: 10px; }
-.cmc-spotlight__header { position: relative; display: flex; align-items: center; gap: 12px; min-height: 47px; padding: 5px 12px 5px 19px; border-bottom: 1px solid #70bbdc3d; }
+.cmc-spotlight__panel {
+  position: relative; overflow: hidden; isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(2.5% 0, 97.5% 0, 100% 6.25%, 100% 23.75%, 98.5% 28.75%, 98.5% 71.25%, 100% 76.25%, 100% 93.75%, 97.5% 100%, 2.5% 100%, 0 93.75%, 0 76.25%, 1.5% 71.25%, 1.5% 28.75%, 0 23.75%, 0 6.25%);
+  box-shadow: 0 18px 46px #01040edb, 0 0 0 1px #56a7e454, 0 0 26px #2dc9ff52, inset 0 0 24px #46dfff21;
+}
+/* An img resolves relative to the document, unlike a CSS url() which resolves
+   relative to the built stylesheet in /assets/ on GitHub Pages. */
+.cmc-spotlight__art, .cmc-spotlight__art-shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cmc-spotlight__art { object-fit: cover; object-position: center; z-index: -2; }
+.cmc-spotlight__art-shade { z-index: -1; background: linear-gradient(90deg, #06111ffb 3%, #071628ee 35%, #0813275c 68%, #07101c22 100%); }
+.cmc-spotlight__panel::before {
+  content: ''; position: absolute; z-index: 2; pointer-events: none; inset: 7px;
+  border: 1px solid #86dfff4d; border-radius: 11px;
+  box-shadow: inset 0 0 16px #59c8ff16;
+}
+/* The outline follows the chamfered frame and never intercepts clicks. */
+.cmc-spotlight__frame {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3;
+  pointer-events: none; filter: drop-shadow(0 0 5px #61dcff);
+  animation: cmc-spotlight-frame-light 9s ease-in-out infinite alternate;
+}
+@keyframes cmc-spotlight-frame-light {
+  from { opacity: .68; }
+  to { opacity: 1; }
+}
+@keyframes cmc-spotlight-edge-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(230%); }
+}
+.cmc-spotlight__header { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; min-height: 47px; padding: 5px 12px 5px 19px; border-bottom: 1px solid #70bbdc3d; }
+.cmc-spotlight__header::after {
+  content: ''; position: absolute; left: 0; top: 0; width: 36%; height: 1px;
+  pointer-events: none; background: linear-gradient(90deg, transparent, #b8f5ff, transparent);
+  box-shadow: 0 0 8px #7de4ff; animation: cmc-spotlight-edge-sweep 9s ease-in-out infinite alternate;
+}
 .cmc-spotlight__header > span:first-child { flex: 1; color: #e1f4ff; }
 .cmc-spotlight__header i, .cmc-spotlight__eyebrow i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #75e2ff; box-shadow: 0 0 10px #75e2ff; }
 .cmc-spotlight__header button, .cmc-spotlight__controls button { display: grid; place-items: center; border-radius: 8px; min-width: 36px; min-height: 36px; border: 0; background: transparent; }
@@ -41,6 +75,29 @@
 .cmc-spotlight__dots { display: flex; }.cmc-spotlight__dots button { min-width: 28px; min-height: 36px; }
 .cmc-spotlight__dots span { width: 8px; height: 8px; border-radius: 50%; background: #748da1; }
 .cmc-spotlight__dots button[aria-pressed='true'] span { background: #bdb0ff; box-shadow: 0 0 9px #a989ff; }
+/* Light mode keeps the same artwork and holographic geometry, with a pale
+   readable glass surface on the copy and control areas. */
+html.light .cmc-spotlight__panel { background: #eaf5fb; box-shadow: 0 18px 46px #1c4b7940, 0 0 22px #2189c744; }
+html.light .cmc-spotlight__art-shade { background: linear-gradient(90deg, #f5fbffff 2%, #eaf5fdf2 37%, #e3f4ff66 68%, #12345c30 100%); }
+html.light .cmc-spotlight__panel::before { border-color: #287da45c; box-shadow: inset 0 0 16px #92cde52b; }
+html.light .cmc-spotlight__frame { filter: drop-shadow(0 0 4px #168bb1); }
+html.light .cmc-spotlight__frame polygon { stroke: #1684a8; }
+html.light .cmc-spotlight__header { background: #edf8fcf2; border-color: #398aa254; color: #234761; }
+html.light .cmc-spotlight__header > span:first-child { color: #163c54; }
+html.light .cmc-spotlight__header .cmc-spotlight__position { background: #d8edf7; border-color: #5894ad; color: #133e58; }
+html.light .cmc-spotlight__header button { color: #163c54; }
+html.light .cmc-spotlight__eyebrow { color: #11677e; }
+html.light .cmc-spotlight__slide h2 { color: #102b43; text-shadow: none; }
+html.light .cmc-spotlight__slide p { color: #25465e; }
+html.light .cmc-spotlight__controls { background: #eaf5fbe8; }
+html.light .cmc-spotlight__controls button { color: #173f59; }
+html.light .cmc-spotlight__controls button:hover, html.light .cmc-spotlight__header button:hover { background: #8acbe04d; }
+html.light .cmc-spotlight__dots span { background: #617f91; }
+html.light .cmc-spotlight__dots button[aria-pressed='true'] span { background: #6246c2; }
+html.light .cmc-spotlight__dock { color: #173a53; background: linear-gradient(110deg, #f4fbff, #e8e5fb); border-color: #4c9bb9; }
+html.light .cmc-spotlight__dock-copy small, html.light .cmc-spotlight__discover { color: #175c76; }
+html.light .cmc-spotlight__spark { color: #135f7a; background: #d8f2fa; border-color: #67a9be; }
+html.light .cmc-spotlight button:focus-visible { outline-color: #095d82; }
 @media (max-width: 800px) { .cmc-spotlight--parked { width: min(400px, calc(100vw - 24px)); } .cmc-spotlight--centered { width: min(620px, calc(100vw - 24px)); } .cmc-spotlight--centered .cmc-spotlight__slide { padding: 18px; min-height: 200px; } }
 @media (max-width: 480px) { .cmc-spotlight--parked { top: calc(100dvh - 54px - env(safe-area-inset-bottom, 0px)); } .cmc-spotlight__panel { max-height: min(52dvh, 350px); overflow-y: auto; } .cmc-spotlight__slide { min-height: 175px; padding: 14px; } .cmc-spotlight__slide h2 { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .cmc-spotlight, .cmc-spotlight *, .cmc-spotlight *::before, .cmc-spotlight *::after { transition: none; animation: none; } }

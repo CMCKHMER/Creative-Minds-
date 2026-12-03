@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { SpotlightCarousel, SPOTLIGHT_ROUTES } from '../components/SpotlightCarousel';
 import { findPage } from '../lib/sitePages';
 
@@ -31,22 +31,38 @@ describe('home spotlight', () => {
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     try {
       const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
-      const panel = container.querySelector('.cmc-spotlight__panel') as HTMLElement;
-      expect(panel.style.getPropertyValue('--spotlight-art')).toContain('spotlight-teacher.webp');
+      const image = container.querySelector('.cmc-spotlight__art') as HTMLImageElement;
+      expect(image.getAttribute('src')).toContain('spotlight-teacher.webp');
       act(() => { vi.advanceTimersByTime(3000); });
-      expect(panel.style.getPropertyValue('--spotlight-art')).toContain('spotlight-toefl.webp');
+      expect(image.getAttribute('src')).toContain('spotlight-toefl.webp');
       expect(screen.getByRole('heading', { name: findPage(SPOTLIGHT_ROUTES[1])!.title })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Pause spotlight rotation' }));
       act(() => { vi.advanceTimersByTime(6000); });
-      expect(panel.style.getPropertyValue('--spotlight-art')).toContain('spotlight-toefl.webp');
+      expect(image.getAttribute('src')).toContain('spotlight-toefl.webp');
     } finally {
       hidden.mockRestore();
       vi.useRealTimers();
     }
   });
+  it('serves each image relative to the page, including a project subpath', () => {
+    vi.stubEnv('BASE_URL', './');
+    const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    const image = container.querySelector('.cmc-spotlight__art') as HTMLImageElement;
+    const buttons = ['Teacher tools', 'TOEFL iBT full mock test', 'Reading room', 'The Brain Lounge'];
+    const files = ['spotlight-teacher.webp', 'spotlight-toefl.webp', 'spotlight-reading.webp', 'spotlight-lounge.webp'];
+    buttons.forEach((title, i) => {
+      fireEvent.click(screen.getByRole('button', { name: `Show ${title}` }));
+      const src = image.getAttribute('src')!;
+      expect(new URL(src, 'https://example.com/Creative-Minds-/').pathname).toBe(`/Creative-Minds-/assets/images/${files[i]}`);
+      expect(existsSync(`public/assets/images/${files[i]}`)).toBe(true);
+    });
+    vi.unstubAllEnvs();
+  });
   it('hides for Sphere interactions and mounts only on home', () => {
     const css = readFileSync('src/components/spotlight-carousel.css', 'utf8');
     for (const attr of ['data-sphere-panel-open', 'data-galaxy-map-open', 'data-core-dialogue-open']) expect(css).toContain(attr);
+    for (const part of ['__panel', '__art-shade', '__frame', '__slide h2', '__controls', '__dock']) expect(css).toContain(`html.light .cmc-spotlight${part}`);
+    expect(css).toContain('prefers-reduced-motion: reduce');
     const app = readFileSync('src/App.tsx', 'utf8');
     expect(app).toContain('!page && !isTeacherCommandCenter && <SpotlightCarousel');
   });
