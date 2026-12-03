@@ -1,0 +1,10 @@
+/* Shared, low-specificity depth for native buttons in the React application.
+   Existing component-specific skins and positioning remain in control. */
+:where(#root) :where(button:not(:disabled):not([aria-disabled='true']):not([data-button-depth='off']), input[type='button']:not(:disabled):not([data-button-depth='off']), input[type='submit']:not(:disabled):not([data-button-depth='off']), input[type='reset']:not(:disabled):not([data-button-depth='off']), [role='button']:not([aria-disabled='true']):not([data-button-depth='off'])) {
+  box-shadow: inset 0 1px 0 #ffffff52, 0 2px 0 #050a18a8, 0 5px 12px #02061180, 0 0 10px #8c6af52e;
+}
+:where(html.light) :where(#root) :where(button:not(:disabled):not([aria-disabled='true']):not([data-button-depth='off']), input[type='button']:not(:disabled):not([data-button-depth='off']), input[type='submit']:not(:disabled):not([data-button-depth='off']), input[type='reset']:not(:disabled):not([data-button-depth='off']), [role='button']:not([aria-disabled='true']):not([data-button-depth='off'])) {
+  box-shadow: inset 0 1px 0 #ffffffd9, 0 2px 0 #6a8cae80, 0 5px 12px #18385a40, 0 0 10px #2b99cb24;
+}
+/* No universal transform or transition: existing individual-translate,
+   motion, position, focus, and disabled treatments remain untouched. */
