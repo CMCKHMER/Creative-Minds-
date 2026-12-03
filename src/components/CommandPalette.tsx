@@ -1,3 +1,6 @@
+import { useCoreVoiceConversation } from '../hooks/useCoreVoiceConversation';
+import { coreSpokenReply } from '../lib/coreSpokenReply';
+import { coreVoicePreferences } from '../lib/coreVoicePreferences';
 import { buildContentIndex, searchContent } from '../lib/coreContent';
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
@@ -19,7 +22,7 @@ import { coreMemory } from '../lib/coreMemory';
 //
 // The palette is lazy-mounted by the navbar: it costs nothing until first use.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowRight, Clock3, CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Clock3, CornerDownLeft, Mic, MicOff, Search, Sparkles, X } from 'lucide-react';
 import type { SearchHit } from '../lib/searchPages';
 import { ATLAS_SECTORS, atlasDestinations, CORE_PROMPTS, CORE_RECOMMENDATION_SCORE, corePathLabel, searchCore } from '../lib/coreSearch';
 import { PAGE_GROUPS, type SitePage } from '../lib/sitePages';
@@ -53,6 +56,52 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusTo = useRef<HTMLElement | null>(null);
   const listId = useId();
+  const preference = useSyncExternalStore(coreVoicePreferences.subscribe, coreVoicePreferences.getSnapshot, coreVoicePreferences.getSnapshot);
+  const [voiceReply, setVoiceReply] = useState('');
+  const [voiceError, setVoiceError] = useState('');
+  const replyRef = useRef<HTMLParagraphElement>(null);
+  const spokenRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const [replySequence, setReplySequence] = useState(0);
+  const replyTimer = useRef<number | null>(null);
+  const stopReply = useCallback(() => {
+    if (replyTimer.current !== null) { window.clearTimeout(replyTimer.current); replyTimer.current = null; }
+    if (spokenRef.current) {
+      spokenRef.current.onstart = spokenRef.current.onend = spokenRef.current.onerror = null;
+      spokenRef.current = null;
+      try { window.speechSynthesis.cancel(); } catch { /* unavailable */ }
+      window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false }));
+    }
+  }, []);
+  const microphone = useCoreVoiceConversation(open && !atlas, text => {
+    setQuery(text); setActive(0); setVoiceReply(coreSpokenReply(text, admin)); setReplySequence(n => n + 1);
+  });
+  useEffect(() => {
+    if (!open || atlas || !voiceReply || !replySequence || preference.mode === 'SILENT') return;
+    const caption = replyRef.current;
+    if (!caption || caption.textContent !== voiceReply) return;
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceError('Voice playback unavailable; the response is shown below.'); return; }
+      const utterance = new SpeechSynthesisUtterance(caption.textContent);
+      utterance.lang = 'en'; utterance.rate = 0.94; utterance.pitch = 1; utterance.volume = 0.7;
+      const local = window.speechSynthesis.getVoices().find(voice => voice.localService && /^en([_-]|$)/i.test(voice.lang));
+      if (local) utterance.voice = local;
+      spokenRef.current = utterance;
+      utterance.onstart = () => { if (spokenRef.current === utterance) window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: true })); };
+      utterance.onend = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
+      utterance.onerror = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; setVoiceError('Voice playback unavailable; the response is shown below.'); window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
+      setVoiceError(''); replyTimer.current = window.setTimeout(() => { stopReply(); setVoiceError('Voice playback unavailable; the response is shown below.'); }, 20000); window.speechSynthesis.speak(utterance);
+    } catch { stopReply(); setVoiceError('Voice playback unavailable; the response is shown below.'); }
+    return stopReply;
+  }, [open, atlas, voiceReply, replySequence, preference.mode, stopReply]);
+  useEffect(() => {
+    const hide = () => { if (document.hidden) stopReply(); };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, [stopReply]);
+  useEffect(() => {
+    let scope = coreMemory.getScope();
+    return coreMemory.subscribe(() => { const next = coreMemory.getScope(); if (scope !== next) { scope = next; stopReply(); setVoiceReply(''); setQuery(''); } });
+  }, [stopReply]);
 
   const hits = useMemo(() => searchCore(query), [query]);
 
@@ -103,7 +152,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   useEffect(() => {
     if (!open) return;
     restoreFocusTo.current = document.activeElement as HTMLElement | null;
-    setQuery('');
+    setQuery(''); setVoiceReply(''); setVoiceError('');
     setActive(0);
     setSector('');
     ratedRef.current = ''; setRated('');
@@ -128,11 +177,13 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     if (query.trim()) coreMemory.recordSearch(selected ?? searchTopic);
   }, [query, searchTopic]);
   const dismiss = () => {
+    microphone.cancel(); stopReply();
     rememberSearch();
     onClose();
   };
 
   const choose = (page: SitePage | undefined) => {
+    microphone.cancel(); stopReply();
     rememberSearch(page?.id);
     if (!page) return;
     if (query.trim() && decision?.content && page.id === suggestedPage?.id && decisionContext) {
@@ -229,7 +280,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+            onChange={(e) => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(e.target.value); setActive(0); }}
             placeholder={atlas ? "Find a destination…" : "Show me TOEFL speaking resources…"}
             aria-label={atlas ? "Search the Star Atlas" : "Ask the CMC AI Core"}
             role="combobox"
@@ -241,8 +292,11 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             spellCheck={false}
             maxLength={180}
           />
+          {!atlas && <button type="button" className="cmc-core-mic" aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); setVoiceReply(''); microphone.listening ? microphone.cancel() : microphone.start(); }}>
+            {microphone.listening ? <MicOff size={19} aria-hidden="true" /> : <Mic size={19} aria-hidden="true" />}
+          </button>}
           {query ? (
-            <button type="button" className="cmc-palette-clear" onClick={() => { setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
+            <button type="button" className="cmc-palette-clear" onClick={() => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
@@ -250,6 +304,13 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           )}
         </div>
 
+        {!atlas && <div className="cmc-core-voice-info">
+          <p>Tap the microphone to ask about CMC destinations. Your browser may send audio to its speech recognition provider. Review the transcript before choosing a result.</p>
+          <p role="status">{microphone.supported ? microphone.status : 'Voice input is unavailable in this browser. You can type instead.'}</p>
+          <div className="cmc-core-voice-settings"><button type="button" disabled={!preference.ready} onClick={() => coreVoicePreferences.toggle()} aria-pressed={preference.mode !== 'SILENT'}>{preference.mode === 'SILENT' ? 'Unmute voice response' : 'Mute voice response'}</button></div>
+          {voiceReply && <p ref={replyRef} className="cmc-core-voice-reply" role="status">{voiceReply}</p>}
+          {voiceError && <p role="status">{voiceError}</p>}
+        </div>}
         {atlas && !query && <label className="cmc-atlas-filter">
           Sector
           <select value={sector} onChange={(event) => { setSector(event.target.value); setActive(0); }}>
@@ -259,7 +320,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         </label>}
         {!atlas && !query && <div className="cmc-core-prompts" aria-label="Suggested questions">
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
-          {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
+          {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
         {showWhy && decision && (
           <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
