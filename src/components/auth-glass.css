@@ -1,0 +1,70 @@
+/* Frosted, dimensional authentication panel. Kept separate from the Sphere canvas. */
+.cmc-auth-overlay {
+  background: rgba(3, 10, 25, .72);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.cmc-app .cmc-auth-overlay .cmc-auth-glass,
+.cmc-auth-overlay .cmc-auth-glass {
+  isolation: isolate;
+  color: #eef7ff;
+  border: 1px solid rgba(168, 211, 245, .52);
+  background: #14263b;
+  background-image: linear-gradient(155deg, rgba(57, 94, 125, .96), rgba(16, 31, 50, .97) 52%, rgba(11, 22, 39, .98));
+  box-shadow: 0 32px 75px rgba(0, 5, 16, .62), 0 12px 0 -7px rgba(7, 20, 34, .85), inset 0 1px 0 rgba(255, 255, 255, .3), inset 1px 0 0 rgba(198, 231, 255, .12), inset -1px -1px 0 rgba(3, 12, 25, .55);
+  transform: none;
+}
+.cmc-auth-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 10% 0%, rgba(159, 226, 255, .18), transparent 48%), linear-gradient(115deg, rgba(255, 255, 255, .08), transparent 38%);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .cmc-app .cmc-auth-overlay .cmc-auth-glass,
+  .cmc-auth-overlay .cmc-auth-glass {
+    background-color: rgba(11, 22, 39, .82);
+    background-image: linear-gradient(155deg, rgba(49, 81, 111, .88), rgba(15, 30, 49, .94) 52%, rgba(10, 22, 39, .96));
+    -webkit-backdrop-filter: blur(24px) saturate(115%);
+    backdrop-filter: blur(24px) saturate(115%);
+  }
+}
+.cmc-auth-glass :is(input:not([type='radio']), select) {
+  color: #f4f9ff;
+  background: rgba(5, 17, 31, .82);
+  border-color: rgba(155, 191, 220, .45);
+  box-shadow: inset 0 2px 7px rgba(0, 5, 16, .3), 0 1px 0 rgba(255, 255, 255, .08);
+}
+.cmc-auth-glass :is(input:not([type='radio']), select)::placeholder { color: #a9bbcb; opacity: 1; }
+.cmc-auth-glass :is(input, button, select):focus-visible,
+.cmc-auth-glass label:has(input[type='radio']:focus-visible) { outline: 2px solid #a8e9ff; outline-offset: 3px; }
+.cmc-auth-glass :is(.text-slate-400, .text-slate-500, .text-slate-600) { color: #c0d1df; }
+.cmc-auth-glass :is(input + span, p, label, legend) { text-shadow: 0 1px 2px rgba(0, 6, 15, .18); }
+
+html.light .cmc-auth-overlay { background: rgba(31, 47, 67, .42); }
+html.light .cmc-app .cmc-auth-overlay .cmc-auth-glass,
+html.light .cmc-auth-overlay .cmc-auth-glass {
+  color: #102b40;
+  border-color: rgba(98, 135, 159, .62);
+  background: #f1f8fc;
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, .97), rgba(224, 239, 247, .96) 55%, rgba(204, 225, 238, .97));
+  box-shadow: 0 32px 75px rgba(36, 58, 78, .35), 0 12px 0 -7px rgba(100, 137, 161, .42), inset 0 1px 0 #fff, inset 1px 0 0 rgba(255, 255, 255, .75), inset -1px -1px 0 rgba(104, 147, 173, .3);
+}
+html.light .cmc-auth-glass::before { background: radial-gradient(ellipse at 10% 0%, rgba(255, 255, 255, .8), transparent 48%); }
+html.light .cmc-auth-glass :is(input:not([type='radio']), select) { color: #102b40; background: rgba(255, 255, 255, .9); border-color: #7e9cb1; box-shadow: inset 0 2px 6px rgba(42, 74, 94, .1); }
+html.light .cmc-auth-glass :is(input:not([type='radio']), select)::placeholder { color: #506b7e; }
+html.light .cmc-auth-glass :is(.text-slate-400, .text-slate-500, .text-slate-600) { color: #405b6d; }
+html.light .cmc-auth-glass :is(input + span, p, label, legend) { text-shadow: none; }
+html.light .cmc-auth-glass :is(input, button, select):focus-visible,
+html.light .cmc-auth-glass label:has(input[type='radio']:focus-visible) { outline-color: #125b82; }
+@media (prefers-reduced-motion: reduce) {
+  .cmc-auth-glass *, .cmc-auth-glass *::before, .cmc-auth-glass *::after { animation: none; transition: none; }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html.light .cmc-app .cmc-auth-overlay .cmc-auth-glass,
+  html.light .cmc-auth-overlay .cmc-auth-glass { background-color: rgba(226, 239, 246, .83); background-image: linear-gradient(155deg, rgba(255, 255, 255, .9), rgba(224, 239, 247, .88) 55%, rgba(204, 225, 238, .92)); }
+}
