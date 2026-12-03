@@ -56,7 +56,13 @@ export function SpotlightCarousel({ onNavigate }: { onNavigate: (id: string) => 
           <span className="cmc-spotlight__discover">Discover <ArrowUpRight size={14} aria-hidden="true" /></span>
         </button>
       ) : (
-        <div id="cmc-spotlight-panel" className="cmc-spotlight__panel" style={{ '--spotlight-art': `url("${import.meta.env.BASE_URL}assets/images/${presentation.image}")` } as React.CSSProperties}>
+        <div id="cmc-spotlight-panel" className="cmc-spotlight__panel">
+          <svg className="cmc-spotlight__frame" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs><linearGradient id="spotlight-frame-gradient" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a7f4ff" /><stop offset=".45" stopColor="#55bff4" /><stop offset=".72" stopColor="#b899ff" /><stop offset="1" stopColor="#8cecff" /></linearGradient></defs>
+            <polygon points="25,1 975,1 999,25 999,95 985,115 985,285 999,305 999,375 975,399 25,399 1,375 1,305 15,285 15,115 1,95 1,25" fill="none" stroke="url(#spotlight-frame-gradient)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <img className="cmc-spotlight__art" src={`${import.meta.env.BASE_URL}assets/images/${presentation.image}`} alt="" aria-hidden="true" />
+          <div className="cmc-spotlight__art-shade" aria-hidden="true" />
           <div className="cmc-spotlight__header"><span><i aria-hidden="true" /> CMC SPOTLIGHT</span><span>{String(index + 1).padStart(2, '0')} / {String(features.length).padStart(2, '0')}</span>
             <button className="cmc-spotlight__position" type="button" onClick={() => setParked(value => !value)}>{parked ? 'Center spotlight' : 'Move aside'}</button>
             <button ref={closeRef} type="button" aria-label="Minimize Spotlight" onClick={() => { setExpanded(false); requestAnimationFrame(() => dockRef.current?.focus()); }}><X size={15} aria-hidden="true" /></button>
