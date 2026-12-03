@@ -1,3 +1,4 @@
+import { matchCoreFaq } from '../lib/coreSiteKnowledge';
 import { useCoreVoiceConversation } from '../hooks/useCoreVoiceConversation';
 import { coreSpokenReply } from '../lib/coreSpokenReply';
 import { coreVoicePreferences } from '../lib/coreVoicePreferences';
@@ -73,7 +74,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     }
   }, []);
   const microphone = useCoreVoiceConversation(open && !atlas, text => {
-    setQuery(text); setActive(0); setVoiceReply(coreSpokenReply(text, admin)); setReplySequence(n => n + 1);
+    setQuery(text); setActive(0); setVoiceReply(coreSpokenReply(text, admin, decisionContext?.())); setReplySequence(n => n + 1);
   });
   useEffect(() => {
     if (!open || atlas || !voiceReply || !replySequence || preference.mode === 'SILENT') return;
@@ -104,6 +105,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   }, [stopReply]);
 
   const hits = useMemo(() => searchCore(query), [query]);
+  const faqAnswer = !atlas && query.trim() ? matchCoreFaq(query) : undefined;
 
   const destinations = useMemo(() => atlasDestinations(admin), [admin]);
   // This list belongs to the current tab and account, not the browser-wide Flight Log.
@@ -322,6 +324,9 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
           {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
+        {faqAnswer && <section className="cmc-core-next-step" aria-label="Answer from the CMC FAQ">
+          <div><strong>{faqAnswer.question}</strong><p>{faqAnswer.answer}</p><small>Source: CMC Questions &amp; answers</small></div>
+        </section>}
         {showWhy && decision && (
           <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
             <div>
@@ -383,7 +388,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             );
           })}
 
-          {query && rows.length === 0 && (
+          {query && rows.length === 0 && !faqAnswer && (
             <p className="cmc-palette-empty">
               No catalog match for “{query}”. Try a subject, skill, or tool name.
             </p>
