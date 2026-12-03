@@ -10,7 +10,8 @@ describe('interactiveBooks catalog', () => {
     expect(INTERACTIVE_BOOKS.length).toBeGreaterThan(0);
     expect(new Set(INTERACTIVE_BOOKS.map((book) => book.id)).size).toBe(INTERACTIVE_BOOKS.length);
     for (const book of INTERACTIVE_BOOKS) {
-      expect(book.href).toMatch(/^\.\/library\/[a-z0-9-]+\.html$/);
+      if (book.status === 'available') expect(book.href).toMatch(/^\.\/library\/[a-z0-9-]+\.html$/);
+      else expect(book.href).toBeNull();
       expect(book.cover).toMatch(/^library\/covers\/[a-z0-9-]+\.jpg$/);
     }
   });
@@ -26,17 +27,20 @@ describe('interactiveBooks catalog', () => {
 
   describe('shipped assets', () => {
     for (const book of INTERACTIVE_BOOKS) {
-      const gameFile = resolve(publicDir, book.href.replace('./', ''));
+      const gameFile = book.href ? resolve(publicDir, book.href.replace('./', '')) : null;
       const coverFile = resolve(publicDir, book.cover);
       // While a new book's assets have not been committed yet, only the
       // catalog is checked; the moment public/library/<id>.html and its
       // cover land, the full audit turns on automatically.
-      it.skipIf(!existsSync(gameFile))(`ships ${book.id} under public/library/ with the title inside`, () => {
-        const html = readFileSync(gameFile, 'utf8');
+      it.skipIf(book.status !== 'available')(`ships ${book.id} under public/library/ with the title inside`, () => {
+        expect(gameFile).not.toBeNull();
+        expect(existsSync(gameFile!)).toBe(true);
+        const html = readFileSync(gameFile!, 'utf8');
         expect(html).toContain(book.title);
       });
 
-      it.skipIf(!existsSync(coverFile))(`ships a real cover image for ${book.id}`, () => {
+      it.skipIf(book.status !== 'available')(`ships a real cover image for ${book.id}`, () => {
+        expect(existsSync(coverFile)).toBe(true);
         expect(statSync(coverFile).size).toBeGreaterThan(20_000);
       });
     }

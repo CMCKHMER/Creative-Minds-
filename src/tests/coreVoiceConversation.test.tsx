@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { useCoreVoiceConversation } from '../hooks/useCoreVoiceConversation';
 import { CommandPalette } from '../components/CommandPalette';
 import { coreMemory } from '../lib/coreMemory';
 import { coreVoicePreferences } from '../lib/coreVoicePreferences';
@@ -37,6 +38,15 @@ describe('Core voice conversation', () => {
     const response = coreSpokenReply('library', false);
     expect(screen.getByText(response)).toBeTruthy(); expect(speak).toHaveBeenCalledOnce();
     expect(speak.mock.calls[0][0].text).toBe(response); expect(navigate).not.toHaveBeenCalled();
+  });
+  it('delivers a recognition result to the latest committed callback after a rerender', () => {
+    const first = vi.fn(); const latest = vi.fn();
+    const hook = renderHook(({ callback }) => useCoreVoiceConversation(true, callback), { initialProps: { callback: first } });
+    act(() => hook.result.current.start());
+    const recognizer = Recognition.instances[0];
+    hook.rerender({ callback: latest });
+    act(() => recognizer.onresult?.({ results: [Object.assign([{ transcript: 'library' }], { isFinal: true })] }));
+    expect(first).not.toHaveBeenCalled(); expect(latest).toHaveBeenCalledWith('library');
   });
   it('respects silent mode and handles unmatched requests honestly', () => {
     setup(); fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));

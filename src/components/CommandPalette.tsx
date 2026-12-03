@@ -292,7 +292,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             spellCheck={false}
             maxLength={180}
           />
-          {!atlas && <button type="button" className="cmc-core-mic" aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); setVoiceReply(''); microphone.listening ? microphone.cancel() : microphone.start(); }}>
+          {!atlas && <button type="button" className="cmc-core-mic" aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); setVoiceReply(''); if (microphone.listening) microphone.cancel(); else microphone.start(); }}>
             {microphone.listening ? <MicOff size={19} aria-hidden="true" /> : <Mic size={19} aria-hidden="true" />}
           </button>}
           {query ? (
