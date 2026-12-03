@@ -16,6 +16,17 @@ describe('interactiveBooks catalog', () => {
     }
   });
 
+  it('does not offer The Hollow Below until its complete game is shipped', () => {
+    const book = INTERACTIVE_BOOKS.find((entry) => entry.id === 'the-hollow-below');
+    expect(book).toBeDefined();
+    if (!existsSync(resolve(publicDir, 'library/the-hollow-below.html'))) {
+      expect(book!.status).toBe('coming-soon');
+      expect(book!.href).toBeNull();
+    }
+    expect(existsSync(resolve(publicDir, book!.cover))).toBe(true);
+    expect(statSync(resolve(publicDir, book!.cover)).size).toBeGreaterThan(20_000);
+  });
+
   it('gives every card complete copy', () => {
     for (const book of INTERACTIVE_BOOKS) {
       expect(book.about.length).toBeGreaterThan(80);
