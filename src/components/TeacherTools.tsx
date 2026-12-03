@@ -591,7 +591,7 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
         <div className="grid gap-4 lg:grid-cols-2">
           {/* DICE CARD — compact */}
-          <article className="relative overflow-hidden rounded-2xl border border-cyan-200/20 bg-gradient-to-br from-cyan-400/[0.08] via-slate-900/90 to-sky-500/[0.06] p-5 shadow-[0_16px_50px_-40px_rgba(34,211,238,.55)]">
+          <article className="cmc-teacher-tool-card cmc-teacher-tool-card--dice relative overflow-hidden rounded-2xl border border-cyan-200/20 bg-gradient-to-br from-cyan-400/[0.08] via-slate-900/90 to-sky-500/[0.06] p-5 shadow-[0_16px_50px_-40px_rgba(34,211,238,.55)]">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="grid h-9 w-9 place-items-center rounded-lg border border-cyan-200/25 bg-cyan-200/10 text-cyan-200">
@@ -610,7 +610,7 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
           </article>
 
           {/* WHEEL CARD — compact */}
-          <article className="relative overflow-hidden rounded-2xl border border-amber-200/20 bg-gradient-to-br from-amber-400/[0.08] via-slate-900/90 to-orange-500/[0.06] p-5 shadow-[0_16px_50px_-40px_rgba(251,191,36,.55)]">
+          <article className="cmc-teacher-tool-card cmc-teacher-tool-card--wheel relative overflow-hidden rounded-2xl border border-amber-200/20 bg-gradient-to-br from-amber-400/[0.08] via-slate-900/90 to-orange-500/[0.06] p-5 shadow-[0_16px_50px_-40px_rgba(251,191,36,.55)]">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="grid h-9 w-9 place-items-center rounded-lg border border-amber-200/25 bg-amber-200/10 text-amber-200">
@@ -625,7 +625,7 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
                 <Sparkles className="h-2.5 w-2.5" /> Live
               </span>
             </div>
-            <WheelSpinPicker size={240} />
+            <WheelSpinPicker size={210} />
           </article>
         </div>
 
@@ -633,10 +633,10 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
         <Reveal className="mt-6">
           <a
             href="./studio/"
-            className="group relative block overflow-hidden rounded-2xl border border-violet-200/25 bg-gradient-to-br from-violet-400/[0.08] via-slate-900/90 to-indigo-500/[0.06] transition hover:-translate-y-0.5 hover:border-violet-200/45"
+            className="cmc-studio-card group relative block overflow-hidden rounded-2xl border border-violet-200/25 bg-gradient-to-br from-violet-400/[0.08] via-slate-900/90 to-indigo-500/[0.06] transition hover:-translate-y-0.5 hover:border-violet-200/45"
           >
             {/* Showcase image */}
-            <div className="relative aspect-[1344/500] w-full overflow-hidden">
+            <div className="cmc-studio-card__art relative aspect-[1344/500] w-full overflow-hidden">
               <img
                 src="./images/teacher-tools/studio-card.webp"
                 alt="Creative Minds Studio — layers, blend modes, fonts, photo filters, Word + Excel modes, PDF export"
@@ -651,8 +651,10 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
               </span>
             </div>
 
-            {/* Content below image — tools & customization grid (no duplicate title) */}
-            <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="cmc-studio-card__body">
+              <div className="cmc-studio-card__intro"><span>CREATIVE TOOLS</span><h2>Creative Minds Studio</h2><p>Create documents, designs and classroom resources in your browser.</p></div>
+            {/* Feature labels describe the Studio; the entire card is the link. */}
+            <div className="cmc-studio-card__features grid grid-cols-2 gap-2 p-4 sm:grid-cols-3 lg:grid-cols-4">
               {[
                 { icon: Layers, label: 'Layers + 16 blend modes', color: 'violet' },
                 { icon: FileImage, label: 'PNG · JPG · SVG · PDF', color: 'cyan' },
@@ -692,10 +694,11 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
             </div>
 
             {/* CTA */}
-            <div className="flex items-center justify-center gap-2 p-4 border-t border-white/8">
+            <div className="cmc-studio-card__action flex items-center justify-center gap-2 p-4 border-t border-white/8">
               <span className="cmc-studio-open inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-300 to-indigo-300 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-[0_8px_24px_-10px_rgba(139,92,246,.6)] transition group-hover:-translate-y-0.5">
                 Open Studio <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
+            </div>
             </div>
           </a>
         </Reveal>
