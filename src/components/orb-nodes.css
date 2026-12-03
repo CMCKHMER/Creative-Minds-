@@ -1,0 +1,58 @@
+/* Six destination nodes float on the same dark sphere canvas in both themes. */
+.cmc-app[data-route='home'] .cmc-orb-paths {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+}
+.cmc-orb-paths path { fill: none; vector-effect: non-scaling-stroke; }
+.cmc-orb-paths__base { stroke: #a58ae0; stroke-width: 1; opacity: .16; }
+.cmc-orb-paths__signal { stroke: #9cedff; stroke-width: 1.2; opacity: 0; transition: opacity .22s ease; }
+.cmc-orb-paths__signal[data-active='true'] { opacity: .62; }
+.cmc-orb-paths__signal[data-opening='true'] { stroke-dasharray: 1; animation: cmc-orb-signal .48s ease-out both; }
+@keyframes cmc-orb-signal { from { stroke-dashoffset: 1; opacity: .8; } to { stroke-dashoffset: 0; opacity: .8; } }
+
+.cmc-app[data-route='home'] .cmc-orb-node,
+html.light .cmc-app[data-route='home'] .cmc-orb-node {
+  color: #f5f7ff !important;
+  border: 1px solid #b29bea8c !important;
+  background: radial-gradient(circle at 50% 38%, #17223cde 0%, #101026eb 65%, #080d1bf2 100%) !important;
+  box-shadow: inset 0 0 15px #9667db30, inset 0 -5px 14px #42cbe51b, 0 0 10px #8d6ae821 !important;
+  text-shadow: 0 1px 3px #040715 !important;
+  transform: none !important; filter: none !important;
+  transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
+}
+.cmc-app[data-route='home'] .cmc-orb-node::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
+  border: 1px solid #bca5f333; border-top-color: #c5b3f28c; border-right-color: #88eaff48;
+  transition: inset .3s ease, border-color .3s ease, box-shadow .3s ease;
+  animation: cmc-orb-rotate 24s linear infinite;
+}
+@keyframes cmc-orb-rotate { to { transform: rotate(360deg); } }
+.cmc-app[data-route='home'] .cmc-orb-node:is(:hover, :focus-visible),
+html.light .cmc-app[data-route='home'] .cmc-orb-node:is(:hover, :focus-visible) {
+  color: #fff !important; transform: none !important; filter: none !important;
+  border-color: #d4c5ff !important;
+  box-shadow: inset 0 0 20px #a578ed4a, 0 0 16px #b189ff55 !important;
+}
+.cmc-app[data-route='home'] .cmc-orb-node:is(:hover, :focus-visible)::after { inset: -7px; border-color: #c6a7ff99; border-top-color: #e4d7ff; box-shadow: 0 0 10px #b18aff55; animation-duration: 8s; }
+.cmc-app[data-route='home'] .cmc-orb-node[data-orb-active='true'],
+html.light .cmc-app[data-route='home'] .cmc-orb-node[data-orb-active='true'] {
+  background: radial-gradient(circle at 50% 38%, #15506be8, #121a36f2 72%) !important;
+  border-color: #9deeff !important;
+}
+.cmc-app[data-route='home'] .cmc-orb-node[data-orb-opening='true']::after { animation: cmc-orb-open .48s ease-out 1; }
+@keyframes cmc-orb-open { 50% { box-shadow: 0 0 22px #8deeffaa; border-color: #b8f5ff; transform: scale(1.12); } }
+.cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__icon, .cmc-intelligence-module__icon) {
+  color: #f6fbff !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
+  width: 24px; height: 24px; flex: 0 0 24px;
+}
+.cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__icon, .cmc-intelligence-module__icon) svg { width: 18px; height: 18px; }
+.cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__layer, .cmc-intelligence-module__copy small) { color: #d5c9f6 !important; font-size: 6px; line-height: 1.1; letter-spacing: .08em; opacity: 1; }
+.cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__label, .cmc-intelligence-module__copy strong) { color: #fff !important; font-size: 10px; font-weight: 700; line-height: 1.1; }
+.cmc-app[data-route='home'] .cmc-orb-node:focus-visible { outline: 2px solid #bff5ff !important; outline-offset: 7px; }
+@media (max-width: 620px), (max-height: 700px) {
+  .cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__icon, .cmc-intelligence-module__icon) { width: 19px; height: 19px; flex-basis: 19px; }
+  .cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__icon, .cmc-intelligence-module__icon) svg { width: 16px; height: 16px; }
+  .cmc-app[data-route='home'] .cmc-orb-node :is(.cmc-intelligence-node__label, .cmc-intelligence-module__copy strong) { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app[data-route='home'] .cmc-orb-node, .cmc-app[data-route='home'] .cmc-orb-node::after, .cmc-orb-paths__signal { animation: none !important; transition: none !important; }
+}

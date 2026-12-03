@@ -18,7 +18,7 @@ describe('living education network shell', () => {
     expect(appSource).toContain('<SectionDirectory immersive galaxyActive={!page');
     // The intelligence layer belongs to the home world only; the command-centre
     // route is a hand-off to its own page and must not double the overlay.
-    expect(appSource).toContain('{!page && <IntelligenceOverlay />}');
+    expect(appSource).toContain('{!page && <IntelligenceOverlay onNavigate={flyToPage} />}');
     expect(appSource).not.toContain('<TeacherCommandCenter />');
     expect(appSource).toContain('<NewsSidePanel onSeeAll={openNewsPage} />');
   });
