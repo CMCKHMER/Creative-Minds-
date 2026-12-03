@@ -14,6 +14,7 @@ import { SpinLogo } from './SpinLogo';
 import { KnowledgeProfile } from './KnowledgeProfile';
 import { AvatarBadge } from './AvatarBadge';
 import { useAvatar } from '../hooks/useAvatar';
+import { useHomeHeaderClearance } from '../hooks/useHomeHeaderClearance';
 
 // The profile-picture panel is opened rarely: keep it out of the first load.
 const ProfilePhotoModal = lazy(() => import('./ProfilePhotoModal').then((m) => ({ default: m.ProfilePhotoModal })));
@@ -35,6 +36,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
+  const headerRef = useRef<HTMLElement>(null);
+  useHomeHeaderClearance(headerRef, bannerVisible);
   // User session — used to switch the "Join CMC" button to a "Hi, [name]"
   // pill + dropdown when the user is already signed in. Re-renders on
   // `cmc-auth-changed` events (fired by TeacherPassModal / useFirebaseAuth).
@@ -158,7 +161,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       )}
 
       {/* Main Sticky Navbar */}
-      <header className={`cmc-nav sticky top-0 z-40 w-full transition-all duration-300 ${
+      <header ref={headerRef} className={`cmc-nav sticky top-0 z-40 w-full transition-all duration-300 ${
         isScrolled 
           ? 'cmc-nav-scrolled bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 shadow-2xl shadow-cyan-950/20 py-2.5 sm:py-3' 
           : 'bg-slate-950/50 backdrop-blur-sm border-b border-white/5 py-3 sm:py-4'
