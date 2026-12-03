@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Hollow Below</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#080606;--fg:#d4cfc4;--muted:#6b6458;--accent:#c8a84e;--card:rgba(12,8,8,0.94);--border:rgba(200,168,78,0.18);--danger:#943c3c}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Crimson Text',serif;background:var(--bg);color:var(--fg);overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--muted);border-radius:3px}
+
+#title-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;transition:opacity 1.6s ease}
+#title-screen.out{opacity:0;pointer-events:none}
+#title-cover{position:absolute;inset:0;z-index:0;background-color:#050303;background-size:cover;background-position:center center;background-repeat:no-repeat;filter:saturate(0.3) brightness(0.38) contrast(1.15);transition:filter 2s ease, transform 8s ease}
+#title-cover.loaded{animation:coverBreath 12s ease-in-out infinite}
+@keyframes coverBreath{0%,100%{transform:scale(1.02);filter:saturate(0.3) brightness(0.38) contrast(1.15)}50%{transform:scale(1.06);filter:saturate(0.35) brightness(0.42) contrast(1.1)}}
+#title-art{position:absolute;inset:0;z-index:0}
+#title-grain{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.06;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#title-vignette{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 15%,rgba(8,6,6,.45) 55%,rgba(8,6,6,.92) 100%)}
+#title-fade-bottom{position:absolute;bottom:0;left:0;right:0;height:40%;z-index:3;pointer-events:none;background:linear-gradient(to bottom,transparent 0%,rgba(8,6,6,.5) 40%,var(--bg) 100%)}
+#title-fade-top{position:absolute;top:0;left:0;right:0;height:25%;z-index:3;pointer-events:none;background:linear-gradient(to bottom,var(--bg) 0%,transparent 100%)}
+#title-scan{position:absolute;left:0;right:0;height:2px;z-index:4;pointer-events:none;background:linear-gradient(90deg,transparent 0%,rgba(200,168,78,0.06) 20%,rgba(200,168,78,0.1) 50%,rgba(200,168,78,0.06) 80%,transparent 100%);animation:scanDown 6s ease-in-out infinite}
+@keyframes scanDown{0%{top:-2px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.title-content{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}
+.title-main{font-size:clamp(2.2rem,8vw,5rem);font-weight:700;letter-spacing:.2em;text-transform:uppercase;line-height:1.05;color:var(--fg);text-shadow:0 0 80px rgba(0,0,0,0.8),0 2px 20px rgba(0,0,0,0.6)}
+.title-line{width:0;height:1px;background:var(--accent);margin:1.4rem auto 0;animation:lineGrow 2.5s ease-in-out infinite}
+@keyframes lineGrow{0%,100%{width:20%;opacity:.25}50%{width:60%;opacity:1}}
+.title-sub{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:.45em;text-transform:uppercase;margin-top:1.2rem}
+.title-credit{font-family:'JetBrains Mono',monospace;font-size:.5rem;color:rgba(107,100,88,0.4);letter-spacing:.2em;margin-top:.6rem;text-transform:uppercase}
+.begin-btn{margin-top:2.8rem;font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);background:transparent;border:1px solid var(--accent);padding:.95rem 3.2rem;cursor:pointer;position:relative;overflow:hidden;transition:color .4s ease}
+.begin-btn::before{content:'';position:absolute;inset:0;background:var(--accent);transform:translateX(-101%);transition:transform .4s ease;z-index:-1}
+.begin-btn:hover{color:var(--bg)}.begin-btn:hover::before{transform:translateX(0)}
+.begin-btn:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.music-zone{margin-top:1.6rem;display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.music-zone.has-music{margin-top:1rem}
+.music-label{font-family:'JetBrains Mono',monospace;font-size:.52rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:.5rem;cursor:pointer;transition:color .3s ease;border:1px dashed rgba(200,168,78,0.15);padding:.45rem 1rem;border-radius:2px;background:rgba(8,6,6,0.5);backdrop-filter:blur(4px)}
+.music-label:hover{color:var(--accent);border-color:rgba(200,168,78,0.4)}
+.music-label i{font-size:.65rem}
+.music-label.active{border-style:solid;border-color:var(--accent);color:var(--accent)}
+.music-name{font-family:'JetBrains Mono',monospace;font-size:.5rem;color:var(--accent);letter-spacing:.1em;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.7}
+.music-hint{font-family:'JetBrains Mono',monospace;font-size:.45rem;color:rgba(107,100,88,0.35);letter-spacing:.15em}
+#drag-overlay{position:fixed;inset:0;z-index:300;background:rgba(8,6,6,0.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:1rem;border:2px dashed var(--accent)}
+#drag-overlay.show{display:flex}
+#drag-overlay .drag-icon{font-size:2.5rem;color:var(--accent);opacity:.5}
+#drag-overlay .drag-text{font-family:'JetBrains Mono',monospace;font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;color:var(--accent)}
+.endings-row{display:flex;gap:.5rem;margin-top:1.5rem;justify-content:center}
+.edot{width:7px;height:7px;border-radius:50%;border:1px solid var(--muted);transition:all .4s ease}
+.edot.found{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(200,168,78,.5)}
+.endings-label{font-family:'JetBrains Mono',monospace;font-size:.55rem;color:var(--muted);letter-spacing:.15em;margin-top:.7rem;text-align:center}
+
+#game-screen{position:relative;min-height:100vh;opacity:0;transition:opacity .8s ease}
+#game-screen.vis{opacity:1}
+#particles{position:fixed;inset:0;z-index:1;pointer-events:none}
+.img-wrap{position:relative;width:100%;height:52vh;min-height:260px;overflow:hidden;background:#050303}
+.img-wrap img{width:100%;height:100%;object-fit:cover;filter:saturate(.15) brightness(.4) contrast(1.1);transition:opacity .9s ease,transform 1.4s ease;opacity:0;transform:scale(1.06);position:absolute;inset:0;z-index:1}
+.img-wrap img.show{opacity:1;transform:scale(1)}
+.img-wrap img.custom-art{filter:saturate(.25) brightness(.45) contrast(1.2)}
+#art-canvas{position:absolute;inset:0;z-index:2;width:100%;height:100%}
+.img-vignette{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,rgba(8,6,6,.5) 65%,rgba(8,6,6,.97) 100%)}
+.img-fade{position:absolute;bottom:0;left:0;right:0;height:60%;z-index:4;pointer-events:none;background:linear-gradient(to bottom,transparent 0%,rgba(8,6,6,.6) 35%,var(--bg) 100%)}
+.img-grain{position:absolute;inset:0;opacity:.04;z-index:5;pointer-events:none;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.flash-overlay{position:absolute;inset:0;z-index:6;pointer-events:none;background:white;opacity:0;transition:opacity .05s ease}
+.flash-overlay.flash{opacity:.18;transition:opacity 0s}
+.scene-body{position:relative;z-index:10;max-width:700px;margin:-5rem auto 0;padding:0 1.5rem 6rem}
+.ch-tag{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.4em;text-transform:uppercase;color:var(--accent);opacity:0;transform:translateY(8px);transition:all .55s ease}
+.ch-tag.vis{opacity:1;transform:translateY(0)}
+.s-title{font-size:clamp(1.6rem,4vw,2.5rem);font-weight:700;line-height:1.1;margin:.4rem 0 1.4rem;opacity:0;transform:translateY(12px);transition:all .55s ease .12s;color:var(--fg)}
+.s-title.vis{opacity:1;transform:translateY(0)}
+.s-text{font-size:1.1rem;line-height:1.9;color:rgba(212,207,196,.8);margin-bottom:2.2rem}
+.s-text p{margin-bottom:1rem;opacity:0;transform:translateY(8px);transition:all .5s ease}
+.s-text p.vis{opacity:1;transform:translateY(0)}
+.choices{display:flex;flex-direction:column;gap:.6rem;opacity:0;transform:translateY(12px);transition:all .55s ease}
+.choices.vis{opacity:1;transform:translateY(0)}
+.ch-btn{font-family:'JetBrains Mono',monospace;font-size:.76rem;letter-spacing:.04em;color:var(--fg);background:var(--card);border:1px solid var(--border);padding:.95rem 1.3rem;text-align:left;cursor:pointer;transition:all .3s ease;position:relative;overflow:hidden;backdrop-filter:blur(6px)}
+.ch-btn::before{content:'';position:absolute;left:0;top:0;width:3px;height:100%;background:var(--accent);transform:scaleY(0);transition:transform .3s ease;transform-origin:bottom}
+.ch-btn:hover{border-color:var(--accent);background:rgba(200,168,78,.06);padding-left:1.8rem}
+.ch-btn:hover::before{transform:scaleY(1)}
+.ch-btn:active{transform:scale(.985)}
+.ch-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ch-btn .cn{color:var(--accent);margin-right:.7rem;font-weight:300}
+.end-banner{text-align:center;padding:2.5rem 1rem;margin-top:.5rem}
+.end-lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.5em;text-transform:uppercase;color:var(--accent);margin-bottom:.8rem}
+.end-t{font-size:clamp(1.7rem,5vw,2.8rem);font-weight:700;margin-bottom:.3rem;color:var(--fg)}
+.end-sub{font-style:italic;color:var(--muted);font-size:1rem;margin-bottom:2rem}
+.end-dots-row{display:flex;gap:.5rem;justify-content:center;margin-bottom:2rem}
+.end-dot-sm{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted);transition:all .4s ease}
+.end-dot-sm.found{background:var(--accent);border-color:var(--accent);box-shadow:0 0 8px rgba(200,168,78,.4)}
+.rst-btn{font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid var(--border);padding:.6rem 1.6rem;cursor:pointer;transition:all .3s ease;margin:.35rem}
+.rst-btn:hover{color:var(--accent);border-color:var(--accent)}
+.rst-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.inv-panel{position:fixed;top:1rem;right:1rem;z-index:50;font-family:'JetBrains Mono',monospace}
+.inv-tog{width:34px;height:34px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.78rem;transition:all .3s ease;backdrop-filter:blur(6px)}
+.inv-tog:hover{color:var(--accent);border-color:var(--accent)}
+.inv-drop{position:absolute;top:100%;right:0;margin-top:.4rem;background:var(--card);border:1px solid var(--border);padding:.8rem 1rem;min-width:180px;opacity:0;pointer-events:none;transform:translateY(-4px);transition:all .3s ease;backdrop-filter:blur(12px)}
+.inv-drop.open{opacity:1;pointer-events:all;transform:translateY(0)}
+.inv-lbl{font-size:.5rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.inv-item{font-size:.68rem;color:var(--fg);padding:.2rem 0;display:flex;align-items:center;gap:.45rem}
+.inv-item i{color:var(--accent);width:13px;text-align:center;font-size:.6rem}
+.inv-empty{font-size:.62rem;color:var(--muted);font-style:italic}
+.ctrl-bar{position:fixed;bottom:1rem;right:1rem;z-index:50;display:flex;gap:.4rem}
+.ctrl-btn{width:34px;height:34px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;transition:all .3s ease;backdrop-filter:blur(6px)}
+.ctrl-btn:hover{color:var(--accent);border-color:var(--accent)}
+.ctrl-btn.muted-icon{color:var(--danger)}
+.res-ind{position:fixed;bottom:1rem;left:1rem;z-index:50;display:flex;align-items:center;gap:.5rem;font-family:'JetBrains Mono',monospace}
+.res-lbl{font-size:.5rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.res-bars{display:flex;gap:2px;align-items:flex-end;height:14px}
+.res-bar{width:3px;background:rgba(107,100,88,0.3);border-radius:1px;transition:all .5s ease}
+.res-bar.on{background:var(--accent)}.res-bar.hot{background:var(--danger);animation:rpulse 1s ease-in-out infinite}
+@keyframes rpulse{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-4px)}30%{transform:translateX(4px)}45%{transform:translateX(-3px)}60%{transform:translateX(3px)}75%{transform:translateX(-2px)}90%{transform:translateX(2px)}}
+.shake{animation:shake .5s ease}
+.toast{position:fixed;bottom:3.5rem;left:50%;transform:translateX(-50%) translateY(20px);font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.1em;color:var(--accent);background:var(--card);border:1px solid var(--border);padding:.55rem 1.3rem;z-index:200;opacity:0;transition:all .4s ease;pointer-events:none;backdrop-filter:blur(10px);white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Resonance overload — subtle screen flicker at peak resonance */
+@keyframes resFlicker{0%,86%,100%{opacity:1}87%{opacity:.7}88%{opacity:1}93%{opacity:.82}94%{opacity:1}}
+.res-hot .img-wrap img.show{animation:resFlicker 3.4s steps(1,end) infinite}
+.continue-btn{margin-top:1.1rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);background:transparent;border:1px solid var(--border);padding:.7rem 2.4rem;cursor:pointer;transition:all .3s ease}
+.continue-btn:hover{color:var(--accent);border-color:var(--accent)}
+.continue-btn:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(max-width:640px){.img-wrap{height:38vh;min-height:200px}.scene-body{margin-top:-3rem;padding:0 1rem 5rem}.s-text{font-size:1rem}.res-ind{bottom:.7rem;left:.7rem}.inv-panel{top:.6rem;right:.6rem}.ctrl-bar{bottom:.7rem;right:.6rem}.title-main{letter-spacing:.1em}.title-credit{display:none}.music-label{font-size:.48rem;padding:.35rem .7rem}}
+</style>
+</head>
+<body>
+<div id="drag-overlay"><div class="drag-icon"><i class="fas fa-music"></i></div><div class="drag-text">Drop audio file</div></div>
+
+<div id="title-screen">
+  <div id="title-cover"></div>
+  <canvas id="title-art" style="display:none"></canvas>
+  <div id="title-grain"></div>
+  <div id="title-vignette"></div>
+  <div id="title-fade-top"></div>
+  <div id="title-fade-bottom"></div>
+  <div id="title-scan"></div>
+  <div class="title-content">
+    <div class="title-main">The Hollow Below</div>
+    <div class="title-line"></div>
+    <div class="title-sub">An Interactive Horror Story</div>
+    <div class="title-credit">Creative Direction & Editing by Ry Mam</div>
+    <div class="music-zone" id="music-zone">
+      <label class="music-label" id="music-label" for="music-input"><i class="fas fa-music"></i><span id="music-label-text">Drop MP3 here or click to browse</span></label>
+      <input type="file" id="music-input" accept="audio/*" style="display:none">
+      <div class="music-name" id="music-name" style="display:none"></div>
+      <div class="music-hint">Background music — loops during gameplay</div>
+    </div>
+    <button class="begin-btn" id="begin-btn" aria-label="Begin the story">Begin</button>
+    <button class="continue-btn" id="continue-btn" style="display:none" aria-label="Continue where you left off">Continue</button>
+    <div class="endings-label" id="endings-label-text" style="display:none">ENDINGS DISCOVERED</div>
+    <div class="endings-row" id="endings-dots"></div>
+  </div>
+</div>
+<audio id="bg-music" loop preload="auto"></audio>
+
+<div id="game-screen">
+  <canvas id="particles"></canvas>
+  <div class="img-wrap" id="img-wrap">
+    <canvas id="art-canvas"></canvas>
+    <img id="scene-img" src="" alt="">
+    <div class="img-vignette"></div>
+    <div class="img-fade"></div>
+    <div class="img-grain"></div>
+    <div class="flash-overlay" id="flash-overlay"></div>
+  </div>
+  <div class="scene-body" id="scene-body">
+    <div class="ch-tag" id="ch-tag"></div>
+    <h2 class="s-title" id="s-title"></h2>
+    <div class="s-text" id="s-text"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+  <div class="inv-panel"><button class="inv-tog" id="inv-tog-btn" aria-label="Inventory"><i class="fas fa-briefcase"></i></button><div class="inv-drop" id="inv-drop"><div class="inv-lbl">Inventory</div><div id="inv-list"><span class="inv-empty">Empty</span></div></div></div>
+  <div class="ctrl-bar"><button class="ctrl-btn" id="sound-btn" aria-label="Toggle sound"><i class="fas fa-volume-high"></i></button></div>
+  <div class="res-ind" id="res-ind" style="display:none"><span class="res-lbl">Resonance</span><div class="res-bars" id="res-bars"></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="story.js"></script>
+<script src="engine.js"></script>
+
+
+</body>
+</html>
