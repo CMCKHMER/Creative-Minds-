@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { CommandPalette } from '../components/CommandPalette';
+import { coreMemory } from '../lib/coreMemory';
+import { coreVoicePreferences } from '../lib/coreVoicePreferences';
+import { coreSpokenReply } from '../lib/coreSpokenReply';
+
+class Recognition {
+  static instances: Recognition[] = [];
+  lang = ''; continuous = true; interimResults = true; maxAlternatives = 0;
+  onstart: (() => void) | null = null; onend: (() => void) | null = null;
+  onresult: ((event: any) => void) | null = null; onerror: ((event: any) => void) | null = null; onnomatch: (() => void) | null = null;
+  start = vi.fn(() => this.onstart?.()); abort = vi.fn();
+  constructor() { Recognition.instances.push(this); }
+}
+class Utterance { text: string; lang = ''; rate = 1; pitch = 1; volume = 1; voice = null; onstart: (() => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(text: string) { this.text = text; } }
+const browser = window as any;
+const speak = vi.fn(); const cancel = vi.fn(); const navigate = vi.fn();
+function setup() { return render(<CommandPalette open onClose={vi.fn()} onOpenPage={navigate} />); }
+beforeEach(() => {
+  Recognition.instances = []; speak.mockClear(); cancel.mockClear(); navigate.mockClear();
+  browser.SpeechRecognition = Recognition; browser.SpeechSynthesisUtterance = Utterance;
+  browser.speechSynthesis = { speak, cancel, getVoices: () => [] };
+  coreMemory.setScope('firebase:voice-test'); coreVoicePreferences.setScope('firebase:voice-test'); coreVoicePreferences.setMode('SILENT');
+});
+afterEach(() => { cleanup(); delete browser.SpeechRecognition; delete browser.SpeechSynthesisUtterance; delete browser.speechSynthesis; coreMemory.setScope(undefined); coreVoicePreferences.setScope(undefined); localStorage.clear(); });
+
+describe('Core voice conversation', () => {
+  it('starts only on request, transcribes, and speaks exactly the visible catalog response', () => {
+    coreVoicePreferences.setMode('ESSENTIAL'); setup();
+    expect(Recognition.instances).toHaveLength(0); expect(screen.getByText(/browser may send audio/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    const recognizer = Recognition.instances[0]; expect(recognizer.start).toHaveBeenCalledOnce(); expect(recognizer.continuous).toBe(false);
+    act(() => recognizer.onresult?.({ results: [Object.assign([{ transcript: 'library' }], { isFinal: true })] }));
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('library');
+    const response = coreSpokenReply('library', false);
+    expect(screen.getByText(response)).toBeTruthy(); expect(speak).toHaveBeenCalledOnce();
+    expect(speak.mock.calls[0][0].text).toBe(response); expect(navigate).not.toHaveBeenCalled();
+  });
+  it('respects silent mode and handles unmatched requests honestly', () => {
+    setup(); fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    act(() => Recognition.instances[0].onresult?.({ results: [Object.assign([{ transcript: 'zzzzunknown' }], { isFinal: true })] }));
+    expect(screen.getByText(/could not find that in the CMC catalog/i)).toBeTruthy(); expect(speak).not.toHaveBeenCalled();
+  });
+  it('cancels on typing and scope changes, ignoring stale results', () => {
+    setup(); fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    const old = Recognition.instances[0]; const late = old.onresult;
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'games' } }); expect(old.abort).toHaveBeenCalledOnce();
+    act(() => late?.({ results: [Object.assign([{ transcript: 'library' }], { isFinal: true })] }));
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('games');
+    fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    act(() => coreMemory.setScope('firebase:another')); expect(Recognition.instances[1].abort).toHaveBeenCalledOnce();
+  });
+  it('reports denied permission and supports browsers without recognition', () => {
+    const view = setup(); fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    act(() => Recognition.instances[0].onerror?.({ error: 'not-allowed' }));
+    expect(screen.getByText(/permission was denied/)).toBeTruthy();
+    view.unmount(); delete browser.SpeechRecognition; setup();
+    expect((screen.getByRole('button', { name: 'Talk to Core' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/unavailable in this browser/)).toBeTruthy();
+  });
+});
