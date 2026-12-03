@@ -10,44 +10,27 @@ data URI, so the single file needs no network at all — this is what gets
 deployed to the Creative Minds Reading Room (public/library/the-hollow-below.html).
 
 Flags:
-  --datauri                 Embed the scene images as base64 data URIs.
-  --fetch-images            Download threshold/corridor into assets/ when they
-                            are missing (the two live CDN URLs). The original
-                            cover URL is dead, so the cover comes from
-                            --cover-from or from a local assets/cover.jpg.
-  --cover-from <file>       Extract the cover data URI from the site's
-                            src/data/interactiveBooks.ts (handles concatenated
-                            string literals) and reuse those exact bytes. When
-                            no cover source is available the built file gets
-                            cover: '' and the game falls back to its generative
-                            title art.
+  --datauri                 Embed all local JPEG artwork into the standalone file.
+  --cover-from <file>       Optionally reuse a cover data URI from a catalog file.
 
-Usage:  python3 tools/build_singlefile.py            # -> dist/the-hollow-below.html
-        python3 tools/build_singlefile.py out.html   # custom output path
-        python3 tools/build_singlefile.py out.html --datauri --fetch-images --cover-from ../src/data/interactiveBooks.ts
+Usage: python3 tools/build_singlefile.py out.html --datauri
+Scene artwork is stored locally; a missing asset fails the build rather than
+publishing a page with broken external image URLs.
 """
 import base64
-import io
 import os
 import re
 import sys
-import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'index.html')
 ASSETS = os.path.join(ROOT, 'assets')
 
-# asset key -> (source file, max width, JPEG quality)
+# All images are local JPEGs so the deployed page does not depend on a CDN.
 DATAURI_ASSETS = {
-    'cover': ('cover.jpg', 864, 82),
-    'threshold': ('threshold.png', 1152, 80),
-    'corridor': ('corridor.png', 1152, 80),
-}
-
-# Live CDN sources for the scene images (the original cover URL 403s).
-FETCHABLE_IMAGES = {
-    'threshold': ('https://z-cdn-media.chatglm.cn/files/cf187253-584d-4138-af53-93bd13c3e607.png?auth_key=1884360823-6e9e8415098d47d6ada2e011d9238189-0-8629cecd35126b83326162a6fba7d9d3'),
-    'corridor': ('https://z-cdn-media.chatglm.cn/files/ce1749cf-2e23-45d2-869b-46c58a9ed923.png?auth_key=1884360823-fa50c1f9a2c54ea1820982dee48af160-0-762ee1ae1dee29aec39e31c6175b4c49'),
+    'cover': 'cover.jpg',
+    'threshold': 'threshold.jpg',
+    'corridor': 'corridor.jpg',
 }
 
 
@@ -56,26 +39,12 @@ def read(p):
         return f.read()
 
 
-def image_data_uri(path, max_w, quality):
-    from PIL import Image
-    im = Image.open(path).convert('RGB')
-    if im.width > max_w:
-        im = im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS)
-    buf = io.BytesIO()
-    im.save(buf, 'JPEG', quality=quality, optimize=True, progressive=True)
-    return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
-
-
-def fetch_images():
-    """Download the scene PNGs that the CDN still serves, if not present."""
-    os.makedirs(ASSETS, exist_ok=True)
-    for key, url in FETCHABLE_IMAGES.items():
-        fname = DATAURI_ASSETS[key][0]
-        path = os.path.join(ASSETS, fname)
-        if os.path.exists(path):
-            continue
-        print('fetching {} -> {}'.format(key, path))
-        urllib.request.urlretrieve(url, path)
+def image_data_uri(path):
+    with open(path, 'rb') as f:
+        data = f.read()
+    if not data.startswith(b'\xff\xd8\xff'):
+        sys.exit('ERROR: expected JPEG image: {}'.format(path))
+    return 'data:image/jpeg;base64,' + base64.b64encode(data).decode('ascii')
 
 
 def cover_uri_from_ts(ts_path):
@@ -99,7 +68,6 @@ def cover_uri_from_ts(ts_path):
 def main():
     out = None
     datauri = False
-    fetch = False
     cover_from = None
     args = sys.argv[1:]
     i = 0
@@ -107,8 +75,6 @@ def main():
         a = args[i]
         if a == '--datauri':
             datauri = True
-        elif a == '--fetch-images':
-            fetch = True
         elif a == '--cover-from':
             i += 1
             cover_from = args[i]
@@ -116,9 +82,6 @@ def main():
             out = a
         i += 1
     out = out or os.path.join(ROOT, 'dist', 'the-hollow-below.html')
-
-    if fetch:
-        fetch_images()
 
     html = read(INDEX)
 
@@ -133,7 +96,7 @@ def main():
 
     if datauri:
         total = 0
-        for key, (fname, max_w, quality) in DATAURI_ASSETS.items():
+        for key, fname in DATAURI_ASSETS.items():
             if key == 'cover':
                 uri = None
                 if cover_from and os.path.exists(cover_from):
@@ -142,21 +105,21 @@ def main():
                         print('cover: reused {} KB data URI from {}'.format(len(uri) // 1024, cover_from))
                 if not uri:
                     img = os.path.join(ASSETS, fname)
+                    if not os.path.exists(img):
+                        img = os.path.join(ROOT, '..', '..', 'public', 'library', 'covers', 'the-hollow-below.jpg')
                     if os.path.exists(img):
-                        uri = image_data_uri(img, max_w, quality)
+                        uri = image_data_uri(img)
                 if not uri:
-                    # No cover source: empty string lets the game fall back to
-                    # its generative title art (img.onerror -> artEngine).
-                    uri = ''
+                    sys.exit('ERROR: missing cover image; run node scripts/assemble_library_books.mjs')
             else:
                 path = os.path.join(ASSETS, fname)
                 if not os.path.exists(path):
-                    sys.exit('ERROR: --datauri needs {} (missing; run with --fetch-images?)'.format(path))
-                uri = image_data_uri(path, max_w, quality)
+                    sys.exit('ERROR: --datauri needs {} (missing local scene artwork)'.format(path))
+                uri = image_data_uri(path)
             total += len(uri)
             # replace whatever the story currently references (CDN URL or local path)
             html, n = re.subn(
-                r"({}:) '(?:https://z-cdn-media[^']*|assets/[^']*)'".format(key),
+                r"({}:) 'assets/[^']*'".format(key),
                 r"\1 '{}'".format(uri),
                 html,
             )
@@ -164,7 +127,7 @@ def main():
                 sys.exit('ERROR: expected exactly 1 reference for "{}", replaced {}'.format(key, n))
         print('inlined {} images (~{} KB of base64)'.format(len(DATAURI_ASSETS), total // 1024))
 
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
         f.write(html)
     print('built {} ({} bytes)'.format(out, len(html.encode('utf-8'))))
