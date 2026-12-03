@@ -660,6 +660,7 @@ html.embedded .hud .read-br { display:none; }
 </nav>
 <section id="core-voice-panel" aria-label="CMC Core voice" hidden>
   <div class="core-voice-controls">
+    <button type="button" id="core-speak-open">Speak to Core</button>
     <button type="button" id="core-voice-toggle" disabled>Unmute voice</button>
     <label for="core-voice-mode">Voice mode</label>
     <select id="core-voice-mode" disabled><option value="SILENT">Silent</option><option value="ESSENTIAL">Essential</option><option value="GUIDE">Guide</option></select>
@@ -1774,6 +1775,7 @@ atlasLink.addEventListener('click', function (event) {
 coreLink.addEventListener('click', function (event) {
   if (window.parent === window || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
+  coreSpeech.stop();
   if (galaxyActive && !galaxyTransiting && !activeDialogue) presence.listen();
   window.parent.postMessage({ type: 'cmc-core-open' }, location.origin);
 });
@@ -1801,7 +1803,7 @@ var presence = window.CMCCorePresence.create(function () { return performance.no
   // Sound adapters can subscribe locally later. The hook carries no user data or autoplay.
   window.dispatchEvent(new CustomEvent('cmc-core-presencechange', { detail: Object.freeze({ state: cue.state }) }));
 });
-var voiceMode = 'SILENT', voiceLast = 'ESSENTIAL', voiceWelcomed = false, voiceReady = false;
+var voiceMode = 'SILENT', voiceLast = 'ESSENTIAL', voiceWelcomed = false, voiceReady = false, microphoneActive = false;
 var voicePanel = document.getElementById('core-voice-panel');
 var voiceCaption = document.getElementById('core-voice-caption');
 var voiceToggle = document.getElementById('core-voice-toggle');
@@ -1823,6 +1825,11 @@ function maybeWelcome() {
 function requestVoiceMode(mode) {
   if (window.parent !== window) window.parent.postMessage({ type: 'cmc-core-voice-mode', mode: mode }, location.origin);
 }
+document.getElementById('core-speak-open').addEventListener('click', function () {
+  if (window.parent === window || !galaxyActive || galaxyTransiting) return;
+  coreSpeech.stop();
+  window.parent.postMessage({ type: 'cmc-core-open' }, location.origin);
+});
 voiceToggle.addEventListener('click', function () { requestVoiceMode(voiceMode === 'SILENT' ? voiceLast : 'SILENT'); });
 voiceSelect.addEventListener('change', function () { requestVoiceMode(voiceSelect.value); });
 if (typeof MutationObserver === 'function') new MutationObserver(function () { coreSpeech.checkCaption(); }).observe(document.body, { childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'], subtree: true });
@@ -2561,10 +2568,16 @@ window.addEventListener('message', function (event) {
     pendingAchievement = performance.now() + 30000;
     return;
   }
+  if (event.data?.type === 'cmc-core-microphone') {
+    microphoneActive = event.data.listening === true;
+    coreSpeech.setMode(microphoneActive ? 'SILENT' : voiceMode);
+    if (microphoneActive) presence.listen();
+    return;
+  }
   if (event.data?.type === 'cmc-core-voice-preference') {
     voiceMode = ['SILENT', 'ESSENTIAL', 'GUIDE'].includes(event.data.mode) ? event.data.mode : 'SILENT';
     voiceLast = event.data.last === 'GUIDE' ? 'GUIDE' : 'ESSENTIAL';
-    coreSpeech.setMode(voiceMode);
+    coreSpeech.setMode(microphoneActive ? 'SILENT' : voiceMode);
     if (voiceMode === 'SILENT') voiceCaption.hidden = true;
     voiceToggle.disabled = voiceSelect.disabled = event.data.ready !== true || !window.CMCCoreSpeech;
     voiceToggle.textContent = voiceMode === 'SILENT' ? 'Unmute voice' : 'Mute voice';
