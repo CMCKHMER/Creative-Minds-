@@ -36,9 +36,9 @@ export const INTERACTIVE_BOOKS: InteractiveBook[] = [
     about:
       'Three years after your father vanished inside Facility 7, the fence is bent outward and something under the bedrock is still broadcasting the Resonance. Descend the stairwell he never came back up — every choice rewrites the story, and one ending stays hidden until you have read his notes and spared what you found.',
     cover: 'library/covers/the-hollow-below.jpg',
-    href: null,
-    status: 'coming-soon',
-    badge: 'Coming soon',
+    href: './library/the-hollow-below.html',
+    status: 'available',
+    badge: 'New',
     facts: ['31 scenes', '52 choices', '6 endings · 1 hidden', 'Saves your place'],
   },
 ];
