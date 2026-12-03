@@ -822,7 +822,7 @@ function AppBody() {
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
       {!page && !isTeacherCommandCenter && <SpotlightCarousel onNavigate={flyToPage} />}
-      {!page && <IntelligenceOverlay />}
+      {!page && <IntelligenceOverlay onNavigate={flyToPage} />}
       {!page && (
         <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
           <NewsSidePanel onSeeAll={openNewsPage} />
