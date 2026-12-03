@@ -18,9 +18,9 @@
    ================================================================ */
 
 var BOOK_IMAGES = {
- cover: 'https://z-cdn-media.chatglm.cn/files/afb32fd0-76a1-41e6-bd94-94598f287697.png?auth_key=1884360823-ca98dbd5b49a43f79eed0cb99b827a4c-0-b7f7cb349a2e1b3dea8d8d96e4659ae8',
- threshold: 'https://z-cdn-media.chatglm.cn/files/cf187253-584d-4138-af53-93bd13c3e607.png?auth_key=1884360823-6e9e8415098d47d6ada2e011d9238189-0-8629cecd35126b83326162a6fba7d9d3',
- corridor: 'https://z-cdn-media.chatglm.cn/files/ce1749cf-2e23-45d2-869b-46c58a9ed923.png?auth_key=1884360823-fa50c1f9a2c54ea1820982dee48af160-0-762ee1ae1dee29aec39e31c6175b4c49'
+ cover: 'assets/cover.jpg',
+ threshold: 'assets/threshold.jpg',
+ corridor: 'assets/corridor.jpg'
 };
 
 /* ================= STORY GRAPH ================= */

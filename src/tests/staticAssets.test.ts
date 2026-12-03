@@ -76,7 +76,9 @@ function checkRefs(files: string[], refsOf: (file: string) => Array<{ ref: strin
 
 /** Extract local references from an HTML file's markup and inline scripts. */
 function htmlRefs(file: string): Array<{ ref: string; raw: string }> {
-  const text = readFileSync(file, 'utf8');
+  // Embedded base64 is not a filesystem path and can make the script-path
+  // regex backtrack quadratically on large self-contained pages.
+  const text = readFileSync(file, 'utf8').replace(/data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g, 'data:embedded');
   const refs: Array<{ ref: string; raw: string }> = [];
 
   // src=/href=/poster=/data-src= attribute values (markup).

@@ -1137,7 +1137,9 @@ function continueGame() {
 /* ================================================================
    SCENE RENDERING — customArt flag uses lighter filters for your photos
    ================================================================ */
+var sceneImageRequest = 0;
 function renderScene(id) {
+ var imageRequest = ++sceneImageRequest;
  var nd = STORY[id];
  if (!nd) return;
  state.current = id;
@@ -1173,14 +1175,15 @@ function renderScene(id) {
  if (nd.image) {
   var pre = new Image();
   pre.onload = function() {
+   if (imageRequest !== sceneImageRequest) return;
    $si.src = nd.image;
    if (nd.customArt) $si.classList.add('custom-art');
    requestAnimationFrame(function() {
-    $si.classList.add('show');
+    if (imageRequest === sceneImageRequest) $si.classList.add('show');
    });
   };
   pre.onerror = function() {
-   $si.src = '';
+   if (imageRequest === sceneImageRequest) $si.src = ''; 
   };
   pre.src = nd.image;
  }
