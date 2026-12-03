@@ -1042,7 +1042,7 @@ html:not(.light) body {
 .cmc-intelligence-node--teacher { top: 34%; left: clamp(16px, 4.6vw, 78px); }
 .cmc-intelligence-node--learning { bottom: 23%; left: clamp(20px, 6vw, 96px); }
 .cmc-intelligence-node--knowledge { top: 35%; right: clamp(18px, 4.8vw, 82px); }
-.cmc-intelligence-node--assessment { bottom: 24%; right: clamp(20px, 5.8vw, 94px); }
+.cmc-intelligence-node--assessment { top: 65%; right: clamp(20px, 5.8vw, 94px); }
 .cmc-intelligence-node--ai { top: max(26%, 190px); left: 50%; transform: translateX(-50%); }
 .cmc-intelligence-node--ai:hover,
 .cmc-intelligence-node--ai:focus-visible { transform: translate(-50%, -2px); }
@@ -1690,8 +1690,8 @@ html.light .cmc-app[data-route='home']::before {
 }
 .cmc-intelligence-module--assessment { top: 58%; left: clamp(20px, 20vw, 286px); }
 .cmc-intelligence-module--analytics {
-  top: 61%;
-  right: clamp(24px, 20vw, 292px);
+  top: 50%;
+  right: clamp(20px, 5.8vw, 94px);
   border-top-color: rgba(184,135,255,.5);
   animation: cmc-module-float-b 11s ease-in-out infinite;
   animation-delay: -5.5s;
@@ -1850,7 +1850,7 @@ html.light .cmc-app .cmc-intelligence-prompt b { color: #087f9d; }
 
 @media (max-width: 900px) {
   .cmc-intelligence-module--assessment { left: clamp(14px, 5vw, 46px); top: 60%; }
-  .cmc-intelligence-module--analytics { right: clamp(14px, 5vw, 46px); top: 66%; }
+  .cmc-intelligence-module--analytics { right: 2px; top: 51%; }
   .cmc-intelligence-telemetry { top: 92px; right: 22px; }
 }
 @media (max-width: 620px) {
@@ -1862,7 +1862,8 @@ html.light .cmc-app .cmc-intelligence-prompt b { color: #087f9d; }
     padding: 7px 5px;
   }
   .cmc-intelligence-module--assessment { top: auto; bottom: 18%; left: 12px; }
-  .cmc-intelligence-module--analytics { top: auto; right: 12px; bottom: 18%; }
+  .cmc-intelligence-module--analytics { top: 49%; right: 0; bottom: auto; }
+  .cmc-intelligence-node--assessment { top: 60%; bottom: auto; right: 0; }
   .cmc-intelligence-module__copy small { font-size: 6px; }
   .cmc-intelligence-module__copy strong { font-size: 8px; }
   .cmc-intelligence-module__icon svg { width: 14px; height: 14px; }
@@ -2803,6 +2804,44 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
     transform: none !important;
     transition: none !important;
   }
+}
+
+/* Reserve three separate rows on each side, above the parked Spotlight and
+   the Core controls. The variables also bound the Spotlight's parked height. */
+.cmc-app[data-route='home'] { --cmc-rail-top: max(200px, 28vh); --cmc-rail-size: 88px; --cmc-rail-step: 100px; }
+/* Circular home shortcuts retain real link labels and the marble treatment. */
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) {
+  width: var(--cmc-rail-size); height: var(--cmc-rail-size); min-height: 0; max-width: none; padding: 10px;
+  border-radius: 50% !important; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 4px; text-align: center;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node__copy, .cmc-intelligence-module__copy) { display: grid; justify-items: center; gap: 3px; width: 100%; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node__label, .cmc-intelligence-module__copy strong) { white-space: normal; line-height: 1.15; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node__arrow, .cmc-intelligence-module__arrow) { display: none; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node--teacher, .cmc-intelligence-node--learning, .cmc-intelligence-module--assessment) { left: clamp(12px, 4.6vw, 70px); right: auto; bottom: auto; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node--knowledge, .cmc-intelligence-node--assessment, .cmc-intelligence-module--analytics) { right: clamp(12px, 4.6vw, 70px); left: auto; bottom: auto; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node--teacher, .cmc-intelligence-node--knowledge) { top: var(--cmc-rail-top); }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node--learning, .cmc-intelligence-module--analytics) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step)); }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-module--assessment, .cmc-intelligence-node--assessment) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step) * 2); }
+.cmc-app[data-route='home'] .cmc-intelligence-node--ai { top: max(190px, 20vh); left: calc(50% - var(--cmc-rail-size) / 2); transform: none; }
+.cmc-app .cmc-studio-open {
+  width: 96px; height: 96px; padding: 10px; border-radius: 50%;
+  display: inline-flex; flex-direction: column; justify-content: center; text-align: center;
+}
+@media (max-width: 900px) {
+  .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) { padding: 7px; transform: none; }
+}
+@media (max-width: 620px) {
+  .cmc-app[data-route='home'] { --cmc-rail-size: 76px; --cmc-rail-step: 84px; --cmc-rail-top: max(170px, 26vh); }
+  .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) { padding: 5px; gap: 2px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-node__label { font-size: 9px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-node__layer { font-size: 7px; }
+  .cmc-app .cmc-studio-open { width: 80px; height: 80px; }
+}
+
+@media (max-height: 700px) {
+  .cmc-app[data-route='home'] { --cmc-rail-size: 70px; --cmc-rail-step: 78px; --cmc-rail-top: max(150px, 25vh); }
+  .cmc-app[data-route='home'] .cmc-intelligence-node--ai { top: max(130px, 19vh); }
 }
 
 /* Daily Student Assessment: smoked-glass hero and preview panels with raised

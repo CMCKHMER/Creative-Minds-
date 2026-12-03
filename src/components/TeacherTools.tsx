@@ -693,7 +693,7 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
 
             {/* CTA */}
             <div className="flex items-center justify-center gap-2 p-4 border-t border-white/8">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-300 to-indigo-300 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-[0_8px_24px_-10px_rgba(139,92,246,.6)] transition group-hover:-translate-y-0.5">
+              <span className="cmc-studio-open inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-300 to-indigo-300 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-[0_8px_24px_-10px_rgba(139,92,246,.6)] transition group-hover:-translate-y-0.5">
                 Open Studio <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </div>

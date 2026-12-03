@@ -28,6 +28,11 @@
     var extent = rings[ring].reach;
     return { x: frame.x + Math.cos(angle) * frame.rx * extent, y: frame.y + Math.sin(angle) * frame.ry * extent };
   }
+  // Degrees per second; all worlds on a ring retain their relative spacing.
+  var orbitSpeeds = { inner: .55, mid: .4, outer: .3 };
+  function orbitBearing(ring, bearing, seconds) {
+    return (bearing + (orbitSpeeds[ring] || 0) * seconds) % 360;
+  }
   function routePath(start, end) {
     var dx = end.x - start.x, dy = end.y - start.y;
     // Bend off the direct radial line, then approach along the ring.
@@ -181,7 +186,7 @@
     if (deck) link.addEventListener('click', function () { record(world.route); link.setAttribute('data-discovered', ''); });
     return link;
   }
-  window.CMCGalaxy = Object.freeze({ worlds: worlds, rings: rings, orbitPoint: orbitPoint, routePath: routePath, record: record, artifacts: artifacts, collectibles: collectibles, echoSites: echoSites, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
+  window.CMCGalaxy = Object.freeze({ worlds: worlds, rings: rings, orbitPoint: orbitPoint, orbitBearing: orbitBearing, routePath: routePath, record: record, artifacts: artifacts, collectibles: collectibles, echoSites: echoSites, surveyKey: surveyKey, makeSurvey: makeSurvey, href: href, visited: visited, makeLink: makeLink });
   if (document.currentScript?.hasAttribute('data-cmc-catalog-only')) return;
   var deck = document.getElementById('tcc-galaxy-links');
   if (deck) worlds.filter(function (w) { return w.deck; }).forEach(function (w) { deck.append(makeLink(w, true)); });

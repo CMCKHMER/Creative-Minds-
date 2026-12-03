@@ -2410,6 +2410,9 @@ var worldProjection = new THREE.Vector3();
 var elapsedSceneTime = 0;
 var nextSignal;
 var orbitPitch = new THREE.Quaternion(), orbitOrigin = new THREE.Vector3();
+// Presentation-only clock: discoveries, access, and destination bearings in
+// the shared catalogue are never changed by the orbital animation.
+var galaxyOrbitSeconds = 0, galaxyOrbitLastTime = null, galaxyOrbitFrame = null;
 var coreProjection = new THREE.Vector3();
 var coreScreen = { x: 0, y: 0 };
 var coreHighlight = 0;
@@ -2466,6 +2469,7 @@ function layoutGalaxyWorlds() {
   orbitPitch.setFromAxisAngle(skyAxis, -Math.atan2(CAM_H - LOOK_Y, dist));
   orbitOrigin.set(0, CAM_H, dist);
   var unit = Math.min(width, height);
+  galaxyOrbitFrame = { frame: frame, width: width, height: height, slope: slope };
   orbitDisplay.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
   Object.keys(window.CMCGalaxy.rings).forEach(function (ring) {
     var reach = window.CMCGalaxy.rings[ring].reach;
@@ -2476,7 +2480,7 @@ function layoutGalaxyWorlds() {
   });
   galaxyWorlds.forEach(function (entry) {
     var w = entry.world;
-    var point = window.CMCGalaxy.orbitPoint(frame, w.ring, w.bearing);
+    var point = window.CMCGalaxy.orbitPoint(frame, w.ring, window.CMCGalaxy.orbitBearing(w.ring, w.bearing, galaxyOrbitSeconds));
     var h = slope * w.depth;
     positionInOrbit(entry.home, point, w.depth, width, height, slope);
     // Planets use a radius, while the accretion-disk shader occupies ~80% of its quad.
@@ -2486,7 +2490,7 @@ function layoutGalaxyWorlds() {
       entry.group.scale.setScalar(entry.mapScale);
     }
   });
-  var shadow = window.CMCGalaxy.orbitPoint(frame, 'outer', 244);
+  var shadow = window.CMCGalaxy.orbitPoint(frame, 'outer', window.CMCGalaxy.orbitBearing('outer', 244, galaxyOrbitSeconds));
   if (width < 700) shadow.x -= 36;
   shadow.x = clamp(shadow.x, 27, width - 27);
   positionInOrbit(darkPlanet.position, shadow, 56, width, height, slope);
@@ -2497,6 +2501,28 @@ function layoutGalaxyWorlds() {
     var point = window.CMCGalaxy.orbitPoint(frame, entry.data.ring, bearing);
     positionInOrbit(entry.home, point, 32, width, height, slope);
   });
+}
+function advanceGalaxyOrbits(t, expanded) {
+  var dt = galaxyOrbitLastTime === null ? 0 : Math.min(.05, Math.max(0, t - galaxyOrbitLastTime));
+  galaxyOrbitLastTime = t;
+  // Keep targets still while the user is pointing at, focusing, or reading one.
+  if (!expanded || REDUCED || document.hidden || activeDialogue || openArtifact || selectedWorld ||
+      galaxyMap.matches(':hover') || galaxyMap.contains(document.activeElement) || !galaxyOrbitFrame) return;
+  galaxyOrbitSeconds += dt;
+  var f = galaxyOrbitFrame;
+  galaxyWorlds.forEach(function (entry) {
+    if (entry.world.ring !== activeRing) return;
+    var w = entry.world;
+    var bearing = window.CMCGalaxy.orbitBearing(w.ring, w.bearing, galaxyOrbitSeconds);
+    var point = window.CMCGalaxy.orbitPoint(f.frame, w.ring, bearing);
+    positionInOrbit(entry.home, point, w.depth, f.width, f.height, f.slope);
+  });
+  if (activeRing === 'outer') {
+    var shadow = window.CMCGalaxy.orbitPoint(f.frame, 'outer', window.CMCGalaxy.orbitBearing('outer', 244, galaxyOrbitSeconds));
+    if (f.width < 700) shadow.x -= 36;
+    shadow.x = clamp(shadow.x, 27, f.width - 27);
+    positionInOrbit(darkPlanet.position, shadow, 56, f.width, f.height, f.slope);
+  }
 }
 function paintGalaxyRoute() {
   if (!selectedWorld || !selectedWorld.screen) return;
@@ -2740,6 +2766,7 @@ function updateGalaxyWorlds(t) {
   if (!expanded && openArtifact) closeArtifact(false);
   if (!expanded && selectedWorld) clearGalaxyRoute();
   if (expanded && orbitNeedsLayout) layoutGalaxyWorlds();
+  advanceGalaxyOrbits(t, expanded);
   if (expanded && pendingEcho) {
     openEcho(pendingEcho);
     pendingEcho = null;
