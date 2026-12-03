@@ -2,16 +2,11 @@
  * Interactive books — stories the reader plays instead of just reading.
  *
  * Each entry is rendered as a card on the Reading Room page (LibraryPage.tsx)
- * under the "Interactive books" heading. The game page itself is assembled at
- * deploy time by the workflow (.github/workflows/static.yml) from the source
- * in library-src/<id>/ — tools/build_singlefile.py inlines story.js,
- * engine.js and the art into one self-contained page at
- * public/library/<id>.html, and the cover is assembled from its base64 parts
- * into public/library/covers/<id>.jpg (scripts/assemble_library_books.mjs).
- *
- * A book only flips to status: 'available' once its committed sources build
- * cleanly in CI — the vitest shipped-assets audit then checks the game page
- * and cover on every deploy.
+ * under the "Interactive books" heading. The Hollow Below source is in
+ * library-src/; its cover can be reconstructed from verified base64 parts.
+ * Its standalone page must be built and verified with all scene assets
+ * before its catalog entry can be marked available.
+ * Available entries are checked against public/ by the shipped-assets tests.
  */
 
 export interface InteractiveBook {
@@ -41,9 +36,9 @@ export const INTERACTIVE_BOOKS: InteractiveBook[] = [
     about:
       'Three years after your father vanished inside Facility 7, the fence is bent outward and something under the bedrock is still broadcasting the Resonance. Descend the stairwell he never came back up — every choice rewrites the story, and one ending stays hidden until you have read his notes and spared what you found.',
     cover: 'library/covers/the-hollow-below.jpg',
-    href: './library/the-hollow-below.html',
-    status: 'available',
-    badge: 'New',
+    href: null,
+    status: 'coming-soon',
+    badge: 'Coming soon',
     facts: ['31 scenes', '52 choices', '6 endings · 1 hidden', 'Saves your place'],
   },
 ];
