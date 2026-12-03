@@ -120,13 +120,6 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     syncVoice();
   }, [decisionScope, syncVoice]);
   useEffect(() => {
-    const microphone = (event: Event) => sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-microphone', listening: (event as CustomEvent).detail === true }, window.location.origin);
-    const reply = (event: Event) => sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-spoken-reply', speaking: (event as CustomEvent).detail === true }, window.location.origin);
-    window.addEventListener('cmc-core-microphone', microphone);
-    window.addEventListener('cmc-core-reply-presence', reply);
-    return () => { window.removeEventListener('cmc-core-microphone', microphone); window.removeEventListener('cmc-core-reply-presence', reply); };
-  }, []);
-  useEffect(() => {
     const unsubscribe = coreVoicePreferences.subscribe(syncVoice);
     const disconnect = connectCoreVoicePreferences();
     return () => { unsubscribe(); disconnect(); };
