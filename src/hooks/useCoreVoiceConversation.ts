@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { coreMemory } from '../lib/coreMemory';
 
 type RecognitionResult = ArrayLike<{ transcript: string }> & { isFinal: boolean };
@@ -17,7 +17,9 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
   const recognition = useRef<Recognition | null>(null);
   const timer = useRef<number | null>(null);
   const callback = useRef(onFinal);
-  useLayoutEffect(() => { callback.current = onFinal; }, [onFinal]);
+  // Keep the latest callback without re-creating the recognition instance;
+  // synced after render, never during it (react-hooks/refs).
+  useEffect(() => { callback.current = onFinal; });
   const [listening, setListening] = useState(false);
   const [status, setStatus] = useState('');
   const supported = typeof window !== 'undefined' && Boolean((window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition);
