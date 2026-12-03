@@ -1,3 +1,4 @@
+import './auth-glass.css';
 import { useState, useEffect } from 'react';
 import { GraduationCap, LockKeyhole, Mail, User, ArrowRight } from 'lucide-react';
 import { studentSignUp, studentSignIn, studentGoogleSignIn } from '../lib/studentAuth';
@@ -104,8 +105,8 @@ export function StudentAuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3 sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="relative max-h-[92dvh] overflow-y-auto overscroll-contain w-full max-w-md rounded-2xl border border-cyan-500/30 bg-slate-950/95 p-5 sm:p-8 shadow-2xl" onClick={e => e.stopPropagation()}>
+    <div className="cmc-auth-overlay fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" className="cmc-auth-glass relative max-h-[92dvh] overflow-y-auto overscroll-contain w-full max-w-md rounded-2xl border p-5 sm:p-8" onClick={e => e.stopPropagation()}>
         <button onClick={onClose} className="absolute top-3 right-3 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition" aria-label="Close">
           ✕
         </button>

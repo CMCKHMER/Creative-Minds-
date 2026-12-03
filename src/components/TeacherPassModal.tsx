@@ -1,3 +1,4 @@
+import './auth-glass.css';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import {
   ArrowRight, CheckCircle2, Clock, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole,
@@ -382,8 +383,8 @@ export const TeacherPassModal = ({
     : null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-md sm:p-5" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={handleBackdropKeyDown}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-auth-heading" className="relative max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-700/80 bg-slate-900 p-6 shadow-2xl sm:p-8">
+    <div className="cmc-auth-overlay fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={handleBackdropKeyDown}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-auth-heading" className="cmc-auth-glass relative max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-3xl border p-6 sm:p-8">
         <button ref={firstControlRef} type="button" onClick={onClose} aria-label="Close membership dialog" className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
