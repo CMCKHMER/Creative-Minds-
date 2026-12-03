@@ -120,11 +120,6 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     syncVoice();
   }, [decisionScope, syncVoice]);
   useEffect(() => {
-    const relay = (event: Event) => sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-microphone', listening: (event as CustomEvent).detail === true }, window.location.origin);
-    window.addEventListener('cmc-core-microphone', relay);
-    return () => window.removeEventListener('cmc-core-microphone', relay);
-  }, []);
-  useEffect(() => {
     const unsubscribe = coreVoicePreferences.subscribe(syncVoice);
     const disconnect = connectCoreVoicePreferences();
     return () => { unsubscribe(); disconnect(); };

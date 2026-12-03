@@ -1,4 +1,3 @@
-import { useCoreMicrophone } from '../hooks/useCoreMicrophone';
 import { buildContentIndex, searchContent } from '../lib/coreContent';
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
@@ -20,7 +19,7 @@ import { coreMemory } from '../lib/coreMemory';
 //
 // The palette is lazy-mounted by the navbar: it costs nothing until first use.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowRight, Clock3, CornerDownLeft, Mic, MicOff, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Clock3, CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
 import type { SearchHit } from '../lib/searchPages';
 import { ATLAS_SECTORS, atlasDestinations, CORE_PROMPTS, CORE_RECOMMENDATION_SCORE, corePathLabel, searchCore } from '../lib/coreSearch';
 import { PAGE_GROUPS, type SitePage } from '../lib/sitePages';
@@ -54,19 +53,6 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusTo = useRef<HTMLElement | null>(null);
   const listId = useId();
-  const microphone = useCoreMicrophone(open && !atlas, (text) => { setQuery(text); setActive(0); inputRef.current?.focus(); });
-  useEffect(() => {
-    if (!microphone.listening) return;
-    window.dispatchEvent(new CustomEvent('cmc-core-microphone', { detail: true }));
-    return () => { window.dispatchEvent(new CustomEvent('cmc-core-microphone', { detail: false })); };
-  }, [microphone.listening]);
-  useEffect(() => {
-    let scope = coreMemory.getScope();
-    return coreMemory.subscribe(() => {
-      const next = coreMemory.getScope();
-      if (next !== scope) { scope = next; microphone.cancel(); setQuery(''); setActive(0); }
-    });
-  }, [microphone.cancel]);
 
   const hits = useMemo(() => searchCore(query), [query]);
 
@@ -142,13 +128,11 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     if (query.trim()) coreMemory.recordSearch(selected ?? searchTopic);
   }, [query, searchTopic]);
   const dismiss = () => {
-    microphone.cancel();
     rememberSearch();
     onClose();
   };
 
   const choose = (page: SitePage | undefined) => {
-    microphone.cancel();
     rememberSearch(page?.id);
     if (!page) return;
     if (query.trim() && decision?.content && page.id === suggestedPage?.id && decisionContext) {
@@ -245,7 +229,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => { microphone.cancel(); setQuery(e.target.value); setActive(0); }}
+            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
             placeholder={atlas ? "Find a destination…" : "Show me TOEFL speaking resources…"}
             aria-label={atlas ? "Search the Star Atlas" : "Ask the CMC AI Core"}
             role="combobox"
@@ -257,12 +241,8 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             spellCheck={false}
             maxLength={180}
           />
-          {!atlas && <button type="button" className="cmc-core-microphone" onClick={() => microphone.listening ? microphone.cancel() : microphone.start()}
-            disabled={!microphone.supported} aria-label={microphone.listening ? 'Stop listening' : 'Speak to Core'} aria-pressed={microphone.listening}>
-            {microphone.listening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-          </button>}
           {query ? (
-            <button type="button" className="cmc-palette-clear" onClick={() => { microphone.cancel(); setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
+            <button type="button" className="cmc-palette-clear" onClick={() => { setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
@@ -270,10 +250,6 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           )}
         </div>
 
-        {!atlas && <div className="cmc-core-mic-info">
-          <p>Voice input is optional. Your browser may send audio to its speech recognition provider. Review the transcript before choosing a result.</p>
-          <p role="status" aria-live="polite">{microphone.supported ? microphone.status : 'Voice input is unavailable in this browser. You can type instead.'}</p>
-        </div>}
         {atlas && !query && <label className="cmc-atlas-filter">
           Sector
           <select value={sector} onChange={(event) => { setSector(event.target.value); setActive(0); }}>
@@ -283,7 +259,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         </label>}
         {!atlas && !query && <div className="cmc-core-prompts" aria-label="Suggested questions">
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
-          {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { microphone.cancel(); setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
+          {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
         {showWhy && decision && (
           <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
