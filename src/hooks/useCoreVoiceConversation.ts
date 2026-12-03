@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { coreMemory } from '../lib/coreMemory';
 
 type RecognitionResult = ArrayLike<{ transcript: string }> & { isFinal: boolean };
@@ -16,7 +16,8 @@ type VoiceWindow = Window & { SpeechRecognition?: new () => Recognition; webkitS
 export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: string) => void) {
   const recognition = useRef<Recognition | null>(null);
   const timer = useRef<number | null>(null);
-  const callback = useRef(onFinal); callback.current = onFinal;
+  const callback = useRef(onFinal);
+  useLayoutEffect(() => { callback.current = onFinal; }, [onFinal]);
   const [listening, setListening] = useState(false);
   const [status, setStatus] = useState('');
   const supported = typeof window !== 'undefined' && Boolean((window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition);
