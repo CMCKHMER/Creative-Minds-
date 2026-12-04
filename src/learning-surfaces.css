@@ -1,18 +1,18 @@
 /* A reading task is a surface, never a window into the galaxy. The assignment
    dialog is portaled to body, outside the transformed/animated page stack. */
 :root {
-  --cmc-learning-desk: #0d1728;
-  --cmc-learning-tile: #17253a;
-  --cmc-learning-ink: #eff5ff;
-  --cmc-learning-copy: #c2d2e8;
-  --cmc-learning-muted: #a6bbd5;
+  --cmc-learning-desk: var(--nexus-surface, #0d1728);
+  --cmc-learning-tile: var(--nexus-surface-raised, #17253a);
+  --cmc-learning-ink: var(--nexus-ink, #eff5ff);
+  --cmc-learning-copy: var(--nexus-copy, #c2d2e8);
+  --cmc-learning-muted: var(--nexus-muted, #a6bbd5);
 }
 html.light {
-  --cmc-learning-desk: #f3f6fc;
-  --cmc-learning-tile: #ffffff;
-  --cmc-learning-ink: #13213a;
-  --cmc-learning-copy: #31455f;
-  --cmc-learning-muted: #485d79;
+  --cmc-learning-desk: var(--nexus-surface, #f3f6fc);
+  --cmc-learning-tile: var(--nexus-surface-raised, #ffffff);
+  --cmc-learning-ink: var(--nexus-ink, #13213a);
+  --cmc-learning-copy: var(--nexus-copy, #31455f);
+  --cmc-learning-muted: var(--nexus-muted, #485d79);
 }
 .cmc-assignment-overlay { z-index: 95; background: #070d18; }
 html.light .cmc-assignment-overlay { background: #dce4f0; }
