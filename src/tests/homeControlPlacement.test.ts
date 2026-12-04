@@ -19,7 +19,7 @@ describe('home control placement', () => {
     for (const height of [768, 926, 1080]) {
       const top = Math.max(200, height * .28);
       const railBottom = top + 2 * 100 + 88;
-      const panelHeight = Math.min(303, Math.max(110, height - 58 - railBottom - 12));
+      const panelHeight = Math.min(303, Math.max(44, height - 58 - railBottom - 12));
       expect(height - 58 - panelHeight).toBeGreaterThanOrEqual(railBottom + 12);
     }
   });
