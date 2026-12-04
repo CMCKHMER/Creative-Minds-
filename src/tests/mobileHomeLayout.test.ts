@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
 const css = readFileSync('src/components/mobile-home.css','utf8');
 const galaxy = readFileSync('public/assets/css/cmc-galaxy.css','utf8');
 const html = readFileSync('public/hologram-navigation.html','utf8');
@@ -22,4 +23,27 @@ describe('mobile home layout', () => {
     expect(galaxy).toContain("#core-voice-panel[data-mobile-collapsed='true']");
     expect(galaxy).toContain('clip-path:inset(50%)');
   });
+  it('hides and restores the voice window on desktop and mobile without changing voice settings', () => {
+    const script = html.slice(html.indexOf("var voicePanel = document.getElementById('core-voice-panel');"), html.indexOf("var voiceCaption = document.getElementById('core-voice-caption');"));
+    for (const mobile of [false, true]) {
+      document.documentElement.classList.add("embedded");
+      document.body.innerHTML = `<section id="core-voice-panel"><button id="core-voice-disclosure"></button><div id="core-voice-controls"><select id="core-voice-mode"><option value="ESSENTIAL">Essential</option></select></div></section>`;
+      const fakeWindow = { matchMedia: () => ({ matches: mobile }) };
+      new Function("document", "window", script)(document, fakeWindow);
+      const button = document.getElementById('core-voice-disclosure') as HTMLButtonElement;
+      const panel = document.getElementById('core-voice-panel')!;
+      expect(button.getAttribute('aria-expanded')).toBe(String(!mobile));
+      if (mobile) button.click();
+      expect(button.textContent).toBe('Hide window');
+      button.click();
+      expect(panel.dataset.mobileCollapsed).toBe('true');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.textContent).toBe('Show voice');
+      button.click();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect((document.getElementById('core-voice-mode') as HTMLSelectElement).value).toBe('ESSENTIAL');
+      document.body.innerHTML = "";
+    }
+  });
+
 });
