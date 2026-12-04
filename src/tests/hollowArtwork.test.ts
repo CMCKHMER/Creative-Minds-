@@ -10,7 +10,7 @@ const html = readFileSync('public/library/the-hollow-below.html', 'utf8');
 
 describe('The Hollow Below artwork', () => {
   it('embeds the actual local scene artwork and cover without CDN dependencies', () => {
-    for (const name of ['threshold', 'corridor']) {
+    for (const name of ['threshold', 'corridor', 'laboratory', 'deep', 'control']) {
       const image = readFileSync(`${root}/assets/${name}.jpg`);
       expect(image.subarray(0, 3).toString('hex')).toBe('ffd8ff');
       expect(image.length).toBeGreaterThan(20_000);
@@ -20,6 +20,16 @@ describe('The Hollow Below artwork', () => {
     expect(html).toContain(`cover: 'data:image/jpeg;base64,${cover.toString('base64')}'`);
     expect(html).not.toContain('z-cdn-media');
     expect(html).toContain('imageRequest === sceneImageRequest');
+  });
+
+  it('places scene images above the opaque procedural canvas', () => {
+    const source = readFileSync(`${root}/index.html`, 'utf8');
+    expect(source).toMatch(/\.img-wrap img\{[^}]*z-index:2/);
+    expect(source).toMatch(/#art-canvas\{[^}]*z-index:1/);
+    const story = readFileSync(`${root}/story.js`, 'utf8');
+    for (const name of ['laboratory', 'deep', 'control']) {
+      expect(story).toContain(`image: BOOK_IMAGES.${name}`);
+    }
   });
 
   it('rebuilds the checked-in standalone page deterministically without network access', () => {

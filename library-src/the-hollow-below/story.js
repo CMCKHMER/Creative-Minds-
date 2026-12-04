@@ -20,7 +20,10 @@
 var BOOK_IMAGES = {
  cover: 'assets/cover.jpg',
  threshold: 'assets/threshold.jpg',
- corridor: 'assets/corridor.jpg'
+ corridor: 'assets/corridor.jpg',
+ laboratory: 'assets/laboratory.jpg',
+ deep: 'assets/deep.jpg',
+ control: 'assets/control.jpg'
 };
 
 /* ================= STORY GRAPH ================= */
@@ -51,6 +54,8 @@ var STORY = {
   }]
  },
  force_door: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter I",
   title: "Breaking Point",
   art: "dark",
@@ -74,6 +79,8 @@ var STORY = {
   }]
  },
  search_around: {
+  image: BOOK_IMAGES.threshold,
+  customArt: true,
   chapter: "Chapter I",
   title: "The Long Way",
   art: "dark",
@@ -96,6 +103,8 @@ var STORY = {
   }]
  },
  turn_back: {
+  image: BOOK_IMAGES.threshold,
+  customArt: true,
   chapter: "Chapter I",
   title: "Second Thoughts",
   art: "dark",
@@ -115,6 +124,8 @@ var STORY = {
   }]
  },
  keep_walking: {
+  image: BOOK_IMAGES.threshold,
+  customArt: true,
   chapter: "Ending",
   title: "The Road Home",
   art: "void",
@@ -162,6 +173,8 @@ var STORY = {
   }]
  },
  hide_wait: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter II",
   title: "Stillness",
   art: "void",
@@ -187,6 +200,8 @@ var STORY = {
   }]
  },
  crawl_vent: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter II",
   title: "Tight Squeeze",
   art: "dark",
@@ -212,6 +227,8 @@ var STORY = {
   }]
  },
  too_narrow: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter I",
   title: "The Door It Is",
   art: "dark",
@@ -232,6 +249,8 @@ var STORY = {
   }]
  },
  hear_voice: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter I",
   title: "The Caller",
   art: "red",
@@ -254,6 +273,8 @@ var STORY = {
   }]
  },
  dripping_tunnel: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Chapter II",
   title: "The Throat",
   art: "cave",
@@ -288,6 +309,8 @@ var STORY = {
   }]
  },
  shadow_figure: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Chapter III",
   title: "First Sight",
   art: "chaos",
@@ -314,6 +337,8 @@ var STORY = {
   }]
  },
  creature_spares: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Chapter III",
   title: "Mercy",
   art: "red",
@@ -336,6 +361,8 @@ var STORY = {
   }]
  },
  cave_passage: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Chapter II",
   title: "The Crack",
   art: "cave",
@@ -358,6 +385,8 @@ var STORY = {
   }]
  },
  lab_approach: {
+  image: BOOK_IMAGES.laboratory,
+  customArt: true,
   chapter: "Chapter III",
   title: "Approach",
   art: "green",
@@ -383,6 +412,8 @@ var STORY = {
   }]
  },
  dark_corridor_vent: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter II",
   title: "The Corridor",
   art: "dark",
@@ -408,6 +439,8 @@ var STORY = {
   }]
  },
  lab_main: {
+  image: BOOK_IMAGES.laboratory,
+  customArt: true,
   chapter: "Chapter III",
   title: "Lab A",
   art: "green",
@@ -433,6 +466,8 @@ var STORY = {
   }]
  },
  storage_room: {
+  image: BOOK_IMAGES.laboratory,
+  customArt: true,
   chapter: "Chapter II",
   title: "Supplies",
   art: "dark",
@@ -458,6 +493,8 @@ var STORY = {
   }]
  },
  read_journal: {
+  image: BOOK_IMAGES.laboratory,
+  customArt: true,
   chapter: "Chapter II",
   title: "Your Father's Words",
   art: "red",
@@ -483,6 +520,8 @@ var STORY = {
   }]
  },
  discover_experiment: {
+  image: BOOK_IMAGES.laboratory,
+  customArt: true,
   chapter: "Chapter III",
   title: "The Workstation",
   art: "green",
@@ -517,6 +556,8 @@ var STORY = {
   }]
  },
  answer_signal: {
+  image: BOOK_IMAGES.control,
+  customArt: true,
   chapter: "Chapter IV",
   title: "The Reply",
   art: "cave",
@@ -550,6 +591,8 @@ var STORY = {
   }]
  },
  control_room_nokey: {
+  image: BOOK_IMAGES.control,
+  customArt: true,
   chapter: "Chapter IV",
   title: "Forced Entry",
   art: "red",
@@ -579,6 +622,8 @@ var STORY = {
   }]
  },
  under_tarp: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Chapter III",
   title: "Revelation",
   art: "chaos",
@@ -608,6 +653,8 @@ var STORY = {
   }]
  },
  control_room: {
+  image: BOOK_IMAGES.control,
+  customArt: true,
   chapter: "Chapter IV",
   title: "The Nerve Center",
   art: "green",
@@ -639,6 +686,8 @@ var STORY = {
   }]
  },
  follow_stranger: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Chapter II",
   title: "The Guide",
   art: "dark",
@@ -667,6 +716,8 @@ var STORY = {
   }]
  },
  demand_answers: {
+  image: BOOK_IMAGES.laboratory,
+  customArt: true,
   chapter: "Chapter I",
   title: "Confrontation",
   art: "red",
@@ -689,6 +740,8 @@ var STORY = {
   }]
  },
  ending_listener: {
+  image: BOOK_IMAGES.control,
+  customArt: true,
   chapter: "Ending",
   title: "The Listener",
   art: "cave",
@@ -715,6 +768,8 @@ var STORY = {
   choices: []
  },
  ending_truth: {
+  image: BOOK_IMAGES.control,
+  customArt: true,
   chapter: "Ending",
   title: "The Truth",
   art: "chaos",
@@ -741,6 +796,8 @@ var STORY = {
   choices: []
  },
  ending_escape: {
+  image: BOOK_IMAGES.corridor,
+  customArt: true,
   chapter: "Ending",
   title: "Out",
   art: "void",
@@ -767,6 +824,8 @@ var STORY = {
   choices: []
  },
  ending_creature: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Ending",
   title: "The Deep",
   art: "void",
@@ -796,6 +855,8 @@ var STORY = {
   choices: []
  },
  ending_sacrifice: {
+  image: BOOK_IMAGES.deep,
+  customArt: true,
   chapter: "Ending",
   title: "What He Would Have Done",
   art: "red",
