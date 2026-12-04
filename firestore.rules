@@ -872,6 +872,25 @@ service cloud.firestore {
     // busy the week is. Writes are DENIED to all clients: the doc is
     // maintained exclusively by the Cloud Function, whose Admin SDK access
     // bypasses security rules entirely.
+    // New anonymous aggregate: public GET only, server writes only. This does
+    // not restrict the legacy ticker_stats or drill_attempts collections.
+    match /ticker_public/{docId} {
+      allow get: if docId == 'latest';
+      allow list, write: if false;
+    }
+
+    // Private, owner-controlled consent foundation. No ranking consumes this
+    // yet: trustworthy classroom attribution and revocation handling are
+    // prerequisites. Absence of a document means no consent.
+    match /teacher_ranking_consent/{uid} {
+      allow get: if isVerifiedTeacher() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if isVerifiedTeacher() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['publicOptIn'])
+        && request.resource.data.publicOptIn is bool;
+      allow delete: if isVerifiedTeacher() && request.auth.uid == uid;
+    }
+
     match /ticker_stats/{docId} {
       allow read: if true;
       allow write: if false;
