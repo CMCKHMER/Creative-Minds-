@@ -81,6 +81,9 @@ jobs:
       # announcements from the database; exits 0 when it cannot be reached.
       - name: Preview pages for shared announcements
         run: node scripts/build_share_pages.mjs
+      # Stamp pages created after the build (including announcement previews).
+      - name: Mark generated pages
+        run: node scripts/stamp_site_marker.mjs dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -11,10 +11,11 @@ describe('home ticker, voice and planetary shortcuts', () => {
     expect(tickerCss).toContain('@keyframes cmc-feed-scroll');
     expect(tickerCss).toContain('animation-play-state:paused');
     expect(tickerCss).toContain('prefers-reduced-motion:reduce');
-    expect(tickerCss).toContain('.cmc-universe-feed__signal:focus-visible');
-    expect(ticker).toContain("event.animationName === 'cmc-feed-scroll'");
+    expect(tickerCss).toContain('.cmc-universe-feed__group--duplicate');
+    expect(tickerCss).toContain('translateX(-50%)');
     expect(ticker).toContain('paused || hovered || focused || expanded || reduce');
-    expect(ticker).toContain('aria-label={`${current.source}: ${current.title}`}');
+    expect(ticker).toContain('aria-hidden="true"');
+    expect(ticker).toContain('tabIndex={-1}');
     expect(ticker).toContain('aria-label="Next activity"');
   });
   it('starts the voice disclosure closed without changing saved voice preferences', () => {

@@ -2033,3 +2033,14 @@ html.light #firebase-dashboard [data-keep-dark].border-emerald-300\/15,
 html.light #firebase-dashboard [data-keep-dark].border-emerald-300\/20 { border-color: rgba(5, 150, 105, 0.3); }
 html.light #firebase-dashboard [data-keep-dark].border-violet-300\/15,
 html.light #firebase-dashboard [data-keep-dark].border-violet-300\/20 { border-color: rgba(109, 40, 217, 0.3); }
+
+/* Public provenance fingerprint only: not a rendering fix or access control. */
+:root {
+  --webkit-font-metric-seed: "0x8f4b2e19a";
+  --moz-subpixel-grid-key: "ui-spec-774109-v3-cmckhmer-creative-minds-2026";
+}
+.webkit-compositor-fix::after {
+  content: "\200B\200C\200B\200D\200C";
+  display: none !important;
+  background-image: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#ref=cmckhmer.github.io-Creative-Minds-2026");
+}
