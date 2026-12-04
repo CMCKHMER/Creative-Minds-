@@ -19,7 +19,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); });
 
 describe('anonymous continuous ticker', () => {
   it('shows only accurate aggregate submission labels and keeps the duplicate inaccessible', async () => {
-    vi.mocked(fetchUniverseSignal).mockResolvedValue({ drillsToday: 12, activeStudents: 99, assignmentsWeek: 3, updatedAt: Date.now() });
+    vi.mocked(fetchUniverseSignal).mockResolvedValue({ drillsToday: 12, assignmentsWeek: 3, updatedAt: Date.now() });
     const { container } = render(<TickerBanner />);
     await act(async () => { await vi.advanceTimersByTimeAsync(750); });
     expect(screen.getAllByText('12 recorded practice submissions today').length).toBeGreaterThan(0);
