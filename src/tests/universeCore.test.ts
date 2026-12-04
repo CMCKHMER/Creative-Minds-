@@ -27,9 +27,9 @@ describe('privacy-preserving universe activity', () => {
     leaderboard: { arrayValue: { values: [{ name: 'Never displayed' }] } },
   };
   it('reads only aggregate counters, including valid zeroes', () => {
-    expect(UNIVERSE_SIGNAL_URL).toContain('/ticker_public/latest?');
+    expect(UNIVERSE_SIGNAL_URL).toContain('/ticker_stats/latest?');
     expect(UNIVERSE_SIGNAL_URL).not.toMatch(/leaderboard|drill_attempts/);
-    expect(parseUniverseSignal({ fields }, now)).toEqual({ drillsToday: 3, assignmentsWeek: 7, updatedAt: now - 300000 });
+    expect(parseUniverseSignal({ fields }, now)).toEqual({ drillsToday: 3, assignmentsWeek: 7, activeStudents: 0, updatedAt: now - 300000 });
   });
   it('labels only known chartable sectors as a discovery', () => {
     expect(chartedSector('library')).toEqual({ route: 'library', name: 'Knowledge Vault' });
