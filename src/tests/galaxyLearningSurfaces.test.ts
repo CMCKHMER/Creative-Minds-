@@ -59,7 +59,12 @@ describe('learning materials isolate readable ink from scenery', () => {
     const surfaceVariables: string[] = [];
     css.walkDecls(/^--cmc-learning-(desk|tile)$/, ({ value }) => { surfaceVariables.push(value); });
     expect(surfaceVariables).toHaveLength(4);
-    for (const value of surfaceVariables) expect(value).toMatch(/^#[a-f\d]{6}$/i);
+    for (const value of surfaceVariables) expect(value).toMatch(/^var\(--nexus-surface(?:-raised)?, #[a-f\d]{6}\)$/i);
+    const foundation = postcss.parse(read('public/assets/css/cmc-system.css'));
+    const opaque: string[] = [];
+    foundation.walkDecls(/^--nexus-surface(?:-raised)?$/, ({ value }) => opaque.push(value));
+    expect(opaque).toHaveLength(4);
+    for (const value of opaque) expect(value).toMatch(/^#[a-f\d]{6}$/i);
     expect(read('src/App.tsx')).toContain('LEARNING_SURFACE_ROUTES.has(route)');
     expect(read('src/App.tsx')).toContain('LEARNING_SURFACE_ROUTES.has(page.id)');
   });
