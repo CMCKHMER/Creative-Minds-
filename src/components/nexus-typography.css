@@ -1,0 +1,34 @@
+/* A compact brand lockup: dramatic name, restrained system information. */
+.cmc-app[data-route='home'] .cmc-intelligence-identity { width: 260px; }
+.cmc-app[data-route='home'] .cmc-intelligence-title { display:grid; gap:2px; margin:8px 0 4px; line-height:1; text-shadow:0 2px 10px #020814; }
+.cmc-intelligence-brand-small { color:#f1f9ff; font:700 10px/1 'CMC Inter', sans-serif; letter-spacing:.28em; }
+.cmc-intelligence-brand-name { color:#e9faff; font:800 clamp(34px,3vw,46px)/.95 'CMC Sora', sans-serif; letter-spacing:-.065em; }
+.cmc-intelligence-tagline { display:block; color:#a8e1f0; font:700 9px/1.35 var(--holo-mono); letter-spacing:.11em; }
+.cmc-app[data-route='home'] .cmc-intelligence-subtitle { display:block; margin-top:4px; color:#d4e2ee; font:400 10px/1.3 var(--font-sans); letter-spacing:0; }
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-brand-small,.cmc-intelligence-brand-name,.cmc-intelligence-tagline,.cmc-intelligence-subtitle) { color:#f1f9ff; text-shadow:0 1px 5px #020814,0 0 12px #020814; }
+.cmc-app[data-route='home'] { --cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 150px)); }
+.cmc-app .cmc-nav :is(.cmc-nav-link,button), .cmc-app[data-route='home'] :is(.cmc-intelligence-node__label,.cmc-intelligence-module__copy strong) { font-family:var(--font-sans); font-weight:600; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node__layer,.cmc-intelligence-module__copy small) { font-family:var(--font-sans); font-weight:600; letter-spacing:.13em; text-transform:uppercase; }
+.cmc-app .cmc-nav-wordmark { font-family:var(--font-display); font-weight:800; letter-spacing:-.035em; }
+.cmc-spotlight__header, .cmc-spotlight__eyebrow, .cmc-spotlight__dock-copy small { font-family:var(--holo-mono); }
+.cmc-spotlight__slide h2 { font-family:var(--font-display); font-weight:800; }
+.cmc-spotlight__position, .cmc-spotlight__cta { font-family:var(--font-sans) !important; }
+.cmc-app :is(.cmc-page h1,.cmc-page h2,.cmc-subpage h1,.cmc-subpage h2) { font-family:var(--font-display); font-weight:700; letter-spacing:-.035em; }
+@media (max-width:900px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { width:180px; }
+  .cmc-intelligence-brand-name { font-size:32px; }
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 138px)); }
+}
+@media (max-width:620px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { width:140px; }
+  .cmc-intelligence-brand-name { font-size:26px; }
+  .cmc-intelligence-brand-small { font-size:8px; }
+  .cmc-intelligence-tagline { font-size:7px; letter-spacing:.04em; }
+  .cmc-app[data-route='home'] .cmc-intelligence-subtitle { font-size:9px; }
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(170px, 26vh, calc(var(--cmc-home-header-bottom, 128px) + 120px)); }
+}
+@media (max-height:700px) {
+  .cmc-intelligence-brand-name { font-size:28px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-subtitle { display:none; }
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(150px, 25vh, calc(var(--cmc-home-header-bottom, 128px) + 115px)); }
+}

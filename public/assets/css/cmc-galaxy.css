@@ -490,3 +490,6 @@ html.light .core-voice-head { color:#17435b; border-color:#5b93ad66; }
 html.light .core-voice-head small { color:#45647a; }
 html.light .core-voice-controls :is(button,select) { background:linear-gradient(155deg,#fff,#daeaf4); border-color:#86a9bb; box-shadow:inset 0 1px #fff,0 3px 8px #254b6a25; }
 html.light .core-voice-controls :is(button,select):hover:not(:disabled) { background:#d7edf7; border-color:#39819e; }
+/* Technical labels only; normal dialogue and controls retain a clean UI face. */
+:root { --cmc-system-mono:'CMC Space Mono','Courier New',monospace; }
+:is(.core-dialogue-head,.core-voice-head,#core-dialogue-status,#artifact-kind,.galaxy-flight__card dt) { font-family:var(--cmc-system-mono); letter-spacing:.1em; }
