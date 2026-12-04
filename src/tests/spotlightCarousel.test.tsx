@@ -81,3 +81,20 @@ describe('home spotlight', () => {
     expect(app).toContain('!page && !isTeacherCommandCenter && <SpotlightCarousel');
   });
 });
+
+describe('mobile Spotlight', () => {
+  it('starts as a compact dock and opens the full centered carousel', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query.includes('max-width: 620px'), addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    try {
+      const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: 'Next spotlight' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
+      expect(container.querySelector('.cmc-spotlight--centered')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Next spotlight' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Return Spotlight to dock' }));
+      expect(container.querySelector('.cmc-spotlight--parked')).toBeTruthy();
+      expect(screen.getByRole('button', { name: /CMC SPOTLIGHT/i })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Next spotlight' })).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

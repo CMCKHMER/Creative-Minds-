@@ -19,7 +19,7 @@ export function SpotlightCarousel({ onNavigate }: { onNavigate: (id: string) => 
   const closeRef = useRef<HTMLButtonElement>(null);
   const positionRef = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 620px)').matches));
   const [parked, setParked] = useState(true);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -48,7 +48,12 @@ export function SpotlightCarousel({ onNavigate }: { onNavigate: (id: string) => 
   const move = (delta: number) => setIndex(current => (current + delta + features.length) % features.length);
   const returnToDock = () => {
     setParked(true);
-    requestAnimationFrame(() => positionRef.current?.focus());
+    if (window.matchMedia?.('(max-width: 620px)').matches) {
+      setExpanded(false);
+      requestAnimationFrame(() => dockRef.current?.focus());
+    } else {
+      requestAnimationFrame(() => positionRef.current?.focus());
+    }
   };
   return (
     <>
@@ -58,7 +63,7 @@ export function SpotlightCarousel({ onNavigate }: { onNavigate: (id: string) => 
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       {!expanded ? (
-        <button ref={dockRef} className="cmc-spotlight__dock" type="button" onClick={() => { setExpanded(true); requestAnimationFrame(() => closeRef.current?.focus()); }} aria-expanded="false">
+        <button ref={dockRef} className="cmc-spotlight__dock" type="button" onClick={() => { setExpanded(true); if (window.matchMedia?.('(max-width: 620px)').matches) setParked(false); requestAnimationFrame(() => closeRef.current?.focus()); }} aria-expanded="false">
           <span className="cmc-spotlight__spark"><Sparkles size={16} aria-hidden="true" /></span>
           <span className="cmc-spotlight__dock-copy"><small>CMC SPOTLIGHT</small><strong>{feature.title}</strong></span>
           <span className="cmc-spotlight__discover">Discover <ArrowUpRight size={14} aria-hidden="true" /></span>
@@ -72,7 +77,7 @@ export function SpotlightCarousel({ onNavigate }: { onNavigate: (id: string) => 
           <img className="cmc-spotlight__art" src={`${import.meta.env.BASE_URL}assets/images/${presentation.image}`} alt="" aria-hidden="true" />
           <div className="cmc-spotlight__art-shade" aria-hidden="true" />
           <div className="cmc-spotlight__header"><span><i aria-hidden="true" /> CMC SPOTLIGHT</span><span>{String(index + 1).padStart(2, '0')} / {String(features.length).padStart(2, '0')}</span>
-            <button ref={positionRef} className="cmc-spotlight__position" type="button" aria-pressed={!parked} onClick={() => setParked(value => !value)}>{parked ? 'Center spotlight' : 'Move aside'}</button>
+            <button ref={positionRef} className="cmc-spotlight__position" type="button" aria-pressed={!parked} onClick={() => { if (!parked && window.matchMedia?.('(max-width: 620px)').matches) returnToDock(); else setParked(value => !value); }}>{parked ? 'Center spotlight' : 'Move aside'}</button>
             <button ref={closeRef} type="button" aria-label={parked ? "Minimize Spotlight" : "Return Spotlight to dock"} onClick={() => { if (!parked) returnToDock(); else { setExpanded(false); requestAnimationFrame(() => dockRef.current?.focus()); } }}><X size={15} aria-hidden="true" /></button>
           </div>
           <div className="cmc-spotlight__slide" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${features.length}`} aria-live={paused || hovered || focused || reduce ? 'polite' : 'off'}>
