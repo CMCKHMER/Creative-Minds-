@@ -783,6 +783,94 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
   .tcc-bridge__sphere { grid-row:span 3; margin:0 4px; }
 }
 @media(prefers-reduced-motion:reduce){.tcc-bridge__sphere::after{animation:none}.tcc-bridge__screen{transition:none}.tcc-bridge__screen:is(:hover,:focus-visible){transform:none}}
+
+/* CMC Intelligence: one visual language for the hero and network core. */
+.tcc-hero-orb { width:clamp(150px,17vw,212px); overflow:visible; }
+a.tcc-hero-orb { overflow:visible; }
+.tcc-hub-orb { width:clamp(152px,18vw,224px); }
+.tcc-hero-orb,.tcc-hub-orb {
+  background:radial-gradient(circle at 35% 24%,rgba(219,252,255,.36),transparent 26%),
+    radial-gradient(circle at 64% 66%,rgba(127,91,223,.22),transparent 45%),
+    radial-gradient(circle at 50% 50%,rgba(32,143,200,.42),rgba(6,30,66,.72) 62%,rgba(5,12,32,.93) 100%);
+  box-shadow:inset 8px 6px 24px rgba(192,251,255,.14),inset -14px -18px 30px rgba(1,6,24,.75),0 0 30px rgba(46,210,247,.28),0 0 90px rgba(78,83,204,.16);
+}
+.tcc-intelligence-layer { position:absolute; inset:11%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,rgba(196,255,255,.55),rgba(37,215,240,.25) 19%,rgba(79,104,228,.12) 36%,transparent 66%);
+  box-shadow:inset 0 0 22px rgba(88,215,255,.22); animation:tcc-inner-drift 24s linear infinite; }
+.tcc-intelligence-layer::before,.tcc-intelligence-layer::after {content:'';position:absolute;inset:8%;border:1px solid rgba(126,239,255,.35);border-radius:50%;transform:rotateX(65deg) rotate(-35deg);}
+.tcc-intelligence-layer::after {inset:2% 18%;border-color:rgba(184,143,255,.4);transform:rotate(43deg);}
+.tcc-hero-orb__core,.tcc-hub-orb__core { position:relative; z-index:2; }
+.tcc-hero-orb__wire--a { animation:tcc-wire-turn 34s linear infinite; }
+.tcc-hero-orb__wire--b { animation:tcc-wire-turn 42s linear infinite reverse; }
+.tcc-hero-orb__signal--one,.tcc-orbit-dot--one { animation:tcc-dust-drift 9s ease-in-out infinite alternate; }
+.tcc-hero-orb__signal--two,.tcc-orbit-dot--two { animation:tcc-dust-drift 13s ease-in-out infinite alternate-reverse; }
+@keyframes tcc-inner-drift { to { rotate:360deg; } }
+@keyframes tcc-wire-turn { to { rotate:360deg; } }
+@keyframes tcc-dust-drift { to { translate:8px -6px; } }
+
+/* A quiet field, orbital traces and a receding grid sit behind—not on top of—
+   the real links and controls. No data is implied by these decorative lights. */
+.tcc-hub-stage::before,.tcc-hub-stage::after { content:''; position:absolute; inset:0; z-index:-2; pointer-events:none; }
+.tcc-hub-stage::before { background:
+  radial-gradient(ellipse at 51% 49%,rgba(40,126,192,.16),transparent 39%),
+  radial-gradient(ellipse at 28% 45%,rgba(84,72,173,.11),transparent 37%),
+  radial-gradient(ellipse at 78% 63%,rgba(34,102,161,.1),transparent 35%),
+  radial-gradient(circle at 16% 38%,rgba(141,193,247,.24) 0 1px,transparent 2px),
+  radial-gradient(circle at 81% 19%,rgba(177,159,255,.27) 0 1px,transparent 2px),
+  radial-gradient(circle at 72% 82%,rgba(141,220,247,.23) 0 1px,transparent 2px); }
+.tcc-hub-stage::after { inset:12% 9%; border:1px solid rgba(119,170,218,.09); border-radius:50%; transform:rotate(-14deg); box-shadow:0 0 0 55px rgba(92,129,200,.025),0 0 0 115px rgba(116,109,191,.018); }
+.tcc-hub { position:relative; }
+.tcc-hub::before { content:''; position:absolute; z-index:-1; inset:46% 3% 2%; pointer-events:none; opacity:.26;
+  background:repeating-linear-gradient(90deg,transparent 0 55px,rgba(104,159,214,.12) 56px 57px),repeating-linear-gradient(0deg,transparent 0 39px,rgba(104,159,214,.13) 40px 41px);
+  transform:perspective(600px) rotateX(65deg); mask-image:linear-gradient(transparent,#000 50%,transparent); }
+
+/* Color is functional navigation, not a status or score indicator. */
+.tcc-bridge__screen { background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 58%),linear-gradient(165deg,color-mix(in srgb,var(--accent) 6%,var(--bridge-surface)),var(--bridge-surface)); }
+.tcc-bridge__screen .tcc-index { color:var(--accent); }
+.tcc-bridge__screen:is(:hover,:focus-visible) .tcc-bridge__sphere { filter:brightness(1.16); }
+.tcc-bridge__screen:is(:hover,:focus-visible) .tcc-bridge__sphere::after { animation-duration:8s; }
+.tcc-bridge__sphere { transition:filter .3s ease; }
+.tcc-bridge__screen::before { content:''; position:absolute; top:0; left:50%; width:1px; height:24px; opacity:.18; background:linear-gradient(var(--accent),transparent); pointer-events:none; transition:opacity .25s; }
+.tcc-bridge__screen:is(:hover,:focus-visible)::before { opacity:.8; }
+.tcc-module-list .tcc-module:nth-child(5n+1) { --module-color:#c29dff; }
+.tcc-module-list .tcc-module:nth-child(5n+2) { --module-color:#ebc577; }
+.tcc-module-list .tcc-module:nth-child(5n+3) { --module-color:#8fbefb; }
+.tcc-module-list .tcc-module:nth-child(5n+4) { --module-color:#8ce6c7; }
+.tcc-module-list .tcc-module:nth-child(5n) { --module-color:#e8b779; }
+.tcc-module-list .tcc-module { border-color:color-mix(in srgb,var(--module-color) 32%,transparent); }
+.tcc-module-list .tcc-module svg { color:var(--module-color); }
+.tcc-module-list .tcc-module:is(:hover,:focus-visible) { border-color:var(--module-color); box-shadow:var(--tcc-chip-shadow),0 0 24px color-mix(in srgb,var(--module-color) 24%,transparent); }
+
+/* Keep the existing catalog, routes, lock indicators and portal treatments. */
+#tcc-galaxy-links a { --world-diameter:40px; }
+#tcc-galaxy-links a:nth-child(3n+1) { --world-diameter:44px; }
+#tcc-galaxy-links a:nth-child(3n+2) { --world-diameter:37px; }
+#tcc-galaxy-links .cmc-galaxy-link__orb { position:relative; margin:6px 0; background:
+  radial-gradient(ellipse at 30% 25%,rgba(255,255,255,.9),transparent 24%),
+  repeating-linear-gradient(163deg,transparent 0 8px,rgba(255,255,255,.10) 9px,transparent 12px),
+  radial-gradient(circle at 32% 26%,var(--world-hue),color-mix(in srgb,var(--world-hue) 38%,#121428) 54%,#030409 84%); }
+#tcc-galaxy-links a:nth-child(2n+1):not(.cmc-galaxy-link--portal) .cmc-galaxy-link__orb::before { content:''; position:absolute; inset:30% -22%; border:1px solid color-mix(in srgb,var(--world-hue) 60%,transparent); border-radius:50%; transform:rotate(-22deg); pointer-events:none; }
+#tcc-galaxy-links a:nth-child(2n) .cmc-galaxy-link__orb { translate:0 3px; }
+#tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__caption { border-color:color-mix(in srgb,var(--world-hue) 60%,transparent); }
+html.light .tcc-brandline { color:#17314b; }
+html.light .tcc-brandline span { color:#126a7b; }
+html.light #tcc-galaxy-links a:is(:hover,:focus-visible) .cmc-galaxy-link__caption { color:#17314b; }
+html.light .tcc-hub-stage::before { opacity:.32; }
+html.light .tcc-hub-stage::after { border-color:rgba(52,101,156,.14); }
+html.light .tcc-bridge__screen { background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 62%),linear-gradient(160deg,#fff,var(--bridge-surface)); }
+html.light .tcc-bridge__screen .tcc-index { color:color-mix(in srgb,var(--accent) 45%,#203454); }
+html.light .tcc-module-list .tcc-module svg { color:color-mix(in srgb,var(--module-color) 52%,#18385a); }
+@media(max-width:640px) {
+  .tcc-hero-orb { width:142px; }
+  .tcc-hub-orb { width:164px; }
+  .tcc-hub-stage::after { inset:0 5% auto; height:190px; }
+  .tcc-hub::before { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .tcc-intelligence-layer,.tcc-hero-orb__wire,.tcc-hero-orb__signal,.tcc-orbit-dot { animation:none !important; }
+  .tcc-bridge__sphere { transition:none; }
+}
+
 </style>
 </head>
 <body>
@@ -803,6 +891,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
       <span class="tcc-hero-orb__wire tcc-hero-orb__wire--a" aria-hidden="true"></span>
       <span class="tcc-hero-orb__wire tcc-hero-orb__wire--b" aria-hidden="true"></span>
       <span class="tcc-hero-orb__wire tcc-hero-orb__wire--c" aria-hidden="true"></span>
+      <span class="tcc-intelligence-layer" aria-hidden="true"></span>
       <span class="tcc-hero-orb__core">CMC</span>
       <i class="tcc-hero-orb__signal tcc-hero-orb__signal--one" aria-hidden="true"></i>
       <i class="tcc-hero-orb__signal tcc-hero-orb__signal--two" aria-hidden="true"></i>
@@ -901,6 +990,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
           <span class="tcc-hub-orb__ring tcc-hub-orb__ring--one" aria-hidden="true"></span>
           <span class="tcc-hub-orb__ring tcc-hub-orb__ring--two" aria-hidden="true"></span>
           <span class="tcc-hub-orb__grid" aria-hidden="true"></span>
+          <span class="tcc-intelligence-layer" aria-hidden="true"></span>
           <span class="tcc-hub-orb__core">
             <svg class="tcc-i" aria-hidden="true"><use href="#i-sparkles"></use></svg>
             <b>CMC</b><small>AI CORE</small>
