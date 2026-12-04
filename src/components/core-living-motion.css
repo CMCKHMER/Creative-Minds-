@@ -1,0 +1,22 @@
+/* A presentation-only connection to the existing projected sphere. */
+.cmc-app[data-route='home'] .cmc-core-connection {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none; opacity: 0; transition: opacity 1s ease;
+}
+.cmc-app[data-route='home'] .cmc-core-connection[data-active='true'] { opacity: 1; transition-duration: .4s; }
+.cmc-core-connection__line, .cmc-core-connection__pulse { fill: none; vector-effect: non-scaling-stroke; }
+.cmc-core-connection__line { stroke: rgba(111,220,245,.48); stroke-width: 1; }
+.cmc-core-connection__pulse { stroke: #a8f5ff; stroke-width: 2; stroke-dasharray: 5 95; stroke-dashoffset: 100; animation: cmc-core-link-travel 4s ease-in-out infinite; }
+.cmc-core-connection__response { fill: rgba(130,238,255,.42); stroke: #b9f6ff; stroke-width: 1; filter: drop-shadow(0 0 7px #4de5ff); animation: cmc-core-link-response 4s ease-in-out infinite; }
+.cmc-core-connection__caption { fill: #e4faff; font: 700 9px var(--holo-mono, monospace); letter-spacing: .1em; paint-order: stroke; stroke: #06101f; stroke-width: 4px; stroke-linejoin: round; }
+.cmc-core-connection__caption tspan + tspan { fill: #9ad9ed; font-size: 8px; }
+@keyframes cmc-core-link-travel { 0%, 12% { stroke-dashoffset: 100; opacity: 0; } 22% { opacity: .8; } 72% { stroke-dashoffset: 0; opacity: .8; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes cmc-core-link-response { 0%, 48%, 100% { opacity: .45; } 72% { opacity: 1; } }
+html.light .cmc-app[data-route='home'] .cmc-core-connection__line { stroke: rgba(10,103,143,.65); }
+html.light .cmc-app[data-route='home'] .cmc-core-connection__caption { fill: #102d48; stroke: #f3f8ff; }
+html.light .cmc-app[data-route='home'] .cmc-core-connection__caption tspan + tspan { fill: #18566e; }
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app[data-route='home'] .cmc-core-connection { transition: none; }
+  .cmc-core-connection__pulse { animation: none; opacity: 0; }
+  .cmc-core-connection__response { animation: none; opacity: .8; }
+}

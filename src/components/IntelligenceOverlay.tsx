@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Activity, ArrowUpRight, BookOpen, ClipboardCheck, GraduationCap, Layers3 } from 'lucide-react';
 import { PAGE_GROUPS, SITE_PAGES } from '../lib/sitePages';
 
@@ -11,8 +12,61 @@ const pathways = [
 
 /** A quiet systems overlay that frames the full-screen sphere without blocking its gestures. */
 export function IntelligenceOverlay() {
+  const [hovered, setHovered] = useState<HTMLAnchorElement | null>(null);
+  const [focused, setFocused] = useState<HTMLAnchorElement | null>(null);
+  const [link, setLink] = useState<{ path: string; x: number; y: number; captionX: number; captionY: number; label: string } | null>(null);
+  const active = focused ?? hovered;
+  const overlay = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    // Use the existing WebGL camera's projection rather than guessing where the
+    // globe is. This is presentation only: no route, access or memory is changed.
+    const measure = () => {
+      const frame = document.querySelector<HTMLIFrameElement>('.cmc-sphere-frame--immersive');
+      const engine = (frame?.contentWindow as (Window & { __aether?: { camera: { updateMatrixWorld: () => void }; THREE: { Vector3: new (x: number, y: number, z: number) => { project: (camera: unknown) => { x: number; y: number } } } } }) | null)?.__aether;
+      const root = overlay.current;
+      if (!frame || !engine || !root || !active.isConnected) return;
+      const rootRect = root.getBoundingClientRect(), frameRect = frame.getBoundingClientRect(), node = active.getBoundingClientRect();
+      engine.camera.updateMatrixWorld();
+      const center = new engine.THREE.Vector3(0, 0, 0).project(engine.camera);
+      const cx = frameRect.left - rootRect.left + (center.x + 1) * frameRect.width / 2;
+      const cy = frameRect.top - rootRect.top + (1 - center.y) * frameRect.height / 2;
+      const sx = node.left - rootRect.left + node.width / 2, sy = node.top - rootRect.top + node.height / 2;
+      const dx = sx - cx, dy = sy - cy, length = Math.hypot(dx, dy) || 1;
+      // Stop at the near side of the globe, not at its bright centre.
+      const projectedEdge = new engine.THREE.Vector3(1, 0, 0).project(engine.camera);
+      const edge = Math.abs(projectedEdge.x - center.x) * frameRect.width / 2;
+      const x = cx + dx / length * edge, y = cy + dy / length * edge;
+      const startX = sx - dx / length * node.width * .42, startY = sy - dy / length * node.height * .42;
+      const bend = Math.min(35, length * .08);
+      const mx = (startX + x) / 2 - dy / length * bend, my = (startY + y) / 2 + dx / length * bend;
+      setLink({ path: `M ${startX} ${startY} Q ${mx} ${my} ${x} ${y}`, x, y, captionX: cx, captionY: Math.min(rootRect.height - 42, cy + edge + 18), label: active.dataset.connectionLabel || '' });
+    };
+    measure();
+    // Camera zoom and the slow float can move the target while a link is focused.
+    const timer = window.setInterval(measure, 250);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    // Optional sound adapters may subscribe; no sound is played automatically.
+    window.dispatchEvent(new CustomEvent('cmc-nexus-connection', { detail: { route: active.hash.slice(1), active: true } }));
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      window.dispatchEvent(new CustomEvent('cmc-nexus-connection', { detail: { route: active.hash.slice(1), active: false } }));
+    };
+  }, [active]);
+
+  const connectionHandlers = (label: string) => ({
+    'data-connection-label': label,
+    onPointerEnter: (event: React.PointerEvent<HTMLAnchorElement>) => { if (event.pointerType !== 'touch') setHovered(event.currentTarget); },
+    onPointerLeave: () => setHovered(null),
+    onFocus: (event: React.FocusEvent<HTMLAnchorElement>) => setFocused(event.currentTarget),
+    onBlur: () => setFocused(null),
+  });
   return (
-    <aside className="cmc-intelligence-overlay" aria-label="Creative Minds Network intelligence layer">
+    <aside ref={overlay} className="cmc-intelligence-overlay" aria-label="Creative Minds Network intelligence layer">
       <div className="cmc-intelligence-identity">
         <span className="cmc-intelligence-kicker"><i aria-hidden="true" /> CMC · KNOWLEDGE NETWORK</span>
         <h1 className="cmc-intelligence-title"><span className="cmc-intelligence-brand-small">CMC</span><span className="cmc-intelligence-brand-name">NEXUS</span></h1>
@@ -38,8 +92,17 @@ export function IntelligenceOverlay() {
         <path d="M720 120 C720 220 720 272 720 330" />
       </svg>
 
+      <svg className="cmc-core-connection" aria-hidden="true" data-active={Boolean(active)}>
+        {link && <g>
+          <path className="cmc-core-connection__line" d={link.path} pathLength="100" />
+          <path className="cmc-core-connection__pulse" d={link.path} pathLength="100" />
+          <circle className="cmc-core-connection__response" cx={link.x} cy={link.y} r="6" />
+          <text className="cmc-core-connection__caption" x={link.captionX} y={link.captionY} textAnchor="middle"><tspan x={link.captionX}>{link.label.toUpperCase()}</tspan><tspan x={link.captionX} dy="13">NEXUS LINK</tspan></text>
+        </g>}
+      </svg>
+
       {pathways.map(({ id, label, layer, Icon }) => (
-        <a key={id} className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`}>
+        <a key={id} className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`} {...connectionHandlers(label)}>
           <span className="cmc-intelligence-node__icon"><Icon aria-hidden="true" /></span>
           <span className="cmc-intelligence-node__copy">
             <span className="cmc-intelligence-node__layer">{layer}</span>
@@ -49,12 +112,12 @@ export function IntelligenceOverlay() {
         </a>
       ))}
 
-      <a className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock">
+      <a className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock" {...connectionHandlers("TOEFL iBT")}>
         <span className="cmc-intelligence-module__icon"><ClipboardCheck aria-hidden="true" /></span>
         <span className="cmc-intelligence-module__copy"><small>ASSESSMENT MODULE</small><strong>TOEFL iBT · 4 skills</strong></span>
         <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
       </a>
-      <a className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results">
+      <a className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results" {...connectionHandlers("Live results")}>
         <span className="cmc-intelligence-module__icon"><Activity aria-hidden="true" /></span>
         <span className="cmc-intelligence-module__copy"><small>CLASS ANALYTICS</small><strong>Live results</strong></span>
         <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />

@@ -31,7 +31,7 @@ describe('sphere zoom controls', () => {
     expect(spherePage).toContain('returnToRestingOrbit();');
     expect(spherePage).toContain('toYaw: view.yaw + wrapAngle(0.42 - view.yaw)');
     expect(spherePage).toContain('view.swivelAmt = damp(');
-    expect(spherePage).toContain('Math.sin(time * 0.42) * 0.06 * swivel');
+    expect(spherePage).toContain('Math.sin(time * 0.12) * 0.025 * swivel');
     expect(spherePage).toContain('uExposure: { value: 1.04 }');
     expect(spherePage).toContain('pow(max(bloom,0.0),vec3(2.2))*1.05');
   });
