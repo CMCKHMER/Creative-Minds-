@@ -94,7 +94,7 @@ function BoardShell({
           ? 'from-sky-300/15 to-indigo-500/10 text-sky-200'
           : 'from-emerald-300/15 to-teal-500/10 text-emerald-200';
   return (
-    <div className={`flex flex-col rounded-2xl border ${accentRing} bg-slate-950/60 p-5 backdrop-blur-xl`}>
+    <div className={`brain-leaderboard-card flex flex-col rounded-2xl border ${accentRing} bg-slate-950/60 p-5 backdrop-blur-xl`}>
       <div className="flex items-center justify-between gap-3 border-b border-white/8 pb-3.5">
         <div className="flex items-center gap-2.5">
           <span className={`grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-gradient-to-br ${accentIcon}`}>
@@ -424,7 +424,7 @@ export function LoungeLeaderboard() {
   const firstLoad = lastFetch === 0 && !error;
 
   return (
-    <section aria-label="Lounge leaderboard" className="mt-16">
+    <section aria-label="Lounge leaderboard" className="brain-leaderboard mt-16">
       <div className="border-b border-white/10 pb-5">
         <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.17em] text-amber-300">
           <Trophy className="h-3 w-3" aria-hidden="true" /> Player stats

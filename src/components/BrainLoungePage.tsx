@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarClock, Cpu, ExternalLink, Gamepad2, Home, Lightbulb,
 import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 import { BRAIN_GAMES, liveBrainGames, reservedBays, type BrainGameDef, type BrainGameProps } from '../games/registry';
 import { LoungeLeaderboard } from './LoungeLeaderboard';
+import './brain-lounge-orbital.css';
 import { useSignedInSession } from '../hooks/useSignedInSession';
 import { requestAuth } from '../lib/authPrompt';
 import { GUEST_BRICKFORGE_MAX_LEVEL, hasActiveAccount, isSampleBrainGame } from '../lib/gameAccess';
@@ -30,7 +31,7 @@ function cartridgeComponent(def: BrainGameDef): ComponentType<BrainGameProps> | 
 
 function difficultyBolts(level: 1 | 2 | 3) {
   return [1, 2, 3].map((bolt) => (
-    <Zap key={bolt} className={`h-3 w-3 ${bolt <= level ? 'text-amber-300 fill-amber-300/40' : 'text-slate-600'}`} aria-hidden="true" />
+    <Zap key={bolt} className={`brain-difficulty-bolt h-3 w-3 ${bolt <= level ? 'is-active text-amber-300 fill-amber-300/40' : 'text-slate-600'}`} aria-hidden="true" />
   ));
 }
 
@@ -55,14 +56,16 @@ function Cartridge({ game, bay, playable, sample, onPlay }: {
 
   return (
     <article
-      className={`group relative flex flex-col overflow-hidden rounded-3xl border transition-all duration-300 ${
+      data-genre={game.genre}
+      data-status={game.status}
+      className={`brain-cartridge group relative flex flex-col overflow-hidden rounded-3xl border transition-all duration-300 ${
         live
           ? 'border-white/12 bg-gradient-to-br from-slate-900/85 to-slate-950/95 shadow-xl shadow-slate-950/40 hover:-translate-y-1.5 hover:border-fuchsia-300/40 hover:shadow-2xl hover:shadow-fuchsia-900/25'
           : 'border-dashed border-white/12 bg-slate-950/40'
       }`}
     >
       {/* Cover art */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden">
+      <div className="brain-cartridge-art relative aspect-[16/9] w-full overflow-hidden">
         {game.art ? (
           <img
             src={game.art}
@@ -80,11 +83,11 @@ function Cartridge({ game, bay, playable, sample, onPlay }: {
 
         {/* Status + difficulty ride on the art */}
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          <span className={`rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] backdrop-blur-sm ${badge}`}>
+          <span className={`brain-cartridge-status rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] backdrop-blur-sm ${badge}`}>
             {!live ? 'Coming soon' : sample ? `Free ${GUEST_BRICKFORGE_MAX_LEVEL}-level trial` : playable ? 'Ready to play' : 'Account required'}
           </span>
           <span
-            className="flex items-center gap-0.5 rounded-md border border-white/12 bg-slate-950/60 px-1.5 py-1 backdrop-blur-sm"
+            className="brain-cartridge-difficulty flex items-center gap-0.5 rounded-md border border-white/12 bg-slate-950/60 px-1.5 py-1 backdrop-blur-sm"
             title={`Difficulty ${game.difficulty} of 3`}
           >
             {difficultyBolts(game.difficulty)}
@@ -97,22 +100,22 @@ function Cartridge({ game, bay, playable, sample, onPlay }: {
             <span className={`grid h-8 w-8 place-items-center rounded-lg border border-white/20 bg-gradient-to-br text-base shadow-lg ${game.gradient}`} aria-hidden="true">
               {game.emoji}
             </span>
-            <span className="rounded-md border border-white/12 bg-slate-950/65 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-200 backdrop-blur-sm">
+            <span className="brain-cartridge-genre rounded-md border border-white/12 bg-slate-950/65 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-200 backdrop-blur-sm">
               {game.genre}
             </span>
           </span>
-          <span className="font-[var(--font-display)] text-[10px] font-bold tracking-[0.2em] text-white/45">
+          <span className="brain-cartridge-bay font-[var(--font-display)] text-[10px] font-bold tracking-[0.2em] text-white/45">
             BAY {String(bay).padStart(2, '0')}
           </span>
         </div>
       </div>
 
       {/* Copy + action */}
-      <div className="flex flex-1 flex-col p-5 pt-3.5">
+      <div className="brain-cartridge-copy flex flex-1 flex-col p-5 pt-3.5">
         <h3 className={`font-[var(--font-display)] text-lg font-bold tracking-tight ${live ? 'text-white' : 'text-slate-400'}`}>{game.title}</h3>
         <p className={`mt-1.5 flex-1 text-xs leading-relaxed ${live ? 'text-slate-400' : 'text-slate-500'}`}>{game.tagline}</p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/8 pt-3 text-[10px] text-slate-500">
+        <div className="brain-cartridge-meta mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/8 pt-3 text-[10px] text-slate-500">
           {live ? <span>{game.controls}</span> : <span>Reserved for the next CMC idea</span>}
           {live && game.scoreLabel && <span aria-hidden="true">·</span>}
           {live && game.scoreLabel && <span className="text-slate-400">{game.scoreLabel}</span>}
@@ -183,7 +186,7 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
   };
 
   return (
-    <main className="cmc-app cmc-subpage min-h-screen overflow-hidden text-slate-100">
+    <main className="brain-lounge-page cmc-app cmc-subpage min-h-screen overflow-hidden text-slate-100">
       {/* Top bar */}
       <GlassPageBar href="#brain-lounge" label="The Brain Lounge home" icon={Gamepad2} name="The Brain" accent="Lounge" onBack={onBackHome} />
 
@@ -201,13 +204,13 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
       </GlassPageHero>
 
       {/* Cartridge shelf */}
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
-        <div className="border-b border-white/10 pb-5">
+      <section className="brain-lounge-shelf mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="brain-shelf-heading border-b border-white/10 pb-5">
           <p className="text-[9px] font-bold uppercase tracking-[0.17em] text-fuchsia-300">Cartridge shelf</p>
           <h2 className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">Pick a cartridge</h2>
         </div>
 
-        <div className="mt-8 grid gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
+        <div className="brain-cartridge-grid mt-8 grid gap-x-6 gap-y-7 md:grid-cols-2 xl:grid-cols-3">
           {BRAIN_GAMES.map((game, index) => (
             <Cartridge
               key={game.id}
@@ -221,7 +224,7 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
         </div>
 
         {!signedIn && (
-          <div className="mt-8 flex flex-col items-start gap-3 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.06] p-5 sm:flex-row sm:items-center">
+          <div className="brain-lounge-notice mt-8 flex flex-col items-start gap-3 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.06] p-5 sm:flex-row sm:items-center">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-200"><UserPlus className="h-4 w-4" aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-white">One free level of BrickForge, then your account unlocks everything</p>
@@ -283,7 +286,7 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
         {signedIn ? (
           <LoungeLeaderboard />
         ) : (
-          <div className="mt-12 rounded-2xl border border-cyan-200/20 bg-cyan-100/[0.05] p-6 text-center">
+          <div className="brain-lounge-notice brain-leaderboard-guest mt-12 rounded-2xl border border-cyan-200/20 bg-cyan-100/[0.05] p-6 text-center">
             <LockKeyhole className="mx-auto h-6 w-6 text-cyan-200" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-white">Leaderboard needs a free account</p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">Sign up to save your runs and see how the Lounge is doing.</p>
@@ -291,7 +294,7 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
         )}
 
         {/* Creator note */}
-        <aside className="mt-12 flex flex-col items-start gap-3 rounded-2xl border border-dashed border-white/12 bg-slate-950/40 p-6 sm:flex-row sm:items-center">
+        <aside className="brain-lounge-notice brain-creator-note mt-12 flex flex-col items-start gap-3 rounded-2xl border border-dashed border-white/12 bg-slate-950/40 p-6 sm:flex-row sm:items-center">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/5 text-cyan-200"><Lightbulb className="h-4.5 w-4.5" aria-hidden="true" /></span>
           <div>
             <p className="text-xs font-bold text-white">Have an idea for the next cartridge?</p>
