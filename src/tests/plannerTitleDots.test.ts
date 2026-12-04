@@ -39,7 +39,7 @@ describe('planner page title as particles', () => {
 
   it('`npm run build` rebuilds the script before the site', () => {
     const pkg = JSON.parse(read('package.json'));
-    expect(pkg.scripts.build).toBe('node scripts/build_planner_title.mjs && vite build');
+    expect(pkg.scripts.build).toBe('node scripts/build_planner_title.mjs && vite build && node scripts/stamp_site_marker.mjs dist');
     expect(pkg.scripts['build:planner-title']).toBe('node scripts/build_planner_title.mjs');
     expect(pkg.devDependencies.esbuild, 'the builder imports esbuild directly').toBeTruthy();
   });
