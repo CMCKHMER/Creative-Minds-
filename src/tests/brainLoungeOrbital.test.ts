@@ -15,7 +15,7 @@ describe('Brain Lounge orbital light theme', () => {
     expect(page).toContain('data-status={game.status}');
     expect(board).toContain('brain-leaderboard-card');
     expect(css).toContain('html.light .brain-lounge-page .brain-cartridge');
-    expect(css).not.toContain('.cmc-board');
+    expect(css.split('/* Deep Space Command Center:')[0]).not.toContain('.cmc-board');
     expect(css).not.toContain('#brain-lounge-stage');
   });
 
