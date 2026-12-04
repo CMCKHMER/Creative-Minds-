@@ -37,7 +37,7 @@
 /* When parked, stay below the shortcut rail; short viewports scroll the
    panel rather than covering a destination or the ticker. */
 .cmc-spotlight--parked .cmc-spotlight__panel {
-  max-height: max(110px, calc(100dvh - 58px - env(safe-area-inset-bottom, 0px) - (var(--cmc-rail-top, 200px) + var(--cmc-rail-step, 100px) * 2 + var(--cmc-rail-size, 88px) + 12px)));
+  max-height: max(44px, calc(100dvh - 58px - env(safe-area-inset-bottom, 0px) - (var(--cmc-rail-top, 200px) + var(--cmc-rail-step, 100px) * 2 + var(--cmc-rail-size, 88px) + 12px)));
   overflow-y: auto; overscroll-behavior: contain;
 }
 /* An img resolves relative to the document, unlike a CSS url() which resolves

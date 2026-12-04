@@ -9,7 +9,8 @@ describe('home news and shortcut spacing', () => {
     expect(css).toContain('var(--cmc-rail-size, 88px) + 22px');
     expect(css).toContain('cmc-news-earth-slot--sphere');
     expect(css).toContain('@media (max-width: 620px)');
-    expect(css).toContain('top: 76px; right: 10px');
+    expect(css).toContain('var(--cmc-home-header-bottom, 128px)');
+    expect(css).toContain('--cmc-rail-top: max(');
     expect(css).toContain('cmc-intelligence-identity');
     expect(css).toContain('@media (max-height: 700px)');
   });

@@ -1,6 +1,6 @@
 /* Keep the upper identity clear of the first row of navigation orbs. */
 .cmc-app[data-route='home'] .cmc-intelligence-identity {
-  top: 78px; left: clamp(16px, 4.6vw, 70px); width: 230px; padding: 0;
+  top: calc(var(--cmc-home-header-bottom, 128px) + 12px); left: clamp(16px, 4.6vw, 70px); width: 230px; padding: 0;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-title {
   margin: 5px 0 4px; font-size: clamp(19px, 1.8vw, 26px); line-height: 1.02;
@@ -9,7 +9,7 @@
 
 /* The news Earth sits inside the right-hand rail, not on top of its first orb. */
 .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere {
-  top: 110px;
+  top: calc(var(--cmc-home-header-bottom, 128px) + 38px);
   right: calc(clamp(12px, 4.6vw, 70px) + var(--cmc-rail-size, 88px) + 22px);
 }
 .cmc-app[data-route='home'] .cmc-news-earth-launch {
@@ -40,13 +40,13 @@ html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__count { color: #c
 .cmc-app[data-route='home'] .cmc-news-earth-launch:focus-visible { outline: 2px solid #b9f5ff; outline-offset: 5px; border-radius: 8px; }
 @media (max-width: 900px) {
   .cmc-app[data-route='home'] .cmc-intelligence-identity { width: 165px; }
-  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top: 76px; right: 12px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top: calc(var(--cmc-home-header-bottom, 128px) + 12px); right: 12px; }
   .cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 52px; flex-basis: 52px; }
 }
 @media (max-width: 620px) {
-  .cmc-app[data-route='home'] .cmc-intelligence-identity { top: 76px; left: 14px; width: 135px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { left: 14px; width: 135px; }
   .cmc-app[data-route='home'] .cmc-intelligence-title { font-size: 16px; }
-  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top: 76px; right: 10px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { right: 10px; }
   .cmc-app[data-route='home'] .cmc-news-earth-launch { gap: 4px; }
   .cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 40px; flex-basis: 40px; }
   .cmc-app[data-route='home'] .cmc-news-earth-launch__meta { gap: 2px; font-size: 7px; letter-spacing: .02em; }
@@ -56,10 +56,22 @@ html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__count { color: #c
   .cmc-news-matrix__glyph { animation: none; }
 }
 @media (min-width: 901px) {
-  .cmc-app[data-route='home'] .cmc-intelligence-telemetry { top: 82px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-telemetry { top: calc(var(--cmc-home-header-bottom, 128px) + 10px); }
 }
 @media (max-height: 700px) {
-  .cmc-app[data-route='home'] .cmc-intelligence-identity { top: 72px; }
   .cmc-app[data-route='home'] .cmc-intelligence-title { font-size: 19px; }
   .cmc-app[data-route='home'] .cmc-intelligence-subtitle { display: none; }
+}
+
+/* Keep the shortcut rails below the measured header and the identity/news row.
+   Spotlight also consumes --cmc-rail-top to stay below the rail. */
+.cmc-app[data-route='home'] { --cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 112px)); }
+@media (max-width: 900px) {
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 92px)); }
+}
+@media (max-width: 620px) {
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(170px, 26vh, calc(var(--cmc-home-header-bottom, 128px) + 90px)); }
+}
+@media (max-height: 700px) {
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(150px, 25vh, calc(var(--cmc-home-header-bottom, 128px) + 90px)); }
 }
