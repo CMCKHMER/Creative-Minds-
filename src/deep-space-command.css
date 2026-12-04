@@ -1,0 +1,83 @@
+/* Deep Space Command Center: shared route chrome and Play Lab, dark mode only.
+   Reading/test interiors and [data-learning-surface] retain their protected skins.
+   No backdrop-filter: the live sphere iframe has a documented compositor issue. */
+html:not(.light) .cmc-app[data-route] {
+  --command-ink:#f3f8ff; --command-copy:#b6c8dc; --command-cyan:#65daea;
+  --command-panel:linear-gradient(145deg,rgba(20,43,65,.94),rgba(6,17,31,.94) 52%,rgba(16,22,46,.94));
+  --command-shadow:inset 0 1px rgba(181,239,255,.16),inset 0 0 32px rgba(47,139,182,.07),0 18px 40px -18px rgba(0,0,0,.72),0 0 28px rgba(28,161,197,.09);
+}
+/* The existing home sphere and Brain Lounge have their own established skins. */
+html:not(.light) .cmc-app[data-route]:not([data-route="home"]):not([data-route="brain-lounge"]) .cmc-network-footer {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse 55% 35% at 15% 17%,rgba(26,122,159,.2),transparent 75%),radial-gradient(ellipse 45% 38% at 84% 44%,rgba(95,55,160,.2),transparent 75%),linear-gradient(180deg,#050b17,#081421 45%,#030914)!important;
+  border-color:rgba(84,215,239,.24)!important;
+}
+html:not(.light) .cmc-app[data-route]:not([data-route="home"]):not([data-route="brain-lounge"]) .cmc-network-footer::before {
+  content:''; position:absolute; z-index:-1; pointer-events:none; width:min(70vw,850px); aspect-ratio:1; right:-8%; top:3%; border-radius:50%; opacity:.6;
+  background:radial-gradient(circle,transparent 46%,rgba(87,211,238,.2) 46.2%,transparent 46.6%,transparent 56%,rgba(142,108,225,.2) 56.2%,transparent 56.6%,rgba(53,124,188,.08) 59%,transparent 68%);
+}
+html:not(.light) .cmc-app[data-route]:not([data-route="home"]):not([data-route="brain-lounge"]) :is(.cmc-network-hub__node,.cmc-footer-link-card,.cmc-footer-brand-card,.cmc-footer-legal,.cmc-footer-privacy) {
+  background:linear-gradient(145deg,rgba(16,38,57,.88),rgba(5,15,28,.91))!important;
+  border-color:rgba(81,210,232,.23)!important;
+  box-shadow:inset 0 1px rgba(185,236,255,.1),0 12px 26px -20px rgba(0,0,0,.8),0 0 20px rgba(49,163,205,.07)!important;
+}
+html:not(.light) .cmc-app[data-route]:not([data-route="home"]):not([data-route="brain-lounge"]) .cmc-network-hub__node { border-left-color:var(--node-color)!important; }
+html:not(.light) .cmc-app[data-route]:not([data-route="home"]):not([data-route="brain-lounge"]) .cmc-network-footer :is(.cmc-network-hub__head p,.text-slate-400) { color:var(--command-copy); }
+/* Shared section pages: atmosphere sits behind content, never inside the exercises. */
+html:not(.light) .cmc-app[data-route] .cmc-world-panel--page:not([data-learning-surface]) .cmc-page-body { position:relative; isolation:isolate; }
+html:not(.light) .cmc-app[data-route] .cmc-world-panel--page:not([data-learning-surface]) .cmc-page-body::before,
+html:not(.light) .cmc-app[data-route="games"] .play-lab-environment::before {
+  content:''; position:absolute; inset:0 0 -70px; z-index:-2; pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 100px); mask-image:linear-gradient(to bottom,transparent,#000 100px);
+  background:radial-gradient(ellipse 42% 28% at 15% 30%,rgba(18,116,155,.25),transparent 75%),radial-gradient(ellipse 42% 36% at 83% 45%,rgba(96,48,169,.24),transparent 75%),radial-gradient(ellipse 40% 28% at 30% 84%,rgba(16,93,130,.2),transparent 75%),linear-gradient(160deg,#050b17,#091522 48%,#040b17);
+}
+html:not(.light) .cmc-app[data-route="games"] .play-lab-environment { position:relative; isolation:isolate; }
+html:not(.light) .cmc-app[data-route="games"] .play-lab-environment::after {
+  content:''; position:absolute; z-index:-1; pointer-events:none; right:1%; top:10%; width:min(62vw,850px); aspect-ratio:1; border-radius:50%; opacity:.6;
+  background:radial-gradient(circle,transparent 42%,rgba(67,214,242,.23) 42.1%,transparent 42.5%,transparent 50%,rgba(148,101,247,.2) 50.2%,transparent 50.55%,transparent 58%,rgba(73,168,219,.14) 58.15%,transparent 58.45%),radial-gradient(circle at 34% 24%,rgba(58,132,193,.18),rgba(83,55,151,.1) 48%,transparent 68%);
+}
+/* Explicit Play Lab catalog surfaces, excluding the game stage and share dialog. */
+html:not(.light) .cmc-app[data-route="games"] .cmc-world-panel .play-lab-page :is(.play-lab-feature > .cmc-card,.play-lab-game,.cmc-game-leaderboard > .cmc-card,.cmc-game-leaderboard aside[aria-label="Game leaderboard"]) {
+  background:var(--command-panel)!important; border:1px solid rgba(82,220,244,.24)!important; box-shadow:var(--command-shadow)!important;
+}
+html:not(.light) .cmc-app[data-route="games"] .play-lab-game { pointer-events:auto!important; transition:transform 250ms ease,box-shadow 250ms ease,border-color 250ms ease; }
+@media (hover:hover) and (pointer:fine) {
+  html:not(.light) .cmc-app[data-route="games"] .cmc-world-panel .play-lab-page .play-lab-game:hover,
+  html:not(.light) .cmc-app[data-route="games"] .cmc-world-panel .play-lab-page .play-lab-game:focus-within {
+    transform:perspective(1100px) translateY(-4px) rotateX(var(--game-card-tilt-x,0deg)) rotateY(var(--game-card-tilt-y,0deg));
+    border-color:rgba(80,224,248,.5)!important; box-shadow:inset 0 1px rgba(201,245,255,.25),0 24px 45px -18px rgba(0,0,0,.8),0 0 32px rgba(34,189,218,.18)!important;
+  }
+}
+html:not(.light) .cmc-app[data-route="games"] :is(.play-lab-heading,.play-lab-feature,.play-lab-game-copy) :is(h2,h3) { color:var(--command-ink); }
+html:not(.light) .cmc-app[data-route="games"] :is(.play-lab-heading,.play-lab-feature,.play-lab-game-copy) p { color:var(--command-copy); }
+html:not(.light) .cmc-app[data-route="games"] .play-lab-filters { background:rgba(8,24,39,.92)!important; border-color:rgba(82,220,244,.22); }
+html:not(.light) .cmc-app[data-route="games"] .play-lab-filters [aria-selected="true"] { background:linear-gradient(120deg,rgba(18,126,150,.7),rgba(94,61,163,.65))!important; color:#f3faff; }
+html:not(.light) .cmc-app[data-route="games"] :is(.play-lab-game,.play-lab-heading,.play-lab-feature,.cmc-game-leaderboard) :is(button,a,input):focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
+/* Standard non-exercise page cards use the same deep material; interactive
+   canvases, dialogues and learning surfaces retain their own specialized skins. */
+html:not(.light) .cmc-app[data-route] .cmc-world-panel--page:not([data-learning-surface]) .cmc-page-body :is(.cmc-card,.cmc-glass,.cmc-page-card):not([data-keep-dark]):not(:is([role="dialog"], [role="dialog"] *)) {
+  background:var(--command-panel)!important; border:1px solid rgba(82,220,244,.22)!important; box-shadow:var(--command-shadow)!important;
+}
+@media (max-width:700px) {
+  html:not(.light) .cmc-app[data-route="games"] .play-lab-environment::after { width:80vw; opacity:.3; }
+  html:not(.light) .cmc-app[data-route] .cmc-network-footer::before { width:100vw; opacity:.35; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html:not(.light) .cmc-app[data-route="games"] .play-lab-game { transition:none!important; transform:none!important; }
+  html:not(.light) .cmc-app[data-route="games"] .play-lab-game:hover { transform:none!important; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  html:not(.light) .cmc-app[data-route="games"] .cmc-world-panel .play-lab-page :is(.play-lab-feature > .cmc-card,.play-lab-game,.cmc-game-leaderboard > .cmc-card,.cmc-game-leaderboard aside[aria-label="Game leaderboard"]) { background:#0b1929!important; }
+}
+/* Shared navigation and standalone catalog pages keep their own artwork and controls. */
+html:not(.light) .cmc-app[data-route] .cmc-nav {
+  background:linear-gradient(105deg,rgba(8,18,34,.97),rgba(10,17,37,.97) 60%,rgba(15,17,42,.97))!important;
+  border-bottom:1px solid rgba(93,210,233,.22); box-shadow:0 10px 30px -20px rgba(28,178,210,.35);
+}
+html:not(.light) .cmc-app[data-route] .cmc-nav :is(a,button,input):focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
+html:not(.light) .cmc-app[data-route]:is([data-route="library"],[data-route="teacher-tools"],[data-route="news"]) .cmc-subpage {
+  background:radial-gradient(ellipse 55% 30% at 8% 34%,rgba(22,109,148,.19),transparent 75%),radial-gradient(ellipse 48% 35% at 92% 58%,rgba(90,52,157,.18),transparent 75%),linear-gradient(155deg,#050b17,#091522 50%,#040b17)!important;
+}
+html:not(.light) .cmc-app[data-route="teacher-tools"] .cmc-teacher-tool-card {
+  background:var(--command-panel)!important; box-shadow:var(--command-shadow)!important;
+}
