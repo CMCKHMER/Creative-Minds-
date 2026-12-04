@@ -6,19 +6,22 @@ html.light .cmc-universe-feed { --signal-ink:#1a3355; --signal-muted:#325b80; --
 .cmc-universe-feed :is(summary,button) { display:flex; align-items:center; justify-content:center; gap:6px; min-height:38px; min-width:30px; cursor:pointer; border-radius:7px; }
 .cmc-universe-feed summary::-webkit-details-marker { display:none; }
 .cmc-universe-feed summary span { font-size:.72rem; font-weight:750; white-space:nowrap; }
-.cmc-universe-feed__signal { min-width:0; flex:1; display:block; font-size:.78rem; text-decoration:none; }
-.cmc-universe-feed__viewport { display:block; overflow:hidden; width:100%; }
-.cmc-universe-feed__scroll { display:flex; width:max-content; align-items:baseline; gap:10px; white-space:nowrap; animation:cmc-feed-scroll var(--signal-duration, 12s) linear forwards; }
-.cmc-universe-feed__signal[data-paused='true'] .cmc-universe-feed__scroll { animation-play-state:paused; }
-.cmc-universe-feed__signal[data-single='true'] .cmc-universe-feed__scroll { animation-iteration-count:infinite; }
-/* Keyboard users must be able to read the focused link even if it had just
-   scrolled out of the viewport. */
-.cmc-universe-feed__signal:focus-visible .cmc-universe-feed__scroll { animation:none; max-width:100%; }
-.cmc-universe-feed__signal:focus-visible .cmc-universe-feed__scroll > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-@keyframes cmc-feed-scroll { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+/* One continuous loop. The second visual group is excluded from keyboard and screen readers. */
+.cmc-universe-feed__viewport { min-width:0; flex:1; overflow:hidden; }
+.cmc-universe-feed__scroll { display:flex; width:max-content; animation:cmc-feed-scroll var(--signal-duration, 35s) linear infinite; }
+.cmc-universe-feed__group { display:flex; align-items:center; width:max-content; min-width:100vw; }
+.cmc-universe-feed__signal { display:inline-flex; align-items:baseline; gap:8px; flex:none; padding:3px 18px; font-size:.78rem; text-decoration:none; white-space:nowrap; }
+.cmc-universe-feed__signal + .cmc-universe-feed__signal { border-left:1px solid var(--signal-border); }
+.cmc-universe-feed__viewport[data-paused='true'] .cmc-universe-feed__scroll { animation-play-state:paused; }
+/* Reset the moving track while tabbing so an offscreen link is always reachable. */
+.cmc-universe-feed__viewport:focus-within { overflow-x:auto; scrollbar-width:thin; }
+.cmc-universe-feed__viewport:focus-within .cmc-universe-feed__scroll { animation:none; }
+.cmc-universe-feed__viewport:focus-within .cmc-universe-feed__group--duplicate { display:none; }
+@keyframes cmc-feed-scroll { to { transform:translateX(-50%); } }
 @media (prefers-reduced-motion:reduce) {
-  .cmc-universe-feed__scroll { animation:none; max-width:100%; }
-  .cmc-universe-feed__scroll > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cmc-universe-feed__viewport { overflow-x:auto; scrollbar-width:thin; }
+  .cmc-universe-feed__scroll { animation:none; }
+  .cmc-universe-feed__group--duplicate { display:none; }
 }
 .cmc-universe-feed small { color:var(--signal-muted); white-space:nowrap; font-weight:750; font-size:.66rem; }
 .cmc-universe-feed__tray { position:absolute; inset:auto auto 100% 8px; width:min(420px,calc(100vw - 16px)); max-height:min(58dvh,480px); overflow:auto; padding:15px; border:1px solid var(--signal-border); border-radius:14px 14px 0 0; background:var(--signal-panel); box-shadow:0 -10px 32px #0005; }
