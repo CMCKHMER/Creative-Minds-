@@ -5,8 +5,8 @@
 // WHAT THIS DOES
 //   rollupTicker runs every 5 minutes, performs the same three queries the
 //   homepage ticker used to run in EVERY visitor's browser (week-window
-//   fetch + two exact count() aggregations), and writes an anonymous public document plus the legacy compatibility
-//   document.
+//   fetch + two exact count() aggregations), and writes ONE pre-aggregated
+//   document to Firestore at ticker_stats/latest.
 //
 // WHY IT EXISTS
 //   Per-poll client cost drops from ~2 + docs-in-week reads to exactly ONE
@@ -22,8 +22,9 @@
 //     reads + ~290 writes per day — orders of magnitude below the free
 //     50K reads/day and 20K writes/day that still apply on Blaze.
 //   - Cloud Functions free tier: 2M invocations/mo — 8,640 used.
-//   - The client treats the doc as stale after 20 minutes and shows an
-//     unavailable state; it never falls back to reading individual attempts.
+//   - The client treats the doc as stale after 20 minutes and falls back to
+//     its own queries, so a broken/paused function degrades gracefully and
+//     the ticker never breaks.
 //
 // DEPLOY
 //   firebase deploy --only functions,firestore:rules
@@ -34,7 +35,6 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { computeTickerStats, weekStartMs } = require('./lib/aggregate.cjs');
-const { publicTicker } = require('./lib/publicTicker.cjs');
 const {
   KID11_HOMEWORK_SLUGS,
   buildHomeworkExports,
@@ -92,18 +92,13 @@ exports.rollupTicker = onSchedule(
       assignmentsTotal: assignSnap.data().count,
     });
 
-    // Keep the legacy document for older clients until a separately planned migration.
-    // The new document is a strict allowlist, never a copy of the legacy one.
-    const batch = db.batch();
-    batch.set(db.doc('ticker_public/latest'), publicTicker(stats, now));
-    batch.set(db.doc('ticker_stats/latest'), {
+    await db.doc('ticker_stats/latest').set({
       ...stats,
       leaderboard,
       // Plain ISO string (not a server timestamp) so the client's freshness
       // check can Date.parse() it straight out of the REST payload.
       updatedAt: new Date(now).toISOString(),
     });
-    await batch.commit();
   },
 );
 
