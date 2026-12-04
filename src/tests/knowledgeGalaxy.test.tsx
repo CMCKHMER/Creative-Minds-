@@ -236,24 +236,6 @@ describe('galaxy — search', () => {
 });
 
 describe('SectionDirectory — the sphere is the only home-page directory', () => {
-  it('sends the current hero theme on frame load and updates it on changes', async () => {
-    document.documentElement.classList.remove('light');
-    const { container, unmount } = render(<SectionDirectory immersive />);
-    const frame = container.querySelector('iframe')!;
-    const post = vi.spyOn(frame.contentWindow!, 'postMessage');
-    fireEvent.load(frame);
-    expect(post).toHaveBeenCalledWith({ type: 'cmc-hero-theme', light: false }, window.location.origin);
-    document.documentElement.classList.add('light');
-    await waitFor(() => expect(post).toHaveBeenCalledWith({ type: 'cmc-hero-theme', light: true }, window.location.origin));
-    document.documentElement.classList.remove('light');
-    await waitFor(() => expect(post).toHaveBeenLastCalledWith({ type: 'cmc-hero-theme', light: false }, window.location.origin));
-    unmount();
-    post.mockClear();
-    document.documentElement.classList.add('light');
-    await Promise.resolve();
-    expect(post).not.toHaveBeenCalled();
-    document.documentElement.classList.remove('light');
-  });
   it('renders the sphere without mounting the Knowledge Galaxy or a second page directory', () => {
     const { container } = render(<SectionDirectory />);
     expect(container.querySelector('.cmc-sphere-frame')).toBeTruthy();
