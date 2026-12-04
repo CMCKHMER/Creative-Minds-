@@ -20,6 +20,7 @@ import "./space-neon.css";
 import "./button-depth.css";
 import "./components/readable-shell.css";
 import "./components/home-news-layout.css";
+import "./components/nexus-typography.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
