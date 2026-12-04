@@ -10,13 +10,12 @@ export function chartedSector(route: unknown) {
   return name ? { route, name } : null;
 }
 export const SIGNAL_FRESH_MS = 20 * 60_000;
-const fields = ['drillsToday', 'activeStudents', 'assignmentsWeek', 'updatedAt'] as const;
+const fields = ['drillsToday', 'assignmentsWeek', 'updatedAt'] as const;
 const masks = fields.map((field) => `mask.fieldPaths=${field}`).join('&');
-export const UNIVERSE_SIGNAL_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/ticker_stats/latest?${masks}`;
+export const UNIVERSE_SIGNAL_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/ticker_public/latest?${masks}`;
 
 export interface UniverseSignal {
   drillsToday: number;
-  activeStudents: number;
   assignmentsWeek: number;
   updatedAt: number;
 }
@@ -31,9 +30,9 @@ export function parseUniverseSignal(raw: unknown, now = Date.now()): UniverseSig
     if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) return Number(value);
     return NaN;
   };
-  const drillsToday = count('drillsToday'), activeStudents = count('activeStudents'), assignmentsWeek = count('assignmentsWeek');
-  if (![drillsToday, activeStudents, assignmentsWeek].every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
-  return { drillsToday, activeStudents, assignmentsWeek, updatedAt };
+  const drillsToday = count('drillsToday'), assignmentsWeek = count('assignmentsWeek');
+  if (![drillsToday, assignmentsWeek].every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
+  return { drillsToday, assignmentsWeek, updatedAt };
 }
 
 /** Only aggregate counters. Never falls back to reading student-level attempts. */
