@@ -737,6 +737,92 @@ html[data-theme="light"] .glass { background-color: rgba(248, 252, 255, .8); }
     backdrop-filter: none;
   }
 }
+
+/* ARCTIC ORBITAL — daylight lighting for the existing planner surfaces. */
+html[data-theme="light"] {
+  --ao-surface: rgba(255,255,255,.9);
+  --ao-glass: rgba(248,252,255,.9);
+  --ao-ink: #16213a;
+  --ao-copy: #465a74;
+  --ao-muted: #596d85;
+  --ao-edge: rgba(100,130,173,.22);
+  --ao-shadow: 0 12px 30px -18px rgba(61,90,137,.25), 0 3px 10px -6px rgba(54,76,116,.12);
+  --ao-listening: #2997ff;
+  --ao-structure: #7657ff;
+  --ao-reading: #ed8428;
+  --ao-orientation: #00a77f;
+  --bg: #eef4ff;
+  --text: var(--ao-ink);
+  --muted: var(--ao-muted);
+}
+html[data-theme="light"] body::before {
+  background: radial-gradient(ellipse 54% 44% at 49% 56%,rgba(177,218,255,.24),transparent 72%),
+    radial-gradient(ellipse 42% 38% at 87% 12%,rgba(192,199,255,.22),transparent 72%),
+    linear-gradient(148deg,#f7f9fe 0%,#eef4ff 48%,#e7eefc 76%,#dde7f6 100%);
+}
+html[data-theme="light"] #weekly-study-plan { position:relative; isolation:isolate; }
+html[data-theme="light"] #weekly-study-plan::before {
+  content:''; position:absolute; z-index:-1; pointer-events:none; width:clamp(190px,28vw,380px); aspect-ratio:1; right:0; top:-105px; opacity:.38;
+  border-radius:50%; border:1px solid rgba(86,145,214,.12);
+  background: radial-gradient(circle at 50% 50%,transparent 37%,rgba(111,170,229,.10) 37.4%,transparent 38.2%,transparent 56%,rgba(121,135,221,.10) 56.4%,transparent 57.2%),
+    radial-gradient(circle at 29% 25%,rgba(113,193,247,.36) 0 1px,transparent 2px),
+    radial-gradient(circle at 75% 66%,rgba(143,151,226,.32) 0 1px,transparent 2px),
+    radial-gradient(circle,rgba(163,210,250,.15),transparent 68%);
+  transform:rotate(-22deg) scaleY(.65);
+}
+html[data-theme="light"] #weekly-study-title { color:var(--ao-ink)!important; font-weight:700; letter-spacing:-.025em; }
+html[data-theme="light"] #weekly-study-plan .hud-eyebrow { color:var(--ao-muted)!important; letter-spacing:.16em; }
+html[data-theme="light"] #weekly-study-plan .week-card[data-cat="listening"] { --ao-subject:var(--ao-listening); --ao-subject-ink:#125c9e; }
+html[data-theme="light"] #weekly-study-plan .week-card[data-cat="structure"] { --ao-subject:var(--ao-structure); --ao-subject-ink:#5836b4; }
+html[data-theme="light"] #weekly-study-plan .week-card[data-cat="reading"] { --ao-subject:var(--ao-reading); --ao-subject-ink:#99500f; }
+html[data-theme="light"] #weekly-study-plan .week-card[data-cat="orientation"] { --ao-subject:var(--ao-orientation); --ao-subject-ink:#006d58; }
+html[data-theme="light"] #weekly-study-plan .week-card {
+  animation:none; translate:none; transform:none; scale:1; will-change:auto;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--ao-subject) 5%,white),var(--ao-surface) 38%,var(--ao-glass))!important;
+  border:1px solid var(--ao-edge)!important; border-left:3px solid color-mix(in srgb,var(--ao-subject) 65%,white)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.96),var(--ao-shadow);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  transition:transform 240ms ease,border-color 240ms ease,box-shadow 240ms ease;
+}
+html[data-theme="light"] #weekly-study-plan .week-card::after { opacity:0; }
+html[data-theme="light"] #weekly-study-plan .week-card::before { background:radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--ao-subject) 8%,transparent),transparent 56%); }
+html[data-theme="light"] #weekly-study-plan .week-card .holo-sheen::before { display:none; }
+html[data-theme="light"] #weekly-study-plan .week-card:hover,
+html[data-theme="light"] #weekly-study-plan .week-card.holo-tilt:hover {
+  transform:translateY(-3px); scale:1; border-color:color-mix(in srgb,var(--ao-subject) 40%,white)!important;
+  border-left-color:var(--ao-subject)!important;
+  box-shadow:inset 0 1px 0 #fff,0 16px 32px -18px rgba(61,90,137,.3),0 8px 24px -18px color-mix(in srgb,var(--ao-subject) 35%,transparent);
+}
+html[data-theme="light"] #weekly-study-plan #featured-week .week-card {
+  background:linear-gradient(120deg,rgba(226,250,244,.94),rgba(255,255,255,.96) 47%,rgba(241,250,255,.93))!important;
+  border-color:rgba(42,164,139,.3)!important; border-left-color:var(--ao-orientation)!important;
+  box-shadow:inset 0 1px 0 #fff,var(--ao-shadow),0 14px 36px -25px rgba(0,167,127,.28);
+}
+html[data-theme="light"] #weekly-study-plan .week-chip { color:var(--ao-subject-ink); background:color-mix(in srgb,var(--ao-subject) 10%,white); border:1px solid color-mix(in srgb,var(--ao-subject) 24%,white); }
+html[data-theme="light"] #weekly-study-plan .start-here { color:#006b58!important; background:linear-gradient(135deg,#f7fffc,#dcf8ee)!important; box-shadow:inset 0 1px #fff,0 4px 12px rgba(0,124,98,.12),0 0 0 1px rgba(0,151,117,.2)!important; }
+html[data-theme="light"] #weekly-study-plan .start-here::before { content:''; width:6px; height:6px; border-radius:50%; background:#00a77f; box-shadow:0 0 6px rgba(0,167,127,.35); }
+html[data-theme="light"] #weekly-study-plan .hud-strip,html[data-theme="light"] #weekly-study-plan .drill-count { color:var(--ao-muted); opacity:1; }
+html[data-theme="light"] #weekly-study-plan .hud-strip b::before { animation:none; box-shadow:0 0 5px rgba(0,167,127,.3); }
+html[data-theme="light"] #weekly-study-plan .filter-btn { --ao-filter:var(--ao-listening); color:var(--ao-copy); background:rgba(255,255,255,.68); border:1px solid var(--ao-edge); box-shadow:inset 0 1px #fff; transition:background 200ms ease,border-color 200ms ease,box-shadow 200ms ease,transform 200ms ease; }
+html[data-theme="light"] #weekly-study-plan .filter-btn[data-filter="structure"] { --ao-filter:var(--ao-structure); }
+html[data-theme="light"] #weekly-study-plan .filter-btn[data-filter="reading"] { --ao-filter:var(--ao-reading); }
+html[data-theme="light"] #weekly-study-plan .filter-btn:hover,html[data-theme="light"] #weekly-study-plan .filter-btn.active { color:var(--ao-ink); background:rgba(255,255,255,.95); border-color:color-mix(in srgb,var(--ao-filter) 45%,white); box-shadow:inset 0 1px #fff,0 5px 14px -8px color-mix(in srgb,var(--ao-filter) 42%,transparent); }
+html[data-theme="light"] #weekly-study-plan .drill-btn { flex:1; padding:3px 6px 3px 3px; border:1px solid rgba(119,149,188,.16); background:rgba(255,255,255,.55); transition:transform 200ms ease,border-color 200ms ease,box-shadow 200ms ease,background 200ms ease; }
+html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label { color:var(--ao-ink); font-weight:650; opacity:1; display:block; overflow:visible; -webkit-line-clamp:unset; }
+html[data-theme="light"] #weekly-study-plan .drill-btn .btn-ic { color:var(--ao-subject-ink); background:linear-gradient(155deg,white,color-mix(in srgb,var(--ao-subject) 12%,white)); border-color:color-mix(in srgb,var(--ao-subject) 24%,white); box-shadow:inset 0 1px #fff,0 3px 9px rgba(74,102,145,.1); }
+html[data-theme="light"] #weekly-study-plan .drill-btn:not(.disabled):hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--ao-subject) 38%,white); background:#fff; box-shadow:0 6px 14px -10px color-mix(in srgb,var(--ao-subject) 42%,transparent); }
+html[data-theme="light"] #weekly-study-plan .drill-btn:hover .btn-ic { transform:none; box-shadow:inset 0 1px #fff,0 4px 10px -5px color-mix(in srgb,var(--ao-subject) 45%,transparent); }
+html[data-theme="light"] #weekly-study-plan .drill-btn.disabled .btn-label { opacity:.6; }
+html[data-theme="light"] #weekly-study-plan .bp-share { color:var(--ao-copy); border-color:var(--ao-edge); background:rgba(255,255,255,.55); }
+html[data-theme="light"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share):focus-visible { outline:3px solid #205ab6; outline-offset:3px; }
+@media (max-width:700px) { html[data-theme="light"] #weekly-study-plan::before { right:0; top:-65px; opacity:.2; width:190px; } }
+@media (prefers-reduced-motion:reduce) {
+  html[data-theme="light"] #weekly-study-plan :is(.week-card,.filter-btn,.drill-btn,.btn-ic) { animation:none!important; transition:none!important; }
+  html[data-theme="light"] #weekly-study-plan :is(.week-card,.week-card.holo-tilt,.drill-btn):hover { transform:none; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  html[data-theme="light"] #weekly-study-plan .week-card { -webkit-backdrop-filter:none; backdrop-filter:none; background:#fff!important; }
+}
 </style>
 
 <!-- Google Analytics 4 (gtag.js) -->
@@ -1006,17 +1092,17 @@ html[data-theme="light"] .glass { background-color: rgba(248, 252, 255, .8); }
 <div class="relative z-10 max-w-6xl mx-auto px-4 py-10 sm:px-6">
 
   <!-- ===== SCHEDULE ===== -->
-  <section class="mb-8">
+  <section id="weekly-study-plan" class="mb-8" aria-labelledby="weekly-study-title">
     <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
       <div>
         <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 mb-1 hud-eyebrow"><i class="fas fa-angles-right" aria-hidden="true"></i>MODULE 01 · WEEKLY SCHEDULE</p>
-        <h2 class="font-display text-2xl font-bold text-white">Weekly Study Plan</h2>
+        <h2 id="weekly-study-title" class="font-display text-2xl font-bold text-white">Weekly Study Plan</h2>
       </div>
-      <nav class="flex flex-wrap gap-2">
-        <button class="filter-btn active" data-filter="all">All</button>
-        <button class="filter-btn" data-filter="listening"><i class="fas fa-headphones text-xs mr-1"></i> Listening</button>
-        <button class="filter-btn" data-filter="structure"><i class="fas fa-pen text-xs mr-1"></i> Structure</button>
-        <button class="filter-btn" data-filter="reading"><i class="fas fa-book-open text-xs mr-1"></i> Reading</button>
+      <nav class="flex flex-wrap gap-2" aria-label="Filter study plan by subject">
+        <button class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter-btn" data-filter="listening" aria-pressed="false"><i class="fas fa-headphones text-xs mr-1"></i> Listening</button>
+        <button class="filter-btn" data-filter="structure" aria-pressed="false"><i class="fas fa-pen text-xs mr-1"></i> Structure</button>
+        <button class="filter-btn" data-filter="reading" aria-pressed="false"><i class="fas fa-book-open text-xs mr-1"></i> Reading</button>
       </nav>
     </div>
     <!-- Featured Week 1 card (spans full width) + remaining weeks in grid -->
@@ -1141,7 +1227,7 @@ WEEKS.forEach((w,idx)=>{
       <span class="hud-strip" aria-hidden="true"><i class="fas fa-microchip"></i><span>MDL-W${String(w.n).padStart(2,'0')}</span><i class="hud-lead"></i><b>ONLINE</b></span>
       <div class="flex items-center justify-between mb-3">
         <span class="week-chip" style="font-size:11px;padding:6px 12px"><i class="fas ${icon}"></i> Week ${w.n} · ${CAT_LABELS[w.cat]}</span>
-        <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3.5 py-2 rounded-full" style="color:#10151d;background:#fff;box-shadow:0 14px 26px -14px rgba(8,14,30,.55),inset 0 0 0 1px rgba(255,255,255,.9)">
+        <span class="start-here inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3.5 py-2 rounded-full" style="color:#10151d;background:#fff;box-shadow:0 14px 26px -14px rgba(8,14,30,.55),inset 0 0 0 1px rgba(255,255,255,.9)">
           <i class="fas fa-flag-checkered text-xs"></i> Start here
         </span>
       </div>
@@ -1170,7 +1256,7 @@ WEEKS.forEach((w,idx)=>{
 // ===== FILTER =====
 document.querySelectorAll('.filter-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b===btn));
+    document.querySelectorAll('.filter-btn').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn));});
     document.querySelectorAll('.week-card').forEach(c=>{
       c.style.display=(btn.dataset.filter==='all'||c.dataset.cat===btn.dataset.filter)?'':'none';
     });
