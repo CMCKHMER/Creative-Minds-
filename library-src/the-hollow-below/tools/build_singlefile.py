@@ -31,6 +31,9 @@ DATAURI_ASSETS = {
     'cover': 'cover.jpg',
     'threshold': 'threshold.jpg',
     'corridor': 'corridor.jpg',
+    'laboratory': 'laboratory.jpg',
+    'deep': 'deep.jpg',
+    'control': 'control.jpg',
 }
 
 
