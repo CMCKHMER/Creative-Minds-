@@ -484,8 +484,8 @@ function AppBody() {
   // The tab title names the page that is open.
   useEffect(() => {
     document.title = isTeacherCommandCenter
-      ? 'Teacher Command Center · CMC Network Hub'
-      : page ? `${page.title} · CMC Network Hub` : HOME_TITLE;
+      ? 'Teacher Command Center · CMC NEXUS'
+      : page ? `${page.title} · CMC NEXUS` : HOME_TITLE;
   }, [isTeacherCommandCenter, page]);
 
   // Deep-link support for every locked surface: `?auth=signup|signin|student|

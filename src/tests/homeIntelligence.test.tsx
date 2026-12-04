@@ -26,7 +26,9 @@ describe('living education network shell', () => {
   it('provides accessible, real pathways around the navigation sphere', () => {
     const markup = renderToStaticMarkup(createElement(IntelligenceOverlay));
     expect(markup).toContain('aria-label="Creative Minds Network intelligence layer"');
-    expect(markup).toContain('THE EDUCATION<br/>INTERNET');
+    expect(markup).toContain('THE EDUCATION INTERNET');
+    expect(markup).toContain('cmc-intelligence-brand-name');
+    expect(markup).toContain('NEXUS');
     expect(markup).toContain('Drag to explore');
     expect(markup).toContain('cmc-intelligence-orbit--cyan');
     expect(markup).toContain('cmc-intelligence-orbit--violet');
