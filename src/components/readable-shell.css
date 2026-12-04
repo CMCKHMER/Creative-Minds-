@@ -64,3 +64,34 @@ html.light .cmc-app .cmc-account-menu .text-slate-500 { color: #435f75 !importan
 .cmc-app .cmc-teacher-tool-card > div:first-child p { font-size: 11px; color: #b7c9db; }
 html.light .cmc-app .cmc-teacher-tool-card { border-color: #a2bdce; }
 html.light .cmc-app .cmc-teacher-tool-card > div:first-child p { color: #45647c; }
+
+/* Signed-in account and Flight log: dimensional smoked glass, legible even
+   against the moving sphere, with a matching light surface. */
+.cmc-app .cmc-account-menu {
+  border:1px solid #6b91ad !important; border-radius:14px;
+  color:#eef7ff; background:linear-gradient(145deg,#1a2c40f7,#0a1423fa 58%,#16182afa) !important;
+  box-shadow:inset 0 1px #d8f4ff38,inset 0 0 22px #90ccff0d,0 18px 42px #010610c9,0 2px 8px #010610b3;
+  backdrop-filter:none;
+}
+.cmc-app .cmc-account-menu > div:first-child { border-color:#8cb6d344; }
+.cmc-app .cmc-account-menu > div:first-child .text-slate-500 { color:#bad0e1 !important; }
+.cmc-app .cmc-account-menu .cmc-knowledge-profile {
+  background:linear-gradient(150deg,#253c53,#101f31) !important; border-color:#7398ad;
+  color:#f3f9ff; box-shadow:inset 0 1px #fff3,0 5px 12px #0004;
+}
+.cmc-app .cmc-account-menu .cmc-knowledge-profile :is(dt,p) { color:#c5d9e7; }
+.cmc-app .cmc-account-menu .cmc-knowledge-profile a { color:#b2e7ff; text-decoration:underline; text-underline-offset:2px; }
+.cmc-app .cmc-account-menu > :is(a,button) { border:1px solid transparent; }
+.cmc-app .cmc-account-menu > :is(a,button):is(:hover,:focus-visible) { border-color:#8bc0db88; box-shadow:inset 0 1px #fff2,0 3px 8px #0004; }
+.cmc-app .cmc-account-menu :is(a,button):focus-visible { outline:2px solid #b2efff; outline-offset:2px; }
+html.light .cmc-app .cmc-account-menu {
+  background:linear-gradient(145deg,#fcfefff9,#e7f2f9fa 55%,#d9e8f4fa) !important;
+  border-color:#8caabf !important; color:#193b52; box-shadow:inset 0 1px #fff,0 18px 42px #25466352,0 3px 9px #31567430;
+}
+html.light .cmc-app .cmc-account-menu > div:first-child { border-color:#90afc2; }
+html.light .cmc-app .cmc-account-menu > div:first-child .text-slate-500 { color:#435f75 !important; }
+html.light .cmc-app .cmc-account-menu .cmc-knowledge-profile { background:linear-gradient(150deg,#fff,#deedf6) !important; border-color:#9bb9ca; color:#17334b; box-shadow:inset 0 1px #fff,0 4px 12px #345a7430; }
+html.light .cmc-app .cmc-account-menu .cmc-knowledge-profile :is(dt,p) { color:#38566b; }
+html.light .cmc-app .cmc-account-menu .cmc-knowledge-profile a { color:#075a7a; }
+html.light .cmc-app .cmc-account-menu :is(a,button):focus-visible { outline-color:#075a7a; }
+html.light .cmc-app .cmc-account-menu .text-emerald-300 { color:#096146 !important; }
