@@ -140,3 +140,18 @@ describe('a selection resets the sphere', () => {
     expect(resting).toContain('camAnim = {');
   });
 });
+
+describe('command center orbital presentation', () => {
+  it('reuses both linked intelligence spheres with decorative internal layers', () => {
+    expect(deck.match(/class="tcc-intelligence-layer" aria-hidden="true"/g)).toHaveLength(2);
+    expect(deck).toContain('aria-label="Ask the CMC AI Core"');
+    expect(deck).toContain('@keyframes tcc-inner-drift');
+  });
+  it('keeps the three bridge accents, catalog links, light theme and reduced motion', () => {
+    expect(deck).toContain('.tcc-bridge__screen:nth-child(2){--accent:#cca5ff}');
+    expect(deck).toContain('.tcc-bridge__screen:nth-child(3){--accent:#ffcf7b}');
+    expect(deck).toContain('id="tcc-galaxy-links"');
+    expect(deck).toContain('html.light .tcc-bridge__screen');
+    expect(deck).toContain('.tcc-intelligence-layer,.tcc-hero-orb__wire,.tcc-hero-orb__signal,.tcc-orbit-dot { animation:none !important; }');
+  });
+});
