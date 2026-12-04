@@ -463,3 +463,30 @@ html.light #core-voice-panel { --core-ink:#162d49; --core-copy:#2c4663; --core-a
 .core-voice-controls button,.core-voice-controls select { min-height:40px; border:1px solid var(--core-edge); border-radius:6px; background:var(--core-face); color:var(--core-ink); padding:4px 7px; font:inherit; }
 .core-voice-controls :focus-visible { outline:2px solid var(--core-accent); outline-offset:2px; }
 #core-voice-caption, #core-voice-status:not(:empty) { display:block; margin:5px 0 0; color:var(--core-copy); font:500 12px/1.4 system-ui,sans-serif; }
+
+/* Voice link uses the Spotlight's quiet chamfered holographic frame. Keep
+   scrolling, focus and the embedded control positions independent of it. */
+#core-voice-panel {
+  --core-ink:#f2f8ff; --core-copy:#cfdfef; --core-accent:#a3e9ff; --core-edge:#6a9ab5; --core-face:#0d2035;
+  width:min(310px,calc(100vw - 24px)); padding:13px 15px 12px;
+  border:0; border-radius:0;
+  background:linear-gradient(145deg,#101f35f7,#081321f7 60%,#191631f5);
+  box-shadow:0 15px 34px #01040eb3, inset 0 1px #b3eaff1c, 0 0 14px #39bcf21c;
+  clip-path:polygon(2.5% 0,97.5% 0,100% 6.25%,100% 23.75%,98.5% 28.75%,98.5% 71.25%,100% 76.25%,100% 93.75%,97.5% 100%,2.5% 100%,0 93.75%,0 76.25%,1.5% 71.25%,1.5% 28.75%,0 23.75%,0 6.25%);
+}
+#core-voice-panel .core-voice-frame { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:.62; }
+#core-voice-panel .core-voice-frame polygon { stroke:#86cce8; stroke-width:1; }
+.core-voice-head { display:flex; align-items:center; gap:7px; padding:0 0 9px; margin:0 0 9px; border-bottom:1px solid #8bcde334; color:#d8f5ff; font:700 10px/1.2 system-ui,sans-serif; letter-spacing:.12em; }
+.core-voice-head > span { width:6px; height:6px; border-radius:50%; background:#8fe8ff; box-shadow:0 0 8px #8fe8ff; }
+.core-voice-head small { margin-left:auto; color:#a8c9dd; font-size:9px; letter-spacing:.08em; }
+.core-voice-controls { gap:6px; }
+.core-voice-controls button,.core-voice-controls select { cursor:pointer; border-color:#6c9bb7; background:linear-gradient(155deg,#243d59,#102237); box-shadow:inset 0 1px #ffffff1c,0 3px 8px #0005; }
+.core-voice-controls :is(button,select):hover:not(:disabled) { border-color:#b2e9ff; background:#294b68; }
+.core-voice-controls :is(button,select):disabled { cursor:not-allowed; opacity:.65; }
+#core-voice-caption, #core-voice-status:not(:empty) { margin-top:10px; }
+html.light #core-voice-panel { --core-ink:#17314a; --core-copy:#304d65; --core-accent:#116480; --core-edge:#80a5ba; --core-face:#edf8ff; background:linear-gradient(145deg,#f8fcff,#e8f3fa 60%,#e6e5f6); box-shadow:0 14px 35px #254b6a4a,inset 0 1px #fff; }
+html.light #core-voice-panel .core-voice-frame polygon { stroke:#387b98; }
+html.light .core-voice-head { color:#17435b; border-color:#5b93ad66; }
+html.light .core-voice-head small { color:#45647a; }
+html.light .core-voice-controls :is(button,select) { background:linear-gradient(155deg,#fff,#daeaf4); border-color:#86a9bb; box-shadow:inset 0 1px #fff,0 3px 8px #254b6a25; }
+html.light .core-voice-controls :is(button,select):hover:not(:disabled) { background:#d7edf7; border-color:#39819e; }
