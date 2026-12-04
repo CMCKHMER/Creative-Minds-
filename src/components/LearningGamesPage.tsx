@@ -3,6 +3,7 @@ import { rewardCompletion } from '../hooks/useProgress';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight, Clock3, Copy, Crown, ExternalLink, Flame, Headphones, Heart, Lightbulb, Link2, LockKeyhole, Mail, MessageCircle, Mic, RotateCcw, School, Search, Send, Share2, Sparkles, Target, Timer, Trophy, UserPlus, Volume2, VolumeX, X, XCircle, Zap } from 'lucide-react';
 import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
+import './play-lab-orbital.css';
 import { LEARNING_GAMES, gameXpTotal, type GameTier, type LearningGame, type LearningGameSkill } from '../data/learningGames';
 import { ListeningAudioPlayer } from './ListeningAudioPlayer';
 import { GameLeaderboard, submitGameScore, useSignedInPlayerName } from './GameLeaderboard';
@@ -551,7 +552,7 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
   };
 
   return (
-    <main className="cmc-app cmc-subpage min-h-screen overflow-hidden text-slate-100">
+    <main className="play-lab-page cmc-app cmc-subpage min-h-screen overflow-hidden text-slate-100">
       <GlassPageBar href="#games" label="Creative Minds Learning Games home" icon={Sparkles} name="Creative Minds" accent="Play Lab" onBack={onBackHome} />
 
       <GlassPageHero
@@ -567,7 +568,8 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
         <GlassFact>Free account · 2-round sample for guests</GlassFact>
       </GlassPageHero>
 
-      <section className="mx-auto max-w-7xl px-5 pb-2 sm:px-8" aria-labelledby="devpicks-title">
+      <div className="play-lab-environment">
+      <section className="play-lab-feature mx-auto max-w-7xl px-5 pb-2 sm:px-8" aria-labelledby="devpicks-title">
         <div className="cmc-card overflow-hidden p-6 sm:p-9">
           <div className="flex flex-wrap items-center gap-2"><span className="rounded-md border border-amber-200/30 bg-amber-200/10 px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-amber-200 uppercase">Developer&apos;s Pick</span><span className="rounded-md border border-white/10 px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-slate-400 uppercase">Reading · Quiz</span></div>
           <h2 id="devpicks-title" className="mt-3 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">Ghost Mountain · A Reading on Memory, History &amp; Human Courage</h2>
@@ -585,8 +587,8 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
-        <div className="flex flex-col justify-between gap-5 border-b border-white/10 pb-5 xl:flex-row xl:items-end"><div><p className="text-[9px] font-bold tracking-[0.17em] text-cyan-300 uppercase">Game library</p><h2 className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">What would you like to practice?</h2><p className="mt-1 text-xs text-slate-400">Every in-page game: Warm-up → Build → Mastery → <span className="font-bold text-amber-200">Boss round</span>. Pick Classic, Time Trial or Survival on the briefing screen.</p></div><div className="flex flex-col gap-2 sm:flex-row sm:items-center"><label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" /><span className="sr-only">Search games</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search games…" className="w-full rounded-xl border border-white/10 bg-slate-900/60 py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-fuchsia-300/50 sm:w-52" /></label><div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/60 p-1" role="tablist" aria-label="Filter learning games">{skillOptions.map((skill) => <button key={skill} type="button" role="tab" aria-selected={activeSkill === skill} onClick={() => setActiveSkill(skill)} className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold transition ${activeSkill === skill ? 'bg-[linear-gradient(120deg,rgba(255,94,210,.35),rgba(34,211,238,.25))] text-white' : 'text-slate-400 hover:text-white'}`}>{skill}</button>)}</div></div></div>
+      <section className="play-lab-library mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+        <div className="play-lab-heading flex flex-col justify-between gap-5 border-b border-white/10 pb-5 xl:flex-row xl:items-end"><div><p className="text-[9px] font-bold tracking-[0.17em] text-cyan-300 uppercase">Game library</p><h2 className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">What would you like to practice?</h2><p className="mt-1 text-xs text-slate-400">Every in-page game: Warm-up → Build → Mastery → <span className="font-bold text-amber-200">Boss round</span>. Pick Classic, Time Trial or Survival on the briefing screen.</p></div><div className="flex flex-col gap-2 sm:flex-row sm:items-center"><label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" /><span className="sr-only">Search games</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search games…" className="w-full rounded-xl border border-white/10 bg-slate-900/60 py-2.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 outline-none focus:border-fuchsia-300/50 sm:w-52" /></label><div className="play-lab-filters flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/60 p-1" role="tablist" aria-label="Filter learning games">{skillOptions.map((skill) => <button key={skill} type="button" role="tab" aria-selected={activeSkill === skill} onClick={() => setActiveSkill(skill)} className={`shrink-0 rounded-lg px-3 py-2 text-[10px] font-semibold transition ${activeSkill === skill ? 'bg-[linear-gradient(120deg,rgba(255,94,210,.35),rgba(34,211,238,.25))] text-white' : 'text-slate-400 hover:text-white'}`}>{skill}</button>)}</div></div></div>
 
         <div className="mt-7 grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>
@@ -598,11 +600,12 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
                 return (
                   <article
                     key={game.id}
-                    className="cmc-card cmc-game-card-3d group flex min-h-[380px] flex-col overflow-hidden"
+                    data-skill={game.skill}
+                    className="play-lab-game cmc-card cmc-game-card-3d group flex min-h-[380px] flex-col overflow-hidden"
                     onPointerMove={(event) => tiltGameCard(event)}
                     onPointerLeave={(event) => tiltGameCard(event, true)}
                   >
-                    <div className="relative h-40 shrink-0 overflow-hidden">
+                    <div className="play-lab-game-art relative h-40 shrink-0 overflow-hidden">
                       {game.coverImage ? <img src={game.coverImage} alt="" loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" /> : <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,rgba(255,94,210,.35),rgba(167,139,250,.25),rgba(34,211,238,.35))]" aria-hidden="true"><Icon className="h-16 w-16 text-white/80" strokeWidth={1.1} /></div>}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0b1020] via-transparent to-[#0b1020]/20" aria-hidden="true" />
                       <span className="absolute left-3 top-3 rounded-full border border-white/25 bg-slate-950/45 px-2 py-1 text-[8px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur">{game.badge || 'Play now'}</span>
@@ -610,7 +613,7 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
                       <span className="iri-ring absolute -bottom-5 left-4 grid h-11 w-11 place-items-center text-white"><Icon className="h-5 w-5" aria-hidden="true" /></span>
                       <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-slate-950/55 px-2 py-1 font-mono text-[9px] font-bold text-amber-100 backdrop-blur"><Zap className="h-3 w-3" aria-hidden="true" />{xp} XP</span>
                     </div>
-                    <div className="flex flex-1 flex-col p-5 pt-7">
+                    <div className="play-lab-game-copy flex flex-1 flex-col p-5 pt-7">
                       <div className="flex items-center justify-between gap-2"><span className="text-[9px] font-bold tracking-[0.14em] text-cyan-200 uppercase">{game.skill}</span><span className="rounded-full border border-white/8 px-2 py-1 text-[9px] font-medium text-slate-400">{game.level}</span></div>
                       <h3 className="mt-2 font-[var(--font-display)] text-base font-bold leading-snug text-white group-hover:text-cyan-50">{game.title}</h3>
                       {game.tagline && <p className="mt-1 text-[11px] font-semibold text-fuchsia-200/90">{game.tagline}</p>}
@@ -677,6 +680,7 @@ export function LearningGamesPage({ onBackHome }: { onBackHome: () => void }) {
           )}
         </div>
       </section>
+      </div>
       {shareTarget && <ShareDialog target={shareTarget} onClose={() => setShareTarget(null)} />}
     </main>
   );
