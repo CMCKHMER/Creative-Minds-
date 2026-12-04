@@ -186,11 +186,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {/* Official CMC logo — the spinning coin (teacher's 360° spin video) */}
-              <a href="#top" aria-label="CMC Network home" className="flex min-w-0 items-center gap-2 sm:gap-2.5 group">
+              <a href="#top" aria-label="CMC NEXUS home" className="flex min-w-0 items-center gap-2 sm:gap-2.5 group">
                 <SpinLogo size={56} className="shrink-0 w-11 h-11 sm:w-[56px] sm:h-[56px]" />
                 <div className="min-w-0 flex flex-col leading-none">
                   <span className="cmc-nav-wordmark hidden truncate font-bold text-base sm:inline sm:text-lg tracking-tight text-white group-hover:text-cyan-200 transition">
-                    CMC Network Hub
+                    CMC NEXUS
                   </span>
                   <span className="truncate text-[10px] text-slate-500 font-medium hidden xl:inline">
                     Creative Minds Network

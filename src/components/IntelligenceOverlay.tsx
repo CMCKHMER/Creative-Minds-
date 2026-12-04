@@ -15,8 +15,9 @@ export function IntelligenceOverlay() {
     <aside className="cmc-intelligence-overlay" aria-label="Creative Minds Network intelligence layer">
       <div className="cmc-intelligence-identity">
         <span className="cmc-intelligence-kicker"><i aria-hidden="true" /> CMC · KNOWLEDGE NETWORK</span>
-        <p className="cmc-intelligence-title">THE EDUCATION<br />INTERNET</p>
-        <span className="cmc-intelligence-subtitle">A living universe for learning</span>
+        <h1 className="cmc-intelligence-title"><span className="cmc-intelligence-brand-small">CMC</span><span className="cmc-intelligence-brand-name">NEXUS</span></h1>
+        <span className="cmc-intelligence-tagline">THE EDUCATION INTERNET</span>
+        <span className="cmc-intelligence-subtitle">A Living Universe for Learning</span>
       </div>
 
       <svg className="cmc-intelligence-routes" viewBox="0 0 1440 780" preserveAspectRatio="none" aria-hidden="true">
