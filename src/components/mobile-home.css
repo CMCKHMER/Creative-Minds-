@@ -1,0 +1,20 @@
+/* On phones the identity, news and flight controls get distinct lanes. */
+@media (max-width:620px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { top:calc(var(--cmc-home-header-bottom, 128px) + 10px); }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top:calc(var(--cmc-home-header-bottom, 128px) + 12px); right:12px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__eyebrow { display:none; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__meta { font-size:9px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__count { font-size:9px; white-space:nowrap; }
+  .cmc-app[data-route='home'] { --cmc-rail-top:calc(var(--cmc-home-header-bottom, 128px) + 180px); --cmc-rail-size:70px; --cmc-rail-step:78px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-node--ai { top:var(--cmc-rail-top); left:calc(50% - var(--cmc-rail-size) / 2); }
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { width:140px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-subtitle { display:none; }
+  /* The dock sits above the ticker; tapping it opens a centered scrollable HUD. */
+  .cmc-spotlight--parked { left:12px; top:calc(100dvh - 64px - env(safe-area-inset-bottom, 0px)); width:min(220px, calc(100vw - 160px)); }
+  .cmc-spotlight__dock { min-height:48px; padding:6px 8px; }
+  .cmc-spotlight__dock-copy strong { font-size:11px; }
+  .cmc-spotlight__spark { flex-basis:30px; height:30px; }
+  .cmc-spotlight__discover { font-size:0; }
+  .cmc-spotlight--centered { z-index:36; top:calc((var(--cmc-home-header-bottom, 128px) + 100dvh - 64px) / 2); width:calc(100vw - 24px); }
+  .cmc-spotlight--centered .cmc-spotlight__panel { max-height:calc(100dvh - var(--cmc-home-header-bottom, 128px) - 88px); overflow-y:auto; }
+}

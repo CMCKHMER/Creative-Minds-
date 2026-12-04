@@ -661,8 +661,8 @@ html.embedded .hud .read-br { display:none; }
 </nav>
 <section id="core-voice-panel" aria-label="CMC Core voice" hidden>
   <svg class="core-voice-frame" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polygon points="25,1 975,1 999,25 999,95 985,115 985,285 999,305 999,375 975,399 25,399 1,375 1,305 15,285 15,115 1,95 1,25" fill="none" vector-effect="non-scaling-stroke" /></svg>
-  <div class="core-voice-head"><span aria-hidden="true"></span> CMC AI CORE <small>VOICE LINK</small></div>
-  <div class="core-voice-controls">
+  <div class="core-voice-head"><span aria-hidden="true"></span> CMC AI CORE <small>VOICE LINK</small><button type="button" id="core-voice-disclosure" aria-expanded="false" aria-controls="core-voice-controls">Open voice</button></div>
+  <div class="core-voice-controls" id="core-voice-controls">
     <button type="button" id="core-talk-open">Talk to Core</button>
     <button type="button" id="core-voice-toggle" disabled>Unmute voice</button>
     <label for="core-voice-mode">Voice mode</label>
@@ -1807,6 +1807,14 @@ var presence = window.CMCCorePresence.create(function () { return performance.no
 });
 var voiceMode = 'SILENT', voiceLast = 'ESSENTIAL', voiceWelcomed = false, voiceReady = false, microphoneActive = false;
 var voicePanel = document.getElementById('core-voice-panel');
+var voiceDisclosure = document.getElementById('core-voice-disclosure');
+voicePanel.dataset.mobileCollapsed = 'true';
+voiceDisclosure.addEventListener('click', function () {
+  var expanded = voicePanel.dataset.mobileCollapsed === 'true';
+  voicePanel.dataset.mobileCollapsed = expanded ? 'false' : 'true';
+  voiceDisclosure.setAttribute('aria-expanded', String(expanded));
+  voiceDisclosure.textContent = expanded ? 'Close voice' : 'Open voice';
+});
 var voiceCaption = document.getElementById('core-voice-caption');
 var voiceToggle = document.getElementById('core-voice-toggle');
 var voiceSelect = document.getElementById('core-voice-mode');

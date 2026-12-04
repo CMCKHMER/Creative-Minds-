@@ -493,3 +493,21 @@ html.light .core-voice-controls :is(button,select):hover:not(:disabled) { backgr
 /* Technical labels only; normal dialogue and controls retain a clean UI face. */
 :root { --cmc-system-mono:'CMC Space Mono','Courier New',monospace; }
 :is(.core-dialogue-head,.core-voice-head,#core-dialogue-status,#artifact-kind,.galaxy-flight__card dt) { font-family:var(--cmc-system-mono); letter-spacing:.1em; }
+
+/* The embedded phone layout reserves the first lane for the host identity
+   and news, a second for flight controls, and leaves the lower HUD compact. */
+#core-voice-disclosure { display:none; }
+@media (max-width:620px) {
+  html.embedded { --galaxy-controls-top:calc(var(--galaxy-header-clearance, 128px) + 100px); }
+  html.embedded .galaxy-flight { gap:6px; }
+  html.embedded .galaxy-flight :is(button,summary) { min-height:44px; font-size:11px; padding-inline:10px; }
+  html.embedded #core-voice-panel { width:min(220px,calc(100vw - 24px)); max-height:min(38dvh, 260px); bottom:calc(132px + env(safe-area-inset-bottom)); }
+  html.embedded #core-voice-panel[data-mobile-collapsed='true'] { width:auto; max-width:calc(100vw - 24px); padding:8px 12px; }
+  html.embedded #core-voice-panel[data-mobile-collapsed='true'] .core-voice-head { margin:0; padding:0; border:0; }
+  html.embedded #core-voice-panel[data-mobile-collapsed='true'] .core-voice-head small,
+  html.embedded #core-voice-panel[data-mobile-collapsed='true'] .core-voice-controls { display:none; }
+  /* Keep live captions available to assistive technology when collapsed. */
+  html.embedded #core-voice-panel[data-mobile-collapsed='true'] :is(#core-voice-caption,#core-voice-status) { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  html.embedded #core-voice-disclosure { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 9px; border:1px solid var(--core-edge); border-radius:7px; color:var(--core-ink); background:var(--core-face); font:600 11px system-ui,sans-serif; letter-spacing:0; cursor:pointer; }
+  html.embedded #core-voice-disclosure:focus-visible { outline:2px solid var(--core-accent); outline-offset:2px; }
+}
