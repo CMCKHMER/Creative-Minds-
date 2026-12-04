@@ -1,0 +1,88 @@
+/* Play Lab daylight atmosphere. The shared hero, gameplay and dialogs keep their own skins. */
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-environment { position:relative; isolation:isolate; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-environment::before {
+  content:''; position:absolute; z-index:-2; pointer-events:none; inset:0 0 -70px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 70px); mask-image:linear-gradient(to bottom,transparent,#000 70px);
+  background:radial-gradient(ellipse 48% 18% at 25% 12%,rgba(100,195,228,.34),transparent 75%),
+    radial-gradient(ellipse 35% 35% at 15% 42%,rgba(93,180,240,.3),transparent 75%),
+    radial-gradient(ellipse 36% 33% at 52% 49%,rgba(157,133,230,.29),transparent 75%),
+    radial-gradient(ellipse 38% 34% at 86% 40%,rgba(237,177,111,.25),transparent 75%),
+    radial-gradient(ellipse 50% 30% at 36% 85%,rgba(124,210,198,.25),transparent 75%),
+    radial-gradient(ellipse 68% 55% at 50% 45%,rgba(255,255,255,.58),transparent 75%),
+    linear-gradient(155deg,#e9f1fb,#dce8f7 55%,#e8edf9);
+}
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-environment::after {
+  content:''; position:absolute; z-index:-1; pointer-events:none; right:3%; top:8%; width:min(58vw,700px); aspect-ratio:1; border-radius:50%; opacity:.7;
+  background:radial-gradient(circle at 31% 27%,rgba(255,255,255,.8),transparent 17%),
+    radial-gradient(circle at 50% 50%,transparent 47%,rgba(112,163,213,.25) 47.2%,transparent 48%,transparent 57%,rgba(147,132,211,.22) 57.3%,transparent 58%),
+    radial-gradient(circle at 35% 25%,rgba(170,226,255,.5),rgba(192,193,243,.24) 43%,rgba(113,158,212,.13) 60%,transparent 70%);
+  box-shadow:inset 12px 10px 35px rgba(255,255,255,.6),inset -20px -18px 55px rgba(101,138,190,.13);
+}
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-feature > .cmc-card,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-library .play-lab-game,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-library .cmc-game-leaderboard :is(.cmc-card,aside[aria-label="Game leaderboard"]) {
+  background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(246,251,255,.58) 54%,rgba(var(--play-rgb,77,159,191),.14))!important;
+  border:1px solid rgba(255,255,255,.85)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.98),inset 0 -1px 22px rgba(var(--play-rgb,77,159,191),.1),0 20px 42px -22px rgba(53,77,116,.33),-5px 10px 30px -10px rgba(var(--play-rgb,77,159,191),.3)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%)!important; backdrop-filter:blur(18px) saturate(140%)!important;
+}
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-feature > .cmc-card { --play-rgb:61,166,158; border-left:3px solid rgba(42,152,137,.7)!important; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-feature > .cmc-card::before,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game::before { opacity:.35; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-feature h2,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-heading h2,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy h3 { color:#14283f!important; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-feature p,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-heading p,
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy > p { color:#3d536d!important; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-heading { border-color:rgba(83,126,170,.26); }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-heading > div > p:first-child { color:#256b82!important; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game { --play-rgb:79,153,205; pointer-events:auto!important; border-left:3px solid rgba(var(--play-rgb),.68)!important; transition:transform 250ms ease,box-shadow 250ms ease,border-color 250ms ease; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game[data-skill="Reading"] { --play-rgb:219,143,62; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game[data-skill="Vocabulary"] { --play-rgb:129,99,211; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game[data-skill="Grammar"] { --play-rgb:77,145,216; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game[data-skill="Listening"] { --play-rgb:50,164,190; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game[data-skill="Speaking"] { --play-rgb:191,106,147; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game[data-skill="Early literacy"] { --play-rgb:53,162,132; }
+@media (hover:hover) and (pointer:fine) {
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game:hover,
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game:focus-within {
+    transform:perspective(1100px) translate3d(0,-4px,0) scale(1.008) rotateX(var(--game-card-tilt-x,0deg)) rotateY(var(--game-card-tilt-y,0deg));
+    border-left-color:rgba(var(--play-rgb),.9)!important;
+    box-shadow:inset 0 1px #fff,inset 0 -1px 25px rgba(var(--play-rgb),.15),0 25px 46px -20px rgba(52,75,110,.38),-5px 12px 36px -7px rgba(var(--play-rgb),.4)!important;
+  }
+}
+/* Labels over cover art need light ink even when the surrounding page is light. */
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-art > span.absolute:not(.iri-ring) { color:#fff!important; background:rgba(13,29,45,.82)!important; border-color:rgba(255,255,255,.3); }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy .cmc-stat-row { border-color:rgba(94,130,163,.22); }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy .cmc-stat-num { color:#215b7b!important; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy .cmc-stat-label { color:#4b637b!important; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-heading input {
+  color:#17334c!important; border-radius:12px!important; background:rgba(255,255,255,.7)!important; border:1px solid rgba(111,147,181,.35)!important;
+  box-shadow:inset 0 1px #fff,0 5px 15px -10px rgba(60,102,145,.3);
+}
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-heading input::placeholder { color:#536b80; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-filters {
+  background:rgba(210,228,243,.7)!important; border:1px solid rgba(255,255,255,.85)!important;
+  box-shadow:inset 0 1px 5px rgba(66,108,148,.12),0 7px 18px -14px rgba(43,102,155,.4);
+}
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-filters [role="tab"] { color:#3b5670!important; transition:background 240ms ease,box-shadow 240ms ease,color 240ms ease; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-filters [aria-selected="true"] { color:#18334f!important; background:rgba(255,255,255,.95)!important; box-shadow:inset 0 1px #fff,0 4px 12px rgba(55,113,167,.18),0 0 15px rgba(78,167,228,.2); }
+html.light .cmc-app .cmc-world-panel .play-lab-page :is(.play-lab-feature,.play-lab-heading,.play-lab-game,.cmc-game-leaderboard) :is(button,a,input):focus-visible { outline:3px solid #205da8!important; outline-offset:3px; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy :is(button,a) { transition:transform 240ms ease,box-shadow 240ms ease; }
+html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy :is(button,a):hover { transform:translateY(-2px); }
+@media (max-width:700px) { html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-environment::after { display:none; } }
+@media (prefers-reduced-motion:reduce) {
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game,
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy :is(button,a),
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-filters [role="tab"],
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-art img { transition:none!important; }
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game:hover,
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game:focus-within,
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game-copy :is(button,a):hover,
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-game:hover img { transform:none!important; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-feature > .cmc-card,
+  html.light .cmc-app .cmc-world-panel .play-lab-page .play-lab-library :is(.play-lab-game,.cmc-game-leaderboard .cmc-card,.cmc-game-leaderboard aside[aria-label="Game leaderboard"]) { background:#f8fbff!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; }
+}
