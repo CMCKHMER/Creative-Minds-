@@ -150,6 +150,7 @@ const payload = {
     color: config.color,
     instructions: config.instructions,
     transcript: config.transcript || '',
+    audio: config.audio ? (/^(?:[a-z][a-z0-9+.-]*:|\/|#|\.\.\/)/i.test(config.audio) ? config.audio : '../' + config.audio.replace(/^\.\//, '')) : '',
     fields: config.fields || [],
   },
   groups,
@@ -224,6 +225,7 @@ function renderHeader(){
     '<h1 class="font-display text-3xl sm:text-4xl font-extrabold text-white mb-3">'+c.title+'</h1>'+
     '<div class="glass rounded-lg p-3 mb-4 text-xs font-semibold" style="border-left:3px solid #a78bfa;color:#c4b5fd"><i class="fas fa-lock text-xs"></i> Private test &mdash; your answers go straight to your teacher. No score or correct answers are shown here.</div>'+
     '<p class="text-sm text-slate-400 max-w-2xl leading-relaxed mb-4">'+c.instructions+'</p>'+
+    (c.audio?'<div class="glass rounded-lg p-4 mb-4"><h4 class="text-xs font-bold text-cyan-300 mb-2">Audio Passage</h4><audio controls style="width:100%"><source src="'+c.audio+'" type="audio/mpeg">Your browser does not support audio.</audio></div>':'')+
     (c.transcript?'<div class="glass rounded-lg p-4 mb-4 border-l-2" style="border-left-color:#5eead4"><h4 class="text-xs font-bold text-teal-300 mb-1">Transcript</h4><p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed">'+c.transcript+'</p></div>':'');
 }
 
@@ -516,6 +518,8 @@ boot();
 let out = html;
 // Teacher gate OFF for the student-facing variant.
 out = out.replace(/^\s*<script src="\.\.\/teacher-gate\.js"><\/script>\s*\n?/m, '');
+// The legacy assignment page has its own gate; do not load the invite runtime.
+out = out.replace(/^\s*<script src="\.\.\/student-invite\.js(?:\?v=\d+)?"><\/script>\s*\n?/m, '');
 // Swap the data block for the answer-free payload.
 out = out.replace(dataBlock[0], () => '<script>\nwindow.CMC_PRIVATE_TEST=' + JSON.stringify(payload) + ';\n</script>');
 // Swap the practice engine for the private engine (function replacer keeps
