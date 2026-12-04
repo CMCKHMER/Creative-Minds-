@@ -93,3 +93,56 @@ html.light, body.light {
     repeating-radial-gradient(ellipse at 5% -120%, transparent 0 22%, #a7bcd344 24%, transparent 25% 42%, #93afd03d 43%, transparent 45% 61%),
     linear-gradient(151deg, var(--cmc-marble-top), var(--cmc-marble-mid) 63%, var(--cmc-marble-base));
 }
+
+/* Nexus semantic foundation: use these for new UI; legacy --cmc-* aliases
+   remain intact while existing applications migrate incrementally. */
+:root {
+  --nexus-bg: #08111c;
+  --nexus-surface: #0d1728;
+  --nexus-surface-raised: #17253a;
+  --nexus-ink: #eff5ff;
+  --nexus-copy: #c2d2e8;
+  --nexus-muted: #a6bbd5;
+  --nexus-primary: #00e5ff;
+  --nexus-secondary: #8c5eff;
+  --nexus-accent: #3aa8ff;
+  --nexus-warm: #ffcf72;
+  --nexus-border: #52738e;
+  --nexus-focus: #a8e9ff;
+  --nexus-glow: 0 0 20px #00e5ff24;
+  --nexus-shadow: 0 12px 32px #01061080;
+  --nexus-radius-sm: 8px;
+  --nexus-radius-md: 12px;
+  --nexus-radius-lg: 24px;
+  --nexus-radius-orbit: 50%;
+  --nexus-space-1: 4px;
+  --nexus-space-2: 8px;
+  --nexus-space-3: 12px;
+  --nexus-space-4: 16px;
+  --nexus-space-6: 24px;
+  --nexus-motion-fast: 180ms;
+  --nexus-motion-standard: 300ms;
+  --nexus-ease: cubic-bezier(.2,.78,.24,1);
+  --nexus-font-display: 'CMC Sora', 'Space Grotesk', system-ui, sans-serif;
+  --nexus-font-ui: 'CMC Inter', Inter, system-ui, sans-serif;
+  --nexus-font-hud: 'CMC Space Mono', 'Space Mono', ui-monospace, monospace;
+  --nexus-z-content: 2;
+  --nexus-z-navigation: 40;
+  --nexus-z-dialog: 80;
+}
+html.light, body.light, html[data-theme='light'] {
+  --nexus-bg: #e8f2f9;
+  --nexus-surface: #f3f6fc;
+  --nexus-surface-raised: #ffffff;
+  --nexus-ink: #13213a;
+  --nexus-copy: #31455f;
+  --nexus-muted: #485d79;
+  --nexus-primary: #087f9d;
+  --nexus-secondary: #7152b8;
+  --nexus-accent: #356bc5;
+  --nexus-warm: #81551e;
+  --nexus-border: #8daabd;
+  --nexus-focus: #1257a0;
+  --nexus-glow: 0 0 12px #1064ae18;
+  --nexus-shadow: 0 12px 32px #2546632b;
+}
