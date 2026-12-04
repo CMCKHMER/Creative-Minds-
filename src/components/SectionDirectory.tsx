@@ -100,19 +100,6 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   }, [galaxyActive, teacher, member, account, planner, admin, knowledge, discovered, transiting, horizon]);
   useLayoutEffect(syncGalaxy, [syncGalaxy]);
 
-  const syncTheme = useCallback(() => {
-    sphereFrame.current?.contentWindow?.postMessage(
-      { type: 'cmc-hero-theme', light: document.documentElement.classList.contains('light') },
-      window.location.origin,
-    );
-  }, []);
-  useEffect(() => {
-    const observer = new MutationObserver(syncTheme);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    syncTheme();
-    return () => observer.disconnect();
-  }, [syncTheme]);
-
   useEffect(() => {
     if (!coreDestination || !galaxyActive) return;
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-destination', ...coreDestination }, window.location.origin);
@@ -417,7 +404,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
-          onLoad={() => { syncGalaxy(); syncHeaderClearance(); syncVoice(); syncTheme(); }}
+          onLoad={() => { syncGalaxy(); syncHeaderClearance(); syncVoice(); }}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
           src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"
