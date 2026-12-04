@@ -11,6 +11,7 @@ describe('Bi-weekly planner Week 3', () => {
     const files = weeks.find(week => week.n === 3)?.tests.map(test => test.file);
     expect(files).toEqual([
       '9b-w3-listening.html', '9a-w3-listening.html',
+      '11a-w3-paraphrase.html', '11c-w3-listening.html',
       'week3-listening.html', 'isec2-w3-grammar.html',
     ]);
   });

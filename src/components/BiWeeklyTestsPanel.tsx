@@ -62,7 +62,8 @@ interface TestEntry {
 const RETIRED_GROUP = 'Retired — earlier results only';
 const TEST_CATALOG: TestEntry[] = [
   // Orientation
-  { title: 'Orientation Diagnostic (Week 2 · All Sections)', slug: 'diagnostic.html', group: 'Orientation' },
+  { title: 'Orientation Diagnostic (Week 2 · All Sections)', slug: 'diagnostic.html', group: RETIRED_GROUP, retired: true, retiredFor: 'W2 · L9a TOEFL ITP Orientation Diagnostic' },
+  { title: 'W2 · L9a TOEFL ITP Orientation Diagnostic', slug: '9a-w2-orientation.html', group: 'Orientation' },
   // ISEC II bi-weekly series
   { title: 'W2 · Business Listening (B2 + C1)', slug: 'isec2-w2-listening.html', group: 'ISEC II weekly tests' },
   { title: 'W3 · C1 Grammar: Conciseness & Precision', slug: 'isec2-w3-grammar.html', group: 'ISEC II weekly tests' },
@@ -83,6 +84,8 @@ const TEST_CATALOG: TestEntry[] = [
   { title: 'Week 5 · Grammar: Conditionals & Agreement', slug: 'week5-grammar.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'Week 6 · Listening: Student Athletes', slug: 'week6-listening.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'Week 7 · Reading: How We Name the Stars', slug: 'week7-reading.html', group: 'Weekly drills (earlier cohort)' },
+  { title: 'W3 · L11a Listening: Identifying Paraphrased Answers', slug: '11a-w3-paraphrase.html', group: 'Level 11a weekly tests' },
+  { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests' },
   // Level 9 weekly tests
   { title: 'W3 · L9a Listening: Short Conversation Quiz', slug: '9a-w3-listening.html', group: 'Level 9 weekly tests' },
   { title: 'W4 · L9a Grammar: Sentence Completion', slug: '9a-w4-grammar.html', group: 'Level 9 weekly tests' },
