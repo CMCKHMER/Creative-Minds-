@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Activity, ChevronRight, Pause, Play, X } from 'lucide-react';
 import { TICKER_HIGHLIGHTS } from '../data/tickerHighlights';
 import { fetchTeasers, type AnnouncementTeaser } from '../lib/announcementTeaser';
@@ -18,6 +18,7 @@ export const TickerBanner = memo(function TickerBanner({ onOpenTeacherPass }: { 
   const [stats, setStats] = useState<UniverseSignal | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementTeaser[]>([]);
   const [index, setIndex] = useState(0);
+  const signalText = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -85,14 +86,20 @@ export const TickerBanner = memo(function TickerBanner({ onOpenTeacherPass }: { 
   for (const item of TICKER_HIGHLIGHTS) signals.push({ id: item.id, source: 'Featured dispatch', title: item.title, href: item.href });
   const rotationPaused = paused || hovered || focused || expanded || reduce;
   const count = signals.length;
+  const current = signals[index % count];
   useEffect(() => {
-    if (dismissed || rotationPaused || count < 2) return;
-    const timer = window.setInterval(() => { if (!document.hidden) setIndex((prev) => (prev + 1) % count); }, 8500);
-    return () => window.clearInterval(timer);
-  }, [dismissed, rotationPaused, count]);
+    const text = signalText.current;
+    if (!text) return;
+    // Keep a roughly constant reading speed for short and long dispatches.
+    const measure = () => text.style.setProperty('--signal-duration', `${Math.max(10, text.scrollWidth / 36)}s`);
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(text);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [current.id, dismissed, reduce]);
 
   if (dismissed) return null;
-  const current = signals[index % count];
   return (
     <aside aria-label="Live activity ticker" className="cmc-universe-feed fixed inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom)]"
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
@@ -106,7 +113,14 @@ export const TickerBanner = memo(function TickerBanner({ onOpenTeacherPass }: { 
           {onOpenTeacherPass && <button type="button" onClick={onOpenTeacherPass}>Open teacher access</button>}
         </div>
       </details>
-      <a className="cmc-universe-feed__signal" href={current.href} key={current.id}><small>{current.source}</small><span>{current.title}</span></a>
+      <a className="cmc-universe-feed__signal" href={current.href} aria-label={`${current.source}: ${current.title}`} data-paused={rotationPaused} data-single={count === 1}>
+        <span className="cmc-universe-feed__viewport">
+          <span ref={signalText} key={current.id} className="cmc-universe-feed__scroll" aria-hidden="true"
+            onAnimationEnd={(event) => { if (event.animationName === 'cmc-feed-scroll' && !rotationPaused && count > 1) setIndex((prev) => (prev + 1) % count); }}>
+            <small>{current.source}</small><span>{current.title}</span>
+          </span>
+        </span>
+      </a>
       <button type="button" aria-label="Next activity" onClick={() => setIndex((prev) => (prev + 1) % count)}><ChevronRight size={17} aria-hidden="true" /></button>
       {!reduce && <button type="button" aria-label={paused ? 'Resume activity rotation' : 'Pause activity rotation'} onClick={() => setPaused((prev) => !prev)}>{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button>}
       <button type="button" aria-label="Dismiss Universe Activity" onClick={() => { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* in-memory dismissal */ } setDismissed(true); }}><X size={15} aria-hidden="true" /></button>

@@ -20,3 +20,26 @@ html.light .cmc-app[data-route='home'] .cmc-core-connection__caption tspan + tsp
   .cmc-core-connection__pulse { animation: none; opacity: 0; }
   .cmc-core-connection__response { animation: none; opacity: .8; }
 }
+
+/* Small, restrained planetary float. The independent translate leaves the
+   existing focus/hover transforms, hit targets and Core tether intact. */
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) {
+  animation:cmc-planet-drift 9s ease-in-out infinite;
+  background:radial-gradient(circle at 29% 20%,rgba(232,226,255,.46),transparent 23%),radial-gradient(circle at 35% 28%,#7663bd 0%,#413476 46%,#17162f 83%,#0b1427 100%)!important;
+  box-shadow:inset 1px 2px 4px rgba(246,240,255,.46),inset -8px -12px 18px rgba(1,5,20,.6),0 10px 20px -10px rgba(0,0,0,.85),0 0 16px rgba(132,103,215,.22)!important;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node--learning,.cmc-intelligence-module--analytics) { animation-delay:-2.5s; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-module--assessment,.cmc-intelligence-node--assessment) { animation-delay:-5s; }
+.cmc-app[data-route='home'] .cmc-intelligence-node--ai { animation-delay:-1.2s; }
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intelligence-module):is(:hover,:focus-visible) {
+  animation-play-state:paused;
+  box-shadow:inset 1px 2px 5px rgba(246,240,255,.6),inset -8px -12px 18px rgba(1,5,20,.55),0 10px 22px -10px rgba(0,0,0,.8),0 0 22px rgba(112,217,244,.48)!important;
+}
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intelligence-module) {
+  background:radial-gradient(circle at 29% 19%,#fff 0%,transparent 28%),radial-gradient(circle at 32% 26%,#f9fdff,#dbe9f6 50%,#a7c0dd 86%,#829dc0 100%)!important;
+  box-shadow:inset 1px 2px 5px #fff,inset -7px -10px 16px rgba(66,101,148,.24),0 10px 20px -10px rgba(46,71,108,.45),0 0 12px rgba(70,157,192,.2)!important;
+}
+@keyframes cmc-planet-drift { 0%,100% { translate:0 0; } 50% { translate:0 -3px; } }
+@media (prefers-reduced-motion:reduce) {
+  .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intelligence-module) { animation:none!important; translate:none!important; }
+}

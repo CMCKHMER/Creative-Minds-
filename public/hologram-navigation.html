@@ -1813,7 +1813,7 @@ function setVoicePanelExpanded(expanded) {
   voiceDisclosure.setAttribute('aria-expanded', String(expanded));
   voiceDisclosure.textContent = expanded ? 'Hide window' : 'Show voice';
 }
-setVoicePanelExpanded(!(document.documentElement.classList.contains('embedded') && window.matchMedia('(max-width: 620px)').matches));
+setVoicePanelExpanded(false);
 voiceDisclosure.addEventListener('click', function () {
   setVoicePanelExpanded(voicePanel.dataset.mobileCollapsed === 'true');
 });

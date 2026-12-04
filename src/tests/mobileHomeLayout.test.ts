@@ -32,8 +32,8 @@ describe('mobile home layout', () => {
       new Function("document", "window", script)(document, fakeWindow);
       const button = document.getElementById('core-voice-disclosure') as HTMLButtonElement;
       const panel = document.getElementById('core-voice-panel')!;
-      expect(button.getAttribute('aria-expanded')).toBe(String(!mobile));
-      if (mobile) button.click();
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      button.click();
       expect(button.textContent).toBe('Hide window');
       button.click();
       expect(panel.dataset.mobileCollapsed).toBe('true');
