@@ -93,3 +93,117 @@ html.light .brain-lounge-page :is(.brain-cartridge,.brain-lounge-notice,.brain-l
 @media (prefers-reduced-transparency:reduce) {
   html.light .brain-lounge-page :is(.brain-cartridge,.brain-lounge-notice,.brain-leaderboard-card) { background:#f7fbff!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; }
 }
+
+/* Deep Space Command Center: scoped to the Brain Lounge route in dark mode.
+   The shared shell deliberately disables backdrop-filter over the WebGL sphere
+   (see holographic-theme.css); layered translucent fills provide glass without
+   reintroducing that compositor artifact. */
+html:not(.light) .cmc-app[data-route="brain-lounge"] {
+  --deep-panel:rgba(7,19,35,.9); --deep-line:rgba(82,220,244,.24);
+  --deep-ink:#f3f8ff; --deep-copy:#b6c8dc; --deep-muted:#91a9bf; --deep-cyan:#65daea;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-shelf { position:relative; isolation:isolate; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-shelf::before {
+  content:''; position:absolute; z-index:-2; pointer-events:none; inset:-50px calc((100% - 100vw)/2) -112px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 120px); mask-image:linear-gradient(to bottom,transparent,#000 120px);
+  background:
+    radial-gradient(circle at 16% 30%,rgba(102,224,247,.5) 0 1px,transparent 2px),
+    radial-gradient(circle at 81% 40%,rgba(152,129,255,.46) 0 1px,transparent 2px),
+    radial-gradient(circle at 20% 78%,rgba(132,203,245,.42) 0 1px,transparent 2px),
+    radial-gradient(ellipse 38% 28% at 16% 23%,rgba(18,116,155,.25),transparent 75%),
+    radial-gradient(ellipse 38% 36% at 83% 43%,rgba(96,48,169,.24),transparent 75%),
+    radial-gradient(ellipse 40% 28% at 34% 83%,rgba(16,93,130,.22),transparent 75%),
+    linear-gradient(160deg,#050b17,#091522 48%,#040b17 100%);
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-shelf::after {
+  content:''; position:absolute; z-index:-1; pointer-events:none; top:14%; right:0; width:min(62vw,850px); aspect-ratio:1; border-radius:50%; opacity:.65;
+  background:radial-gradient(circle at 50% 50%,transparent 42%,rgba(67,214,242,.23) 42.1%,transparent 42.45%,transparent 50%,rgba(148,101,247,.2) 50.2%,transparent 50.55%,transparent 58%,rgba(73,168,219,.14) 58.15%,transparent 58.45%),
+    radial-gradient(circle at 34% 24%,rgba(58,132,193,.18),rgba(83,55,151,.1) 48%,transparent 68%);
+  box-shadow:inset 20px 5px 85px rgba(74,159,218,.07),inset -30px -25px 85px rgba(118,81,216,.1);
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-shelf-heading { border-color:rgba(79,213,239,.2); }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-shelf-heading p,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-leaderboard > div:first-child > p:first-child { color:var(--deep-cyan); letter-spacing:.19em; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-shelf-heading h2,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-leaderboard h2 { color:var(--deep-ink); }
+/* Most shared route surfaces are reset to transparent with !important. These
+   selectors restore the intended material only to actual Lounge panels. */
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-world-panel .brain-lounge-page .brain-cartridge,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-world-panel .brain-lounge-page .brain-lounge-notice,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-world-panel .brain-lounge-page .brain-leaderboard-card {
+  background:linear-gradient(145deg,rgba(20,43,65,.94),rgba(6,17,31,.93) 50%,rgba(13,20,43,.93))!important;
+  border:1px solid var(--deep-line)!important;
+  box-shadow:inset 0 1px rgba(181,239,255,.16),inset 0 0 36px rgba(47,139,182,.07),0 18px 40px -18px rgba(0,0,0,.72),0 0 28px rgba(28,161,197,.09)!important;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge { pointer-events:auto!important; transition:transform 250ms ease,box-shadow 250ms ease,border-color 250ms ease; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge::before {
+  content:''; position:absolute; inset:0; z-index:2; pointer-events:none; border-radius:inherit; opacity:.25;
+  background:linear-gradient(125deg,rgba(180,235,255,.13),transparent 24%,transparent 73%,rgba(130,110,237,.06)); transition:opacity 250ms ease;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-world-panel .brain-lounge-page .brain-cartridge:hover {
+  transform:translateY(-4px); border-color:rgba(80,224,248,.48)!important;
+  box-shadow:inset 0 1px rgba(201,245,255,.26),inset 0 0 40px rgba(58,159,210,.11),0 26px 48px -18px rgba(0,0,0,.8),0 0 33px rgba(34,189,218,.18)!important;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge:hover::before { opacity:.7; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-art img { transition:filter 250ms ease; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge:hover .brain-cartridge-art img { filter:brightness(1.1); transform:none; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-copy h3 { color:var(--deep-ink); }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-copy > p,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-notice p:not(:first-child) { color:var(--deep-copy); line-height:1.6; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-meta,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-meta span { color:var(--deep-muted); border-color:rgba(84,183,214,.18); }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-status { background:rgba(4,19,32,.87); border-color:rgba(88,225,243,.38); color:#d7f8ff; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-cartridge-copy :is(button,a),
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-notice button {
+  color:#e9fbff!important; background:linear-gradient(120deg,rgba(16,93,120,.87),rgba(62,45,126,.86))!important;
+  border:1px solid rgba(86,213,238,.4); box-shadow:inset 0 1px rgba(191,244,255,.16),0 6px 18px -10px rgba(42,204,231,.48);
+  transition:background 240ms ease,box-shadow 240ms ease,transform 240ms ease;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] :is(.brain-cartridge-copy,.brain-lounge-notice) :is(button,a):hover { box-shadow:inset 0 1px rgba(191,244,255,.25),0 6px 22px -6px rgba(42,204,231,.5); }
+html:not(.light) .cmc-app[data-route="brain-lounge"] :is(.brain-cartridge,.brain-lounge-notice,.brain-leaderboard) :is(button,a):focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-leaderboard-card li,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-leaderboard-card [class*="border-dashed"] {
+  border-color:rgba(86,211,235,.2); background:linear-gradient(135deg,rgba(24,53,76,.52),rgba(8,20,35,.8));
+  box-shadow:inset 0 1px rgba(174,228,247,.07);
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-leaderboard-card [class*="border-dashed"] {
+  background-image:linear-gradient(rgba(98,193,221,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(98,193,221,.045) 1px,transparent 1px),linear-gradient(135deg,rgba(24,53,76,.52),rgba(8,20,35,.8)); background-size:28px 28px,28px 28px,auto;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-leaderboard-card :is(.text-slate-500,.text-slate-600) { color:var(--deep-muted); }
+/* Continue the atmosphere into the existing network and infrastructure footer. */
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-footer {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse 55% 35% at 15% 17%,rgba(26,122,159,.2),transparent 75%),radial-gradient(ellipse 45% 38% at 84% 44%,rgba(95,55,160,.2),transparent 75%),linear-gradient(180deg,#050b17,#081421 45%,#030914)!important;
+  border-color:rgba(84,215,239,.24)!important;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-footer::before {
+  content:''; position:absolute; z-index:-1; pointer-events:none; width:min(70vw,850px); aspect-ratio:1; right:-8%; top:3%; border-radius:50%; opacity:.6;
+  background:radial-gradient(circle,transparent 46%,rgba(87,211,238,.2) 46.2%,transparent 46.6%,transparent 56%,rgba(142,108,225,.2) 56.2%,transparent 56.6%,rgba(53,124,188,.08) 59%,transparent 68%);
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-hub__node,
+html:not(.light) .cmc-app[data-route="brain-lounge"] :is(.cmc-footer-link-card,.cmc-footer-brand-card,.cmc-footer-legal,.cmc-footer-privacy) {
+  background:linear-gradient(145deg,rgba(16,38,57,.88),rgba(5,15,28,.91))!important;
+  border-color:rgba(81,210,232,.23)!important;
+  box-shadow:inset 0 1px rgba(185,236,255,.1),0 12px 26px -20px rgba(0,0,0,.8),0 0 20px rgba(49,163,205,.07)!important;
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-hub__node { border-left-color:var(--node-color)!important; }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-hub__head p,
+html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-footer .text-slate-400 { color:var(--deep-copy); }
+@media (max-width:700px) {
+  html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-shelf::after { width:80vw; opacity:.35; }
+  html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-network-footer::before { width:100vw; opacity:.35; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html:not(.light) .cmc-app[data-route="brain-lounge"] :is(.brain-cartridge,.brain-cartridge::before,.brain-cartridge-art img,.brain-cartridge-copy button,.brain-cartridge-copy a,.brain-lounge-notice button) { transition:none!important; animation:none!important; }
+  html:not(.light) .cmc-app[data-route="brain-lounge"] :is(.brain-cartridge:hover,.brain-cartridge:hover img) { transform:none!important; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  html:not(.light) .cmc-app[data-route="brain-lounge"] .cmc-world-panel .brain-lounge-page :is(.brain-cartridge,.brain-lounge-notice,.brain-leaderboard-card) { background:#0b1929!important; }
+}
+/* Hero typography and controls retain the existing scene and composition. */
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-page .cmc-board-title { color:var(--deep-ink); text-shadow:0 5px 30px rgba(17,165,208,.16); }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-page .cmc-board-lead { color:#c1d1e2; text-shadow:0 2px 12px rgba(1,7,15,.85); }
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-page .cmc-board-fact {
+  color:#d6eef8; background:rgba(7,25,40,.75); border-color:rgba(83,219,237,.25); box-shadow:inset 0 1px rgba(183,241,255,.12),0 5px 18px -10px rgba(22,189,219,.23);
+}
+html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-page .cmc-subbar-back:focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
