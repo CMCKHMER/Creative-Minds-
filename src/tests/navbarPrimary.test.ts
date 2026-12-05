@@ -2,16 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/**
- * Desktop navbar declutter guard. The top bar sits between the Menu button +
- * brand on the left and the theme toggle / Demo / user pill on the right, so
- * the primary <nav> is hard-capped at FOUR links — anything more overlaps the
- * logo at a 1280px viewport (the "cluttered navbar" regression). Every other
- * destination lives in the Quick Links drawer, the mobile menu, or the footer.
- *
- * This test reads the Navbar source so the cap cannot be silently exceeded by
- * adding "just one more link" later.
- */
+/** Primary destinations have their own row so the account and brand stay clear. */
 
 const NAVBAR_SRC = readFileSync(
   resolve(process.cwd(), join('src', 'components', 'Navbar.tsx')),
@@ -26,6 +17,8 @@ const ALLOWED_PRIMARY_HREFS = [
   '#toefl-ibt-mock',
   '#games',
   '#brain-lounge',
+  './subjects/cambodia-history.html',
+  './subjects/science.html',
 ];
 
 function primaryNavBlock(): string {
@@ -40,17 +33,13 @@ describe('desktop primary navbar stays decluttered', () => {
   const nav = primaryNavBlock();
   const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
 
-  it('contains exactly the four approved primary links, in order', () => {
+  it('contains the six primary links, in order', () => {
     expect(hrefs).toEqual(ALLOWED_PRIMARY_HREFS);
-  });
-
-  it('never grows past four links', () => {
-    expect(hrefs.length).toBeLessThanOrEqual(4);
   });
 
   it('keeps primary destinations visible in a scrollable row on narrow headers', () => {
     expect(THEME_CSS).toMatch(/\.cmc-nav-primary\s*\{[^}]*display:\s*flex;[^}]*overflow-x:\s*auto;/s);
-    expect(THEME_CSS).toMatch(/@container cmc-header \(min-width: 1100px\)[\s\S]*?\.cmc-nav-primary\s*\{[^}]*overflow:\s*visible;/);
+    expect(THEME_CSS).toMatch(/@container cmc-header \(min-width: 800px\)[\s\S]*?\.cmc-nav-primary\s*\{[^}]*justify-content:\s*center;/);
     expect(THEME_CSS).not.toMatch(/\.cmc-nav-primary\s*\{\s*display:\s*none/);
   });
 

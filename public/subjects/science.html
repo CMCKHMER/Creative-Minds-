@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore public science reading and trusted resources from Creative Minds Cambodia.">
+  <title>Science · Creative Minds Cambodia</title>
+  <script>try { if (localStorage.getItem('cmc-theme') === 'light') document.documentElement.classList.add('light'); } catch (_) {}</script>
+  <script src="../assets/js/cmc-auth-gate.js"></script>
+  <link rel="stylesheet" href="./subject.css">
+  <link rel="stylesheet" href="./science.css">
+</head>
+<body class="science" style="--image:url('../assets/images/science-observatory.jpg')">
+<div class="page">
+  <header class="topbar">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">CMC</span><span>Creative Minds Cambodia</span></a>
+    <nav class="science-nav" aria-label="Science page navigation">
+      <button id="theme-toggle" class="science-theme" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ <span>Light</span></button>
+      <a class="back" href="../">← Back to CMC</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="science-title">
+      <div class="hero-copy">
+        <span class="eyebrow">CREATIVE MINDS · OPEN KNOWLEDGE</span>
+        <h1 id="science-title">Science begins with a question.</h1>
+        <p>Explore our planet, living things and the universe. This collection is open to everyone: no account is needed to read.</p>
+        <a class="hero-link" href="#explore">Explore science <span aria-hidden="true">↗</span></a>
+      </div>
+      <span class="hero-coordinate" aria-hidden="true">OBSERVE / EXPLORE / DISCOVER</span>
+    </section>
+    <section id="explore" class="content" aria-labelledby="explore-title">
+      <div class="section-heading"><div><span class="label">THE SCIENCE COLLECTION</span><h2 id="explore-title">A world worth exploring.</h2></div>
+        <p>Start with an idea, then follow a trusted source for more reading. The collection can grow as new materials are ready.</p></div>
+      <div class="cards science-cards">
+        <article class="card"><span class="card-number">01 / EARTH</span><h3>Our changing planet</h3><p>Earth's atmosphere, oceans, land and ice interact as one system. Observations help us understand how those parts change over time.</p><a href="https://science.nasa.gov/earth/">Explore Earth science at NASA ↗</a></article>
+        <article class="card"><span class="card-number">02 / SPACE</span><h3>Beyond our world</h3><p>Our solar system includes the Sun, eight planets and many smaller bodies. Their motions reveal how gravity shapes the neighborhood around us.</p><a href="https://science.nasa.gov/solar-system/">Explore the solar system at NASA ↗</a></article>
+        <article class="card"><span class="card-number">03 / WATER</span><h3>Water connects us</h3><p>Water moves between the surface and atmosphere through processes including evaporation, condensation and precipitation.</p><a href="https://www.usgs.gov/special-topics/water-science-school">Visit the USGS Water Science School ↗</a></article>
+        <article class="card"><span class="card-number">04 / LIFE</span><h3>Life and ecosystems</h3><p>Living things interact with one another and with their environment. Changes in one part of an ecosystem can affect many others.</p><a href="https://education.nationalgeographic.org/resource/ecosystem/">Read about ecosystems ↗</a></article>
+        <article class="card"><span class="card-number">05 / DISCOVERY</span><h3>How science works</h3><p>Scientists ask questions, gather evidence and test explanations. Conclusions can change when stronger evidence becomes available.</p><a href="https://undsci.berkeley.edu/">Explore how science works ↗</a></article>
+      </div>
+      <aside class="science-note" aria-label="About this collection"><strong>Open reading, thoughtful learning.</strong><p>This space is for science information and learning resources. Tests and teacher-only materials belong in the Teacher Command Center, not in this public collection.</p></aside>
+    </section>
+  </main>
+  <footer class="footer"><span>CREATIVE MINDS CAMBODIA · OPEN SCIENCE</span><a href="../">Back to CMC ↑</a></footer>
+</div>
+<script>
+(function () {
+  var button = document.getElementById('theme-toggle');
+  function update() {
+    var light = document.documentElement.classList.contains('light');
+    button.setAttribute('aria-pressed', String(light));
+    button.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+    button.innerHTML = light ? '☾ <span>Dark</span>' : '☀ <span>Light</span>';
+  }
+  button.addEventListener('click', function () {
+    document.documentElement.classList.toggle('light');
+    try { localStorage.setItem('cmc-theme', document.documentElement.classList.contains('light') ? 'light' : 'dark'); } catch (_) {}
+    update();
+  });
+  update();
+}());
+</script>
+</body>
+</html>
