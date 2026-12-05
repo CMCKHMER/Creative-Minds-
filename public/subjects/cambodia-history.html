@@ -719,117 +719,27 @@
                                 <div class="timeline-signal-pulse"></div>
                             </div>
 
-                            <ol id="eraNodeList" class="relative z-10 grid grid-cols-7 gap-1 text-center list-none m-0 p-0">
-                                <!-- Nodes rendered & hydrated cleanly for full accessibility -->
-                                <li>
-                                    <a href="./origins.html" aria-label="Open Origins interactive explorer" data-era="ORIGINS" data-focus="0.18"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
-                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
-                                              style="color: var(--text-muted);">
-                                            ORIGINS
-                                        </span>
-                                    </a>
-                                </li>
-
-                                <li>
-                                    <a href="./origins.html#early" data-era="EARLY KINGDOMS" data-focus="0.32"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
-                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
-                                              style="color: var(--text-muted);">
-                                            EARLY KINGDOMS
-                                        </span>
-                                    </a>
-                                </li>
-
-                                <!-- DEFAULT SELECTED ERA: ANGKOR -->
-                                <li>
-                                    <a href="./angkor.html" data-era="ANGKOR" data-focus="0.52" aria-current="step"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <!-- Cyan Scanning Ring -->
-                                            <span class="era-scan-ring absolute inset-0 rounded-full border"
-                                                  style="border-color: var(--archive-cyan); box-shadow: 0 0 12px var(--archive-cyan-soft);"
-                                                  aria-hidden="true"></span>
-                                            <!-- Inner Gold Diamond Marker (Non-color-only active shape distinction) -->
-                                            <span class="era-dot w-3 h-3 rotate-45 rounded-[2px] border transition-all"
-                                                  style="background-color: var(--ancient-gold); border-color: var(--ancient-gold-strong);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-xs tracking-[0.16em] uppercase font-bold transition-colors"
-                                              style="color: var(--ancient-gold);">
-                                            ◆ ANGKOR
-                                        </span>
-                                    </a>
-                                </li>
-
-                                <li>
-                                    <button type="button" data-era="POST-ANGKOR" data-focus="0.62"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
-                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
-                                              style="color: var(--text-muted);">
-                                            POST-ANGKOR
-                                        </span>
-                                    </button>
-                                </li>
-
-                                <li>
-                                    <button type="button" data-era="COLONIAL PERIOD" data-focus="0.72"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
-                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
-                                              style="color: var(--text-muted);">
-                                            COLONIAL PERIOD
-                                        </span>
-                                    </button>
-                                </li>
-
-                                <li>
-                                    <button type="button" data-era="INDEPENDENCE" data-focus="0.82"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
-                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
-                                              style="color: var(--text-muted);">
-                                            INDEPENDENCE
-                                        </span>
-                                    </button>
-                                </li>
-
-                                <li>
-                                    <button type="button" data-era="MODERN CAMBODIA" data-focus="0.92"
-                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
-                                        <span class="relative flex items-center justify-center w-7 h-7">
-                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
-                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
-                                        </span>
-                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
-                                              style="color: var(--text-muted);">
-                                            MODERN CAMBODIA
-                                        </span>
-                                    </button>
-                                </li>
+                            <ol id="eraNodeList" class="relative z-10 grid gap-1 text-center list-none m-0 p-0" style="grid-template-columns: repeat(5,minmax(0,1fr))">
+                                <li><a href="./khmer-time-archive.html#origins" data-era="ORIGINS" data-focus="0.18" class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                    <span class="relative flex items-center justify-center w-7 h-7"><span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);"></span><span class="era-dot w-2.5 h-2.5 rounded-full border transition-all" style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span></span>
+                                    <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors" style="color: var(--text-muted);">ORIGINS</span>
+                                </a></li>
+                                <li><a href="./khmer-time-archive.html#early" data-era="EARLY KINGDOMS" data-focus="0.32" class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                    <span class="relative flex items-center justify-center w-7 h-7"><span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);"></span><span class="era-dot w-2.5 h-2.5 rounded-full border transition-all" style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span></span>
+                                    <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors" style="color: var(--text-muted);">EARLY KINGDOMS</span>
+                                </a></li>
+                                <li><a href="./khmer-time-archive.html#angkor" data-era="ANGKOR" data-focus="0.52" aria-current="step" class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                    <span class="relative flex items-center justify-center w-7 h-7"><span class="era-scan-ring absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);"></span><span class="era-dot w-3 h-3 rotate-45 rounded-[2px] border transition-all" style="background-color: var(--ancient-gold); border-color: var(--sandstone);"></span></span>
+                                    <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors" style="color: var(--ancient-gold);">◆ ANGKOR</span>
+                                </a></li>
+                                <li><a href="./khmer-time-archive.html#middle" data-era="MIDDLE PERIOD" data-focus="0.70" class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                    <span class="relative flex items-center justify-center w-7 h-7"><span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);"></span><span class="era-dot w-2.5 h-2.5 rounded-full border transition-all" style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span></span>
+                                    <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors" style="color: var(--text-muted);">MIDDLE PERIOD</span>
+                                </a></li>
+                                <li><a href="./khmer-time-archive.html#modern" data-era="MODERN CAMBODIA" data-focus="0.90" class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                    <span class="relative flex items-center justify-center w-7 h-7"><span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);"></span><span class="era-dot w-2.5 h-2.5 rounded-full border transition-all" style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span></span>
+                                    <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors" style="color: var(--text-muted);">MODERN CAMBODIA</span>
+                                </a></li>
                             </ol>
                         </div>
                     </nav>
@@ -876,8 +786,8 @@
         <section id="subject-content" class="relative z-20 max-w-6xl mx-auto px-4 pb-16" aria-labelledby="content-title">
             <span class="text-xs font-semibold tracking-[0.2em] uppercase" style="color:var(--ancient-gold)">THE SUBJECT COLLECTION</span>
             <h2 id="content-title" class="text-3xl font-bold mt-3" style="color:var(--text-primary)">The archive is growing.</h2>
-            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">Explore Origins, Early Kingdoms and Angkor now. More history lessons, resources and timeline eras will be added here.</p>
-            <a href="./origins.html" class="btn-enter-timeline inline-flex items-center gap-3 px-6 py-3 rounded-xl text-sm font-bold mt-6">EXPLORE ORIGINS <span aria-hidden="true">→</span></a>
+            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">Explore the five eras, from Origins and Early Kingdoms through Angkor, the Middle Period and Modern Cambodia.</p>
+            <a href="./khmer-time-archive.html#origins" class="btn-enter-timeline inline-flex items-center gap-3 px-6 py-3 rounded-xl text-sm font-bold mt-6">EXPLORE ORIGINS <span aria-hidden="true">→</span></a>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
                 <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Lessons</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Lesson materials will be added here.</p></article>
                 <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Resources</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Subject resources will be added here.</p></article>
@@ -2180,7 +2090,7 @@
             const enterTimelineBtn = document.getElementById('enterTimelineBtn');
             if (enterTimelineBtn) {
                 enterTimelineBtn.addEventListener('click', () => {
-                    showSystemWhisper(`Selected era: ${activeEra}. Open Origins, Early Kingdoms or Angkor to explore; more eras are coming soon.`);
+                    showSystemWhisper(`Selected era: ${activeEra}. Select any of the five eras to open the archive.`);
                 });
             }
 

@@ -48,6 +48,18 @@ describe('Core voice conversation', () => {
     act(() => recognizer.onresult?.({ results: [Object.assign([{ transcript: 'library' }], { isFinal: true })] }));
     expect(first).not.toHaveBeenCalled(); expect(latest).toHaveBeenCalledWith('library');
   });
+  it('keeps interim-only speech as editable text without automatically responding', () => {
+    coreVoicePreferences.setMode('ESSENTIAL'); setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    const rec = Recognition.instances[0];
+    expect(rec.interimResults).toBe(true);
+    act(() => rec.onresult?.({ results: [Object.assign([{ transcript: 'library' }], { isFinal: false })] }));
+    expect(screen.getByText('Hearing: library')).toBeTruthy();
+    act(() => rec.onend?.());
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('library');
+    expect(screen.getByText(/Speech was not finalized/)).toBeTruthy();
+    expect(speak).not.toHaveBeenCalled(); expect(navigate).not.toHaveBeenCalled();
+  });
   it('respects silent mode and handles unmatched requests honestly', () => {
     setup(); fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
     act(() => Recognition.instances[0].onresult?.({ results: [Object.assign([{ transcript: 'zzzzunknown' }], { isFinal: true })] }));
