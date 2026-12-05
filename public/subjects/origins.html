@@ -1494,7 +1494,7 @@
         bullets: [
           'Excavations at Óc Eo uncovered Roman gold medallions (Antoninus Pius, 152 CE), South Asian seals, and glass beads.',
           'Engineered canals near Angkor Borei (~2,000 years old) connected inland settlements to coastal ports.',
-          'Goods moved via multi-stage <span class="vocab-term" onclick="showVocab(\'maritime\')" tabindex="0">maritime</span> relay trade rather than direct Roman-to-Khmer voyages.'
+          'Goods likely moved via multi-stage <span class="vocab-term" onclick="showVocab(\'maritime\')" tabindex="0">maritime</span> relay trade rather than direct Roman-to-Khmer voyages.'
         ],
         deeper: 'Chinese envoys Kang Tai and Zhu Ying (c. 245–250 CE) described large multi-oared vessels and walled towns in the region they called Funan. Modern archaeology confirms vibrant international contact while reminding us that Chinese observers used their own political vocabulary.',
         source: 'Malleret (1959–1963), EFEO Óc Eo Excavations; Stark (2006), Lower Mekong Archaeological Project (BIPPA 26).',
@@ -2491,6 +2491,7 @@
     }
 
     function switchChamber(chamber, fromLocation) {
+      if (chamber === 'angkor') { if (fromLocation) window.location.replace('./angkor.html'); else window.location.href = './angkor.html'; return; }
       if (!['portal', 'origins', 'early', 'angkor'].includes(chamber)) chamber = 'origins';
       if (!fromLocation && window.location.hash !== '#' + chamber) history.pushState(null, '', '#' + chamber);
       document.getElementById('chamber-portal').classList.toggle('hidden', chamber !== 'portal');
