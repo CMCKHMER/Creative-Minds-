@@ -37,7 +37,7 @@ describe('Talk to me recorded RPG speech', () => {
     expect(html.indexOf('voice-quest-speech.js')).toBeLessThan(html.indexOf('voice-quest-rpg.js'));
     expect(rpg).toContain('npcSpeech.stop()');
     const entries = Object.entries(win.CMCVoiceQuestSpeech.clips) as [string, string][];
-    expect(entries).toHaveLength(11);
+    expect(entries).toHaveLength(21);
     for (const [line, file] of entries) {
       expect(rpg).toContain(line);
       const filePath = resolve(root, 'voice-quest-audio', file);
