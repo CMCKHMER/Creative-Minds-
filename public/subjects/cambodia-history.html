@@ -1,40 +1,2341 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Discover the people, places and stories that shape Cambodia. A dedicated space for history lessons and learning resources.">
-<title>Cambodia History · Creative Minds Cambodia</title>
-<script>try { if (localStorage.getItem('cmc-theme') === 'light') document.documentElement.classList.add('light'); } catch (_) {}</script>
-<script src="../assets/js/cmc-auth-gate.js"></script>
-<link rel="stylesheet" href="./subject.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khmer Time Archive — Explore Cambodia Through Time | Creative Minds</title>
+    <link rel="stylesheet" href="./khmer-archive-utilities.css" />
+    <script src="../assets/js/cmc-auth-gate.js"></script>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem('cmc-theme') === 'light' ? 'light' : 'dark'; } catch (_) {}</script>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <style>
+        /* =========================================================================
+         * KHMER TIME ARCHIVE — DESIGN TOKENS (NIGHT ARCHIVE & DAYLIGHT SITE THEMES)
+         * Gold (#D7A84A)      -> History & Memory
+         * Sandstone (#B87949) -> Monumental Stone & Warmth
+         * Cyan (#29DDE3)      -> Archive Technology & Reconstruction
+         * Violet (#7456FF)    -> Creative Minds Command Center Energy
+         * ========================================================================= */
+        :root,
+        [data-theme="dark"] {
+            --bg-space-0: #02060D;
+            --bg-space-1: #050B13;
+            --bg-space-2: #08131E;
+
+            --ancient-gold: #D7A84A;
+            --ancient-gold-soft: rgba(215, 168, 74, 0.18);
+            --ancient-gold-strong: #EAC370;
+            --sandstone: #B87949;
+
+            --archive-cyan: #29DDE3;
+            --archive-cyan-soft: rgba(41, 221, 227, 0.15);
+            --command-violet: #7456FF;
+            --command-violet-soft: rgba(116, 86, 255, 0.18);
+
+            --text-primary: #F4F6FA;
+            --text-secondary: #B9C5D6;
+            --text-muted: #7C8EA6;
+
+            --surface-glass: rgba(6, 13, 23, 0.72);
+            --surface-glass-strong: rgba(8, 17, 30, 0.86);
+            --surface-border: rgba(215, 168, 74, 0.22);
+            --surface-border-cyan: rgba(41, 221, 227, 0.26);
+
+            --hero-scrim-left: linear-gradient(
+                90deg,
+                rgba(2, 6, 13, 0.93) 0%,
+                rgba(4, 10, 19, 0.82) 34%,
+                rgba(5, 11, 19, 0.34) 64%,
+                rgba(2, 6, 13, 0.55) 100%
+            );
+            --hero-scrim-bottom: linear-gradient(
+                180deg,
+                rgba(2, 6, 13, 0.52) 0%,
+                rgba(2, 6, 13, 0.0) 18%,
+                rgba(2, 6, 13, 0.08) 65%,
+                rgba(2, 6, 13, 0.92) 92%,
+                #02060D 100%
+            );
+            --sphere-shell: radial-gradient(
+                circle at 34% 30%,
+                rgba(41, 221, 227, 0.22) 0%,
+                rgba(9, 19, 34, 0.86) 52%,
+                rgba(3, 7, 15, 0.96) 100%
+            );
+            --cta-text: #060B12;
+        }
+
+        /* ARCHAEOLOGICAL ARCHIVE AT DAYLIGHT — Warm Limestone, Ivory & Sky Blue */
+        [data-theme="light"] {
+            --bg-space-0: #EFE8DC;
+            --bg-space-1: #F7F2E8;
+            --bg-space-2: #DCE9F2;
+
+            --ancient-gold: #9E6E16;
+            --ancient-gold-soft: rgba(181, 131, 38, 0.16);
+            --ancient-gold-strong: #7E550B;
+            --sandstone: #9C5E31;
+
+            --archive-cyan: #0A8490;
+            --archive-cyan-soft: rgba(14, 154, 167, 0.14);
+            --command-violet: #5B3EE6;
+            --command-violet-soft: rgba(91, 62, 230, 0.12);
+
+            --text-primary: #181613;
+            --text-secondary: #3E3A33;
+            --text-muted: #676055;
+
+            --surface-glass: rgba(250, 246, 238, 0.78);
+            --surface-glass-strong: rgba(252, 249, 242, 0.91);
+            --surface-border: rgba(158, 110, 22, 0.26);
+            --surface-border-cyan: rgba(10, 132, 144, 0.28);
+
+            --hero-scrim-left: linear-gradient(
+                90deg,
+                rgba(245, 239, 228, 0.94) 0%,
+                rgba(247, 242, 232, 0.76) 31%,
+                rgba(244, 239, 230, 0.06) 53%,
+                rgba(225, 236, 244, 0.03) 100%
+            );
+            --hero-scrim-bottom: linear-gradient(
+                180deg,
+                rgba(244, 238, 228, 0.46) 0%,
+                rgba(244, 238, 228, 0.0) 15%,
+                rgba(244, 238, 228, 0.0) 76%,
+                rgba(239, 232, 220, 0.88) 93%,
+                #EFE8DC 100%
+            );
+            --sphere-shell: radial-gradient(
+                circle at 34% 30%,
+                rgba(255, 255, 255, 0.85) 0%,
+                rgba(225, 237, 245, 0.82) 55%,
+                rgba(206, 219, 228, 0.94) 100%
+            );
+            --cta-text: #FAF7F0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            scroll-behavior: smooth;
+            background-color: var(--bg-space-0);
+            color: var(--text-primary);
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-space-0);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background-color 0.5s ease, color 0.4s ease;
+        }
+
+        /* Keyboard accessibility focus ring */
+        :focus-visible {
+            outline: 2px solid var(--archive-cyan);
+            outline-offset: 3px;
+            border-radius: 0.5rem;
+        }
+
+        /* Glassmorphic Command Center surfaces */
+        .archive-glass {
+            background: var(--surface-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--surface-border);
+            transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.3s ease;
+        }
+
+        .archive-glass-cyan {
+            background: var(--surface-glass-strong);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--surface-border-cyan);
+        }
+
+        /* Layered background atmosphere */
+        .hero-scrim-horizontal {
+            background: var(--hero-scrim-left);
+        }
+        .hero-scrim-vertical {
+            background: var(--hero-scrim-bottom);
+        }
+
+        /* Primary CTA: Ancient Gold history portal button */
+        .btn-enter-timeline {
+            background: linear-gradient(135deg, #E3B85D 0%, #C69032 100%);
+            color: #080C14;
+            box-shadow: 0 10px 30px -8px rgba(215, 168, 74, 0.48),
+                        0 0 0 1px rgba(255, 232, 178, 0.32) inset;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+        }
+        [data-theme="light"] .btn-enter-timeline {
+            background: linear-gradient(135deg, #B58020 0%, #8C5F10 100%);
+            color: #FAF7F0;
+            box-shadow: 0 10px 26px -8px rgba(158, 110, 22, 0.42);
+        }
+        .btn-enter-timeline:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+            box-shadow: 0 14px 36px -6px rgba(215, 168, 74, 0.62),
+                        0 0 18px rgba(41, 221, 227, 0.22);
+        }
+
+        /* Secondary CTA: Restrained Sandstone/Cyan glass button */
+        .btn-explore-angkor {
+            background: var(--surface-glass);
+            color: var(--text-primary);
+            border: 1px solid var(--surface-border-cyan);
+            transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+        }
+        .btn-explore-angkor:hover {
+            border-color: var(--archive-cyan);
+            background: var(--archive-cyan-soft);
+            transform: translateY(-1px);
+        }
+
+        /* Intelligent Archive Guide Sphere */
+        .archive-sphere {
+            position: relative;
+            width: 54px;
+            height: 54px;
+            border-radius: 9999px;
+            background: var(--sphere-shell);
+            box-shadow:
+                inset 0 0 14px rgba(41, 221, 227, 0.28),
+                0 0 24px rgba(215, 168, 74, 0.20);
+            border: 1px solid var(--surface-border-cyan);
+            flex-shrink: 0;
+        }
+
+        .archive-sphere-core {
+            position: absolute;
+            inset: 15px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 38% 38%, #FFE5A3 0%, #D7A84A 52%, #8C5820 100%);
+            box-shadow: 0 0 16px rgba(215, 168, 74, 0.78);
+            animation: calmPulse 5.5s ease-in-out infinite;
+        }
+
+        .archive-sphere-orbit-1 {
+            position: absolute;
+            inset: -5px;
+            border-radius: 9999px;
+            border: 1px solid rgba(41, 221, 227, 0.45);
+            border-top-color: transparent;
+            border-bottom-color: rgba(116, 86, 255, 0.35);
+            transform: rotateX(64deg) rotateY(-18deg);
+            animation: slowOrbitA 18s linear infinite;
+        }
+
+        .archive-sphere-orbit-2 {
+            position: absolute;
+            inset: -9px;
+            border-radius: 9999px;
+            border: 1px dashed rgba(215, 168, 74, 0.38);
+            transform: rotateX(58deg) rotateY(32deg);
+            animation: slowOrbitB 26s linear infinite;
+        }
+
+        /* Subtle Horizontal Architectural Scan Line */
+        .architectural-scan-line {
+            position: absolute;
+            left: 38%;
+            right: 4%;
+            height: 1px;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(215, 168, 74, 0.25) 18%,
+                rgba(41, 221, 227, 0.65) 62%,
+                transparent 100%
+            );
+            box-shadow: 0 0 12px rgba(41, 221, 227, 0.38);
+            pointer-events: none;
+            animation: verticalScan 16s ease-in-out infinite;
+            opacity: 0.68;
+        }
+
+        /* Luminous Timeline Track & Selected Node Effect */
+        .timeline-rail {
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(184, 121, 73, 0.35) 12%,
+                rgba(215, 168, 74, 0.65) 45%,
+                rgba(41, 221, 227, 0.58) 78%,
+                transparent 100%
+            );
+        }
+
+        .timeline-signal-pulse {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 140px;
+            background: linear-gradient(90deg, transparent, var(--archive-cyan), transparent);
+            opacity: 0.55;
+            animation: railFlow 11s ease-in-out infinite;
+        }
+
+        .era-node-btn[aria-current="step"] .era-dot {
+            background-color: var(--ancient-gold);
+            box-shadow: 0 0 14px var(--ancient-gold);
+            transform: scale(1.22);
+        }
+
+        .era-scan-ring {
+            animation: ringBreath 4.5s ease-in-out infinite;
+        }
+
+        /* Status Online Dot */
+        .telemetry-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background-color: var(--archive-cyan);
+            box-shadow: 0 0 8px var(--archive-cyan);
+            animation: calmPulse 3.6s ease-in-out infinite;
+        }
+
+        /* Hide scrollbars on compact mobile timeline strip while preserving scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Calm, ancient, intelligent keyframes */
+        @keyframes calmPulse {
+            0%, 100% { opacity: 0.78; transform: scale(0.97); }
+            50% { opacity: 1; transform: scale(1.04); }
+        }
+
+        @keyframes slowOrbitA {
+            0% { transform: rotateX(64deg) rotateY(-18deg) rotateZ(0deg); }
+            100% { transform: rotateX(64deg) rotateY(-18deg) rotateZ(360deg); }
+        }
+
+        @keyframes slowOrbitB {
+            0% { transform: rotateX(56deg) rotateY(30deg) rotateZ(360deg); }
+            100% { transform: rotateX(56deg) rotateY(30deg) rotateZ(0deg); }
+        }
+
+        @keyframes verticalScan {
+            0%, 100% { top: 23%; opacity: 0.0; }
+            15% { opacity: 0.62; }
+            50% { top: 64%; opacity: 0.72; }
+            85% { opacity: 0.55; }
+        }
+
+        @keyframes railFlow {
+            0% { left: 4%; opacity: 0; }
+            20% { opacity: 0.55; }
+            80% { opacity: 0.55; }
+            100% { left: 86%; opacity: 0; }
+        }
+
+        @keyframes ringBreath {
+            0%, 100% { transform: scale(1); opacity: 0.72; }
+            50% { transform: scale(1.18); opacity: 1; }
+        }
+
+        /* STRICT REDUCED MOTION RESPECT */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .architectural-scan-line,
+            .timeline-signal-pulse {
+                animation: none !important;
+                opacity: 0.25 !important;
+            }
+        }
+
+        /* Mobile legibility optimization */
+        @media (max-width: 767px) {
+            [data-theme="dark"] .hero-scrim-horizontal {
+                background: linear-gradient(
+                    180deg,
+                    rgba(2, 6, 13, 0.78) 0%,
+                    rgba(2, 6, 13, 0.28) 28%,
+                    rgba(2, 6, 13, 0.86) 56%,
+                    rgba(2, 6, 13, 0.97) 100%
+                );
+            }
+            [data-theme="light"] .hero-scrim-horizontal {
+                background: linear-gradient(
+                    180deg,
+                    rgba(244, 238, 228, 0.68) 0%,
+                    rgba(244, 238, 228, 0.04) 15%,
+                    rgba(244, 238, 228, 0.08) 42%,
+                    rgba(245, 240, 230, 0.88) 62%,
+                    rgba(239, 232, 220, 0.98) 100%
+                );
+            }
+        }
+    </style>
 </head>
-<body class="history" style="--image:url('../assets/images/history-horizon.webp')">
-<div class="page">
-  <header class="topbar">
-    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">CMC</span><span>Creative Minds Cambodia</span></a>
-    <a class="back" href="../teacher-command-center.html">← Back to Starship Bridge</a>
-  </header>
-  <main>
-    <section class="hero" aria-labelledby="subject-title">
-      <div class="hero-copy"><span class="eyebrow">04 / CULTURE & HERITAGE · SUBJECT SPACE</span>
-        <h1 id="subject-title">Cambodia History</h1>
-        <p>Discover the people, places and stories that shape Cambodia. A dedicated space for history lessons and learning resources.</p>
-        <a class="hero-link" href="#subject-content">Explore this space <span aria-hidden="true">↗</span></a>
-      </div>
-      <span class="hero-coordinate" aria-hidden="true">CMC / Heritage / Cambodia</span>
-    </section>
-    <section id="subject-content" class="content" aria-labelledby="content-title">
-      <div class="section-heading"><div><span class="label">THE SUBJECT COLLECTION</span><h2 id="content-title">A space to grow.</h2></div>
-        <p>This subject space is being prepared. Lessons and resources can be added here as they become available.</p></div>
-      <div class="cards">
-        <article class="card"><span class="card-number">01 / LEARN</span><h3>Lessons</h3><p>Lesson materials will be added here.</p></article>
-        <article class="card"><span class="card-number">02 / EXPLORE</span><h3>Resources</h3><p>Subject resources will be added here.</p></article>
-        <article class="card"><span class="card-number">03 / PRACTICE</span><h3>Activities</h3><p>Learning activities will be added here.</p></article>
-      </div>
-    </section>
-  </main>
-  <footer class="footer"><span>CREATIVE MINDS CAMBODIA · SUBJECT SPACES</span><a href="../teacher-command-center.html">Return to Starship Bridge ↑</a></footer>
-</div>
+<body class="selection:bg-[#29DDE3]/25 selection:text-[#D7A84A]">
+
+    <!-- =========================================================================
+         GLOBAL COMMAND CENTER TOP NAVIGATION (LAYER 3 — INTERFACE)
+         ========================================================================= -->
+    <header class="fixed top-0 inset-x-0 z-40 px-4 sm:px-8 lg:px-12 py-3.5">
+        <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+
+            <!-- Left: Obvious Route Back to Command Center + Brand Crest -->
+            <div class="flex items-center gap-3 sm:gap-4">
+                <a href="../teacher-command-center.html"
+                   id="backToCommandBtn"
+                   class="archive-glass group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs sm:text-[13px] font-medium tracking-wide hover:border-[#7456FF]/60 transition"
+                   aria-label="Return to Creative Minds Command Center">
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-lg bg-[#7456FF]/20 text-[#9D88FF] group-hover:-translate-x-0.5 transition-transform" aria-hidden="true">
+                        ←
+                    </span>
+                    <span style="color: var(--text-primary);">BACK TO COMMAND CENTER</span>
+                </a>
+
+                <!-- Creative Minds Lotus-Mind Node Emblem -->
+                <div class="hidden md:flex items-center gap-2.5 pl-2 border-l border-current/10" style="border-color: var(--surface-border);">
+                    <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                        <circle cx="16" cy="16" r="14" stroke="var(--ancient-gold)" stroke-width="1.2" stroke-opacity="0.7" />
+                        <path d="M16 6C13.5 11 13.5 16 16 21C18.5 16 18.5 11 16 6Z" stroke="var(--ancient-gold)" stroke-width="1.4" />
+                        <path d="M16 21C11.5 19 9.5 15 10.5 10.5C13 13 14.5 16.5 16 21Z" stroke="var(--archive-cyan)" stroke-width="1.2" />
+                        <path d="M16 21C20.5 19 22.5 15 21.5 10.5C19 13 17.5 16.5 16 21Z" stroke="var(--archive-cyan)" stroke-width="1.2" />
+                        <circle cx="16" cy="24" r="1.6" fill="var(--command-violet)" />
+                    </svg>
+                    <span class="text-[11px] font-semibold tracking-[0.2em] uppercase" style="color: var(--text-muted);">
+                        Creative Minds
+                    </span>
+                </div>
+            </div>
+
+            <!-- Center/Right: Tiny Futuristic Archive Telemetry + Night/Daylight Theme Switch -->
+            <div class="flex items-center gap-2.5 sm:gap-4">
+                <!-- Tiny System Telemetry -->
+                <div class="archive-glass hidden sm:flex items-center gap-3 px-3.5 py-1.5 rounded-full text-[10px] tracking-[0.18em] uppercase font-medium"
+                     role="status" aria-label="Archive system status: Archive Online, Historical Exploration System">
+                    <span class="inline-flex items-center gap-1.5" style="color: var(--archive-cyan);">
+                        <span>ARCHIVE ONLINE</span>
+                        <span class="telemetry-dot" aria-hidden="true"></span>
+                    </span>
+                    <span class="opacity-30" aria-hidden="true">|</span>
+                    <span style="color: var(--text-muted);">HISTORICAL EXPLORATION SYSTEM</span>
+                </div>
+
+                <!-- Theme Toggle: Ancient Archive at Night <-> Archaeological Archive at Daylight -->
+                <button id="themeToggleBtn"
+                        type="button"
+                        class="archive-glass inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium hover:border-[#29DDE3]/50 transition"
+                        aria-label="Switch between Night Archive and Daylight Archaeological Archive lighting"
+                        aria-pressed="false">
+                    <svg id="themeIconMoon" class="w-4 h-4 text-[#D7A84A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                    <svg id="themeIconSun" class="w-4 h-4 text-[#9E6E16] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                    <span id="themeLabel" class="hidden md:inline text-[11px] tracking-[0.12em] uppercase" style="color: var(--text-secondary);">
+                        Night Archive
+                    </span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         HERO SECTION — 4-LAYER DEPTH ARCHITECTURE
+         Layer 0: Deep Space / Daylight Atmosphere
+         Layer 1: Monumental Khmer Sandstone Sanctuary (Three.js PBR + Relief)
+         Layer 2: Cyan Digital Reconstruction Wireframes, Scan Plane & Orbits
+         Layer 3: Embedded Interface, Time Portal & Intelligent Archive Guide
+         ========================================================================= -->
+    <main>
+        <section id="archive-hero"
+                 class="relative min-h-screen w-full flex flex-col justify-between pt-20 sm:pt-24 pb-6 overflow-hidden"
+                 aria-labelledby="hero-main-title">
+
+            <!-- LAYER 0, 1 & 2: Full-Width Three.js Khmer Monument + Holographic Reconstruction Canvas -->
+            <div id="canvas-stage" class="absolute inset-0 z-0" aria-hidden="true" style="background: #050b13 url(../assets/images/history-horizon.webp) center / cover no-repeat;">
+                <canvas id="khmerArchiveCanvas" class="block w-full h-full"></canvas>
+            </div>
+
+            <!-- LAYER 2 OVERLAY: Subtle Orbital Geometry, Abstract Stone-Carving Ornament & Scan Reticles -->
+            <div class="absolute inset-0 z-10 pointer-events-none overflow-hidden" aria-hidden="true">
+                <!-- Readability & Atmospheric Depth Scrims -->
+                <div class="absolute inset-0 hero-scrim-horizontal"></div>
+                <div class="absolute inset-0 hero-scrim-vertical"></div>
+
+                <!-- Subtle Horizontal Cyan Scanning Line over Architecture -->
+                <div class="architectural-scan-line hidden sm:block"></div>
+
+                <!-- Orbital Archive Survey Geometry & Abstract Khmer Stone-Carving Border Motif (Zero Fake Script) -->
+                <svg class="absolute inset-0 w-full h-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+                    <defs>
+                        <linearGradient id="goldToCyanArc" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="var(--ancient-gold)" stop-opacity="0.32" />
+                            <stop offset="55%" stop-color="var(--archive-cyan)" stop-opacity="0.28" />
+                            <stop offset="100%" stop-color="var(--command-violet)" stop-opacity="0.14" />
+                        </linearGradient>
+                        <!-- Authentic Geometric Khmer Kbach Lotus-Diamond Stone Relief Pattern (Abstract Ornament Only) -->
+                        <pattern id="khmerCarvingMotif" width="48" height="24" patternUnits="userSpaceOnUse">
+                            <path d="M0 12 L12 3 L24 12 L12 21 Z" stroke="var(--ancient-gold)" stroke-width="0.75" stroke-opacity="0.26" fill="none" />
+                            <circle cx="12" cy="12" r="2.2" stroke="var(--ancient-gold)" stroke-width="0.7" stroke-opacity="0.28" fill="none" />
+                            <path d="M24 12 L36 3 L48 12 L36 21 Z" stroke="var(--sandstone)" stroke-width="0.75" stroke-opacity="0.22" fill="none" />
+                            <path d="M20 12 L28 12" stroke="var(--archive-cyan)" stroke-width="0.65" stroke-opacity="0.22" />
+                        </pattern>
+                    </defs>
+
+                    <!-- Subtle Carved Architectural Frieze Band near Top & Bottom Margins -->
+                    <rect x="60" y="78" width="420" height="24" fill="url(#khmerCarvingMotif)" opacity="0.75" class="hidden lg:block" />
+
+                    <!-- Large Restrained Orbital Reconstruction Rings Behind Monument -->
+                    <g class="hidden md:block">
+                        <ellipse cx="945" cy="410" rx="370" ry="370" stroke="url(#goldToCyanArc)" stroke-width="0.85" stroke-dasharray="4 8" />
+                        <ellipse cx="945" cy="410" rx="455" ry="205" transform="rotate(-16 945 410)" stroke="var(--archive-cyan)" stroke-opacity="0.16" stroke-width="0.9" />
+                        <ellipse cx="945" cy="410" rx="310" ry="135" transform="rotate(19 945 410)" stroke="var(--ancient-gold)" stroke-opacity="0.18" stroke-width="0.8" />
+
+                        <!-- Subtle Architectural Alignment Corner Reticles (No Fake Numbers) -->
+                        <path d="M685 165 H703 M685 165 V183" stroke="var(--ancient-gold)" stroke-opacity="0.45" stroke-width="1.2" />
+                        <path d="M1205 165 H1187 M1205 165 V183" stroke="var(--archive-cyan)" stroke-opacity="0.5" stroke-width="1.2" />
+                        <path d="M685 615 H703 M685 615 V597" stroke="var(--ancient-gold)" stroke-opacity="0.35" stroke-width="1.2" />
+                        <path d="M1205 615 H1187 M1205 615 V597" stroke="var(--archive-cyan)" stroke-opacity="0.45" stroke-width="1.2" />
+
+                        <!-- Reconstruction Nodes -->
+                        <circle cx="945" cy="148" r="3" fill="var(--archive-cyan)" fill-opacity="0.7" />
+                        <circle cx="1078" cy="242" r="2.5" fill="var(--archive-cyan)" fill-opacity="0.65" />
+                        <circle cx="822" cy="248" r="2.5" fill="var(--ancient-gold)" fill-opacity="0.7" />
+                    </g>
+                </svg>
+
+                <!-- Dynamic SVG Connection Filament linking Selected Era Node -> Hero Architecture -->
+                <svg id="eraConnectionSvg" class="absolute inset-0 w-full h-full" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="eraBeamGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                            <stop offset="0%" stop-color="var(--ancient-gold)" stop-opacity="0.75" />
+                            <stop offset="55%" stop-color="var(--archive-cyan)" stop-opacity="0.42" />
+                            <stop offset="100%" stop-color="var(--archive-cyan)" stop-opacity="0.0" />
+                        </linearGradient>
+                    </defs>
+                    <path id="eraConnectionPath"
+                          d=""
+                          fill="none"
+                          stroke="url(#eraBeamGrad)"
+                          stroke-width="1.4"
+                          stroke-dasharray="4 5" />
+                    <circle id="eraTargetAnchor" cx="0" cy="0" r="3.5" fill="var(--archive-cyan)" opacity="0" />
+                </svg>
+            </div>
+
+            <!-- =====================================================================
+                 LAYER 3 — MAIN HERO INTERFACE (COPY + SPHERE ARCHIVE GUIDE)
+                 ===================================================================== -->
+            <div class="relative z-20 max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 my-auto pt-44 sm:pt-10 pb-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-end">
+
+                    <!-- LEFT COLUMN: Primary Historical Archive Identity & Copy -->
+                    <div class="lg:col-span-6 xl:col-span-6 space-y-5 sm:space-y-6">
+
+                        <!-- Mobile Telemetry Pill -->
+                        <div class="flex sm:hidden items-center gap-2 text-[10px] tracking-[0.18em] uppercase font-medium"
+                             style="color: var(--archive-cyan);">
+                            <span class="telemetry-dot" aria-hidden="true"></span>
+                            <span>ARCHIVE ONLINE • HISTORICAL EXPLORATION SYSTEM</span>
+                        </div>
+
+                        <!-- Small System Label -->
+                        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full archive-glass">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--ancient-gold);" aria-hidden="true"></span>
+                            <span class="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase"
+                                  style="color: var(--ancient-gold);">
+                                CREATIVE MINDS • HISTORICAL ARCHIVE
+                            </span>
+                        </div>
+
+                        <!-- Main Title & Supporting Title -->
+                        <div class="space-y-2.5">
+                            <h1 id="hero-main-title"
+                                class="text-4xl sm:text-5xl xl:text-[3.65rem] font-extrabold tracking-[0.04em] leading-[1.06]"
+                                style="color: var(--text-primary);">
+                                KHMER TIME ARCHIVE
+                            </h1>
+                            <p class="text-lg sm:text-2xl font-semibold tracking-wide"
+                               style="color: var(--ancient-gold);">
+                                Explore Cambodia Through Time
+                            </p>
+                        </div>
+
+                        <!-- Description -->
+                        <p class="text-sm sm:text-base lg:text-[17px] leading-relaxed max-w-xl font-normal"
+                           style="color: var(--text-secondary);">
+                            Journey through the civilizations, people, places, ideas, achievements and transformations that shaped Cambodia.
+                        </p>
+
+                        <!-- Decorative Carved Sandstone Divider Rule -->
+                        <div class="flex items-center gap-3 pt-0.5 max-w-md" aria-hidden="true">
+                            <span class="h-[1px] w-14" style="background-color: var(--ancient-gold);"></span>
+                            <span class="w-2 h-2 rotate-45 border" style="border-color: var(--ancient-gold);"></span>
+                            <span class="h-[1px] flex-1" style="background: linear-gradient(90deg, var(--surface-border), var(--surface-border-cyan), transparent);"></span>
+                        </div>
+
+                        <!-- Primary & Secondary CTAs (Strictly Two Clear Actions) -->
+                        <div class="flex flex-wrap items-center gap-3.5 pt-1">
+                            <a href="#journey-threshold"
+                               id="enterTimelineBtn"
+                               class="btn-enter-timeline inline-flex items-center justify-center gap-3 px-6 sm:px-7 py-3.5 sm:py-4 rounded-xl text-sm sm:text-[15px] font-bold tracking-[0.08em] uppercase">
+                                <span>ENTER THE TIMELINE</span>
+                                <span aria-hidden="true" class="text-base leading-none">→</span>
+                            </a>
+
+                            <button id="exploreAngkorBtn"
+                                    type="button"
+                                    class="btn-explore-angkor inline-flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-semibold tracking-[0.1em] uppercase">
+                                <span class="w-2 h-2 rounded-full" style="background-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                <span>EXPLORE ANGKOR</span>
+                            </button>
+                        </div>
+
+                        <!-- Subtle Inline Command Center Feedback Whisper (Replaces any intrusive popups) -->
+                        <div id="heroSystemNotice"
+                             class="min-h-[1.5rem] text-xs tracking-wide transition-opacity duration-300 opacity-0"
+                             role="status"
+                             aria-live="polite"
+                             style="color: var(--archive-cyan);">
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: Intelligent Floating Archive Guide Sphere -->
+                    <div class="lg:col-span-6 xl:col-span-6 flex lg:justify-end">
+                        <aside aria-label="Archive Guide Intelligent Companion"
+                               class="archive-glass-cyan w-full sm:max-w-md lg:max-w-[390px] rounded-2xl p-4 sm:p-5 shadow-2xl relative overflow-hidden">
+
+                            <!-- Subtle Command Center Violet Corner Glow -->
+                            <div class="absolute -top-10 -right-10 w-28 h-28 rounded-full pointer-events-none"
+                                 style="background: radial-gradient(circle, var(--command-violet-soft) 0%, transparent 70%);"
+                                 aria-hidden="true"></div>
+
+                            <div class="flex items-start gap-4">
+                                <!-- Compact Spherical Intelligent Companion -->
+                                <div class="archive-sphere mt-0.5" aria-hidden="true">
+                                    <div class="archive-sphere-orbit-1"></div>
+                                    <div class="archive-sphere-orbit-2"></div>
+                                    <div class="archive-sphere-core"></div>
+                                </div>
+
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-bold tracking-[0.2em] uppercase"
+                                              style="color: var(--archive-cyan);">
+                                            ARCHIVE GUIDE
+                                        </span>
+                                        <span class="text-[10px] tracking-[0.14em] uppercase"
+                                              style="color: var(--text-muted);">
+                                            COMPANION
+                                        </span>
+                                    </div>
+
+                                    <p id="guideGreetingText"
+                                       class="mt-1.5 text-sm leading-snug font-medium"
+                                       style="color: var(--text-primary);">
+                                        “Where in Cambodia’s story would you like to begin?”
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Navigation Placeholder Pathways -->
+                            <nav aria-label="Archive Guide Pathways" class="mt-4 pt-3.5 border-t flex flex-wrap gap-1.5"
+                                 style="border-color: var(--surface-border);">
+                                <button type="button" data-pathway="Timeline"
+                                        class="guide-pill px-2.5 py-1.5 rounded-lg text-xs font-medium border transition hover:border-[#29DDE3]"
+                                        style="border-color: var(--surface-border); color: var(--text-secondary); background: var(--ancient-gold-soft);">
+                                    Timeline
+                                </button>
+                                <button type="button" data-pathway="Places"
+                                        class="guide-pill px-2.5 py-1.5 rounded-lg text-xs font-medium border transition hover:border-[#29DDE3]"
+                                        style="border-color: var(--surface-border); color: var(--text-secondary);">
+                                    Places
+                                </button>
+                                <button type="button" data-pathway="People"
+                                        class="guide-pill px-2.5 py-1.5 rounded-lg text-xs font-medium border transition hover:border-[#29DDE3]"
+                                        style="border-color: var(--surface-border); color: var(--text-secondary);">
+                                    People
+                                </button>
+                                <button type="button" data-pathway="Artifacts"
+                                        class="guide-pill px-2.5 py-1.5 rounded-lg text-xs font-medium border transition hover:border-[#29DDE3]"
+                                        style="border-color: var(--surface-border); color: var(--text-secondary);">
+                                    Artifacts
+                                </button>
+                                <button type="button" data-pathway="History Missions"
+                                        class="guide-pill px-2.5 py-1.5 rounded-lg text-xs font-medium border transition hover:border-[#7456FF]"
+                                        style="border-color: var(--surface-border); color: var(--text-secondary);">
+                                    History Missions
+                                </button>
+                            </nav>
+                        </aside>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- =====================================================================
+                 THE TIME PORTAL — LUMINOUS HISTORICAL COORDINATE TIMELINE (LOWER HERO)
+                 ===================================================================== -->
+            <div class="relative z-20 max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 pt-3">
+                <div class="archive-glass rounded-2xl px-4 sm:px-6 py-3.5 sm:py-4">
+                    <div class="flex items-center justify-between gap-4 mb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--archive-cyan);" aria-hidden="true"></span>
+                            <span class="text-[10px] sm:text-[11px] font-semibold tracking-[0.2em] uppercase"
+                                  style="color: var(--text-muted);">
+                                TIME PORTAL • HISTORICAL NAVIGATION COORDINATES
+                            </span>
+                        </div>
+                        <span id="selectedEraReadout"
+                              class="text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] uppercase"
+                              style="color: var(--ancient-gold);">
+                            ACTIVE ERA: ANGKOR
+                        </span>
+                    </div>
+
+                    <!-- Luminous Horizontal Line + Historical Chapter Nodes -->
+                    <nav aria-label="Historical Era Coordinates Preview" class="relative overflow-x-auto no-scrollbar py-2">
+                        <div class="relative min-w-[680px] sm:min-w-full">
+                            <!-- Luminous Coordinate Track -->
+                            <div class="timeline-rail absolute left-4 right-4 top-[17px] h-[1.5px] overflow-hidden rounded-full" aria-hidden="true">
+                                <div class="timeline-signal-pulse"></div>
+                            </div>
+
+                            <ol id="eraNodeList" class="relative z-10 grid grid-cols-7 gap-1 text-center list-none m-0 p-0">
+                                <!-- Nodes rendered & hydrated cleanly for full accessibility -->
+                                <li>
+                                    <button type="button" data-era="ORIGINS" data-focus="0.18"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
+                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
+                                              style="color: var(--text-muted);">
+                                            ORIGINS
+                                        </span>
+                                    </button>
+                                </li>
+
+                                <li>
+                                    <button type="button" data-era="EARLY KINGDOMS" data-focus="0.32"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
+                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
+                                              style="color: var(--text-muted);">
+                                            EARLY KINGDOMS
+                                        </span>
+                                    </button>
+                                </li>
+
+                                <!-- DEFAULT SELECTED ERA: ANGKOR -->
+                                <li>
+                                    <button type="button" data-era="ANGKOR" data-focus="0.52" aria-current="step"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <!-- Cyan Scanning Ring -->
+                                            <span class="era-scan-ring absolute inset-0 rounded-full border"
+                                                  style="border-color: var(--archive-cyan); box-shadow: 0 0 12px var(--archive-cyan-soft);"
+                                                  aria-hidden="true"></span>
+                                            <!-- Inner Gold Diamond Marker (Non-color-only active shape distinction) -->
+                                            <span class="era-dot w-3 h-3 rotate-45 rounded-[2px] border transition-all"
+                                                  style="background-color: var(--ancient-gold); border-color: var(--ancient-gold-strong);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-xs tracking-[0.16em] uppercase font-bold transition-colors"
+                                              style="color: var(--ancient-gold);">
+                                            ◆ ANGKOR
+                                        </span>
+                                    </button>
+                                </li>
+
+                                <li>
+                                    <button type="button" data-era="POST-ANGKOR" data-focus="0.62"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
+                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
+                                              style="color: var(--text-muted);">
+                                            POST-ANGKOR
+                                        </span>
+                                    </button>
+                                </li>
+
+                                <li>
+                                    <button type="button" data-era="COLONIAL PERIOD" data-focus="0.72"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
+                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
+                                              style="color: var(--text-muted);">
+                                            COLONIAL PERIOD
+                                        </span>
+                                    </button>
+                                </li>
+
+                                <li>
+                                    <button type="button" data-era="INDEPENDENCE" data-focus="0.82"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
+                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
+                                              style="color: var(--text-muted);">
+                                            INDEPENDENCE
+                                        </span>
+                                    </button>
+                                </li>
+
+                                <li>
+                                    <button type="button" data-era="MODERN CAMBODIA" data-focus="0.92"
+                                            class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
+                                        <span class="relative flex items-center justify-center w-7 h-7">
+                                            <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
+                                            <span class="era-dot w-2.5 h-2.5 rounded-full border transition-all"
+                                                  style="background-color: var(--bg-space-2); border-color: var(--sandstone);"></span>
+                                        </span>
+                                        <span class="era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors"
+                                              style="color: var(--text-muted);">
+                                            MODERN CAMBODIA
+                                        </span>
+                                    </button>
+                                </li>
+                            </ol>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================================
+             SEAMLESS DOWNWARD TRANSITION TOWARD FUTURE TIMELINE SECTION
+             (Orbital Continuation Lines + BEGIN JOURNEY ↓ Threshold Only)
+             ========================================================================= -->
+        <section id="journey-threshold"
+                 aria-label="Timeline Entrance Threshold"
+                 class="relative z-20 pt-2 pb-16 px-4 overflow-hidden">
+
+            <!-- Continuation Orbital Arcs & Luminous Vertical Axis Leading Below Hero -->
+            <div class="relative max-w-4xl mx-auto flex flex-col items-center text-center">
+                <svg class="w-full max-w-2xl h-28 pointer-events-none" viewBox="0 0 680 120" fill="none" aria-hidden="true">
+                    <!-- Converging Orbital Paths Continuing Downward -->
+                    <path d="M90 0 C 210 45, 315 65, 340 118" stroke="var(--ancient-gold)" stroke-opacity="0.32" stroke-width="1" />
+                    <path d="M590 0 C 470 45, 365 65, 340 118" stroke="var(--archive-cyan)" stroke-opacity="0.34" stroke-width="1" />
+                    <line x1="340" y1="0" x2="340" y2="118" stroke="var(--archive-cyan)" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="3 5" />
+                    <circle cx="340" cy="62" r="3.5" fill="var(--ancient-gold)" />
+                    <circle cx="340" cy="62" r="9" stroke="var(--archive-cyan)" stroke-opacity="0.45" stroke-width="1" />
+                </svg>
+
+                <a href="#subject-content"
+                   id="beginJourneyHint"
+                   class="group inline-flex flex-col items-center gap-2 px-5 py-2.5 rounded-full archive-glass hover:border-[#29DDE3]/60 transition">
+                    <span class="text-[11px] font-bold tracking-[0.26em] uppercase"
+                          style="color: var(--ancient-gold);">
+                        BEGIN JOURNEY ↓
+                    </span>
+                </a>
+
+                <!-- Subtle Foundation Anchor Placeholder (Marks Where Phase 2 Interactive Timeline Begins) -->
+                <p id="phaseFoundationStatus"
+                   class="mt-5 text-xs tracking-[0.14em] uppercase max-w-md"
+                   style="color: var(--text-muted);">
+                    Timeline content coming soon • Selected era: <span id="thresholdEraName" style="color: var(--archive-cyan);">ANGKOR</span>
+                </p>
+            </div>
+        </section>
+        <section id="subject-content" class="relative z-20 max-w-6xl mx-auto px-4 pb-16" aria-labelledby="content-title">
+            <span class="text-xs font-semibold tracking-[0.2em] uppercase" style="color:var(--ancient-gold)">THE SUBJECT COLLECTION</span>
+            <h2 id="content-title" class="text-3xl font-bold mt-3" style="color:var(--text-primary)">The archive is growing.</h2>
+            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">History lessons, resources and activities can be added here. The interactive timeline is not yet available.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+                <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Lessons</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Lesson materials will be added here.</p></article>
+                <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Resources</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Subject resources will be added here.</p></article>
+                <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Activities</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Learning activities will be added here.</p></article>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /**
+         * ============================================================================
+         * KHMER TIME ARCHIVE — 3D MONUMENTAL ARCHITECTURE × HOLOGRAPHIC RECONSTRUCTION
+         *
+         * Four-stage spatial transition across the monument:
+         *   1. Weathered Carved Sandstone (deep ashlar joints, Khmer lotus/kbach relief,
+         *      eroded stone edges, colonnettes, recessed false doors & warm raking shadows)
+         *   2. Active Cyan Scanning Frontier (laser contour band & topographic scan wave)
+         *   3. Structural Elevation Lines (architectural drafting edges & section vectors)
+         *   4. Holographic Reconstruction (translucent volumetric projection completing
+         *      weathered/ruined upper sanctuary tiers & eastern gallery vaults)
+         * ============================================================================
+         */
+
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        let scene, camera, renderer;
+        let templeGroup, sandstoneGroup, wireframeGroup, reconPoints, archiveParticles, scanPlaneMesh;
+        let sunWarmLight, sandstoneRimLight, cyanTechLight, ambientHemiLight, mistSprites = [];
+        let mainStoneMatRef = null, weatheredBaseMatRef = null, carvedDetailMatRef = null;
+        let mossMatRef = null, groundStoneMatRef = null;
+        let structuralLineMatRef = null, holoShellMatRef = null, reconPointMatRef = null;
+        let stoneMaterials = [];
+        let shaderUniformsList = [];
+
+        // Interactive state
+        let currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        let activeEra = 'ANGKOR';
+        let reconSplitTarget = 0.25; // Controls 4-stage stone -> scan -> lines -> hologram horizon
+        let reconSplitCurrent = 0.25;
+        let pointerNorm = { x: 0, y: 0, targetX: 0, targetY: 0 };
+        let clockStart = performance.now();
+
+        /* --------------------------------------------------------------------------
+         * 1. HIGH-RELIEF WEATHERED SANDSTONE ALBEDO + DEDICATED CARVED BUMP MAP
+         * -------------------------------------------------------------------------- */
+        function createSandstoneTextures() {
+            const size = 1024;
+
+            // Color Albedo Canvas
+            const colorCanvas = document.createElement('canvas');
+            colorCanvas.width = size;
+            colorCanvas.height = size;
+            const ctx = colorCanvas.getContext('2d');
+
+            // Dedicated Relief Height/Bump Canvas (black = deep carved recess, white = raised relief)
+            const bumpCanvas = document.createElement('canvas');
+            bumpCanvas.width = size;
+            bumpCanvas.height = size;
+            const bctx = bumpCanvas.getContext('2d');
+
+            // Base warm ochre-terracotta Khmer sandstone & mid-level stone height
+            ctx.fillStyle = '#A66E42';
+            ctx.fillRect(0, 0, size, size);
+            bctx.fillStyle = '#888888';
+            bctx.fillRect(0, 0, size, size);
+
+            const rows = 20;
+            const rowH = size / rows;
+
+            for (let r = 0; r < rows; r++) {
+                const y = r * rowH;
+                const isCarvedFriezeRow = (r % 5 === 1);
+                const isLotusCorniceRow = (r % 5 === 0);
+                const cols = r % 2 === 0 ? 10 : 12;
+                const colW = size / cols;
+                const offset = (r % 2) * (colW * 0.45);
+
+                for (let c = -1; c <= cols; c++) {
+                    const x = c * colW + offset;
+                    const seed = Math.sin(r * 31.7 + c * 13.9) * 0.5 + 0.5;
+                    const warmShift = Math.cos(r * 7.3 - c * 19.1) * 0.5 + 0.5;
+
+                    // Rich sandstone mineral variation (pinkish-ochre, golden buff, ironstone)
+                    const rCol = Math.floor(144 + seed * 46 + warmShift * 14);
+                    const gCol = Math.floor(92 + seed * 32 + warmShift * 8);
+                    const bCol = Math.floor(52 + seed * 20);
+
+                    ctx.fillStyle = `rgb(${rCol}, ${gCol}, ${bCol})`;
+                    ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+
+                    // Raised beveled ashlar block face on bump map
+                    const blockElev = Math.floor(132 + seed * 36);
+                    bctx.fillStyle = `rgb(${blockElev}, ${blockElev}, ${blockElev})`;
+                    bctx.fillRect(x + 4, y + 4, colW - 8, rowH - 8);
+
+                    // Chipped & eroded block corners (ancient weathering)
+                    if (seed > 0.62) {
+                        ctx.fillStyle = 'rgba(54, 33, 18, 0.34)';
+                        bctx.fillStyle = '#3A3A3A';
+                        const chipW = 8 + seed * 12;
+                        ctx.beginPath();
+                        ctx.moveTo(x + 2, y + 2);
+                        ctx.lineTo(x + chipW, y + 2);
+                        ctx.lineTo(x + 2, y + chipW * 0.8);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        bctx.beginPath();
+                        bctx.moveTo(x + 2, y + 2);
+                        bctx.lineTo(x + chipW, y + 2);
+                        bctx.lineTo(x + 2, y + chipW * 0.8);
+                        bctx.closePath();
+                        bctx.fill();
+                    }
+                }
+
+                // Carved Khmer Lotus-Petal Molding Band (Kbach Trachak / Lotus Cornice)
+                if (isLotusCorniceRow) {
+                    const petalW = 24;
+                    ctx.fillStyle = 'rgba(232, 188, 118, 0.28)';
+                    ctx.fillRect(0, y + 3, size, rowH * 0.45);
+
+                    for (let px = 0; px < size; px += petalW) {
+                        // Albedo highlight & shadow under lotus petals
+                        ctx.strokeStyle = 'rgba(62, 36, 18, 0.48)';
+                        ctx.lineWidth = 2.0;
+                        ctx.beginPath();
+                        ctx.moveTo(px + 2, y + rowH - 4);
+                        ctx.quadraticCurveTo(px + petalW * 0.5, y + 2, px + petalW - 2, y + rowH - 4);
+                        ctx.stroke();
+
+                        // High-relief carved lotus arch in bump map
+                        bctx.fillStyle = '#DCDCDC';
+                        bctx.beginPath();
+                        bctx.moveTo(px + 3, y + rowH - 5);
+                        bctx.quadraticCurveTo(px + petalW * 0.5, y + 3, px + petalW - 3, y + rowH - 5);
+                        bctx.closePath();
+                        bctx.fill();
+
+                        // Inner petal ridge
+                        bctx.strokeStyle = '#FFFFFF';
+                        bctx.lineWidth = 1.6;
+                        bctx.beginPath();
+                        bctx.moveTo(px + petalW * 0.5, y + 7);
+                        bctx.lineTo(px + petalW * 0.5, y + rowH - 6);
+                        bctx.stroke();
+                    }
+                }
+
+                // Carved Geometric Diamond Rosette Frieze Band (Authentic Kbach Stone Relief)
+                if (isCarvedFriezeRow) {
+                    const cellW = 32;
+                    // Recessed frieze channel
+                    ctx.fillStyle = 'rgba(58, 35, 19, 0.30)';
+                    ctx.fillRect(0, y + 5, size, rowH - 10);
+                    bctx.fillStyle = '#505050';
+                    bctx.fillRect(0, y + 5, size, rowH - 10);
+
+                    for (let fx = 0; fx < size; fx += cellW) {
+                        const cx = fx + cellW * 0.5;
+                        const cy = y + rowH * 0.5;
+                        const rDia = Math.min(cellW, rowH) * 0.36;
+
+                        ctx.strokeStyle = 'rgba(232, 186, 114, 0.42)';
+                        ctx.lineWidth = 2.0;
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy - rDia);
+                        ctx.lineTo(cx + rDia, cy);
+                        ctx.lineTo(cx, cy + rDia);
+                        ctx.lineTo(cx - rDia, cy);
+                        ctx.closePath();
+                        ctx.stroke();
+
+                        bctx.fillStyle = '#E6E6E6';
+                        bctx.beginPath();
+                        bctx.moveTo(cx, cy - rDia);
+                        bctx.lineTo(cx + rDia, cy);
+                        bctx.lineTo(cx, cy + rDia);
+                        bctx.lineTo(cx - rDia, cy);
+                        bctx.closePath();
+                        bctx.fill();
+
+                        bctx.fillStyle = '#484848';
+                        bctx.beginPath();
+                        bctx.arc(cx, cy, rDia * 0.32, 0, Math.PI * 2);
+                        bctx.fill();
+                    }
+                }
+
+                // Deep recessed horizontal masonry joint
+                ctx.fillStyle = 'rgba(34, 19, 10, 0.58)';
+                ctx.fillRect(0, y, size, 3.0);
+                bctx.fillStyle = '#1E1E1E';
+                bctx.fillRect(0, y, size, 3.5);
+            }
+
+            // Vertical tropical rainwater weathering streaks & subtle moss/lichen patina
+            for (let s = 0; s < 75; s++) {
+                const sx = ((Math.sin(s * 91.7) * 0.5 + 0.5)) * size;
+                const sy = ((Math.cos(s * 47.3) * 0.5 + 0.5)) * size * 0.7;
+                const sh = 90 + (s % 5) * 65;
+                const sw = 6 + (s % 4) * 5;
+                const streakGrad = ctx.createLinearGradient(0, sy, 0, sy + sh);
+                const isMoss = s % 4 === 0;
+                streakGrad.addColorStop(0, 'rgba(0,0,0,0)');
+                streakGrad.addColorStop(0.4, isMoss ? 'rgba(62, 74, 44, 0.22)' : 'rgba(38, 24, 14, 0.24)');
+                streakGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = streakGrad;
+                ctx.fillRect(sx, sy, sw, sh);
+            }
+
+            // Fine porous sandstone micro-pitting across both albedo and bump maps
+            const cImg = ctx.getImageData(0, 0, size, size);
+            const bImg = bctx.getImageData(0, 0, size, size);
+            const cd = cImg.data;
+            const bd = bImg.data;
+            for (let i = 0; i < cd.length; i += 4) {
+                const hash = Math.sin((i * 0.25) * 12.9898) * 43758.5453;
+                const grain = (hash - Math.floor(hash)) * 24 - 12;
+                const pit = grain < -8.5 ? -26 : grain * 1.3;
+                cd[i] = Math.min(255, Math.max(0, cd[i] + grain));
+                cd[i + 1] = Math.min(255, Math.max(0, cd[i + 1] + grain * 0.9));
+                cd[i + 2] = Math.min(255, Math.max(0, cd[i + 2] + grain * 0.75));
+
+                const bv = Math.min(255, Math.max(0, bd[i] + pit));
+                bd[i] = bv;
+                bd[i + 1] = bv;
+                bd[i + 2] = bv;
+            }
+            ctx.putImageData(cImg, 0, 0);
+            bctx.putImageData(bImg, 0, 0);
+
+            const colorTex = new THREE.CanvasTexture(colorCanvas);
+            colorTex.wrapS = THREE.RepeatWrapping;
+            colorTex.wrapT = THREE.RepeatWrapping;
+            colorTex.repeat.set(2.5, 2.5);
+            colorTex.anisotropy = 8;
+
+            const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+            bumpTex.wrapS = THREE.RepeatWrapping;
+            bumpTex.wrapT = THREE.RepeatWrapping;
+            bumpTex.repeat.set(2.5, 2.5);
+            bumpTex.anisotropy = 8;
+
+            return { colorTex, bumpTex };
+        }
+
+        /* --------------------------------------------------------------------------
+         * 2. FOUR-STAGE SANDSTONE -> SCAN -> STRUCTURAL LINES -> HOLOGRAM MATERIALS
+         * -------------------------------------------------------------------------- */
+        function createArchiveStoneMaterial(textures, tintHex, roughness = 0.84, bumpStrength = 0.085, isGround = false) {
+            const mat = new THREE.MeshStandardMaterial({
+                color: tintHex,
+                map: textures.colorTex,
+                bumpMap: textures.bumpTex,
+                bumpScale: bumpStrength,
+                roughness: roughness,
+                metalness: 0.06,
+                transparent: !isGround
+            });
+
+            mat.onBeforeCompile = (shader) => {
+                shader.uniforms.uSplitX = { value: reconSplitCurrent };
+                shader.uniforms.uScanY = { value: 1.8 };
+                shader.uniforms.uTime = { value: 0.0 };
+                shader.uniforms.uIsLightMode = { value: currentTheme === 'light' ? 1.0 : 0.0 };
+                shader.uniforms.uIsGround = { value: isGround ? 1.0 : 0.0 };
+                shader.uniforms.uCyanColor = { value: new THREE.Color(0x29DDE3) };
+                shader.uniforms.uGoldColor = { value: new THREE.Color(0xD7A84A) };
+                shaderUniformsList.push(shader.uniforms);
+
+                shader.vertexShader = shader.vertexShader.replace(
+                    '#include <common>',
+                    `#include <common>
+                    varying vec3 vArchiveWorldPos;
+                    varying vec3 vArchiveWorldNormal;`
+                );
+                shader.vertexShader = shader.vertexShader.replace(
+                    '#include <project_vertex>',
+                    `#include <project_vertex>
+                    vArchiveWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+                    vArchiveWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
+                );
+
+                shader.fragmentShader = shader.fragmentShader.replace(
+                    '#include <common>',
+                    `#include <common>
+                    uniform float uSplitX;
+                    uniform float uScanY;
+                    uniform float uTime;
+                    uniform float uIsLightMode;
+                    uniform float uIsGround;
+                    uniform vec3 uCyanColor;
+                    uniform vec3 uGoldColor;
+                    varying vec3 vArchiveWorldPos;
+                    varying vec3 vArchiveWorldNormal;`
+                );
+
+                shader.fragmentShader = shader.fragmentShader.replace(
+                    '#include <dithering_fragment>',
+                    `
+                    // Natural organic-architectural progression coordinate from left to right:
+                    // Stage 1: Weathered Carved Stone  (rel < -0.55)
+                    // Stage 2: Cyan Laser Scanning     (-0.55 <= rel < 0.75)
+                    // Stage 3: Structural Lines        (0.75 <= rel < 2.15)
+                    // Stage 4: Holographic Reconstruct (rel >= 2.15)
+                    float waveOffset = sin(vArchiveWorldPos.z * 1.15) * 0.20 - vArchiveWorldPos.y * 0.16;
+                    float rel = (vArchiveWorldPos.x + waveOffset) - uSplitX;
+
+                    float stageScan   = smoothstep(-0.75, 0.25, rel) * (1.0 - smoothstep(0.65, 1.55, rel));
+                    float stageStruct = smoothstep(0.35, 1.45, rel);
+                    float stageHolo   = smoothstep(1.55, 2.95, rel);
+
+                    // Stage 1 Enhancement: Deepen carved sandstone crevice ambient occlusion & weathered warmth
+                    float stonePreservation = 1.0 - stageStruct * 0.85;
+                    float corniceBand = smoothstep(0.75, 1.0, sin(vArchiveWorldPos.y * 16.0));
+                    gl_FragColor.rgb *= mix(1.0, 0.90 + 0.14 * corniceBand, stonePreservation);
+
+                    // Stage 2: Active Cyan & Ancient-Gold Laser Scanning Frontier + Topographic Contour Rings
+                    float laserLine = exp(-pow((rel + 0.08) * 3.8, 2.0));
+                    float topoContours = smoothstep(0.86, 0.98, abs(sin(vArchiveWorldPos.y * 22.0 - uTime * 1.6)));
+                    float horizScanSweep = exp(-pow((vArchiveWorldPos.y - uScanY) * 6.0, 2.0));
+
+                    // Stage 3: Architectural Section & Masonry Structural Lines etched onto dematerializing stone
+                    float courseLine = smoothstep(0.93, 0.992, abs(sin(vArchiveWorldPos.y * 10.5)));
+                    float plumbLine  = smoothstep(0.955, 0.995, abs(sin(vArchiveWorldPos.x * 8.5)));
+                    float zSection   = smoothstep(0.955, 0.995, abs(sin(vArchiveWorldPos.z * 8.5)));
+                    float structGrid = max(courseLine, max(plumbLine, zSection)) * stageStruct;
+
+                    // Stage 4: Volumetric Holographic Fresnel Rim & Digital Reconstruction Projection
+                    vec3 viewDirW = normalize(cameraPosition - vArchiveWorldPos);
+                    float fresnel = pow(1.0 - clamp(abs(dot(vArchiveWorldNormal, viewDirW)), 0.0, 1.0), 2.4);
+
+                    if (uIsLightMode > 0.5) {
+                        vec3 dayTeal = vec3(0.02, 0.45, 0.52);
+                        vec3 dayCyan = vec3(0.05, 0.62, 0.68);
+                        vec3 dayGold = vec3(0.66, 0.42, 0.08);
+
+                        // Scan wave & contour lines
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayGold, laserLine * 0.45);
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayTeal, stageScan * topoContours * 0.48);
+
+                        // Transition stone body into architectural drafting blueprint Slate/Teal
+                        vec3 blueprintSurface = mix(gl_FragColor.rgb * vec3(0.74, 0.86, 0.90), vec3(0.78, 0.89, 0.93), stageHolo * 0.72);
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, blueprintSurface, stageStruct * 0.76);
+
+                        // Crisp structural lines & holographic rim
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayTeal, structGrid * 0.78);
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayCyan, fresnel * stageHolo * 0.65);
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayTeal, horizScanSweep * (0.20 + 0.42 * stageStruct));
+                    } else {
+                        // Night Archive Mode: Warm sandstone -> golden/cyan laser scan -> dark blueprint -> glowing hologram
+                        gl_FragColor.rgb += mix(uGoldColor, uCyanColor, 0.55) * laserLine * 0.46;
+                        gl_FragColor.rgb += uCyanColor * stageScan * topoContours * 0.28;
+
+                        // Dematerialize solid stone into deep obsidian-cyan holographic volume
+                        vec3 holoBody = vec3(0.02, 0.11, 0.17) + uCyanColor * (0.08 + fresnel * 0.38);
+                        gl_FragColor.rgb = mix(gl_FragColor.rgb, holoBody, stageStruct * 0.68 + stageHolo * 0.28);
+
+                        // Luminous structural elevation lines & active horizontal scan plane
+                        gl_FragColor.rgb += uCyanColor * structGrid * (0.36 + 0.22 * stageHolo);
+                        gl_FragColor.rgb += mix(uGoldColor, uCyanColor, stageStruct) * horizScanSweep * (0.14 + 0.34 * stageStruct);
+                    }
+
+                    // Dematerialize physical stone opacity in Stage 4 so internal structural lines & hologram read clearly
+                    if (uIsGround < 0.5) {
+                        float targetAlpha = mix(1.0, uIsLightMode > 0.5 ? 0.44 : 0.34, stageHolo);
+                        gl_FragColor.a *= targetAlpha;
+                    }
+
+                    #include <dithering_fragment>
+                    `
+                );
+            };
+
+            stoneMaterials.push(mat);
+            return mat;
+        }
+
+        /**
+         * Spatially-graded ShaderMaterial for Architectural Structural Lines:
+         * - Invisible on left weathered stone so pure stone carving dominates
+         * - Flares along the Cyan Scanning frontier
+         * - Crisp CAD/elevation lines in the Structural zone & glowing wireframe in Hologram zone
+         */
+        function createStructuralLineMaterial() {
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                uniforms: {
+                    uSplitX: { value: reconSplitCurrent },
+                    uScanY: { value: 1.8 },
+                    uTime: { value: 0.0 },
+                    uIsLightMode: { value: currentTheme === 'light' ? 1.0 : 0.0 }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uSplitX;
+                    uniform float uScanY;
+                    uniform float uTime;
+                    uniform float uIsLightMode;
+                    varying vec3 vWorldPos;
+
+                    void main() {
+                        float rel = (vWorldPos.x + sin(vWorldPos.z * 1.15) * 0.20 - vWorldPos.y * 0.16) - uSplitX;
+
+                        // Keep pure weathered sandstone completely free of wireframe clutter on left
+                        float reveal = smoothstep(-0.45, 0.55, rel);
+                        if (reveal <= 0.01) discard;
+
+                        float scanFlare = exp(-pow((rel + 0.05) * 3.2, 2.0));
+                        float structStrength = smoothstep(0.35, 1.65, rel);
+                        float holoBoost = smoothstep(1.65, 2.95, rel);
+                        float scanBandY = exp(-pow((vWorldPos.y - uScanY) * 5.0, 2.0));
+                        float pulse = 0.86 + 0.14 * sin(uTime * 1.5 + vWorldPos.y * 2.5);
+
+                        vec3 gold = uIsLightMode > 0.5 ? vec3(0.68, 0.43, 0.06) : vec3(0.92, 0.72, 0.32);
+                        vec3 cyan = uIsLightMode > 0.5 ? vec3(0.02, 0.44, 0.50) : vec3(0.16, 0.87, 0.90);
+
+                        vec3 col = mix(gold, cyan, smoothstep(-0.2, 0.75, rel));
+                        float alpha = reveal * (0.16 + 0.28 * structStrength + 0.24 * holoBoost + 0.42 * scanFlare + 0.25 * scanBandY) * pulse;
+
+                        if (uIsLightMode > 0.5) {
+                            alpha = min(0.88, alpha * 1.35);
+                        }
+                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+                    }
+                `
+            });
+            shaderUniformsList.push(mat.uniforms);
+            return mat;
+        }
+
+        /**
+         * Translucent Holographic Reconstruction Volume Material:
+         * Used on physically ruined/missing upper sanctuary tiers on the right wing so the
+         * archive visibly reconstructs missing Khmer stone architecture out of cyan light.
+         */
+        function createHoloReconstructionShellMaterial() {
+            const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending,
+                uniforms: {
+                    uSplitX: { value: reconSplitCurrent },
+                    uScanY: { value: 1.8 },
+                    uTime: { value: 0.0 },
+                    uIsLightMode: { value: currentTheme === 'light' ? 1.0 : 0.0 }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uSplitX;
+                    uniform float uScanY;
+                    uniform float uTime;
+                    uniform float uIsLightMode;
+                    varying vec3 vWorldPos;
+                    varying vec3 vWorldNormal;
+
+                    void main() {
+                        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                        float fresnel = pow(1.0 - clamp(abs(dot(vWorldNormal, viewDir)), 0.0, 1.0), 2.1);
+                        float scanSlice = smoothstep(0.82, 0.99, abs(sin(vWorldPos.y * 18.0 - uTime * 1.1)));
+                        float activeBeam = exp(-pow((vWorldPos.y - uScanY) * 5.0, 2.0));
+
+                        vec3 cyan = uIsLightMode > 0.5 ? vec3(0.03, 0.48, 0.55) : vec3(0.16, 0.87, 0.90);
+                        vec3 violetHint = uIsLightMode > 0.5 ? vec3(0.28, 0.20, 0.68) : vec3(0.45, 0.34, 1.0);
+                        vec3 col = mix(cyan, violetHint, 0.14 * sin(vWorldPos.y * 2.0));
+
+                        float alpha = (0.06 + fresnel * 0.26 + scanSlice * 0.08 + activeBeam * 0.22);
+                        if (uIsLightMode > 0.5) alpha *= 1.35;
+
+                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.65));
+                    }
+                `
+            });
+            shaderUniformsList.push(mat.uniforms);
+            return mat;
+        }
+
+        /* --------------------------------------------------------------------------
+         * 3. BUILD KHMER MONUMENTAL SANCTUARY WITH CARVED DEPTH & HOLOGRAPHIC REBUILD
+         * -------------------------------------------------------------------------- */
+        function buildKhmerMonument() {
+            templeGroup = new THREE.Group();
+            sandstoneGroup = new THREE.Group();
+            wireframeGroup = new THREE.Group();
+
+            const textures = createSandstoneTextures();
+            const mainStoneMat = createArchiveStoneMaterial(textures, 0xC68955, 0.80, 0.085, false);
+            const weatheredBaseMat = createArchiveStoneMaterial(textures, 0x996138, 0.90, 0.095, false);
+            const carvedDetailMat = createArchiveStoneMaterial(textures, 0xD79B62, 0.74, 0.105, false);
+            const mossMat = createArchiveStoneMaterial(textures, 0x4C5C3B, 0.94, 0.06, false);
+            const groundStoneMat = createArchiveStoneMaterial(textures, 0x6E472B, 0.95, 0.05, true);
+
+            mainStoneMatRef = mainStoneMat;
+            weatheredBaseMatRef = weatheredBaseMat;
+            carvedDetailMatRef = carvedDetailMat;
+            mossMatRef = mossMat;
+            groundStoneMatRef = groundStoneMat;
+
+            structuralLineMatRef = createStructuralLineMaterial();
+            holoShellMatRef = createHoloReconstructionShellMaterial();
+
+            const reconVertices = [];
+
+            /**
+             * Adds a physical stone architectural element and/or its digital structural/holographic twin.
+             * mode:
+             *  - 'both': Physical carved sandstone + spatially-graded structural lines
+             *  - 'stoneOnly': Pure physical weathered stone (e.g. eroded rubble blocks)
+             *  - 'holoOnly': Physically missing/ruined stone reconstructed purely via structural lines & cyan hologram!
+             */
+            function addArchPart(geometry, material, x, y, z, rotY = 0, mode = 'both') {
+                if (mode !== 'holoOnly') {
+                    const mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.set(x, y, z);
+                    mesh.rotation.y = rotY;
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    sandstoneGroup.add(mesh);
+                }
+
+                if (mode === 'holoOnly') {
+                    const holoMesh = new THREE.Mesh(geometry, holoShellMatRef);
+                    holoMesh.position.set(x, y, z);
+                    holoMesh.rotation.y = rotY;
+                    wireframeGroup.add(holoMesh);
+                }
+
+                if (mode !== 'stoneOnly' && x >= -2.2) {
+                    const edges = new THREE.EdgesGeometry(geometry, 18);
+                    const line = new THREE.LineSegments(edges, structuralLineMatRef);
+                    line.position.set(x, y, z);
+                    line.rotation.y = rotY;
+                    line.scale.setScalar(1.003);
+                    wireframeGroup.add(line);
+
+                    const posArr = geometry.attributes.position.array;
+                    const step = Math.max(3, Math.floor((posArr.length / 3) / 16)) * 3;
+                    for (let i = 0; i < posArr.length; i += step) {
+                        const vx = posArr[i] + x;
+                        const vy = posArr[i + 1] + y;
+                        const vz = posArr[i + 2] + z;
+                        if (vx > -1.4) {
+                            reconVertices.push(vx, vy, vz);
+                        }
+                    }
+                }
+            }
+
+            // 1. THREE MONUMENTAL STEPPED PYRAMID TERRACES WITH RECESSED CORNICES & PILASTERS
+            const terraces = [
+                { w: 8.8, h: 0.50, d: 7.0, y: 0.25 },
+                { w: 6.9, h: 0.58, d: 5.3, y: 0.79 },
+                { w: 5.1, h: 0.64, d: 4.0, y: 1.40 }
+            ];
+            terraces.forEach((t, idx) => {
+                // Base plinth moulding
+                addArchPart(
+                    new THREE.BoxGeometry(t.w + 0.18, 0.10, t.d + 0.18),
+                    weatheredBaseMat, 0, t.y - t.h * 0.42, 0
+                );
+                // Recessed middle frieze body (creates deep horizontal shadow under cornice)
+                addArchPart(
+                    new THREE.BoxGeometry(t.w, t.h * 0.76, t.d, 4, 2, 4),
+                    idx === 0 ? weatheredBaseMat : mainStoneMat, 0, t.y, 0
+                );
+                // Overhanging carved lotus cornice lip
+                addArchPart(
+                    new THREE.BoxGeometry(t.w + 0.22, 0.11, t.d + 0.22),
+                    carvedDetailMat, 0, t.y + t.h * 0.44, 0
+                );
+
+                // Vertical rhythmic retaining-wall buttresses / carved pilasters along front & sides
+                const pilasterCount = 6 - idx;
+                for (let p = -pilasterCount; p <= pilasterCount; p++) {
+                    if (Math.abs(p) <= 1) continue; // Leave axial stairway clear
+                    const px = (p / (pilasterCount + 0.6)) * (t.w * 0.48);
+                    addArchPart(
+                        new THREE.BoxGeometry(0.14, t.h * 0.78, 0.12),
+                        carvedDetailMat, px, t.y, t.d * 0.5 + 0.03
+                    );
+                }
+
+                // Corner stepped sanctuary pedestals (lion/guardian plinths)
+                [-1, 1].forEach(sx => {
+                    [-1, 1].forEach(sz => {
+                        addArchPart(
+                            new THREE.BoxGeometry(0.32, 0.22, 0.32),
+                            carvedDetailMat,
+                            sx * (t.w * 0.5 - 0.08),
+                            t.y + t.h * 0.58,
+                            sz * (t.d * 0.5 - 0.08)
+                        );
+                    });
+                });
+            });
+
+            // 2. MONUMENTAL AXIAL STAIRWAY, CARVED BALUSTRADES & NAGA CAUSEWAY
+            for (let s = 0; s < 9; s++) {
+                const stepY = 0.10 + s * 0.20;
+                const stepZ = 3.68 - s * 0.22;
+                addArchPart(
+                    new THREE.BoxGeometry(1.22 - s * 0.025, 0.18, 0.32),
+                    s % 2 === 0 ? carvedDetailMat : mainStoneMat,
+                    0, stepY, stepZ
+                );
+            }
+            [-0.70, 0.70].forEach(bx => {
+                // Stepped stair balustrade cheek walls
+                for (let b = 0; b < 4; b++) {
+                    addArchPart(
+                        new THREE.BoxGeometry(0.16, 0.34, 0.52),
+                        weatheredBaseMat,
+                        bx, 0.34 + b * 0.36, 3.50 - b * 0.46
+                    );
+                }
+            });
+
+            // Foreground Cruciform Causeway & Multi-headed Khmer Naga Balustrades
+            addArchPart(new THREE.BoxGeometry(1.68, 0.26, 3.7), weatheredBaseMat, 0, 0.13, 5.2);
+            addArchPart(new THREE.BoxGeometry(2.65, 0.22, 0.85), weatheredBaseMat, 0, 0.11, 5.85);
+            [-0.78, 0.78].forEach(nx => {
+                addArchPart(new THREE.BoxGeometry(0.13, 0.20, 3.5), carvedDetailMat, nx, 0.38, 5.15);
+                // Support stone blocks under Naga rail
+                for (let nb = 0; nb < 4; nb++) {
+                    addArchPart(new THREE.BoxGeometry(0.15, 0.16, 0.18), weatheredBaseMat, nx, 0.26, 3.8 + nb * 0.85);
+                }
+                // Fan-shaped sculpted Khmer Naga-hood terminal plinth at foreground entrance
+                addArchPart(new THREE.CylinderGeometry(0.24, 0.14, 0.54, 7), carvedDetailMat, nx, 0.54, 6.82, Math.PI / 7);
+                addArchPart(new THREE.BoxGeometry(0.32, 0.36, 0.12), carvedDetailMat, nx, 0.66, 6.86);
+            });
+
+            // 3. COLONNADED GALLERIES, BALUSTERED WINDOWS & RECESSED GOPURA PORTALS
+            [-1.62, 1.62].forEach(gx => {
+                const isEasternReconstructedWing = gx > 0;
+
+                // Inner gallery wall with recessed shadow backing
+                addArchPart(new THREE.BoxGeometry(1.78, 0.68, 0.44), weatheredBaseMat, gx, 2.06, 1.54);
+
+                // Balustered Khmer stone window frames recessed into gallery wall
+                [-0.48, 0.48].forEach(wx => {
+                    addArchPart(new THREE.BoxGeometry(0.34, 0.34, 0.48), carvedDetailMat, gx + wx, 2.08, 1.54);
+                    // Tiny turned stone window balusters
+                    for (let wb = -1; wb <= 1; wb++) {
+                        addArchPart(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6), mainStoneMat, gx + wx + wb * 0.08, 2.08, 1.77);
+                    }
+                });
+
+                // Outer colonnade entablature beam & double row of carved square pillars
+                // Eastern half of right gallery roof is weathered/missing in stone -> completed by Hologram!
+                addArchPart(
+                    new THREE.BoxGeometry(1.84, 0.12, 0.18),
+                    carvedDetailMat, gx, 2.38, 1.88, 0,
+                    isEasternReconstructedWing ? 'holoOnly' : 'both'
+                );
+
+                const roofGeo = new THREE.CylinderGeometry(0.16, 0.38, 1.82, 4);
+                roofGeo.rotateZ(Math.PI * 0.5);
+                roofGeo.rotateY(Math.PI * 0.25);
+                if (isEasternReconstructedWing) {
+                    // Left half of eastern roof remains weathered stone; right half reconstructed in hologram
+                    const halfRoofStone = new THREE.CylinderGeometry(0.16, 0.38, 0.86, 4);
+                    halfRoofStone.rotateZ(Math.PI * 0.5);
+                    halfRoofStone.rotateY(Math.PI * 0.25);
+                    addArchPart(halfRoofStone, weatheredBaseMat, gx - 0.46, 2.56, 1.54, 0, 'both');
+                    addArchPart(halfRoofStone, weatheredBaseMat, gx + 0.46, 2.56, 1.54, 0, 'holoOnly');
+                } else {
+                    addArchPart(roofGeo, weatheredBaseMat, gx, 2.56, 1.54);
+                }
+
+                for (let p = -2; p <= 2; p++) {
+                    const px = gx + p * 0.36;
+                    const pillarBroken = isEasternReconstructedWing && p >= 1;
+                    if (pillarBroken) {
+                        // Weathered broken lower pillar stump in stone + full column in hologram
+                        addArchPart(new THREE.BoxGeometry(0.11, 0.28, 0.11), weatheredBaseMat, px, 1.86, 1.88, 0, 'stoneOnly');
+                        addArchPart(new THREE.BoxGeometry(0.11, 0.66, 0.11), mainStoneMat, px, 2.05, 1.88, 0, 'holoOnly');
+                    } else {
+                        addArchPart(new THREE.BoxGeometry(0.11, 0.66, 0.11), mainStoneMat, px, 2.05, 1.88);
+                        // Pillar capital & base collar
+                        addArchPart(new THREE.BoxGeometry(0.15, 0.06, 0.15), carvedDetailMat, px, 2.35, 1.88);
+                        addArchPart(new THREE.BoxGeometry(0.15, 0.06, 0.15), weatheredBaseMat, px, 1.75, 1.88);
+                    }
+                }
+            });
+
+            // Central Axial Gopura Entrance Pavilion with Multi-Telescoping Khmer Pediments
+            addArchPart(new THREE.BoxGeometry(1.30, 0.92, 0.78), mainStoneMat, 0, 2.18, 1.66);
+            // Deep recessed doorway frame, flanking colonnettes & decorative carved lintel
+            addArchPart(new THREE.BoxGeometry(0.66, 0.68, 0.16), carvedDetailMat, 0, 2.04, 2.04);
+            addArchPart(new THREE.BoxGeometry(0.38, 0.54, 0.18), weatheredBaseMat, 0, 1.98, 2.06);
+            addArchPart(new THREE.BoxGeometry(0.76, 0.12, 0.22), carvedDetailMat, 0, 2.40, 2.06);
+            // Telescoping fronton pediments
+            addArchPart(new THREE.ConeGeometry(0.72, 0.50, 4), carvedDetailMat, 0, 2.88, 1.66, Math.PI * 0.25);
+            addArchPart(new THREE.ConeGeometry(0.50, 0.38, 4), carvedDetailMat, 0, 2.72, 1.98, Math.PI * 0.25);
+
+            // 4. FIVE KHMER LOTUS PRASAT TOWERS (WITH CARVED NICHES & HOLOGRAPHIC REBUILD ON RUINED RIGHT TOWERS)
+            function buildLotusPrasat(tx, baseY, tz, baseWidth, totalHeight, tiers, stoneTierLimit = 99) {
+                const tierSectionH = (totalHeight * 0.84) / tiers;
+                const cellaH = tierSectionH * 1.65;
+
+                // Molded Sanctuary Plinth
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth * 1.14, 0.14, baseWidth * 1.14),
+                    weatheredBaseMat, tx, baseY + 0.07, tz
+                );
+
+                // Square Sanctuary Cella Body with Redented (Stepped Cruciform) Khmer Corners
+                const cellaMode = stoneTierLimit < 1 ? 'holoOnly' : 'both';
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth, cellaH, baseWidth),
+                    mainStoneMat, tx, baseY + cellaH * 0.5, tz, 0, cellaMode
+                );
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth * 0.86, cellaH * 1.02, baseWidth * 1.12),
+                    mainStoneMat, tx, baseY + cellaH * 0.5, tz, 0, cellaMode
+                );
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth * 1.12, cellaH * 1.02, baseWidth * 0.86),
+                    mainStoneMat, tx, baseY + cellaH * 0.5, tz, 0, cellaMode
+                );
+
+                // Cardinal False-Door Portals (Avant-Corps) with Colonnettes, Lintels & Pediments
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth * 0.52, cellaH * 0.84, baseWidth * 1.24),
+                    carvedDetailMat, tx, baseY + cellaH * 0.44, tz, 0, cellaMode
+                );
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth * 1.24, cellaH * 0.84, baseWidth * 0.52),
+                    carvedDetailMat, tx, baseY + cellaH * 0.44, tz, 0, cellaMode
+                );
+                // Recessed inner false-door shadow panels
+                addArchPart(
+                    new THREE.BoxGeometry(baseWidth * 0.26, cellaH * 0.62, baseWidth * 1.27),
+                    weatheredBaseMat, tx, baseY + cellaH * 0.38, tz, 0, cellaMode
+                );
+                // Triangular carved fronton pediments over cardinal portals
+                addArchPart(
+                    new THREE.ConeGeometry(baseWidth * 0.34, cellaH * 0.36, 4),
+                    carvedDetailMat, tx, baseY + cellaH * 0.96, tz + baseWidth * 0.48, Math.PI * 0.25, cellaMode
+                );
+
+                // Ogival Khmer Lotus Bud Tiers Tapering Upward
+                let currY = baseY + cellaH;
+                for (let i = 1; i < tiers; i++) {
+                    const t = i / tiers;
+                    const w = baseWidth * (1.0 - 0.70 * Math.pow(t, 1.16));
+                    const h = tierSectionH * (0.96 - 0.20 * t);
+                    const tierMode = i >= stoneTierLimit ? 'holoOnly' : 'both';
+
+                    // Recessed necking band under each lotus tier for deep horizontal shadow lines
+                    addArchPart(
+                        new THREE.BoxGeometry(w * 0.88, h * 0.26, w * 0.88),
+                        weatheredBaseMat, tx, currY + h * 0.13, tz, 0, tierMode
+                    );
+
+                    // Main carved lotus tier block + redented cross projection
+                    addArchPart(
+                        new THREE.BoxGeometry(w, h * 0.76, w),
+                        mainStoneMat, tx, currY + h * 0.60, tz, 0, tierMode
+                    );
+                    addArchPart(
+                        new THREE.BoxGeometry(w * 0.52, h * 0.78, w * 1.10),
+                        carvedDetailMat, tx, currY + h * 0.60, tz, 0, tierMode
+                    );
+                    addArchPart(
+                        new THREE.BoxGeometry(w * 1.10, h * 0.78, w * 0.52),
+                        carvedDetailMat, tx, currY + h * 0.60, tz, 0, tierMode
+                    );
+
+                    // Four corner antefix miniature spires on each tier (iconic Khmer temple silhouette)
+                    if (i < tiers - 1) {
+                        const cOff = w * 0.46;
+                        [-1, 1].forEach(cx => {
+                            [-1, 1].forEach(cz => {
+                                addArchPart(
+                                    new THREE.ConeGeometry(w * 0.09, h * 0.55, 4),
+                                    carvedDetailMat,
+                                    tx + cx * cOff, currY + h * 0.88, tz + cz * cOff,
+                                    Math.PI * 0.25, tierMode
+                                );
+                            });
+                        });
+                    }
+
+                    // Add weathered stepped fracture blocks right at the break line where stone meets hologram
+                    if (i === stoneTierLimit) {
+                        addArchPart(
+                            new THREE.BoxGeometry(w * 0.45, h * 0.36, w * 0.52),
+                            weatheredBaseMat, tx - w * 0.22, currY + h * 0.18, tz + w * 0.12, 0.08, 'stoneOnly'
+                        );
+                    }
+
+                    currY += h;
+                }
+
+                // Crown Lotus Bud Finial (Kalasa)
+                const finialMode = tiers >= stoneTierLimit ? 'holoOnly' : 'both';
+                const finialH = totalHeight * 0.16;
+                addArchPart(
+                    new THREE.CylinderGeometry(baseWidth * 0.08, baseWidth * 0.16, finialH * 0.38, 8),
+                    carvedDetailMat, tx, currY + finialH * 0.19, tz, 0, finialMode
+                );
+                addArchPart(
+                    new THREE.ConeGeometry(baseWidth * 0.13, finialH * 0.72, 8),
+                    carvedDetailMat, tx, currY + finialH * 0.70, tz, 0, finialMode
+                );
+            }
+
+            // Central Supreme Sanctuary Tower (Complete carved stone + subtle scan/structural overlay)
+            buildLotusPrasat(0, 1.72, -0.05, 1.42, 3.28, 7, 99);
+
+            // Western Flanking Towers (Pure weathered carved sandstone)
+            buildLotusPrasat(-1.85, 1.72, 0.85, 0.94, 2.12, 6, 99);
+            buildLotusPrasat(-1.98, 1.72, -1.15, 0.90, 1.98, 5, 99);
+
+            // Eastern Flanking Towers (Weathered stone base tiers -> missing upper lotus spires reconstructed in Hologram!)
+            buildLotusPrasat(1.85, 1.72, 0.85, 0.94, 2.12, 6, 3);
+            buildLotusPrasat(1.98, 1.72, -1.15, 0.90, 1.98, 5, 2);
+
+            // Outer Flanking Libraries / Sanctuary Pavilions (Left intact weathered stone; Far Right ruined & digitally rebuilt)
+            buildLotusPrasat(-3.42, 0.50, 1.65, 0.76, 1.45, 5, 99);
+            buildLotusPrasat(3.42, 0.50, 1.65, 0.76, 1.45, 5, 1);
+
+            // Scattered weathered fallen sandstone blocks around base for archaeological authenticity
+            const fallenBlocks = [
+                [-2.85, 0.14, 3.45, 0.34, 0.22, 0.28, 0.25],
+                [-3.65, 0.12, 2.85, 0.28, 0.18, 0.24, -0.4],
+                [2.95, 0.14, 3.20, 0.36, 0.22, 0.30, 0.32],
+                [3.85, 0.12, 2.45, 0.30, 0.20, 0.26, -0.22]
+            ];
+            fallenBlocks.forEach(([bx, by, bz, bw, bh, bd, brot]) => {
+                addArchPart(new THREE.BoxGeometry(bw, bh, bd), weatheredBaseMat, bx, by, bz, brot, 'stoneOnly');
+            });
+
+            // 5. SUBTLE VEGETATION / WEATHERED MOSS CLUSTERS AT STONE TERRACE BASES
+            const foliagePositions = [
+                [-3.95, 0.22, 2.45, 0.55], [-2.65, 0.56, 2.60, 0.38],
+                [-1.35, 0.20, 3.65, 0.34], [2.75, 0.54, 2.48, 0.34],
+                [-4.35, 0.18, 0.20, 0.65], [4.25, 0.18, 0.50, 0.48]
+            ];
+            foliagePositions.forEach(([fx, fy, fz, fs]) => {
+                const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(fs, 1), mossMat);
+                shrub.scale.set(1.35, 0.58, 1.15);
+                shrub.position.set(fx, fy, fz);
+                shrub.castShadow = true;
+                shrub.receiveShadow = true;
+                sandstoneGroup.add(shrub);
+            });
+
+            // Ground Archaeological Plain
+            const groundGeo = new THREE.PlaneGeometry(55, 45);
+            groundGeo.rotateX(-Math.PI * 0.5);
+            const groundMesh = new THREE.Mesh(groundGeo, groundStoneMat);
+            groundMesh.position.y = 0;
+            groundMesh.receiveShadow = true;
+            sandstoneGroup.add(groundMesh);
+
+            // 6. SPATIALLY-GRADED HOLOGRAPHIC RECONSTRUCTION VERTEX CLOUD
+            const ptGeo = new THREE.BufferGeometry();
+            ptGeo.setAttribute('position', new THREE.Float32BufferAttribute(reconVertices, 3));
+            reconPointMatRef = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                uniforms: {
+                    uSplitX: { value: reconSplitCurrent },
+                    uScanY: { value: 1.8 },
+                    uTime: { value: 0.0 },
+                    uIsLightMode: { value: currentTheme === 'light' ? 1.0 : 0.0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                },
+                vertexShader: `
+                    uniform float uPixelRatio;
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        vec4 mvPosition = viewMatrix * wp;
+                        gl_Position = projectionMatrix * mvPosition;
+                        gl_PointSize = 15.0 * uPixelRatio * (1.0 / max(-mvPosition.z, 1.0));
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uSplitX;
+                    uniform float uScanY;
+                    uniform float uTime;
+                    uniform float uIsLightMode;
+                    varying vec3 vWorldPos;
+                    void main() {
+                        float d = length(gl_PointCoord - vec2(0.5));
+                        if (d > 0.5) discard;
+
+                        float rel = (vWorldPos.x + sin(vWorldPos.z * 1.15) * 0.20 - vWorldPos.y * 0.16) - uSplitX;
+                        float reveal = smoothstep(-0.35, 0.85, rel);
+                        if (reveal <= 0.01) discard;
+
+                        float scanFlare = exp(-pow((rel + 0.05) * 3.0, 2.0));
+                        float yFlare = exp(-pow((vWorldPos.y - uScanY) * 4.5, 2.0));
+                        float core = smoothstep(0.5, 0.08, d);
+
+                        vec3 cyan = uIsLightMode > 0.5 ? vec3(0.02, 0.44, 0.50) : vec3(0.16, 0.87, 0.90);
+                        vec3 gold = uIsLightMode > 0.5 ? vec3(0.72, 0.45, 0.06) : vec3(0.95, 0.76, 0.36);
+                        vec3 col = mix(gold, cyan, smoothstep(-0.1, 0.9, rel));
+
+                        float alpha = core * reveal * (0.42 + 0.45 * scanFlare + 0.35 * yFlare);
+                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+                    }
+                `
+            });
+            shaderUniformsList.push(reconPointMatRef.uniforms);
+            reconPoints = new THREE.Points(ptGeo, reconPointMatRef);
+            wireframeGroup.add(reconPoints);
+
+            // 7. SUBTLE 3D HORIZONTAL SCANNING PLANE SLICE OVER RIGHT RECONSTRUCTION WING
+            const scanGeo = new THREE.RingGeometry(1.5, 4.6, 64);
+            scanGeo.rotateX(-Math.PI * 0.5);
+            const scanMat = new THREE.MeshBasicMaterial({
+                color: 0x29DDE3,
+                transparent: true,
+                opacity: 0.08,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending
+            });
+            scanPlaneMesh = new THREE.Mesh(scanGeo, scanMat);
+            scanPlaneMesh.position.set(1.15, 2.1, 0);
+            wireframeGroup.add(scanPlaneMesh);
+
+            templeGroup.add(sandstoneGroup);
+            templeGroup.add(wireframeGroup);
+
+            // Monumental three-quarter angle showcasing carved stone depth + rightward holographic progression
+            templeGroup.rotation.y = -0.24;
+            scene.add(templeGroup);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 4. ATMOSPHERIC MIST & FLOATING ARCHIVE / SANDSTONE DUST PARTICLES
+         * -------------------------------------------------------------------------- */
+        function createAtmosphereAndParticles() {
+            // Soft Golden-Sandstone Lowland Mist Banks around Temple Base
+            const mistCanvas = document.createElement('canvas');
+            mistCanvas.width = 256;
+            mistCanvas.height = 256;
+            const mctx = mistCanvas.getContext('2d');
+            const mGrad = mctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+            mGrad.addColorStop(0.0, 'rgba(215, 168, 74, 0.20)');
+            mGrad.addColorStop(0.5, 'rgba(184, 121, 73, 0.08)');
+            mGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            mctx.fillStyle = mGrad;
+            mctx.fillRect(0, 0, 256, 256);
+
+            const mistTex = new THREE.CanvasTexture(mistCanvas);
+            const mistCoords = [
+                [-2.6, 0.9, 2.2, 6.5],
+                [0.4, 0.75, 2.8, 7.2],
+                [3.1, 1.0, 1.4, 6.0],
+                [-1.0, 1.6, -1.8, 8.5]
+            ];
+            mistCoords.forEach(([mx, my, mz, ms]) => {
+                const spMat = new THREE.SpriteMaterial({
+                    map: mistTex,
+                    transparent: true,
+                    opacity: 0.52,
+                    depthWrite: false
+                });
+                const sp = new THREE.Sprite(spMat);
+                sp.position.set(mx, my, mz);
+                sp.scale.set(ms * 1.4, ms * 0.55, 1);
+                mistSprites.push(sp);
+                templeGroup.add(sp);
+            });
+
+            // Slow Drifting Archive & Historical Dust Particles (Gold on Left, Cyan on Right)
+            const count = 220;
+            const pGeo = new THREE.BufferGeometry();
+            const pos = new Float32Array(count * 3);
+            const cols = new Float32Array(count * 3);
+            const goldC = new THREE.Color(0xD7A84A);
+            const cyanC = new THREE.Color(0x29DDE3);
+            const violetC = new THREE.Color(0x7456FF);
+
+            for (let i = 0; i < count; i++) {
+                const px = (Math.random() - 0.42) * 18.0;
+                const py = 0.25 + Math.random() * 6.5;
+                const pz = (Math.random() - 0.45) * 12.0;
+                pos[i * 3] = px;
+                pos[i * 3 + 1] = py;
+                pos[i * 3 + 2] = pz;
+
+                // Intentional color semantics: Gold = History (left/center), Cyan = Archive Tech (right), rare Violet spark
+                let c = px > 1.2 ? cyanC : goldC;
+                if (i % 19 === 0) c = violetC;
+                cols[i * 3] = c.r;
+                cols[i * 3 + 1] = c.g;
+                cols[i * 3 + 2] = c.b;
+            }
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            pGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+
+            const pMat = new THREE.PointsMaterial({
+                size: 0.048,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.58,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            archiveParticles = new THREE.Points(pGeo, pMat);
+            scene.add(archiveParticles);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 5. LIGHTING & THEME SYNCHRONIZATION (NIGHT ARCHIVE vs DAYLIGHT ARCHAEOLOGY)
+         * -------------------------------------------------------------------------- */
+        function setupLighting() {
+            ambientHemiLight = new THREE.HemisphereLight(0x182944, 0x1A110B, 0.72);
+            scene.add(ambientHemiLight);
+
+            // Warm Ancient-Gold / Sandstone Raking Key Light illuminating Historical Architecture
+            sunWarmLight = new THREE.DirectionalLight(0xF2B968, 2.75);
+            sunWarmLight.position.set(-7.5, 6.2, 5.8);
+            sunWarmLight.castShadow = true;
+            sunWarmLight.shadow.mapSize.width = 2048;
+            sunWarmLight.shadow.mapSize.height = 2048;
+            sunWarmLight.shadow.camera.left = -7;
+            sunWarmLight.shadow.camera.right = 7;
+            sunWarmLight.shadow.camera.top = 7;
+            sunWarmLight.shadow.camera.bottom = -4;
+            sunWarmLight.shadow.bias = -0.0005;
+            scene.add(sunWarmLight);
+
+            // Warm Sandstone Uplight on Central Sanctuary
+            sandstoneRimLight = new THREE.PointLight(0xD7A84A, 2.2, 14);
+            sandstoneRimLight.position.set(-1.5, 2.2, 4.2);
+            scene.add(sandstoneRimLight);
+
+            // Cool Archive Cyan Rim Light on Digital Reconstruction Side
+            cyanTechLight = new THREE.PointLight(0x29DDE3, 2.6, 16);
+            cyanTechLight.position.set(5.2, 3.8, 2.6);
+            scene.add(cyanTechLight);
+        }
+
+        function applySceneTheme(theme) {
+            if (!scene || !renderer) return;
+
+            const isLight = theme === 'light';
+            shaderUniformsList.forEach(u => {
+                if (u.uIsLightMode) u.uIsLightMode.value = isLight ? 1.0 : 0.0;
+            });
+
+            if (isLight) {
+                // ARCHAEOLOGICAL ARCHIVE AT DAYLIGHT: Warm Limestone Sky, Deep Weathered Sandstone & Crisp Teal Scan
+                scene.background = new THREE.Color(0xE6DEC9);
+                scene.fog = new THREE.FogExp2(0xE6DEC9, 0.015);
+                renderer.toneMappingExposure = 0.94;
+
+                ambientHemiLight.color.setHex(0xCFE2F0);
+                ambientHemiLight.groundColor.setHex(0x6B482B);
+                ambientHemiLight.intensity = 0.58;
+
+                sunWarmLight.color.setHex(0xFFE8C2);
+                sunWarmLight.intensity = 1.42;
+                sandstoneRimLight.color.setHex(0xC98A2E);
+                sandstoneRimLight.intensity = 0.45;
+                cyanTechLight.color.setHex(0x087F8C);
+                cyanTechLight.intensity = 0.68;
+
+                // Grounded stone contrast against pale warm limestone plaza & sky
+                if (mainStoneMatRef) mainStoneMatRef.color.setHex(0x9C6234);
+                if (weatheredBaseMatRef) weatheredBaseMatRef.color.setHex(0x764623);
+                if (carvedDetailMatRef) carvedDetailMatRef.color.setHex(0xAD6F3C);
+                if (mossMatRef) mossMatRef.color.setHex(0x3E522E);
+                if (groundStoneMatRef) groundStoneMatRef.color.setHex(0xD8CEBA);
+
+                if (structuralLineMatRef) structuralLineMatRef.blending = THREE.NormalBlending;
+                if (holoShellMatRef) holoShellMatRef.blending = THREE.NormalBlending;
+                if (reconPointMatRef) reconPointMatRef.blending = THREE.NormalBlending;
+                if (scanPlaneMesh) {
+                    scanPlaneMesh.material.blending = THREE.NormalBlending;
+                    scanPlaneMesh.material.color.setHex(0x067480);
+                }
+                if (archiveParticles) {
+                    archiveParticles.material.blending = THREE.NormalBlending;
+                    archiveParticles.material.opacity = 0.45;
+                }
+                mistSprites.forEach(sp => {
+                    sp.material.opacity = 0.16;
+                });
+            } else {
+                // ANCIENT ARCHIVE AT NIGHT: Deep Space #02060D -> #08131E, Warm Gold & Cool Cyan
+                scene.background = new THREE.Color(0x030812);
+                scene.fog = new THREE.FogExp2(0x040A15, 0.056);
+                renderer.toneMappingExposure = 1.06;
+
+                ambientHemiLight.color.setHex(0x162842);
+                ambientHemiLight.groundColor.setHex(0x170F0A);
+                ambientHemiLight.intensity = 0.72;
+
+                sunWarmLight.color.setHex(0xF2B968);
+                sunWarmLight.intensity = 2.88;
+                sandstoneRimLight.color.setHex(0xD7A84A);
+                sandstoneRimLight.intensity = 2.25;
+                cyanTechLight.color.setHex(0x29DDE3);
+                cyanTechLight.intensity = 2.75;
+
+                if (mainStoneMatRef) mainStoneMatRef.color.setHex(0xC68955);
+                if (weatheredBaseMatRef) weatheredBaseMatRef.color.setHex(0x996138);
+                if (carvedDetailMatRef) carvedDetailMatRef.color.setHex(0xD79B62);
+                if (mossMatRef) mossMatRef.color.setHex(0x4C5C3B);
+                if (groundStoneMatRef) groundStoneMatRef.color.setHex(0x6E472B);
+
+                if (structuralLineMatRef) structuralLineMatRef.blending = THREE.AdditiveBlending;
+                if (holoShellMatRef) holoShellMatRef.blending = THREE.AdditiveBlending;
+                if (reconPointMatRef) reconPointMatRef.blending = THREE.AdditiveBlending;
+                if (scanPlaneMesh) {
+                    scanPlaneMesh.material.blending = THREE.AdditiveBlending;
+                    scanPlaneMesh.material.color.setHex(0x29DDE3);
+                }
+                if (archiveParticles) {
+                    archiveParticles.material.blending = THREE.AdditiveBlending;
+                    archiveParticles.material.opacity = 0.58;
+                }
+                mistSprites.forEach(sp => {
+                    sp.material.opacity = 0.52;
+                });
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+         * 6. RESPONSIVE CAMERA FRAMING (DESKTOP, TABLET & MOBILE COMPOSITIONS)
+         * -------------------------------------------------------------------------- */
+        function updateResponsiveComposition() {
+            if (!camera || !renderer || !templeGroup) return;
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const pr = Math.min(window.devicePixelRatio, 2);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(pr);
+            if (reconPointMatRef && reconPointMatRef.uniforms.uPixelRatio) {
+                reconPointMatRef.uniforms.uPixelRatio.value = pr;
+            }
+
+            if (w < 768) {
+                // Mobile: Position monument cleanly in upper-center hero window above title & CTA
+                templeGroup.position.set(0.0, 0.65, -1.2);
+                camera.position.set(0.0, 2.65, 9.6);
+                camera.lookAt(0.0, 2.05, 0.0);
+            } else if (w < 1024) {
+                // Tablet: Balanced right-offset framing
+                templeGroup.position.set(1.35, -0.35, -0.4);
+                camera.position.set(0.0, 2.45, 9.1);
+                camera.lookAt(0.35, 2.0, 0.0);
+            } else {
+                // Desktop: Full cinematic composition — left copy clear, central/right monumental sanctuary
+                templeGroup.position.set(1.85, -0.48, 0.0);
+                camera.position.set(-0.2, 2.42, 8.55);
+                camera.lookAt(0.55, 2.05, 0.0);
+            }
+
+            updateEraConnectionBeam();
+        }
+
+        /* --------------------------------------------------------------------------
+         * 7. DYNAMIC CONNECTION FILAMENT (SELECTED ERA NODE -> HERO ARCHITECTURE)
+         * -------------------------------------------------------------------------- */
+        function updateEraConnectionBeam() {
+            const pathEl = document.getElementById('eraConnectionPath');
+            const anchorEl = document.getElementById('eraTargetAnchor');
+            const heroSection = document.getElementById('archive-hero');
+            const activeBtn = document.querySelector('.era-node-btn[aria-current="step"]');
+
+            if (!pathEl || !anchorEl || !heroSection || !activeBtn) return;
+
+            // Hide decorative tether on very narrow screens to keep mobile ultra-clean
+            if (window.innerWidth < 640) {
+                pathEl.setAttribute('d', '');
+                anchorEl.setAttribute('opacity', '0');
+                return;
+            }
+
+            const heroRect = heroSection.getBoundingClientRect();
+            const btnRect = activeBtn.getBoundingClientRect();
+
+            const startX = btnRect.left + btnRect.width * 0.5 - heroRect.left;
+            const startY = btnRect.top + 8 - heroRect.top;
+
+            // Target point on the 3D Khmer Monument in hero space
+            const focusRatio = parseFloat(activeBtn.getAttribute('data-focus') || '0.52');
+            const targetX = heroRect.width * (window.innerWidth >= 1024 ? (0.56 + (focusRatio - 0.5) * 0.16) : 0.58);
+            const targetY = heroRect.height * 0.42;
+
+            const ctrlY1 = startY - (startY - targetY) * 0.48;
+            const ctrlY2 = targetY + (startY - targetY) * 0.25;
+
+            const d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${startX.toFixed(1)} ${ctrlY1.toFixed(1)}, ${targetX.toFixed(1)} ${ctrlY2.toFixed(1)}, ${targetX.toFixed(1)} ${targetY.toFixed(1)}`;
+            pathEl.setAttribute('d', d);
+
+            anchorEl.setAttribute('cx', targetX.toFixed(1));
+            anchorEl.setAttribute('cy', targetY.toFixed(1));
+            anchorEl.setAttribute('opacity', '0.75');
+        }
+
+        /* --------------------------------------------------------------------------
+         * 8. UI INTERACTIONS: ERA SELECTION, ARCHIVE GUIDE, CTAs & THEME TOGGLE
+         * -------------------------------------------------------------------------- */
+        function showSystemWhisper(message) {
+            const notice = document.getElementById('heroSystemNotice');
+            if (!notice) return;
+            notice.textContent = message;
+            notice.style.opacity = '1';
+        }
+
+        function selectEraNode(targetBtn) {
+            const buttons = document.querySelectorAll('.era-node-btn');
+            buttons.forEach(btn => {
+                const isSelected = btn === targetBtn;
+                const eraName = btn.getAttribute('data-era');
+                const ring = btn.querySelector('.era-scan-ring');
+                const dot = btn.querySelector('.era-dot');
+                const label = btn.querySelector('.era-label');
+
+                if (isSelected) {
+                    btn.setAttribute('aria-current', 'step');
+                    ring.classList.remove('hidden');
+                    dot.className = 'era-dot w-3 h-3 rotate-45 rounded-[2px] border transition-all';
+                    dot.style.backgroundColor = 'var(--ancient-gold)';
+                    dot.style.borderColor = 'var(--ancient-gold-strong)';
+                    label.className = 'era-label text-[10px] sm:text-xs tracking-[0.16em] uppercase font-bold transition-colors';
+                    label.style.color = 'var(--ancient-gold)';
+                    label.textContent = `◆ ${eraName}`;
+                } else {
+                    btn.removeAttribute('aria-current');
+                    ring.classList.add('hidden');
+                    dot.className = 'era-dot w-2.5 h-2.5 rounded-full border transition-all';
+                    dot.style.backgroundColor = 'var(--bg-space-2)';
+                    dot.style.borderColor = 'var(--sandstone)';
+                    label.className = 'era-label text-[10px] sm:text-[11px] tracking-[0.14em] uppercase font-medium transition-colors';
+                    label.style.color = 'var(--text-muted)';
+                    label.textContent = eraName;
+                }
+            });
+
+            activeEra = targetBtn.getAttribute('data-era') || 'ANGKOR';
+            const focusVal = parseFloat(targetBtn.getAttribute('data-focus') || '0.52');
+
+            // Subtly shift holographic reconstruction horizon as eras progress from Ancient -> Modern
+            reconSplitTarget = 1.35 - focusVal * 1.9;
+
+            const readout = document.getElementById('selectedEraReadout');
+            const thresholdName = document.getElementById('thresholdEraName');
+            if (readout) readout.textContent = `ACTIVE ERA: ${activeEra}`;
+            if (thresholdName) thresholdName.textContent = activeEra;
+
+            updateEraConnectionBeam();
+        }
+
+        function setupInterfaceEvents() {
+            // 1. Time Portal Era Coordinate Nodes
+            document.querySelectorAll('.era-node-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectEraNode(btn);
+                });
+            });
+
+            // 2. Secondary CTA: EXPLORE ANGKOR focuses the Angkor coordinate & architectural scan
+            const exploreAngkorBtn = document.getElementById('exploreAngkorBtn');
+            if (exploreAngkorBtn) {
+                exploreAngkorBtn.addEventListener('click', () => {
+                    const angkorBtn = document.querySelector('.era-node-btn[data-era="ANGKOR"]');
+                    if (angkorBtn) selectEraNode(angkorBtn);
+                    reconSplitTarget = 0.22;
+                    showSystemWhisper('ANGKOR COORDINATE LOCKED • Architectural Sanctuary Reconstruction Active.');
+                });
+            }
+
+            // 3. Primary CTA: ENTER THE TIMELINE smooth focus to timeline threshold
+            const enterTimelineBtn = document.getElementById('enterTimelineBtn');
+            if (enterTimelineBtn) {
+                enterTimelineBtn.addEventListener('click', () => {
+                    showSystemWhisper(`Selected era: ${activeEra}. The full timeline is coming soon.`);
+                });
+            }
+
+            // 5. Intelligent Archive Guide Pathway Pills (Navigation Placeholders)
+            const guideGreeting = document.getElementById('guideGreetingText');
+            const pathwayResponses = {
+                'Timeline': '“The Time Portal below is aligned to Angkor. Select any era coordinate to preview its historical horizon.”',
+                'Places': '“Monumental sites and sacred landscapes module will unlock inside the Places archive sector.”',
+                'People': '“Builders, thinkers, sovereigns, and everyday voices of Cambodia are indexed for upcoming exploration.”',
+                'Artifacts': '“Inscriptions, stone reliefs, bronzes, and ceramics are queued for 3D Archive Reconstruction.”',
+                'History Missions': '“Interactive History Missions will connect Command Center learners directly with primary discoveries.”'
+            };
+
+            document.querySelectorAll('.guide-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    const pathway = pill.getAttribute('data-pathway');
+                    document.querySelectorAll('.guide-pill').forEach(p => {
+                        p.style.background = 'transparent';
+                        p.style.color = 'var(--text-secondary)';
+                    });
+                    pill.style.background = pathway === 'History Missions'
+                        ? 'var(--command-violet-soft)'
+                        : 'var(--archive-cyan-soft)';
+                    pill.style.color = 'var(--text-primary)';
+
+                    if (guideGreeting && pathwayResponses[pathway]) {
+                        guideGreeting.textContent = pathwayResponses[pathway];
+                    }
+                });
+            });
+
+            // 6. Theme Switcher: Dark ("Ancient Archive at Night") <-> Light ("Archaeological Archive at Daylight")
+            const themeBtn = document.getElementById('themeToggleBtn');
+            const iconMoon = document.getElementById('themeIconMoon');
+            const iconSun = document.getElementById('themeIconSun');
+            const themeLabel = document.getElementById('themeLabel');
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', () => {
+                    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', currentTheme);
+                    try { localStorage.setItem('cmc-theme', currentTheme); } catch (_) {}
+                    themeBtn.setAttribute('aria-pressed', currentTheme === 'light' ? 'true' : 'false');
+
+                    if (currentTheme === 'light') {
+                        iconMoon.classList.add('hidden');
+                        iconSun.classList.remove('hidden');
+                        if (themeLabel) themeLabel.textContent = 'Daylight Site';
+                    } else {
+                        iconSun.classList.add('hidden');
+                        iconMoon.classList.remove('hidden');
+                        if (themeLabel) themeLabel.textContent = 'Night Archive';
+                    }
+
+                    applySceneTheme(currentTheme);
+                });
+            }
+
+            // 7. Gentle Damped Pointer Parallax (Disabled automatically if prefers-reduced-motion)
+            window.addEventListener('mousemove', (e) => {
+                if (prefersReducedMotion.matches) return;
+                pointerNorm.targetX = (e.clientX / window.innerWidth - 0.5) * 2.0;
+                pointerNorm.targetY = (e.clientY / window.innerHeight - 0.5) * 2.0;
+            }, { passive: true });
+
+            window.addEventListener('resize', updateResponsiveComposition);
+            window.addEventListener('scroll', updateEraConnectionBeam, { passive: true });
+        }
+
+        /* --------------------------------------------------------------------------
+         * 9. INITIALIZATION & CALM ENVIRONMENTAL ANIMATION LOOP
+         * -------------------------------------------------------------------------- */
+        function initArchiveExperience() {
+            const canvas = document.getElementById('khmerArchiveCanvas');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+
+            renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                antialias: true,
+                powerPreference: 'high-performance'
+            });
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            setupLighting();
+            buildKhmerMonument();
+            createAtmosphereAndParticles();
+            applySceneTheme(currentTheme);
+            updateResponsiveComposition();
+            // Draw initial connection line once layout settles
+            requestAnimationFrame(updateEraConnectionBeam);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsed = (performance.now() - clockStart) * 0.001;
+            const reduced = prefersReducedMotion.matches;
+
+            // Smooth interpolation of sandstone-to-hologram frontier
+            reconSplitCurrent += (reconSplitTarget - reconSplitCurrent) * 0.04;
+
+            // Extremely slow, calm scanning elevation cycle
+            const scanY = reduced ? 2.15 : (1.85 + Math.sin(elapsed * 0.38) * 1.45);
+
+            shaderUniformsList.forEach(u => {
+                u.uSplitX.value = reconSplitCurrent;
+                u.uScanY.value = scanY;
+                u.uTime.value = elapsed;
+            });
+
+            if (scanPlaneMesh) {
+                scanPlaneMesh.position.y = scanY;
+                scanPlaneMesh.material.opacity = reduced ? 0.04 : (0.05 + 0.03 * Math.sin(elapsed * 0.9));
+            }
+
+            if (!reduced) {
+                // Very subtle damped parallax on the monument (calm, grounded, never spinning)
+                pointerNorm.x += (pointerNorm.targetX - pointerNorm.x) * 0.035;
+                pointerNorm.y += (pointerNorm.targetY - pointerNorm.y) * 0.035;
+
+                if (templeGroup) {
+                    templeGroup.rotation.y = -0.24 + pointerNorm.x * 0.045;
+                    templeGroup.rotation.x = pointerNorm.y * 0.018;
+                }
+
+                // Very slow drifting particles
+                if (archiveParticles) {
+                    archiveParticles.rotation.y = elapsed * 0.012;
+                    archiveParticles.position.y = Math.sin(elapsed * 0.25) * 0.08;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('load', function () {
+            // Navigation and era controls remain usable even without WebGL.
+            setupInterfaceEvents();
+            if (currentTheme === 'light') {
+                document.getElementById('themeToggleBtn').setAttribute('aria-pressed', 'true');
+                document.getElementById('themeIconMoon').classList.add('hidden');
+                document.getElementById('themeIconSun').classList.remove('hidden');
+                document.getElementById('themeLabel').textContent = 'Daylight Site';
+            }
+            try {
+                initArchiveExperience();
+                animate();
+            } catch (error) {
+                console.warn('Khmer Time Archive: 3D view unavailable; showing the static background.', error);
+            }
+        });
+    </script>
 </body>
 </html>
