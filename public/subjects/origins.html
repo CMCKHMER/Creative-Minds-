@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khmer Time Archive — Coordinate 01: Origins (c. 70,000 BCE – 100 CE)</title>
+    <link rel="stylesheet" href="./origins-utilities.css" />
+    <script src="../assets/js/cmc-auth-gate.js"></script>
+    <script src="../assets/vendor/chart-4.4.8.umd.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #F7F3EB;
+            color: #1F1B16;
+            overflow-x: hidden;
+        }
+        .font-serif-editorial {
+            font-family: 'Newsreader', Georgia, serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 290px;
+            max-height: 360px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 330px;
+            }
+        }
+        .tab-active {
+            background-color: #29231C;
+            color: #FAF6EE;
+            border-color: #29231C;
+        }
+        .tab-inactive {
+            background-color: #EFE8DA;
+            color: #4A4035;
+            border-color: #DCD1BE;
+        }
+        .tab-inactive:hover {
+            background-color: #E5DBC7;
+            color: #1F1B16;
+        }
+        .era-card-active {
+            border-color: #9E6E16;
+            background-color: #FFFDF8;
+            box-shadow: 0 10px 25px -8px rgba(158, 110, 22, 0.18);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-[#9E6E16]/20 selection:text-[#1F1B16]">
+
+<!-- Chosen Palette: Warm Laterite & Limestone Archive (#F7F3EB warm ivory paper background, #EFE8DA sandstone secondary panels, #29231C deep charcoal ink, #9E6E16 antique Khmer bronze-gold accent, #1D6E73 Tonle Sap hydro-teal secondary accent, #9C4A2B laterite terracotta highlight) -->
+
+<!-- Application Structure Plan: Designed as a non-linear, task-oriented Interactive Historical Explorer ("Khmer Time Archive — Coordinate 01: Origins") rather than a static linear essay. Users begin with a concise narrative thesis and key archaeological metrics, then navigate smoothly across four complementary analytical lenses: (1) "Ecological Engine" (interactive seasonal Monsoon & Tonle Sap Hydrological Pulse simulator + chart explaining why water reversal shaped early Cambodian ingenuity), (2) "70,000-Year Horizon" (interactive chronological timeline across Paleolithic, Hoabinhian, Neolithic, Bronze, and Iron Ages with material/social shift visualization), (3) "Archaeological Atlas" (filterable directory and detailed dossier inspector covering Laang Spean, Samrong Sen, Memot, Mlu Prei, Koh Ta Meas, Lovea, Phum Snay, and Prohear), and (4) "Living Continuity Matrix" (interactive bridge mapping prehistoric innovations—circular earthworks, stilt carpentry, bronze/iron smithing, Neak Ta & Naga traditions—directly to classical Angkorian architecture and Khmer identity). This structure transforms dense prehistoric synthesis into active comparison, seasonal simulation, and site-by-site discovery. -->
+
+<!-- Visualization & Content Choices:
+1. Tonle Sap Seasonal Flood Pulse Chart (Goal: Change/Inform -> Interactive Line & Bar Combo Chart via Chart.js Canvas -> Season toggle + month scrubber updating water surface area, Mekong flow direction, and ancient subsistence strategies -> Clearly illustrates the unique hydrological reversal driving Cambodian adaptation; NO SVG).
+2. Prehistoric Complexity & Exchange Trajectory Chart (Goal: Compare/Change -> Interactive Radar / Multi-Axis Bar Chart via Chart.js Canvas -> Era selector buttons updating technological, agricultural, and long-distance trade indices alongside curated narrative synthesis -> Allows instant comparison across 5 prehistoric eras; NO SVG).
+3. Archaeological Site Coordinate Explorer (Goal: Organize/Inform -> Filterable HTML/Tailwind Grid + Interactive Dossier Card -> Era filter pills + search input + site selection updating artifact inventory, stratigraphic notes, and significance -> Replaces static bullet lists with tactile inspection; NO SVG).
+4. Prehistoric-to-Angkor Continuity Bridge (Goal: Relationships/Organize -> Interactive Two-Column Matrix Cards -> Clicking any prehistoric foundation highlights its classical Khmer architectural/spiritual descendant with comparative notes -> Reinforces the report's core revisionist thesis; NO SVG). -->
+
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="sticky top-0 z-30 bg-[#F7F3EB]/95 backdrop-blur-md border-b border-[#DCD1BE]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a href="./cambodia-history.html#eraNodeList" class="px-3 py-2 rounded-lg border border-[#DCD1BE] text-xs font-semibold text-[#4A4035] hover:bg-[#EFE8DA]" aria-label="Return to the Khmer Time Archive timeline">← Archive</a>
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#29231C] text-[#E6B85C] font-bold text-xs tracking-wider">
+                    01
+                </span>
+                <div>
+                    <div class="text-[11px] font-bold tracking-[0.2em] uppercase text-[#9E6E16]">
+                        Khmer Time Archive • Coordinate 01
+                    </div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-[#1F1B16]">
+                        ORIGINS: Before the Stone Sanctuaries
+                    </h1>
+                </div>
+            </div>
+
+            <nav aria-label="Primary Section Navigation" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+                <a href="#section-ecology" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4A4035] hover:bg-[#EFE8DA] transition whitespace-nowrap">
+                    1. Monsoon Engine
+                </a>
+                <a href="#section-chronology" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4A4035] hover:bg-[#EFE8DA] transition whitespace-nowrap">
+                    2. Deep-Time Eras
+                </a>
+                <a href="#section-atlas" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4A4035] hover:bg-[#EFE8DA] transition whitespace-nowrap">
+                    3. Site Atlas (9)
+                </a>
+                <a href="#section-continuity" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4A4035] hover:bg-[#EFE8DA] transition whitespace-nowrap">
+                    4. Angkor Roots
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14">
+
+        <aside class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-4 text-sm leading-relaxed text-[#4A4035]" aria-label="Content review notice">
+            <strong>Content review:</strong> This supplied learning resource does not include citations and has not yet been independently verified. Dates, archaeological interpretations and continuity claims should be reviewed against reliable sources before classroom use. The charts use illustrative values, not measured datasets.
+        </aside>
+
+        <!-- HERO THESIS & ARCHIVE OVERVIEW -->
+        <section aria-labelledby="prologue-heading" class="bg-[#EFE8DA]/75 border border-[#DCD1BE] rounded-3xl p-6 sm:p-10 shadow-sm">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFFDF8] border border-[#DCD1BE] text-[11px] font-bold tracking-[0.16em] uppercase text-[#9C4A2B]">
+                        <span>◆ Chronological Horizon: c. 70,000 BCE – 100 CE</span>
+                    </div>
+                    <h2 id="prologue-heading" class="font-serif-editorial text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.15] text-[#1F1B16]">
+                        Landscape, Deep Time, and the Indigenous Foundations of Cambodia
+                    </h2>
+                    <p class="text-sm sm:text-base leading-relaxed text-[#3E362E]">
+                        Long before sandstone blocks were quarried from Phnom Kulen or Sanskrit inscriptions were chiseled into temple doorjambs, prehistoric communities were already farming, casting bronze, and honoring ancestors directly beneath the future plain of Angkor. Modern excavations at <strong>Koh Ta Meas</strong>, <strong>Laang Spean</strong>, <strong>Memot</strong>, and <strong>Prohear</strong> reveal that classical Khmer civilization grew out of millennia of local innovation rather than sudden foreign importation.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-5 grid grid-cols-2 gap-3.5">
+                    <div class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-[#6E6254]">Earliest Cave Record</div>
+                        <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#1F1B16]">71,000 <span class="text-sm font-semibold text-[#9E6E16]">yrs</span></div>
+                        <p class="mt-1.5 text-xs text-[#574D41]">Stratified Paleolithic &amp; Hoabinhian layers at Laang Spean, Battambang.</p>
+                    </div>
+                    <div class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-[#6E6254]">Tonlé Sap Surge</div>
+                        <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#1D6E73]">4.5× <span class="text-sm font-semibold">area</span></div>
+                        <p class="mt-1.5 text-xs text-[#574D41]">Annual monsoon Mekong flow reversal expanding the Great Lake ecosystem.</p>
+                    </div>
+                    <div class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-[#6E6254]">Red-Soil Earthworks</div>
+                        <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#9C4A2B]">150–250<span class="text-sm font-semibold">m</span></div>
+                        <p class="mt-1.5 text-xs text-[#574D41]">Concentric Neolithic ramparts and ditches across the Memotian plateau.</p>
+                    </div>
+                    <div class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-[#6E6254]">Angkor Sub-Soil</div>
+                        <div class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#9E6E16]">1200 <span class="text-sm font-semibold">BCE</span></div>
+                        <p class="mt-1.5 text-xs text-[#574D41]">Bronze Age cemetery at Koh Ta Meas beneath the West Baray reservoir.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 1: THE MONSOON CRUCIBLE (ECOLOGY & HYDROLOGY) -->
+        <section id="section-ecology" aria-labelledby="ecology-heading" class="space-y-6">
+            <div class="max-w-3xl space-y-2">
+                <div class="text-xs font-bold tracking-[0.18em] uppercase text-[#1D6E73]">
+                    01 • Ecological &amp; Hydrological Foundations
+                </div>
+                <h2 id="ecology-heading" class="text-2xl sm:text-3xl font-extrabold text-[#1F1B16]">
+                    The Monsoon Crucible: Geography as Cambodia’s First Architect
+                </h2>
+                <p class="text-sm sm:text-base text-[#4A4035] leading-relaxed">
+                    Cambodia’s basin is ringed by the Cardamom, Dângrêk, and Annamite ranges and drained by the Mekong–Tonlé Sap system. Explore how the annual reversal of the Tonlé Sap River dictated seasonal foraging, recession rice farming, and early hydraulic engineering.
+                </p>
+            </div>
+
+            <div class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-3xl p-5 sm:p-8 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#EAE0CE]">
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Select Hydrological Season">
+                        <button type="button" data-season="all" class="season-btn tab-active px-3.5 py-2 rounded-xl text-xs font-semibold border transition">
+                            Full Annual Cycle
+                        </button>
+                        <button type="button" data-season="wet" class="season-btn tab-inactive px-3.5 py-2 rounded-xl text-xs font-semibold border transition">
+                            Wet Monsoon Surge (May–Oct)
+                        </button>
+                        <button type="button" data-season="dry" class="season-btn tab-inactive px-3.5 py-2 rounded-xl text-xs font-semibold border transition">
+                            Dry Retreat &amp; Harvest (Nov–Apr)
+                        </button>
+                    </div>
+                    <div id="seasonFlowBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1D6E73]/10 text-[#1D6E73] text-xs font-bold">
+                        <span>⇄ Annual Flow Reversal Active</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 items-center">
+                    <div class="lg:col-span-7">
+                        <div class="chart-container">
+                            <canvas id="tonleSapChart" role="img" aria-label="Illustrative seasonal lake area and flow pattern. Use the season buttons for a text description.">Illustrative seasonal pattern; see the descriptions beside this chart.</canvas>
+                        </div>
+                        <p class="mt-3 text-xs text-center text-[#6E6254]">
+                            Illustrative seasonal pattern of Tonlé Sap surface area and relative flood-pulse intensity; the plotted monthly values are not measured data.
+                        </p>
+                    </div>
+
+                    <div id="seasonDetailPanel" class="lg:col-span-5 bg-[#F7F3EB] border border-[#DCD1BE] rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span id="seasonTag" class="text-[11px] font-bold uppercase tracking-widest text-[#1D6E73]">
+                                Annual Hydrological Rhythm
+                            </span>
+                            <span id="seasonMetric" class="text-xs font-bold px-2.5 py-0.5 rounded bg-[#FFFDF8] border border-[#DCD1BE] text-[#1F1B16]">
+                                2,700 → 12,000+ km²
+                            </span>
+                        </div>
+                        <h3 id="seasonTitle" class="text-lg font-bold text-[#1F1B16]">
+                            Dual-Season Ecological Flexibility
+                        </h3>
+                        <p id="seasonDesc" class="text-sm leading-relaxed text-[#3E362E]">
+                            Between May and October, swollen Mekong floodwaters push northward up the Tonlé Sap River, expanding the Great Lake more than fourfold into inundated spawning forests. In November, the current reverses toward the Mekong Delta, exposing nutrient-rich alluvial plains.
+                        </p>
+                        <div class="pt-3 border-t border-[#DCD1BE] space-y-2">
+                            <div class="text-xs font-bold uppercase tracking-wider text-[#9E6E16]">
+                                Prehistoric Human Adaptation
+                            </div>
+                            <ul id="seasonBullets" class="text-xs sm:text-sm text-[#3E362E] space-y-1.5 list-disc pl-4">
+                                <li><strong>Elevated Living Platforms:</strong> Shell middens (<em>Samrong Sen</em>) and timber stilt houses elevated villages above floodwaters.</li>
+                                <li><strong>Recession Rice &amp; Bunds:</strong> Farmers captured retreating floodwater and silt for fertile dry-season harvests.</li>
+                                <li><strong>Moated Storage:</strong> Iron Age circular moats (<em>Lovea</em>) stored monsoon runoff for parched dry months.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: CHRONOLOGICAL EVOLUTION (70,000 BCE – 100 CE) -->
+        <section id="section-chronology" aria-labelledby="chronology-heading" class="space-y-6">
+            <div class="max-w-3xl space-y-2">
+                <div class="text-xs font-bold tracking-[0.18em] uppercase text-[#9E6E16]">
+                    02 • Deep-Time Technological &amp; Social Trajectory
+                </div>
+                <h2 id="chronology-heading" class="text-2xl sm:text-3xl font-extrabold text-[#1F1B16]">
+                    Five Horizons of Prehistoric Innovation
+                </h2>
+                <p class="text-sm sm:text-base text-[#4A4035] leading-relaxed">
+                    Select any era below to trace how Cambodian societies evolved from mobile Paleolithic river-terrace foragers into iron-forging, wet-rice chiefdoms linked to Maritime Silk Road networks.
+                </p>
+            </div>
+
+            <!-- Interactive Era Selector Strip -->
+            <div id="eraSelectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" role="tablist" aria-label="Prehistoric Eras">
+                <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Active Era Dossier + Quantitative Profile Chart -->
+            <div class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-3xl p-5 sm:p-8 shadow-sm">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="eraDateBadge" class="px-3 py-1 rounded-full bg-[#9E6E16]/15 text-[#9E6E16] text-xs font-bold">
+                                c. 70,000 – 11,000 BCE
+                            </span>
+                            <span id="eraSubBadge" class="px-3 py-1 rounded-full bg-[#EFE8DA] text-[#4A4035] text-xs font-semibold">
+                                Mekong Terraces &amp; Karst Caves
+                            </span>
+                        </div>
+                        <h3 id="eraTitle" class="text-2xl font-extrabold text-[#1F1B16]">
+                            Paleolithic Foragers
+                        </h3>
+                        <p id="eraNarrative" class="text-sm sm:text-base leading-relaxed text-[#3E362E]">
+                            Early Homo sapiens—and potentially archaic hominins before them—moved along elevated quartz and quartzite gravel terraces overlooking the Mekong between Stung Treng and Kratie, while sheltering in limestone caverns like Laang Spean during cooler, drier Ice Age climates.
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                            <div class="bg-[#F7F3EB] border border-[#DCD1BE] rounded-xl p-3.5">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-[#9C4A2B]">Signature Material Toolkit</div>
+                                <p id="eraToolkit" class="mt-1 text-xs sm:text-sm text-[#29231C] font-medium">
+                                    Quartzite pebble choppers, flaked stone scrapers, and organic bamboo/hardwood implements.
+                                </p>
+                            </div>
+                            <div class="bg-[#F7F3EB] border border-[#DCD1BE] rounded-xl p-3.5">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-[#1D6E73]">Social &amp; Symbolic Life</div>
+                                <p id="eraSocial" class="mt-1 text-xs sm:text-sm text-[#29231C] font-medium">
+                                    Small, highly mobile foraging bands adapted to river corridors and seasonal upland caves.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="pt-1">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#6E6254]">Key Type Sites: </span>
+                            <span id="eraSitesList" class="text-xs sm:text-sm font-semibold text-[#1F1B16]">
+                                Stung Treng–Kratie Mekong Terraces, Laang Spean (Lower Layers)
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-6">
+                        <div class="bg-[#F7F3EB]/70 border border-[#DCD1BE] rounded-2xl p-4">
+                            <div class="text-xs font-bold uppercase tracking-wider text-center text-[#574D41] mb-2">
+                                Illustrative Era Comparison (Not Measured Data)
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="eraCapabilityChart" role="img" aria-label="Illustrative comparison of eras, not measured data. Use the era buttons for descriptions.">Illustrative era comparison; see the era descriptions beside this chart.</canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: ARCHAEOLOGICAL COORDINATES ATLAS -->
+        <section id="section-atlas" aria-labelledby="atlas-heading" class="space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div class="max-w-2xl space-y-2">
+                    <div class="text-xs font-bold tracking-[0.18em] uppercase text-[#9C4A2B]">
+                        03 • Primary Excavations &amp; Material Evidence
+                    </div>
+                    <h2 id="atlas-heading" class="text-2xl sm:text-3xl font-extrabold text-[#1F1B16]">
+                        Archaeological Coordinates Index
+                    </h2>
+                    <p class="text-sm sm:text-base text-[#4A4035] leading-relaxed">
+                        Filter Cambodia’s foundational prehistoric sites by period or search artifacts (such as <em>lithophones</em>, <em>bronze drums</em>, or <em>phytoliths</em>) to inspect excavation discoveries.
+                    </p>
+                </div>
+
+                <!-- Search Input -->
+                <div class="w-full md:w-72">
+                    <label for="siteSearchInput" class="sr-only">Search archaeological sites or artifacts</label>
+                    <input id="siteSearchInput"
+                           type="search"
+                           placeholder="Search site, province, or artifact..."
+                           class="w-full px-4 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#DCD1BE] text-sm text-[#1F1B16] placeholder-[#7C7061] focus:outline-none focus:border-[#9E6E16]" />
+                </div>
+            </div>
+
+            <!-- Filter Pills -->
+            <div id="siteFilterBar" class="flex flex-wrap gap-2" role="group" aria-label="Filter sites by archaeological period">
+                <button type="button" data-filter="ALL" class="site-filter-btn tab-active px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">
+                    All Sites (9)
+                </button>
+                <button type="button" data-filter="Paleolithic / Hoabinhian" class="site-filter-btn tab-inactive px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">
+                    Paleolithic &amp; Hoabinhian
+                </button>
+                <button type="button" data-filter="Neolithic" class="site-filter-btn tab-inactive px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">
+                    Neolithic Villages &amp; Earthworks
+                </button>
+                <button type="button" data-filter="Bronze Age" class="site-filter-btn tab-inactive px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">
+                    Bronze Age
+                </button>
+                <button type="button" data-filter="Iron Age" class="site-filter-btn tab-inactive px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">
+                    Iron Age Chiefdoms
+                </button>
+            </div>
+
+            <!-- Atlas Grid + Live Detail Drawer -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div id="sitesCardGrid" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Site cards populated by JS -->
+                </div>
+
+                <aside id="siteInspectorCard" aria-live="polite" class="lg:col-span-5 lg:sticky lg:top-20 bg-[#FFFDF8] border-2 border-[#9E6E16]/40 rounded-3xl p-6 shadow-md space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="inspPeriod" class="px-2.5 py-1 rounded-md bg-[#9E6E16]/15 text-[#9E6E16] text-[11px] font-bold uppercase tracking-wider">
+                            Paleolithic – Neolithic
+                        </span>
+                        <span id="inspProvince" class="text-xs font-semibold text-[#6E6254]">
+                            Battambang Province
+                        </span>
+                    </div>
+
+                    <div>
+                        <h3 id="inspName" class="text-2xl font-extrabold text-[#1F1B16]">
+                            Laang Spean ("Cave of Bridges")
+                        </h3>
+                        <p id="inspDates" class="text-xs font-bold text-[#9C4A2B] mt-0.5">
+                            c. 71,000 years ago – 1300 BCE
+                        </p>
+                    </div>
+
+                    <p id="inspSummary" class="text-sm leading-relaxed text-[#3E362E]">
+                        A limestone karst cavern atop Phnom Teak Treang preserving Cambodia’s longest continuous stratigraphic archive. Excavated by Cécile and Roland Mourer and joint Cambodian-French teams, it documents Ice Age foragers, Hoabinhian cobble-tool makers, red hematite ochre grinding, and ornate Neolithic burials.
+                    </p>
+
+                    <div class="bg-[#F7F3EB] border border-[#DCD1BE] rounded-2xl p-4 space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#1D6E73]">
+                            Diagnostic Artifacts &amp; Features
+                        </div>
+                        <ul id="inspArtifacts" class="text-xs sm:text-sm text-[#29231C] space-y-1 list-disc pl-4">
+                            <li>Unifacial river-cobble "sumatraliths" &amp; bamboo-working choppers</li>
+                            <li>Grinding stones stained with red hematite ochre</li>
+                            <li>Early cord-marked earthenware &amp; c. 1300 BCE ritual burials</li>
+                        </ul>
+                    </div>
+
+                    <div class="pt-1 border-t border-[#EAE0CE]">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#6E6254]">
+                            Historical Significance
+                        </div>
+                        <p id="inspSignificance" class="mt-1 text-xs sm:text-sm font-medium text-[#1F1B16]">
+                            Proves continuous human adaptation in western Cambodia across tens of millennia and explains why organic bamboo/wood technologies dominated over heavy stone axes.
+                        </p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- SECTION 4: INDIGENOUS CONTINUITY & SYNTHESIS MATRIX -->
+        <section id="section-continuity" aria-labelledby="continuity-heading" class="space-y-6">
+            <div class="max-w-3xl space-y-2">
+                <div class="text-xs font-bold tracking-[0.18em] uppercase text-[#9E6E16]">
+                    04 • Archive Synthesis: Rethinking the Birth of Early Kingdoms
+                </div>
+                <h2 id="continuity-heading" class="text-2xl sm:text-3xl font-extrabold text-[#1F1B16]">
+                    From Prehistoric Foundations to Classical Angkor
+                </h2>
+                <p class="text-sm sm:text-base text-[#4A4035] leading-relaxed">
+                    When early states like <strong>Funan</strong> (Angkor Borei / Oc Eo) and <strong>Zhenla</strong> arose in the first centuries CE, indigenous Khmer leaders built directly upon prehistoric engineering, Austroasiatic language, and <em>Neak Ta</em> spiritual traditions. Click any pillar below to compare its prehistoric root with its classical expression.
+                </p>
+            </div>
+
+            <div id="continuityMatrixGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Archive Next Coordinate Footer Banner -->
+            <div class="bg-[#29231C] text-[#FAF6EE] rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                <div class="space-y-1.5 max-w-2xl">
+                    <div class="text-[11px] font-bold tracking-[0.2em] uppercase text-[#E6B85C]">
+                        Next Coordinate in the Time Portal → 02: Early Kingdoms
+                    </div>
+                    <h3 class="text-xl sm:text-2xl font-bold">
+                        From Moated Chiefdoms to Funan &amp; Chenla
+                    </h3>
+                    <p class="text-xs sm:text-sm text-[#D6CCBE] leading-relaxed">
+                        Follow the Mekong downstream to Angkor Borei and Phnom Da, where Iron Age exchange networks, hydraulic canals, and sacred kingship coalesced into Cambodia’s earliest urban states.
+                    </p>
+                </div>
+                <a href="#prologue-heading" class="shrink-0 px-5 py-3 rounded-xl bg-[#E6B85C] text-[#1F1B16] font-bold text-xs tracking-wider uppercase hover:brightness-105 transition">
+                    Return to Coordinate Top ↑
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* =========================================================================
+         * 1. STRUCTURED HISTORICAL DATASET (EXTRACTED FROM SOURCE REPORT)
+         * ========================================================================= */
+        const SEASON_DATA = {
+            all: {
+                tag: 'Annual Hydrological Rhythm',
+                metric: '2,700 → 12,000+ km²',
+                title: 'Dual-Season Ecological Flexibility',
+                desc: 'Between May and October, swollen Mekong floodwaters push northward up the Tonlé Sap River, expanding the Great Lake more than fourfold into inundated spawning forests. In November, the current reverses toward the Mekong Delta, exposing nutrient-rich alluvial plains.',
+                bullets: [
+                    'Elevated Living Platforms: Shell middens (Samrong Sen) and timber stilt houses elevated villages above floodwaters.',
+                    'Recession Rice & Bunds: Farmers captured retreating floodwater and silt for fertile dry-season harvests.',
+                    'Moated Storage: Iron Age circular moats (Lovea) stored monsoon runoff for parched dry months.'
+                ],
+                highlightMonths: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+            },
+            wet: {
+                tag: 'Wet Monsoon Surge (May – October)',
+                metric: 'Inflow Northward ↑',
+                title: 'Mekong Reversal & Inundated Forest Abundance',
+                desc: 'Southwest monsoon rains and Himalayan snowmelt swell the Mekong at Phnom Penh, forcing the Tonlé Sap River to reverse northward. Floodwaters submerge surrounding gallery forests, creating one of Earth’s richest freshwater fish nurseries.',
+                bullets: [
+                    'Aquatic Harvest Boom: Prehistoric bone harpoons, fishhooks, and net sinkers targeted migrating fish.',
+                    'Stilt-House Architecture: Mortise-and-tenon timber pile dwellings kept families dry above rising waters.',
+                    'Flood-Control Ramparts: Circular embankments at Lovea and Prei Khmeng buffered monsoon surges.'
+                ],
+                highlightMonths: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0]
+            },
+            dry: {
+                tag: 'Dry Retreat & Harvest (November – April)',
+                metric: 'Outflow Southward ↓',
+                title: 'Alluvial Silt & Hydraulic Water Retention',
+                desc: 'Around November, the Tonlé Sap River reverses back toward the Mekong Delta. As the lake contracts, it leaves behind thick blankets of fertile silt ideal for recession rice cultivation, followed by months of intense tropical heat.',
+                bullets: [
+                    'Recession Rice Farming: Planting along receding water margins yielded high harvests without heavy forest clearing.',
+                    'Dry-Season Reservoirs: Village moats retained drinking water, aquatic vegetables, and fish through April.',
+                    'Overland & River Trade: Dry trails opened corridors between the Tonlé Sap basin and the Khorat Plateau.'
+                ],
+                highlightMonths: [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1]
+            }
+        };
+
+        const ERAS_DATA = [
+            {
+                id: 'paleolithic',
+                shortName: 'Paleolithic',
+                dates: 'c. 70,000 – 11,000 BCE',
+                badge: 'Ice Age River Terraces & Karst Caves',
+                title: 'Paleolithic River-Terrace & Cave Foragers',
+                narrative: 'The oldest human traces in Cambodia come from elevated gravel terraces overlooking the Mekong between Stung Treng and Kratie, alongside deep red Ice Age sediments in Laang Spean cave. Mobile hunting-and-foraging bands crafted durable stone edges to process hardwood, bamboo, and wild game.',
+                toolkit: 'Quartz and quartzite pebble choppers, flaked core scrapers, and perishable bamboo/hardwood spears.',
+                social: 'Small, highly mobile kin bands navigating river corridors during cooler, drier Pleistocene climates.',
+                sites: 'Stung Treng–Kratie Mekong Terraces, Laang Spean (Deep Layers)',
+                scores: [25, 10, 15, 20, 15]
+            },
+            {
+                id: 'hoabinhian',
+                shortName: 'Hoabinhian',
+                dates: 'c. 9000 – 3000 BCE',
+                badge: 'Post-Glacial Forest & Karst Adaptation',
+                title: 'The Hoabinhian Horizon & Bamboo Technology',
+                narrative: 'Following the Ice Age, Hoabinhian toolmakers at Laang Spean flaked river cobbles ("sumatraliths") primarily to shape bamboo, rattan, and hardwood tools. Excavations reveal grinding stones stained with red hematite ochre, deer and turtle remains, and wild canarium nuts.',
+                toolkit: 'Unifacial river-cobble sumatraliths, red hematite ochre grinding slabs, and woven bamboo/rattan gear.',
+                social: 'Broad-spectrum forest foraging with growing symbolic expression using mineral pigments.',
+                sites: 'Laang Spean (Battambang), Cardamom & Karst Foothills',
+                scores: [45, 20, 30, 35, 25]
+            },
+            {
+                id: 'neolithic',
+                shortName: 'Neolithic',
+                dates: 'c. 2500 – 1000 BCE',
+                badge: 'Austroasiatic Farmers, Rice & Earthworks',
+                title: 'Rivers, Domesticated Rice & Red-Earth Circles',
+                narrative: 'Austroasiatic-speaking farmers merged with indigenous foragers, creating wetland shell-midden villages like Samrong Sen and monumental circular earthworks across the red basaltic plateau of Memot. Polished stone adzes, cord-marked ceramics, and domesticated rice phytoliths mark settled village life.',
+                toolkit: 'Shouldered polished stone adzes, bone harpoons, incised pottery, and tuned stone lithophones.',
+                social: 'Coordinated village construction of 150–250 m concentric ramparts, stilt-house carpentry, and ritual burials.',
+                sites: 'Samrong Sen, Memot, Krek 52/62, Phum Beng, Laang Spean (Upper)',
+                scores: [65, 72, 78, 60, 45]
+            },
+            {
+                id: 'bronze',
+                shortName: 'Bronze Age',
+                dates: 'c. 1100 – 500 BCE',
+                badge: 'Sandstone-Mold Casting & Kin Networks',
+                title: 'The Bronze Age: Fire, Mold & Exchange',
+                narrative: 'Lacking local copper and tin, Cambodian communities imported ingots via riverine exchange with Laos and northeast Thailand, mastering local casting in bivalve sandstone molds. Cemeteries like Koh Ta Meas (beneath Angkor’s West Baray) reflect cooperative, relatively egalitarian village networks.',
+                toolkit: 'Bivalve sandstone molds, socketed bronze axes, spearheads, fishhooks, sickles, and marble bangles.',
+                social: 'Shared community craft and ancestor veneration without extreme warrior-elite hoarding.',
+                sites: 'Koh Ta Meas (Siem Reap), Mlu Prei (Preah Vihear), O Pie Can',
+                scores: [78, 80, 72, 75, 68]
+            },
+            {
+                id: 'iron',
+                shortName: 'Iron Age',
+                dates: 'c. 500 BCE – 100 CE',
+                badge: 'Moated Villages, Water Buffalo & Silk Road',
+                title: 'The Iron Age Threshold & Emerging Chiefdoms',
+                narrative: 'Abundant local laterite iron ore and water-buffalo wet-rice plowing unlocked dense lowland farming. Circular moated villages around Angkor (Lovea, Prei Khmeng) pioneered water storage, while wealthy centers like Phum Snay and Prohear traded gold, bronze drums, and carnelian across Maritime Asia.',
+                toolkit: 'Forged iron plowshares, heavy axes, swords, Heger I bronze drums, and gold/silver jewelry.',
+                social: 'Stratified regional chiefdoms, warrior elites, and long-distance Mekong–Delta maritime trade.',
+                sites: 'Lovea, Prei Khmeng (Siem Reap), Phum Snay (Banteay Meanchey), Prohear (Prey Veng)',
+                scores: [95, 94, 92, 90, 96]
+            }
+        ];
+
+        const SITES_DATA = [
+            {
+                id: 'laang-spean',
+                name: 'Laang Spean ("Cave of Bridges")',
+                province: 'Battambang Province',
+                period: 'Paleolithic / Hoabinhian',
+                dates: 'c. 71,000 years ago – 1300 BCE',
+                summary: 'A limestone karst cavern atop Phnom Teak Treang preserving Cambodia’s longest continuous stratigraphic archive. Excavated by Cécile and Roland Mourer and joint Cambodian-French teams, it documents Ice Age foragers, Hoabinhian cobble-tool makers, ochre grinding, and ornate Neolithic burials.',
+                artifacts: [
+                    'Unifacial river-cobble "sumatraliths" & bamboo-working choppers',
+                    'Grinding stones stained with red hematite ochre',
+                    'Early cord-marked ceramics & c. 1300 BCE ritual burials with shell beads'
+                ],
+                significance: 'Demonstrates 70,000 years of human adaptability and explains why organic bamboo and hardwood tools dominated over heavy stone axes.'
+            },
+            {
+                id: 'mekong-terraces',
+                name: 'Stung Treng–Kratie River Terraces',
+                province: 'Stung Treng & Kratie Provinces',
+                period: 'Paleolithic / Hoabinhian',
+                dates: 'Pleistocene Horizon',
+                summary: 'Elevated ancient gravel terraces overlooking the upper Cambodian Mekong where early Homo sapiens—and potentially earlier hominins—moved along riverine corridors.',
+                artifacts: [
+                    'Flaked quartz and quartzite pebble choppers',
+                    'Core tools suited for woodworking and game processing'
+                ],
+                significance: 'Establishes the Mekong River valley as Cambodia’s earliest prehistoric migration and settlement artery.'
+            },
+            {
+                id: 'samrong-sen',
+                name: 'Samrong Sen',
+                province: 'Kampong Chhnang Province',
+                period: 'Neolithic',
+                dates: 'c. 2000 – 1000 BCE',
+                summary: 'Located near the Tonlé Sap floodplain atop a massive artificial shell midden built up over centuries from millions of discarded freshwater mussel and snail shells, creating a dry living mound above seasonal floodwaters.',
+                artifacts: [
+                    'Shouldered polished stone adzes & chisels for dugout canoes and stilt houses',
+                    'Bone fishhooks, barbed harpoons, net sinkers & ceramic spindle whorls',
+                    'Earthenware vessels incised with flowing curvilinear scrolls'
+                ],
+                significance: 'Showcases early mastery of wetland living, aquatic harvesting, and timber pile-dwelling architecture.'
+            },
+            {
+                id: 'memot-krek',
+                name: 'Memot & Krek 52/62 Earthworks',
+                province: 'Tboung Khmum & Kampong Cham',
+                period: 'Neolithic',
+                dates: 'c. 2000 – 500 BCE',
+                summary: 'Dozens of monumental circular Neolithic villages on the red basaltic plateau of eastern Cambodia, featuring concentric earthen ramparts (150–250 m wide), deep interior ditches, and narrow entrance causeways.',
+                artifacts: [
+                    'Microscopic domesticated rice phytoliths trapped inside pottery sherds',
+                    'Finely tuned stone lithophones ("singing stones") that ring like gongs',
+                    'Polished stone hoes, adzes, and geometric impressed ceramics'
+                ],
+                significance: 'Proves large-scale communal planning, early rice agriculture, and indigenous musical heritage centuries before urban states.'
+            },
+            {
+                id: 'koh-ta-meas',
+                name: 'Koh Ta Meas',
+                province: 'Siem Reap (West Baray, Angkor)',
+                period: 'Bronze Age',
+                dates: 'c. 1200 – 1000 BCE',
+                summary: 'Excavated in 2004 beneath the dry bed of Angkor’s West Baray reservoir, revealing a thriving Bronze Age village and cemetery directly on the plain where Angkor Wat would later rise.',
+                artifacts: [
+                    'Cast bronze implements, bangles, and sandstone casting evidence',
+                    'Pedestal ceramic bowls, shell ornaments, and ritual mortuary offerings'
+                ],
+                significance: 'Proves that the heartland of Angkor was continuously inhabited and cultivated more than two millennia before the Angkorian Empire.'
+            },
+            {
+                id: 'mlu-prei',
+                name: 'Mlu Prei & O Pie Can',
+                province: 'Preah Vihear Province',
+                period: 'Bronze Age',
+                dates: 'c. 1100 – 500 BCE',
+                summary: 'Northern Cambodian Bronze Age settlements positioned along overland and riverine exchange routes linking the Cambodian plains to copper and tin mining regions in Laos and northeast Thailand.',
+                artifacts: [
+                    'Carved bivalve sandstone molds for local bronze casting',
+                    'Socketed bronze axes, sickles, spearheads, and fishhooks'
+                ],
+                significance: 'Demonstrates that Cambodian smiths mastered local metallurgical casting rather than merely importing finished foreign tools.'
+            },
+            {
+                id: 'lovea-prei-khmeng',
+                name: 'Lovea & Prei Khmeng',
+                province: 'Siem Reap Province',
+                period: 'Iron Age',
+                dates: 'c. 500 BCE – 100 CE',
+                summary: 'Circular settlements near the northern shore of the Tonlé Sap ringed by concentric earthen embankments and water-retaining moats that buffered monsoon floods and stored dry-season water.',
+                artifacts: [
+                    'Concentric hydraulic moats and raised habitation mounds',
+                    'Forged iron agricultural tools, domestic pottery, and glass/stone beads'
+                ],
+                significance: 'Direct technological ancestor of the rectangular temple moats, trapeang ponds, and giant barays of Angkor.'
+            },
+            {
+                id: 'phum-snay',
+                name: 'Phum Snay',
+                province: 'Banteay Meanchey Province',
+                period: 'Iron Age',
+                dates: 'c. 350 BCE – 200 CE',
+                summary: 'A major Iron Age regional center guarding natural trade corridors between the Tonlé Sap basin and the Khorat Plateau, marked by rich warrior burials and craft specialization.',
+                artifacts: [
+                    'Forged iron swords, daggers, spearheads, and ceramic epaulettes',
+                    'Bronze ornaments, carnelian and Indo-Pacific glass trade beads'
+                ],
+                significance: 'Illustrates the rise of organized regional chiefdoms protecting agricultural surpluses and overland trade arteries.'
+            },
+            {
+                id: 'prohear',
+                name: 'Prohear',
+                province: 'Prey Veng Province',
+                period: 'Iron Age',
+                dates: 'c. 200 BCE – 100 CE',
+                summary: 'One of the richest Iron Age cemeteries in Mainland Southeast Asia, excavated through urgent Cambodian-international salvage archaeology in southeastern Cambodia near the Mekong Delta.',
+                artifacts: [
+                    'Nearly 100 gold and silver ornaments showing sophisticated metallurgy',
+                    'Heger Type I bronze drums linked to northern Vietnam/southern China networks',
+                    'Hundreds of semi-precious carnelian, agate, garnet, and glass beads'
+                ],
+                significance: 'Reveals that interior Cambodian communities were active participants in Maritime Silk Road luxury trade before the rise of Funan.'
+            }
+        ];
+
+        const CONTINUITY_DATA = [
+            {
+                category: 'Hydraulic Engineering',
+                prehistoric: 'Circular Earthen Ramparts & Village Moats (Memot, Lovea)',
+                classical: 'Temple Moats, Trapeangs & Monumental Baray Reservoirs',
+                detail: 'Storing wet-monsoon runoff in concentric ditches to survive dry months evolved directly into Angkor’s grand state hydraulic grid.'
+            },
+            {
+                category: 'Agrarian Engine',
+                prehistoric: 'Recessed Flood-Retreat & Bunded Wet-Rice Cultivation',
+                classical: 'Metropolitan Rice Surplus Sustaining Angkor’s Population',
+                detail: 'Domesticated rice phytoliths at Memot and Iron Age water-buffalo plowing established the agrarian foundation of Khmer state power.'
+            },
+            {
+                category: 'Metallurgy & Craft',
+                prehistoric: 'Sandstone-Mold Bronze Casting & Local Laterite Iron Forging',
+                classical: 'Gilt-Bronze Temple Statuary & Structural Iron Cramps',
+                detail: 'Prehistoric mastery of high-temperature furnaces transitioned seamlessly into sacred bronze casting and stone-masonry ironwork.'
+            },
+            {
+                category: 'Vernacular Architecture',
+                prehistoric: 'Timber Stilt Pile-Dwellings & Mortise-and-Tenon Joinery',
+                classical: 'Stone Gallery Pillars, Balustered Windows & Wood-Style Roofs',
+                detail: 'Early Khmer stone temples deliberately translated prehistoric timber carpentry—turned balusters and beam joinery—into sandstone.'
+            },
+            {
+                category: 'Sacred Landscape',
+                prehistoric: 'Veneration of Neak Ta Land Guardians & Ancestor Spirits',
+                classical: 'Ancestor-Temple Foundations & Sacred Mountain Shrines',
+                detail: 'Rather than being erased by Hinduism or Buddhism, indigenous Neak Ta shrines endured alongside royal sanctuaries across Cambodia.'
+            },
+            {
+                category: 'Cosmology & Kinship',
+                prehistoric: 'Naga Water-Serpent Reverence & Bilateral/Matrilineal Respect',
+                classical: 'Soma–Kaundinya Origin Myth, Naga Balustrades & Royal Lineages',
+                detail: 'Prehistoric reverence for water spirits and female custodianship of ancestral land shaped Cambodia’s foundational origin narrative.'
+            }
+        ];
+
+        /* =========================================================================
+         * 2. INITIALIZE CHARTS (CHART.JS CANVAS, RESPONSIVE CONTAINERS)
+         * ========================================================================= */
+        let tonleSapChartInstance = null;
+        let eraCapabilityChartInstance = null;
+
+        function initTonleSapChart() {
+            const ctx = document.getElementById('tonleSapChart').getContext('2d');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const lakeArea = [4.2, 3.4, 2.9, 2.7, 3.5, 5.4, 7.8, 10.2, 12.1, 11.4, 8.2, 5.8];
+            const flowPulse = [-45, -35, -20, -10, 25, 65, 90, 100, 85, 40, -60, -55];
+
+            tonleSapChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Lake Surface Area (1,000 km²)',
+                            data: lakeArea,
+                            borderColor: '#9E6E16',
+                            backgroundColor: 'rgba(158, 110, 22, 0.14)',
+                            borderWidth: 3,
+                            tension: 0.38,
+                            fill: true,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#9E6E16',
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Flow Direction (+North Surge / -South Retreat)',
+                            data: flowPulse,
+                            backgroundColor: flowPulse.map(v => v >= 0 ? 'rgba(29, 110, 115, 0.75)' : 'rgba(156, 74, 43, 0.65)'),
+                            borderRadius: 6,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: '#29231C',
+                                font: { size: 11, weight: '600' },
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.datasetIndex === 0) {
+                                        return `Lake Area: ~${context.parsed.y.toFixed(1)}k km²`;
+                                    }
+                                    const dir = context.parsed.y >= 0 ? 'Northward Surge into Lake' : 'Southward Retreat to Delta';
+                                    return `Current: ${dir} (${Math.abs(context.parsed.y)}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#4A4035', font: { size: 11 } }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            min: 0,
+                            max: 14,
+                            title: { display: true, text: 'Area (1,000 km²)', color: '#9E6E16', font: { size: 11, weight: '600' } },
+                            ticks: { color: '#574D41', font: { size: 10 } },
+                            grid: { color: 'rgba(220, 209, 190, 0.55)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: -100,
+                            max: 110,
+                            title: { display: true, text: 'Flow Pulse (%)', color: '#1D6E73', font: { size: 11, weight: '600' } },
+                            ticks: { color: '#574D41', font: { size: 10 } },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function initEraCapabilityChart() {
+            const ctx = document.getElementById('eraCapabilityChart').getContext('2d');
+            const initialEra = ERAS_DATA[0];
+
+            eraCapabilityChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        ['Tool & Metal', 'Technology'],
+                        ['Rice & Agrarian', 'Cultivation'],
+                        ['Hydraulic &', 'Earthworks'],
+                        ['Settlement', 'Permanence'],
+                        ['Regional &', 'Maritime Trade']
+                    ],
+                    datasets: [
+                        {
+                            label: initialEra.shortName + ' Profile',
+                            data: initialEra.scores,
+                            backgroundColor: 'rgba(158, 110, 22, 0.22)',
+                            borderColor: '#9E6E16',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#1D6E73',
+                            pointBorderColor: '#FFFDF8',
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'Iron Age Threshold (100 CE)',
+                            data: ERAS_DATA[4].scores,
+                            backgroundColor: 'rgba(29, 110, 115, 0.06)',
+                            borderColor: 'rgba(29, 110, 115, 0.45)',
+                            borderDash: [4, 4],
+                            borderWidth: 1.5,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#29231C',
+                                font: { size: 11, weight: '600' },
+                                boxWidth: 12
+                            }
+                        }
+                    },
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 100,
+                            ticks: { display: false, stepSize: 25 },
+                            grid: { color: 'rgba(158, 110, 22, 0.18)' },
+                            angleLines: { color: 'rgba(158, 110, 22, 0.18)' },
+                            pointLabels: {
+                                color: '#29231C',
+                                font: { size: 11, weight: '600' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /* =========================================================================
+         * 3. INTERACTIVE RENDERING & EVENT HANDLERS
+         * ========================================================================= */
+        function setupSeasonControls() {
+            document.querySelectorAll('.season-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.getAttribute('data-season');
+                    const data = SEASON_DATA[key];
+                    if (!data) return;
+
+                    document.querySelectorAll('.season-btn').forEach(b => {
+                        b.classList.remove('tab-active');
+                        b.classList.add('tab-inactive');
+                    });
+                    btn.classList.remove('tab-inactive');
+                    btn.classList.add('tab-active');
+
+                    document.getElementById('seasonTag').textContent = data.tag;
+                    document.getElementById('seasonMetric').textContent = data.metric;
+                    document.getElementById('seasonTitle').textContent = data.title;
+                    document.getElementById('seasonDesc').textContent = data.desc;
+
+                    const ul = document.getElementById('seasonBullets');
+                    ul.innerHTML = data.bullets.map(item => `<li>${item}</li>`).join('');
+
+                    if (tonleSapChartInstance) {
+                        const baseFlow = [-45, -35, -20, -10, 25, 65, 90, 100, 85, 40, -60, -55];
+                        tonleSapChartInstance.data.datasets[1].backgroundColor = baseFlow.map((v, idx) => {
+                            const active = data.highlightMonths[idx] === 1;
+                            if (!active) return 'rgba(180, 170, 155, 0.25)';
+                            return v >= 0 ? 'rgba(29, 110, 115, 0.85)' : 'rgba(156, 74, 43, 0.80)';
+                        });
+                        tonleSapChartInstance.update();
+                    }
+                });
+            });
+        }
+
+        function renderEraSelector() {
+            const grid = document.getElementById('eraSelectorGrid');
+            grid.innerHTML = ERAS_DATA.map((era, idx) => `
+                <button type="button"
+                        role="tab"
+                        aria-selected="${idx === 0 ? 'true' : 'false'}"
+                        data-era-idx="${idx}"
+                        class="era-tab-btn text-left p-4 rounded-2xl border transition ${idx === 0 ? 'era-card-active' : 'bg-[#EFE8DA]/70 border-[#DCD1BE] hover:bg-[#FFFDF8]'}">
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-[#9E6E16]">
+                        0${idx + 1} • ${era.shortName}
+                    </div>
+                    <div class="mt-1 text-xs font-bold text-[#1F1B16]">${era.dates}</div>
+                    <div class="mt-1 text-[11px] text-[#574D41] line-clamp-1">${era.badge}</div>
+                </button>
+            `).join('');
+
+            grid.querySelectorAll('.era-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-era-idx'), 10);
+                    selectEra(idx);
+                });
+            });
+        }
+
+        function selectEra(idx) {
+            const era = ERAS_DATA[idx];
+            if (!era) return;
+
+            document.querySelectorAll('.era-tab-btn').forEach((btn, i) => {
+                const active = i === idx;
+                btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                if (active) {
+                    btn.className = 'era-tab-btn text-left p-4 rounded-2xl border transition era-card-active';
+                } else {
+                    btn.className = 'era-tab-btn text-left p-4 rounded-2xl border transition bg-[#EFE8DA]/70 border-[#DCD1BE] hover:bg-[#FFFDF8]';
+                }
+            });
+
+            document.getElementById('eraDateBadge').textContent = era.dates;
+            document.getElementById('eraSubBadge').textContent = era.badge;
+            document.getElementById('eraTitle').textContent = era.title;
+            document.getElementById('eraNarrative').textContent = era.narrative;
+            document.getElementById('eraToolkit').textContent = era.toolkit;
+            document.getElementById('eraSocial').textContent = era.social;
+            document.getElementById('eraSitesList').textContent = era.sites;
+
+            if (eraCapabilityChartInstance) {
+                eraCapabilityChartInstance.data.datasets[0].label = `${era.shortName} Profile`;
+                eraCapabilityChartInstance.data.datasets[0].data = era.scores;
+                eraCapabilityChartInstance.update();
+            }
+        }
+
+        let currentSiteFilter = 'ALL';
+        let currentSiteQuery = '';
+        let selectedSiteId = 'laang-spean';
+
+        function renderSitesGrid() {
+            const grid = document.getElementById('sitesCardGrid');
+            const filtered = SITES_DATA.filter(site => {
+                const matchesPeriod = currentSiteFilter === 'ALL' || site.period === currentSiteFilter;
+                const q = currentSiteQuery.trim().toLowerCase();
+                const matchesQuery = !q ||
+                    site.name.toLowerCase().includes(q) ||
+                    site.province.toLowerCase().includes(q) ||
+                    site.summary.toLowerCase().includes(q) ||
+                    site.artifacts.some(a => a.toLowerCase().includes(q));
+                return matchesPeriod && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="sm:col-span-2 bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-6 text-center text-sm text-[#574D41]">
+                        No archaeological sites matched your search filter. Try clearing the search box or selecting "All Sites".
+                    </div>`;
+                return;
+            }
+
+            if (!filtered.some(s => s.id === selectedSiteId)) {
+                selectedSiteId = filtered[0].id;
+            }
+
+            grid.innerHTML = filtered.map(site => {
+                const isSelected = site.id === selectedSiteId;
+                return `
+                    <button type="button"
+                            data-site-id="${site.id}"
+                            class="site-card-btn text-left p-4 rounded-2xl border transition flex flex-col justify-between gap-2 ${
+                                isSelected
+                                    ? 'bg-[#FFFDF8] border-2 border-[#9E6E16] shadow-sm'
+                                    : 'bg-[#EFE8DA]/65 border-[#DCD1BE] hover:bg-[#FFFDF8]'
+                            }">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#9C4A2B]">${site.period}</span>
+                                <span class="text-[10px] font-semibold text-[#6E6254]">${site.dates}</span>
+                            </div>
+                            <h3 class="mt-1 text-base font-bold text-[#1F1B16]">${site.name}</h3>
+                            <div class="text-xs text-[#574D41] mt-0.5">${site.province}</div>
+                        </div>
+                        <div class="pt-2 flex items-center justify-between text-[11px] font-semibold text-[#1D6E73]">
+                            <span>${isSelected ? '◆ Inspecting Dossier' : 'Inspect Artifacts →'}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.site-card-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedSiteId = btn.getAttribute('data-site-id');
+                    renderSitesGrid();
+                    updateSiteInspector(selectedSiteId);
+                });
+            });
+
+            updateSiteInspector(selectedSiteId);
+        }
+
+        function updateSiteInspector(siteId) {
+            const site = SITES_DATA.find(s => s.id === siteId);
+            if (!site) return;
+
+            document.getElementById('inspPeriod').textContent = site.period;
+            document.getElementById('inspProvince').textContent = site.province;
+            document.getElementById('inspName').textContent = site.name;
+            document.getElementById('inspDates').textContent = site.dates;
+            document.getElementById('inspSummary').textContent = site.summary;
+            document.getElementById('inspArtifacts').innerHTML = site.artifacts.map(a => `<li>${a}</li>`).join('');
+            document.getElementById('inspSignificance').textContent = site.significance;
+        }
+
+        function setupSiteFilters() {
+            document.querySelectorAll('.site-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentSiteFilter = btn.getAttribute('data-filter');
+                    document.querySelectorAll('.site-filter-btn').forEach(b => {
+                        b.classList.remove('tab-active');
+                        b.classList.add('tab-inactive');
+                    });
+                    btn.classList.remove('tab-inactive');
+                    btn.classList.add('tab-active');
+                    renderSitesGrid();
+                });
+            });
+
+            document.getElementById('siteSearchInput').addEventListener('input', (e) => {
+                currentSiteQuery = e.target.value;
+                renderSitesGrid();
+            });
+        }
+
+        function renderContinuityMatrix() {
+            const grid = document.getElementById('continuityMatrixGrid');
+            grid.innerHTML = CONTINUITY_DATA.map((item, idx) => `
+                <article class="bg-[#FFFDF8] border border-[#DCD1BE] rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#9E6E16] transition">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-[#1D6E73]">
+                                0${idx + 1} • ${item.category}
+                            </span>
+                        </div>
+
+                        <div class="bg-[#F7F3EB] rounded-xl p-3 border border-[#EAE0CE]">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-[#9C4A2B]">
+                                Prehistoric Foundation
+                            </div>
+                            <p class="mt-0.5 text-xs sm:text-sm font-semibold text-[#1F1B16]">
+                                ${item.prehistoric}
+                            </p>
+                        </div>
+
+                        <div class="text-center text-xs font-bold text-[#9E6E16]" aria-hidden="true">
+                            ↓ Evolved Into ↓
+                        </div>
+
+                        <div class="bg-[#EFE8DA]/75 rounded-xl p-3 border border-[#DCD1BE]">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-[#9E6E16]">
+                                Classical Khmer Expression
+                            </div>
+                            <p class="mt-0.5 text-xs sm:text-sm font-semibold text-[#1F1B16]">
+                                ${item.classical}
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="text-xs leading-relaxed text-[#4A4035] pt-2 border-t border-[#EAE0CE]">
+                        ${item.detail}
+                    </p>
+                </article>
+            `).join('');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // The text, filters and navigation remain available if canvas or the chart library fails.
+            try { initTonleSapChart(); } catch (error) { console.warn('Season chart unavailable', error); }
+            try { initEraCapabilityChart(); } catch (error) { console.warn('Era chart unavailable', error); }
+            setupSeasonControls();
+            renderEraSelector();
+            setupSiteFilters();
+            renderSitesGrid();
+            renderContinuityMatrix();
+        });
+    </script>
+</body>
+</html>
