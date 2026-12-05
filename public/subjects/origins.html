@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Khmer Time Archive — Era 01: Origins &amp; Era 02: Before Angkor</title>
 
-  <link rel="stylesheet" href="./origins-utilities.css" />
+  <link rel="stylesheet" href="./origins-utilities.css?v=2" />
   <script src="../assets/js/cmc-auth-gate.js"></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("cmc-theme") === "light" ? "light" : "dark"; } catch (_) {}</script>
   <!-- Three.js for interactive 3D historical reconstructions -->
@@ -296,6 +296,15 @@
       filter: drop-shadow(0 0 8px var(--accent-cyan));
       outline: none;
     }
+
+    /* Keep map columns explicit even if a stale utility sheet is cached. */
+    .archive-map-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .archive-map-main, .archive-map-details { min-width: 0; }
+    @media (min-width: 1024px) {
+      .archive-map-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+      .archive-map-main, .archive-map-details { grid-column: auto; }
+    }
+    .hotspot-btn:focus-visible { filter: drop-shadow(0 0 8px var(--accent-cyan)); outline: 2px solid var(--accent-cyan); }
 
     /* ESL Reading Focus & Interactive Vocabulary */
     body.reading-focus p,
@@ -639,8 +648,8 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
+        <div class="archive-map-grid items-stretch">
+          <div class="archive-map-main archive-glass rounded-3xl p-4 sm:p-5">
             <svg viewBox="0 0 680 490" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);" role="img" aria-label="Interactive prehistoric archaeological map of Cambodia showing Laang Spean, Phum Snay, Samrong Sen, Krek 52/62, Prohear, and Early Angkor Borei">
               <defs>
                 <radialGradient id="zoneRedSoil" cx="50%" cy="50%" r="50%">
@@ -717,7 +726,7 @@
             </svg>
           </div>
 
-          <div id="origins-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
+          <div id="origins-map-inspector" class="archive-map-details archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
       </section>
 
@@ -1057,8 +1066,8 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
+        <div class="archive-map-grid items-stretch">
+          <div class="archive-map-main archive-glass rounded-3xl p-4 sm:p-5">
             <svg viewBox="0 0 680 490" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);" role="img" aria-label="Interactive Kingdom Map showing Óc Eo, Angkor Borei, Sambor Prei Kuk, Wat Phu, and Phnom Kulen">
               <defs>
                 <radialGradient id="zoneFunanGrad" cx="50%" cy="50%" r="50%">
@@ -1131,7 +1140,7 @@
             </svg>
           </div>
 
-          <div id="map-inspector-panel" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
+          <div id="map-inspector-panel" class="archive-map-details archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
       </section>
 
@@ -3942,6 +3951,14 @@
         });
         if (has3D) animate3D();
 
+        document.querySelectorAll('.hotspot-btn[role=button]').forEach(hotspot => {
+          hotspot.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              hotspot.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            }
+          });
+        });
         window.addEventListener('resize', resizeAll3DCanvases);
         window.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
