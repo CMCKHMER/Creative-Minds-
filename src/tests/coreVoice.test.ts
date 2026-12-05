@@ -163,12 +163,12 @@ describe('Core greeting clip', () => {
 
   it('assembles the bundled parts, decodes them and plays the clip', async () => {
     const { speech, node, spoken, clips, blobs, fetched } = clipSetup(() => Promise.resolve(), {
-      'part1.b64': 'QUJD\n', 'part2.b64': 'RA==\n', 'part3.b64': '', 'part4.b64': '',
+      'part1.b64': 'QUJD\n', 'part2.b64': 'RA==\n', 'part3.b64': '', 'part4.b64': '', 'part5.b64': '', 'part6.b64': '', 'part7.b64': '', 'part8.b64': '',
     });
     speech.setMode('ESSENTIAL');
     expect(speech.speak(node, 'essential')).toBe(true);
     await tick();
-    expect(fetched.map((url: string) => url.split('/').pop())).toEqual(['part1.b64', 'part2.b64', 'part3.b64', 'part4.b64']);
+    expect(fetched.map((url: string) => url.split('/').pop())).toEqual(['part1.b64', 'part2.b64', 'part3.b64', 'part4.b64', 'part5.b64', 'part6.b64', 'part7.b64', 'part8.b64']);
     expect(clips).toHaveLength(1);
     expect(clips[0].src).toBe('blob:greeting-clip');
     const bytes = blobs[0].parts[0] as Uint8Array;
@@ -178,7 +178,7 @@ describe('Core greeting clip', () => {
 
   it('falls back to the device voice when a part is missing or corrupt', async () => {
     const { speech, node, spoken, clips } = clipSetup(() => Promise.resolve(), {
-      'part1.b64': 'QUJD\n', 'part2.b64': '', 'part3.b64': '', 'part4.b64': '!!!corrupt!!!',
+      'part1.b64': 'QUJD\n', 'part2.b64': '', 'part3.b64': '', 'part4.b64': '', 'part5.b64': '', 'part6.b64': '', 'part7.b64': '', 'part8.b64': '!!!corrupt!!!',
     });
     speech.setMode('ESSENTIAL');
     expect(speech.speak(node, 'essential')).toBe(true);
