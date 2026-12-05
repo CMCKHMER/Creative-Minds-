@@ -758,13 +758,16 @@ html:not(.light) .cmc-teacher-command{--tcc-copy:#c8d8ef;--tcc-muted:#a9bddd}
 .tcc-bridge__heading { display:flex; align-items:flex-end; justify-content:space-between; gap:13px; margin-bottom:22px; }
 .tcc-bridge h2 { margin:4px 0 0; font-size:clamp(1.5rem,4vw,2.6rem); line-height:1.05; }
 .tcc-bridge__heading p { margin:0; max-width:32ch; color:var(--bridge-muted); font-size:.8rem; }
-.tcc-bridge__panels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2.8vw,28px); }
+.tcc-bridge__panels { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(10px,2.8vw,28px); }
+.tcc-bridge__screen { grid-column:span 2; }
+.tcc-bridge__screen:nth-child(n+4) { grid-column:span 3; }
 .tcc-bridge__screen { --accent:#6fdaff; display:grid; align-content:start; justify-items:center; gap:8px; padding:clamp(13px,2vw,26px); text-align:center; text-decoration:none; min-width:0;
   position:relative; overflow:hidden;
   border:1px solid var(--bridge-line); border-radius:18px; color:var(--bridge-ink); background:var(--bridge-surface);
   box-shadow:inset 0 1px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 -2px 9px #030a1a99,var(--tcc-chip-shadow);
   transition:transform .24s,border-color .24s,box-shadow .24s; }
 .tcc-bridge__screen:nth-child(2){--accent:#cca5ff}.tcc-bridge__screen:nth-child(3){--accent:#ffcf7b}
+.tcc-bridge__screen:nth-child(4){--accent:#f3a97d}.tcc-bridge__screen:nth-child(5){--accent:#63e6c7}
 .tcc-bridge__screen:is(:hover,:focus-visible){transform:translateY(-6px);border-color:var(--accent);box-shadow:inset 0 1px color-mix(in srgb,var(--accent) 38%,transparent),inset 0 -2px 9px #030a1a99,var(--tcc-chip-shadow),0 0 24px color-mix(in srgb,var(--accent) 20%,transparent)}
 .tcc-bridge__screen b { font-size:clamp(.93rem,1.6vw,1.25rem); }
 .tcc-bridge__screen small { color:var(--bridge-muted); font-size:.75rem; line-height:1.4; }
@@ -779,6 +782,7 @@ html.light .tcc-bridge { --bridge-surface:#f7faff; --bridge-line:#9ab3d3; --brid
 @media(max-width:700px) {
   .tcc-bridge__heading { display:block; } .tcc-bridge__heading p { margin-top:8px; }
   .tcc-bridge__panels { grid-template-columns:1fr; }
+  .tcc-bridge__screen, .tcc-bridge__screen:nth-child(n+4) { grid-column:auto; }
   .tcc-bridge__screen { grid-template-columns:auto minmax(0,1fr); justify-items:start; align-items:center; text-align:left; column-gap:16px; }
   .tcc-bridge__sphere { grid-row:span 3; margin:0 4px; }
 }
@@ -904,7 +908,7 @@ html.light .tcc-module-list .tcc-module svg { color:color-mix(in srgb,var(--modu
 
   <section class="tcc-bridge" aria-labelledby="tcc-bridge-title">
     <i class="tcc-sheen" aria-hidden="true"></i>
-    <header class="tcc-bridge__heading"><div><span class="tcc-index">FORWARD OBSERVATION DECK</span><h2 id="tcc-bridge-title">Starship Bridge</h2></div><p>Plot a course to your classes, assessment tools, or the CMC AI Core.</p></header>
+    <header class="tcc-bridge__heading"><div><span class="tcc-index">FORWARD OBSERVATION DECK</span><h2 id="tcc-bridge-title">Starship Bridge</h2></div><p>Plot a course to your classes, subject spaces, assessment tools, or the CMC AI Core.</p></header>
     <nav class="tcc-bridge__panels" aria-label="Bridge displays">
       <a class="tcc-bridge__screen" data-route="live-results" href="./#live-results">
         <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i"><use href="#i-chart"></use></svg></span>
@@ -917,6 +921,14 @@ html.light .tcc-module-list .tcc-module svg { color:color-mix(in srgb,var(--modu
       <a class="tcc-bridge__screen" data-route="toefl-itp-planner" href="./#toefl-itp-planner">
         <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i"><use href="#i-calendar"></use></svg></span>
         <span class="tcc-index">03 / FLIGHT PLAN</span><b>Assessment Operations</b><small>Plot the next eight weeks of classes and check the bi-weekly study plan.</small>
+      </a>
+      <a class="tcc-bridge__screen" href="./subjects/cambodia-history.html">
+        <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i"><use href="#i-book"></use></svg></span>
+        <span class="tcc-index">04 / SUBJECT SPACE</span><b>Cambodia History</b><small>Explore a dedicated home for Cambodia history lessons and resources.</small>
+      </a>
+      <a class="tcc-bridge__screen" href="./subjects/math.html">
+        <span class="tcc-bridge__sphere" aria-hidden="true"><svg class="tcc-i" viewBox="0 0 24 24"><path d="M5 7h6M8 4v6M15 7h4M5 17h6M15 14l4 6M19 14l-4 6"/></svg></span>
+        <span class="tcc-index">05 / SUBJECT SPACE</span><b>Math</b><small>Explore a dedicated home for math lessons and practice.</small>
       </a>
     </nav>
   </section>
