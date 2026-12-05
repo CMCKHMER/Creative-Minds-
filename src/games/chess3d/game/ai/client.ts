@@ -10,7 +10,7 @@ interface Pending {
  * Talks to the engine worker. If workers are unavailable (or crash) it falls back
  * to running a reduced-strength search on the main thread so the game stays playable.
  */
-class AiClient {
+export class AiClient {
   private worker: Worker | null = null;
   private failed = false;
   private seq = 0;
@@ -29,14 +29,8 @@ class AiClient {
           p.resolve(e.data);
         }
       };
-      w.onerror = () => {
-        this.failed = true;
-        this.worker?.terminate();
-        this.worker = null;
-        const items = [...this.pending.values()];
-        this.pending.clear();
-        for (const p of items) void this.runOnMainThread(p.req).then(p.resolve);
-      };
+      w.onerror = () => this.fallbackPending();
+      w.onmessageerror = () => this.fallbackPending();
       this.worker = w;
       return w;
     } catch {
@@ -53,17 +47,36 @@ class AiClient {
     return solve(this.mainEngine, { ...req, level: Math.min(req.level, 3) });
   }
 
+  private resolveOnMainThread(p: Pending) {
+    void this.runOnMainThread(p.req).then(p.resolve, () => {
+      p.resolve({ id: p.req.id, ok: false, error: "engine unavailable" });
+    });
+  }
+
+  private fallbackPending() {
+    this.failed = true;
+    this.worker?.terminate();
+    this.worker = null;
+    const items = [...this.pending.values()];
+    this.pending.clear();
+    for (const p of items) this.resolveOnMainThread(p);
+  }
+
   request(kind: AiRequest["kind"], uci: string[], level: number): Promise<AiResponse> {
     const id = ++this.seq;
     const req: AiRequest = { id, kind, uci, level };
     return new Promise((resolve) => {
       const w = this.ensureWorker();
       if (!w) {
-        void this.runOnMainThread(req).then(resolve);
+        this.resolveOnMainThread({ req, resolve });
         return;
       }
       this.pending.set(id, { req, resolve });
-      w.postMessage(req);
+      try {
+        w.postMessage(req);
+      } catch {
+        this.fallbackPending();
+      }
     });
   }
 

@@ -48,6 +48,12 @@ describe('desktop primary navbar stays decluttered', () => {
     expect(hrefs.length).toBeLessThanOrEqual(4);
   });
 
+  it('keeps primary destinations visible in a scrollable row on narrow headers', () => {
+    expect(THEME_CSS).toMatch(/\.cmc-nav-primary\s*\{[^}]*display:\s*flex;[^}]*overflow-x:\s*auto;/s);
+    expect(THEME_CSS).toMatch(/@container cmc-header \(min-width: 1100px\)[\s\S]*?\.cmc-nav-primary\s*\{[^}]*overflow:\s*visible;/);
+    expect(THEME_CSS).not.toMatch(/\.cmc-nav-primary\s*\{\s*display:\s*none/);
+  });
+
   it('every primary link uses the shared cmc-nav-link style', () => {
     const linkCount = (nav.match(/className="cmc-nav-link"/g) ?? []).length;
     expect(linkCount).toBe(hrefs.length);

@@ -1,0 +1,65 @@
+/* Chess is portalled above the Lounge, so neither its backdrop nor controls
+   are clipped by the shelf's stacking contexts. Keep the backdrop opaque. */
+.cmc-chess-portal { position: fixed; inset: 0; z-index: 1000; background: #070e1e; }
+.chess-setup {
+  background: #080f21;
+  color: #edf6ff;
+  color-scheme: dark;
+}
+.chess-setup-glow {
+  background: radial-gradient(ellipse at 50% 0, rgba(36, 190, 225, .18), transparent 55%),
+              radial-gradient(ellipse at 90% 80%, rgba(155, 93, 241, .15), transparent 55%);
+}
+.chess-setup-title { color: #e5faff; text-shadow: 0 0 30px rgba(84, 211, 243, .3); }
+.chess-setup .chess-setup-card, .chess-setup .chess-level {
+  background: #101f37;
+  border-color: rgba(126, 214, 237, .23);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+}
+.chess-setup .chess-setup-card-featured, .chess-setup .chess-level[aria-pressed="true"] {
+  background: #162e48;
+  border-color: #77d4ef;
+  box-shadow: 0 0 24px rgba(89, 207, 240, .17);
+}
+.chess-setup .chess-start {
+  background: linear-gradient(110deg, #72ddef, #c1a8ff);
+  color: #0c2031;
+  box-shadow: 0 10px 24px rgba(81, 196, 235, .22);
+}
+.chess-setup :is(button, input):focus-visible { outline: 3px solid #6fe7fa; outline-offset: 3px; }
+
+html.light .chess-setup {
+  color-scheme: light;
+  color: #1a3048;
+  background: #eaf2f9;
+}
+html.light .chess-setup-glow {
+  background: radial-gradient(ellipse at 50% 0, rgba(89, 191, 220, .21), transparent 55%),
+              radial-gradient(ellipse at 90% 80%, rgba(169, 142, 230, .15), transparent 55%);
+}
+html.light .chess-setup-title { color: #1b3856; text-shadow: none; }
+html.light .chess-setup .chess-setup-card, html.light .chess-setup .chess-level {
+  background: #fff;
+  border-color: #b8cdda;
+  box-shadow: 0 8px 24px rgba(41, 71, 100, .12);
+}
+html.light .chess-setup .chess-setup-card-featured, html.light .chess-setup .chess-level[aria-pressed="true"] {
+  background: #e4f6fc;
+  border-color: #388ca7;
+}
+html.light .chess-setup :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-amber-100, .text-emerald-100) { color: #1d334b; }
+html.light .chess-setup :is(.text-slate-400, .text-slate-500, .text-slate-600) { color: #485e73; }
+html.light .chess-setup :is(button, input)[class*="bg-slate-9"] { background: #fff; border-color: #b8cdda; color: #1d334b; }
+html.light .chess-setup button[aria-pressed="true"] { color: #143c54; border-color: #388ca7; }
+html.light .chess-setup input::placeholder { color: #607387; }
+html.light .chess-setup .chess-start { background: linear-gradient(110deg, #8ce1ef, #c5b3f5); color: #10283d; }
+
+/* The 3D battlefield stays dark in either mode; the surrounding HUD follows
+   the selected theme and remains legible over the scene. */
+html.light .chess-game :is(button, div, aside)[class*="bg-slate-9"] {
+  background-color: rgba(247, 251, 255, .96);
+  border-color: rgba(54, 110, 143, .35);
+  color: #1d334b;
+}
+html.light .chess-game [class*="bg-emerald-950"] { background-color: #e0f7ef; color: #155b48; }
+html.light .chess-game [class*="bg-red-950"] { background-color: #fff0f0; color: #8e2424; }

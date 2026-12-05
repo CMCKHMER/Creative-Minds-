@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import "./chess-theme.css";
 import { restoreSession } from "../../lib/firebaseAuth";
 import type { BrainGameProps } from "../registry";
 import { isRoomCode, ROOM_CODE_LEN, generateRoomCode, type RoomData } from "./game/online";
@@ -39,6 +41,21 @@ function LocalPlay({ onExit }: { onExit: () => void }) {
  * their own devices with a 5-letter room code.
  */
 export default function Chess3D({ onExit }: BrainGameProps) {
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, []);
+
+  // A fullscreen game cannot live inside the Lounge's isolated, clipped stage:
+  // its z-index would still sit beneath the page chrome and artwork.
+  return createPortal(
+    <div className="cmc-chess-portal"><ChessContent onExit={onExit} /></div>,
+    document.body,
+  );
+}
+
+function ChessContent({ onExit }: BrainGameProps) {
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
 
   if (screen.kind === "solo") {
@@ -182,8 +199,8 @@ function Setup({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-[#080b12] text-slate-100">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.12),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.12),transparent_50%)]" />
+    <div className="chess-setup fixed inset-0 z-[60] overflow-y-auto text-slate-100">
+      <div className="chess-setup-glow pointer-events-none fixed inset-0" />
       <div className="relative mx-auto max-w-3xl px-5 py-8">
         <button
           onClick={onExit}
@@ -194,7 +211,7 @@ function Setup({
 
         <div className="mt-6 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.5em] text-emerald-300/80">The Brain Lounge presents</p>
-          <h1 className="mt-2 bg-gradient-to-b from-amber-100 to-amber-400 bg-clip-text text-4xl font-black tracking-tight text-transparent sm:text-5xl">
+          <h1 className="chess-setup-title mt-2 text-4xl font-black tracking-tight sm:text-5xl">
             Arena Chess 3D
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-slate-400">
@@ -206,7 +223,7 @@ function Setup({
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <button
             onClick={onStartLocal}
-            className="rounded-3xl border border-white/10 bg-slate-900/60 p-6 text-left transition hover:-translate-y-0.5 hover:border-amber-300/50 hover:bg-slate-900"
+            className="chess-setup-card rounded-3xl border border-white/10 bg-slate-900/60 p-6 text-left transition hover:-translate-y-0.5 hover:border-amber-300/50 hover:bg-slate-900"
           >
             <span className="text-4xl">🤝</span>
             <h2 className="mt-3 text-lg font-bold text-white">Pass &amp; play</h2>
@@ -214,7 +231,7 @@ function Setup({
               Two players, one screen. The camera can swing around the board after every move.
             </p>
           </button>
-          <div className="rounded-3xl border border-amber-300/40 bg-amber-300/[0.06] p-6">
+          <div className="chess-setup-card chess-setup-card-featured rounded-3xl border border-amber-300/40 bg-amber-300/[0.06] p-6">
             <span className="text-4xl">🤖</span>
             <h2 className="mt-3 text-lg font-bold text-white">Challenge the computer</h2>
             <p className="mt-1 text-sm leading-snug text-slate-400">
@@ -232,7 +249,7 @@ function Setup({
                 key={l.id}
                 onClick={() => setLevel(l.id)}
                 aria-pressed={active}
-                className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-3.5 text-left transition ${
+                className={`chess-level flex w-full items-center gap-4 rounded-2xl border px-4 py-3.5 text-left transition ${
                   active
                     ? "border-amber-300/70 bg-amber-300/10 shadow-[0_0_30px_rgba(251,191,36,0.15)]"
                     : "border-white/10 bg-slate-900/60 hover:border-white/25 hover:bg-slate-900"
@@ -261,7 +278,7 @@ function Setup({
           })}
         </div>
 
-        <div className="mt-6 grid gap-4 rounded-3xl border border-white/10 bg-slate-900/60 p-5 backdrop-blur sm:grid-cols-2">
+        <div className="chess-setup-card mt-6 grid gap-4 rounded-3xl border border-white/10 bg-slate-900/60 p-5 backdrop-blur sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-widest text-slate-400">Play as</label>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -299,7 +316,7 @@ function Setup({
           <div className="grid gap-3 sm:col-span-2 sm:grid-cols-[1fr_auto]">
             <button
               onClick={startSolo}
-              className="rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-5 py-3.5 text-base font-bold text-slate-900 shadow-lg shadow-amber-500/20 transition hover:brightness-110"
+              className="chess-start rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-5 py-3.5 text-base font-bold text-slate-900 shadow-lg shadow-amber-500/20 transition hover:brightness-110"
             >
               Begin the duel
             </button>
@@ -313,7 +330,7 @@ function Setup({
         </div>
 
         {/* online duels */}
-        <div className="mt-6 rounded-3xl border border-emerald-300/25 bg-emerald-300/[0.05] p-5 backdrop-blur">
+        <div className="chess-setup-card mt-6 rounded-3xl border border-emerald-300/25 bg-emerald-300/[0.05] p-5 backdrop-blur">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-lg font-bold text-white">
               <span aria-hidden="true">🌐</span> Online duel
