@@ -1692,9 +1692,10 @@
 
   /* ── Web Speech Recognition (Live Mic for Dialogue & World Voice Navigation!) ── */
   function stopSpeechRec() {
-    if (activeSpeechRec) {
-      try { activeSpeechRec.abort(); } catch {}
-      activeSpeechRec = null;
+    const rec = activeSpeechRec;
+    activeSpeechRec = null;
+    if (rec) {
+      try { rec.abort(); } catch {} // Late events from this session are ignored.
     }
     const mb = document.getElementById('rpgMicBtn');
     if (mb) { mb.classList.remove('listening'); mb.textContent = '🎤 Speak English'; }
@@ -1702,36 +1703,58 @@
     if (wb) { wb.classList.remove('listening'); wb.textContent = '🎤 Speak Command'; }
   }
 
+  function speechRecNotice(mode, message) {
+    if (mode === 'dialogue') {
+      const transcript = document.getElementById('rpgLiveTranscript');
+      if (transcript) transcript.textContent = message;
+    } else {
+      pushToast('🎤 Voice command', message);
+    }
+  }
+
   function startSpeechRec(mode) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      if (mode === 'dialogue') {
-        document.getElementById('rpgLiveTranscript').textContent = 'Voice mic unavailable in this browser — type your reply or tap a phrase chip!';
-        document.getElementById('rpgSayInput').focus();
-      } else {
-        pushToast('🎤 Voice Mic Unavailable', 'Tap anywhere on the map to walk, or tap NPCs directly!');
-      }
+      speechRecNotice(mode, 'Speech recognition is unavailable in this browser. Try Chrome or Edge, or type your reply.');
+      if (mode === 'dialogue') document.getElementById('rpgSayInput').focus();
       return;
     }
     stopSpeechRec();
-    const rec = new SR();
+    // Do not let the character's voice compete with the player's microphone.
+    npcSpeech.stop();
+    let rec;
+    try { rec = new SR(); } catch {
+      speechRecNotice(mode, 'Could not start speech recognition. Try Chrome or Edge, or type your reply.');
+      return;
+    }
     rec.lang = 'en-US';
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     activeSpeechRec = rec;
+    let hasError = false;
+    let lastInterim = '';
 
     if (mode === 'dialogue') {
       const mb = document.getElementById('rpgMicBtn');
       mb.classList.add('listening');
-      mb.textContent = '🎙️ Listening…';
-      document.getElementById('rpgLiveTranscript').textContent = 'Listening — speak naturally…';
+      mb.textContent = '🎙️ Starting mic…';
+      speechRecNotice(mode, 'Starting microphone. Allow microphone access if your browser asks.');
     } else {
       const wb = document.getElementById('rpgWorldMicBtn');
       wb.classList.add('listening');
-      wb.textContent = '🎙️ Say a place or action…';
+      wb.textContent = '🎙️ Starting mic…';
     }
-
+    rec.onstart = () => {
+      if (activeSpeechRec !== rec) return;
+      if (mode === 'dialogue') {
+        document.getElementById('rpgMicBtn').textContent = '🎙️ Listening…';
+        speechRecNotice(mode, 'Listening — speak naturally, then pause.');
+      } else {
+        document.getElementById('rpgWorldMicBtn').textContent = '🎙️ Say a place or action…';
+      }
+    };
     rec.onresult = (ev) => {
+      if (activeSpeechRec !== rec) return;
       let interim = '';
       let finalTxt = '';
       let conf = 0.9;
@@ -1740,8 +1763,9 @@
         if (res.isFinal) { finalTxt += res[0].transcript; conf = res[0].confidence || 0.9; }
         else interim += res[0].transcript;
       }
+      lastInterim = interim.trim();
       if (mode === 'dialogue') {
-        document.getElementById('rpgLiveTranscript').textContent = `🎤 Heard: “${(finalTxt || interim).trim()}”`;
+        speechRecNotice(mode, `🎤 Heard: “${(finalTxt || interim).trim()}”`);
         if (finalTxt.trim()) {
           stopSpeechRec();
           document.getElementById('rpgSayInput').value = finalTxt.trim();
@@ -1752,9 +1776,39 @@
         handleWorldVoiceCommand(finalTxt.trim());
       }
     };
-    rec.onerror = () => stopSpeechRec();
-    rec.onend = () => stopSpeechRec();
-    try { rec.start(); } catch { stopSpeechRec(); }
+    rec.onerror = (event) => {
+      if (activeSpeechRec !== rec) return;
+      hasError = true;
+      const messages = {
+        'not-allowed': 'Microphone permission was denied. Allow microphone access in your browser site settings and try again.',
+        'service-not-allowed': 'Speech recognition is blocked by your browser or device. Check its permissions or try Chrome or Edge.',
+        'audio-capture': 'No microphone was found. Connect or select a microphone in your device settings and try again.',
+        'no-speech': 'No speech was detected. Check your microphone and try again, or type your reply.',
+        'network': 'Speech recognition needs a working network connection. Check your connection or type your reply.',
+        'aborted': 'Listening stopped. Tap the microphone to try again.',
+      };
+      const message = messages[event.error] || 'Speech recognition could not start. Check microphone permissions and try again, or type your reply.';
+      stopSpeechRec();
+      speechRecNotice(mode, message);
+    };
+    rec.onend = () => {
+      if (activeSpeechRec !== rec) return;
+      stopSpeechRec();
+      if (!hasError) {
+        if (mode === 'dialogue' && lastInterim) {
+          document.getElementById('rpgSayInput').value = lastInterim;
+          speechRecNotice(mode, `Heard “${lastInterim}” but it was not finalized. Check the text and press Send.`);
+        } else {
+          speechRecNotice(mode, 'Listening stopped without a final result. Check your microphone and try again.');
+        }
+      }
+    };
+    try { rec.start(); } catch {
+      if (activeSpeechRec === rec) {
+        stopSpeechRec();
+        speechRecNotice(mode, 'Could not start the microphone. Check your browser permissions and try again.');
+      }
+    }
   }
 
   function handleWorldVoiceCommand(cmd) {
