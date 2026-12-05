@@ -17,7 +17,7 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v145';  // v145: fix archive maps and refresh styles.
+const CACHE_VERSION = 'cmc-v146';  // v146: connect expanded Angkor archive.
 // v144: update Khmer Time Archive explorer.
 // v142: refresh Talk to me recorded speech assets.
 // v141: refresh cached Core speech so the bundled welcome recording is used.
