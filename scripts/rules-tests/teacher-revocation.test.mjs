@@ -14,8 +14,8 @@ const context = (uid, emailVerified = true) => env.authenticatedContext(uid, {
 
 before(async () => {
   env = await initializeTestEnvironment({ projectId, firestore: { rules: readFileSync('firestore.rules', 'utf8') } });
-  await env.withSecurityRulesDisabled(async ({ firestore }) => {
-    const db = firestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
     await Promise.all([
       setDoc(doc(db, 'site_config', 'teacher_access'), { revokedUids: ['revoked-rules-test'], approvedUids: [] }),
       setDoc(doc(db, 'assessment_classes', 'revoked-rules-test-class'), { teacherUid: 'revoked-rules-test' }),
