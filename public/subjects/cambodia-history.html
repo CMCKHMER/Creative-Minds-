@@ -722,7 +722,7 @@
                             <ol id="eraNodeList" class="relative z-10 grid grid-cols-7 gap-1 text-center list-none m-0 p-0">
                                 <!-- Nodes rendered & hydrated cleanly for full accessibility -->
                                 <li>
-                                    <button type="button" data-era="ORIGINS" data-focus="0.18"
+                                    <a href="./origins.html" aria-label="Open Origins interactive explorer" data-era="ORIGINS" data-focus="0.18"
                                             class="era-node-btn group w-full flex flex-col items-center gap-2.5 py-1 px-1 rounded-xl transition">
                                         <span class="relative flex items-center justify-center w-7 h-7">
                                             <span class="era-scan-ring hidden absolute inset-0 rounded-full border" style="border-color: var(--archive-cyan);" aria-hidden="true"></span>
@@ -733,7 +733,7 @@
                                               style="color: var(--text-muted);">
                                             ORIGINS
                                         </span>
-                                    </button>
+                                    </a>
                                 </li>
 
                                 <li>
@@ -869,14 +869,15 @@
                 <p id="phaseFoundationStatus"
                    class="mt-5 text-xs tracking-[0.14em] uppercase max-w-md"
                    style="color: var(--text-muted);">
-                    Timeline content coming soon • Selected era: <span id="thresholdEraName" style="color: var(--archive-cyan);">ANGKOR</span>
+                    Selected era: <span id="thresholdEraName" style="color: var(--archive-cyan);">ANGKOR</span>
                 </p>
             </div>
         </section>
         <section id="subject-content" class="relative z-20 max-w-6xl mx-auto px-4 pb-16" aria-labelledby="content-title">
             <span class="text-xs font-semibold tracking-[0.2em] uppercase" style="color:var(--ancient-gold)">THE SUBJECT COLLECTION</span>
             <h2 id="content-title" class="text-3xl font-bold mt-3" style="color:var(--text-primary)">The archive is growing.</h2>
-            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">History lessons, resources and activities can be added here. The interactive timeline is not yet available.</p>
+            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">Explore Origins now. More history lessons, resources and timeline eras will be added here.</p>
+            <a href="./origins.html" class="btn-enter-timeline inline-flex items-center gap-3 px-6 py-3 rounded-xl text-sm font-bold mt-6">EXPLORE ORIGINS <span aria-hidden="true">→</span></a>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
                 <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Lessons</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Lesson materials will be added here.</p></article>
                 <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Resources</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Subject resources will be added here.</p></article>
@@ -2179,7 +2180,7 @@
             const enterTimelineBtn = document.getElementById('enterTimelineBtn');
             if (enterTimelineBtn) {
                 enterTimelineBtn.addEventListener('click', () => {
-                    showSystemWhisper(`Selected era: ${activeEra}. The full timeline is coming soon.`);
+                    showSystemWhisper(`Selected era: ${activeEra}. Select Origins to explore the first coordinate; more eras are coming soon.`);
                 });
             }
 
