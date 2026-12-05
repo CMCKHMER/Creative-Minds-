@@ -149,5 +149,47 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
 
     dom.window.close();
   });
+  it('handles microphone results, failures, and late events without interrupting a newer session', () => {
+    const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>',
+      { url: 'https://cmc.local/voice-quest.html', runScripts: 'outside-only' });
+    const win = dom.window as unknown as Record<string, any>;
+    win.requestAnimationFrame = () => 1;
+    win.HTMLCanvasElement.prototype.getContext = () => null;
+    const sessions: any[] = [];
+    class FakeRecognition {
+      onstart: any; onresult: any; onerror: any; onend: any;
+      start() { this.onstart?.(); }
+      abort() {}
+      constructor() { sessions.push(this); }
+    }
+    let speechStops = 0;
+    win.CMCVoiceQuestSpeech = { create: () => ({ play: () => {}, stop: () => { speechStops++; } }) };
+    win.SpeechRecognition = FakeRecognition;
+    dom.window.eval(rpgJs);
+    if (dom.window.document.readyState === 'loading') dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+    (dom.window.document.getElementById('rpgStartBtn') as HTMLButtonElement).click();
+    win.CMC_VQ_RPG.openDialogueById('dara');
+    const mic = dom.window.document.getElementById('rpgMicBtn') as HTMLButtonElement;
+    const transcript = dom.window.document.getElementById('rpgLiveTranscript')!;
+    mic.click();
+    expect(speechStops).toBeGreaterThan(0);
+    expect(transcript.textContent).toContain('Listening');
+    mic.click();
+    sessions[0].onend();
+    expect(mic.textContent).toContain('Listening');
+    sessions[1].onerror({ error: 'not-allowed' });
+    sessions[1].onend();
+    expect(transcript.textContent).toContain('permission was denied');
+    mic.click();
+    sessions[2].onresult({ resultIndex: 0, results: [{ 0: { transcript: 'hello Dara', confidence: 0.8 }, isFinal: true }] });
+    expect(win.CMC_VQ_RPG.getState().totalSpoken).toBe(1);
+    mic.click();
+    sessions[3].onresult({ resultIndex: 0, results: [{ 0: { transcript: 'my name is Sam' }, isFinal: false }] });
+    sessions[3].onend();
+    expect((dom.window.document.getElementById('rpgSayInput') as HTMLInputElement).value).toBe('my name is Sam');
+    expect(transcript.textContent).toContain('not finalized');
+    dom.window.close();
+  });
+
 });
 
