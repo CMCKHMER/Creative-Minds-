@@ -100,9 +100,8 @@ export async function getClassByCode(code: string) {
 
 // ── Enrollments ──────────────────────────────────────────────────────
 
-// teacherUid is stamped onto the enrollment doc so the security rules can
-// authorize teacher-side enrollment cleanup (class deletion) with a plain
-// `resource.data.teacherUid` check — no rules `get()` calls, no batch limits.
+// teacherUid is stamped onto the enrollment doc for compatibility. Rules
+// validate it against the parent class and authorize cleanup by parent owner.
 export async function enrollStudent(classId: string, studentUid: string, studentName: string, teacherUid?: string) {
   const f = await fs();
   if (!f) return false;
@@ -140,10 +139,9 @@ export async function listClassEnrollments(classId: string) {
  *
  * Rules only allow the class owner (resource.data.teacherUid) to delete the
  * class doc. Enrollment cleanup runs first and tolerates failure — docs the
- * rules refuse to remove (e.g. enrollments created before teacherUid was
- * stamped) simply stay behind as harmless orphans: nothing queries a deleted
- * class's subcollection, and the class code can no longer be joined because
- * the lookup doc is gone.
+ * rules refuse to remove can remain as orphaned documents after class deletion.
+ * The owner is authorized against the parent class, including for older records
+ * without a teacherUid stamp, so cleanup must run before the parent is deleted.
  */
 export async function deleteClassTeacher(classId: string): Promise<boolean> {
   const f = await fs();
