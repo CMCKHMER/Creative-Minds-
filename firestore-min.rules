@@ -229,18 +229,31 @@ service cloud.firestore {
     }
     match /classes/{classId} {
       allow read: if true;
-      allow create: if isVerifiedTeacher();
+      allow create: if isVerifiedTeacher()
+        && request.resource.data.teacherUid == request.auth.uid;
       allow update: if isVerifiedUser()
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == resource.data.teacherUid;
       allow delete: if isVerifiedUser()
         && resource.data.teacherUid == request.auth.uid;
       match /enrollments/{studentUid} {
-        allow read: if true;
-        allow create, update: if isVerifiedUser() && request.auth.uid == studentUid;
-        allow delete: if isVerifiedUser()
-          && (request.auth.uid == studentUid
-              || resource.data.teacherUid == request.auth.uid);
+        function classOwner() {
+          return isVerifiedUser()
+            && exists(/databases/$(database)/documents/classes/$(classId))
+            && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
+        }
+        allow get: if (isVerifiedUser() && request.auth.uid == studentUid) || classOwner();
+        allow list: if classOwner();
+        allow create, update: if isVerifiedUser()
+          && request.auth.uid == studentUid
+          && exists(/databases/$(database)/documents/classes/$(classId))
+          && request.resource.data.keys().hasOnly(['studentName', 'teacherUid', 'enrolledAt'])
+          && request.resource.data.studentName is string
+          && request.resource.data.studentName.size() <= 120
+          && request.resource.data.enrolledAt is timestamp
+          && (!('teacherUid' in request.resource.data)
+            || request.resource.data.teacherUid == get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid);
+        allow delete: if (isVerifiedUser() && request.auth.uid == studentUid) || classOwner();
       }
     }
     function ownsAssessmentClassDoc(c) {

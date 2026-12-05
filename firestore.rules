@@ -476,7 +476,8 @@ service cloud.firestore {
     match /classes/{classId} {
       allow read: if true; // class-code lookup + dashboards
       // Only verified teachers create classes; students join by code.
-      allow create: if isVerifiedTeacher();
+      allow create: if isVerifiedTeacher()
+        && request.resource.data.teacherUid == request.auth.uid;
       // Owner-only update, and teacherUid is immutable: without this any
       // verified account could re-stamp teacherUid on someone else's class
       // and then pass the owner-only delete below.
@@ -491,16 +492,27 @@ service cloud.firestore {
         && resource.data.teacherUid == request.auth.uid;
 
       match /enrollments/{studentUid} {
-        allow read: if true;
-        allow create, update: if isVerifiedUser() && request.auth.uid == studentUid;
-        // Delete: the enrolled student themself (leave class), or the class
-        // owner (teacherUid was stamped on the enrollment doc at join time).
-        // Docs created before that stamping began have no teacherUid —
-        // resource.data.teacherUid is then null and the comparison denies,
-        // which is safe: they remain harmless orphans under a deleted class.
-        allow delete: if isVerifiedUser()
-          && (request.auth.uid == studentUid
-              || resource.data.teacherUid == request.auth.uid);
+        function classOwner() {
+          return isVerifiedUser()
+            && exists(/databases/$(database)/documents/classes/$(classId))
+            && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
+        }
+        // Only the student can get their own record; only the actual class
+        // owner can read the roster. Enrollment data is not a public index.
+        allow get: if (isVerifiedUser() && request.auth.uid == studentUid) || classOwner();
+        allow list: if classOwner();
+        // Match the stored teacher stamp to the parent, not client claims.
+        // Older clients may omit the stamp; deletion never relies on it.
+        allow create, update: if isVerifiedUser()
+          && request.auth.uid == studentUid
+          && exists(/databases/$(database)/documents/classes/$(classId))
+          && request.resource.data.keys().hasOnly(['studentName', 'teacherUid', 'enrolledAt'])
+          && request.resource.data.studentName is string
+          && request.resource.data.studentName.size() <= 120
+          && request.resource.data.enrolledAt is timestamp
+          && (!('teacherUid' in request.resource.data)
+            || request.resource.data.teacherUid == get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid);
+        allow delete: if (isVerifiedUser() && request.auth.uid == studentUid) || classOwner();
       }
     }
 
