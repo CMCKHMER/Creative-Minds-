@@ -13,6 +13,16 @@
     'Excuse me... I got lost chasing a blue butterfly. Can you help me?': 'bopha-lost.mp3',
     'My name is Bopha! My Auntie Maly sells sweet mangoes at Phsar Market! Will you walk with me there?': 'bopha-help.mp3',
     'Thank you! Walk east back to Phsar Market and tell Auntie Maly you found me!': 'bopha-thanks.mp3',
+    "Wonderful topic! Now give one reason why visitors from around the world should visit Cambodia!": "teacher-topic.mp3",
+    "Ooh, I'm writing that in my notebook! Who should we interview next — Elder Vanna or Channary?": "sopheak-follow.mp3",
+    "Teamwork makes speaking easy! See you around campus!": "sopheak-wrap.mp3",
+    "The lotus grows from muddy water yet blooms clean and bright — just like learning a new language step by step. What have you learned today?": "vanna-wisdom.mp3",
+    "Wise words! Hint from an old friend: look northeast past the tall palms to discover our Hidden Lotus Sanctuary!": "vanna-wrap.mp3",
+    "Good morning! My name is Sam and I love learning English.": "daily-introduction.mp3",
+    "Excuse me, how much is one sweet mango and iced coffee?": "daily-order.mp3",
+    "Go straight ahead and turn left near the lotus pond.": "daily-directions.mp3",
+    "I am excited to celebrate Bon Om Touk with my family!": "daily-festival.mp3",
+    "I would like two sweet mangoes, please.": "mini-mango.mp3",
   });
 
   function create() {
