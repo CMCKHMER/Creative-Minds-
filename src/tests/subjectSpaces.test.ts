@@ -51,7 +51,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('#subject-content')?.textContent).toContain('Explore Origins, Early Kingdoms and Angkor now');
     expect(page.querySelector('.era-node-btn[data-era="ORIGINS"]')?.getAttribute('href')).toBe('./origins.html');
     expect(page.querySelector('.era-node-btn[data-era="EARLY KINGDOMS"]')?.getAttribute('href')).toBe('./origins.html#early');
-    expect(page.querySelector('.era-node-btn[data-era="ANGKOR"]')?.getAttribute('href')).toBe('./origins.html#angkor');
+    expect(page.querySelector('.era-node-btn[data-era="ANGKOR"]')?.getAttribute('href')).toBe('./angkor.html');
     expect(page.querySelectorAll('.era-node-btn')).toHaveLength(7);
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
     expect(page.querySelector('link[href="./khmer-archive-utilities.css"]')).not.toBeNull();
@@ -97,7 +97,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
     expect(page.querySelector('link[href="./origins-utilities.css?v=2"]')).not.toBeNull();
     expect(html).not.toContain('https://cdn.tailwindcss.com');
-    const location = { hash: '#early' };
+    const location = { hash: '#early', href: '', replace: (url: string) => { location.href = url; } };
     const listeners = new Map<string, () => void>();
     const settings = new Map<string, string>();
     const fakeWindow: any = {
@@ -119,8 +119,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('#chamber-early')?.classList.contains('hidden')).toBe(false);
     expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(true);
     context.switchChamber('angkor');
-    expect(location.hash).toBe('#angkor');
-    expect(page.querySelector('#chamber-angkor')?.classList.contains('hidden')).toBe(false);
+    expect(location.href).toBe('./angkor.html');
     location.hash = '#origins';
     listeners.get('popstate')?.();
     expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(false);
@@ -131,6 +130,36 @@ describe('Starship Bridge subject spaces', () => {
     hotspot.addEventListener('click', () => { clicked = true; });
     hotspot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(clicked).toBe(true);
+    context.toggleTheme();
+    expect(settings.get('cmc-theme')).toBe('light');
+  });
+
+  it('opens the expanded Angkor archive and routes its neighboring eras to the canonical page', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/angkor.html'), 'utf8');
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    expect(page.querySelector('a[href="./cambodia-history.html#eraNodeList"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Content review notice"]')?.textContent).toContain('not yet been independently verified');
+    expect(page.querySelector('link[href="./angkor-utilities.css?v=1"]')).not.toBeNull();
+    expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(existsSync(resolve(root, 'public/subjects/angkor-utilities.css'))).toBe(true);
+    const location = { href: '' };
+    const settings = new Map<string, string>();
+    const fakeWindow: any = { location, matchMedia: () => ({ matches: true }), scrollTo: () => {}, addEventListener: () => {} };
+    const errors: unknown[] = [];
+    const context: any = { window: fakeWindow, document: page, MouseEvent, performance: { now: () => 0 },
+      localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
+      requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
+      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) } };
+    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    runInNewContext(runtime, context);
+    fakeWindow.onload();
+    expect(errors).toEqual([]);
+    expect(page.querySelector('#angkor-evidence-grid')?.children.length).toBeGreaterThan(0);
+    expect(page.querySelector('#angkor-map .hotspot-btn')?.getAttribute('tabindex')).toBe('0');
+    context.enterEarlyKingdoms(true);
+    expect(location.href).toBe('./origins.html#early');
+    context.enterOrigins(true);
+    expect(location.href).toBe('./origins.html#origins');
     context.toggleTheme();
     expect(settings.get('cmc-theme')).toBe('light');
   });
