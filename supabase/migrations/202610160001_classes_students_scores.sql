@@ -60,19 +60,6 @@ create policy classes_owner_all
   using (teacher_user_id = (select auth.uid()))
   with check (teacher_user_id = (select auth.uid()));
 
--- Enrolled students can read classes they're enrolled in
-drop policy if exists classes_student_read on public.classes;
-create policy classes_student_read
-  on public.classes
-  for select
-  to authenticated
-  using (
-    id in (
-      select class_id from public.class_enrollments
-      where student_user_id = (select auth.uid()) and unenrolled_at is null
-    )
-  );
-
 -- ============================================================================
 -- CLASS ENROLLMENTS (link students to classes)
 -- ============================================================================
@@ -93,6 +80,19 @@ alter table public.class_enrollments enable row level security;
 revoke all on public.class_enrollments from public, anon;
 grant select, insert, update on public.class_enrollments to authenticated;
 grant select, insert, update, delete on public.class_enrollments to service_role;
+
+-- Enrolled students can read classes they're enrolled in
+drop policy if exists classes_student_read on public.classes;
+create policy classes_student_read
+  on public.classes
+  for select
+  to authenticated
+  using (
+    id in (
+      select class_id from public.class_enrollments
+      where student_user_id = (select auth.uid()) and unenrolled_at is null
+    )
+  );
 
 -- Class teacher can read/manage all enrollments for their classes
 drop policy if exists enrollments_teacher_all on public.class_enrollments;
@@ -230,7 +230,8 @@ grant execute on function public.generate_class_code() to service_role;
 -- ============================================================================
 -- Helper: best score per (user, drill) — convenience view
 -- ============================================================================
-create or replace view public.score_best_per_drill as
+create or replace view public.score_best_per_drill
+with (security_invoker = true) as
 select
   user_id,
   drill_id,
@@ -244,10 +245,10 @@ where user_id is not null
 group by user_id, drill_id, drill_slug, drill_title;
 
 alter view public.score_best_per_drill owner to postgres;
+revoke all on public.score_best_per_drill from public, anon;
 grant select on public.score_best_per_drill to authenticated;
 grant select on public.score_best_per_drill to service_role;
 
--- RLS on the view (re-applies underlying RLS, but explicit policy for clarity)
--- Views don't support RLS directly; the underlying tables do, so this is safe.
+-- security_invoker applies the querying user's privileges and underlying RLS.
 
 commit;
