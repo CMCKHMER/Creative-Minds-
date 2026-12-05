@@ -199,18 +199,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
             </div>
 
-            {/* Middle Nav Links - Desktop. Hard-capped at 4 primary links
-                (see src/tests/navbarPrimary.test.ts): with the Menu button,
-                brand, theme toggle, Demo and the user pill, anything more
-                can overlap the logo on narrow desktops. Show the inline row only
-                where all account states fit. Features + FAQ live in the
-                footer/mobile menu; every other destination is in the
-                Quick Links drawer. */}
+            {/* Primary destinations share a second row so the brand and account
+                controls stay clear. On small screens the row scrolls sideways. */}
             <nav className="cmc-nav-primary" aria-label="Primary">
               <a href="#toefl-junior-assessments" className="cmc-nav-link">Assessments</a>
               <a href="#toefl-ibt-mock" className="cmc-nav-link" title="TOEFL iBT Full Mock Test">TOEFL iBT</a>
               <a href="#games" className="cmc-nav-link">Games</a>
               <a href="#brain-lounge" className="cmc-nav-link" title="The Brain Lounge · CMC arcade games">Brain Lounge</a>
+              <a href="./subjects/cambodia-history.html" className="cmc-nav-link">Khmer History</a>
+              <a href="./subjects/science.html" className="cmc-nav-link">Science</a>
             </nav>
 
             {/* Right Actions */}
@@ -425,6 +422,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
               <a href="#games" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900"><span>Learning Games</span><span className="rounded bg-violet-900/50 px-2 py-0.5 text-[10px] text-violet-200">Play Lab</span></a>
               <a href="#brain-lounge" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900"><span>The Brain Lounge · Arcade</span><span className="rounded bg-fuchsia-900/50 px-2 py-0.5 text-[10px] text-fuchsia-200">New</span></a>
+              <a href="./subjects/cambodia-history.html" className="block rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900">Khmer History</a>
+              <a href="./subjects/science.html" className="block rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900">Science</a>
               <a href="#teacher-tools" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900"><span>Teacher Tools · Dice & Wheel</span><span className="rounded bg-cyan-900/50 px-2 py-0.5 text-[10px] text-cyan-200">Live</span></a>
               <a href="#daily-assessment" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900"><span>Daily Student Assessment</span><span className="rounded bg-cyan-900/50 px-2 py-0.5 text-[10px] text-cyan-200">Records</span></a>
               <a href="#kid-grades" onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2 text-slate-200 transition hover:bg-slate-900"><span>Kid Program · Grades 5–12</span><span className="rounded bg-cyan-900/50 px-2 py-0.5 text-[10px] text-cyan-200">Kid 6 + 11</span></a>

@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v149';  // v149: public archive navigation and Core microphone feedback.
+const CACHE_VERSION = 'cmc-v150';  // v150: public Science and Khmer History navigation.
+// v149: public archive navigation and Core microphone feedback.
 // v148: replace archive with five-era experience.
 // v144: update Khmer Time Archive explorer.
 // v142: refresh Talk to me recorded speech assets.

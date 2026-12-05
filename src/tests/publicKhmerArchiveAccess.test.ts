@@ -32,6 +32,8 @@ describe('public Khmer Time Archive access', () => {
     }
     expect(blocked(base + 'subjects/cambodia-history.html')).toBe(false);
     expect(blocked(base + 'subjects/khmer-time-archive.html#modern')).toBe(false);
+    expect(blocked(base + 'subjects/science.html')).toBe(false);
+    expect(blocked(base + 'subjects/science.html', true)).toBe(true);
     expect(blocked(base + 'subjects/khmer-time-archive.html', true)).toBe(true);
     expect(blocked(base + 'subjects/math.html')).toBe(true);
     expect(blocked('https://other.example/subjects/cambodia-history.html')).toBe(true);
