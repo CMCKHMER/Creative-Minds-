@@ -12,6 +12,8 @@ describe('home spotlight', () => {
     const navigate = vi.fn();
     render(<SpotlightCarousel onNavigate={navigate} />);
     const carousel = screen.getByRole('complementary', { name: 'CMC Spotlight' });
+    expect(screen.queryByRole('button', { name: /Explore/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
     expect(carousel.className).toContain('cmc-spotlight--parked');
     expect(screen.getByRole('button', { name: 'Center spotlight' }).getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Center spotlight' }));
@@ -31,6 +33,7 @@ describe('home spotlight', () => {
   });
   it('returns to the dock with Escape and keeps the current slide', () => {
     render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Next spotlight' }));
     fireEvent.click(screen.getByRole('button', { name: 'Center spotlight' }));
     fireEvent.keyDown(screen.getByRole('button', { name: 'Move aside' }), { key: 'Escape' });
@@ -42,6 +45,7 @@ describe('home spotlight', () => {
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     try {
       const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
       const image = container.querySelector('.cmc-spotlight__art') as HTMLImageElement;
       expect(image.getAttribute('src')).toContain('spotlight-teacher.webp');
       act(() => { vi.advanceTimersByTime(3000); });
@@ -58,6 +62,7 @@ describe('home spotlight', () => {
   it('serves each image relative to the page, including a project subpath', () => {
     vi.stubEnv('BASE_URL', './');
     const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
     const image = container.querySelector('.cmc-spotlight__art') as HTMLImageElement;
     const buttons = ['Teacher tools', 'TOEFL iBT full mock test', 'Reading room', 'The Brain Lounge'];
     const files = ['spotlight-teacher.webp', 'spotlight-toefl.webp', 'spotlight-reading.webp', 'spotlight-lounge.webp'];
