@@ -112,12 +112,15 @@ service cloud.firestore {
     // the domain is one of the school's own domains (see isAllowedSchoolDomain
     // above — default aii.edu.kh). The admin-grant branch is untouched —
     // panel-approved teachers are vouched regardless of their domain.
+    // A revoked school-domain account must also lose the broader teacher
+    // workspace permissions that use this helper, not just answer-key access.
     function isCmcTeacher() {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email != null
         && ((request.auth.token.email.matches('.*@([^@]*[.])?([eE][dD][uU]|[aA][cC])([.][a-zA-Z]{2})?$')
-             && isAllowedSchoolDomain())
+             && isAllowedSchoolDomain()
+             && !isRevokedTeacher())
             || isCmcAdmin());
     }
 
