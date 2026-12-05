@@ -2978,8 +2978,8 @@ html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__note
   .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__row { transition: none !important; }
 }
 
-/* Size against the actual max-width header, not the viewport: at desktop
-   zoom or with a wide account pill, a flex-1 nav used to paint outside its slot. */
+/* Keep the destination row separate from the brand and account controls,
+   and centre it where all links fit; small screens can scroll from the start. */
 .cmc-nav > .max-w-7xl { container: cmc-header / inline-size; }
 .cmc-nav-brand > button { flex-shrink: 0; }
 /* Keep the primary destinations visible on narrower headers instead of
@@ -2996,10 +2996,8 @@ html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__note
   overscroll-behavior-inline: contain;
 }
 .cmc-nav-primary .cmc-nav-link { flex: 0 0 auto; padding-inline: .55rem; font-size: .72rem; letter-spacing: .11em; }
-@container cmc-header (min-width: 1100px) {
-  .cmc-nav-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; }
-  .cmc-nav-primary { order: 0; overflow: visible; }
-  .cmc-nav-actions { justify-self: end; }
+@container cmc-header (min-width: 800px) {
+  .cmc-nav-primary { justify-content: center; }
 }
 
 .cmc-core-guide { display:flex; align-items:center; gap:12px; padding:14px 16px; }

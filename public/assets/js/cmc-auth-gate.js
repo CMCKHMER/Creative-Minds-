@@ -294,7 +294,7 @@
     var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
     var target = link || event.target;
     var href = link ? link.getAttribute('href') || '' : '';
-    // These two archive pages are public to view, including on project-site deployments.
+    // Public reading pages remain reachable on root and project-site deployments.
     // Do not bypass the download gate for an explicit download or another origin.
     if (link && !link.hasAttribute('download')) {
       try {
@@ -302,7 +302,8 @@
         var base = appRoot();
         if (dest.origin === global.location.origin &&
             (dest.pathname === base + 'subjects/cambodia-history.html' ||
-             dest.pathname === base + 'subjects/khmer-time-archive.html')) return;
+             dest.pathname === base + 'subjects/khmer-time-archive.html' ||
+             dest.pathname === base + 'subjects/science.html')) return;
       } catch (e) { /* invalid links remain subject to the normal gate */ }
     }
     var wantsDownload = link && (
