@@ -48,8 +48,10 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('#backToCommandBtn')?.getAttribute('href')).toBe('../teacher-command-center.html');
     expect(page.querySelector('#enterTimelineBtn')?.getAttribute('href')).toBe('#journey-threshold');
     expect(page.querySelector('#beginJourneyHint')?.getAttribute('href')).toBe('#subject-content');
-    expect(page.querySelector('#subject-content')?.textContent).toContain('Explore Origins now');
+    expect(page.querySelector('#subject-content')?.textContent).toContain('Explore Origins, Early Kingdoms and Angkor now');
     expect(page.querySelector('.era-node-btn[data-era="ORIGINS"]')?.getAttribute('href')).toBe('./origins.html');
+    expect(page.querySelector('.era-node-btn[data-era="EARLY KINGDOMS"]')?.getAttribute('href')).toBe('./origins.html#early');
+    expect(page.querySelector('.era-node-btn[data-era="ANGKOR"]')?.getAttribute('href')).toBe('./origins.html#angkor');
     expect(page.querySelectorAll('.era-node-btn')).toHaveLength(7);
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
     expect(page.querySelector('link[href="./khmer-archive-utilities.css"]')).not.toBeNull();
@@ -87,37 +89,43 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('#guideGreetingText')?.textContent).toContain('Places');
   });
 
-  it('opens Origins from the timeline and keeps the explorer interactive if charts fail', () => {
+  it('connects the replacement archive chambers and shares the site theme without WebGL', () => {
     const html = readFileSync(resolve(root, 'public/subjects/origins.html'), 'utf8');
     const page = new DOMParser().parseFromString(html, 'text/html');
     expect(page.querySelector('a[href="./cambodia-history.html#eraNodeList"]')).not.toBeNull();
     expect(page.querySelector('[aria-label="Content review notice"]')?.textContent).toContain('not yet been independently verified');
-    expect(page.querySelector('script[src="../assets/vendor/chart-4.4.8.umd.js"]')).not.toBeNull();
-    expect(existsSync(resolve(root, 'public/assets/vendor/chart-4.4.8.umd.js'))).toBe(true);
-    expect(existsSync(resolve(root, 'public/subjects/origins-utilities.css'))).toBe(true);
+    expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(page.querySelector('link[href="./origins-utilities.css"]')).not.toBeNull();
     expect(html).not.toContain('https://cdn.tailwindcss.com');
-    expect(html).not.toContain('https://cdn.jsdelivr.net');
-    for (const canvas of page.querySelectorAll('canvas')) {
-      Object.defineProperty(canvas, 'getContext', { value: () => { throw new Error('canvas unavailable'); } });
-    }
+    const location = { hash: '#early' };
     const listeners = new Map<string, () => void>();
+    const settings = new Map<string, string>();
+    const fakeWindow: any = {
+      location, matchMedia: () => ({ matches: true }), scrollTo: () => {},
+      addEventListener: (event: string, fn: () => void) => listeners.set(event, fn),
+    };
+    const errors: unknown[] = [];
     const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
-    runInNewContext(runtime, {
-      window: { addEventListener: (event: string, fn: () => void) => listeners.set(event, fn) },
-      document: page,
-      console: { warn: () => {} },
-    });
-    listeners.get('DOMContentLoaded')?.();
-    expect(page.querySelectorAll('.era-tab-btn')).toHaveLength(5);
-    expect(page.querySelectorAll('.site-card-btn')).toHaveLength(9);
-    page.querySelector<HTMLButtonElement>('.season-btn[data-season="wet"]')!.click();
-    expect(page.querySelector('#seasonTag')?.textContent).toContain('Wet');
-    page.querySelector<HTMLButtonElement>('.era-tab-btn[data-era-idx="1"]')!.click();
-    expect(page.querySelector('.era-tab-btn[data-era-idx="1"]')?.getAttribute('aria-selected')).toBe('true');
-    const search = page.querySelector<HTMLInputElement>('#siteSearchInput')!;
-    search.value = 'no such site';
-    search.dispatchEvent(new Event('input'));
-    expect(page.querySelector('#sitesCardGrid')?.textContent).toContain('No archaeological sites matched');
+    const context: any = {
+      window: fakeWindow, document: page, performance: { now: () => 0 },
+      history: { pushState: (_: unknown, __: string, hash: string) => { location.hash = hash; } },
+      localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
+      requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
+      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) },
+    };
+    runInNewContext(runtime, context);
+    fakeWindow.onload();
+    expect(errors).toEqual([]);
+    expect(page.querySelector('#chamber-early')?.classList.contains('hidden')).toBe(false);
+    expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(true);
+    context.switchChamber('angkor');
+    expect(location.hash).toBe('#angkor');
+    expect(page.querySelector('#chamber-angkor')?.classList.contains('hidden')).toBe(false);
+    location.hash = '#origins';
+    listeners.get('popstate')?.();
+    expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(false);
+    context.toggleTheme();
+    expect(settings.get('cmc-theme')).toBe('light');
   });
 
 });
