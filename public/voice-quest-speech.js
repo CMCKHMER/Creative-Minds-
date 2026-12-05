@@ -1,0 +1,86 @@
+/* Recorded RPG lines, with device speech for dynamic or unrecorded text. */
+(function (root) {
+  'use strict';
+  const clips = Object.freeze({
+    'Hello! Welcome to Phum Lotus Village! My name is Dara. Say hello and tell me your name!': 'dara-welcome.mp3',
+    "That's wonderful! Why are you happy today?": 'dara-happy.mp3',
+    'Oh, I understand! What helps you relax when you feel tired?': 'dara-tired.mp3',
+    'Welcome to Phsar Market! We have sweet mangoes, red dragonfruit, and cold iced coffee. What would you like to order?': 'maly-welcome.mp3',
+    'Oh! Thank goodness — you brought Little Bopha back safely! Can you tell me where you found her?': 'maly-bopha.mp3',
+    "That's only 4,000 riel — one dollar! Here is your fresh treat. How do you reply politely?": 'maly-cost.mp3',
+    'Wonderful polite English! Try the Market Quick-Order Rush cart nearby anytime for bonus coins!': 'maly-farewell.mp3',
+    'Crystal clear directions! You sound like a true city navigator!': 'rithy-directions.mp3',
+    'Excuse me... I got lost chasing a blue butterfly. Can you help me?': 'bopha-lost.mp3',
+    'My name is Bopha! My Auntie Maly sells sweet mangoes at Phsar Market! Will you walk with me there?': 'bopha-help.mp3',
+    'Thank you! Walk east back to Phsar Market and tell Auntie Maly you found me!': 'bopha-thanks.mp3',
+  });
+
+  function create() {
+    let current = null;
+    let generation = 0;
+    function stop() {
+      generation++;
+      const old = current;
+      current = null;
+      if (!old) return;
+      if (old.audio) {
+        old.audio.onended = old.audio.onerror = null;
+        try { old.audio.pause(); } catch (_) { /* already stopped */ }
+      } else if (root.speechSynthesis) {
+        try { root.speechSynthesis.cancel(); } catch (_) { /* unavailable */ }
+      }
+      if (old.onEnd) old.onEnd();
+    }
+    function play(text, options) {
+      stop();
+      const settings = options || {};
+      const id = generation;
+      let finished = false;
+      function end() {
+        if (id !== generation || finished) return;
+        finished = true;
+        current = null;
+        if (settings.onEnd) settings.onEnd();
+      }
+      function deviceVoice() {
+        if (id !== generation || finished) return;
+        if (!root.speechSynthesis || typeof root.SpeechSynthesisUtterance !== 'function') { end(); return; }
+        try {
+          const utterance = new root.SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          utterance.pitch = settings.pitch || 1;
+          utterance.rate = settings.slow ? 0.72 : (settings.rate || 0.96);
+          utterance.onend = utterance.onerror = end;
+          current = { utterance, onEnd: settings.onEnd };
+          root.speechSynthesis.speak(utterance);
+        } catch (_) { end(); }
+      }
+      if (settings.onStart) settings.onStart();
+      const file = clips[text];
+      if (!file || typeof root.Audio !== 'function') { deviceVoice(); return; }
+      let audio;
+      try {
+        audio = new root.Audio('./voice-quest-audio/' + file);
+        audio.playbackRate = settings.slow ? 0.75 : 1;
+        current = { audio, onEnd: settings.onEnd };
+        audio.onended = end;
+        let failed = false;
+        function fallback() {
+          if (failed || finished || id !== generation) return;
+          failed = true;
+          audio.onended = audio.onerror = null;
+          try { audio.pause(); } catch (_) { /* unavailable */ }
+          deviceVoice();
+        }
+        audio.onerror = fallback;
+        const promise = audio.play();
+        if (promise && typeof promise.catch === 'function') promise.catch(fallback);
+      } catch (_) {
+        if (audio) { audio.onended = audio.onerror = null; try { audio.pause(); } catch (_) { /* unavailable */ } }
+        deviceVoice();
+      }
+    }
+    return Object.freeze({ play, stop });
+  }
+  root.CMCVoiceQuestSpeech = Object.freeze({ create, clips });
+})(window);

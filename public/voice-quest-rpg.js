@@ -1005,24 +1005,55 @@
     softTap() { this.tone(320, 0.06, 0.025, 'sine'); },
   };
 
-  /* ── NPC Voice Playback (TTS synced with animated talking portrait!) ── */
+  /* ── Recorded NPC lines, with device speech for other dialogue ── */
+  // If the optional recording adapter cannot load, keep the game usable.
+  const npcSpeech = window.CMCVoiceQuestSpeech ? window.CMCVoiceQuestSpeech.create() : (() => {
+    let finish = null;
+    let activeUtterance = null;
+    function stop() {
+      if (activeUtterance) activeUtterance.onend = activeUtterance.onerror = null;
+      activeUtterance = null;
+      if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch {} }
+      const previous = finish; finish = null;
+      if (previous) previous();
+    }
+    return {
+      stop,
+      play(text, options) {
+        stop();
+        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') return;
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US'; u.pitch = options.pitch || 1; u.rate = options.slow ? 0.72 : (options.rate || 0.96);
+          finish = options.onEnd;
+          activeUtterance = u;
+          u.onend = u.onerror = () => {
+            if (activeUtterance !== u) return;
+            activeUtterance = null;
+            const done = finish; finish = null; if (done) done();
+          };
+          if (options.onStart) options.onStart();
+          window.speechSynthesis.speak(u);
+        } catch { stop(); }
+      },
+    };
+  })();
   function speakNpc(text, npc, slow) {
-    if (!state.voiceOn || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.pitch = (npc && npc.pitch) || 1;
-      u.rate = slow ? 0.72 : ((npc && npc.rate) || 0.96);
-      const portraitEl = document.getElementById('rpgPortraitBox');
-      if (portraitEl) portraitEl.classList.add('talking');
-      if (npc) npcAnimTalk[npc.id] = 3.2;
-      u.onend = u.onerror = () => {
+    if (!state.voiceOn) return;
+    const portraitEl = document.getElementById('rpgPortraitBox');
+    npcSpeech.play(text, {
+      slow,
+      pitch: npc && npc.pitch,
+      rate: npc && npc.rate,
+      onStart() {
+        if (portraitEl) portraitEl.classList.add('talking');
+        if (npc) npcAnimTalk[npc.id] = 3.2;
+      },
+      onEnd() {
         if (portraitEl) portraitEl.classList.remove('talking');
         if (npc) npcAnimTalk[npc.id] = 0;
-      };
-      window.speechSynthesis.speak(u);
-    } catch {}
+      },
+    });
   }
 
   /* ── CMC Class Leaderboard POST (same pipeline as bundled Talk to me) ── */
@@ -1312,6 +1343,7 @@
   }
 
   function setMode(mode) {
+    npcSpeech.stop();
     state.mode = mode === 'classic' ? 'classic' : 'rpg';
     document.body.classList.toggle('vq-mode-rpg', state.mode === 'rpg');
     document.body.classList.toggle('vq-mode-classic', state.mode === 'classic');
@@ -1515,7 +1547,7 @@
 
   function closeDialogue() {
     stopSpeechRec();
-    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch {} }
+    npcSpeech.stop();
     activeDlg = null;
     document.getElementById('rpgDlgWrap').hidden = true;
   }
