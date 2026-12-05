@@ -1,50 +1,17 @@
 /* Local, presentation-only speech. It reads a visible node verbatim; never generates dialogue.
  *
- * Welcome greeting clip: the exact caption "Welcome to CMC Universe. Choose a destination to
- * explore." is voiced by a pre-rendered ElevenLabs clip (voice: Sarah — Approachable and
- * Informative) stored under assets/audio/greeting-sarah/ as base64 text parts. The engine
- * fetches the parts once on first use, decodes them into a same-origin blob URL, and plays
- * the clip through the same active/pending slot as a regular utterance, so stop(),
- * checkCaption(), mute handling and the watchdog behave exactly as before. Every other
- * caption keeps using the browser speechSynthesis voice. If the clip cannot be loaded or
- * played (missing parts, decode failure, autoplay block) the device voice reads the same
- * caption, so the greeting is never silently skipped.
+ * The welcome caption uses a bundled recording. Other captions use the device
+ * speech voice. If the recording is blocked or unavailable, the same caption
+ * falls back to speech synthesis.
  */
 (function (root) {
   'use strict';
   var GREETING_TEXT = 'Welcome to CMC Universe. Choose a destination to explore.';
-  var GREETING_PARTS_DIR = './assets/audio/greeting-sarah/';
-  var GREETING_PARTS = ['part1.b64', 'part2.b64', 'part3.b64', 'part4.b64', 'part5.b64', 'part6.b64', 'part7.b64', 'part8.b64'];
+  var GREETING_AUDIO = './assets/audio/cmc-welcome-sarah.mp3';
 
-  /* Bundled clip loader: fetches the base64 text parts, decodes them to a blob URL and
-     memoizes the outcome (failures memoize too, so a broken clip never retries all page
-     long — the device voice covers the session instead). Returns a promise that resolves
-     to an object URL, or null when the browser lacks the required pieces. */
   function defaultGreetingMake() {
-    if (typeof root.fetch !== 'function' || typeof root.Promise !== 'function' ||
-        typeof root.atob !== 'function' || typeof root.Blob !== 'function' ||
-        typeof root.Audio !== 'function' || !root.URL || typeof root.URL.createObjectURL !== 'function') return null;
-    var memo = null;
-    return function () {
-      if (!memo) {
-        memo = root.Promise.all(GREETING_PARTS.map(function (name) {
-          return root.fetch(GREETING_PARTS_DIR + name).then(function (response) {
-            if (!response.ok) throw new Error('greeting part unavailable: ' + name);
-            return response.text();
-          });
-        })).then(function (parts) {
-          var b64 = parts.join('').replace(/\s+/g, '');
-          if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw new Error('greeting clip payload corrupt');
-          var binary = root.atob(b64);
-          var bytes = new Uint8Array(binary.length);
-          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          return root.URL.createObjectURL(new root.Blob([bytes], { type: 'audio/mpeg' }));
-        }).catch(function () {
-          return null; // Clip unusable — the device voice handles the greeting instead.
-        });
-      }
-      return memo;
-    };
+    if (typeof root.Audio !== 'function') return null;
+    return function () { return GREETING_AUDIO; };
   }
 
   function create(callback, options) {
@@ -102,12 +69,12 @@
         return true;
       } catch (_) { stop(); callback('unavailable'); return false; }
     }
-    /* The pre-rendered welcome clip. The loader is asynchronous, so the attempt carries a
-       ticket: if anything else speaks, stops or mutes while the parts load, the clip quietly
+    /* The pre-rendered welcome clip. The loader may be asynchronous, so the attempt carries a
+       ticket: if anything else speaks, stops or mutes while an async clip loads, it quietly
        bows out. On any failure the same caption falls back to the device voice. */
     function speakClip(node, text, category) {
       var ticket = sequence;
-      root.Promise.resolve(greetingMake()).then(function (url) {
+      function playClip(url) {
         if (ticket !== sequence) return; // replaced, muted or stopped while the clip loaded
         if (!url) { greetingBroken = true; speak(node, category); return; }
         if (mode === 'SILENT' || !node.isConnected || node.closest('[hidden]') || !node.textContent || node.textContent.trim() !== text) return;
@@ -131,7 +98,16 @@
           greetingBroken = true;
           speak(node, category);
         }
-      });
+      }
+      try {
+        var result = greetingMake();
+        if (result && typeof result.then === 'function') {
+          root.Promise.resolve(result).then(playClip, function () { playClip(null); });
+        } else {
+          // Preserve the user gesture when a bundled URL is immediately available.
+          playClip(result);
+        }
+      } catch (_) { playClip(null); }
       return true;
     }
     /* Clip could not play: drop the slot, mark the clip broken for this session and re-run
