@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v144';  // v144: update Khmer Time Archive explorer.
+const CACHE_VERSION = 'cmc-v145';  // v145: fix archive maps and refresh styles.
+// v144: update Khmer Time Archive explorer.
 // v142: refresh Talk to me recorded speech assets.
 // v141: refresh cached Core speech so the bundled welcome recording is used.
 // v140: THE HOME OVERLAY ON THE SPHERE IS LETTERING, NOT CARDS — the five pathway shortcuts (.cmc-intelligence-node), the 'THE EDUCATION INTERNET' block (.cmc-intelligence-identity), the two floating orbit modules (.cmc-intelligence-module) and the 'N LIVE STORIES' chip (.cmc-news-earth-launch__meta) no longer paint a fill, plate shadow or blur over the globe in either theme; each had a rule further down the file re-adding a 82-98%-opaque fill with !important, which is why the black boxes kept coming back. Copies of the same classes that sit ON a page (network hub, quick drawer) keep their readable card. Previous: v139 transparent sphere cards, v138 hidden panels

@@ -95,7 +95,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('a[href="./cambodia-history.html#eraNodeList"]')).not.toBeNull();
     expect(page.querySelector('[aria-label="Content review notice"]')?.textContent).toContain('not yet been independently verified');
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
-    expect(page.querySelector('link[href="./origins-utilities.css"]')).not.toBeNull();
+    expect(page.querySelector('link[href="./origins-utilities.css?v=2"]')).not.toBeNull();
     expect(html).not.toContain('https://cdn.tailwindcss.com');
     const location = { hash: '#early' };
     const listeners = new Map<string, () => void>();
@@ -107,7 +107,7 @@ describe('Starship Bridge subject spaces', () => {
     const errors: unknown[] = [];
     const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
     const context: any = {
-      window: fakeWindow, document: page, performance: { now: () => 0 },
+      window: fakeWindow, document: page, MouseEvent, performance: { now: () => 0 },
       history: { pushState: (_: unknown, __: string, hash: string) => { location.hash = hash; } },
       localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
       requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
@@ -124,6 +124,13 @@ describe('Starship Bridge subject spaces', () => {
     location.hash = '#origins';
     listeners.get('popstate')?.();
     expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(false);
+    expect(page.querySelectorAll('.archive-map-grid')).toHaveLength(2);
+    expect(html).toContain('grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)');
+    const hotspot = page.querySelector<SVGElement>('#origins-map .hotspot-btn')!;
+    let clicked = false;
+    hotspot.addEventListener('click', () => { clicked = true; });
+    hotspot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(clicked).toBe(true);
     context.toggleTheme();
     expect(settings.get('cmc-theme')).toBe('light');
   });
