@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v147';  // v147: improve Talk to me microphone recognition.
+const CACHE_VERSION = 'cmc-v149';  // v149: public archive navigation and Core microphone feedback.
+// v148: replace archive with five-era experience.
 // v144: update Khmer Time Archive explorer.
 // v142: refresh Talk to me recorded speech assets.
 // v141: refresh cached Core speech so the bundled welcome recording is used.

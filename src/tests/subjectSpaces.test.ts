@@ -48,11 +48,10 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('#backToCommandBtn')?.getAttribute('href')).toBe('../teacher-command-center.html');
     expect(page.querySelector('#enterTimelineBtn')?.getAttribute('href')).toBe('#journey-threshold');
     expect(page.querySelector('#beginJourneyHint')?.getAttribute('href')).toBe('#subject-content');
-    expect(page.querySelector('#subject-content')?.textContent).toContain('Explore Origins, Early Kingdoms and Angkor now');
-    expect(page.querySelector('.era-node-btn[data-era="ORIGINS"]')?.getAttribute('href')).toBe('./origins.html');
-    expect(page.querySelector('.era-node-btn[data-era="EARLY KINGDOMS"]')?.getAttribute('href')).toBe('./origins.html#early');
-    expect(page.querySelector('.era-node-btn[data-era="ANGKOR"]')?.getAttribute('href')).toBe('./angkor.html');
-    expect(page.querySelectorAll('.era-node-btn')).toHaveLength(7);
+    expect(page.querySelector('#subject-content')?.textContent).toContain('Explore the five eras');
+    const eraNodes = [...page.querySelectorAll('.era-node-btn')];
+    expect(eraNodes.map(node => node.getAttribute('data-era'))).toEqual(['ORIGINS', 'EARLY KINGDOMS', 'ANGKOR', 'MIDDLE PERIOD', 'MODERN CAMBODIA']);
+    expect(eraNodes.map(node => node.getAttribute('href'))).toEqual(['origins', 'early', 'angkor', 'middle', 'modern'].map(era => `./khmer-time-archive.html#${era}`));
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
     expect(page.querySelector('link[href="./khmer-archive-utilities.css"]')).not.toBeNull();
     expect(existsSync(resolve(root, 'public/assets/vendor/three-r128.min.js'))).toBe(true);
@@ -89,64 +88,23 @@ describe('Starship Bridge subject spaces', () => {
     expect(page.querySelector('#guideGreetingText')?.textContent).toContain('Places');
   });
 
-  it('connects the replacement archive chambers and shares the site theme without WebGL', () => {
-    const html = readFileSync(resolve(root, 'public/subjects/origins.html'), 'utf8');
+  it('connects each era, supports history and theme, and initializes without WebGL', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
     const page = new DOMParser().parseFromString(html, 'text/html');
     expect(page.querySelector('a[href="./cambodia-history.html#eraNodeList"]')).not.toBeNull();
     expect(page.querySelector('[aria-label="Content review notice"]')?.textContent).toContain('not yet been independently verified');
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
-    expect(page.querySelector('link[href="./origins-utilities.css?v=2"]')).not.toBeNull();
+    expect(page.querySelector('link[href="./khmer-time-archive-utilities.css?v=1"]')).not.toBeNull();
+    expect(existsSync(resolve(root, 'public/subjects/khmer-time-archive-utilities.css'))).toBe(true);
     expect(html).not.toContain('https://cdn.tailwindcss.com');
-    const location = { hash: '#early', href: '', replace: (url: string) => { location.href = url; } };
+    const location = { hash: '#middle' };
     const listeners = new Map<string, () => void>();
     const settings = new Map<string, string>();
-    const fakeWindow: any = {
-      location, matchMedia: () => ({ matches: true }), scrollTo: () => {},
-      addEventListener: (event: string, fn: () => void) => listeners.set(event, fn),
-    };
-    const errors: unknown[] = [];
-    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
-    const context: any = {
-      window: fakeWindow, document: page, MouseEvent, performance: { now: () => 0 },
-      history: { pushState: (_: unknown, __: string, hash: string) => { location.hash = hash; } },
-      localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
-      requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
-      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) },
-    };
-    runInNewContext(runtime, context);
-    fakeWindow.onload();
-    expect(errors).toEqual([]);
-    expect(page.querySelector('#chamber-early')?.classList.contains('hidden')).toBe(false);
-    expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(true);
-    context.switchChamber('angkor');
-    expect(location.href).toBe('./angkor.html');
-    location.hash = '#origins';
-    listeners.get('popstate')?.();
-    expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(false);
-    expect(page.querySelectorAll('.archive-map-grid')).toHaveLength(2);
-    expect(html).toContain('grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)');
-    const hotspot = page.querySelector<SVGElement>('#origins-map .hotspot-btn')!;
-    let clicked = false;
-    hotspot.addEventListener('click', () => { clicked = true; });
-    hotspot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect(clicked).toBe(true);
-    context.toggleTheme();
-    expect(settings.get('cmc-theme')).toBe('light');
-  });
-
-  it('opens the expanded Angkor archive and routes its neighboring eras to the canonical page', () => {
-    const html = readFileSync(resolve(root, 'public/subjects/angkor.html'), 'utf8');
-    const page = new DOMParser().parseFromString(html, 'text/html');
-    expect(page.querySelector('a[href="./cambodia-history.html#eraNodeList"]')).not.toBeNull();
-    expect(page.querySelector('[aria-label="Content review notice"]')?.textContent).toContain('not yet been independently verified');
-    expect(page.querySelector('link[href="./angkor-utilities.css?v=1"]')).not.toBeNull();
-    expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
-    expect(existsSync(resolve(root, 'public/subjects/angkor-utilities.css'))).toBe(true);
-    const location = { href: '' };
-    const settings = new Map<string, string>();
-    const fakeWindow: any = { location, matchMedia: () => ({ matches: true }), scrollTo: () => {}, addEventListener: () => {} };
+    const fakeWindow: any = { location, matchMedia: () => ({ matches: true }), scrollTo: () => {},
+      addEventListener: (event: string, fn: () => void) => listeners.set(event, fn) };
     const errors: unknown[] = [];
     const context: any = { window: fakeWindow, document: page, MouseEvent, performance: { now: () => 0 },
+      history: { pushState: (_: unknown, __: string, hash: string) => { location.hash = hash; } },
       localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
       requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
       console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) } };
@@ -154,12 +112,17 @@ describe('Starship Bridge subject spaces', () => {
     runInNewContext(runtime, context);
     fakeWindow.onload();
     expect(errors).toEqual([]);
-    expect(page.querySelector('#angkor-evidence-grid')?.children.length).toBeGreaterThan(0);
-    expect(page.querySelector('#angkor-map .hotspot-btn')?.getAttribute('tabindex')).toBe('0');
-    context.enterEarlyKingdoms(true);
-    expect(location.href).toBe('./origins.html#early');
-    context.enterOrigins(true);
-    expect(location.href).toBe('./origins.html#origins');
+    expect(page.querySelector('#chamber-middle')?.classList.contains('hidden')).toBe(false);
+    for (const era of ['origins', 'early', 'angkor', 'middle', 'modern']) {
+      context.switchChamber(era);
+      expect(location.hash).toBe(`#${era}`);
+      expect(page.querySelector(`#chamber-${era}`)?.classList.contains('hidden')).toBe(false);
+      expect(page.querySelector(`#${era}-evidence-grid`)?.children.length).toBeGreaterThan(0);
+    }
+    location.hash = '#origins';
+    listeners.get('popstate')?.();
+    expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(false);
+    expect(page.querySelector('.hotspot-btn')?.getAttribute('tabindex')).toBe('0');
     context.toggleTheme();
     expect(settings.get('cmc-theme')).toBe('light');
   });

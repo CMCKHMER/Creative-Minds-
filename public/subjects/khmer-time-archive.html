@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-era="angkor">
+<html lang="en" data-theme="dark" data-era="modern">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khmer Time Archive — Origins, Early Kingdoms &amp; Angkor</title>
+  <title>Khmer Time Archive — Origins, Early Kingdoms, Angkor, Middle Period &amp; Modern Cambodia</title>
 
-  <link rel="stylesheet" href="./angkor-utilities.css?v=1" />
+  <link rel="stylesheet" href="./khmer-time-archive-utilities.css?v=1" />
   <script src="../assets/js/cmc-auth-gate.js"></script>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('cmc-theme') === 'light' ? 'light' : 'dark'; } catch (_) {}</script>
 
@@ -68,6 +68,8 @@
     html[data-era="funan"] { --era-glow-1: rgba(223, 179, 92, 0.18); --era-glow-2: rgba(20, 184, 166, 0.16); }
     html[data-era="chenla"] { --era-glow-1: rgba(203, 110, 80, 0.19); --era-glow-2: rgba(34, 211, 238, 0.12); }
     html[data-era="angkor"] { --era-glow-1: rgba(223, 179, 92, 0.19); --era-glow-2: rgba(34, 211, 238, 0.16); }
+    html[data-era="middle"] { --era-glow-1: rgba(217, 168, 78, 0.17); --era-glow-2: rgba(56, 189, 248, 0.16); }
+    html[data-era="modern"] { --era-glow-1: rgba(223, 179, 92, 0.16); --era-glow-2: rgba(34, 211, 238, 0.22); }
 
     body {
       background-color: var(--bg-primary);
@@ -215,8 +217,14 @@
         <button id="nav-early" onclick="enterEarlyKingdoms(false)" type="button" class="global-nav-btn px-3 py-2 rounded-xl font-mono text-[10px] tracking-wider uppercase transition border" style="border-color: var(--border-subtle); color: var(--text-secondary);">
           ERA 02 • EARLY KINGDOMS
         </button>
-        <button id="nav-angkor" onclick="enterAngkor(false)" type="button" class="global-nav-btn px-3 py-2 rounded-xl font-mono text-[10px] tracking-wider uppercase transition border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">
+        <button id="nav-angkor" onclick="enterAngkor(false)" type="button" class="global-nav-btn px-3 py-2 rounded-xl font-mono text-[10px] tracking-wider uppercase transition border" style="border-color: var(--border-subtle); color: var(--text-secondary);">
           ERA 03 • ANGKOR
+        </button>
+        <button id="nav-middle" onclick="enterMiddlePeriod(false)" type="button" class="global-nav-btn px-3 py-2 rounded-xl font-mono text-[10px] tracking-wider uppercase transition border" style="border-color: var(--border-subtle); color: var(--text-secondary);">
+          ERA 04 • MIDDLE PERIOD
+        </button>
+        <button id="nav-modern" onclick="enterModern(false)" type="button" class="global-nav-btn px-3 py-2 rounded-xl font-mono text-[10px] tracking-wider uppercase transition border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">
+          ERA 05 • MODERN
         </button>
       </nav>
 
@@ -234,10 +242,12 @@
 
     <!-- Mobile Era Strip -->
     <div class="md:hidden px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
-      <button onclick="switchChamber('portal')" type="button" class="px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">PORTAL</button>
-      <button onclick="enterOrigins(false)" type="button" class="px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">01 ORIGINS</button>
-      <button onclick="enterEarlyKingdoms(false)" type="button" class="px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">02 EARLY KINGDOMS</button>
-      <button onclick="enterAngkor(false)" type="button" class="px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">03 ANGKOR</button>
+      <button id="mnav-portal" onclick="switchChamber('portal')" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">PORTAL</button>
+      <button id="mnav-origins" onclick="enterOrigins(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">01 ORIGINS</button>
+      <button id="mnav-early" onclick="enterEarlyKingdoms(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">02 EARLY KINGDOMS</button>
+      <button id="mnav-angkor" onclick="enterAngkor(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">03 ANGKOR</button>
+      <button id="mnav-middle" onclick="enterMiddlePeriod(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">04 MIDDLE PERIOD</button>
+      <button id="mnav-modern" onclick="enterModern(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">05 MODERN</button>
     </div>
   </header>
 
@@ -266,6 +276,14 @@
             <span class="w-4 h-4 rounded-full border-2" style="border-color: var(--accent-gold); background: var(--bg-primary);"></span>
             <span class="font-mono text-[9px] uppercase tracking-wider">ANGKOR</span>
           </div>
+          <div id="trans-node-middle" class="flex flex-col items-center gap-2 transition-opacity">
+            <span class="w-4 h-4 rounded-full border-2" style="border-color: var(--accent-gold); background: var(--bg-primary);"></span>
+            <span class="font-mono text-[9px] uppercase tracking-wider">MIDDLE PERIOD</span>
+          </div>
+          <div id="trans-node-modern" class="flex flex-col items-center gap-2 transition-opacity">
+            <span class="w-4 h-4 rounded-full border-2" style="border-color: var(--accent-gold); background: var(--bg-primary);"></span>
+            <span class="font-mono text-[9px] uppercase tracking-wider">MODERN</span>
+          </div>
         </div>
       </div>
       <div class="space-y-1.5">
@@ -283,17 +301,12 @@
        ========================================================================= -->
   <section id="chamber-portal" class="hidden relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
     <div class="archive-glass rounded-3xl p-8 sm:p-12 space-y-10">
-      <div class="max-w-3xl space-y-4">
-        <span class="font-mono text-[10px] tracking-[0.24em] uppercase px-3 py-1 rounded-full border inline-block" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">
-          TIME PORTAL • CONTINUOUS CAMBODIAN CHRONOLOGY
-        </span>
-        <h1 class="font-display text-4xl sm:text-6xl font-semibold tracking-wide">ENTER THE ARCHIVE</h1>
-        <p class="text-sm sm:text-base leading-relaxed" style="color: var(--text-secondary);">
-          Select an interactive historical era below. Every chamber distinguishes verified archaeological evidence from interpretive 3D reconstructions and active scholarly debates.
-        </p>
+      <div class="space-y-2 max-w-3xl">
+        <span class="font-mono text-[10px] tracking-[0.24em] uppercase" style="color: var(--accent-cyan);">KHMER TIME ARCHIVE • COMPLETE CHRONOLOGY</span>
+        <h1 class="font-display text-3xl sm:text-5xl font-semibold">TIME PORTAL</h1>
+        <p class="text-sm sm:text-base" style="color: var(--text-secondary);">Select any historical chamber to reconstruct Cambodia's story across five connected eras—grounded in archaeology, inscriptions, and primary archives.</p>
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <button onclick="enterOrigins(false)" type="button" class="p-6 rounded-2xl border text-left transition hover:-translate-y-1" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
           <div class="flex items-center justify-between mb-2">
             <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-brick);">ARCHIVE ERA 01 • ~71,000 BP–1ST C. CE</span>
@@ -314,21 +327,41 @@
           <span class="font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-cyan);">ENTER EARLY KINGDOMS →</span>
         </button>
 
-        <button onclick="enterAngkor(false)" type="button" class="p-6 rounded-2xl border text-left transition hover:-translate-y-1" style="border-color: var(--accent-gold); background: var(--accent-gold-soft); box-shadow: 0 0 28px rgba(223,179,92,0.16);">
+        <button onclick="enterAngkor(false)" type="button" class="p-6 rounded-2xl border text-left transition hover:-translate-y-1" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
           <div class="flex items-center justify-between mb-2">
             <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-gold);">ARCHIVE ERA 03 • 9TH–15TH C. CE</span>
+            <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent-gold);"></span>
+          </div>
+          <h2 class="font-display text-2xl font-semibold mb-2">ANGKOR</h2>
+          <p class="text-xs sm:text-sm leading-relaxed mb-4" style="color: var(--text-secondary);">From 9th-century Roluos to the LiDAR-mapped hydraulic metropolis of Greater Angkor, Angkor Wat, Bayon, and Zhou Daguan's 1296 account.</p>
+          <span class="font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-cyan);">ENTER ANGKOR CHAMBER →</span>
+        </button>
+
+        <button onclick="enterMiddlePeriod(false)" type="button" class="p-6 rounded-2xl border text-left transition hover:-translate-y-1" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-gold);">ARCHIVE ERA 04 • 15TH–19TH C. CE</span>
+            <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent-gold);"></span>
+          </div>
+          <h2 class="font-display text-2xl font-semibold mb-2">MIDDLE PERIOD</h2>
+          <p class="text-xs sm:text-sm leading-relaxed mb-4" style="color: var(--text-secondary);">Chaktomuk, Lovek, and Oudong: maritime riverine trade, Theravada monasteries, living pilgrimage at Angkor Wat, and Middle Khmer literature.</p>
+          <span class="font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-cyan);">ENTER MIDDLE PERIOD →</span>
+        </button>
+
+        <button onclick="enterModern(false)" type="button" class="p-6 rounded-2xl border text-left transition hover:-translate-y-1 md:col-span-2" style="border-color: var(--accent-gold); background: var(--accent-gold-soft); box-shadow: 0 0 28px rgba(223,179,92,0.16);">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-gold);">ARCHIVE ERA 05 • 1863–PRESENT</span>
             <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent-cyan);"></span>
           </div>
-          <h2 class="font-display text-2xl font-semibold mb-2" style="color: var(--accent-gold);">ANGKOR</h2>
-          <p class="text-xs sm:text-sm leading-relaxed mb-4" style="color: var(--text-primary);">From 9th-century Roluos to the LiDAR-mapped hydraulic metropolis of Greater Angkor, Angkor Wat, Bayon, and Zhou Daguan's 1296 account.</p>
-          <span class="font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-cyan);">ENTER ANGKOR CHAMBER →</span>
+          <h2 class="font-display text-2xl font-semibold mb-2" style="color: var(--accent-gold);">MODERN CAMBODIA</h2>
+          <p class="text-xs sm:text-sm leading-relaxed mb-4" style="color: var(--text-primary);">From the 1863 Protectorate and 1953 Independence to Vann Molyvann's New Khmer Architecture, 1970s tragedy and ECCC remembrance, UNESCO heritage, and contemporary Cambodia.</p>
+          <span class="font-mono text-xs font-semibold uppercase tracking-wider" style="color: var(--accent-cyan);">ENTER MODERN CAMBODIA →</span>
         </button>
       </div>
     </div>
   </section>
 
   <!-- =========================================================================
-       CHAMBER 01: ARCHIVE ERA 01 — ORIGINS (DEEP TIME & PREHISTORIC CAMBODIA)
+       CHAMBER 01: ARCHIVE ERA 01 — ORIGINS (DEEP TIME & PREHISTORY)
        ========================================================================= -->
   <main id="chamber-origins" class="hidden relative z-10">
     <div class="sticky top-16 z-30 archive-glass border-b" style="border-color: var(--border-subtle);">
@@ -692,7 +725,7 @@
               <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-debated">SCHOLARLY DEBATE</span>
               <h3 class="font-display text-xl font-semibold">Was Chenla One Unified Empire?</h3>
               <p style="color: var(--text-secondary);">Chinese chronicles speak of "Chenla" conquering "Funan," yet surviving Cambodian inscriptions show shifting coalitions of inland <em>pon</em> and <em>mratan</em> leaders rather than one centralized monarchy.</p>
-              <p style="color: var(--text-secondary);">By 683 CE, inscription <strong>K. 127</strong> from Kratié records one of the earliest surviving stone-carved positional zeros in a dated text.</p>
+              <p style="color: var(--text-secondary);">By 683 CE, inscription <strong>K. 127</strong> from Kratié records the one of the earliest surviving stone-carved positional zeros in a dated text.</p>
             </div>
             <button onclick="openEvidenceModal('ev-k127')" type="button" class="w-full py-3 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">INSPECT K. 127 (KHMER ZERO) →</button>
           </div>
@@ -716,9 +749,9 @@
   </main>
 
   <!-- =========================================================================
-       CHAMBER 03: ARCHIVE ERA 03 — ANGKOR (ACTIVE BY DEFAULT)
+       CHAMBER 03: ARCHIVE ERA 03 — ANGKOR
        ========================================================================= -->
-  <main id="chamber-angkor" class="relative z-10">
+  <main id="chamber-angkor" class="hidden relative z-10">
     <!-- STICKY LOCAL TIMELINE + ESL BAR -->
     <div class="sticky top-16 z-30 archive-glass border-b" style="border-color: var(--border-subtle);">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -962,7 +995,500 @@
               <button onclick="enterEarlyKingdoms(false)" type="button" class="px-4 py-2.5 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">← RETURN TO EARLY KINGDOMS</button>
               <button onclick="switchChamber('portal')" type="button" class="px-4 py-2.5 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">RETURN TO TIME PORTAL</button>
             </div>
-            <button onclick="enterOrigins(false)" type="button" class="px-6 py-3.5 rounded-xl font-mono text-xs sm:text-sm font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">REPLAY FROM ERA 01: ORIGINS →</button>
+            <button onclick="enterMiddlePeriod(false)" type="button" class="px-6 py-3.5 rounded-xl font-mono text-xs sm:text-sm font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">CONTINUE TO MIDDLE PERIOD →</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       CHAMBER 04: ARCHIVE ERA 04 — THE MIDDLE PERIOD
+       ========================================================================= -->
+  <main id="chamber-middle" class="hidden relative z-10">
+    <!-- STICKY LOCAL TIMELINE + ESL BAR -->
+    <div class="sticky top-16 z-30 archive-glass border-b" style="border-color: var(--border-subtle);">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 overflow-x-auto" role="navigation" aria-label="Middle Period local timeline">
+          <span class="font-mono text-[9px] tracking-widest uppercase hidden lg:inline mr-1" style="color: var(--text-muted);">ERA 04:</span>
+          <button onclick="jumpToMiddleStage('middle-river')" data-mid-stage="river" type="button" class="mid-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">01 CHAKTOMUK &amp; LOVEK</button>
+          <button onclick="jumpToMiddleStage('middle-map')" data-mid-stage="map" type="button" class="mid-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">RIVER &amp; TRADE MAP</button>
+          <button onclick="jumpToMiddleStage('middle-evidence')" data-mid-stage="evidence" type="button" class="mid-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">EVIDENCE</button>
+          <button onclick="jumpToMiddleStage('middle-shift')" data-mid-stage="shift" type="button" class="mid-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">02 TRANSFORMATION</button>
+          <button onclick="jumpToMiddleStage('middle-oudong')" data-mid-stage="oudong" type="button" class="mid-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">03 OUDONG &amp; CULTURE</button>
+          <button onclick="jumpToMiddleStage('middle-road')" data-mid-stage="road" type="button" class="mid-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">04 TO MODERN ERA</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleReadingFocus()" type="button" class="px-2.5 py-1.5 rounded-lg border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">READ</button>
+          <button onclick="speakMiddleIntro()" type="button" class="px-2.5 py-1.5 rounded-lg border font-mono text-[10px] uppercase" style="border-color: var(--border-cyan); color: var(--accent-cyan);">LISTEN</button>
+          <button onclick="openVocabDrawer()" type="button" class="px-2.5 py-1.5 rounded-lg border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">VOCAB</button>
+          <button onclick="toggleEslLang()" type="button" class="esl-lang-label px-2.5 py-1.5 rounded-lg border font-mono text-[10px]" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">EN + ខ្មែរ</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-16 sm:space-y-24">
+      <!-- MIDDLE PERIOD HERO + 3D RIVERINE CONFLUENCE & OUDONG DIORAMA -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="font-mono text-[10px] tracking-[0.22em] uppercase px-3 py-1 rounded-full border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">ARCHIVE ERA 04</span>
+            <span class="font-mono text-[10px] tracking-[0.16em] uppercase px-3 py-1 rounded-full border" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">MIDDLE PERIOD • RECONSTRUCTION ACTIVE</span>
+          </div>
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-wide leading-[1.08]">MIDDLE PERIOD</h1>
+          <p class="font-display text-lg sm:text-xl" style="color: var(--accent-gold);">Chaktomuk, Lovek &amp; Oudong (15th–19th c. CE)</p>
+          <p class="text-sm sm:text-base leading-relaxed max-w-xl" style="color: var(--text-secondary);">
+            Far from a "dark age," post-Angkorian Cambodia pivoted to the four-river confluence of <span class="vocab-term" onclick="showVocab('chaktomuk')" tabindex="0">Chaktomuk</span>, thrived in Asian maritime trade at <strong>Lovek</strong>, built Theravada <span class="vocab-term" onclick="showVocab('vihara')" tabindex="0">viharas</span> and Oudong <span class="vocab-term" onclick="showVocab('chedei')" tabindex="0">chedei</span>, and composed classical literature on <span class="vocab-term" onclick="showVocab('sastra')" tabindex="0">palm-leaf manuscripts</span>.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="jumpToMiddleStage('middle-river')" type="button" class="px-5 py-3 rounded-xl font-mono text-xs font-semibold uppercase tracking-wider" style="background: var(--accent-gold); color: #0a0f1a;">EXPLORE RIVER CAPITALS ↓</button>
+            <button onclick="jumpToMiddleStage('middle-evidence')" type="button" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">INVESTIGATE EVIDENCE</button>
+          </div>
+          <!-- Historical Uncertainty Key -->
+          <div class="archive-glass rounded-2xl p-4 mt-2">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-[10px] tracking-[0.18em] uppercase" style="color: var(--accent-cyan);">HISTORICAL UNCERTAINTY SYSTEM</span>
+              <span class="font-mono text-[9px]" style="color: var(--text-muted);">IMA INSCRIPTIONS + DIGS + CHRONICLES</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-record inline-block mb-1">ARCHIVE RECORD</span><div style="color: var(--text-muted);">IMA / Trade Ceramics</div></div>
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-reconstruction inline-block mb-1">RECONSTRUCTION</span><div style="color: var(--text-muted);">3D visual model</div></div>
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-debated inline-block mb-1">DEBATED</span><div style="color: var(--text-muted);">Chronicle dates</div></div>
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-legend inline-block mb-1">TRADITION</span><div style="color: var(--text-muted);">Folk &amp; court memory</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="archive-glass rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <div>
+                <span class="font-mono text-[10px] tracking-[0.18em] uppercase block" style="color: var(--accent-gold);">INTERACTIVE 3D RIVER PORT &amp; OUDONG DIORAMA</span>
+                <span class="font-mono text-[9px]" style="color: var(--text-muted);">DRAG TO ORBIT • CHAKTOMUK/LOVEK PORT ↔ OUDONG STUPAS</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setMiddle3DMode('port')" id="m3d-btn-port" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">RIVER PORT</button>
+                <button onclick="setMiddle3DMode('hill')" id="m3d-btn-hill" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-subtle); color: var(--text-secondary);">OUDONG HILL</button>
+                <button onclick="toggleMiddle3DScan()" id="m3d-btn-scan" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">SCAN</button>
+              </div>
+            </div>
+            <div id="middle-3d-container" class="canvas-3d-box h-[300px] sm:h-[360px]">
+              <div class="absolute bottom-3 left-3 z-10 pointer-events-none flex items-center gap-2">
+                <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-reconstruction">3D RECONSTRUCTION</span>
+                <span id="middle-3d-caption" class="font-mono text-[9px] px-2 py-0.5 rounded" style="background: rgba(7,11,20,0.78); color: #22d3ee;">CHAKTOMUK &amp; LOVEK • MARITIME RIVER CONFLUENCE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 01: CHAKTOMUK, LOVEK & MARITIME TRADE -->
+      <section id="middle-river" class="scroll-mt-32 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-gold);">STATE 01 • 15TH–16TH CENTURY CE</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">RIVERINE CAPITALS &amp; MARITIME EXCHANGE</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectMiddleRiverTab('chaktomuk')" data-mriver-tab="chaktomuk" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">CHAKTOMUK</button>
+            <button onclick="selectMiddleRiverTab('lovek')" data-mriver-tab="lovek" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">LOVEK</button>
+            <button onclick="selectMiddleRiverTab('trade')" data-mriver-tab="trade" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">MARITIME TRADE</button>
+            <button onclick="selectMiddleRiverTab('theravada')" data-mriver-tab="theravada" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">THERAVADA</button>
+          </div>
+        </div>
+        <div id="middle-river-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
+      </section>
+
+      <!-- MIDDLE PERIOD RIVER & MARITIME MAP -->
+      <section id="middle-map" class="scroll-mt-32 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">RIVER CORRIDORS &amp; MARITIME PORTS • SHIFTING FRONTIERS</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">RIVERINE &amp; MARITIME TRADE MAP</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="setMiddleMapLayer('capitals')" id="mmap-btn-cap" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">CAPITALS</button>
+            <button onclick="setMiddleMapLayer('routes')" id="mmap-btn-rte" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--border-subtle); color: var(--text-secondary);">MARITIME ROUTES</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
+            <svg viewBox="0 0 680 470" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
+              <path d="M85 80 Q270 50 475 75 Q605 115 612 245 Q560 375 430 422 Q245 438 115 340 Z" fill="var(--map-land)" stroke="var(--border-subtle)" />
+              <ellipse cx="255" cy="182" rx="64" ry="30" transform="rotate(24 255 182)" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-opacity="0.55" />
+              <!-- Mekong, Tonle Sap & Bassac Rivers -->
+              <path d="M465 36 Q442 156 410 272 Q420 356 475 445" fill="none" stroke="var(--accent-cyan)" stroke-width="3" />
+              <path d="M292 204 Q348 238 410 272" fill="none" stroke="var(--accent-cyan)" stroke-width="2.6" />
+              <path d="M410 272 Q382 354 398 448" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2" />
+              <!-- Maritime Trade Vectors -->
+              <g id="mmap-routes-layer" class="transition-opacity duration-500">
+                <path d="M410 272 Q462 385 570 436" fill="none" stroke="var(--accent-gold)" stroke-width="2.4" class="route-animated" />
+                <path d="M220 385 Q325 438 475 445" fill="none" stroke="var(--accent-cyan)" stroke-width="2" class="route-animated" />
+                <text x="488" y="426" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="9">TO CHINA, JAPAN &amp; MELAKA →</text>
+              </g>
+
+              <g class="hotspot-btn" onclick="inspectMiddleSite('angkorLiving')"><circle cx="240" cy="140" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="240" cy="140" r="5.5" fill="var(--accent-gold)" /><text x="115" y="124" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ANGKOR WAT (PILGRIMAGE)</text></g>
+              <g class="hotspot-btn" onclick="inspectMiddleSite('lovek')"><circle cx="364" cy="236" r="14" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="364" cy="236" r="6" fill="var(--accent-brick)" /><text x="278" y="232" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">LOVEK</text></g>
+              <g class="hotspot-btn" onclick="inspectMiddleSite('oudong')"><circle cx="382" cy="256" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="382" cy="256" r="6" fill="var(--accent-gold)" /><text x="296" y="266" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">OUDONG</text></g>
+              <g class="hotspot-btn" onclick="inspectMiddleSite('chaktomuk')"><circle cx="410" cy="274" r="15" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="410" cy="274" r="6.5" fill="var(--accent-cyan)" /><text x="428" y="278" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="11" font-weight="600">CHAKTOMUK (PHNOM PENH)</text></g>
+              <g class="hotspot-btn" onclick="inspectMiddleSite('sreiSanthor')"><circle cx="452" cy="240" r="12" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="452" cy="240" r="5.5" fill="var(--accent-brick)" /><text x="466" y="244" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">SREI SANTHOR</text></g>
+              <g class="hotspot-btn" onclick="inspectMiddleSite('kampot')"><circle cx="242" cy="382" r="12" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="242" cy="382" r="5.5" fill="var(--accent-cyan)" /><text x="150" y="372" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">KAMPOT COAST</text></g>
+            </svg>
+          </div>
+          <div id="middle-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
+        </div>
+      </section>
+
+      <!-- MIDDLE PERIOD EVIDENCE -->
+      <section id="middle-evidence" class="scroll-mt-32 space-y-6">
+        <div>
+          <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">IMA INSCRIPTIONS, TRADE CERAMICS &amp; MANUSCRIPTS</span>
+          <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">INVESTIGATE THE EVIDENCE</h2>
+        </div>
+        <div id="middle-evidence-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- MIDDLE PERIOD TRANSITION STEPPER -->
+      <section id="middle-shift" class="scroll-mt-32">
+        <div class="archive-glass rounded-3xl p-6 sm:p-10 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="font-mono text-[10px] tracking-[0.22em] uppercase" style="color: var(--accent-gold);">FOUR CENTURIES OF ADAPTATION • 15TH–19TH C. CE</span>
+              <h2 class="font-display text-2xl sm:text-4xl font-semibold mt-1">“From inland hydraulic empire to maritime river kingdom.”</h2>
+            </div>
+            <button onclick="advanceMiddleShift()" type="button" class="px-4 py-2.5 rounded-xl font-mono text-xs font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">CONTINUE THROUGH TIME →</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="setMiddleShiftStep(0)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">01 CHAKTOMUK</button>
+            <button onclick="setMiddleShiftStep(1)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">02 LOVEK</button>
+            <button onclick="setMiddleShiftStep(2)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">03 OUDONG</button>
+            <button onclick="setMiddleShiftStep(3)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">04 19TH C. PRESSURES</button>
+          </div>
+          <div id="middle-shift-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-2"></div>
+        </div>
+      </section>
+
+      <!-- STATE 02: OUDONG, LITERATURE & 3D OUDONG STUPA LAB -->
+      <section id="middle-oudong" class="scroll-mt-32 space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-brick);">STATE 02 • 17TH–19TH CENTURY CE</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">OUDONG, LITERATURE &amp; RESILIENCE</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectMiddleOudongTab('oudong')" data-moud-tab="oudong" type="button" class="moud-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">OUDONG COURT</button>
+            <button onclick="selectMiddleOudongTab('literature')" data-moud-tab="literature" type="button" class="moud-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">LITERATURE</button>
+            <button onclick="selectMiddleOudongTab('pilgrimage')" data-moud-tab="pilgrimage" type="button" class="moud-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">LIVING ANGKOR</button>
+            <button onclick="selectMiddleOudongTab('geopolitics')" data-moud-tab="geopolitics" type="button" class="moud-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">GEOPOLITICS</button>
+          </div>
+        </div>
+        <div id="middle-oudong-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
+
+        <!-- 3D OUDONG ROYAL STUPA & VIHARA LAB + HISTORICAL UNCERTAINTY -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 archive-glass rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-cyan);">INTERACTIVE 3D ARCHITECTURAL LAB</span>
+                <h3 class="font-display text-xl sm:text-2xl font-semibold">Oudong Royal Chedei (Stupa) &amp; Vihara</h3>
+              </div>
+              <input type="range" min="0" max="100" value="45" oninput="updateOudongWireframe(this.value)" class="w-36 accent-cyan-400 cursor-pointer" aria-label="Oudong stupa cyan wireframe opacity" />
+            </div>
+            <div id="oudong-3d-container" class="canvas-3d-box h-[280px] sm:h-[320px]">
+              <div class="absolute bottom-3 left-3 z-10 pointer-events-none font-mono text-[9px] px-2 py-1 rounded" style="background: rgba(7,11,20,0.78); color: #dfb35c;">
+                PHNOM OUDONG • STUCCOED BRICK CHEDEI &amp; TIMBER VIHARA • DRAG TO ORBIT
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="inspectOudongLabSpot('chedei')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-cyan);">01 CHEDEI</button>
+              <button onclick="inspectOudongLabSpot('vihara')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-gold);">02 VIHARA</button>
+              <button onclick="inspectOudongLabSpot('wood')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-cyan);">03 TIMBER</button>
+              <button onclick="inspectOudongLabSpot('memory')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-gold);">04 MEMORY</button>
+            </div>
+            <div id="oudong-lab-info" class="p-4 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="border-color: var(--border-cyan); background: var(--bg-elevated); color: var(--text-secondary);">
+              <span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-cyan);">ARCHITECTURAL SHIFT</span>
+              Post-Angkorian builders shifted from colossal stone temple-mountains to brick-and-stucco royal <em>chedei</em> (stupas) and wooden-roofed <em>viharas</em>—creating the temple form still seen across Cambodia today.
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5">
+            <div class="space-y-3 text-xs sm:text-sm">
+              <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-debated">RETHINKING "DARK AGES"</span>
+              <h3 class="font-display text-xl sm:text-2xl font-semibold">What Historians Still Debate</h3>
+              <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+                <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-brick);">01 • WHY CALL IT THE "MIDDLE PERIOD"?</div>
+                <p style="color: var(--text-secondary);">Older colonial histories dismissed 1431–1863 as "Cambodia's Dark Ages." Modern historians reject that label: excavations at Lovek and Middle Khmer literature prove this era was commercially active and culturally creative.</p>
+              </div>
+              <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+                <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-gold);">02 • CHRONICLE DATES VS. CONTEMPORARY RECORDS</div>
+                <p style="color: var(--text-secondary);">Cambodia's <em>Royal Chronicles</em> were recopied in the 19th century after wars destroyed earlier manuscripts, so Michael Vickery and David Chandler cross-check them with Chinese <em>Ming Shilu</em> and IMA inscriptions.</p>
+              </div>
+            </div>
+            <button onclick="openEvidenceModal('mid-ima')" type="button" class="w-full py-3 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">
+              INSPECT IMA ANGKOR INSCRIPTIONS →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSITION TO MODERN CAMBODIA -->
+      <section id="middle-road" class="scroll-mt-32">
+        <div class="archive-glass rounded-3xl p-6 sm:p-10 space-y-6">
+          <div class="max-w-3xl">
+            <span class="font-mono text-[10px] tracking-[0.22em] uppercase" style="color: var(--accent-cyan);">CONTINUOUS TIMELINE • 1863 &amp; BEYOND</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">BRIDGING TO MODERN CAMBODIA</h2>
+            <p class="text-sm sm:text-base mt-2" style="color: var(--text-secondary);">In 1863, King Norodom signed a protectorate treaty with France, and in 1866 the royal court permanently returned from Oudong to <strong>Phnom Penh (Chaktomuk)</strong>—carrying forward the language, Theravada monastic culture, and classical arts shaped during the Middle Period.</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t" style="border-color: var(--border-subtle);">
+            <div class="flex flex-wrap gap-3">
+              <button onclick="enterAngkor(false)" type="button" class="px-4 py-2.5 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">← RETURN TO ANGKOR</button>
+              <button onclick="switchChamber('portal')" type="button" class="px-4 py-2.5 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">RETURN TO TIME PORTAL</button>
+            </div>
+            <button onclick="enterModern(false)" type="button" class="px-6 py-3.5 rounded-xl font-mono text-xs sm:text-sm font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">CONTINUE TO MODERN CAMBODIA →</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       CHAMBER 05: ARCHIVE ERA 05 — MODERN CAMBODIA (1863–PRESENT, ACTIVE)
+       ========================================================================= -->
+  <main id="chamber-modern" class="relative z-10">
+    <!-- STICKY LOCAL TIMELINE + ESL BAR -->
+    <div class="sticky top-16 z-30 archive-glass border-b" style="border-color: var(--border-subtle);">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 overflow-x-auto" role="navigation" aria-label="Modern Cambodia local timeline">
+          <span class="font-mono text-[9px] tracking-widest uppercase hidden lg:inline mr-1" style="color: var(--text-muted);">ERA 05:</span>
+          <button onclick="jumpToModernStage('modern-independence')" data-mod-stage="independence" type="button" class="mod-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">01 INDEPENDENCE</button>
+          <button onclick="jumpToModernStage('modern-map')" data-mod-stage="map" type="button" class="mod-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">MODERN MAP</button>
+          <button onclick="jumpToModernStage('modern-evidence')" data-mod-stage="evidence" type="button" class="mod-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">EVIDENCE</button>
+          <button onclick="jumpToModernStage('modern-shift')" data-mod-stage="shift" type="button" class="mod-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">02 CRISIS &amp; PEACE</button>
+          <button onclick="jumpToModernStage('modern-contemporary')" data-mod-stage="contemporary" type="button" class="mod-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">03 HERITAGE &amp; TODAY</button>
+          <button onclick="jumpToModernStage('modern-road')" data-mod-stage="road" type="button" class="mod-stage-btn px-3 py-1.5 rounded-lg font-mono text-[10px] uppercase border whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">04 FULL ARCHIVE</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleReadingFocus()" type="button" class="px-2.5 py-1.5 rounded-lg border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">READ</button>
+          <button onclick="speakModernIntro()" type="button" class="px-2.5 py-1.5 rounded-lg border font-mono text-[10px] uppercase" style="border-color: var(--border-cyan); color: var(--accent-cyan);">LISTEN</button>
+          <button onclick="openVocabDrawer()" type="button" class="px-2.5 py-1.5 rounded-lg border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">VOCAB</button>
+          <button onclick="toggleEslLang()" type="button" class="esl-lang-label px-2.5 py-1.5 rounded-lg border font-mono text-[10px]" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">EN + ខ្មែរ</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-16 sm:space-y-24">
+      <!-- MODERN HERO + 3D INDEPENDENCE MONUMENT & PHNOM PENH DIORAMA -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="font-mono text-[10px] tracking-[0.22em] uppercase px-3 py-1 rounded-full border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">ARCHIVE ERA 05</span>
+            <span class="font-mono text-[10px] tracking-[0.16em] uppercase px-3 py-1 rounded-full border" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">MODERN CAMBODIA • RECONSTRUCTION ACTIVE</span>
+          </div>
+          <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-wide leading-[1.08]">MODERN CAMBODIA</h1>
+          <p class="font-display text-lg sm:text-xl" style="color: var(--accent-gold);">Independence, Resilience &amp; Living Heritage (1863–Present)</p>
+          <p class="text-sm sm:text-base leading-relaxed max-w-xl" style="color: var(--text-secondary);">
+            Trace Cambodia from the 1863 French Protectorate and 1953 <span class="vocab-term" onclick="showVocab('ekareach')" tabindex="0">Independence</span> through <span class="vocab-term" onclick="showVocab('newKhmer')" tabindex="0">New Khmer Architecture</span>, the profound tragedy of the 1970s, the 1993 <span class="vocab-term" onclick="showVocab('constMonarchy')" tabindex="0">Constitutional Monarchy</span>, and the living revival of <span class="vocab-term" onclick="showVocab('intangible')" tabindex="0">intangible heritage</span>.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="jumpToModernStage('modern-independence')" type="button" class="px-5 py-3 rounded-xl font-mono text-xs font-semibold uppercase tracking-wider" style="background: var(--accent-gold); color: #0a0f1a;">EXPLORE MODERN ERA ↓</button>
+            <button onclick="jumpToModernStage('modern-evidence')" type="button" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">INVESTIGATE EVIDENCE</button>
+          </div>
+          <!-- Historical Uncertainty Key -->
+          <div class="archive-glass rounded-2xl p-4 mt-2">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-[10px] tracking-[0.18em] uppercase" style="color: var(--accent-cyan);">HISTORICAL UNCERTAINTY SYSTEM</span>
+              <span class="font-mono text-[9px]" style="color: var(--text-muted);">TREATIES + ORAL HISTORY + UNESCO</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-record inline-block mb-1">ARCHIVE RECORD</span><div style="color: var(--text-muted);">Treaties / ECCC</div></div>
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-reconstruction inline-block mb-1">RECONSTRUCTION</span><div style="color: var(--text-muted);">3D architectural model</div></div>
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-debated inline-block mb-1">DEBATED</span><div style="color: var(--text-muted);">Estimates &amp; causes</div></div>
+              <div><span class="font-mono px-1.5 py-0.5 rounded badge-legend inline-block mb-1">MEMORY</span><div style="color: var(--text-muted);">Oral testimony</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="archive-glass rounded-3xl p-4 sm:p-5">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <div>
+                <span class="font-mono text-[10px] tracking-[0.18em] uppercase block" style="color: var(--accent-gold);">INTERACTIVE 3D PHNOM PENH MONUMENT DIORAMA</span>
+                <span class="font-mono text-[9px]" style="color: var(--text-muted);">DRAG TO ORBIT • INDEPENDENCE MONUMENT &amp; MODERNIST HALL</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setModern3DMode('monument')" id="mod3d-btn-mon" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">MONUMENT</button>
+                <button onclick="setModern3DMode('skyline')" id="mod3d-btn-sky" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-subtle); color: var(--text-secondary);">RIVERFRONT</button>
+                <button onclick="toggleModern3DScan()" id="mod3d-btn-scan" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">SCAN</button>
+              </div>
+            </div>
+            <div id="modern-3d-container" class="canvas-3d-box h-[300px] sm:h-[360px]">
+              <div class="absolute bottom-3 left-3 z-10 pointer-events-none flex items-center gap-2">
+                <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-reconstruction">3D RECONSTRUCTION</span>
+                <span id="modern-3d-caption" class="font-mono text-[9px] px-2 py-0.5 rounded" style="background: rgba(7,11,20,0.78); color: #22d3ee;">INDEPENDENCE MONUMENT (1958) • VANN MOLYVANN</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 01: PROTECTORATE, INDEPENDENCE & SANGKUM -->
+      <section id="modern-independence" class="scroll-mt-32 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-gold);">STATE 01 • 1863–1970</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">PROTECTORATE, INDEPENDENCE &amp; MODERNISM</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectModernEarlyTab('protectorate')" data-mode-tab="protectorate" type="button" class="mode-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">PROTECTORATE</button>
+            <button onclick="selectModernEarlyTab('independence')" data-mode-tab="independence" type="button" class="mode-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">1953 INDEPENDENCE</button>
+            <button onclick="selectModernEarlyTab('architecture')" data-mode-tab="architecture" type="button" class="mode-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">NEW KHMER ARCH.</button>
+            <button onclick="selectModernEarlyTab('arts')" data-mode-tab="arts" type="button" class="mode-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">MUSIC &amp; FILM</button>
+          </div>
+        </div>
+        <div id="modern-early-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
+      </section>
+
+      <!-- MODERN CAMBODIA HERITAGE & INFRASTRUCTURE MAP -->
+      <section id="modern-map" class="scroll-mt-32 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">MODERN INFRASTRUCTURE &amp; WORLD HERITAGE CORRIDORS</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">MODERN CAMBODIA MAP</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="setModernMapLayer('heritage')" id="modmap-btn-her" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">UNESCO HERITAGE</button>
+            <button onclick="setModernMapLayer('corridors')" id="modmap-btn-cor" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--border-subtle); color: var(--text-secondary);">MODERN CORRIDORS</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
+            <svg viewBox="0 0 680 470" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
+              <path d="M90 88 Q275 56 472 78 Q600 120 608 248 Q554 374 432 422 Q245 436 118 342 Z" fill="var(--map-land)" stroke="var(--border-subtle)" />
+              <ellipse cx="255" cy="186" rx="62" ry="29" transform="rotate(24 255 186)" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-opacity="0.55" />
+              <path d="M464 38 Q442 158 410 274 Q420 356 474 442" fill="none" stroke="var(--accent-cyan)" stroke-width="2.4" stroke-opacity="0.7" />
+              <!-- Modern Highways & Rail Corridors -->
+              <g id="modmap-corridors-layer" class="transition-opacity duration-500">
+                <path d="M410 274 L240 144 M410 274 L165 202 M410 274 L198 396 M240 144 L344 74" fill="none" stroke="var(--accent-gold)" stroke-width="2.2" class="route-animated" />
+              </g>
+
+              <g class="hotspot-btn" onclick="inspectModernSite('preahVihear')"><circle cx="344" cy="74" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="344" cy="74" r="5.5" fill="var(--accent-gold)" /><text x="360" y="78" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">PREAH VIHEAR (UNESCO 2008)</text></g>
+              <g class="hotspot-btn" onclick="inspectModernSite('siemReap')"><circle cx="240" cy="144" r="14" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="240" cy="144" r="6" fill="var(--accent-cyan)" /><text x="92" y="132" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ANGKOR (UNESCO 1992)</text></g>
+              <g class="hotspot-btn" onclick="inspectModernSite('battambang')"><circle cx="165" cy="202" r="12" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="165" cy="202" r="5.5" fill="var(--accent-brick)" /><text x="72" y="226" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">BATTAMBANG</text></g>
+              <g class="hotspot-btn" onclick="inspectModernSite('kohKer')"><circle cx="322" cy="126" r="12" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="322" cy="126" r="5.5" fill="var(--accent-gold)" /><text x="336" y="128" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">KOH KER (2023)</text></g>
+              <g class="hotspot-btn" onclick="inspectModernSite('phnomPenh')"><circle cx="410" cy="274" r="15" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="410" cy="274" r="6.5" fill="var(--accent-gold)" /><text x="428" y="278" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="11" font-weight="600">PHNOM PENH (CAPITAL)</text></g>
+              <g class="hotspot-btn" onclick="inspectModernSite('sihanoukville')"><circle cx="198" cy="396" r="13" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="198" cy="396" r="6" fill="var(--accent-cyan)" /><text x="216" y="400" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">SIHANOUKVILLE PORT</text></g>
+            </svg>
+          </div>
+          <div id="modern-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
+        </div>
+      </section>
+
+      <!-- MODERN EVIDENCE -->
+      <section id="modern-evidence" class="scroll-mt-32 space-y-6">
+        <div>
+          <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">PRIMARY ARCHIVES, BLUEPRINTS &amp; MEMORY OF THE WORLD</span>
+          <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">INVESTIGATE THE EVIDENCE</h2>
+        </div>
+        <div id="modern-evidence-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- TRANSITION: CRISIS, REMEMBRANCE & PEACE (1970–1993) -->
+      <section id="modern-shift" class="scroll-mt-32">
+        <div class="archive-glass rounded-3xl p-6 sm:p-10 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="font-mono text-[10px] tracking-[0.22em] uppercase" style="color: var(--accent-gold);">HISTORICAL REMEMBRANCE • 1970–1993</span>
+              <h2 class="font-display text-2xl sm:text-4xl font-semibold mt-1">“From Cold War tragedy to peace and rebuilding.”</h2>
+            </div>
+            <button onclick="advanceModernShift()" type="button" class="px-4 py-2.5 rounded-xl font-mono text-xs font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">CONTINUE THROUGH TIME →</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="setModernShiftStep(0)" type="button" class="modshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">01 1970–1975 WAR</button>
+            <button onclick="setModernShiftStep(1)" type="button" class="modshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">02 1975–1979 DK</button>
+            <button onclick="setModernShiftStep(2)" type="button" class="modshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">03 1979–1991 RECOVERY</button>
+            <button onclick="setModernShiftStep(3)" type="button" class="modshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">04 1993 CONSTITUTION</button>
+          </div>
+          <div id="modern-shift-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-2"></div>
+        </div>
+      </section>
+
+      <!-- STATE 02: HERITAGE REVIVAL & 3D NEW KHMER ARCHITECTURE LAB -->
+      <section id="modern-contemporary" class="scroll-mt-32 space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">STATE 02 • 1993–PRESENT</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">HERITAGE REVIVAL &amp; CONTEMPORARY CAMBODIA</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectModernNowTab('constitution')" data-modn-tab="constitution" type="button" class="modn-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">1993 RESTORATION</button>
+            <button onclick="selectModernNowTab('unesco')" data-modn-tab="unesco" type="button" class="modn-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">UNESCO HERITAGE</button>
+            <button onclick="selectModernNowTab('livingArts')" data-modn-tab="livingArts" type="button" class="modn-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">LIVING ARTS</button>
+            <button onclick="selectModernNowTab('future')" data-modn-tab="future" type="button" class="modn-tab-btn px-3 py-2 rounded-xl font-mono text-[11px] uppercase border">CONTEMPORARY</button>
+          </div>
+        </div>
+        <div id="modern-now-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
+
+        <!-- 3D NEW KHMER ARCHITECTURE LAB (VANN MOLYVANN) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 archive-glass rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-cyan);">INTERACTIVE 3D ARCHITECTURAL LAB</span>
+                <h3 class="font-display text-xl sm:text-2xl font-semibold">New Khmer Architecture (Vann Molyvann)</h3>
+              </div>
+              <input type="range" min="0" max="100" value="45" oninput="updateVannWireframe(this.value)" class="w-36 accent-cyan-400 cursor-pointer" aria-label="New Khmer Architecture wireframe opacity" />
+            </div>
+            <div id="vann-3d-container" class="canvas-3d-box h-[280px] sm:h-[320px]">
+              <div class="absolute bottom-3 left-3 z-10 pointer-events-none font-mono text-[9px] px-2 py-1 rounded" style="background: rgba(7,11,20,0.78); color: #dfb35c;">
+                TROPICAL MODERNISM • STILTS, CANTILEVERED ROOF &amp; COOLING BASIN • DRAG TO ORBIT
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="inspectVannLabSpot('stilts')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-cyan);">01 STILTS</button>
+              <button onclick="inspectVannLabSpot('roof')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-gold);">02 ROOF</button>
+              <button onclick="inspectVannLabSpot('water')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-cyan);">03 WATER</button>
+              <button onclick="inspectVannLabSpot('angkor')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-gold);">04 HERITAGE</button>
+            </div>
+            <div id="vann-lab-info" class="p-4 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="border-color: var(--border-cyan); background: var(--bg-elevated); color: var(--text-secondary);">
+              <span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-cyan);">TROPICAL DESIGN PRINCIPLE</span>
+              Architect Vann Molyvann (1926–2017) fused Le Corbusier's reinforced concrete modernism with Angkorian water basins and traditional Cambodian stilted houses—cooling interiors naturally without air conditioning.
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5">
+            <div class="space-y-3 text-xs sm:text-sm">
+              <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-record">HISTORICAL RESPONSIBILITY</span>
+              <h3 class="font-display text-xl sm:text-2xl font-semibold">How Modern History Is Documented</h3>
+              <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+                <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-brick);">01 • ARCHIVAL JUSTICE &amp; MEMORY</div>
+                <p style="color: var(--text-secondary);">The Tuol Sleng (S-21) archive—inscribed on UNESCO's Memory of the World Register in 2009—and the ECCC tribunal preserve irrefutable documentation so future generations can learn from evidence.</p>
+              </div>
+              <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+                <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-gold);">02 • PROTECTING LIVING HERITAGE</div>
+                <p style="color: var(--text-secondary);">From Angkor's stone conservation to master dancers reviving Royal Ballet and <em>Chapei Dang Veng</em>, Cambodia connects 2,000+ years of history directly into the 21st century.</p>
+              </div>
+            </div>
+            <button onclick="openEvidenceModal('mod-s21')" type="button" class="w-full py-3 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">
+              INSPECT UNESCO MEMORY ARCHIVE →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPLETE ARCHIVE FINALE -->
+      <section id="modern-road" class="scroll-mt-32">
+        <div class="archive-glass rounded-3xl p-6 sm:p-10 space-y-6">
+          <div class="max-w-3xl">
+            <span class="font-mono text-[10px] tracking-[0.22em] uppercase" style="color: var(--accent-cyan);">KHMER TIME ARCHIVE • FULL TIMELINE COMPLETE</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">ONE CONTINUOUS STORY</h2>
+            <p class="text-sm sm:text-base mt-2" style="color: var(--text-secondary);">From Laang Spean's prehistoric hearths and Funan's delta canals to Sambor Prei Kuk, Greater Angkor's barays, Lovek's river ports, and Vann Molyvann's modern Phnom Penh—Cambodia's history is a continuous dialogue between water, craft, belief, and resilience.</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t" style="border-color: var(--border-subtle);">
+            <div class="flex flex-wrap gap-3">
+              <button onclick="enterMiddlePeriod(false)" type="button" class="px-4 py-2.5 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">← RETURN TO MIDDLE PERIOD</button>
+              <button onclick="switchChamber('portal')" type="button" class="px-4 py-2.5 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--border-subtle); color: var(--text-secondary);">RETURN TO TIME PORTAL</button>
+            </div>
+            <button onclick="enterOrigins(false)" type="button" class="px-6 py-3.5 rounded-xl font-mono text-xs sm:text-sm font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">REPLAY ARCHIVE FROM ERA 01 →</button>
           </div>
         </div>
       </section>
@@ -984,10 +1510,10 @@
       Welcome to the Khmer Time Archive. Choose a question below to navigate directly to the supporting evidence.
     </p>
     <div class="space-y-1.5">
-      <button onclick="askGuide('evidence')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“What evidence survives from Angkor?”</button>
-      <button onclick="askGuide('funan')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“Show me Funan's maritime trade.”</button>
-      <button onclick="askGuide('origins')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“Take me to Prehistoric Origins.”</button>
-      <button onclick="askGuide('debate')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“Did Angkor suddenly disappear?”</button>
+      <button onclick="askGuide('evidence')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“What evidence survives from Modern Cambodia?”</button>
+      <button onclick="askGuide('funan')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“Show me Funan's maritime trade (Era 02).”</button>
+      <button onclick="askGuide('angkor')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“Take me to Era 03: Greater Angkor.”</button>
+      <button onclick="askGuide('vann')" type="button" class="w-full text-left px-3 py-2 rounded-xl border text-xs transition hover:border-cyan-400" style="border-color: var(--border-subtle); background: var(--bg-elevated);">“Explain Vann Molyvann's New Khmer Architecture.”</button>
     </div>
   </aside>
 
@@ -1118,6 +1644,46 @@
         en: 'Metallurgy', kh: 'លោហកម្ម (Lohakam)',
         defEn: 'The craft of smelting and casting metals such as bronze, iron, and gold—seen at Phum Snay and Prohear.',
         defKh: 'សិប្បកម្មស្ល និងចាក់លោហធាតុ ដូចជាសំរឹទ្ធ ដែក និងមាស។'
+      },
+      chaktomuk: {
+        en: 'Chaktomuk', kh: 'ចតុមុខ (Four Faces / Confluence)',
+        defEn: 'The four-branch river junction where the Mekong, Tonle Sap, and Bassac rivers meet at Phnom Penh.',
+        defKh: 'ប្រសព្វទន្លេបួនមុខ (ទន្លេមេគង្គលើ មេគង្គក្រោម ទន្លេសាប និងទន្លេបាសាក់) នៅភ្នំពេញ។'
+      },
+      vihara: {
+        en: 'Vihara', kh: 'វិហារ (Preah Vihear)',
+        defEn: 'The main Theravada Buddhist ordination and assembly hall, often built with timber roofs and carved gables.',
+        defKh: 'សាលធំសម្រាប់ព្រះសង្ឃ និងពុទ្ធបរិស័ទធ្វើកិច្ចសាសនាក្នុងព្រះពុទ្ធសាសនាថេរវាទ។'
+      },
+      chedei: {
+        en: 'Chedei (Stupa)', kh: 'ចេតិយ (Chedei)',
+        defEn: 'A bell- or lotus-shaped memorial monument housing Buddhist relics or royal ashes, prominent at Phnom Oudong.',
+        defKh: 'សំណង់សាសនាសម្រាប់តម្កល់ព្រះបរមសារីរិកធាតុ ឬព្រះអដ្ឋិធាតុព្រះមហាក្សត្រ ដូចជានៅភ្នំឧត្តុង្គ។'
+      },
+      sastra: {
+        en: 'Sastra Sleuk Rith', kh: 'សាស្ត្រាស្លឹករឹត (Palm-Leaf Manuscript)',
+        defEn: 'Traditional Khmer books incised with a stylus onto dried palmyra palm leaves, preserving the Reamker, Chbab, and chronicles.',
+        defKh: 'គម្ពីរ ឬសៀវភៅបុរាណខ្មែរដែលចារលើស្លឹកទ្រាំង ដើម្បីរក្សារឿងរាមកេរ្តិ៍ ច្បាប់ប្រៀនប្រដៅ និងពង្សាវតារ។'
+      },
+      ekareach: {
+        en: 'Independence (Ekareach)', kh: 'ឯករាជ្យ (Ekareach)',
+        defEn: 'Full national sovereignty achieved by Cambodia on November 9, 1953, ending 90 years of the French Protectorate.',
+        defKh: 'អធិបតេយ្យភាពជាតិពេញលេញដែលកម្ពុជាទទួលបាននៅថ្ងៃទី៩ ខែវិច្ឆិកា ឆ្នាំ១៩៥៣។'
+      },
+      newKhmer: {
+        en: 'New Khmer Architecture', kh: 'ស្ថាបត្យកម្មខ្មែរទំនើប',
+        defEn: 'A 1950s–1960s architectural movement led by Vann Molyvann combining reinforced concrete modernism with Angkorian water basins and stilted tropical cooling.',
+        defKh: 'ចលនាស្ថាបត្យកម្មទសវត្សរ៍ឆ្នាំ១៩៥០–១៩៦០ ដឹកនាំដោយលោក វណ្ណ ម៉ូលីវណ្ណ ដែលរួមបញ្ចូលសំណង់ទំនើប និងប្រពៃណីខ្មែរ។'
+      },
+      constMonarchy: {
+        en: 'Constitutional Monarchy', kh: 'រាជាធិបតេយ្យអាស្រ័យរដ្ឋធម្មនុញ្ញ',
+        defEn: 'Cambodia\'s system of government restored in 1993 where the King reigns under a written constitution and elected parliament.',
+        defKh: 'របបដឹកនាំរដ្ឋរបស់កម្ពុជាដែលត្រូវបានស្តារឡើងវិញនៅឆ្នាំ១៩៩៣ ដោយព្រះមហាក្សត្រគង់ក្រោមរដ្ឋធម្មនុញ្ញ។'
+      },
+      intangible: {
+        en: 'Intangible Heritage', kh: 'បេតិកភណ្ឌវប្បធម៌អរូបី',
+        defEn: 'Living cultural traditions passed across generations—such as Royal Ballet, Sbek Thom shadow theater, and Chapei Dang Veng.',
+        defKh: 'ប្រពៃណីវប្បធម៌រស់ដូចជារបាំព្រះរាជទ្រព្យ ល្ខោនស្បែកធំ និងចាប៉ីដងវែង។'
       }
     };
 
@@ -1356,7 +1922,7 @@
 
     const EARLY_EVIDENCE_ITEMS = [
       { id: 'ev-oceo', title: 'Óc Eo Roman-Style Gold Medallion', era: '2ND–3RD C. CE • MARITIME TRADE', badge: 'record', whatIsIt: 'A gold medallion bearing the likeness of Roman Emperor Antoninus Pius (152 CE) excavated in the Mekong Delta.', whereFound: 'Óc Eo archaeological complex (An Giang, southern Vietnam).', canTellUs: 'Proves the Mekong Delta participated in indirect long-distance trade stretching across the Indian Ocean to the Mediterranean.', cantTellUs: 'Does not prove Roman ships sailed to Cambodia—goods passed through multiple Indian and Southeast Asian intermediaries.', source: 'Malleret (1962), L\'Archéologie du Delta du Mékong; Borell (2014).', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><circle cx="40" cy="40" r="24" fill="#6b501d" stroke="#dfb35c" stroke-width="2.5"/><circle cx="40" cy="40" r="16" fill="none" stroke="#f4efe6" stroke-dasharray="3 3"/></svg>` },
-      { id: 'ev-k127', title: 'Inscription K. 127 (683 CE — The Khmer Zero)', era: '7TH CENTURY CE • OLD KHMER', badge: 'record', whatIsIt: 'A stone stele recording the Śaka year 605 (= 683 CE) using a dot/glyph for positional zero.', whereFound: 'Trapeang Prei, Sambor district, Kratié Province; conserved at the National Museum of Cambodia.', canTellUs: 'Documents an early surviving stone-carved positional zero in a dated inscription alongside Old Khmer administrative records.', cantTellUs: 'Does not prove zero was invented solely in Cambodia—it reflects deep mathematical exchange between India and Southeast Asia.', source: 'Cœdès (1931), BEFEO 31; National Museum of Cambodia.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="18" y="12" width="44" height="56" rx="8" fill="#232833" stroke="#dfb35c" stroke-width="2"/><text x="23" y="45" fill="#dfb35c" font-family="JetBrains Mono" font-size="14" font-weight="700">605</text></svg>` },
+      { id: 'ev-k127', title: 'Inscription K. 127 (683 CE — The Khmer Zero)', era: '7TH CENTURY CE • OLD KHMER', badge: 'record', whatIsIt: 'A stone stele recording the Śaka year 605 (= 683 CE) using a dot/glyph for positional zero.', whereFound: 'Trapeang Prei, Sambor district, Kratié Province; conserved at the National Museum of Cambodia.', canTellUs: 'Documents the early surviving stone-carved positional zero in a dated inscription alongside Old Khmer administrative records.', cantTellUs: 'Does not prove zero was invented solely in Cambodia—it reflects deep mathematical exchange between India and Southeast Asia.', source: 'Cœdès (1931), BEFEO 31; National Museum of Cambodia.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="18" y="12" width="44" height="56" rx="8" fill="#232833" stroke="#dfb35c" stroke-width="2"/><text x="23" y="45" fill="#dfb35c" font-family="JetBrains Mono" font-size="14" font-weight="700">605</text></svg>` },
       { id: 'ev-k5', title: 'Gunavarman Inscription K. 5 (Late 5th–6th c. CE)', era: 'LATE FUNAN • SANSKRIT', badge: 'record', whatIsIt: 'A Sanskrit stone inscription commemorating Prince Gunavarman\'s consecration of Vishnu footprints on reclaimed marshland.', whereFound: 'Thap Muoi (Plain of Reeds, Mekong Delta).', canTellUs: 'Shows Funan-era elites actively drained wetlands for agriculture and expressed kingship through Vaishnava Sanskrit poetry.', cantTellUs: 'Lists royal ideals rather than the voices of the laborers who reclaimed the marshes.', source: 'Cœdès (1931); Vickery (2003).', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="18" y="12" width="44" height="56" rx="8" fill="#1e2430" stroke="#22d3ee" stroke-width="2"/><text x="28" y="44" fill="#22d3ee" font-family="JetBrains Mono" font-size="13" font-weight="700">K.5</text></svg>` }
     ];
 
@@ -1510,9 +2076,281 @@
       { id: 'ang-spean', title: 'Spean Praptos & Tree-Ring Climate Cores', era: '12TH–15TH C. CE • CLIMATE', badge: 'debated', whatIsIt: 'An 85m corbelled laterite bridge paired with cypress tree-ring climate reconstructions (Buckley et al., 2010).', whereFound: 'Kampong Kdei (Siem Reap) & Bidoup Nui Ba highlands.', canTellUs: 'Shows massive transport engineering alongside proof of severe 14th–15th century megadroughts and monsoon floods.', cantTellUs: 'Historians still debate the relative weight of drought, maritime trade shifts, and warfare.', source: 'Hendrickson (2010); Buckley et al. (2010), PNAS 107.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="10" y="34" width="60" height="12" fill="#8b5a3c" stroke="#dfb35c" stroke-width="1.6"/><polygon points="20,60 28,46 36,60" fill="#103447" stroke="#22d3ee"/><polygon points="44,60 52,46 60,60" fill="#103447" stroke="#22d3ee"/></svg>` }
     ];
 
+    /* 5B. ERA 04: THE MIDDLE PERIOD VERIFIED DATA */
+    const MIDDLE_RIVER_TABS = {
+      chaktomuk: {
+        title: 'Chaktomuk — The Four-River Strategic Pivot (15th c. CE)',
+        badge: 'debated',
+        photoMeta: 'PLATE 04A • PHNOM PENH CONFLUENCE • MID-15TH C. CE',
+        summary: 'In the 15th century, Cambodia\'s royal court moved south from Angkor to the <span class="vocab-term" onclick="showVocab(\'chaktomuk\')" tabindex="0">Chaktomuk</span> confluence—where the Mekong, Tonle Sap, and Bassac rivers meet—positioning the kingdom directly on booming Asian maritime trade routes.',
+        bullets: [
+          'Connected inland forest products (lacquer, cardamom, resin, ivory) directly to ocean-going junks sailing up the Mekong.',
+          '<strong>Debated:</strong> Later <em>Royal Chronicles</em> attribute the move to King Ponhea Yat after 1431, while Ming Chinese records suggest a gradual shift beginning even earlier.'
+        ],
+        deeper: 'Rather than fleeing in total collapse, Khmer elites made a strategic economic pivot toward the rising maritime "Age of Commerce" (Anthony Reid).',
+        source: 'Vickery (1977), Cambodia After Angkor; Chandler (2008), A History of Cambodia.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#091522"/><path d="M230 0 L230 270 M0 135 L460 135" stroke="#0f3e54" stroke-width="46"/><path d="M230 14 L230 256 M24 135 L436 135" fill="none" stroke="#22d3ee" stroke-width="2" class="route-animated"/><circle cx="230" cy="135" r="24" fill="#dfb35c" fill-opacity="0.25" stroke="#dfb35c" stroke-width="2"/><text x="68" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">CHAKTOMUK • FOUR-RIVER CONFLUENCE (PHNOM PENH)</text></svg>`
+      },
+      lovek: {
+        title: 'Lovek (Longvek) — 16th-Century Fortified Trading Capital',
+        badge: 'record',
+        photoMeta: 'PLATE 04B • KAMPONG CHHNANG • KING ANG CHAN I (16TH C.)',
+        summary: 'Established north of Phnom Penh by King Ang Chan I (r. c. 1516–1566), <strong>Lovek</strong> was a prosperous earthen-walled river capital famed for its international merchant quarters and Buddhist scholarship.',
+        bullets: [
+          'Archaeological excavations (Polkinghorne et al.) uncovered Chinese Ming blue-and-white porcelain, Thai stoneware, and ironwork.',
+          'Home to Malay, Cham, Chinese, Japanese, and early Portuguese/Spanish traders before Ayutthaya\'s 1594 siege.'
+        ],
+        deeper: 'Lovek\'s fall in 1594 became a turning point in Cambodian historical memory, yet excavations show occupation and trade continued in the region afterward.',
+        source: 'Polkinghorne et al. (2019), Longvek Archaeological Project; Mak Phoeun (1995).',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0d1420"/><rect x="76" y="54" width="308" height="150" rx="14" fill="#1b2a34" stroke="#cb6e50" stroke-width="3"/><rect x="100" y="74" width="260" height="110" rx="8" fill="#12212e" stroke="#dfb35c" stroke-dasharray="4 4"/><polygon points="230,90 270,132 190,132" fill="#dfb35c" fill-opacity="0.72"/><rect x="200" y="132" width="60" height="34" fill="#7c4a32" stroke="#dfb35c"/><text x="68" y="248" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">LOVEK (LONGVEK) • 16TH C. FORTIFIED RIVER CAPITAL</text></svg>`
+      },
+      trade: {
+        title: 'Chinese Junks, Japanese Red-Seal Ships & Global Ports',
+        badge: 'record',
+        photoMeta: 'PLATE 04C • ASIAN MARITIME NETWORKS • 16TH–17TH C. CE',
+        summary: 'During the 16th and 17th centuries, Cambodia was deeply woven into East and Southeast Asian maritime trade—exporting deerskins, benzoin, pepper, and lacquer in exchange for silver, silk, and ceramics.',
+        bullets: [
+          'Between 1604 and 1635, Tokugawa Japan issued dozens of <em>shuinsen</em> (red-seal ship) licenses specifically for Cambodia.',
+          'King Ramathipadi I (17th c.) even embraced Islam (Sultan Ibrahim) through close Malay-Cham maritime alliances.'
+        ],
+        deeper: 'Dutch VOC (East India Company) letters from the 1630s–1640s vividly document competitive diplomacy in Cambodia\'s river ports.',
+        source: 'Reid (1993), Southeast Asia in the Age of Commerce; Kersten (2006).',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#081624"/><rect y="168" width="460" height="102" fill="#0e374c"/><path d="M136 168 Q230 144 324 168 L302 192 L158 192 Z" fill="#7a4c2d" stroke="#dfb35c" stroke-width="1.8"/><rect x="218" y="74" width="4" height="84" fill="#dfb35c"/><polygon points="222,78 292,118 222,148" fill="#dfb35c" fill-opacity="0.72"/><path d="M24 214 Q230 198 436 214" fill="none" stroke="#22d3ee" stroke-width="2.2" class="route-animated"/><text x="58" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">SHUINSEN &amp; MING JUNKS • 16TH–17TH C. TRADE</text></svg>`
+      },
+      theravada: {
+        title: 'Theravada Monasteries & Middle Khmer Language',
+        badge: 'record',
+        photoMeta: 'PLATE 04D • THERAVADA VIHARA & PALI-KHMER CULTURE',
+        summary: 'Theravada Buddhism became the heart of Cambodian village and royal life. Communities built wooden-roofed <span class="vocab-term" onclick="showVocab(\'vihara\')" tabindex="0">viharas</span> (pagodas) that served as schools, libraries, and moral centers.',
+        bullets: [
+          'Monks preserved Pali scriptures alongside Middle Khmer poetry on <span class="vocab-term" onclick="showVocab(\'sastra\')" tabindex="0">palm-leaf manuscripts</span>.',
+          'Old Khmer evolved into Middle Khmer—closely approaching the modern Cambodian language spoken today.'
+        ],
+        deeper: 'Art historian Ashley Thompson has shown how post-Angkorian wooden Buddha sculptures and Theravada rituals creatively reimagined Angkor\'s sacred legacy.',
+        source: 'Thompson (2004), Calling the Souls; Harris (2005), Cambodian Buddhism.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0d1322"/><polygon points="108,144 230,66 352,144" fill="#9a5330" stroke="#dfb35c" stroke-width="2"/><polygon points="138,118 230,52 322,118" fill="#dfb35c" fill-opacity="0.3" stroke="#dfb35c"/><rect x="144" y="144" width="172" height="62" fill="#e6dcc8" fill-opacity="0.16" stroke="#dfb35c"/><text x="62" y="248" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">THERAVADA VIHARA • MONASTIC LEARNING &amp; ARTS</text></svg>`
+      }
+    };
+
+    const MIDDLE_OUDONG_TABS = {
+      oudong: {
+        title: 'Oudong — Royal Capital Below the Sacred Hills (1618–1866)',
+        badge: 'record',
+        photoMeta: 'PLATE 04E • PHNOM OUDONG • ROYAL STUPAS & COURT',
+        summary: 'Founded by King Chey Chettha II around 1618, <strong>Oudong</strong> served as Cambodia\'s principal royal capital for nearly 250 years. Its hilltop ridge holds whitewashed royal <span class="vocab-term" onclick="showVocab(\'chedei\')" tabindex="0">chedei</span> (stupas) overlooking the Tonle Sap plain.',
+        bullets: [
+          'Positioned slightly inland from the river to balance maritime trade access with defensive elevation.',
+          'Preserved royal coronations, Buddhist councils, and diplomatic relations until King Norodom moved the capital to Phnom Penh in 1866.'
+        ],
+        deeper: 'Today, Phnom Oudong remains a deeply revered Buddhist pilgrimage mountain housing relics of the Buddha and past monarchs.',
+        source: 'Chandler (2008); Ministry of Culture and Fine Arts (MoCFA) Heritage Inventory.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0c1422"/><path d="M0 218 Q230 132 460 218 L460 270 L0 270 Z" fill="#1e2d26" stroke="#dfb35c" stroke-opacity="0.5"/><g fill="#e6dfd0" stroke="#dfb35c" stroke-width="1.4"><polygon points="150,170 168,94 186,170"/><polygon points="212,158 232,62 252,158"/><polygon points="278,172 294,104 310,172"/></g><text x="72" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">PHNOM OUDONG • ROYAL CHEDEI RIDGE (1618–1866)</text></svg>`
+      },
+      literature: {
+        title: 'The Reamker, Chbab & Classical Khmer Literature',
+        badge: 'record',
+        photoMeta: 'PLATE 04F • MIDDLE KHMER PALM-LEAF MANUSCRIPTS',
+        summary: 'The Middle Period was a golden age of Khmer literature. Poets composed the Buddhist <strong>Reamker</strong> (Cambodia\'s Ramayana), didactic <strong>Chbab</strong> moral verses, and romantic verse-novels like <em>Tum Teav</em>.',
+        bullets: [
+          'Incised onto dried palmyra leaves (<span class="vocab-term" onclick="showVocab(\'sastra\')" tabindex="0">sastra sleuk rith</span>) and recited aloud in monasteries and royal courts.',
+          'Shaped Cambodia\'s classical dance-drama, shadow puppetry (<em>Sbek Thom</em>), and proverbs.'
+        ],
+        deeper: 'Many Middle Khmer manuscripts were recopied by monks generation after generation because tropical humidity degrades palm leaves within a century.',
+        source: 'Jacob (1996), The Traditional Literature of Cambodia; Pou (1977).',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#10131e"/><rect x="52" y="88" width="356" height="84" rx="10" fill="#3b2b1d" stroke="#dfb35c" stroke-width="2"/><line x1="80" y1="114" x2="380" y2="114" stroke="#dfb35c" stroke-opacity="0.65"/><line x1="80" y1="134" x2="380" y2="134" stroke="#22d3ee" stroke-opacity="0.75"/><line x1="80" y1="154" x2="340" y2="154" stroke="#dfb35c" stroke-opacity="0.65"/><text x="64" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">SASTRA SLEUK RITH • REAMKER &amp; CHBAB POETRY</text></svg>`
+      },
+      pilgrimage: {
+        title: 'Angkor Wat as a Living Buddhist Sanctuary (IMA)',
+        badge: 'record',
+        photoMeta: 'PLATE 04G • INSCRIPTIONS MODERNES D\'ANGKOR (16TH–18TH C.)',
+        summary: 'Over 40 Middle Khmer inscriptions carved onto Angkor Wat\'s stone pillars (<strong>IMA</strong>) prove that kings, queens, ordinary families, and even Japanese pilgrims continuously worshipped at Angkor Wat.',
+        bullets: [
+          'In 1546–1564, King Ang Chan I completed unfinished 12th-century bas-relief galleries at Angkor Wat.',
+          'In 1632, Japanese samurai/pilgrim Morimoto Ukondayu Kazufusa left an ink inscription at Angkor Wat honoring his parents.'
+        ],
+        deeper: 'This primary evidence completely refutes the 19th-century European myth that Angkor was "lost in the jungle" and rediscovered by Henri Mouhot.',
+        source: 'Lewitz/Pou (1970–1975), BEFEO IMA Series; Ishizawa (2015).',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0a1320"/><rect x="130" y="42" width="200" height="164" rx="8" fill="#232833" stroke="#dfb35c" stroke-width="2"/><text x="158" y="102" fill="#dfb35c" font-family="JetBrains Mono" font-size="14" font-weight="700">IMA 1563–1747</text><text x="150" y="138" fill="#22d3ee" font-family="JetBrains Mono" font-size="11">LIVING SANCTUARY</text><text x="66" y="248" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">MIDDLE KHMER PILLAR INSCRIPTIONS AT ANGKOR WAT</text></svg>`
+      },
+      geopolitics: {
+        title: 'Navigating Regional Pressures (18th–19th c. CE)',
+        badge: 'record',
+        photoMeta: 'PLATE 04H • SIAMESE & VIETNAMESE RIVALRY • KING ANG DUONG',
+        summary: 'From the late 17th to mid-19th century, Cambodia faced intense geopolitical pressure between two expanding neighbors—Siam (Thailand) to the west and Vietnam to the east—making survival a delicate diplomatic balancing act.',
+        bullets: [
+          'King Ang Duong (r. 1848–1860) launched a cultural renaissance at Oudong—minting coins, building roads, and reviving Khmer arts.',
+          'Seeking protection from regional partitioning, King Norodom signed the 1863 French Protectorate treaty.'
+        ],
+        deeper: 'Historian David Chandler highlights King Ang Duong\'s reign as a vital bridge preserving Khmer royal and cultural identity into the modern era.',
+        source: 'Chandler (2008), A History of Cambodia; Osborne (1969).',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0d121f"/><circle cx="230" cy="126" r="44" fill="#dfb35c" fill-opacity="0.2" stroke="#dfb35c" stroke-width="2"/><path d="M56 126 L176 126 M404 126 L284 126" stroke="#cb6e50" stroke-width="3" stroke-dasharray="6 4"/><text x="200" y="130" fill="#f4efe6" font-family="JetBrains Mono" font-size="10">OUDONG</text><text x="58" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">DIPLOMATIC SURVIVAL &amp; KING ANG DUONG\'S REVIVAL</text></svg>`
+      }
+    };
+
+    const MIDDLE_MAP_SITES = {
+      angkorLiving: { name: 'Angkor Wat (Living Pilgrimage)', era: '16TH–19TH C. CE • IMA', badge: 'record', summary: 'Never abandoned: transformed into a major Theravada Buddhist monastery visited by Khmer royalty and international pilgrims.', evidence: '40+ Middle Khmer IMA pillar inscriptions, 16th-century reliefs, and 17th-century Japanese ink inscriptions.', uncertainty: 'Early European travelogues often exaggerated forest overgrowth while ignoring resident monks.' },
+      lovek: { name: 'Lovek (Longvek)', era: '16TH CENTURY CE • CAPITAL', badge: 'record', summary: 'Fortified riverine capital built by King Ang Chan I on the Tonle Sap river corridor.', evidence: 'Earthen ramparts, Ming porcelain, Thai/Vietnamese ceramics, and Iberian/Chinese accounts.', uncertainty: 'Exact population figures and urban layout await further large-scale excavation.' },
+      oudong: { name: 'Oudong (Phnom Oudong)', era: '1618–1866 CE • ROYAL CAPITAL', badge: 'record', summary: 'Long-serving royal capital crowned by hilltop Buddhist stupas (chedei).', evidence: 'Standing royal stupas, 19th-century chronicles, coins of King Ang Duong, and European maps.', uncertainty: 'Wooden palace structures perished; archaeological mapping of the lower royal city is ongoing.' },
+      chaktomuk: { name: 'Chaktomuk (Phnom Penh)', era: '15TH C. & 1866–PRESENT', badge: 'debated', summary: 'Strategic four-river junction linking Tonle Sap, Mekong, and Bassac waterways.', evidence: 'Wat Phnom foundation tradition, Ming trade records, and 1866 royal relocation.', uncertainty: 'Historians debate the exact decade in the 1400s when the court first settled at Chaktomuk.' },
+      sreiSanthor: { name: 'Srei Santhor (Basan)', era: '15TH–16TH C. CE', badge: 'record', summary: 'Eastern Mekong riverine center that served intermittently as a royal seat and Buddhist hub.', evidence: 'Preah Vihear Prampi Lveng monastic remains and chronicle references.', uncertainty: 'Seasonal Mekong flooding obscures many early wooden settlement layers.' },
+      kampot: { name: 'Kampot & Gulf Maritime Coast', era: '16TH–19TH C. CE • PORT', badge: 'record', summary: 'Coastal maritime outlet connecting southern Cambodia to Gulf of Thailand and South China Sea shipping.', evidence: 'Pepper and forest-product trade records; King Ang Duong\'s 1850s road linking Oudong to Kampot.', uncertainty: 'Smaller coastal anchorages shifted frequently with monsoon winds and regional politics.' }
+    };
+
+    const MIDDLE_SHIFT_STEPS = [
+      { step: 'STEP 01 / 04', title: 'CHAKTOMUK — Pivot to the Four Rivers (15th c.)', badge: 'debated', text: 'Royal power shifted south to the Mekong–Tonle Sap confluence to tap into expanding Asian maritime trade.', visual: 'Riverine commerce replaces colossal stone temple-mountains.' },
+      { step: 'STEP 02 / 04', title: 'LOVEK — Golden Era of Maritime Trade (16th c.)', badge: 'record', text: 'King Ang Chan I built fortified Lovek, welcoming Chinese, Japanese, Malay, and European merchants while restoring galleries at Angkor Wat.', visual: 'International trade ceramics and Theravada scholarship flourish.' },
+      { step: 'STEP 03 / 04', title: 'OUDONG — Hilltop Stupas & Classical Literature (17th–18th c.)', badge: 'record', text: 'From Oudong, monarchs and monks nurtured Middle Khmer literature (Reamker, Chbab) and vibrant monastic arts.', visual: 'Distinctively modern Khmer Buddhist culture crystallizes.' },
+      { step: 'STEP 04 / 04', title: '19TH C. PRESSURES — Revival & Return to Phnom Penh', badge: 'record', text: 'After regional wars between Siam and Vietnam, King Ang Duong revived Khmer culture before the 1863 Protectorate and 1866 return to Phnom Penh.', visual: 'The Middle Period bridges directly into Modern Cambodia.' }
+    ];
+
+    const MIDDLE_EVIDENCE_ITEMS = [
+      { id: 'mid-ima', title: 'IMA — Modern Inscriptions of Angkor (16th–18th c.)', era: '1563–1747 CE • MIDDLE KHMER', badge: 'record', whatIsIt: 'Over 40 Middle Khmer Buddhist inscriptions carved onto the stone pillars of Angkor Wat\'s Cruciform Cloister.', whereFound: 'Angkor Wat (Preah Poan / Hall of a Thousand Buddhas), Siem Reap.', canTellUs: 'Proves Angkor Wat remained an active royal and popular Theravada pilgrimage center centuries after 1431.', cantTellUs: 'Focuses on merit-making donations rather than everyday secular politics.', source: 'Saveros Pou (1970–1975), BEFEO Inscriptions Modernes d\'Angkor.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="20" y="12" width="40" height="56" rx="6" fill="#232833" stroke="#dfb35c" stroke-width="2"/><text x="27" y="42" fill="#dfb35c" font-family="JetBrains Mono" font-size="11" font-weight="700">IMA</text><text x="25" y="56" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">1563</text></svg>` },
+      { id: 'mid-lovek', title: 'Longvek Excavated Ming Trade Ceramics', era: '16TH CENTURY CE • ARCHAEOLOGY', badge: 'record', whatIsIt: 'Excavated Chinese Ming blue-and-white porcelain, Thai stoneware, and iron artifacts from Lovek\'s habitation mounds.', whereFound: 'Longvek (Lovek), Kampong Chhnang Province.', canTellUs: 'Confirms Lovek was a wealthy, globally connected 16th-century river port participating in East Asian maritime commerce.', cantTellUs: 'Organic silk, spices, and wooden architecture rarely survive in tropical soil.', source: 'Polkinghorne et al. (2019), Longvek Archaeological Project.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><path d="M22 48 Q40 66 58 48 L52 26 L28 26 Z" fill="#18324a" stroke="#22d3ee" stroke-width="2"/><path d="M26 38 Q40 44 54 38" fill="none" stroke="#f4efe6" stroke-width="1.8"/></svg>` },
+      { id: 'mid-japan', title: 'Japanese Plan of Angkor Wat (17th c. CE)', era: '1623–1636 CE • PILGRIM MAP', badge: 'record', whatIsIt: 'The oldest surviving measured architectural floorplan of Angkor Wat, drawn by Japanese visitor Shimano Kenryo.', whereFound: 'Preserved in the Shōkōkan Museum (Mito, Japan); paired with 1632 Japanese ink inscriptions at Angkor Wat.', canTellUs: 'Documents active Japanese–Cambodian maritime and Buddhist ties and shows Angkor Wat as a living monastic complex.', cantTellUs: 'Misidentified Angkor Wat as the Indian Jetavana monastery—showing how pilgrims read sites through Buddhist geography.', source: 'Ishizawa (2015); Shōkōkan Museum Archives.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="14" y="14" width="52" height="52" rx="8" fill="#2c231a" stroke="#dfb35c" stroke-width="1.8"/><rect x="24" y="24" width="32" height="32" fill="none" stroke="#22d3ee" stroke-width="1.6"/><circle cx="40" cy="40" r="5" fill="#dfb35c"/></svg>` },
+      { id: 'mid-cruz', title: 'Ming Shilu & Gaspar da Cruz Account (1556)', era: '15TH–16TH C. CE • EXTERNAL TEXTS', badge: 'record', whatIsIt: 'Chinese imperial court annals (Ming Shilu) and Portuguese friar Gaspar da Cruz\'s eyewitness description of Lovek.', whereFound: 'Ming Imperial Archives & 1569 Lisbon printed tract.', canTellUs: 'Provides dated external benchmarks for Cambodia\'s 15th-century shift south and 16th-century prosperity at Lovek.', cantTellUs: 'Reflects foreign diplomatic or missionary biases and limited understanding of Khmer religion.', source: 'Wade (2005), Ming Shi-lu; Boxer (1953), South China in the Sixteenth Century.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="18" y="14" width="44" height="52" rx="6" fill="#1e2432" stroke="#22d3ee" stroke-width="1.8"/><line x1="26" y1="30" x2="54" y2="30" stroke="#dfb35c" stroke-width="2"/><line x1="26" y1="42" x2="54" y2="42" stroke="#22d3ee" stroke-width="1.8"/></svg>` },
+      { id: 'mid-chronicle', title: 'Oudong Stupas & Royal Chronicles', era: '17TH–19TH C. CE • ROYAL MEMORY', badge: 'debated', whatIsIt: 'Hilltop royal chedei at Phnom Oudong paired with 19th-century palm-leaf Royal Chronicles (Preah Reach Pongsavadar).', whereFound: 'Phnom Oudong (Kandal/Kampong Speu) & National Library of Cambodia.', canTellUs: 'Preserves royal genealogies, monastic patronage, and how Cambodians remembered their own political history.', cantTellUs: 'Because earlier chronicles were lost in wars and recopied in the 1800s, 15th–16th century dates often conflict and must be cross-checked.', source: 'Khin Sok (1988); Vickery (1977); Chandler (2008).', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><polygon points="24,64 40,16 56,64" fill="#d9d0be" stroke="#dfb35c" stroke-width="2"/><rect x="20" y="60" width="40" height="8" fill="#8b5a3c"/></svg>` },
+      { id: 'mid-reamker', title: 'Middle Khmer Reamker Palm-Leaf Manuscript', era: '16TH–18TH C. CE • LITERATURE', badge: 'record', whatIsIt: 'Incised palmyra palm-leaf books (sastra sleuk rith) recording Cambodia\'s Buddhist verse adaptation of the Ramayana.', whereFound: 'Monastic libraries across Cambodia; conserved by Buddhist Institute & EFEO.', canTellUs: 'Reveals the richness of Middle Khmer language, Buddhist ethics, and performing arts during the Middle Period.', cantTellUs: 'Physical surviving leaves are usually 19th-century recopies of older 16th–17th century texts.', source: 'Saveros Pou (1977), Rāmakerti; Judith Jacob (1996).', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="10" y="28" width="60" height="24" rx="5" fill="#463322" stroke="#dfb35c" stroke-width="1.8"/><line x1="18" y1="36" x2="62" y2="36" stroke="#22d3ee" stroke-width="1.5"/><line x1="18" y1="44" x2="54" y2="44" stroke="#dfb35c" stroke-width="1.5"/></svg>` }
+    ];
+
+    /* 5C. ERA 05: MODERN CAMBODIA VERIFIED DATA */
+    const MODERN_EARLY_TABS = {
+      protectorate: {
+        title: 'The French Protectorate & Rising Nationalism (1863–1953)',
+        badge: 'record',
+        photoMeta: 'PLATE 05A • PHNOM PENH URBANISM & NAGARA VATTA',
+        summary: 'In 1863, King Norodom signed a protectorate treaty with France to safeguard Cambodia\'s borders from regional rivalry. Over 90 years, Phnom Penh expanded at Chaktomuk, while the Buddhist Institute (1930) and the first Khmer-language newspaper <em>Nagara Vatta</em> (1936) nurtured modern Khmer nationalism.',
+        bullets: [
+          '1866: The royal court permanently moved from Oudong to Phnom Penh, building the Royal Palace.',
+          '1936: <em>Nagara Vatta</em> advocated for Khmer education, economic opportunity, and self-governance.'
+        ],
+        deeper: 'Colonial administration preserved the monarchy nominally while collecting heavy taxes and controlling trade, sparking growing calls for full sovereignty after World War II.',
+        source: 'Chandler (2008), A History of Cambodia; Edwards (2007), Cambodge.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0d1422"/><rect y="182" width="460" height="88" fill="#103447"/><rect x="76" y="102" width="308" height="80" fill="#2c241c" stroke="#dfb35c" stroke-width="1.8"/><polygon points="230,44 274,102 186,102" fill="#dfb35c" fill-opacity="0.72"/><text x="60" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">PHNOM PENH (1866) • ROYAL PALACE &amp; PROTECTORATE</text></svg>`
+      },
+      independence: {
+        title: 'November 9, 1953 — Full Independence (Ekareach)',
+        badge: 'record',
+        photoMeta: 'PLATE 05B • ROYAL CRUSADE FOR INDEPENDENCE • 1953',
+        summary: 'Through a sustained diplomatic campaign—the Royal Crusade for Independence—combined with domestic pressure, King Norodom Sihanouk secured Cambodia\'s full <span class="vocab-term" onclick="showVocab(\'ekareach\')" tabindex="0">independence</span> from France on <strong>November 9, 1953</strong>.',
+        bullets: [
+          'Achieved without a full-scale anti-colonial war on the scale of neighboring Vietnam.',
+          'Commemorated by Phnom Penh\'s lotus-shaped <strong>Independence Monument</strong> (1958), inspired by Banteay Srei.'
+        ],
+        deeper: 'Cambodia joined the United Nations in 1955 and pursued a policy of neutrality during the early Cold War.',
+        source: 'Chandler (2008); National Archives of Cambodia.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0c1220"/><g fill="#9e4d37" stroke="#dfb35c" stroke-width="1.5"><rect x="174" y="182" width="112" height="24"/><rect x="188" y="148" width="84" height="34"/><rect x="198" y="114" width="64" height="34"/><rect x="208" y="84" width="44" height="30"/><polygon points="214,84 230,46 246,84" fill="#dfb35c"/></g><text x="64" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">VIMEAN EKAREACH • INDEPENDENCE MONUMENT (1958)</text></svg>`
+      },
+      architecture: {
+        title: 'New Khmer Architecture — Vann Molyvann (1950s–1960s)',
+        badge: 'record',
+        photoMeta: 'PLATE 05C • NATIONAL SPORTS COMPLEX & CHAKTOMUK HALL',
+        summary: 'During the Sangkum Reastr Niyum era, state architect <strong>Vann Molyvann</strong> (1926–2017) pioneered <span class="vocab-term" onclick="showVocab(\'newKhmer\')" tabindex="0">New Khmer Architecture</span>—fusing international modernism with Angkorian water engineering and traditional stilted ventilation.',
+        bullets: [
+          'Landmarks include the National Sports Complex (Olympic Stadium, 1964), Chaktomuk Conference Hall (1961), and IFL.',
+          'Engineered passive monsoon drainage and cross-breeze cooling without heavy electricity.'
+        ],
+        deeper: 'Architectural historians (Grant Ross & Darryl Collins) recognize New Khmer Architecture as one of Southeast Asia\'s most original modernist movements.',
+        source: 'Ross & Collins (2006), Building Cambodia: New Khmer Architecture 1953–1970.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#091320"/><rect y="184" width="460" height="86" fill="#0e384c"/><polygon points="62,126 230,68 398,126 370,138 230,90 90,138" fill="#e6dfd0" stroke="#22d3ee" stroke-width="1.8"/><rect x="116" y="138" width="228" height="46" fill="#233042" stroke="#dfb35c"/><text x="58" y="248" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">NEW KHMER ARCHITECTURE • PASSIVE TROPICAL MODERNISM</text></svg>`
+      },
+      arts: {
+        title: 'Golden Age of Khmer Music & Cinema (1960s)',
+        badge: 'record',
+        photoMeta: 'PLATE 05D • SINN SISAMOUTH, ROS SEREY SOTHEA & FILM',
+        summary: 'In the 1960s, Phnom Penh pulsed with a creative explosion blending traditional Khmer melodies with rock, surf, soul, and cinema—led by icons like <strong>Sinn Sisamouth</strong>, <strong>Ros Serey Sothea</strong>, and <strong>Pen Ran</strong>.',
+        bullets: [
+          'Over 300 Khmer feature films were produced between 1960 and 1975 across dozens of cinemas.',
+          'Today, archivists and young musicians preserve and remix surviving vinyl records and reels.'
+        ],
+        deeper: 'Tragically, most master reels and many artists were lost during the 1975–1979 regime, making surviving recordings precious cultural documents.',
+        source: 'Bophana Audiovisual Resource Center; Pirozzi (2014), Don\'t Think I\'ve Forgotten.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0e111d"/><circle cx="230" cy="126" r="78" fill="#181c26" stroke="#dfb35c" stroke-width="2"/><circle cx="230" cy="126" r="52" fill="none" stroke="#22d3ee" stroke-dasharray="4 4"/><circle cx="230" cy="126" r="22" fill="#cb6e50" stroke="#dfb35c"/><text x="64" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">1960S KHMER VINYL &amp; CINEMA • BOPHANA ARCHIVE</text></svg>`
+      }
+    };
+
+    const MODERN_NOW_TABS = {
+      constitution: {
+        title: '1991 Paris Peace Agreements & 1993 Constitution',
+        badge: 'record',
+        photoMeta: 'PLATE 05E • CONSTITUTIONAL MONARCHY RESTORED (1993)',
+        summary: 'Following the 1991 Paris Peace Agreements and UN-supervised elections (UNTAC) in 1993, Cambodia promulgated a new Constitution restoring the <span class="vocab-term" onclick="showVocab(\'constMonarchy\')" tabindex="0">Constitutional Monarchy</span> and beginning decades of peace and reconstruction.',
+        bullets: [
+          'King Norodom Sihanouk returned to the throne in 1993, succeeded in 2004 by King Norodom Sihamoni.',
+          'Cambodia joined ASEAN in 1999, reintegrating into Southeast Asian diplomacy and trade.'
+        ],
+        deeper: 'The 1993 Constitution guarantees freedom of religion, establishes Buddhism as the state religion, and mandates the protection of Cambodia\'s historical heritage.',
+        source: 'United Nations Treaty Series (1991); Constitution of the Kingdom of Cambodia (1993).',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0b1322"/><rect x="112" y="54" width="236" height="150" rx="14" fill="#1b2434" stroke="#dfb35c" stroke-width="2"/><text x="150" y="114" fill="#dfb35c" font-family="JetBrains Mono" font-size="16" font-weight="700">1991 → 1993</text><text x="136" y="148" fill="#22d3ee" font-family="JetBrains Mono" font-size="11">PEACE &amp; CONSTITUTION</text><text x="66" y="248" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">PARIS PEACE AGREEMENTS &amp; CONSTITUTIONAL RESTORATION</text></svg>`
+      },
+      unesco: {
+        title: 'UNESCO World Heritage & Archaeological Conservation',
+        badge: 'record',
+        photoMeta: 'PLATE 05F • ANGKOR (1992), PREAH VIHEAR (2008), SAMBOR (2017), KOH KER (2023)',
+        summary: 'Starting with <strong>Angkor (1992)</strong>, Cambodia partnered with UNESCO and international teams (ICC-Angkor) to train a new generation of Khmer archaeologists, architects, and conservators.',
+        bullets: [
+          'Four World Heritage Sites: Angkor (1992), Preah Vihear (2008), Sambor Prei Kuk (2017), and Koh Ker (2023).',
+          'Active repatriation campaigns have returned hundreds of looted ancient Khmer statues to Phnom Penh.'
+        ],
+        deeper: 'APSARA National Authority manages Angkor\'s living heritage—balancing temple preservation, community villages, and sustainable tourism.',
+        source: 'UNESCO World Heritage Centre; APSARA National Authority.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#081320"/><circle cx="115" cy="126" r="34" fill="#15283a" stroke="#dfb35c" stroke-width="2"/><circle cx="230" cy="126" r="34" fill="#15283a" stroke="#22d3ee" stroke-width="2"/><circle cx="345" cy="126" r="34" fill="#15283a" stroke="#cb6e50" stroke-width="2"/><text x="95" y="130" fill="#dfb35c" font-family="JetBrains Mono" font-size="10">1992</text><text x="210" y="130" fill="#22d3ee" font-family="JetBrains Mono" font-size="10">2017</text><text x="325" y="130" fill="#f08a6c" font-family="JetBrains Mono" font-size="10">2023</text><text x="58" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">FOUR UNESCO WORLD HERITAGE SITES • LIVING CONSERVATION</text></svg>`
+      },
+      livingArts: {
+        title: 'Reviving Intangible Cultural Heritage',
+        badge: 'record',
+        photoMeta: 'PLATE 05G • ROYAL BALLET, SBEK THOM & CHAPEI DANG VENG',
+        summary: 'Surviving master artists rebuilt Cambodia\'s performing arts from memory after 1979—safeguarding <span class="vocab-term" onclick="showVocab(\'intangible\')" tabindex="0">intangible heritage</span> recognized globally by UNESCO.',
+        bullets: [
+          '<strong>Royal Ballet of Cambodia (2003):</strong> Classical dance-drama rooted in Angkorian temple traditions.',
+          '<strong>Sbek Thom (2005), Chapei Dang Veng (2016) &amp; Kun Lbokator (2022):</strong> Shadow theater, long-necked lute storytelling, and ancient martial arts.'
+        ],
+        deeper: 'Youth troupes like Phare Ponleu Selpak in Battambang and Cambodian Living Arts connect traditional masters with contemporary audiences.',
+        source: 'UNESCO Intangible Cultural Heritage Lists; Ministry of Culture and Fine Arts.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#11121e"/><circle cx="230" cy="126" r="76" fill="none" stroke="#dfb35c" stroke-dasharray="5 4" class="animate-orbit-slow"/><polygon points="230,56 266,164 194,164" fill="#dfb35c" fill-opacity="0.3" stroke="#22d3ee" stroke-width="1.8"/><text x="64" y="248" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">ROYAL BALLET, SBEK THOM &amp; CHAPEI DANG VENG</text></svg>`
+      },
+      future: {
+        title: 'Contemporary Cambodia — Youth, Tech & Sustainability',
+        badge: 'record',
+        photoMeta: 'PLATE 05H • 21ST-CENTURY PHNOM PENH & DIGITAL ARCHIVES',
+        summary: 'With one of Southeast Asia\'s youngest populations, contemporary Cambodia is rapidly evolving—expanding universities, digital technology, renewable energy, and community-led heritage preservation.',
+        bullets: [
+          'Phnom Penh\'s skyline blends 1960s modernist landmarks, historic pagodas, and contemporary high-rises.',
+          'Digital projects like the <strong>Khmer Time Archive</strong> help students explore evidence-based history in both English and Khmer.'
+        ],
+        deeper: 'Key modern challenges include balancing rapid urban growth with preserving historic architecture, Tonle Sap ecology, and Mekong river resilience.',
+        source: 'World Bank Cambodia Overview; UNESCO Phnom Penh Office.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#08121f"/><rect y="188" width="460" height="82" fill="#0d3145"/><g fill="#1c2a3c" stroke="#22d3ee" stroke-width="1.4"><rect x="76" y="114" width="46" height="74"/><rect x="136" y="76" width="52" height="112"/><rect x="204" y="54" width="58" height="134" stroke="#dfb35c"/><rect x="278" y="94" width="48" height="94"/><rect x="342" y="122" width="46" height="66"/></g><text x="64" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">CONTEMPORARY CAMBODIA • HERITAGE MEETS INNOVATION</text></svg>`
+      }
+    };
+
+    const MODERN_MAP_SITES = {
+      phnomPenh: { name: 'Phnom Penh (Capital)', era: '1866–PRESENT', badge: 'record', summary: 'Cambodia\'s political, cultural, and economic capital at the Chaktomuk river junction.', evidence: 'Royal Palace, National Museum, Independence Monument (1958), Vann Molyvann landmarks, and Tuol Sleng archive.', uncertainty: 'Rapid 21st-century urban growth creates ongoing debate over preserving 1960s modernist heritage.' },
+      siemReap: { name: 'Angkor / Siem Reap (UNESCO 1992)', era: '1992–PRESENT • HERITAGE', badge: 'record', summary: 'Global center of archaeological conservation, LiDAR research, and sustainable heritage tourism.', evidence: 'ICC-Angkor conservation reports, APSARA management plans, and returning antiquities.', uncertainty: 'Balancing groundwater management, local livelihoods, and tourism growth remains an active effort.' },
+      preahVihear: { name: 'Preah Vihear (UNESCO 2008)', era: '11TH C. / UNESCO 2008', badge: 'record', summary: 'Cliff-top Khmer sandstone temple perched along the Dângrêk Mountains.', evidence: '1962 & 2013 ICJ rulings and 2008 UNESCO World Heritage inscription.', uncertainty: 'Conservation of cliff-edge sandstone structures requires careful international engineering.' },
+      kohKer: { name: 'Koh Ker (UNESCO 2023)', era: '10TH C. / UNESCO 2023', badge: 'record', summary: 'Ancient 10th-century capital of Jayavarman IV featuring the seven-tiered Prasat Thom pyramid.', evidence: '2023 UNESCO inscription and repatriated sandstone masterpieces now displayed in Phnom Penh.', uncertainty: 'Ongoing excavations continue to map residential neighborhoods around the pyramid.' },
+      battambang: { name: 'Battambang', era: '20TH–21ST C. • ARTS & RICE', badge: 'record', summary: 'Cambodia\'s agricultural heartland and creative arts capital, home to historic shophouses and Phare Ponleu Selpak.', evidence: 'Colonial-to-modernist architecture, rail heritage, and UNESCO Creative City of Gastronomy (2023).', uncertainty: 'Preserving historic timber and masonry shophouses alongside modern development.' },
+      sihanoukville: { name: 'Sihanoukville Deep-Water Port', era: '1955–PRESENT • MARITIME', badge: 'record', summary: 'Cambodia\'s primary deep-water seaport built after Independence to connect directly to global ocean shipping.', evidence: '1950s–1960s port construction records and modern maritime trade corridors.', uncertainty: 'Coastal ecological protection remains a key policy focus amid rapid development.' }
+    };
+
+    const MODERN_SHIFT_STEPS = [
+      { step: 'STEP 01 / 04', title: '1970–1975 — Cold War Escalation & Civil War', badge: 'record', text: 'Following the March 1970 coup that established the Khmer Republic, Cambodia was drawn into devastating civil war and intense regional Cold War bombing.', visual: 'Neutrality collapses; hundreds of thousands flee rural areas into Phnom Penh.' },
+      { step: 'STEP 02 / 04', title: '1975–1979 — Democratic Kampuchea (Khmer Rouge)', badge: 'record', text: 'The Khmer Rouge emptied cities, abolished currency and schools, and enforced brutal agrarian labor. An estimated 1.7–2 million people perished from execution, starvation, and disease.', visual: 'Documented by Tuol Sleng (S-21), Choeung Ek, and ECCC tribunal records.' },
+      { step: 'STEP 03 / 04', title: '1979–1991 — Survival & Gradual Rebuilding', badge: 'record', text: 'After the regime fell in January 1979, survivors slowly reunited families, reopened schools and pagodas, and negotiated toward peace—culminating in the 1991 Paris Peace Agreements.', visual: 'Grassroots resilience restores communities and cultural life.' },
+      { step: 'STEP 04 / 04', title: '1993–Present — Constitution, Heritage & Revival', badge: 'record', text: 'The 1993 Constitution restored the monarchy and peace, launching decades of heritage conservation (UNESCO), education, and creative renewal.', visual: 'Modern Cambodia links ancient heritage with a young generation.' }
+    ];
+
+    const MODERN_EVIDENCE_ITEMS = [
+      { id: 'mod-1953', title: '1953 Independence Instruments & Royal Archives', era: 'NOVEMBER 9, 1953 • SOVEREIGNTY', badge: 'record', whatIsIt: 'Diplomatic treaties and transfer-of-power protocols ending the 90-year French Protectorate.', whereFound: 'National Archives of Cambodia (Phnom Penh) & French Diplomatic Archives.', canTellUs: 'Documents the legal and diplomatic steps through which Cambodia regained full military, judicial, and political sovereignty.', cantTellUs: 'Official treaties focus on statesmen rather than the everyday hopes of rural villagers.', source: 'National Archives of Cambodia; Chandler (2008).', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="18" y="14" width="44" height="52" rx="6" fill="#232833" stroke="#dfb35c" stroke-width="2"/><text x="23" y="44" fill="#dfb35c" font-family="JetBrains Mono" font-size="12" font-weight="700">1953</text></svg>` },
+      { id: 'mod-vann', title: 'Vann Molyvann\'s New Khmer Architecture Plans', era: '1958–1964 • MODERNISM', badge: 'record', whatIsIt: 'Architectural blueprints and standing structures including the National Sports Complex and Chaktomuk Conference Hall.', whereFound: 'Phnom Penh & The Vann Molyvann Project Archive.', canTellUs: 'Proves post-independence Cambodia innovated climate-smart tropical modernism rooted in Angkorian water engineering.', cantTellUs: 'Blueprints alone do not show how buildings must be adapted for 21st-century urban density.', source: 'Ross & Collins (2006); The Vann Molyvann Project.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><polygon points="12,44 40,22 68,44" fill="#233042" stroke="#22d3ee" stroke-width="2"/><rect x="22" y="44" width="36" height="20" fill="#182230" stroke="#dfb35c"/></svg>` },
+      { id: 'mod-vinyl', title: '1960s Khmer Vinyl & Bophana Film Archive', era: '1960–1975 • AUDIOVISUAL', badge: 'record', whatIsIt: 'Digitized vinyl records, radio broadcasts, and surviving film reels from Cambodia\'s 1960s cultural golden age.', whereFound: 'Bophana Audiovisual Resource Center (Phnom Penh) & private collections.', canTellUs: 'Captures the cosmopolitan creativity, language, and joy of pre-war Cambodian youth culture.', cantTellUs: 'Because most master tapes were destroyed in 1975–1979, the surviving archive is only a fraction of what existed.', source: 'Bophana Center; Cambodian Vintage Music Archive.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><circle cx="40" cy="40" r="24" fill="#181c26" stroke="#dfb35c" stroke-width="2"/><circle cx="40" cy="40" r="8" fill="#cb6e50" stroke="#22d3ee"/></svg>` },
+      { id: 'mod-s21', title: 'Tuol Sleng (S-21) Archive & ECCC Records', era: '1975–1979 / UNESCO 2009', badge: 'record', whatIsIt: 'Preserved prison photographs, prisoner biographies, and UN-backed tribunal (ECCC) legal documentation.', whereFound: 'Tuol Sleng Genocide Museum (Phnom Penh) & DC-Cam; UNESCO Memory of the World (2009).', canTellUs: 'Provides irrefutable primary documentation of Democratic Kampuchea\'s systematic human-rights atrocities.', cantTellUs: 'Exact nationwide death tolls remain demographic estimates (typically 1.7–2 million) due to the lack of a 1975–1979 census.', source: 'UNESCO Memory of the World (2009); ECCC Legal Records; DC-Cam.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="16" y="14" width="48" height="52" rx="8" fill="#1f1c1d" stroke="#cb6e50" stroke-width="2"/><line x1="26" y1="30" x2="54" y2="30" stroke="#dfb35c" stroke-width="2"/><line x1="26" y1="42" x2="54" y2="42" stroke="#22d3ee" stroke-width="1.8"/></svg>` },
+      { id: 'mod-1991', title: '1991 Paris Peace Agreements & 1993 Constitution', era: '1991–1993 • PEACE', badge: 'record', whatIsIt: 'International peace accords signed by 19 nations in Paris (Oct 23, 1991) followed by Cambodia\'s 1993 Constitution.', whereFound: 'United Nations Treaty Collection & Royal Parliament of Cambodia.', canTellUs: 'Documents the international and Cambodian framework that ended decades of conflict and restored constitutional monarchy.', cantTellUs: 'Legal texts outline ideals; social healing and economic rebuilding required decades of lived effort.', source: 'UN Treaty Series (1991); Constitutional Council of Cambodia.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><circle cx="40" cy="40" r="24" fill="#132236" stroke="#22d3ee" stroke-width="2"/><text x="24" y="45" fill="#dfb35c" font-family="JetBrains Mono" font-size="12" font-weight="700">1993</text></svg>` },
+      { id: 'mod-unesco', title: 'Angkor UNESCO Inscription & ICC-Angkor Reports', era: '1992–PRESENT • CONSERVATION', badge: 'record', whatIsIt: 'UNESCO World Heritage designation (1992) and annual technical conservation reports by Cambodian and international teams.', whereFound: 'UNESCO World Heritage Centre & APSARA National Authority (Siem Reap).', canTellUs: 'Demonstrates how Cambodia rebuilt world-class archaeological expertise and preserved Angkor for humanity.', cantTellUs: 'Technical monument reports must be paired with oral histories from villages living inside the Angkor Park.', source: 'UNESCO World Heritage Centre; ICC-Angkor.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><polygon points="40,14 62,58 18,58" fill="#182738" stroke="#dfb35c" stroke-width="2"/><circle cx="40" cy="44" r="7" fill="#22d3ee"/></svg>` }
+    ];
+
     /* 6. UI STATE & CORE NAVIGATION */
-    let currentOriginsShift = 0, currentEarlyShift = 0, currentAngkorShift = 0;
-    let eslLang = 'bilingual', evidenceScanMode = false, transitionTimer = null, pendingChamber = 'angkor';
+    let currentOriginsShift = 0, currentEarlyShift = 0, currentAngkorShift = 0, currentMiddleShift = 0, currentModernShift = 0;
+    let eslLang = 'bilingual', evidenceScanMode = false, transitionTimer = null, pendingChamber = 'modern';
 
     function setEraEnvironment(era) { document.documentElement.setAttribute('data-era', era); }
 
@@ -1526,23 +2364,25 @@
 
     function toggleReadingFocus() { document.body.classList.toggle('reading-focus'); }
 
-    function switchChamber(target) {
-      if (target === 'portal') { window.location.href = './cambodia-history.html#eraNodeList'; return; }
-      if (target === 'origins' || target === 'early') { window.location.href = './origins.html#' + target; return; }
-      ['portal', 'origins', 'early', 'angkor'].forEach(id => {
+    function switchChamber(target, fromLocation) {
+      if (!['portal', 'origins', 'early', 'angkor', 'middle', 'modern'].includes(target)) target = 'origins';
+      if (!fromLocation && window.location.hash !== '#' + target) history.pushState(null, '', '#' + target);
+      ['portal', 'origins', 'early', 'angkor', 'middle', 'modern'].forEach(id => {
         const el = document.getElementById(`chamber-${id}`);
         if (el) el.classList.toggle('hidden', id !== target);
-        const nav = document.getElementById(`nav-${id}`);
-        if (nav) {
+        [document.getElementById(`nav-${id}`), document.getElementById(`mnav-${id}`)].forEach(nav => {
+          if (!nav) return;
           const active = id === target;
           nav.style.borderColor = active ? 'var(--accent-gold)' : 'var(--border-subtle)';
           nav.style.color = active ? 'var(--accent-gold)' : 'var(--text-secondary)';
           nav.style.background = active ? 'var(--accent-gold-soft)' : 'transparent';
-        }
+        });
       });
       if (target === 'origins') setEraEnvironment('origins');
       if (target === 'early') setEraEnvironment('funan');
       if (target === 'angkor') setEraEnvironment('angkor');
+      if (target === 'middle') setEraEnvironment('middle');
+      if (target === 'modern') setEraEnvironment('modern');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(resizeAll3DCanvases, 60);
     }
@@ -1557,8 +2397,9 @@
       const sub = document.getElementById('transition-sub-text');
       const beam = document.getElementById('transition-cyan-beam');
 
-      ['origins', 'early', 'angkor'].forEach(k => {
+      ['origins', 'early', 'angkor', 'middle', 'modern'].forEach(k => {
         const node = document.getElementById(`trans-node-${k}`);
+        if (!node) return;
         const active = k === target;
         node.style.opacity = active ? '1' : '0.35';
         const dot = node.querySelector('span');
@@ -1569,7 +2410,9 @@
       const meta = {
         origins: { loc: 'LOCATING PREHISTORIC RECORDS...', sub: 'Calibrating karst stratigraphy and circular earthworks.', open: 'ORIGINS • ARCHIVE OPEN' },
         early: { loc: 'LOCATING PRE-ANGKORIAN RECORDS...', sub: 'Calibrating Mekong Delta waterways and brick sanctuaries.', open: 'EARLY KINGDOMS • ARCHIVE OPEN' },
-        angkor: { loc: 'LOCATING ANGKORIAN RECORDS...', sub: 'Calibrating LiDAR hydraulic grids and sandstone temples.', open: 'ANGKOR • ARCHIVE OPEN' }
+        angkor: { loc: 'LOCATING ANGKORIAN RECORDS...', sub: 'Calibrating LiDAR hydraulic grids and sandstone temples.', open: 'ANGKOR • ARCHIVE OPEN' },
+        middle: { loc: 'LOCATING MIDDLE PERIOD RECORDS...', sub: 'Calibrating Chaktomuk river trade, Lovek ceramics, and Oudong stupas.', open: 'MIDDLE PERIOD • ARCHIVE OPEN' },
+        modern: { loc: 'LOCATING MODERN CAMBODIA RECORDS...', sub: 'Calibrating 1953 Independence, New Khmer Architecture, and UNESCO archives.', open: 'MODERN CAMBODIA • ARCHIVE OPEN' }
       }[target];
 
       overlay.classList.remove('hidden'); overlay.classList.add('flex');
@@ -1590,9 +2433,11 @@
       switchChamber(pendingChamber);
     }
 
-    function enterOrigins(skip) { switchChamber('origins'); }
-    function enterEarlyKingdoms(skip) { switchChamber('early'); }
+    function enterOrigins(skip) { runArchiveTransition('origins', skip); }
+    function enterEarlyKingdoms(skip) { runArchiveTransition('early', skip); }
     function enterAngkor(skip) { runArchiveTransition('angkor', skip); }
+    function enterMiddlePeriod(skip) { runArchiveTransition('middle', skip); }
+    function enterModern(skip) { runArchiveTransition('modern', skip); }
 
     /* Shared Panel Renderer with 3D-Tilted High-Def Archival Plate */
     function renderEraPanel(containerId, data) {
@@ -1687,7 +2532,7 @@
     }
 
     function openEvidenceModal(id) {
-      const item = [...ORIGINS_EVIDENCE_ITEMS, ...EARLY_EVIDENCE_ITEMS, ...ANGKOR_EVIDENCE_ITEMS].find(e => e.id === id);
+      const item = [...ORIGINS_EVIDENCE_ITEMS, ...EARLY_EVIDENCE_ITEMS, ...ANGKOR_EVIDENCE_ITEMS, ...MIDDLE_EVIDENCE_ITEMS, ...MODERN_EVIDENCE_ITEMS].find(e => e.id === id);
       if (!item) return;
       const badge = UNCERTAINTY_META[item.badge];
       document.getElementById('ev-modal-badge').className = `font-mono text-[10px] px-2.5 py-0.5 rounded ${badge.cls}`;
@@ -1723,6 +2568,8 @@
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
     }
     function jumpToAngkorStage(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
+    function jumpToMiddleStage(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
+    function jumpToModernStage(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
 
     function styleTabButtons(selector, attr, activeKey) {
       document.querySelectorAll(selector).forEach(btn => {
@@ -1747,12 +2594,65 @@
 
     function setAngkorMapLayer(mode) {
       const isMon = mode === 'monuments';
-      document.getElementById('amap-lidar-grid').style.opacity = isMon ? '0.25' : '1';
-      document.getElementById('amap-hydraulic-layer').style.opacity = isMon ? '0.58' : '1';
+      const hyd = document.getElementById('amap-hydraulic-layer');
+      const grid = document.getElementById('amap-lidar-grid');
+      if (hyd) hyd.style.opacity = isMon ? '0.45' : '1';
+      if (grid) grid.style.opacity = isMon ? '0.2' : '0.85';
       document.getElementById('amap-btn-mon').style.borderColor = isMon ? 'var(--accent-gold)' : 'var(--border-subtle)';
       document.getElementById('amap-btn-mon').style.color = isMon ? 'var(--accent-gold)' : 'var(--text-secondary)';
       document.getElementById('amap-btn-hyd').style.borderColor = !isMon ? 'var(--accent-cyan)' : 'var(--border-subtle)';
       document.getElementById('amap-btn-hyd').style.color = !isMon ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+    }
+
+    const ANGKOR_LAB_SPOTS = {
+      quincunx: { title: '01 • QUINCUNX LOTUS TOWERS', text: 'Five sandstone towers—four corner peaks framing a taller central summit—embody sacred Mount Meru while distributing masonry weight downward.' },
+      baray: { title: '02 • ABOVE-GROUND BARAY RESERVOIR', text: 'Unlike excavated pits, Angkorian barays were enclosed by massive earthen dikes above ground level so water could flow outward by gravity.' },
+      laterite: { title: '03 • LATERITE GEOTECHNICAL CORE', text: 'Porous iron-rich laterite blocks formed the hidden foundation beneath finely carved sandstone exteriors, anchored by a stabilizing groundwater moat.' },
+      climate: { title: '04 • MONSOON VARIABILITY', text: '14th–15th century megadroughts followed by intense monsoon floods severely tested this interconnected canal and spillway network.' }
+    };
+    function inspectAngkorLabSpot(k) {
+      const info = ANGKOR_LAB_SPOTS[k];
+      if (!info) return;
+      document.getElementById('angkor-lab-info').innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-cyan);">${info.title}</span>${info.text}`;
+    }
+
+    function selectMiddleRiverTab(k) { styleTabButtons('.mriver-tab-btn', 'data-mriver-tab', k); renderEraPanel('middle-river-panel', MIDDLE_RIVER_TABS[k]); }
+    function selectMiddleOudongTab(k) { styleTabButtons('.moud-tab-btn', 'data-moud-tab', k); renderEraPanel('middle-oudong-panel', MIDDLE_OUDONG_TABS[k]); }
+    function inspectMiddleSite(k) { renderSiteInspector('middle-map-inspector', MIDDLE_MAP_SITES[k], 'RIVER CORRIDORS & MARITIME PORTS DEFINED POST-ANGKORIAN CAMBODIA.'); }
+
+    function selectModernEarlyTab(k) { styleTabButtons('.mode-tab-btn', 'data-mode-tab', k); renderEraPanel('modern-early-panel', MODERN_EARLY_TABS[k]); }
+    function selectModernNowTab(k) { styleTabButtons('.modn-tab-btn', 'data-modn-tab', k); renderEraPanel('modern-now-panel', MODERN_NOW_TABS[k]); }
+    function inspectModernSite(k) { renderSiteInspector('modern-map-inspector', MODERN_MAP_SITES[k], 'FOUR UNESCO WORLD HERITAGE SITES ANCHOR MODERN CAMBODIA\'S CULTURAL MAP.'); }
+
+    function setModernMapLayer(mode) {
+      const isHer = mode === 'heritage';
+      const cor = document.getElementById('modmap-corridors-layer');
+      if (cor) cor.style.opacity = isHer ? '0.35' : '1';
+      document.getElementById('modmap-btn-her').style.borderColor = isHer ? 'var(--accent-gold)' : 'var(--border-subtle)';
+      document.getElementById('modmap-btn-her').style.color = isHer ? 'var(--accent-gold)' : 'var(--text-secondary)';
+      document.getElementById('modmap-btn-cor').style.borderColor = !isHer ? 'var(--accent-cyan)' : 'var(--border-subtle)';
+      document.getElementById('modmap-btn-cor').style.color = !isHer ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+    }
+
+    const VANN_LAB_SPOTS = {
+      stilts: { title: '01 • ELEVATED STILTS & SHADED UNDERCROFT', text: 'Inspired by traditional Khmer wooden houses, Vann Molyvann raised concrete halls on stilts to protect against monsoon floods and let cool air circulate underneath.' },
+      roof: { title: '02 • CANTILEVERED FOLDED-PLATE ROOF', text: 'Deep overhangs shield interiors from tropical sun and driving rain while allowing hot air to escape through clerestory vents.' },
+      water: { title: '03 • REFLECTING COOLING BASINS', text: 'Echoing Angkorian moats and barays, shallow water pools around the Olympic Stadium and Chaktomuk Hall cool breezes before they enter the building.' },
+      angkor: { title: '04 • MODERNISM ROOTED IN HERITAGE', text: 'Rather than copying Western glass towers, New Khmer Architecture proved modern engineering could speak fluently in Cambodia\'s own climate and cultural language.' }
+    };
+    function inspectVannLabSpot(k) {
+      const info = VANN_LAB_SPOTS[k];
+      if (!info) return;
+      document.getElementById('vann-lab-info').innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-gold);">${info.title}</span>${info.text}`;
+    }
+
+    function setMiddleMapLayer(mode) {
+      const isCap = mode === 'capitals';
+      document.getElementById('mmap-routes-layer').style.opacity = isCap ? '0.45' : '1';
+      document.getElementById('mmap-btn-cap').style.borderColor = isCap ? 'var(--accent-gold)' : 'var(--border-subtle)';
+      document.getElementById('mmap-btn-cap').style.color = isCap ? 'var(--accent-gold)' : 'var(--text-secondary)';
+      document.getElementById('mmap-btn-rte').style.borderColor = !isCap ? 'var(--accent-cyan)' : 'var(--border-subtle)';
+      document.getElementById('mmap-btn-rte').style.color = !isCap ? 'var(--accent-cyan)' : 'var(--text-secondary)';
     }
 
     function renderShiftStepper(btnSelector, contentId, steps, index) {
@@ -1783,17 +2683,21 @@
     function advanceEarlyShift() { setEarlyShiftStep((currentEarlyShift + 1) % 4); }
     function setAngkorShiftStep(i) { currentAngkorShift = i; renderShiftStepper('.ashift-step-btn', 'angkor-shift-content', ANGKOR_SHIFT_STEPS, i); }
     function advanceAngkorShift() { setAngkorShiftStep((currentAngkorShift + 1) % 4); }
+    function setMiddleShiftStep(i) { currentMiddleShift = i; renderShiftStepper('.mshift-step-btn', 'middle-shift-content', MIDDLE_SHIFT_STEPS, i); }
+    function advanceMiddleShift() { setMiddleShiftStep((currentMiddleShift + 1) % 4); }
+    function setModernShiftStep(i) { currentModernShift = i; renderShiftStepper('.modshift-step-btn', 'modern-shift-content', MODERN_SHIFT_STEPS, i); }
+    function advanceModernShift() { setModernShiftStep((currentModernShift + 1) % 4); }
 
-    const ANGKOR_LAB_SPOTS = {
-      quincunx: { title: '01 • QUINCUNX LOTUS TOWERS', text: 'Five corbelled sandstone towers—one central peak flanked by four corner towers—mirror Mount Meru.' },
-      baray: { title: '02 • BARAY & CANAL INTAKE', text: 'Engineered dikes held tens of millions of cubic meters of monsoon runoff above the floodplain.' },
-      laterite: { title: '03 • LATERITE SUB-FOUNDATION', text: 'Beneath carved sandstone facades lie massive cores of porous iron-rich laterite blocks.' },
-      climate: { title: '04 • MONSOON VARIABILITY', text: 'Extreme 14th–15th century drought-and-flood swings strained and breached the rigid canal system.' }
+    const OUDONG_LAB_SPOTS = {
+      chedei: { title: '01 • ROYAL CHEDEI (STUPA)', text: 'Tiered lotus-and-bell masonry stupas plastered in pale lime stucco housed royal ashes and Buddhist relics atop Phnom Oudong.' },
+      vihara: { title: '02 • THERAVADA VIHARA', text: 'Multi-tiered sweeping tiled roofs sheltered the main Buddha image, monastic ordination ceremonies, and community festivals.' },
+      wood: { title: '03 • TIMBER & LACQUER CRAFT', text: 'Because post-Angkorian halls used carved tropical timber rather than solid stone, fewer early buildings survived—not because craftsmanship declined.' },
+      memory: { title: '04 • CONTINUITY WITH ANGKOR', text: 'Gilded Buddha statues and Middle Khmer inscriptions linked Oudong directly to the sacred memory of Angkor Wat.' }
     };
-    function inspectAngkorLabSpot(k) {
-      const info = ANGKOR_LAB_SPOTS[k];
+    function inspectOudongLabSpot(k) {
+      const info = OUDONG_LAB_SPOTS[k];
       if (!info) return;
-      document.getElementById('angkor-lab-info').innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-gold);">${info.title}</span>${info.text}`;
+      document.getElementById('oudong-lab-info').innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-gold);">${info.title}</span>${info.text}`;
     }
 
     /* ESL Glossary, Audio Guide & Archive Guide */
@@ -1832,18 +2736,20 @@
     function speakOriginsIntro() { speakText('Archive Era 1: Origins. Explore deep time in Cambodia, from Laang Spean cave to Krek circular earthworks and Prohear.'); }
     function speakEarlyIntro() { speakText('Archive Era 2: Before Angkor. Follow the shift from Funan river-delta trade to Chenla brick sanctuaries and Old Khmer inscriptions.'); }
     function speakAngkorIntro() { speakText('Archive Era 3: Angkor. Explore Greater Angkor, its baray reservoirs, LiDAR urban grid, Angkor Wat, and Zhou Daguan\'s 1296 account.'); }
+    function speakMiddleIntro() { speakText('Archive Era 4: The Middle Period. Explore Chaktomuk, Lovek maritime trade, Theravada viharas, Oudong royal stupas, and Middle Khmer literature.'); }
+    function speakModernIntro() { speakText('Archive Era 5: Modern Cambodia. Trace Independence in 1953, Vann Molyvann\'s New Khmer Architecture, remembrance and peace, and UNESCO living heritage.'); }
 
     function toggleArchiveGuide() { document.getElementById('archive-guide-drawer').classList.toggle('hidden'); }
     function askGuide(topic) {
       const resp = document.getElementById('guide-response');
-      if (topic === 'evidence') { resp.textContent = 'Opening Angkor\'s primary evidence chamber: inscriptions, LiDAR, and Zhou Daguan.'; switchChamber('angkor'); jumpToAngkorStage('angkor-evidence'); }
+      if (topic === 'evidence') { resp.textContent = 'Opening Modern Cambodia evidence: 1953 Independence instruments, Vann Molyvann blueprints, Tuol Sleng UNESCO Memory archive, and 1993 Constitution.'; switchChamber('modern'); jumpToModernStage('modern-evidence'); }
       else if (topic === 'funan') { resp.textContent = 'Navigating to Era 02: Funan\'s Mekong Delta maritime trade network.'; switchChamber('early'); jumpToEarlyStage('early-funan'); }
-      else if (topic === 'origins') { resp.textContent = 'Navigating to Era 01: Prehistoric Origins and Laang Spean cave.'; switchChamber('origins'); }
-      else if (topic === 'debate') { resp.textContent = 'Modern archaeology disproves the myth of sudden abandonment: Cambodia\'s court moved south while Angkor Wat remained a living Buddhist sanctuary.'; switchChamber('angkor'); jumpToAngkorStage('angkor-classical'); }
+      else if (topic === 'angkor') { resp.textContent = 'Navigating to Era 03: Greater Angkor and its LiDAR hydraulic network.'; switchChamber('angkor'); }
+      else if (topic === 'vann') { resp.textContent = 'Opening the 3D New Khmer Architecture Lab: see how Vann Molyvann fused modernist concrete with Angkorian water basins and stilted tropical cooling.'; switchChamber('modern'); jumpToModernStage('modern-contemporary'); }
     }
 
     /* =========================================================================
-       7. THREE.JS PROCEDURAL TEXTURES & 6 INTERACTIVE 3D RECONSTRUCTIONS
+       7. THREE.JS PROCEDURAL TEXTURES & 10 INTERACTIVE 3D RECONSTRUCTIONS
        ========================================================================= */
     const texCache = {};
     function createProceduralTexture(kind) {
@@ -1902,7 +2808,7 @@
       container.addEventListener('touchend', up);
     }
 
-    let originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D;
+    let originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D, middleHero3D, oudongLab3D, modernHero3D, vannLab3D;
 
     function makeRenderer(container) {
       const w = container.clientWidth || 520, h = container.clientHeight || 320;
@@ -2059,8 +2965,160 @@
     }
     function updateAngkorLabWireframe(v) { if (angkorLab3D) angkorLab3D.wireMat.opacity = (v / 100) * 0.85; }
 
+    function initMiddleHero3D() {
+      const c = document.getElementById('middle-3d-container');
+      if (!c || typeof THREE === 'undefined') return;
+      const { scene, camera, renderer } = makeRenderer(c);
+      const waterMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('water'), roughness: 0.2, metalness: 0.38 });
+      const earthMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('redEarth'), roughness: 0.88 });
+      const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.55 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb35c, roughness: 0.35, metalness: 0.55 });
+      const roofMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('brick'), roughness: 0.7 });
+
+      // Four-river confluence water plane
+      const river = new THREE.Mesh(new THREE.BoxGeometry(15, 0.2, 11), waterMat);
+      // Riverine port bank (Lovek/Chaktomuk)
+      const portBank = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 5.2), earthMat); portBank.position.set(-3.2, 0.32, 0.8);
+      const viharaBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.4), stuccoMat); viharaBody.position.set(-3.2, 1.15, 0.6);
+      const viharaRoof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.0, 4), roofMat); viharaRoof.rotation.y = Math.PI / 4; viharaRoof.position.set(-3.2, 2.1, 0.6);
+      // Maritime junk sailing along the Mekong confluence
+      const junk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 0.72), new THREE.MeshStandardMaterial({ color: 0x6f4325 })); junk.position.set(0.2, 0.3, 2.2);
+      const junkSail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.1), goldMat); junkSail.position.set(0.2, 1.25, 2.2);
+      // Oudong hilltop & royal chedei stupas on the right
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x2c4234, roughness: 0.9 })); hill.position.set(3.8, 1.15, -1.4);
+      const stupaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 0.9, 8), stuccoMat); stupaBase.position.set(3.8, 2.5, -1.4);
+      const stupaSpire = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.0, 8), goldMat); stupaSpire.position.set(3.8, 3.9, -1.4);
+
+      const scanGrid = new THREE.GridHelper(15, 15, 0x22d3ee, 0x164e63); scanGrid.position.y = 0.22;
+      scene.add(river, portBank, viharaBody, viharaRoof, junk, junkSail, hill, stupaBase, stupaSpire, scanGrid);
+      const state = { theta: 0.55, targetTheta: 0.55, phi: 0.45, targetPhi: 0.45, radius: 13.0, targetRadius: 13.0, lookAt: new THREE.Vector3(-0.8, 1.2, 0.6), targetLookAt: new THREE.Vector3(-0.8, 1.2, 0.6), scanVisible: true };
+      attachOrbitControls(c, state);
+      middleHero3D = { container: c, scene, camera, renderer, junk, junkSail, scanGrid, state };
+    }
+
+    function setMiddle3DMode(m) {
+      if (!middleHero3D) return;
+      const port = m === 'port';
+      middleHero3D.state.targetLookAt.set(port ? -1.4 : 3.6, port ? 1.1 : 2.3, port ? 1.0 : -1.2);
+      middleHero3D.state.targetRadius = port ? 11.8 : 10.6;
+      document.getElementById('middle-3d-caption').textContent = port ? 'CHAKTOMUK & LOVEK • MARITIME RIVER CONFLUENCE' : 'PHNOM OUDONG • ROYAL CHEDEI STUPAS (1618–1866)';
+    }
+
+    function toggleMiddle3DScan() {
+      if (!middleHero3D) return;
+      middleHero3D.state.scanVisible = !middleHero3D.state.scanVisible;
+      middleHero3D.scanGrid.visible = middleHero3D.state.scanVisible;
+      document.getElementById('m3d-btn-scan').style.opacity = middleHero3D.state.scanVisible ? '1' : '0.45';
+    }
+
+    function initOudongLab3D() {
+      const c = document.getElementById('oudong-3d-container');
+      if (!c || typeof THREE === 'undefined') return;
+      const { scene, camera, renderer } = makeRenderer(c);
+      const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xe9e1d1, roughness: 0.58 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb35c, roughness: 0.34, metalness: 0.5 });
+      const brickMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('brick'), roughness: 0.72 });
+      const terrace = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.5, 5.2), new THREE.MeshStandardMaterial({ map: createProceduralTexture('sandstone'), roughness: 0.72 })); terrace.position.y = 0.25;
+      // Main Royal Chedei (Stupa)
+      const cBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 2.4), stuccoMat); cBase.position.set(-1.3, 0.88, 0);
+      const cBell = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.05, 1.35, 12), stuccoMat); cBell.position.set(-1.3, 1.9, 0);
+      const cSpire = new THREE.Mesh(new THREE.ConeGeometry(0.58, 2.2, 12), goldMat); cSpire.position.set(-1.3, 3.65, 0);
+      // Adjacent Theravada Vihara
+      const vHall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.25, 1.8), stuccoMat); vHall.position.set(1.8, 1.12, 0);
+      const vRoof1 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.0, 4), brickMat); vRoof1.rotation.y = Math.PI / 4; vRoof1.position.set(1.8, 2.22, 0);
+      const vRoof2 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.8, 4), goldMat); vRoof2.rotation.y = Math.PI / 4; vRoof2.position.set(1.8, 2.85, 0);
+      // Cyan archaeological wireframe overlay
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 });
+      const wSpire = new THREE.Mesh(new THREE.ConeGeometry(0.66, 2.3, 12), wireMat); wSpire.position.set(-1.3, 3.68, 0);
+      const wRoof = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.08, 4), wireMat); wRoof.rotation.y = Math.PI / 4; wRoof.position.set(1.8, 2.25, 0);
+
+      scene.add(terrace, cBase, cBell, cSpire, vHall, vRoof1, vRoof2, wSpire, wRoof);
+      const state = { theta: 0.48, targetTheta: 0.48, phi: 0.44, targetPhi: 0.44, radius: 11.2 };
+      attachOrbitControls(c, state);
+      oudongLab3D = { container: c, scene, camera, renderer, wireMat, state };
+    }
+    function updateOudongWireframe(v) { if (oudongLab3D) oudongLab3D.wireMat.opacity = (v / 100) * 0.85; }
+
+    function initModernHero3D() {
+      const c = document.getElementById('modern-3d-container');
+      if (!c || typeof THREE === 'undefined') return;
+      const { scene, camera, renderer } = makeRenderer(c);
+      const stoneMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('brick'), roughness: 0.65 });
+      const concreteMat = new THREE.MeshStandardMaterial({ color: 0xe4dfd4, roughness: 0.55 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb35c, roughness: 0.32, metalness: 0.55 });
+      const waterMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('water'), roughness: 0.18, metalness: 0.42 });
+
+      // Plaza & reflecting basin
+      const plaza = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.2, 0.3, 36), new THREE.MeshStandardMaterial({ color: 0x1b2434, roughness: 0.85 })); plaza.position.y = -0.1;
+      const pool = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 0.12, 32), waterMat); pool.position.set(-1.5, 0.08, 0.4);
+      // Independence Monument (Vimean Ekareach — 5 lotus tiers)
+      const mBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 2.4), stoneMat); mBase.position.set(-1.5, 0.45, 0.4);
+      const mT1 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 1.9), stoneMat); mT1.position.set(-1.5, 1.15, 0.4);
+      const mT2 = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.75, 1.45), stoneMat); mT2.position.set(-1.5, 1.88, 0.4);
+      const mT3 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 1.0), stoneMat); mT3.position.set(-1.5, 2.58, 0.4);
+      const mLotus = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 8), goldMat); mLotus.position.set(-1.5, 3.55, 0.4);
+      // Modernist Chaktomuk-inspired pavilion on the right
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 2.2), concreteMat); hall.position.set(2.9, 0.85, -0.8);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 0.85, 4), goldMat); roof.rotation.y = Math.PI / 4; roof.position.set(2.9, 1.82, -0.8);
+
+      const scanGrid = new THREE.GridHelper(14, 14, 0x22d3ee, 0x164e63); scanGrid.position.y = 0.06;
+      scene.add(plaza, pool, mBase, mT1, mT2, mT3, mLotus, hall, roof, scanGrid);
+      const state = { theta: 0.56, targetTheta: 0.56, phi: 0.42, targetPhi: 0.42, radius: 12.6, targetRadius: 12.6, lookAt: new THREE.Vector3(-0.6, 1.5, 0.2), targetLookAt: new THREE.Vector3(-0.6, 1.5, 0.2), scanVisible: true };
+      attachOrbitControls(c, state);
+      modernHero3D = { container: c, scene, camera, renderer, scanGrid, state };
+    }
+
+    function setModern3DMode(m) {
+      if (!modernHero3D) return;
+      const mon = m === 'monument';
+      modernHero3D.state.targetLookAt.set(mon ? -1.4 : 1.4, mon ? 1.8 : 1.1, mon ? 0.4 : -0.4);
+      modernHero3D.state.targetRadius = mon ? 10.8 : 12.8;
+      document.getElementById('modern-3d-caption').textContent = mon ? 'INDEPENDENCE MONUMENT (1958) • VANN MOLYVANN' : 'PHNOM PENH RIVERFRONT • NEW KHMER MODERNISM';
+    }
+
+    function toggleModern3DScan() {
+      if (!modernHero3D) return;
+      modernHero3D.state.scanVisible = !modernHero3D.state.scanVisible;
+      modernHero3D.scanGrid.visible = modernHero3D.state.scanVisible;
+      document.getElementById('mod3d-btn-scan').style.opacity = modernHero3D.state.scanVisible ? '1' : '0.45';
+    }
+
+    function initVannLab3D() {
+      const c = document.getElementById('vann-3d-container');
+      if (!c || typeof THREE === 'undefined') return;
+      const { scene, camera, renderer } = makeRenderer(c);
+      const concreteMat = new THREE.MeshStandardMaterial({ color: 0xe6e1d6, roughness: 0.52 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x202c3d, roughness: 0.65 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb35c, roughness: 0.35, metalness: 0.5 });
+      const waterMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('water'), roughness: 0.16, metalness: 0.42 });
+
+      // Reflecting cooling water basin
+      const basin = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.25, 6.2), waterMat); basin.position.y = 0.12;
+      // Elevated concrete stilts
+      [[-2.2, -1.4], [2.2, -1.4], [-2.2, 1.4], [2.2, 1.4], [0, -1.4], [0, 1.4]].forEach(([x, z]) => {
+        const stilt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.25, 10), concreteMat);
+        stilt.position.set(x, 0.78, z); scene.add(stilt);
+      });
+      // Raised floor slab & shaded glass/louvered hall
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.28, 4.0), concreteMat); deck.position.y = 1.45;
+      const coreHall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.35, 2.8), darkMat); coreHall.position.y = 2.25;
+      // Dramatic cantilevered folded-plate modernist roof
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.22, 4.8), concreteMat); canopy.position.y = 3.05;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.85, 4), goldMat); crown.rotation.y = Math.PI / 4; crown.position.y = 3.55;
+      // Cyan structural engineering wireframe
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 });
+      const wCanopy = new THREE.Mesh(new THREE.BoxGeometry(7.35, 0.28, 4.95), wireMat); wCanopy.position.y = 3.06;
+      const wCore = new THREE.Mesh(new THREE.BoxGeometry(4.75, 1.42, 2.95), wireMat); wCore.position.y = 2.25;
+
+      scene.add(basin, deck, coreHall, canopy, crown, wCanopy, wCore);
+      const state = { theta: 0.52, targetTheta: 0.52, phi: 0.44, targetPhi: 0.44, radius: 11.4 };
+      attachOrbitControls(c, state);
+      vannLab3D = { container: c, scene, camera, renderer, wireMat, state };
+    }
+    function updateVannWireframe(v) { if (vannLab3D) vannLab3D.wireMat.opacity = (v / 100) * 0.85; }
+
     function resizeAll3DCanvases() {
-      [originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D].forEach(ctx => {
+      [originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D, middleHero3D, oudongLab3D, modernHero3D, vannLab3D].forEach(ctx => {
         if (!ctx || !ctx.container.clientWidth || !ctx.container.clientHeight) return;
         ctx.camera.aspect = ctx.container.clientWidth / ctx.container.clientHeight;
         ctx.camera.updateProjectionMatrix();
@@ -2096,6 +3154,10 @@
         earlyHero3D.boat.position.z = 1.2 + Math.sin(clockT) * 0.6;
         earlyHero3D.sail.position.z = earlyHero3D.boat.position.z;
       }
+      if (middleHero3D && !reduced) {
+        middleHero3D.junk.position.z = 2.0 + Math.sin(clockT * 0.85) * 0.7;
+        middleHero3D.junkSail.position.z = middleHero3D.junk.position.z;
+      }
 
       renderScene(originsHero3D, 1.0);
       renderScene(earthwork3D, 0.4);
@@ -2103,6 +3165,10 @@
       renderScene(prasat3D, 2.4);
       renderScene(angkor3D, 2.0);
       renderScene(angkorLab3D, 0.8);
+      renderScene(middleHero3D, 1.5);
+      renderScene(oudongLab3D, 1.6);
+      renderScene(modernHero3D, 1.5);
+      renderScene(vannLab3D, 1.8);
     }
 
     /* 8. INITIALIZATION ON WINDOW LOAD */
@@ -2120,25 +3186,41 @@
         renderEvidenceCards('early-evidence-grid', EARLY_EVIDENCE_ITEMS);
         setEarlyShiftStep(0);
 
-        setEraEnvironment('angkor');
         selectAngkorEarlyTab('roluos');
         selectAngkorClassicalTab('angkorWat');
         inspectAngkorSite('angkorWat');
         renderEvidenceCards('angkor-evidence-grid', ANGKOR_EVIDENCE_ITEMS);
         setAngkorShiftStep(0);
+
+        selectMiddleRiverTab('chaktomuk');
+        selectMiddleOudongTab('oudong');
+        inspectMiddleSite('chaktomuk');
+        renderEvidenceCards('middle-evidence-grid', MIDDLE_EVIDENCE_ITEMS);
+        setMiddleShiftStep(0);
+
+        selectModernEarlyTab('protectorate');
+        selectModernNowTab('constitution');
+        inspectModernSite('phnomPenh');
+        renderEvidenceCards('modern-evidence-grid', MODERN_EVIDENCE_ITEMS);
+        setModernShiftStep(0);
         renderVocabList();
 
+        const openLocationChamber = () => switchChamber(window.location.hash.slice(1) || 'origins', true);
+        openLocationChamber();
+        window.addEventListener('popstate', openLocationChamber);
+        window.addEventListener('hashchange', openLocationChamber);
         document.getElementById('theme-toggle-btn').textContent = document.documentElement.dataset.theme === 'light' ? 'NIGHT' : 'DAYLIGHT';
+        // One failed WebGL scene must not disable the archive or other scenes.
         let has3D = false;
-        [initAngkor3D, initAngkorLab3D].forEach(init => {
+        [initOriginsHero3D, initEarthwork3D, initEarlyHero3D, initPrasat3D, initAngkor3D, initAngkorLab3D, initMiddleHero3D, initOudongLab3D, initModernHero3D, initVannLab3D].forEach(init => {
           try { init(); has3D = true; } catch (err) { console.warn('3D reconstruction unavailable:', err); }
         });
-        if (has3D) { resizeAll3DCanvases(); animate3D(); }
-        document.querySelectorAll('#angkor-map .hotspot-btn').forEach(hotspot => {
+        if (has3D) animate3D();
+        document.querySelectorAll('.hotspot-btn').forEach(hotspot => {
           hotspot.setAttribute('role', 'button');
           hotspot.setAttribute('tabindex', '0');
           const text = hotspot.querySelector('text');
-          hotspot.setAttribute('aria-label', 'Inspect ' + (text ? text.textContent : 'West Baray'));
+          if (text) hotspot.setAttribute('aria-label', 'Inspect ' + text.textContent);
           hotspot.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); hotspot.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
           });
