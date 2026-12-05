@@ -182,7 +182,11 @@ export function BrainLoungePage({ onBackHome }: { onBackHome: () => void }) {
       return;
     }
     setActiveGame(game);
-    window.setTimeout(() => document.getElementById('brain-lounge-stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    // Chess opens in a fullscreen portal; only inline cartridges need the
+    // Lounge page to scroll to the stage beneath the shelf.
+    if (game.id !== 'chess3d') {
+      window.setTimeout(() => document.getElementById('brain-lounge-stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    }
   };
 
   return (
