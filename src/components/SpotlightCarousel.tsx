@@ -19,7 +19,7 @@ export function SpotlightCarousel({ onNavigate }: { onNavigate: (id: string) => 
   const closeRef = useRef<HTMLButtonElement>(null);
   const positionRef = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
-  const [expanded, setExpanded] = useState(() => !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 620px)').matches));
+  const [expanded, setExpanded] = useState(false);
   const [parked, setParked] = useState(true);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
