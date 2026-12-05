@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v142';  // v142: refresh Talk to me recorded speech assets.
+const CACHE_VERSION = 'cmc-v143';  // v143: add more Talk to me recordings.
+// v142: refresh Talk to me recorded speech assets.
 // v141: refresh cached Core speech so the bundled welcome recording is used.
 // v140: THE HOME OVERLAY ON THE SPHERE IS LETTERING, NOT CARDS — the five pathway shortcuts (.cmc-intelligence-node), the 'THE EDUCATION INTERNET' block (.cmc-intelligence-identity), the two floating orbit modules (.cmc-intelligence-module) and the 'N LIVE STORIES' chip (.cmc-news-earth-launch__meta) no longer paint a fill, plate shadow or blur over the globe in either theme; each had a rule further down the file re-adding a 82-98%-opaque fill with !important, which is why the black boxes kept coming back. Copies of the same classes that sit ON a page (network hub, quick drawer) keep their readable card. Previous: v139 transparent sphere cards, v138 hidden panels
 // v112: PHONICS READERS — FILL-IN-THE-BLANK STORIES: PHONICS & WORD FAMILIES (GRADES K–2). Added Fill-in-the-Blank Stories: Phonics and Fill-in-the-Blank Stories: Word Families (Linda B. Ross, Scholastic Teaching Resources, Grades K–2, 60 cleaned student pages each with all 50 stories bookmarked by unit and teacher answer keys removed) to the Reading Room (#library) on the Phonics readers shelf, complete with painted storybook covers and seven-unit auto-graded interactive workbooks (#library/fill-in-the-blank-stories-phonics/workbook, 144 items; #library/fill-in-the-blank-stories-word-families/workbook, 130 items) featuring authentic cloze stories, fourteen 6x8 word searches, printable Book Reports, offline-outbox Submit to Teacher, teacher score sheets, and student My score.
