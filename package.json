@@ -27,7 +27,8 @@
     "verify:profile-photo": "node scripts/verify_profile_photo.mjs",
     "verify:announcements": "node scripts/verify_announcement_share.mjs",
     "share:pages": "node scripts/build_share_pages.mjs",
-    "check:lounge": "node scripts/check_brain_lounge_games.mjs"
+    "check:lounge": "node scripts/check_brain_lounge_games.mjs",
+    "test:rules": "firebase emulators:exec --project demo-cmc-enrollment-rules --only firestore \"node --test scripts/rules-tests/*.test.mjs\""
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -52,6 +53,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "4.1.17",
     "@types/node": "22.19.17",
     "@types/react": "19.2.7",
@@ -62,6 +64,7 @@
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
+    "firebase-tools": "^14.27.0",
     "globals": "^17.13.0",
     "parse5": "^7.3.0",
     "postcss": "^8.5.34",
