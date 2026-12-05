@@ -69,3 +69,122 @@ describe('Core speech adapter', () => {
     node.textContent = 'Visible'; node.isConnected = false; expect(speech.speak(node, 'essential')).toBe(false);
   });
 });
+
+describe('Core greeting clip', () => {
+  const GREETING = 'Welcome to CMC Universe. Choose a destination to explore.';
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+  function clipSetup(play: () => Promise<void>, parts?: Record<string, string>) {
+    const events: string[] = [];
+    const spoken: any[] = [];
+    const cancel = vi.fn();
+    const fetched: string[] = [];
+    function Utterance(this: any, text: string) { this.text = text; }
+    const clips: any[] = [];
+    const blobs: any[] = [];
+    class FakeAudio {
+      src: string; preload = ''; paused = true;
+      onplaying: (() => void) | null = null;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(src: string) { this.src = src; clips.push(this); }
+      play() { this.paused = false; return play(); }
+      pause() { this.paused = true; }
+    }
+    const window: any = {
+      setTimeout, clearTimeout, Promise,
+      atob: (b64: string) => Buffer.from(b64, 'base64').toString('binary'),
+      Blob: class { parts: unknown[]; type: string; constructor(parts: unknown[], type: string) { this.parts = parts; this.type = type; blobs.push(this); } },
+      URL: { createObjectURL: () => 'blob:greeting-clip' },
+      Audio: FakeAudio,
+      SpeechSynthesisUtterance: Utterance,
+      speechSynthesis: { speak: (u: any) => spoken.push(u), cancel, getVoices: () => [] },
+    };
+    if (parts) {
+      window.fetch = (url: string) => {
+        fetched.push(url);
+        const body = parts[url.split('/').pop() as string];
+        return Promise.resolve(body === undefined ? { ok: false } : { ok: true, text: () => Promise.resolve(body) });
+      };
+    }
+    runInNewContext(readFileSync('public/assets/js/cmc-core-speech.js', 'utf8'), { window });
+    // Injected clip factory (or none) — the built-in parts loader needs `fetch`,
+    // which stays absent here unless `parts` is given.
+    const speech = window.CMCCoreSpeech.create((event: string) => events.push(event),
+      parts ? undefined : { greetingAudio: () => Promise.resolve('blob:greeting-clip') });
+    const node = { isConnected: true, textContent: GREETING, closest: () => null };
+    return { speech, node, spoken, cancel, clips, blobs, events, fetched };
+  }
+
+  it('voices the welcome caption with the bundled clip instead of the device voice', async () => {
+    const { speech, node, spoken, cancel, clips, events } = clipSetup(() => Promise.resolve());
+    speech.setMode('ESSENTIAL');
+    expect(speech.speak(node, 'essential')).toBe(true);
+    await tick();
+    expect(clips).toHaveLength(1);
+    expect(clips[0].src).toBe('blob:greeting-clip');
+    expect(spoken).toHaveLength(0);
+    expect(cancel).not.toHaveBeenCalled();
+    clips[0].onplaying(); clips[0].onended();
+    expect(events).toEqual(['speaking', 'finished']);
+  });
+
+  it('keeps the device voice for every other caption', async () => {
+    const { speech, spoken, clips } = clipSetup(() => Promise.resolve());
+    speech.setMode('ESSENTIAL');
+    const other = { isConnected: true, textContent: 'Coordinates resolved. A new sector has been charted.', closest: () => null };
+    expect(speech.speak(other, 'essential')).toBe(true);
+    await tick();
+    expect(clips).toHaveLength(0);
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0].text).toBe(other.textContent);
+  });
+
+  it('mutes and stops the clip like any utterance', async () => {
+    const { speech, node, clips, events, cancel } = clipSetup(() => Promise.resolve());
+    speech.setMode('GUIDE');
+    expect(speech.speak(node, 'essential')).toBe(true);
+    await tick();
+    expect(clips).toHaveLength(1);
+    speech.setMode('SILENT');
+    expect(clips[0].paused).toBe(true);
+    expect(events).toEqual(['finished']);
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the device voice when the clip cannot play', async () => {
+    const { speech, node, spoken, events } = clipSetup(() => Promise.reject(new Error('autoplay blocked')));
+    speech.setMode('ESSENTIAL');
+    expect(speech.speak(node, 'essential')).toBe(true);
+    await tick();
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0].text).toBe(GREETING);
+    expect(events).not.toContain('speaking');
+  });
+
+  it('assembles the bundled parts, decodes them and plays the clip', async () => {
+    const { speech, node, spoken, clips, blobs, fetched } = clipSetup(() => Promise.resolve(), {
+      'part1.b64': 'QUJD\n', 'part2.b64': 'RA==\n', 'part3.b64': '', 'part4.b64': '', 'part5.b64': '', 'part6.b64': '', 'part7.b64': '', 'part8.b64': '',
+    });
+    speech.setMode('ESSENTIAL');
+    expect(speech.speak(node, 'essential')).toBe(true);
+    await tick();
+    expect(fetched.map((url: string) => url.split('/').pop())).toEqual(['part1.b64', 'part2.b64', 'part3.b64', 'part4.b64', 'part5.b64', 'part6.b64', 'part7.b64', 'part8.b64']);
+    expect(clips).toHaveLength(1);
+    expect(clips[0].src).toBe('blob:greeting-clip');
+    const bytes = blobs[0].parts[0] as Uint8Array;
+    expect([...bytes]).toEqual([65, 66, 67, 68]); // "ABCD" — parts joined, whitespace stripped, decoded
+    expect(spoken).toHaveLength(0);
+  });
+
+  it('falls back to the device voice when a part is missing or corrupt', async () => {
+    const { speech, node, spoken, clips } = clipSetup(() => Promise.resolve(), {
+      'part1.b64': 'QUJD\n', 'part2.b64': '', 'part3.b64': '', 'part4.b64': '', 'part5.b64': '', 'part6.b64': '', 'part7.b64': '', 'part8.b64': '!!!corrupt!!!',
+    });
+    speech.setMode('ESSENTIAL');
+    expect(speech.speak(node, 'essential')).toBe(true);
+    await tick();
+    expect(clips).toHaveLength(0);
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0].text).toBe(GREETING);
+  });
+});
