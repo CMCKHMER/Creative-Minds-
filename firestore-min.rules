@@ -11,7 +11,8 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email != null
         && ((request.auth.token.email.matches('.*@([^@]*[.])?([eE][dD][uU]|[aA][cC])([.][a-zA-Z]{2})?$')
-             && isAllowedSchoolDomain())
+             && isAllowedSchoolDomain()
+             && !isRevokedTeacher())
             || isCmcAdmin());
     }
     function teacherAccessDoc() {
