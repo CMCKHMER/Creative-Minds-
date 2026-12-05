@@ -14,7 +14,7 @@
   'use strict';
   var GREETING_TEXT = 'Welcome to CMC Universe. Choose a destination to explore.';
   var GREETING_PARTS_DIR = './assets/audio/greeting-sarah/';
-  var GREETING_PARTS = ['part1.b64', 'part2.b64', 'part3.b64', 'part4.b64'];
+  var GREETING_PARTS = ['part1.b64', 'part2.b64', 'part3.b64', 'part4.b64', 'part5.b64', 'part6.b64', 'part7.b64', 'part8.b64'];
 
   /* Bundled clip loader: fetches the base64 text parts, decodes them to a blob URL and
      memoizes the outcome (failures memoize too, so a broken clip never retries all page
