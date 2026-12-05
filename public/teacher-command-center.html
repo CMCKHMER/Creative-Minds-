@@ -878,6 +878,9 @@ html.light .tcc-module-list .tcc-module svg { color:color-mix(in srgb,var(--modu
 </style>
 </head>
 <body>
+<!-- Navigation guard only. The static HTML remains public; sensitive data
+     must be protected by server-side rules and kept out of the Pages build. -->
+<script>CMC_GATE.guard('teacher', 'The Teacher Command Center is for verified teachers.');</script>
 <a class="tcc-skip" href="#tcc-console">Skip to the command deck</a>
 
 <div class="tcc-page">

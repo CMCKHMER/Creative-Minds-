@@ -108,7 +108,7 @@
       isVerifiedTeacher: role === 'teacher' && verified,
       isPendingTeacher: accountType === 'teacher' && !(role === 'teacher'),
       isExpired: expiresAt > 0 && Date.now() >= expiresAt,
-      signedIn: Boolean(token && uid) && verified
+      signedIn: Boolean(token && uid) && verified && !(expiresAt > 0 && Date.now() >= expiresAt)
     };
   }
 
