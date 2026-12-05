@@ -13,13 +13,14 @@ type Recognition = {
 type VoiceWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
 
 /** Explicit, one-shot recognition; no recording or automatic action. */
-export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: string) => void) {
+export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: string) => void, onDraft?: (text: string) => void) {
   const recognition = useRef<Recognition | null>(null);
   const timer = useRef<number | null>(null);
   const callback = useRef(onFinal);
+  const draftCallback = useRef(onDraft);
   // Keep the latest callback without re-creating the recognition instance;
   // synced after render, never during it (react-hooks/refs).
-  useEffect(() => { callback.current = onFinal; });
+  useEffect(() => { callback.current = onFinal; draftCallback.current = onDraft; });
   const [listening, setListening] = useState(false);
   const [status, setStatus] = useState('');
   const supported = typeof window !== 'undefined' && Boolean((window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition);
@@ -48,12 +49,15 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
     try {
       const instance = new Constructor(); recognition.current = instance;
       instance.lang = document.documentElement.lang || 'en-US';
-      instance.continuous = false; instance.interimResults = false; instance.maxAlternatives = 1;
+      instance.continuous = false; instance.interimResults = true; instance.maxAlternatives = 1;
+      let draft = '';
       instance.onstart = () => { if (recognition.current === instance) setStatus('Listening. Speak your request.'); };
       instance.onresult = event => {
         if (recognition.current !== instance) return;
         const text = Array.from(event.results).filter(result => result.isFinal).map(result => result[0]?.transcript || '').join(' ').trim().slice(0, 180);
-        if (text) { cancel(); setStatus('Transcript ready. You can edit it or choose a result.'); callback.current(text); }
+        if (text) { cancel(); setStatus('Transcript ready. You can edit it or choose a result.'); callback.current(text); return; }
+        draft = Array.from(event.results).filter(result => !result.isFinal).map(result => result[0]?.transcript || '').join(' ').trim().slice(0, 180);
+        if (draft) setStatus(`Hearing: ${draft}`);
       };
       instance.onnomatch = () => { if (recognition.current === instance) { cancel(); setStatus('I could not understand that. Try again or type instead.'); } };
       instance.onerror = event => {
@@ -65,7 +69,7 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
           : event.error === 'network' ? 'Speech recognition needs a network connection. You can type instead.'
           : 'Voice input failed. Try again or type instead.');
       };
-      instance.onend = () => { if (recognition.current === instance) { cancel(); setStatus('Listening stopped. Try again or type instead.'); } };
+      instance.onend = () => { if (recognition.current === instance) { cancel(); if (draft && draftCallback.current) { draftCallback.current(draft); setStatus('Speech was not finalized. Check and edit the text before choosing a result.'); } else setStatus('Listening stopped without a transcript. Check microphone permissions and try again, or type instead.'); } };
       // Send synchronously before start so the Sphere stops speaking before the mic opens.
       window.dispatchEvent(new CustomEvent('cmc-core-microphone', { detail: true }));
       setListening(true); setStatus('Starting microphone…');

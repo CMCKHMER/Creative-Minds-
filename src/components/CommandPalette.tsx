@@ -74,7 +74,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   }, []);
   const microphone = useCoreVoiceConversation(open && !atlas, text => {
     setQuery(text); setActive(0); setVoiceReply(coreSpokenReply(text, admin)); setReplySequence(n => n + 1);
-  });
+  }, text => { setQuery(text); setActive(0); setVoiceReply(''); });
   useEffect(() => {
     if (!open || atlas || !voiceReply || !replySequence || preference.mode === 'SILENT') return;
     const caption = replyRef.current;
