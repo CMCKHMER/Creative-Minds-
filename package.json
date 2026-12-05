@@ -28,7 +28,8 @@
     "verify:announcements": "node scripts/verify_announcement_share.mjs",
     "share:pages": "node scripts/build_share_pages.mjs",
     "check:lounge": "node scripts/check_brain_lounge_games.mjs",
-    "test:rules": "firebase emulators:exec --project demo-cmc-enrollment-rules --only firestore \"node --test scripts/rules-tests/*.test.mjs\""
+    "test:rules": "firebase emulators:exec --project demo-cmc-enrollment-rules --only firestore \"node --test scripts/rules-tests/*.test.mjs\"",
+    "test:node-gyp-tar": "node scripts/test-node-gyp-tar.cjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -79,10 +80,8 @@
     "@grpc/grpc-js": "^1.13.6",
     "minimatch": "^11.0.1",
     "firebase-tools": {
-      "tar": "^8.1.3",
-      "node-gyp": {
-        "tar": "^7.5.24"
-      }
-    }
+      "tar": "^8.1.3"
+    },
+    "node-gyp": "file:../../vendor/node-gyp"
   }
 }
