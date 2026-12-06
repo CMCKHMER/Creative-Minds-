@@ -40,7 +40,7 @@ import { ProgressProvider, useProgress } from './hooks/useProgress';
 import { SPEAKING_PRACTICE } from './lib/coreSearch';
 import { EventHorizon } from './components/EventHorizon';
 import { CommandPalette } from './components/CommandPalette';
-import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
+import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, KHMER_SUBJECT_PAGES, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 
@@ -328,6 +328,11 @@ function AppBody() {
     const direct = id === TEACHER_COMMAND_CENTER_ROUTE;
     if (id === SPEAKING_PRACTICE.id) {
       startFlight({ route: 'toefl-ibt-mock', title: SPEAKING_PRACTICE.title, origin }, () => { recordDiscovery?.(id); window.location.assign(SPEAKING_PRACTICE.path); });
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)) {
+      const subject = KHMER_SUBJECT_PAGES[id];
+      startFlight({ route: id, title: title || subject.title, origin }, () => { window.location.assign(subject.href); });
       return;
     }
     const page = findPage(id);

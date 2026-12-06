@@ -187,6 +187,38 @@ button{background:none;border:0;cursor:pointer}
 .node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.06);text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.95),0 0 18px currentColor,0 0 34px currentColor}
 .node-label .nl-name{transition:transform .25s,color .25s,text-shadow .25s}
 .node-label.focused .nl-name{font-weight:900;color:#fff;text-shadow:0 0 2px rgba(2,6,16,1),0 1px 4px rgba(2,6,16,1),0 0 20px currentColor,0 0 40px currentColor}
+/* Khmer History floating flag + bold Cambodian flag tricolor text (bare glyphs, no plate). */
+.khmer-flag-float{
+  display:block;width:clamp(24px,1.9vw,30px);height:auto;margin-bottom:2px;border-radius:2px;pointer-events:none;
+  filter:drop-shadow(0 2px 5px rgba(2,6,16,.95)) drop-shadow(0 0 9px rgba(77,148,255,.5));
+  animation:khmerFlagFloat 3.6s ease-in-out infinite;transform-origin:50% 60%;
+}
+.khmer-flag-inline{
+  display:inline-block;width:18px;height:12px;flex:none;vertical-align:middle;border-radius:1.5px;
+  filter:drop-shadow(0 1px 3px rgba(2,6,16,.9));
+}
+.panel-head .p-icon svg.khmer-flag-panel{
+  display:block;width:28px;height:19px;border-radius:2px;stroke:none;fill:initial;
+  filter:drop-shadow(0 1px 4px rgba(2,6,16,.85));
+}
+.panel-head h2 .kh-title{flex-wrap:wrap;line-height:1.15}
+.kh-title{display:inline-flex;align-items:baseline;gap:.34em;font-weight:900}
+.kh-red{
+  color:#ff2b4a;font-weight:900;
+  text-shadow:0 0 2px rgba(2,6,16,.98),0 1px 4px rgba(2,6,16,.98),0 0 14px rgba(224,0,37,.88),0 0 26px rgba(224,0,37,.45);
+}
+.kh-white{
+  color:#fff;font-weight:900;
+  text-shadow:0 0 2px rgba(2,6,16,.98),0 1px 4px rgba(2,6,16,.98),0 0 14px rgba(255,255,255,.8),0 0 24px rgba(255,255,255,.35);
+}
+.kh-blue{
+  color:#4d94ff;font-weight:900;
+  text-shadow:0 0 2px rgba(2,6,16,.98),0 1px 4px rgba(2,6,16,.98),0 0 14px rgba(3,46,161,.95),0 0 26px rgba(77,148,255,.55);
+}
+@keyframes khmerFlagFloat{
+  0%,100%{transform:translateY(0) rotate(-1.6deg) skewY(-1deg)}
+  50%{transform:translateY(-3.5px) rotate(1.6deg) skewY(1.2deg)}
+}
 /* Orbiting page names: text only, for the same reason. */
 .sat-label{
   position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--mono);font-size:clamp(10px,.78vw,12px);font-weight:750;
@@ -391,6 +423,8 @@ html.embedded .hud .read-br { display:none; }
   .crumb{padding:5px 9px;font-size:9.5px}
   .node-label .nl-sub{display:none}
   .node-label{padding-bottom:8px}
+  .khmer-flag-float{width:21px}
+  .kh-title{letter-spacing:.08em;gap:.26em}
   .tooltip{display:none}
   .panel{
     left:10px;right:10px;top:auto;bottom:calc(clamp(12px,2.2vw,26px) + 58px);width:auto;max-height:52dvh;padding:16px 16px 14px;
@@ -422,7 +456,7 @@ html.embedded .hud .read-br { display:none; }
   .panel.show ~ .toast{bottom:auto;top:calc(clamp(12px,2.2vw,26px) + 100px)}
 }
 @media (prefers-reduced-motion:reduce){
-  .brand-mark .spin,.boot-ring .rg,.hud .hud-line::after,.chip .dot,.mods li .m-dot{animation:none}
+  .brand-mark .spin,.boot-ring .rg,.hud .hud-line::after,.chip .dot,.mods li .m-dot,.khmer-flag-float{animation:none}
 }
 
 /* ---------- no dark glass over the scene ---------- */
@@ -864,6 +898,31 @@ var CYAN = 0x00e5ff, BLUE = 0x3d8bff, VIOLET = 0x9b5cff, GOLD = 0xffb547;
    TEACHER_COMMAND_CENTER_ROUTE / _PAGE in src/lib/sitePages.ts. */
 var TEACHER_COMMAND_CENTER_ROUTE = 'teacher-command-center';
 var TEACHER_COMMAND_CENTER_PAGE = new URL('teacher-command-center.html', window.location.href).href;
+/* Standalone public Khmer History Archive pages linked from the sphere node.
+   Mirrors KHMER_SUBJECT_PAGES in src/lib/sitePages.ts. */
+var KHMER_HISTORY_PAGES = {
+  'khmer-history': new URL('subjects/cambodia-history.html', window.location.href).href,
+  'khmer-time-archive': new URL('subjects/khmer-time-archive.html', window.location.href).href,
+  'khmer-origins-lab': new URL('subjects/origins-data-lab.html', window.location.href).href,
+  'angkor-wat-3d': new URL('subjects/angkor-wat-3d.html', window.location.href).href,
+  'phnom-penh-3d': new URL('subjects/phnom-penh-3d.html', window.location.href).href
+};
+function khmerFlagSvg(cls) {
+  return '<svg class="' + cls + '" viewBox="0 0 36 24" aria-hidden="true" focusable="false">' +
+    '<rect width="36" height="24" rx="1.6" fill="#032EA1"/>' +
+    '<rect y="6" width="36" height="12" fill="#E00025"/>' +
+    '<path d="M10.5 16.8h15v-.9h-.9v-.8h-1.1v-1.9h-.8v-1.5l-.6-1.2-.6 1.2v1.5h-.9v-1.7h-.7v-1.8l-.6-1.3-.3-.9-.3.9-.6 1.3v1.8h-.7v1.7h-.9v-1.5l-.6-1.2-.6 1.2v1.5h-.8v1.9h-1.1v.8h-.9z" fill="#FFFFFF"/>' +
+    '<rect x="17.35" y="13.8" width="1.3" height="2.1" rx=".2" fill="#B80D25"/>' +
+    '<rect x="13.45" y="14.3" width=".9" height="1.6" rx=".15" fill="#B80D25"/>' +
+    '<rect x="21.65" y="14.3" width=".9" height="1.6" rx=".15" fill="#B80D25"/>' +
+    '<rect x="11.4" y="15.85" width="13.2" height=".32" fill="#D51632" opacity=".45"/>' +
+    '<rect x="6" width="5.5" height="24" fill="#FFFFFF" opacity=".11"/>' +
+    '<rect x="16" width="5" height="24" fill="#000000" opacity=".09"/>' +
+    '<rect x="25" width="5" height="24" fill="#FFFFFF" opacity=".1"/>' +
+    '<rect x=".35" y=".35" width="35.3" height="23.3" rx="1.4" fill="none" stroke="rgba(255,255,255,.46)" stroke-width=".7"/>' +
+    '</svg>';
+}
+var KHMER_TITLE_HTML = '<span class="kh-title"><span class="kh-red">Khmer</span><span class="kh-white">History</span><span class="kh-blue">Archive</span></span>';
 /* How many page names a passing hover may reveal (click shows them all). */
 var HOVER_PAGE_PREVIEW = 4;
 
@@ -897,7 +956,13 @@ var SECTIONS = [
     stats: [['10', 'Destinations'], ['Always', 'Available'], ['CMC', 'Network']],
     modules: [['Features', 'Online', 'features'], ['A look inside', 'Online', 'toolkit'], ['What is live', 'Online', 'whats-live'], ['Useful practice', 'Online', 'practice-notes'], ['Time calculator', 'Online', 'roi-calc'], ['Pricing', 'Online', 'pricing'], ['Questions & answers', 'Online', 'faq'], ['Get a teacher account', 'Online', 'get-started'], ['The Event Horizon', 'Online', 'event-horizon'], ['Users & teachers', 'Online', 'users-admin']],
     keys: ['about', 'feature', 'toolkit', 'live', 'practice', 'calculator', 'pricing', 'faq', 'teacher account', 'horizon', 'expedition', 'users'],
-    icon: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.8 1.4-1.8 3.3M12 17.5h.01"/>' }
+    icon: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.8 1.4-1.8 3.3M12 17.5h.01"/>' },
+  { id: 'khmer', name: 'Khmer History Archive', route: 'khmer-history', color: 0xe00025, ringColor: 0x3b82f6, satColors: [0x3b82f6, 0xe00025, 0xffffff, 0x3b82f6, 0xe00025], css: '#ff2b4a', tag: 'Five eras & 3D heritage explorers',
+    desc: 'Journey from prehistoric Cambodia and the Tonlé Sap flood pulse through the 3D Angkor Wat heritage reconstruction to historical Phnom Penh at Chaktomuk.',
+    stats: [['5', 'Explorers'], ['5 Eras', 'Timeline'], ['Public', 'Archive']],
+    modules: [['Khmer History Hub', 'Open', 'khmer-history'], ['Khmer Time Archive', 'Open', 'khmer-time-archive'], ['Origins Data Lab', 'Open', 'khmer-origins-lab'], ['Angkor Wat 3D', 'Open', 'angkor-wat-3d'], ['Phnom Penh 3D', 'Open', 'phnom-penh-3d']],
+    keys: ['khmer', 'cambodia', 'history', 'angkor', 'angkor wat', 'phnom penh', 'origins', 'archive', 'temple', 'heritage', 'unesco', '3d', 'flag'],
+    icon: '<path d="M4 19h16M7 19v-5h10v5M9 14v-3l3-4 3 4v3M12 7V5"/>' }
 ];
 
 /* ---------------------------------------------------------- utilities */
@@ -1179,6 +1244,9 @@ var NODE_POS = (function () {
   var target = new THREE.Vector3(0.42, 0.26, 1).normalize();
   var q = new THREE.Quaternion().setFromUnitVectors(pts[0], target);
   pts.forEach(function (p) { p.applyQuaternion(q); });
+  if (pts.length > 5) {
+    var frontLeft = pts[1]; pts[1] = pts[5]; pts[5] = frontLeft;
+  }
   return pts;
 })();
 
@@ -1564,10 +1632,11 @@ function buildHolo(isRefl) {
   /* nodes */
   SECTIONS.forEach(function (s, i) {
     var color = new THREE.Color(s.color);
+    var ringColor = new THREE.Color(s.ringColor || s.color);
     var node = {
       glow: new THREE.Sprite(spriteMat(texGlow, color, refl)),
       core: new THREE.Sprite(spriteMat(texGlow, new THREE.Color(0xffffff), refl)),
-      ring: new THREE.Sprite(spriteMat(texRing, color, refl)),
+      ring: new THREE.Sprite(spriteMat(texRing, ringColor, refl)),
       sats: []
     };
     G.add(node.glow); G.add(node.core); G.add(node.ring);
@@ -1575,7 +1644,8 @@ function buildHolo(isRefl) {
       node.hit = new THREE.Mesh(geoHit, matHit); node.hit.visible = false; node.hit.userData.nodeIndex = i; G.add(node.hit);
     }
     s.modules.forEach(function (mod, j) {
-      var sat = { glow: new THREE.Sprite(spriteMat(texGlow, color, refl)) };
+      var satColor = s.satColors ? new THREE.Color(s.satColors[j % s.satColors.length]) : color;
+      var sat = { glow: new THREE.Sprite(spriteMat(texGlow, satColor, refl)) };
       G.add(sat.glow);
       if (!isRefl) { sat.hit = new THREE.Mesh(geoHitSat, matHit); sat.hit.visible = false; sat.hit.userData.nodeIndex = i; sat.hit.userData.satIndex = j; G.add(sat.hit); }
       node.sats.push(sat);
@@ -3072,6 +3142,7 @@ var nodes = SECTIONS.map(function (s, i) {
   var d = {
     i: i, base: base, dir: base.clone(), pos: new THREE.Vector3(), worldPos: new THREE.Vector3(), worldDir: new THREE.Vector3(),
     hover: 0, focus: 0, dim: 0, search: 0, facing: 1, fade: 1, breath: 0, expand: 0, u: u, v: v, color: new THREE.Color(s.color), white: new THREE.Color(0xffffff),
+    satColors: s.satColors ? s.satColors.map(function (hex) { return new THREE.Color(hex); }) : null,
     sats: s.modules.map(function (m, j) {
       return { phase: j / s.modules.length * TAU + rnd() * 0.6, speed: (0.32 + rnd() * 0.3) * (j % 2 ? 1 : -1), pos: new THREE.Vector3(), worldPos: new THREE.Vector3(), search: 0, match: 0, el: null };
     }),
@@ -3083,9 +3154,16 @@ holo.nodes.forEach(function (hn, i) { hitList.push(hn.hit); hn.sats.forEach(func
 
 /* ------------------------------------------------------------- DOM: labels */
 nodes.forEach(function (d) {
+  var sec = SECTIONS[d.i];
+  var isKhmer = sec.id === 'khmer';
   var el = document.createElement('div');
-  el.className = 'node-label'; el.style.color = SECTIONS[d.i].css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Open ' + SECTIONS[d.i].name + ' category pages');
-  el.innerHTML = '<div class="nl-name">' + SECTIONS[d.i].name + '</div><div class="nl-sub">' + SECTIONS[d.i].modules.length + ' modules · online</div><div class="nl-line"></div>';
+  el.className = 'node-label'; el.style.color = sec.css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Open ' + sec.name + ' category pages');
+  if (isKhmer) {
+    el.dataset.section = 'khmer';
+    el.innerHTML = khmerFlagSvg('khmer-flag-float') + '<div class="nl-name">' + KHMER_TITLE_HTML + '</div><div class="nl-sub">' + sec.modules.length + ' explorers · public</div><div class="nl-line"></div>';
+  } else {
+    el.innerHTML = '<div class="nl-name">' + sec.name + '</div><div class="nl-sub">' + sec.modules.length + ' modules · online</div><div class="nl-line"></div>';
+  }
   el.addEventListener('pointerenter', function () { labelHover = d.i; });
   el.addEventListener('pointerleave', function () { if (labelHover === d.i) labelHover = -1; });
   el.addEventListener('click', function (e) { e.stopPropagation(); focusNode(d.i, -1); });
@@ -3093,7 +3171,7 @@ nodes.forEach(function (d) {
   labelsEl.appendChild(el); d.el = el;
   d.sats.forEach(function (s, j) {
     var sl = document.createElement('div');
-    sl.className = 'sat-label'; sl.textContent = SECTIONS[d.i].modules[j][0]; sl.style.color = SECTIONS[d.i].css;
+    sl.className = 'sat-label'; sl.textContent = sec.modules[j][0]; sl.style.color = isKhmer ? ['#4d94ff', '#ff2b4a', '#ffffff'][j % 3] : sec.css;
     labelsEl.appendChild(sl); s.el = sl;
   });
 });
@@ -3101,7 +3179,9 @@ nodes.forEach(function (d) {
 /* ------------------------------------------------------------ DOM: legend */
 SECTIONS.forEach(function (s, i) {
   var b = document.createElement('button');
-  b.style.color = s.css; b.innerHTML = '<span class="l-dot"></span>' + s.name; b.title = 'Focus ' + s.name;
+  b.style.color = s.css;
+  b.innerHTML = s.id === 'khmer' ? khmerFlagSvg('khmer-flag-inline') + KHMER_TITLE_HTML : '<span class="l-dot"></span>' + s.name;
+  b.title = 'Focus ' + s.name;
   b.addEventListener('click', function () { focusNode(i, -1); });
   legendEl.appendChild(b);
 });
@@ -3154,15 +3234,15 @@ function notifyPanelState(open) {
 }
 function renderPanel() {
   var i = focus.node; if (i < 0) { panelEl.classList.remove('show'); notifyPanelState(false); return; }
-  var s = SECTIONS[i], c = s.css;
+  var s = SECTIONS[i], c = s.css, isKhmer = s.id === 'khmer';
   var mods = s.modules.map(function (m, j) {
-    return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' ? 'ok' : '') + '">' + m[1] + '</span></li>';
+    return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' || m[1] === 'Open' ? 'ok' : '') + '">' + m[1] + '</span></li>';
   }).join('');
   panelEl.style.color = c;
   panelEl.setAttribute('aria-label', s.name + ' category pages');
   panelEl.innerHTML =
-    '<div class="panel-head"><div class="p-icon"><svg viewBox="0 0 24 24">' + s.icon + '</svg></div>' +
-    '<div><h2>' + s.name + '</h2><div class="p-tag">' + s.tag + ' · system ' + String(i + 1).padStart(2, '0') + ' / ' + String(SECTIONS.length).padStart(2, '0') + '</div></div>' +
+    '<div class="panel-head"><div class="p-icon">' + (isKhmer ? khmerFlagSvg('khmer-flag-panel') : '<svg viewBox="0 0 24 24">' + s.icon + '</svg>') + '</div>' +
+    '<div><h2>' + (isKhmer ? KHMER_TITLE_HTML : s.name) + '</h2><div class="p-tag">' + s.tag + ' · system ' + String(i + 1).padStart(2, '0') + ' / ' + String(SECTIONS.length).padStart(2, '0') + '</div></div>' +
     '<button class="panel-close" aria-label="Back to sphere"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<p class="panel-desc">' + s.desc + '</p>' +
     '<div class="stats">' + s.stats.map(function (st) { return '<div class="stat"><b>' + st[0] + '</b><span>' + st[1] + '</span></div>'; }).join('') + '</div>' +
@@ -3395,6 +3475,19 @@ function requestCoreRoute(route, trigger, catalogTitle, alreadyReported) {
   });
 }
 function departCoreRoute(route, title, trigger, origin, fromSatellite) {
+  if (Object.prototype.hasOwnProperty.call(KHMER_HISTORY_PAGES, route)) {
+    if (trigger) {
+      var khBounds = (trigger.querySelector('.cmc-galaxy-link__orb') || trigger).getBoundingClientRect();
+      origin = portalOrigin(khBounds.left + khBounds.width / 2, khBounds.top + khBounds.height / 2);
+    }
+    if (window.parent !== window) {
+      if (!REDUCED) departurePendingUntil = performance.now() + 750;
+      window.parent.postMessage({ type: 'cmc-holo-open-subject', route: route, title: title, origin: origin }, location.origin);
+    } else {
+      window.location.href = KHMER_HISTORY_PAGES[route];
+    }
+    return;
+  }
   var kind = route === TEACHER_COMMAND_CENTER_ROUTE ? 'cmc-holo-open-page' : 'cmc-holo-navigate';
   if (trigger) {
     var bounds = (trigger.querySelector('.cmc-galaxy-link__orb') || trigger).getBoundingClientRect();
@@ -3598,7 +3691,7 @@ function updateHover(force) {
     if (hn >= 0 && focus.node !== hn) {
       var s = SECTIONS[hn];
       tooltipEl.style.color = s.css;
-      tooltipEl.innerHTML = '<div class="card-title"><span class="swatch"></span><h3>' + s.name + '</h3><span class="idx">0' + (hn + 1) + '</span></div>' +
+      tooltipEl.innerHTML = '<div class="card-title">' + (s.id === 'khmer' ? khmerFlagSvg('khmer-flag-inline') + '<h3>' + KHMER_TITLE_HTML + '</h3>' : '<span class="swatch"></span><h3>' + s.name + '</h3>') + '<span class="idx">0' + (hn + 1) + '</span></div>' +
         (hs >= 0 ? '<p class="card-desc"><b>' + s.modules[hs][0] + '</b> — orbiting module, ' + s.modules[hs][1].toLowerCase() + '.</p>' : '<p class="card-desc">' + s.desc + '</p>') +
         '<div class="card-cta"><span class="key">CLICK</span> view category pages</div>';
       tooltipEl.classList.add('show');
@@ -3806,9 +3899,10 @@ function applyHolo(h, dt, hoverAmt) {
     if (n.hit) n.hit.position.copy(d.pos);
     d.sats.forEach(function (sat, j) {
       var sn = n.sats[j];
+      var baseSatColor = d.satColors ? d.satColors[j % d.satColors.length] : d.color;
       sn.glow.position.copy(sat.pos); sn.glow.scale.setScalar(0.12 * (1 + 0.5 * d.expand) * (1 + 0.9 * sat.search) * intro);
       sn.glow.material.opacity = f * (0.42 + 0.58 * d.expand) * (1 + sat.search * 0.4);
-      sn.glow.material.color.copy(d.color).lerp(d.white, sat.search * 0.5).multiplyScalar(1 + 0.5 * sat.search);
+      sn.glow.material.color.copy(baseSatColor).lerp(d.white, sat.search * 0.5).multiplyScalar(1 + 0.5 * sat.search);
       if (sn.hit) sn.hit.position.copy(sat.pos);
     });
   });
