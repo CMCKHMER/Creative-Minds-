@@ -104,6 +104,16 @@ export const TEACHER_COMMAND_CENTER_ROUTE = 'teacher-command-center';
  *  preview all resolve without a hard-coded segment. */
 export const TEACHER_COMMAND_CENTER_PAGE = `${import.meta.env.BASE_URL}teacher-command-center.html`;
 
+/** Standalone public Khmer History Archive pages linked directly from the
+ *  holographic sphere (outside SITE_PAGES, like Teacher Command Center). */
+export const KHMER_SUBJECT_PAGES: Readonly<Record<string, { readonly title: string; readonly href: string }>> = {
+  'khmer-history': { title: 'Khmer History Archive', href: `${import.meta.env.BASE_URL}subjects/cambodia-history.html` },
+  'khmer-time-archive': { title: 'Khmer Time Archive', href: `${import.meta.env.BASE_URL}subjects/khmer-time-archive.html` },
+  'khmer-origins-lab': { title: 'Origins Data Lab', href: `${import.meta.env.BASE_URL}subjects/origins-data-lab.html` },
+  'angkor-wat-3d': { title: 'Angkor Wat 3D', href: `${import.meta.env.BASE_URL}subjects/angkor-wat-3d.html` },
+  'phnom-penh-3d': { title: 'Phnom Penh 3D', href: `${import.meta.env.BASE_URL}subjects/phnom-penh-3d.html` },
+};
+
 /** Hashes that always mean "the home page". */
 const HOME_HASHES: ReadonlySet<string> = new Set(['', 'top', 'home', DIRECTORY_HASH]);
 

@@ -304,4 +304,32 @@ describe('Starship Bridge subject spaces', () => {
     expect(settings.get('cmc-theme')).toBeDefined();
   });
 
+  it('adds Khmer History Archive to the holographic sphere with floating Cambodian flag and bold red-white-blue text', () => {
+    const sphere = readFileSync(resolve(root, 'public/hologram-navigation.html'), 'utf8');
+    const directory = readFileSync(resolve(root, 'src/components/SectionDirectory.tsx'), 'utf8');
+    const app = readFileSync(resolve(root, 'src/App.tsx'), 'utf8');
+    expect(sphere).toContain("id: 'khmer', name: 'Khmer History Archive', route: 'khmer-history'");
+    expect(sphere).toContain("new URL('subjects/cambodia-history.html', window.location.href).href");
+    expect(sphere).toContain("new URL('subjects/khmer-time-archive.html', window.location.href).href");
+    expect(sphere).toContain("new URL('subjects/origins-data-lab.html', window.location.href).href");
+    expect(sphere).toContain("new URL('subjects/angkor-wat-3d.html', window.location.href).href");
+    expect(sphere).toContain("new URL('subjects/phnom-penh-3d.html', window.location.href).href");
+    // Authentic Cambodian flag bands (#032EA1 blue, #E00025 red, #FFFFFF Angkor Wat silhouette) + float motion & reduced-motion stop
+    expect(sphere).toContain('fill="#032EA1"');
+    expect(sphere).toContain('fill="#E00025"');
+    expect(sphere).toContain('fill="#FFFFFF"');
+    expect(sphere).toContain('@keyframes khmerFlagFloat');
+    expect(sphere).toContain('.khmer-flag-float{animation:none}');
+    // Bold red, white, and blue label spans
+    expect(sphere).toContain('<span class="kh-red">Khmer</span><span class="kh-white">History</span><span class="kh-blue">Archive</span>');
+    expect(sphere).toMatch(/\.kh-red\{[^}]*color:#ff2b4a;font-weight:900/);
+    expect(sphere).toMatch(/\.kh-white\{[^}]*color:#fff;font-weight:900/);
+    expect(sphere).toMatch(/\.kh-blue\{[^}]*color:#4d94ff;font-weight:900/);
+    // Allowlisted subject hand-off through host bridge
+    expect(sphere).toContain("type: 'cmc-holo-open-subject'");
+    expect(directory).toContain("if (message.type === 'cmc-holo-open-subject')");
+    expect(directory).toContain('Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, message.route)');
+    expect(app).toContain('Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)');
+  });
+
 });
