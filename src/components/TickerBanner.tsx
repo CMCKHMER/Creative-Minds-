@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Activity, ChevronRight, Pause, Play, X } from 'lucide-react';
 import { TICKER_HIGHLIGHTS } from '../data/tickerHighlights';
 import { fetchTeasers, type AnnouncementTeaser } from '../lib/announcementTeaser';
+import { ANNOUNCEMENTS_SYNC_EVENT, UNIVERSE_STATS_SYNC_EVENT } from '../lib/spotlightFeed';
 import { chartedSector, CLASSROOM_CREATED_SIGNAL, fetchUniverseSignal, SECTOR_CHARTED_SIGNAL, SIGNAL_FRESH_MS, type UniverseSignal } from '../lib/universeSignals';
 import './universe-activity.css';
 
@@ -104,7 +105,11 @@ export const TickerBanner = memo(function TickerBanner({ onOpenTeacherPass }: { 
       if (now < nextTeasersAt) return;
       nextTeasersAt = now + REFRESH_MS;
       void fetchTeasers(2, abort.signal)
-        .then((data) => { if (!abort.signal.aborted) setAnnouncements(data); })
+        .then((data) => {
+          if (abort.signal.aborted) return;
+          setAnnouncements(data);
+          window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, { detail: data }));
+        })
         .catch(() => { nextTeasersAt = Date.now() + RETRY_MS; });
     }
 
@@ -122,6 +127,7 @@ export const TickerBanner = memo(function TickerBanner({ onOpenTeacherPass }: { 
           setStats(data);
           setStatsCheckedAt(Date.now());
           setActivityStatus(data ? 'available' : 'unavailable');
+          window.dispatchEvent(new CustomEvent(UNIVERSE_STATS_SYNC_EVENT, { detail: data }));
           const delay = data ? REFRESH_MS : RETRY_MS;
           nextStatsAt = Date.now() + delay;
           schedule(delay);
