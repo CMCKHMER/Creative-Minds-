@@ -51,7 +51,9 @@ describe('home spotlight', () => {
     const secondHeading = screen.getByRole('heading', { level: 2 }).textContent;
     expect(secondHeading).toBe(TICKER_HIGHLIGHTS[1].title);
     fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
-    expect(navigate).toHaveBeenCalledWith('cambodia-flag-3d');
+    expect(navigate).toHaveBeenCalledWith('independence-monument-3d');
+    expect(KHMER_SUBJECT_PAGES['wat-phnom-3d']).toBeDefined();
+    expect(KHMER_SUBJECT_PAGES['independence-monument-3d']).toBeDefined();
     expect(KHMER_SUBJECT_PAGES['cambodia-map-3d']).toBeDefined();
     expect(KHMER_SUBJECT_PAGES['cambodia-flag-3d']).toBeDefined();
     expect(KHMER_SUBJECT_PAGES['angkor-wat-3d']).toBeDefined();

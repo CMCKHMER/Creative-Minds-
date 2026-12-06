@@ -315,6 +315,17 @@
       action: 'ENTER PHNOM PENH 3D', href: './phnom-penh-3d.html#chaktomuk-confluence'
     },
     {
+      id: 'watPhnom', era: 'middle',
+      name: 'Wat Phnom Sanctuary', km: 'វត្តភ្នំ',
+      lat: 11.71, lon: 104.86,
+      yearStart: 1372, yearEnd: 2026, dateLabel: 'c. 1372 CE • FOUNDING HILL',
+      category: 'history', badgeLabel: 'TRADITION • 1372', badge: 'debated', color: 'gold', size: 1.18,
+      summary: 'Sacred ~27 m wooded hill where Lady Penh (Daun Penh) sheltered four bronze Buddhas retrieved from a hollow koki tree, giving Phnom Penh its name.',
+      evidence: 'Cambodian Royal Chronicles, King Ponhea Yat’s western chedei stupa, and the 1926 Preah Vihear.',
+      uncertainty: 'The 1372 CE date rests on later royal chronicles; today’s Preah Vihear reflects the 1926 reconstruction.',
+      action: 'LAUNCH WAT PHNOM 3D', href: './wat-phnom-3d.html'
+    },
+    {
       id: 'kampot', era: 'middle',
       name: 'Kampot Coast', km: 'ឆ្នេរកំពត',
       lat: 10.610, lon: 104.181,
@@ -337,6 +348,17 @@
       evidence: 'National Archives (1953 Independence), Vann Molyvann landmarks, UNESCO Memory of the World (2009).',
       uncertainty: 'Balancing rapid 21st-century growth with preserving 1960s modernist heritage.',
       action: 'ENTER PHNOM PENH 3D', href: './phnom-penh-3d.html', tour: true
+    },
+    {
+      id: 'independenceMonument', era: 'modern',
+      name: 'Independence Monument', km: 'វិមានឯករាជ្យ',
+      lat: 11.42, lon: 105.04,
+      yearStart: 1958, yearEnd: 2026, dateLabel: '1958–1962 • VIMEAN EKAREACH',
+      category: 'history', badgeLabel: 'INDEPENDENCE', badge: 'record', color: 'cyan', size: 1.18,
+      summary: 'Vann Molyvann’s 37 m New Khmer Architecture lotus stupa honoring Cambodia’s November 9, 1953 independence, guarded by 100 seven-headed Nagas.',
+      evidence: 'Dedicated 1962 at the Norodom–Sihanouk roundabout; inspired by Banteay Srei and Angkor Wat.',
+      uncertainty: 'Modernist landmark continuously restored for annual November 9 Victory Flame ceremonies.',
+      action: 'LAUNCH MONUMENT 3D', href: './independence-monument-3d.html'
     },
     {
       id: 'siemReap', era: 'modern',

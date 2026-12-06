@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Wat Phnom — The Birth of Phnom Penh (c. 1372 CE). Lightweight offline interactive 3D historical exhibit featuring Daun Penh's shrine, the Grand Eastern Naga Stairway, Preah Vihear, and King Ponhea Yat's stupa.">
+    <title>Wat Phnom — The Birth of Phnom Penh 3D Exhibit · Creative Minds Cambodia</title>
+    <script src="../assets/js/cmc-auth-gate.js"></script>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="./wat-phnom-3d.js?v=1"></script>
+    <style>
+        :root {
+            --khmer-red: #8B1E24;
+            --khmer-crimson: #A82830;
+            --khmer-gold: #D4AF37;
+            --khmer-amber: #F2C166;
+            --forest-deep: #102118;
+            --obsidian: #080A0F;
+            --edge: rgba(212, 175, 55, 0.24);
+            --ink: #F4EFE6;
+            --ink-soft: #D6D3D1;
+            --ink-muted: #9E9893;
+            --font-serif: "Cormorant Garamond", "Palatino Linotype", Georgia, "Times New Roman", serif;
+            --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-khmer: "Kantumruy Pro", "Noto Sans Khmer", "Khmer OS System", sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            min-height: 100%;
+            background: radial-gradient(circle at 50% 0%, #12211A 0%, var(--obsidian) 58%);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+        body.is-scroll-locked { overflow: hidden; }
+        button:focus-visible, a:focus-visible { outline: 2px solid var(--khmer-amber); outline-offset: 2px; }
+
+        .page-shell {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px 16px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        @media (min-width: 640px) { .page-shell { padding: 20px 24px 36px; gap: 16px; } }
+
+        /* Solid translucent obsidian panels — zero heavy blur readbacks over WebGL */
+        .panel {
+            background: linear-gradient(155deg, rgba(18, 23, 24, 0.94) 0%, rgba(10, 13, 16, 0.97) 100%);
+            border: 1px solid var(--edge);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+        }
+        .pill-btn {
+            background: rgba(14, 18, 22, 0.92);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            color: var(--ink-soft);
+            text-decoration: none;
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+        }
+        .pill-btn:hover {
+            border-color: rgba(242, 193, 102, 0.65);
+            background: rgba(139, 30, 36, 0.36);
+            color: var(--khmer-amber);
+        }
+        .pill-btn.active {
+            background: linear-gradient(135deg, rgba(139, 30, 36, 0.85), rgba(88, 18, 22, 0.94));
+            border-color: rgba(242, 193, 102, 0.85);
+            color: var(--khmer-amber);
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .nav-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 8px;
+        }
+        .nav-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .era-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(16, 48, 34, 0.55);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--khmer-amber);
+        }
+        .era-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--khmer-amber); }
+        .title-khmer {
+            font-family: var(--font-khmer);
+            font-size: 12.5px;
+            color: rgba(242, 193, 102, 0.9);
+            letter-spacing: 0.06em;
+        }
+        .title-main {
+            font-family: var(--font-serif);
+            font-size: clamp(1.6rem, 3vw, 2.3rem);
+            line-height: 1.08;
+            font-weight: 600;
+            color: #F5F5F4;
+        }
+        .title-sub {
+            font-size: 12px;
+            color: var(--ink-muted);
+            margin-top: 2px;
+        }
+
+        .env-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .env-group {
+            border-radius: 999px;
+            padding: 3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .env-btn, .mode-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 10.5px;
+            font-weight: 500;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+        }
+        .env-btn:hover, .mode-btn:hover { color: #fff; }
+        .env-btn.active, .mode-btn.active {
+            background: rgba(139, 30, 36, 0.72);
+            border-color: rgba(212, 175, 55, 0.6);
+            color: var(--khmer-amber);
+        }
+        .tool-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+        }
+
+        /* Compact, Right-Sized Framed 3D Exhibit Stage */
+        .stage-frame {
+            position: relative;
+            width: 100%;
+            height: clamp(340px, 58vh, 520px);
+            border-radius: 20px;
+            overflow: hidden;
+            background: #080B0D;
+            border: 1px solid var(--edge);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            user-select: none;
+        }
+        .stage-frame.is-expanded {
+            position: fixed;
+            inset: 12px;
+            width: auto;
+            height: auto;
+            z-index: 80;
+            border-radius: 16px;
+        }
+        @media (max-width: 640px) {
+            .stage-frame.is-expanded { inset: 0; border-radius: 0; border: 0; }
+        }
+
+        #canvas-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #canvas-container.is-ready { opacity: 1; }
+        #canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #canvas-container canvas:active { cursor: grabbing; }
+
+        .vignette-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(circle at 50% 50%, transparent 52%, rgba(5, 7, 10, 0.56) 100%);
+        }
+
+        #hotspots-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 8;
+            overflow: hidden;
+        }
+
+        .stage-hint {
+            position: absolute;
+            left: 14px;
+            bottom: 12px;
+            z-index: 9;
+            pointer-events: none;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: rgba(244, 239, 230, 0.82);
+            background: rgba(8, 11, 14, 0.78);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            padding: 5px 10px;
+            border-radius: 999px;
+        }
+        .stage-exit-expand {
+            display: none;
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 20;
+        }
+        .stage-frame.is-expanded .stage-exit-expand { display: inline-flex; }
+
+        .ascent-pill {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            z-index: 15;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(10, 14, 16, 0.88);
+            border: 1px solid rgba(242, 193, 102, 0.55);
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--khmer-amber);
+        }
+        .ascent-pill[hidden] { display: none; }
+        .ascent-skip {
+            background: transparent;
+            border: 0;
+            color: #fff;
+            font-family: inherit;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* 3D Projected Hotspot Markers (GPU transform, change-skipped) */
+        .hotspot-marker {
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 12;
+            cursor: pointer;
+            pointer-events: auto;
+            background: transparent;
+            border: 0;
+            padding: 0;
+            will-change: transform, opacity;
+            transition: opacity 0.22s ease;
+        }
+        .hotspot-core {
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background: radial-gradient(circle, #FFF3CD 0%, #D4AF37 52%, #8B1E24 100%);
+            border: 1.5px solid rgba(242, 193, 102, 0.92);
+            box-shadow: 0 0 12px rgba(242, 193, 102, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+        .hotspot-dot { width: 6px; height: 6px; border-radius: 999px; background: #fff; }
+        .hotspot-marker:hover .hotspot-core,
+        .hotspot-marker.selected .hotspot-core {
+            transform: scale(1.22);
+            background: radial-gradient(circle, #FFF9E6 0%, #F2C166 55%, #8B1E24 100%);
+        }
+        .hotspot-label {
+            position: absolute;
+            left: 33px;
+            top: 50%;
+            transform: translateY(-50%);
+            white-space: nowrap;
+            background: rgba(10, 13, 16, 0.92);
+            border: 1px solid rgba(212, 175, 55, 0.42);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        @media (hover: hover) {
+            .hotspot-marker:hover .hotspot-label { opacity: 1; }
+        }
+        .hotspot-marker.selected .hotspot-label { opacity: 1; color: var(--khmer-amber); }
+
+        /* In-Stage Chapter / Historical Detail Drawer */
+        #info-drawer {
+            position: absolute;
+            right: 12px;
+            top: 12px;
+            bottom: 12px;
+            z-index: 16;
+            width: min(352px, calc(100% - 24px));
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateX(18px);
+            transition: opacity 0.26s ease, transform 0.26s ease;
+            user-select: text;
+        }
+        #info-drawer.is-open { opacity: 1; transform: translateX(0); }
+        #info-drawer[hidden] { display: none; }
+        @media (max-width: 640px) {
+            #info-drawer {
+                top: auto;
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
+                width: auto;
+                max-height: 70%;
+                transform: translateY(14px);
+            }
+            #info-drawer.is-open { transform: translateY(0); }
+        }
+        .drawer-bar-track {
+            height: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+        }
+        #story-progress-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--khmer-red), var(--khmer-gold), var(--khmer-amber));
+            transition: width 0.18s linear;
+        }
+        .drawer-scroll { padding: 15px 16px; flex: 1; overflow-y: auto; }
+        .drawer-scroll::-webkit-scrollbar { width: 4px; }
+        .drawer-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 4px; }
+        .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+        .drawer-cat {
+            font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em;
+            padding: 3px 8px; border-radius: 5px;
+            background: rgba(139, 30, 36, 0.42); color: var(--khmer-amber);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+        }
+        .story-live {
+            font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em;
+            color: #6EE7B7;
+        }
+        .story-live[hidden] { display: none; }
+        .drawer-close {
+            width: 28px; height: 28px; border-radius: 999px; border: 0; background: transparent;
+            color: var(--ink-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .drawer-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .drawer-khmer { font-family: var(--font-khmer); font-size: 11.5px; color: rgba(212, 175, 55, 0.88); }
+        .drawer-title { font-family: var(--font-serif); font-size: 1.48rem; font-weight: 600; line-height: 1.15; margin: 2px 0 10px; color: #F5F5F4; }
+        .drawer-body { display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; line-height: 1.58; color: var(--ink-soft); }
+        .drawer-facts {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px;
+            margin-top: 13px; padding-top: 11px; border-top: 1px solid rgba(212, 175, 55, 0.22);
+        }
+        .fact-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 7px 9px; }
+        .fact-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-muted); }
+        .fact-val { font-size: 11.5px; font-weight: 500; color: var(--khmer-amber); margin-top: 1px; }
+        .drawer-foot {
+            padding: 10px 14px; background: rgba(0, 0, 0, 0.36); border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex; align-items: center; justify-content: space-between; font-size: 11px; flex-shrink: 0;
+        }
+        .drawer-step { color: var(--ink-muted); letter-spacing: 0.1em; font-size: 10.5px; }
+        .drawer-nav-btn {
+            background: transparent; border: 0; color: var(--khmer-amber); font-family: inherit;
+            font-size: 11px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+        }
+        .drawer-nav-btn.is-muted { color: var(--ink-muted); }
+        .drawer-nav-btn:hover { color: #FDE68A; }
+
+        /* Chapter Quick Pills & Archive Companion Below Stage */
+        .quick-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
+        .quick-spot-btn {
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 11px;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+        .quick-roman { font-family: var(--font-serif); color: var(--khmer-gold); font-weight: 700; font-size: 12px; }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: 12px;
+            align-items: stretch;
+        }
+        @media (max-width: 820px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+        .guide-card {
+            border-radius: 16px;
+            padding: 13px 16px;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            border-left: 2px solid var(--khmer-gold);
+        }
+        .guide-orb-wrap {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        .guide-orb {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 999px;
+            background: radial-gradient(circle at 32% 30%, #FFF7DC 0%, #F2C166 28%, #C67D28 62%, #5C1A1B 94%);
+            box-shadow: 0 0 14px rgba(242, 193, 102, 0.45);
+        }
+        .guide-orb.speaking { box-shadow: 0 0 22px rgba(242, 193, 102, 0.88); }
+        .guide-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+        .guide-tag { font-size: 10px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--khmer-gold); font-weight: 600; }
+        .orbit-badge { font-size: 10px; color: var(--ink-muted); display: inline-flex; align-items: center; gap: 5px; }
+        .orbit-dot { width: 6px; height: 6px; border-radius: 999px; background: #34D399; }
+        .orbit-dot.is-manual { background: var(--khmer-amber); }
+        #guide-dialogue { font-size: 12.5px; line-height: 1.44; color: #E7E5E4; }
+        #guide-suggestion-btn {
+            margin-top: 5px; background: transparent; border: 0; color: var(--khmer-amber);
+            font-family: inherit; font-size: 11px; font-weight: 500; cursor: pointer; padding: 0;
+        }
+        #guide-suggestion-btn:hover { text-decoration: underline; }
+        #guide-suggestion-btn[hidden] { display: none; }
+
+        .facts-strip {
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            align-items: center;
+        }
+        @media (max-width: 520px) { .facts-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .stat-cell { text-align: center; padding: 4px; }
+        .stat-num { font-family: var(--font-serif); font-size: 1.25rem; font-weight: 700; color: var(--khmer-amber); line-height: 1.1; }
+        .stat-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-muted); margin-top: 2px; }
+
+        #webgl-fallback {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            text-align: center;
+            background: var(--obsidian);
+        }
+        #webgl-fallback[hidden] { display: none; }
+        #webgl-fallback h2 { font-family: var(--font-serif); font-size: 24px; color: var(--khmer-amber); margin-bottom: 8px; }
+        #webgl-fallback p { font-size: 13px; color: var(--ink-soft); max-width: 46ch; line-height: 1.6; }
+
+        .notice-foot {
+            font-size: 11px;
+            color: var(--ink-muted);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-shell">
+        <header class="topbar">
+            <div>
+                <nav class="nav-row" aria-label="Archive navigation">
+                    <a href="./cambodia-history.html" class="pill-btn nav-chip">Archive Hub</a>
+                    <a href="./khmer-time-archive.html#middle" class="pill-btn nav-chip">
+                        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                        Timeline (1372)
+                    </a>
+                    <a href="./phnom-penh-3d.html#wat-phnom" class="pill-btn nav-chip">Phnom Penh 3D</a>
+                    <a href="./independence-monument-3d.html" class="pill-btn nav-chip">Independence 3D</a>
+                    <span class="era-chip"><span class="era-dot" aria-hidden="true"></span>c. 1372 CE — Founding Hill</span>
+                </nav>
+                <p class="title-khmer">វត្តភ្នំដូនពេញ • ដើមកំណើតភ្នំពេញ</p>
+                <h1 class="title-main">Wat Phnom</h1>
+                <p class="title-sub">The Birth of Phnom Penh • Sacred Hill of Daun Penh (c. 1372 CE) &amp; King Ponhea Yat</p>
+            </div>
+
+            <div class="env-bar">
+                <div class="panel env-group" role="group" aria-label="Exploration Mode">
+                    <button id="mode-explore-btn" type="button" class="mode-btn active" aria-pressed="true">Explore</button>
+                    <button id="mode-story-btn" type="button" class="mode-btn" aria-pressed="false" title="Start Guided Founding Story (S)">Story</button>
+                </div>
+                <div class="panel env-group" role="group" aria-label="Time of Day">
+                    <button type="button" data-env="morning" class="env-btn active" aria-pressed="true" title="Morning Mist (M)">Morning</button>
+                    <button type="button" data-env="golden" class="env-btn" aria-pressed="false" title="Golden Hour (G)">Golden</button>
+                    <button type="button" data-env="night" class="env-btn" aria-pressed="false" title="Night Lanterns (N)">Night</button>
+                </div>
+                <button id="audio-toggle-btn" type="button" class="pill-btn tool-btn" aria-pressed="false" title="Toggle Ambient Forest & Temple Chime Sound">Sound</button>
+                <button id="ascent-btn" type="button" class="pill-btn tool-btn" title="Play Smooth Hill Ascent Glide">Ascent</button>
+                <button id="orbit-toggle-btn" type="button" class="pill-btn tool-btn" aria-pressed="true" title="Pause / Resume Orbit (Space)">Pause</button>
+                <button id="reset-cam-btn" type="button" class="pill-btn tool-btn" title="Reset Showcase Camera (R)">Reset</button>
+                <button id="expand-btn" type="button" class="pill-btn tool-btn" aria-pressed="false" title="Expand Stage (F)">Expand</button>
+            </div>
+        </header>
+
+        <section id="stage-frame" class="stage-frame" aria-label="Interactive 3D Wat Phnom showcase">
+            <div id="canvas-container"></div>
+            <div class="vignette-overlay" aria-hidden="true"></div>
+            <div id="hotspots-layer"></div>
+            <div id="ascent-pill" class="ascent-pill" hidden>
+                <span id="ascent-stage-label">Approaching the Sacred Hill</span>
+                <button id="skip-ascent-btn" type="button" class="ascent-skip">Skip</button>
+            </div>
+            <button id="exit-expand-btn" type="button" class="pill-btn tool-btn stage-exit-expand">✕ Exit Fullscreen</button>
+            <div class="stage-hint">Drag to orbit · Scroll / pinch to zoom · Keys 1–5, S story, M/G/N, R</div>
+
+            <aside id="info-drawer" class="panel" hidden aria-label="Founding story chapter">
+                <div class="drawer-bar-track" aria-hidden="true">
+                    <div id="story-progress-bar"></div>
+                </div>
+                <div class="drawer-scroll">
+                    <div class="drawer-head">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span id="panel-chapter-badge" class="drawer-cat">Chapter 01</span>
+                            <span id="story-live-pill" class="story-live" hidden>● Guided Story</span>
+                        </div>
+                        <button id="close-panel-btn" type="button" class="drawer-close" aria-label="Close Chapter">
+                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <p id="panel-khmer" class="drawer-khmer">ភ្នំធម្មជាតិ និង ទីតាំងពិសិដ្ឋ</p>
+                    <h2 id="panel-title" class="drawer-title">A Sacred Mound Above the Rivers</h2>
+                    <div id="panel-body" class="drawer-body"></div>
+                    <div id="panel-facts" class="drawer-facts"></div>
+                </div>
+                <div class="drawer-foot">
+                    <button id="prev-chapter-btn" type="button" class="drawer-nav-btn is-muted">‹ Prev</button>
+                    <span id="panel-step" class="drawer-step">01 / 05</span>
+                    <button id="next-chapter-btn" type="button" class="drawer-nav-btn">Next ›</button>
+                </div>
+            </aside>
+
+            <div id="webgl-fallback" hidden>
+                <div>
+                    <h2>Wat Phnom — The Birth of Phnom Penh (c. 1372 CE)</h2>
+                    <p>Your browser does not currently expose WebGL rendering. Rising roughly 27 meters above the Chaktomuk plain, Wat Phnom honors Lady Penh (Daun Penh), who discovered four bronze Buddha statues inside a hollow koki tree and raised the hill crowned by the Preah Vihear (rebuilt 1926) and King Ponhea Yat’s royal chedei stupa.</p>
+                </div>
+            </div>
+        </section>
+
+        <nav class="quick-bar" aria-label="Wat Phnom founding story chapters">
+            <button type="button" data-hotspot="the-hill" class="quick-spot-btn pill-btn" aria-pressed="false"><span class="quick-roman">I.</span>The Hill</button>
+            <button type="button" data-hotspot="stairway" class="quick-spot-btn pill-btn" aria-pressed="false"><span class="quick-roman">II.</span>The Stairway</button>
+            <button type="button" data-hotspot="lady-penh" class="quick-spot-btn pill-btn" aria-pressed="false"><span class="quick-roman">III.</span>Lady Penh</button>
+            <button type="button" data-hotspot="temple" class="quick-spot-btn pill-btn" aria-pressed="false"><span class="quick-roman">IV.</span>Preah Vihear</button>
+            <button type="button" data-hotspot="phnom-penh" class="quick-spot-btn pill-btn" aria-pressed="false"><span class="quick-roman">V.</span>Phnom Penh</button>
+        </nav>
+
+        <div class="bottom-grid">
+            <div class="panel guide-card">
+                <button id="guide-orb-trigger" type="button" class="guide-orb-wrap" title="Ask Archive Companion for Next Chapter" aria-label="Ask Archive Companion for next chapter">
+                    <span id="guide-orb" class="guide-orb"></span>
+                </button>
+                <div style="flex:1;min-width:0;">
+                    <div class="guide-meta">
+                        <span class="guide-tag">Archive Companion</span>
+                        <span class="orbit-badge">
+                            <span id="orbit-dot" class="orbit-dot" aria-hidden="true"></span>
+                            <span id="orbit-status-label">Explore Orbit</span>
+                        </span>
+                    </div>
+                    <p id="guide-dialogue">Welcome to Wat Phnom. Climb the Grand Naga Stairway or press Story to explore the founding legend of Phnom Penh.</p>
+                    <button id="guide-suggestion-btn" type="button"><span id="guide-suggestion-text">Begin Chapter I: The Sacred Hill →</span></button>
+                </div>
+            </div>
+
+            <div class="panel facts-strip" aria-label="Key Wat Phnom facts">
+                <div class="stat-cell"><div class="stat-num">~27 m</div><div class="stat-lbl">Hill Rise</div></div>
+                <div class="stat-cell"><div class="stat-num">1372</div><div class="stat-lbl">Tradition CE</div></div>
+                <div class="stat-cell"><div class="stat-num">3 Tiers</div><div class="stat-lbl">Khmer Roof</div></div>
+                <div class="stat-cell"><div class="stat-num">1926</div><div class="stat-lbl">Vihear Rebuilt</div></div>
+            </div>
+        </div>
+
+        <footer class="notice-foot">
+            <span>Khmer Time Archive · Illustrative 3D architectural reconstruction · Chronicle dates reflect traditional Khmer accounts</span>
+            <span>Wat Phnom Hill · Norodom Boulevard North · Phnom Penh</span>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var stageFrame = document.getElementById('stage-frame');
+            var container = document.getElementById('canvas-container');
+            var fallbackEl = document.getElementById('webgl-fallback');
+
+            if (typeof THREE === 'undefined' || typeof window.createWatPhnomMonument !== 'function') {
+                if (fallbackEl) fallbackEl.hidden = false;
+                return;
+            }
+
+            var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+            var reducedMotion = false;
+            try {
+                reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            } catch (_) { reducedMotion = false; }
+
+            var renderer = null;
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    antialias: !isMobile,
+                    powerPreference: 'default'
+                });
+            } catch (_) {
+                renderer = null;
+            }
+            if (!renderer) {
+                if (fallbackEl) fallbackEl.hidden = false;
+                return;
+            }
+
+            // =================================================================
+            // 1. FIVE FOUNDING STORY CHAPTERS
+            // =================================================================
+            var CHAPTERS = [
+                {
+                    id: 'the-hill',
+                    step: '01 / 05',
+                    chapterBadge: 'Chapter 01 • The Hill',
+                    shortLabel: 'The Hill',
+                    khmer: 'ភ្នំធម្មជាតិ និង ទីតាំងពិសិដ្ឋ',
+                    title: 'A Sacred Mound Above the Rivers',
+                    position: new THREE.Vector3(13.2, 9.6, 15.8),
+                    camTarget: new THREE.Vector3(0, 14.8, 0.5),
+                    camSpherical: { radius: 66, phi: 1.14, theta: 0.68 },
+                    paragraphs: [
+                        'Rising approximately 27 meters above the flat alluvial floodplain where the Mekong, Tonle Sap, and Bassac rivers meet, this wooded hill has anchored spiritual life at Chaktomuk for more than six centuries.',
+                        'Encircled by laterite retaining terraces and dense tropical canopy, the hill creates a natural sanctuary—requiring every visitor to ascend from the shaded earth toward the temple summit.'
+                    ],
+                    facts: [
+                        { label: 'Elevation', value: '~27 Meters High' },
+                        { label: 'Geography', value: 'Chaktomuk Plain' },
+                        { label: 'Khmer Name', value: 'Phnom (Hill)' },
+                        { label: 'Setting', value: 'Forested Terraces' }
+                    ],
+                    guideLine: 'Notice how the forested slopes conceal the sanctuary from below, turning the climb into a ceremonial passage.',
+                    suggestNextId: 'stairway',
+                    suggestPrompt: 'Look toward the eastern stairway →'
+                },
+                {
+                    id: 'stairway',
+                    step: '02 / 05',
+                    chapterBadge: 'Chapter 02 • The Ascent',
+                    shortLabel: 'The Stairway',
+                    khmer: 'ជណ្តើរនាគខាងកើត',
+                    title: 'The Grand Naga Stairway',
+                    position: new THREE.Vector3(2.4, 6.6, 24.0),
+                    camTarget: new THREE.Vector3(0, 11.8, 12.0),
+                    camSpherical: { radius: 42, phi: 1.28, theta: 0.18 },
+                    paragraphs: [
+                        'Facing the rising sun to the east, the grand stone staircase guides pilgrims upward from the base promenade to the hilltop terrace.',
+                        'Flanking the stone flights are guardian Singha lions and sweeping seven-headed Naga balustrades. In Cambodian tradition, the undulating Naga forms a sacred rainbow bridge linking the human world below to the spiritual realm above.'
+                    ],
+                    facts: [
+                        { label: 'Orientation', value: 'Eastern Axis' },
+                        { label: 'Balustrades', value: '7-Headed Nagas' },
+                        { label: 'Guardians', value: 'Khmer Singha Lions' },
+                        { label: 'Symbolism', value: 'Sacred Bridge' }
+                    ],
+                    guideLine: 'Follow the stone Naga bodies upward—each flight reveals more of the gilded roofline above the trees.',
+                    suggestNextId: 'lady-penh',
+                    suggestPrompt: 'Explore the legend of Daun Penh →'
+                },
+                {
+                    id: 'lady-penh',
+                    step: '03 / 05',
+                    chapterBadge: 'Chapter 03 • Founding Legend',
+                    shortLabel: 'Lady Penh',
+                    khmer: 'រឿងព្រេងនិទាន ដូនពេញ (គ.ស. ១៣៧២)',
+                    title: 'Daun Penh & the Sacred Statues',
+                    position: new THREE.Vector3(-5.8, 16.6, 4.8),
+                    camTarget: new THREE.Vector3(-4.2, 16.2, 3.8),
+                    camSpherical: { radius: 22, phi: 1.22, theta: -0.62 },
+                    paragraphs: [
+                        'According to Cambodian royal chronicles traditionally dated to 1372 CE, a wealthy and pious woman named Daun Penh lived near the riverbank when a great flood swept a hollow koki tree downstream.',
+                        'Inside the trunk she discovered four bronze Buddha images and a stone statue. Gathering her neighbors, Daun Penh raised the earthen hill beside her home and built a sanctuary at its summit to enshrine the sacred relics.'
+                    ],
+                    facts: [
+                        { label: 'Founder', value: 'Daun Penh (Lady Penh)' },
+                        { label: 'Traditional Date', value: '1372 CE' },
+                        { label: 'Discovery', value: '4 Bronze Buddhas' },
+                        { label: 'Veneration', value: 'Summit Shrine' }
+                    ],
+                    guideLine: 'Warm incense and candlelight still burn at Daun Penh’s shrine beside the main sanctuary in memory of her devotion.',
+                    suggestNextId: 'temple',
+                    suggestPrompt: 'Examine the Preah Vihear architecture →'
+                },
+                {
+                    id: 'temple',
+                    step: '04 / 05',
+                    chapterBadge: 'Chapter 04 • Temple Architecture',
+                    shortLabel: 'Preah Vihear',
+                    khmer: 'ព្រះវិហារ និង ស្ថាបត្យកម្មខ្មែរ',
+                    title: 'The Hilltop Preah Vihear',
+                    position: new THREE.Vector3(3.6, 20.2, 5.0),
+                    camTarget: new THREE.Vector3(0, 19.2, 1.8),
+                    camSpherical: { radius: 28, phi: 1.16, theta: 0.56 },
+                    paragraphs: [
+                        'Crowning the eastern summit is the Preah Vihear—restored over successive royal eras, with the standing sanctuary rebuilt in 1926. Its multi-tiered terracotta and gold-trimmed roof sweeps skyward in classic post-Angkorian Cambodian proportion.',
+                        'Slender gilded chofah finials curve from the ridge ends like celestial beaks, while Naga bargeboards frame richly carved pediments above the sanctuary doors.'
+                    ],
+                    facts: [
+                        { label: 'Sanctuary', value: 'Preah Vihear' },
+                        { label: 'Roof Form', value: '3-Tiered Khmer Gable' },
+                        { label: 'Ridge Details', value: 'Chofah & Naga Eaves' },
+                        { label: 'Current Vihear', value: 'Rebuilt 1926' }
+                    ],
+                    guideLine: 'Look at the sweeping three-tiered roof and slender central spire—unmistakably post-Angkorian Cambodian in silhouette.',
+                    suggestNextId: 'phnom-penh',
+                    suggestPrompt: 'Discover how the hill named Phnom Penh →'
+                },
+                {
+                    id: 'phnom-penh',
+                    step: '05 / 05',
+                    chapterBadge: 'Chapter 05 • The City & Today',
+                    shortLabel: 'Phnom Penh',
+                    khmer: 'ព្រះចេតិយព្រះបាទពញាយ៉ាត និង រាជធានីភ្នំពេញ',
+                    title: 'King Ponhea Yat & Birth of a Capital',
+                    position: new THREE.Vector3(-2.6, 21.0, -7.8),
+                    camTarget: new THREE.Vector3(0, 18.8, -3.5),
+                    camSpherical: { radius: 34, phi: 1.14, theta: -2.25 },
+                    paragraphs: [
+                        'In the fifteenth century, King Ponhea Yat relocated the Khmer royal capital from Angkor to this strategic river confluence, enlarging Wat Phnom’s stone terrace. His towering stupa (chedei) still guards the western summit behind the Vihear.',
+                        'Known ever since as Phnom Daun Penh—"the Hill of Lady Penh"—the sanctuary gave Phnom Penh both its name and its enduring cultural heart, celebrated each April during Khmer New Year.'
+                    ],
+                    facts: [
+                        { label: 'Royal Patron', value: 'King Ponhea Yat' },
+                        { label: 'Western Summit', value: 'Royal Chedei (Stupa)' },
+                        { label: 'Etymology', value: 'Phnom Daun Penh' },
+                        { label: 'Living Role', value: 'Spiritual Zero Point' }
+                    ],
+                    guideLine: 'Behind the sanctuary rises King Ponhea Yat’s stupa—the monument linking Angkor’s legacy to the birth of Phnom Penh.',
+                    suggestNextId: 'the-hill',
+                    suggestPrompt: 'Return to full hilltop overview →'
+                }
+            ];
+
+            // =================================================================
+            // 2. SCENE, RENDERER (CAPPED PIXEL BUDGET + STATIC SHADOW MAP)
+            // =================================================================
+            var scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x283432, 0.0056);
+
+            renderer.shadowMap.enabled = !isMobile;
+            renderer.shadowMap.type = THREE.PCFShadowMap;
+            renderer.shadowMap.autoUpdate = false;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.12;
+            container.appendChild(renderer.domElement);
+
+            var camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.8, 300);
+
+            function computeDefaultRadius() {
+                var cw = Math.max(1, container.clientWidth);
+                var ch = Math.max(1, container.clientHeight);
+                var aspect = cw / ch;
+                return aspect < 1 ? 92 : (aspect < 1.35 ? 80 : 72);
+            }
+
+            function syncRendererSize() {
+                var cw = Math.max(1, container.clientWidth);
+                var ch = Math.max(1, container.clientHeight);
+                var capDpr = isMobile ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
+                var maxDim = 1280;
+                var scaleDown = Math.min(1, maxDim / Math.max(cw * capDpr, ch * capDpr));
+                var rw = Math.max(1, Math.round(cw * capDpr * scaleDown));
+                var rh = Math.max(1, Math.round(ch * capDpr * scaleDown));
+                camera.aspect = cw / ch;
+                camera.updateProjectionMatrix();
+                renderer.setPixelRatio(1);
+                renderer.setSize(rw, rh, false);
+            }
+            syncRendererSize();
+
+            // Atmospheric Sky Dome Shader
+            var skyUniforms = {
+                topColor: { value: new THREE.Color(0x1E3B4B) },
+                horizonColor: { value: new THREE.Color(0x9C8A6E) },
+                sunGlowColor: { value: new THREE.Color(0xFFE3A8) },
+                sunDir: { value: new THREE.Vector3(0.45, 0.42, 0.78).normalize() }
+            };
+            var skyMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: skyUniforms,
+                vertexShader: [
+                    'varying vec3 vWorldPos;',
+                    'void main() {',
+                    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+                    '  vWorldPos = wp.xyz;',
+                    '  gl_Position = projectionMatrix * viewMatrix * wp;',
+                    '}'
+                ].join('\n'),
+                fragmentShader: [
+                    'uniform vec3 topColor;',
+                    'uniform vec3 horizonColor;',
+                    'uniform vec3 sunGlowColor;',
+                    'uniform vec3 sunDir;',
+                    'varying vec3 vWorldPos;',
+                    'void main() {',
+                    '  vec3 dir = normalize(vWorldPos);',
+                    '  float h = clamp(dir.y * 1.3 + 0.06, 0.0, 1.0);',
+                    '  vec3 col = mix(horizonColor, topColor, pow(h, 0.62));',
+                    '  float sunAmt = max(dot(dir, sunDir), 0.0);',
+                    '  col += sunGlowColor * pow(sunAmt, 6.5) * 0.48;',
+                    '  gl_FragColor = vec4(col, 1.0);',
+                    '}'
+                ].join('\n')
+            });
+            scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 20, 12), skyMat));
+
+            // =================================================================
+            // 3. CANONICAL WAT PHNOM MONUMENT + LIGHTWEIGHT HORIZON
+            // =================================================================
+            var watPhnomObj = window.createWatPhnomMonument({
+                name: 'WatPhnom',
+                rawMeters: true,
+                includePromenade: true,
+                singleLevel: true,
+                hotspots: false,
+                shadows: !isMobile,
+                shrineLight: true,
+                skipArchiveColorMode: true
+            });
+            scene.add(watPhnomObj);
+
+            var groundDisk = new THREE.Mesh(
+                new THREE.CylinderGeometry(160, 160, 0.2, 32),
+                new THREE.MeshStandardMaterial({ color: 0x1C1F24, roughness: 0.78, metalness: 0.08 })
+            );
+            groundDisk.position.y = -0.1;
+            scene.add(groundDisk);
+
+            var distantWater = new THREE.Mesh(
+                new THREE.RingGeometry(114, 196, 32),
+                new THREE.MeshBasicMaterial({ color: 0x1A2E38, transparent: true, opacity: 0.62 })
+            );
+            distantWater.rotation.x = -Math.PI / 2;
+            distantWater.position.y = -0.02;
+            scene.add(distantWater);
+
+            // Batched distant horizon silhouettes (1 InstancedMesh)
+            var silCount = 24;
+            var silInst = new THREE.InstancedMesh(
+                new THREE.BoxGeometry(1, 1, 1),
+                new THREE.MeshBasicMaterial({ color: 0x182024 }),
+                silCount
+            );
+            var dummy = new THREE.Object3D();
+            for (var si = 0; si < silCount; si++) {
+                var sa = (si / silCount) * Math.PI * 2;
+                var sd = 122 + (si % 4) * 14;
+                var sw = 9 + (si % 4) * 5;
+                var sh = 6 + (si % 5) * 4.5;
+                dummy.position.set(Math.cos(sa) * sd, sh * 0.5, Math.sin(sa) * sd);
+                dummy.rotation.set(0, -sa, 0);
+                dummy.scale.set(sw, sh, sw * 0.8);
+                dummy.updateMatrix();
+                silInst.setMatrixAt(si, dummy.matrix);
+            }
+            silInst.instanceMatrix.needsUpdate = true;
+            scene.add(silInst);
+
+            // Floating golden pollen / incense motes (rotated as transform — zero per-frame GPU upload!)
+            var wpApi = window.CMCWatPhnom;
+            var warmGlowTex = wpApi.createGlowSpriteTexture('rgba(255, 236, 180, 1)', 'rgba(235, 150, 55, 0.34)');
+            var moteCount = isMobile ? 30 : 52;
+            var motePos = new Float32Array(moteCount * 3);
+            for (var mi = 0; mi < moteCount; mi++) {
+                var ma = mi * 2.39996;
+                var mr = 6 + ((mi * 13) % 24);
+                motePos[mi * 3] = Math.cos(ma) * mr;
+                motePos[mi * 3 + 1] = 3 + ((mi * 7) % 24);
+                motePos[mi * 3 + 2] = Math.sin(ma) * mr;
+            }
+            var moteGeo = new THREE.BufferGeometry();
+            moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+            var moteMat = new THREE.PointsMaterial({
+                map: warmGlowTex,
+                size: 0.55,
+                color: 0xFFE09E,
+                transparent: true,
+                opacity: 0.46,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            var moteSystem = new THREE.Points(moteGeo, moteMat);
+            scene.add(moteSystem);
+
+            // =================================================================
+            // 4. LIGHTING & MORNING / GOLDEN / NIGHT PRESETS
+            // =================================================================
+            var hemiLight = new THREE.HemisphereLight(0x92BDD0, 0x283B26, 0.92);
+            scene.add(hemiLight);
+
+            var sunLight = new THREE.DirectionalLight(0xFFE8BE, 2.15);
+            sunLight.position.set(34, 46, 48);
+            if (!isMobile) {
+                sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 512;
+                sunLight.shadow.mapSize.height = 512;
+                sunLight.shadow.camera.near = 10;
+                sunLight.shadow.camera.far = 140;
+                sunLight.shadow.camera.left = -34;
+                sunLight.shadow.camera.right = 34;
+                sunLight.shadow.camera.top = 34;
+                sunLight.shadow.camera.bottom = -34;
+                sunLight.shadow.bias = -0.0008;
+            }
+            scene.add(sunLight);
+
+            // 2 warm summit uplights (no shadow maps — smooth on all GPUs)
+            var uplightEast = new THREE.PointLight(0xFFB354, 0.35, 36, 1.4);
+            uplightEast.position.set(7.5, 16.5, 8.5);
+            var uplightWest = new THREE.PointLight(0xFF9F42, 0.35, 36, 1.4);
+            uplightWest.position.set(-6.5, 17.5, -10.0);
+            scene.add(uplightEast, uplightWest);
+
+            var ENV_STATES = {
+                morning: {
+                    skyTop: new THREE.Color(0x1E3B4B),
+                    skyHorizon: new THREE.Color(0x9C8A6E),
+                    sunGlow: new THREE.Color(0xFFE3A8),
+                    sunDir: new THREE.Vector3(0.45, 0.42, 0.78).normalize(),
+                    fogColor: new THREE.Color(0x283432),
+                    fogDensity: 0.0056,
+                    hemiSky: new THREE.Color(0x92BDD0),
+                    hemiGround: new THREE.Color(0x283B26),
+                    hemiInt: 0.92,
+                    sunColor: new THREE.Color(0xFFE8BE),
+                    sunPos: new THREE.Vector3(34, 46, 48),
+                    sunInt: 2.15,
+                    uplightInt: 0.35,
+                    lanternOpacity: 0.28,
+                    moteOpacity: 0.44,
+                    exposure: 1.12
+                },
+                golden: {
+                    skyTop: new THREE.Color(0x202744),
+                    skyHorizon: new THREE.Color(0xC96838),
+                    sunGlow: new THREE.Color(0xFFB357),
+                    sunDir: new THREE.Vector3(-0.78, 0.24, -0.58).normalize(),
+                    fogColor: new THREE.Color(0x3D2620),
+                    fogDensity: 0.0062,
+                    hemiSky: new THREE.Color(0xEDA36B),
+                    hemiGround: new THREE.Color(0x2A1E18),
+                    hemiInt: 0.85,
+                    sunColor: new THREE.Color(0xFF9F4A),
+                    sunPos: new THREE.Vector3(-46, 24, -32),
+                    sunInt: 2.35,
+                    uplightInt: 1.35,
+                    lanternOpacity: 0.58,
+                    moteOpacity: 0.52,
+                    exposure: 1.08
+                },
+                night: {
+                    skyTop: new THREE.Color(0x060912),
+                    skyHorizon: new THREE.Color(0x151B29),
+                    sunGlow: new THREE.Color(0x4E2822),
+                    sunDir: new THREE.Vector3(-0.5, 0.2, -0.8).normalize(),
+                    fogColor: new THREE.Color(0x0A0E14),
+                    fogDensity: 0.0072,
+                    hemiSky: new THREE.Color(0x2B3B5C),
+                    hemiGround: new THREE.Color(0x141A16),
+                    hemiInt: 0.52,
+                    sunColor: new THREE.Color(0x8CA8DB),
+                    sunPos: new THREE.Vector3(-28, 44, -26),
+                    sunInt: 0.38,
+                    uplightInt: 2.65,
+                    lanternOpacity: 0.92,
+                    moteOpacity: 0.42,
+                    exposure: 1.16
+                }
+            };
+            var currentEnv = ENV_STATES.morning;
+            var envSettled = true;
+            renderer.shadowMap.needsUpdate = true;
+
+            // =================================================================
+            // 5. CAMERA CONTROLS & OPTIONAL ASCENT GLIDE
+            // =================================================================
+            var initialR = computeDefaultRadius();
+            var camState = {
+                radius: initialR,
+                phi: 1.15,
+                theta: 0.46,
+                target: new THREE.Vector3(0, 14.5, 0.5),
+                goalRadius: initialR,
+                goalPhi: 1.15,
+                goalTheta: 0.46,
+                goalTarget: new THREE.Vector3(0, 14.5, 0.5),
+                isDragging: false,
+                autoOrbit: !reducedMotion,
+                inAscent: false,
+                ascentTimer: 0,
+                pointerDown: { x: 0, y: 0 },
+                prevPointer: { x: 0, y: 0 },
+                pinchStartDist: 0,
+                pinchStartRadius: initialR,
+                lastInteraction: 0,
+                idleDelay: 3800,
+                autoOrbitSpeed: 0.055,
+                activeChapterId: null
+            };
+
+            function clampCameraGoals() {
+                camState.goalRadius = Math.max(18, Math.min(115, camState.goalRadius));
+                camState.goalPhi = Math.max(0.72, Math.min(1.44, camState.goalPhi));
+            }
+
+            var domCanvas = renderer.domElement;
+            domCanvas.addEventListener('pointerdown', function (e) {
+                if (e.pointerType === 'touch' && !e.isPrimary) return;
+                if (camState.inAscent) stopAscent();
+                if (isStoryMode) exitStoryMode(true);
+                camState.isDragging = true;
+                camState.pointerDown = { x: e.clientX, y: e.clientY };
+                camState.prevPointer = { x: e.clientX, y: e.clientY };
+                camState.lastInteraction = performance.now();
+                updateOrbitBadge('Manual View');
+                try { domCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+            });
+            domCanvas.addEventListener('pointermove', function (e) {
+                if (!camState.isDragging || camState.pinchStartDist > 0) return;
+                var dx = e.clientX - camState.prevPointer.x;
+                var dy = e.clientY - camState.prevPointer.y;
+                camState.prevPointer = { x: e.clientX, y: e.clientY };
+                camState.goalTheta -= dx * 0.0050;
+                camState.goalPhi -= dy * 0.0038;
+                clampCameraGoals();
+                camState.lastInteraction = performance.now();
+            });
+            function endDrag(e) {
+                if (!camState.isDragging) return;
+                camState.isDragging = false;
+                var dist = Math.hypot(e.clientX - camState.pointerDown.x, e.clientY - camState.pointerDown.y);
+                if (dist < 5 && camState.activeChapterId && !isStoryMode) closeChapterDrawer(true);
+            }
+            domCanvas.addEventListener('pointerup', endDrag);
+            domCanvas.addEventListener('pointercancel', function () { camState.isDragging = false; });
+
+            domCanvas.addEventListener('touchstart', function (e) {
+                if (e.touches.length === 2) {
+                    camState.isDragging = false;
+                    camState.pinchStartDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    camState.pinchStartRadius = camState.goalRadius;
+                }
+            }, { passive: true });
+            domCanvas.addEventListener('touchmove', function (e) {
+                if (e.touches.length === 2 && camState.pinchStartDist > 0) {
+                    var d = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    camState.goalRadius = camState.pinchStartRadius * (camState.pinchStartDist / Math.max(20, d));
+                    clampCameraGoals();
+                    camState.lastInteraction = performance.now();
+                }
+            }, { passive: true });
+            domCanvas.addEventListener('touchend', function (e) {
+                if (e.touches.length < 2) camState.pinchStartDist = 0;
+            }, { passive: true });
+
+            domCanvas.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                if (camState.inAscent) stopAscent();
+                if (isStoryMode) exitStoryMode(true);
+                camState.goalRadius += e.deltaY * 0.032;
+                clampCameraGoals();
+                camState.lastInteraction = performance.now();
+                updateOrbitBadge('Manual Zoom');
+            }, { passive: false });
+
+            // =================================================================
+            // 6. SYNTHESIZED AMBIENT FOREST & TEMPLE WIND CHIME AUDIO (OFFLINE)
+            // =================================================================
+            var audioCtx = null;
+            var audioEnabled = false;
+            var windGain = null;
+            var chimeInterval = null;
+            var audioToggleBtn = document.getElementById('audio-toggle-btn');
+
+            function playSoftChime() {
+                if (!audioCtx || !audioEnabled || document.hidden) return;
+                var notes = [523.25, 587.33, 659.25, 783.99, 1046.5];
+                var freq = notes[Math.floor(Math.random() * notes.length)];
+                var osc = audioCtx.createOscillator();
+                var gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.025, audioCtx.currentTime + 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 3.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 3.3);
+            }
+
+            function toggleAmbientAudio() {
+                var Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                if (!audioEnabled) {
+                    if (!audioCtx) {
+                        audioCtx = new Ctx();
+                        var buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+                        var data = buf.getChannelData(0);
+                        for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+                        var noise = audioCtx.createBufferSource();
+                        noise.buffer = buf;
+                        noise.loop = true;
+                        var filter = audioCtx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.value = 340;
+                        windGain = audioCtx.createGain();
+                        windGain.gain.value = 0.0001;
+                        noise.connect(filter);
+                        filter.connect(windGain);
+                        windGain.connect(audioCtx.destination);
+                        noise.start();
+                    }
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    windGain.gain.setTargetAtTime(0.04, audioCtx.currentTime, 0.4);
+                    audioEnabled = true;
+                    playSoftChime();
+                    if (chimeInterval) clearInterval(chimeInterval);
+                    chimeInterval = setInterval(playSoftChime, 4800);
+                } else {
+                    audioEnabled = false;
+                    if (windGain && audioCtx) windGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+                    if (chimeInterval) { clearInterval(chimeInterval); chimeInterval = null; }
+                }
+                audioToggleBtn.classList.toggle('active', audioEnabled);
+                audioToggleBtn.setAttribute('aria-pressed', String(audioEnabled));
+                audioToggleBtn.textContent = audioEnabled ? 'Mute' : 'Sound';
+            }
+
+            // =================================================================
+            // 7. HOTSPOTS, CHAPTER DRAWER & GUIDED STORY MODE
+            // =================================================================
+            var hotspotsLayer = document.getElementById('hotspots-layer');
+            var infoDrawer = document.getElementById('info-drawer');
+            var storyProgressBar = document.getElementById('story-progress-bar');
+            var storyLivePill = document.getElementById('story-live-pill');
+            var modeExploreBtn = document.getElementById('mode-explore-btn');
+            var modeStoryBtn = document.getElementById('mode-story-btn');
+            var ascentPill = document.getElementById('ascent-pill');
+            var ascentStageLabel = document.getElementById('ascent-stage-label');
+            var guideOrb = document.getElementById('guide-orb');
+            var guideDialogue = document.getElementById('guide-dialogue');
+            var guideSuggestionBtn = document.getElementById('guide-suggestion-btn');
+            var guideSuggestionText = document.getElementById('guide-suggestion-text');
+            var orbitStatusLabel = document.getElementById('orbit-status-label');
+            var orbitDot = document.getElementById('orbit-dot');
+            var orbitToggleBtn = document.getElementById('orbit-toggle-btn');
+            var expandBtn = document.getElementById('expand-btn');
+
+            var isStoryMode = false;
+            var storyIndex = 0;
+            var storyElapsed = 0;
+            var STORY_DURATION = 9.0;
+            var currentSuggestionId = 'the-hill';
+            var currentOrbitText = 'Explore Orbit';
+            var hotspotEls = [];
+
+            CHAPTERS.forEach(function (ch) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hotspot-marker';
+                btn.setAttribute('aria-label', 'Open ' + ch.title);
+                btn.innerHTML =
+                    '<span class="hotspot-core"><span class="hotspot-dot"></span></span>' +
+                    '<span class="hotspot-label">' + ch.shortLabel + '</span>';
+                btn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    if (isStoryMode) exitStoryMode(false);
+                    selectChapter(ch.id);
+                });
+                hotspotsLayer.appendChild(btn);
+                hotspotEls.push({ ch: ch, el: btn, lastX: -9999, lastY: -9999, lastOp: '' });
+            });
+
+            var orbTimer = null;
+            function speakGuide(msg, suggestId, suggestLabel) {
+                guideOrb.classList.add('speaking');
+                guideDialogue.textContent = msg;
+                if (suggestId && suggestLabel) {
+                    currentSuggestionId = suggestId;
+                    guideSuggestionText.textContent = suggestLabel;
+                    guideSuggestionBtn.hidden = false;
+                } else {
+                    guideSuggestionBtn.hidden = true;
+                }
+                if (orbTimer) clearTimeout(orbTimer);
+                orbTimer = setTimeout(function () { guideOrb.classList.remove('speaking'); }, 1100);
+            }
+
+            function updateOrbitBadge(label) {
+                if (label === currentOrbitText) return;
+                currentOrbitText = label;
+                orbitStatusLabel.textContent = label;
+                orbitDot.classList.toggle('is-manual', label !== 'Explore Orbit' && label !== 'Guided Story');
+            }
+
+            function selectChapter(id) {
+                var idx = CHAPTERS.findIndex(function (c) { return c.id === id; });
+                if (idx < 0) return;
+                var ch = CHAPTERS[idx];
+                storyIndex = idx;
+                storyElapsed = 0;
+                camState.activeChapterId = id;
+                camState.lastInteraction = performance.now() + 5000;
+                if (camState.inAscent) stopAscent();
+
+                var twoPi = Math.PI * 2;
+                var delta = ((ch.camSpherical.theta - camState.theta + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+                camState.goalTheta = camState.theta + delta;
+                camState.goalPhi = ch.camSpherical.phi;
+                camState.goalRadius = isMobile ? ch.camSpherical.radius * 1.15 : ch.camSpherical.radius;
+                camState.goalTarget.copy(ch.camTarget);
+                clampCameraGoals();
+                updateOrbitBadge(isStoryMode ? 'Guided Story' : ch.shortLabel);
+
+                hotspotEls.forEach(function (item) { item.el.classList.toggle('selected', item.ch.id === id); });
+                document.querySelectorAll('.quick-spot-btn').forEach(function (b) {
+                    var on = b.dataset.hotspot === id;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+
+                document.getElementById('panel-chapter-badge').textContent = ch.chapterBadge;
+                document.getElementById('panel-khmer').textContent = ch.khmer;
+                document.getElementById('panel-title').textContent = ch.title;
+                document.getElementById('panel-step').textContent = ch.step;
+                storyLivePill.hidden = !isStoryMode;
+                storyProgressBar.style.width = isStoryMode ? '0%' : '100%';
+
+                var bodyEl = document.getElementById('panel-body');
+                bodyEl.innerHTML = '';
+                ch.paragraphs.forEach(function (text) {
+                    var p = document.createElement('p');
+                    p.textContent = text;
+                    bodyEl.appendChild(p);
+                });
+
+                var factsEl = document.getElementById('panel-facts');
+                factsEl.innerHTML = '';
+                ch.facts.forEach(function (f) {
+                    var card = document.createElement('div');
+                    card.className = 'fact-card';
+                    var lbl = document.createElement('p'); lbl.className = 'fact-label'; lbl.textContent = f.label;
+                    var val = document.createElement('p'); val.className = 'fact-val'; val.textContent = f.value;
+                    card.appendChild(lbl); card.appendChild(val);
+                    factsEl.appendChild(card);
+                });
+
+                infoDrawer.hidden = false;
+                requestAnimationFrame(function () { infoDrawer.classList.add('is-open'); });
+                speakGuide(ch.guideLine);
+            }
+
+            function closeChapterDrawer(suggestNext) {
+                var prev = CHAPTERS.find(function (c) { return c.id === camState.activeChapterId; });
+                camState.activeChapterId = null;
+                camState.goalRadius = computeDefaultRadius();
+                camState.goalPhi = 1.15;
+                camState.goalTarget.set(0, 14.5, 0.5);
+                camState.lastInteraction = performance.now() - camState.idleDelay;
+
+                hotspotEls.forEach(function (item) { item.el.classList.remove('selected'); });
+                document.querySelectorAll('.quick-spot-btn').forEach(function (b) {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-pressed', 'false');
+                });
+                infoDrawer.classList.remove('is-open');
+                setTimeout(function () { if (!camState.activeChapterId) infoDrawer.hidden = true; }, 240);
+
+                if (suggestNext && prev) {
+                    speakGuide('Returning to hilltop overview.', prev.suggestNextId, prev.suggestPrompt);
+                }
+            }
+
+            function startStoryMode() {
+                isStoryMode = true;
+                storyIndex = 0;
+                storyElapsed = 0;
+                modeStoryBtn.classList.add('active'); modeStoryBtn.setAttribute('aria-pressed', 'true');
+                modeExploreBtn.classList.remove('active'); modeExploreBtn.setAttribute('aria-pressed', 'false');
+                selectChapter(CHAPTERS[0].id);
+            }
+
+            function exitStoryMode(showNotice) {
+                if (!isStoryMode) return;
+                isStoryMode = false;
+                storyLivePill.hidden = true;
+                storyProgressBar.style.width = '100%';
+                modeExploreBtn.classList.add('active'); modeExploreBtn.setAttribute('aria-pressed', 'true');
+                modeStoryBtn.classList.remove('active'); modeStoryBtn.setAttribute('aria-pressed', 'false');
+                if (showNotice) {
+                    updateOrbitBadge('Explore Orbit');
+                    speakGuide('Switched to free Explore mode. Drag anywhere or select any chapter below.');
+                }
+            }
+
+            function startAscent() {
+                exitStoryMode(false);
+                closeChapterDrawer(false);
+                camState.inAscent = true;
+                camState.ascentTimer = 0;
+                ascentPill.hidden = false;
+                ascentStageLabel.textContent = '01 • Approaching the Sacred Hill';
+                updateOrbitBadge('Hill Ascent');
+            }
+
+            function stopAscent() {
+                if (!camState.inAscent) return;
+                camState.inAscent = false;
+                ascentPill.hidden = true;
+                camState.goalRadius = computeDefaultRadius();
+                camState.goalPhi = 1.15;
+                camState.goalTheta = 0.46;
+                camState.goalTarget.set(0, 14.5, 0.5);
+                camState.lastInteraction = performance.now();
+                updateOrbitBadge(camState.autoOrbit ? 'Explore Orbit' : 'Paused');
+            }
+
+            function setEnvironmentMode(mode) {
+                if (!ENV_STATES[mode]) return;
+                currentEnv = ENV_STATES[mode];
+                envSettled = false;
+                document.querySelectorAll('.env-btn').forEach(function (b) {
+                    var on = b.dataset.env === mode;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+                var msgs = {
+                    morning: 'Morning mist illuminates the eastern Naga stairway and forested slopes of Wat Phnom.',
+                    golden: 'Golden Hour wraps the three-tiered Preah Vihear roof and Ponhea Yat’s stupa in warm amber light.',
+                    night: 'Stone lanterns and Daun Penh’s glowing shrine illuminate the summit beneath the night sky.'
+                };
+                speakGuide(msgs[mode]);
+            }
+
+            function toggleAutoOrbit() {
+                camState.autoOrbit = !camState.autoOrbit;
+                orbitToggleBtn.textContent = camState.autoOrbit ? 'Pause' : 'Play';
+                orbitToggleBtn.setAttribute('aria-pressed', String(camState.autoOrbit));
+                updateOrbitBadge(camState.autoOrbit ? 'Explore Orbit' : 'Paused');
+            }
+            if (!camState.autoOrbit) {
+                orbitToggleBtn.textContent = 'Play';
+                orbitToggleBtn.setAttribute('aria-pressed', 'false');
+                updateOrbitBadge('Paused');
+            }
+
+            var isExpanded = false;
+            function setExpanded(next) {
+                isExpanded = !!next;
+                stageFrame.classList.toggle('is-expanded', isExpanded);
+                document.body.classList.toggle('is-scroll-locked', isExpanded);
+                expandBtn.setAttribute('aria-pressed', String(isExpanded));
+                expandBtn.textContent = isExpanded ? 'Exit' : 'Expand';
+                setTimeout(function () {
+                    syncRendererSize();
+                    if (!camState.activeChapterId) camState.goalRadius = computeDefaultRadius();
+                }, 25);
+            }
+
+            modeExploreBtn.addEventListener('click', function () { exitStoryMode(true); });
+            modeStoryBtn.addEventListener('click', startStoryMode);
+            audioToggleBtn.addEventListener('click', toggleAmbientAudio);
+            document.getElementById('ascent-btn').addEventListener('click', startAscent);
+            document.getElementById('skip-ascent-btn').addEventListener('click', stopAscent);
+            orbitToggleBtn.addEventListener('click', toggleAutoOrbit);
+            expandBtn.addEventListener('click', function () { setExpanded(!isExpanded); });
+            document.getElementById('exit-expand-btn').addEventListener('click', function () { setExpanded(false); });
+            document.getElementById('close-panel-btn').addEventListener('click', function () {
+                if (isStoryMode) exitStoryMode(false);
+                closeChapterDrawer(true);
+            });
+            document.getElementById('prev-chapter-btn').addEventListener('click', function () {
+                var nextIdx = (storyIndex - 1 + CHAPTERS.length) % CHAPTERS.length;
+                selectChapter(CHAPTERS[nextIdx].id);
+            });
+            document.getElementById('next-chapter-btn').addEventListener('click', function () {
+                var nextIdx = (storyIndex + 1) % CHAPTERS.length;
+                selectChapter(CHAPTERS[nextIdx].id);
+            });
+            document.getElementById('guide-suggestion-btn').addEventListener('click', function () {
+                if (currentSuggestionId) selectChapter(currentSuggestionId);
+            });
+            document.getElementById('guide-orb-trigger').addEventListener('click', function () {
+                var cur = CHAPTERS.find(function (c) { return c.id === camState.activeChapterId; });
+                var nextId = (cur && cur.suggestNextId) || 'the-hill';
+                var nextCh = CHAPTERS.find(function (c) { return c.id === nextId; }) || CHAPTERS[0];
+                speakGuide('Next stop: ' + nextCh.title + '.', nextCh.id, 'Open ' + nextCh.shortLabel + ' →');
+            });
+            document.querySelectorAll('.quick-spot-btn').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var id = b.dataset.hotspot;
+                    if (isStoryMode) exitStoryMode(false);
+                    if (camState.activeChapterId === id) closeChapterDrawer(true);
+                    else selectChapter(id);
+                });
+            });
+            document.querySelectorAll('.env-btn').forEach(function (b) {
+                b.addEventListener('click', function () { setEnvironmentMode(b.dataset.env); });
+            });
+            document.getElementById('reset-cam-btn').addEventListener('click', function () {
+                stopAscent();
+                exitStoryMode(false);
+                closeChapterDrawer(false);
+                camState.goalRadius = computeDefaultRadius();
+                camState.goalPhi = 1.15;
+                camState.goalTheta = 0.46;
+                camState.goalTarget.set(0, 14.5, 0.5);
+                speakGuide('Camera reset to hilltop overview.', 'the-hill', 'Begin Chapter I: The Sacred Hill →');
+            });
+
+            window.addEventListener('keydown', function (e) {
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                if (e.key === 'Escape') {
+                    if (isExpanded) setExpanded(false);
+                    else if (camState.inAscent) stopAscent();
+                    else if (isStoryMode) { exitStoryMode(false); closeChapterDrawer(false); }
+                    else if (camState.activeChapterId) closeChapterDrawer(true);
+                } else if (e.key === 'm' || e.key === 'M') setEnvironmentMode('morning');
+                else if (e.key === 'g' || e.key === 'G') setEnvironmentMode('golden');
+                else if (e.key === 'n' || e.key === 'N') setEnvironmentMode('night');
+                else if (e.key === 's' || e.key === 'S') { if (isStoryMode) exitStoryMode(true); else startStoryMode(); }
+                else if (e.key === 'r' || e.key === 'R') document.getElementById('reset-cam-btn').click();
+                else if (e.key === 'f' || e.key === 'F') setExpanded(!isExpanded);
+                else if (e.key === ' ') { e.preventDefault(); toggleAutoOrbit(); }
+                else if (e.key >= '1' && e.key <= '5') {
+                    if (isStoryMode) exitStoryMode(false);
+                    selectChapter(CHAPTERS[Number(e.key) - 1].id);
+                }
+            });
+
+            if (typeof window.ResizeObserver === 'function') {
+                new window.ResizeObserver(syncRendererSize).observe(container);
+            }
+            window.addEventListener('resize', syncRendererSize);
+
+            var inViewport = true;
+            if (typeof window.IntersectionObserver === 'function') {
+                new window.IntersectionObserver(function (entries) {
+                    if (entries[0]) inViewport = entries[0].isIntersecting || isExpanded;
+                }, { threshold: 0.05 }).observe(stageFrame);
+            }
+
+            // =================================================================
+            // 8. FAST ANIMATION LOOP
+            // =================================================================
+            var clock = new THREE.Clock();
+            var projVec = new THREE.Vector3();
+            var centerTemp = new THREE.Vector3();
+            var lanternHaloMat = watPhnomObj.userData.materials.lanternHalo;
+
+            function stepEnvironment(dt) {
+                if (envSettled) return;
+                var f = reducedMotion ? 1 : Math.min(1, dt * 3.8);
+                skyUniforms.topColor.value.lerp(currentEnv.skyTop, f);
+                skyUniforms.horizonColor.value.lerp(currentEnv.skyHorizon, f);
+                skyUniforms.sunGlowColor.value.lerp(currentEnv.sunGlow, f);
+                skyUniforms.sunDir.value.lerp(currentEnv.sunDir, f).normalize();
+
+                scene.fog.color.lerp(currentEnv.fogColor, f);
+                scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, currentEnv.fogDensity, f);
+
+                hemiLight.color.lerp(currentEnv.hemiSky, f);
+                hemiLight.groundColor.lerp(currentEnv.hemiGround, f);
+                hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, currentEnv.hemiInt, f);
+
+                sunLight.color.lerp(currentEnv.sunColor, f);
+                sunLight.position.lerp(currentEnv.sunPos, f);
+                sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, currentEnv.sunInt, f);
+
+                uplightEast.intensity = THREE.MathUtils.lerp(uplightEast.intensity, currentEnv.uplightInt, f);
+                uplightWest.intensity = THREE.MathUtils.lerp(uplightWest.intensity, currentEnv.uplightInt * 0.92, f);
+                lanternHaloMat.opacity = THREE.MathUtils.lerp(lanternHaloMat.opacity, currentEnv.lanternOpacity, f);
+                moteMat.opacity = THREE.MathUtils.lerp(moteMat.opacity, currentEnv.moteOpacity, f);
+                renderer.toneMappingExposure = THREE.MathUtils.lerp(renderer.toneMappingExposure, currentEnv.exposure, f);
+
+                if (sunLight.position.distanceTo(currentEnv.sunPos) < 0.25 &&
+                    Math.abs(hemiLight.intensity - currentEnv.hemiInt) < 0.005) {
+                    sunLight.position.copy(currentEnv.sunPos);
+                    envSettled = true;
+                    if (!isMobile) renderer.shadowMap.needsUpdate = true;
+                }
+            }
+
+            function updateProjectedHotspots() {
+                var cw = container.clientWidth;
+                var ch = container.clientHeight;
+                var halfW = cw * 0.5;
+                var halfH = ch * 0.5;
+
+                for (var i = 0; i < hotspotEls.length; i++) {
+                    var item = hotspotEls[i];
+                    if (camState.inAscent) {
+                        if (item.lastOp !== '0') {
+                            item.el.style.opacity = '0';
+                            item.el.style.pointerEvents = 'none';
+                            item.lastOp = '0';
+                        }
+                        continue;
+                    }
+                    projVec.copy(item.ch.position).project(camera);
+                    if (projVec.z > 1.0) {
+                        if (item.lastOp !== '0') {
+                            item.el.style.opacity = '0';
+                            item.el.style.pointerEvents = 'none';
+                            item.lastOp = '0';
+                        }
+                        continue;
+                    }
+                    var sx = Math.round((projVec.x * halfW + halfW) * 2) * 0.5;
+                    var sy = Math.round((-projVec.y * halfH + halfH) * 2) * 0.5;
+                    if (sx !== item.lastX || sy !== item.lastY) {
+                        item.el.style.transform = 'translate3d(' + sx + 'px,' + sy + 'px,0) translate(-50%,-50%)';
+                        item.lastX = sx;
+                        item.lastY = sy;
+                    }
+                    centerTemp.set(0, item.ch.position.y, 0);
+                    var isBack = camera.position.distanceTo(item.ch.position) > camera.position.distanceTo(centerTemp) + 12 && item.ch.id !== camState.activeChapterId;
+                    var op = isBack ? '0.28' : '1';
+                    if (op !== item.lastOp) {
+                        item.el.style.opacity = op;
+                        item.el.style.pointerEvents = 'auto';
+                        item.lastOp = op;
+                    }
+                }
+            }
+
+            var firstFrame = true;
+            function animate() {
+                requestAnimationFrame(animate);
+                if (document.hidden || (!inViewport && !isExpanded)) return;
+
+                var dt = Math.min(clock.getDelta(), 0.05);
+                var elapsed = clock.elapsedTime;
+                var now = performance.now();
+
+                if (camState.inAscent) {
+                    camState.ascentTimer += dt;
+                    var u = Math.min(1, camState.ascentTimer / 5.5);
+                    var ease = u * u * (3 - 2 * u);
+                    if (u < 0.4) ascentStageLabel.textContent = '01 • Approaching the Eastern Naga Stairway';
+                    else if (u < 0.78) ascentStageLabel.textContent = '02 • Climbing Toward the Summit';
+                    else ascentStageLabel.textContent = '03 • Preah Vihear & Ponhea Yat Stupa';
+
+                    camera.position.set(
+                        THREE.MathUtils.lerp(4.0, 29.0, ease),
+                        THREE.MathUtils.lerp(5.2, 42.0, ease),
+                        THREE.MathUtils.lerp(54.0, 59.0, ease)
+                    );
+                    camState.target.set(0, THREE.MathUtils.lerp(11.0, 14.5, ease), THREE.MathUtils.lerp(12.0, 0.5, ease));
+                    camera.lookAt(camState.target);
+                    if (u >= 1) stopAscent();
+                } else {
+                    if (isStoryMode) {
+                        storyElapsed += dt;
+                        storyProgressBar.style.width = Math.min(100, (storyElapsed / STORY_DURATION) * 100).toFixed(1) + '%';
+                        camState.goalTheta += 0.032 * dt;
+                        if (storyElapsed >= STORY_DURATION) {
+                            storyIndex = (storyIndex + 1) % CHAPTERS.length;
+                            selectChapter(CHAPTERS[storyIndex].id);
+                        }
+                    } else if (camState.autoOrbit && !camState.isDragging && (now - camState.lastInteraction > camState.idleDelay)) {
+                        camState.goalTheta += camState.autoOrbitSpeed * (camState.activeChapterId ? 0.3 : 1.0) * dt;
+                        if (!camState.activeChapterId) updateOrbitBadge('Explore Orbit');
+                    }
+
+                    var alpha = reducedMotion ? 1 : (1 - Math.exp(-4.2 * dt));
+                    camState.radius = THREE.MathUtils.lerp(camState.radius, camState.goalRadius, alpha);
+                    camState.phi = THREE.MathUtils.lerp(camState.phi, camState.goalPhi, alpha);
+                    camState.theta = THREE.MathUtils.lerp(camState.theta, camState.goalTheta, alpha);
+                    camState.target.lerp(camState.goalTarget, alpha);
+
+                    camera.position.set(
+                        camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+                        camState.target.y + camState.radius * Math.cos(camState.phi),
+                        camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+                    );
+                    camera.lookAt(camState.target);
+                }
+
+                if (!reducedMotion) {
+                    window.updateWatPhnomAnimation(watPhnomObj, elapsed);
+                    moteSystem.rotation.y = elapsed * 0.022;
+                }
+
+                stepEnvironment(dt);
+                updateProjectedHotspots();
+                renderer.render(scene, camera);
+
+                if (firstFrame) {
+                    firstFrame = false;
+                    container.classList.add('is-ready');
+                }
+            }
+
+            animate();
+        })();
+    </script>
+</body>
+</html>
