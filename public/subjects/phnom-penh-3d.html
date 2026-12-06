@@ -15,6 +15,7 @@
         }
     </script>
     <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="./independence-monument-3d.js?v=1"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -396,6 +397,11 @@
                             <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">ARCHITECTURAL NOTES</div>
                             <p id="ppDrawerArch" class="mt-0.5" style="color: var(--arch-ink-muted);"></p>
                         </div>
+                        <div id="ppDrawerHotspotsWrap" class="hidden p-2 rounded-xl border space-y-1.5" style="background: var(--arch-surface); border-color: var(--arch-border);">
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">MONUMENT DETAIL HOTSPOTS</div>
+                            <div id="ppDrawerHotspots" class="flex flex-wrap gap-1"></div>
+                            <p id="ppDrawerHotspotNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);"></p>
+                        </div>
                         <div class="grid grid-cols-2 gap-2 pt-1">
                             <div class="p-2 rounded-xl border" style="background: var(--arch-surface); border-color: var(--arch-border);">
                                 <div class="text-[9px] font-bold tracking-[0.15em] uppercase" style="color: var(--arch-cyan);">HISTORICAL PERIOD</div>
@@ -768,12 +774,12 @@
                 category: 'MONUMENTS / MEMORIALS',
                 tier: 'district',
                 pos: [-0.9, 0.05, 3.6],
-                camPos: [3.8, 4.2, 8.2],
-                target: [-0.9, 0.55, 3.6],
+                camPos: [1.9, 2.6, 6.4],
+                target: [-0.9, 0.68, 3.6],
                 shortDesc: 'Lotus-form monument at the intersection of Norodom and Sihanouk boulevards.',
                 significance: 'Commemorates Cambodia’s independence from French protectorate rule in 1953.',
                 culturalSignificance: 'Focal civic landmark for national commemorations and ceremonial boulevard axes.',
-                architecturalNotes: 'Designed by Vann Molyvann with five tiered lotus-petal concrete bands inspired by classical Angkorian prasat towers.',
+                architecturalNotes: 'Designed by Cambodian architect Vann Molyvann as a vertical tiered lotus form with naga corner ornaments inspired by classical Khmer prasat architecture.',
                 period: 'Dedicated 1958',
                 thenNow: 'Civic boulevard roundabout and national independence memorial.',
                 related: ['national-museum', 'central-market'],
@@ -865,6 +871,22 @@
                 updateCompanionPrompt('Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
             };
 
+            function showIndependenceHotspotNote(hotspotId) {
+                const wrap = document.getElementById('ppDrawerHotspotsWrap');
+                const noteEl = document.getElementById('ppDrawerHotspotNote');
+                const listEl = document.getElementById('ppDrawerHotspots');
+                const items = Array.isArray(window.INDEPENDENCE_MONUMENT_HOTSPOTS) ? window.INDEPENDENCE_MONUMENT_HOTSPOTS : [];
+                if (!wrap || !noteEl || !listEl || !items.length) return;
+                const chosen = items.find(h => h.id === hotspotId) || items[0];
+                noteEl.textContent = chosen.title + ' — ' + chosen.text;
+                listEl.querySelectorAll('button[data-mon-hotspot]').forEach(b => {
+                    const active = b.getAttribute('data-mon-hotspot') === chosen.id;
+                    b.setAttribute('aria-pressed', String(active));
+                    b.style.borderColor = active ? 'var(--arch-gold)' : 'var(--arch-border)';
+                    b.style.color = active ? 'var(--arch-gold)' : 'var(--arch-ink-muted)';
+                });
+            }
+
             function openLandmarkDrawer(lm) {
                 if (!lm || !drawerEl) return;
                 document.getElementById('ppDrawerCategory').textContent = lm.category;
@@ -876,6 +898,31 @@
                 document.getElementById('ppDrawerPeriod').textContent = lm.period;
                 document.getElementById('ppDrawerThenNow').textContent = lm.thenNow;
                 document.getElementById('ppDrawerSources').textContent = lm.sources;
+                const hsWrap = document.getElementById('ppDrawerHotspotsWrap');
+                const hsList = document.getElementById('ppDrawerHotspots');
+                const hsItems = lm.id === 'independence-monument' && Array.isArray(window.INDEPENDENCE_MONUMENT_HOTSPOTS) ? window.INDEPENDENCE_MONUMENT_HOTSPOTS : [];
+                if (hsWrap && hsList) {
+                    if (hsItems.length) {
+                        hsList.innerHTML = '';
+                        hsItems.forEach(item => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.setAttribute('data-mon-hotspot', item.id);
+                            btn.setAttribute('aria-pressed', 'false');
+                            btn.className = 'archive-instrument-btn px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider border';
+                            btn.textContent = item.title;
+                            btn.addEventListener('click', () => {
+                                showIndependenceHotspotNote(item.id);
+                                updateCompanionPrompt(item.title + ': ' + item.text);
+                            });
+                            hsList.appendChild(btn);
+                        });
+                        hsWrap.classList.remove('hidden');
+                        showIndependenceHotspotNote(hsItems[0].id);
+                    } else {
+                        hsWrap.classList.add('hidden');
+                    }
+                }
                 const relWrap = document.getElementById('ppDrawerRelated');
                 relWrap.innerHTML = (lm.related || []).map(rid => {
                     const t = PHNOM_PENH_LANDMARKS.find(x => x.id === rid);
@@ -1107,6 +1154,9 @@
             const landmarkVisuals = new Map();
             const raycastMeshes = [];
             const confluenceRings = [];
+            let independenceMonumentObj = null;
+            let independenceNightApplied = null;
+            let independenceHotspotMeshes = [];
 
             PHNOM_PENH_LANDMARKS.forEach(lm => {
                 const g = new THREE.Group();
@@ -1148,22 +1198,47 @@
                     g.add(gable);
                     mainMesh = gable;
                 } else if (lm.id === 'independence-monument') {
-                    // Multi-tiered Vann Molyvann redented lotus-petal monument + circular plaza
-                    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.80, 0.08, 24), roadCreamMat); plaza.position.y = 0.04;
-                    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.24, 8), landmarkStoneMat); plinth.position.y = 0.20;
-                    g.add(plaza, plinth);
-                    let topTier;
-                    for (let i = 0; i < 5; i++) {
-                        const r = 0.40 - i * 0.055;
-                        const tier = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 1.06, 0.16, 4), terracottaMat);
-                        tier.position.y = 0.40 + i * 0.16; tier.rotation.y = Math.PI * 0.25;
-                        g.add(tier);
-                        topTier = tier;
+                    // Multi-tiered Vann Molyvann Independence Monument (Vimean Ekareach) detail pass + roundabout plaza
+                    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.86, 0.08, 28), roadCreamMat); plaza.position.y = 0.04;
+                    plaza.receiveShadow = !isMobileDevice;
+                    g.add(plaza);
+                    if (typeof window.createIndependenceMonument === 'function') {
+                        const mon = window.createIndependenceMonument({
+                            name: 'IndependenceMonument',
+                            night: ppNightMode,
+                            hotspots: true,
+                            shadows: !isMobileDevice,
+                            mediumDistance: 9.5,
+                            distantDistance: 21.0
+                        });
+                        if (mon) {
+                            mon.scale.setScalar(0.10);
+                            mon.position.set(0, 0.08, 0);
+                            mon.userData.landmarkId = lm.id;
+                            g.add(mon);
+                            independenceMonumentObj = mon;
+                            independenceNightApplied = ppNightMode;
+                            independenceHotspotMeshes = Array.isArray(mon.userData.hotspotMeshes) ? mon.userData.hotspotMeshes : [];
+                        }
                     }
-                    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.24, 4), landmarkGoldMat);
-                    cap.position.y = 1.24; cap.rotation.y = Math.PI * 0.25;
-                    g.add(cap);
-                    mainMesh = topTier;
+                    if (!independenceMonumentObj) {
+                        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.24, 8), landmarkStoneMat); plinth.position.y = 0.20;
+                        g.add(plinth);
+                        let topTier;
+                        for (let i = 0; i < 5; i++) {
+                            const r = 0.40 - i * 0.055;
+                            const tier = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 1.06, 0.16, 4), terracottaMat);
+                            tier.position.y = 0.40 + i * 0.16; tier.rotation.y = Math.PI * 0.25;
+                            g.add(tier);
+                            topTier = tier;
+                        }
+                        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.24, 4), landmarkGoldMat);
+                        cap.position.y = 1.24; cap.rotation.y = Math.PI * 0.25;
+                        g.add(cap);
+                        mainMesh = topTier;
+                    } else {
+                        mainMesh = plaza;
+                    }
                 } else if (lm.id === 'central-market') {
                     // Iconic Art Deco ribbed octagonal dome + 4 radiating cross wings!
                     const w1 = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.30, 0.36), landmarkStoneMat); w1.position.y = 0.15;
@@ -1246,11 +1321,22 @@
                 const activeId = lm ? lm.id : null;
                 landmarkVisuals.forEach((vis, id) => {
                     const match = id === activeId;
-                    vis.cyanEdges.visible = match;
-                    vis.goldEdges.visible = match;
+                    if (id === 'independence-monument' && independenceMonumentObj && typeof window.setIndependenceMonumentHover === 'function') {
+                        vis.cyanEdges.visible = false;
+                        vis.goldEdges.visible = false;
+                        window.setIndependenceMonumentHover(independenceMonumentObj, match);
+                    } else {
+                        vis.cyanEdges.visible = match;
+                        vis.goldEdges.visible = match;
+                    }
                 });
                 cityBlockMat.opacity = activeId ? 0.72 : 0.96;
                 cityWireMat.opacity = activeId ? 0.42 : (ppNightMode ? 0.22 : 0.28);
+            }
+            function syncIndependenceHotspots(visible) {
+                if (independenceMonumentObj && typeof window.setIndependenceMonumentHotspotsVisible === 'function') {
+                    window.setIndependenceMonumentHotspotsVisible(independenceMonumentObj, visible);
+                }
             }
 
             function positionPpCard(lm) {
@@ -1294,7 +1380,10 @@
                 if (cardEl) cardEl.classList.add('hidden');
                 hoveredLandmark = null;
                 if (connectorLine) connectorLine.setAttribute('opacity', '0');
-                if (!selectedLandmark) applyLandmarkHighlight(null);
+                if (!selectedLandmark) {
+                    applyLandmarkHighlight(null);
+                    syncIndependenceHotspots(false);
+                }
             }
 
             const ppOrbit = {
@@ -1307,7 +1396,7 @@
                 const camV = new THREE.Vector3(...lm.camPos);
                 const tgtV = new THREE.Vector3(...lm.target);
                 const d = camV.clone().sub(tgtV);
-                const r = THREE.MathUtils.clamp(d.length(), 5.2, 28.0);
+                const r = THREE.MathUtils.clamp(d.length(), 2.2, 28.0);
                 ppOrbit.targetRadius = r;
                 ppOrbit.targetPhi = THREE.MathUtils.clamp(Math.acos(THREE.MathUtils.clamp(d.y / r, -1, 1)), 0.35, 1.32);
                 ppOrbit.targetTheta = Math.atan2(d.x, d.z);
@@ -1319,7 +1408,10 @@
                 showHoverCard(lm);
                 focusCameraOnLandmark(lm);
                 openLandmarkDrawer(lm);
-                updateCompanionPrompt('Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
+                syncIndependenceHotspots(lm.id === 'independence-monument');
+                updateCompanionPrompt(lm.id === 'independence-monument'
+                    ? 'Inspecting Independence Monument. Tap any golden hotspot node or detail chip to study Vann Molyvann\u2019s design.'
+                    : 'Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
             };
 
             document.getElementById('ppExploreLandmarkBtn').addEventListener('click', () => {
@@ -1335,10 +1427,11 @@
             const ptrNdc = new THREE.Vector2();
             const dom = renderer.domElement;
             dom.addEventListener('contextmenu', e => e.preventDefault());
-            let dragMode = null, lastPtr = { x: 0, y: 0 }, pinch0 = null;
+            let dragMode = null, lastPtr = { x: 0, y: 0 }, downPtr = { x: 0, y: 0 }, pinch0 = null;
 
             dom.addEventListener('pointerdown', (e) => {
                 lastPtr = { x: e.clientX, y: e.clientY };
+                downPtr = { x: e.clientX, y: e.clientY };
                 dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
                 try { dom.setPointerCapture(e.pointerId); } catch (_) {}
             });
@@ -1361,6 +1454,18 @@
                     return;
                 }
                 raycaster.setFromCamera(ptrNdc, camera);
+                const visibleHotspots = independenceHotspotMeshes.filter(m => m.visible);
+                if (visibleHotspots.length > 0) {
+                    const hsHits = raycaster.intersectObjects(visibleHotspots, false);
+                    if (hsHits.length > 0) {
+                        const ud = hsHits[0].object.userData;
+                        dom.style.cursor = 'pointer';
+                        if (ud && ud.title && ud.text) {
+                            updateCompanionPrompt(ud.title + ': ' + ud.text);
+                        }
+                        return;
+                    }
+                }
                 const hits = raycaster.intersectObjects(raycastMeshes, false);
                 if (hits.length > 0 && showLandmarks) {
                     const found = PHNOM_PENH_LANDMARKS.find(x => x.id === hits[0].object.userData.landmarkId);
@@ -1368,16 +1473,36 @@
                 }
                 dom.style.cursor = 'grab';
             });
-            dom.addEventListener('pointerup', () => { dragMode = null; });
+            dom.addEventListener('pointerup', (e) => {
+                const moved = Math.hypot(e.clientX - downPtr.x, e.clientY - downPtr.y);
+                dragMode = null;
+                if (moved < 6) {
+                    const visibleHotspots = independenceHotspotMeshes.filter(m => m.visible);
+                    if (visibleHotspots.length > 0) {
+                        const rect = dom.getBoundingClientRect();
+                        ptrNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                        ptrNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                        raycaster.setFromCamera(ptrNdc, camera);
+                        const hsHits = raycaster.intersectObjects(visibleHotspots, false);
+                        if (hsHits.length > 0) {
+                            const ud = hsHits[0].object.userData;
+                            const indLm = PHNOM_PENH_LANDMARKS.find(x => x.id === 'independence-monument');
+                            if (indLm && drawerEl && drawerEl.classList.contains('hidden')) openLandmarkDrawer(indLm);
+                            if (ud && ud.id) showIndependenceHotspotNote(ud.id);
+                            if (ud && ud.title && ud.text) updateCompanionPrompt(ud.title + ': ' + ud.text);
+                        }
+                    }
+                }
+            });
             dom.addEventListener('pointercancel', () => { dragMode = null; });
-            dom.addEventListener('wheel', (e) => { e.preventDefault(); ppOrbit.targetRadius = THREE.MathUtils.clamp(ppOrbit.targetRadius + e.deltaY * 0.012, 5.2, 28.0); }, { passive: false });
+            dom.addEventListener('wheel', (e) => { e.preventDefault(); ppOrbit.targetRadius = THREE.MathUtils.clamp(ppOrbit.targetRadius + e.deltaY * 0.012, 2.2, 28.0); }, { passive: false });
             dom.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 2) { dragMode = 'pinch'; pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
             }, { passive: true });
             dom.addEventListener('touchmove', (e) => {
                 if (e.touches.length === 2 && dragMode === 'pinch') {
                     const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-                    if (pinch0) { ppOrbit.targetRadius = THREE.MathUtils.clamp(ppOrbit.targetRadius + (pinch0 - dist) * 0.03, 5.2, 28.0); pinch0 = dist; }
+                    if (pinch0) { ppOrbit.targetRadius = THREE.MathUtils.clamp(ppOrbit.targetRadius + (pinch0 - dist) * 0.03, 2.2, 28.0); pinch0 = dist; }
                 }
             }, { passive: true });
             dom.addEventListener('touchend', () => { pinch0 = null; dragMode = null; });
@@ -1423,7 +1548,12 @@
                 } else if (key === 'aerial') {
                     ppOrbit.targetTheta = 0.0; ppOrbit.targetPhi = 0.36; ppOrbit.targetRadius = 22.8; ppOrbit.targetPan.set(0.4, 0.0, 0.4);
                 } else if (key === 'independence') {
-                    ppOrbit.targetTheta = -0.34; ppOrbit.targetPhi = 1.06; ppOrbit.targetRadius = 10.6; ppOrbit.targetPan.set(-1.3, 0.3, 2.4);
+                    ppOrbit.targetTheta = 0.78; ppOrbit.targetPhi = 1.06; ppOrbit.targetRadius = 4.4; ppOrbit.targetPan.set(-0.9, 0.68, 3.6);
+                    syncIndependenceHotspots(true);
+                    return;
+                }
+                if (!selectedLandmark || selectedLandmark.id !== 'independence-monument') {
+                    syncIndependenceHotspots(false);
                 }
             };
             if (connBtn) {
@@ -1450,6 +1580,10 @@
                 hazeMat.color.setHex(c.bgHex); gridHelper.material.opacity = c.gridOpacity;
                 hemi.color.setHex(c.hemiSkyHex); hemi.groundColor.setHex(c.hemiGroundHex);
                 sun.color.setHex(c.sunColorHex); cyanFill.color.setHex(c.fillColorHex);
+                if (independenceMonumentObj && typeof window.setIndependenceMonumentArchiveMode === 'function') {
+                    window.setIndependenceMonumentArchiveMode(independenceMonumentObj, ppNightMode);
+                    independenceNightApplied = ppNightMode;
+                }
             };
 
             const transitionBanner = document.getElementById('ppTransitionBanner');
@@ -1473,11 +1607,12 @@
                 tourCounter.textContent = 'STOP ' + String(cityTourIdx + 1).padStart(2, '0') + ' / ' + String(PHNOM_PENH_LANDMARKS.length).padStart(2, '0');
                 tourStatus.textContent = 'Guided stop: ' + lm.name;
                 selectedLandmark = lm; showHoverCard(lm); focusCameraOnLandmark(lm);
+                syncIndependenceHotspots(lm.id === 'independence-monument');
             }
             document.getElementById('ppStartTourBtn').addEventListener('click', () => { tourControls.classList.remove('hidden'); goCityTourStop(0); });
             document.getElementById('ppTourPrevBtn').addEventListener('click', () => goCityTourStop(cityTourIdx - 1));
             document.getElementById('ppTourNextBtn').addEventListener('click', () => goCityTourStop(cityTourIdx + 1));
-            document.getElementById('ppTourExitBtn').addEventListener('click', () => { selectedLandmark = null; tourControls.classList.add('hidden'); hideHoverCard(); tourStatus.textContent = 'Free 3D city exploration active.'; });
+            document.getElementById('ppTourExitBtn').addEventListener('click', () => { selectedLandmark = null; syncIndependenceHotspots(false); tourControls.classList.add('hidden'); hideHoverCard(); tourStatus.textContent = 'Free 3D city exploration active.'; });
 
             // Deep-link hash support (e.g. #chaktomuk-confluence from Middle Period chamber)
             function applyPhnomPenhHash() {
@@ -1518,6 +1653,11 @@
                 const bOp = THREE.MathUtils.lerp(a.beacon, b.beacon, f);
                 nightBeaconMat.opacity = bOp * (reducedMotion ? 1 : (0.82 + 0.18 * Math.sin(t * 2.2)));
                 nightBeaconMeshes.forEach(m => { m.visible = bOp > 0.04; });
+                const solarNight = h >= 18.8 || h < 5.85;
+                if (independenceMonumentObj && solarNight !== independenceNightApplied && typeof window.setIndependenceMonumentArchiveMode === 'function') {
+                    window.setIndependenceMonumentArchiveMode(independenceMonumentObj, solarNight);
+                    independenceNightApplied = solarNight;
+                }
 
                 // East (+X Mekong confluence) -> Zenith -> West (-X) solar arc
                 if (h <= 18.6) {
@@ -1609,6 +1749,10 @@
                     ppOrbit.pan.z + ppOrbit.radius * sinPhi * Math.cos(ppOrbit.theta)
                 );
                 camera.lookAt(ppOrbit.pan);
+
+                if (independenceMonumentObj && independenceMonumentObj.userData && independenceMonumentObj.userData.lod) {
+                    independenceMonumentObj.userData.lod.update(camera);
+                }
 
                 if (!reducedMotion) {
                     riverWaterMat.opacity = (ppNightMode ? 0.86 : 0.80) + Math.sin(t * 1.1) * 0.03;
