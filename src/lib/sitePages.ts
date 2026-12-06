@@ -112,6 +112,7 @@ export const KHMER_SUBJECT_PAGES: Readonly<Record<string, { readonly title: stri
   'khmer-origins-lab': { title: 'Origins Data Lab', href: `${import.meta.env.BASE_URL}subjects/origins-data-lab.html` },
   'angkor-wat-3d': { title: 'Angkor Wat 3D', href: `${import.meta.env.BASE_URL}subjects/angkor-wat-3d.html` },
   'phnom-penh-3d': { title: 'Phnom Penh 3D', href: `${import.meta.env.BASE_URL}subjects/phnom-penh-3d.html` },
+  'cambodia-flag-3d': { title: 'Cambodia 3D Flag', href: `${import.meta.env.BASE_URL}subjects/cambodia-flag-3d.html` },
 };
 
 /** Hashes that always mean "the home page". */
