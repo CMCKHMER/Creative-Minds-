@@ -10,12 +10,15 @@ export function chartedSector(route: unknown) {
   return name ? { route, name } : null;
 }
 export const SIGNAL_FRESH_MS = 20 * 60_000;
-const fields = ['drillsToday', 'activeStudents', 'assignmentsWeek', 'updatedAt'] as const;
+export const SIGNAL_FUTURE_SKEW_MS = 5 * 60_000;
+const fields = ['drillsToday', 'drillsThisWeek', 'totalDrills', 'activeStudents', 'assignmentsWeek', 'updatedAt'] as const;
 const masks = fields.map((field) => `mask.fieldPaths=${field}`).join('&');
 export const UNIVERSE_SIGNAL_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/ticker_stats/latest?${masks}`;
 
 export interface UniverseSignal {
   drillsToday: number;
+  drillsThisWeek?: number;
+  totalDrills?: number;
   activeStudents: number;
   assignmentsWeek: number;
   updatedAt: number;
@@ -25,15 +28,27 @@ export function parseUniverseSignal(raw: unknown, now = Date.now()): UniverseSig
   const f = (raw as { fields?: Record<string, { integerValue?: unknown; timestampValue?: unknown; stringValue?: unknown }> } | null)?.fields;
   const time = f?.updatedAt?.timestampValue ?? f?.updatedAt?.stringValue;
   const updatedAt = typeof time === 'string' ? Date.parse(time) : NaN;
-  if (!Number.isFinite(updatedAt) || now - updatedAt > SIGNAL_FRESH_MS || updatedAt > now + 60_000) return null;
+  if (!Number.isFinite(updatedAt) || now - updatedAt > SIGNAL_FRESH_MS || updatedAt > now + SIGNAL_FUTURE_SKEW_MS) return null;
   const count = (key: string) => {
     const value = f?.[key]?.integerValue;
     if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))) return Number(value);
     return NaN;
   };
+  const validInt = (n: number) => Number.isSafeInteger(n) && n >= 0;
   const drillsToday = count('drillsToday'), activeStudents = count('activeStudents'), assignmentsWeek = count('assignmentsWeek');
-  if (![drillsToday, activeStudents, assignmentsWeek].every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
-  return { drillsToday, activeStudents, assignmentsWeek, updatedAt };
+  if (![drillsToday, activeStudents, assignmentsWeek].every(validInt)) return null;
+  const signal: UniverseSignal = { drillsToday, activeStudents, assignmentsWeek, updatedAt };
+  if (f && 'drillsThisWeek' in f) {
+    const drillsThisWeek = count('drillsThisWeek');
+    if (!validInt(drillsThisWeek)) return null;
+    signal.drillsThisWeek = drillsThisWeek;
+  }
+  if (f && 'totalDrills' in f) {
+    const totalDrills = count('totalDrills');
+    if (!validInt(totalDrills)) return null;
+    signal.totalDrills = totalDrills;
+  }
+  return signal;
 }
 
 /** Only aggregate counters. Never falls back to reading student-level attempts. */
