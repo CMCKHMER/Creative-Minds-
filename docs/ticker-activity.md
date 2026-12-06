@@ -1,13 +1,17 @@
 # Ticker activity and teacher rankings
 
 The public ticker displays anonymous totals from the scheduled
-`ticker_stats/latest` document. “Recorded practice submissions today” counts
-non-assignment `drill_attempts` rows; “public assignment submissions” counts
-rows with `drillSource: assignment` in the seven-day rollup. Neither claims to
-include private invite attempts or every kind of classroom activity. The
-existing `activeStudents` rollup deduplicates by display name, not authenticated
-identity, so it is not displayed as a count of people. The ticker never queries
-individual attempts or shows student names or scores. If the rollup is stale,
+`ticker_stats/latest` document. “Recorded practice submissions today” and
+“recorded practice submissions in the last 7 days” count non-assignment
+`drill_attempts` rows (`drillsToday` and `drillsThisWeek` in the ICT
+day/rolling-7-day windows); “total recorded public submissions” reports the
+exact all-time `drill_attempts` count (`totalDrills`); “public assignment
+submissions” counts rows with `drillSource: assignment` in the seven-day
+rollup. None of these include private invite attempts (`invite_attempts`) or
+every kind of classroom activity. The existing `activeStudents` rollup
+deduplicates by display name, not authenticated identity, so it is not
+displayed as a count of people. The ticker never queries individual attempts or
+shows student names or scores. If the rollup is stale (older than 20 minutes),
 invalid, or unavailable, the ticker says totals are unavailable; no data is
 fabricated or recovered from private results.
 

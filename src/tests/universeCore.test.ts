@@ -28,17 +28,31 @@ describe('privacy-preserving universe activity', () => {
   };
   it('reads only aggregate counters, including valid zeroes', () => {
     expect(UNIVERSE_SIGNAL_URL).toContain('/ticker_stats/latest?');
+    expect(UNIVERSE_SIGNAL_URL).toContain('mask.fieldPaths=drillsThisWeek');
+    expect(UNIVERSE_SIGNAL_URL).toContain('mask.fieldPaths=totalDrills');
     expect(UNIVERSE_SIGNAL_URL).not.toMatch(/leaderboard|drill_attempts/);
     expect(parseUniverseSignal({ fields }, now)).toEqual({ drillsToday: 3, assignmentsWeek: 7, activeStudents: 0, updatedAt: now - 300000 });
+    expect(parseUniverseSignal({
+      fields: {
+        ...fields,
+        drillsThisWeek: { integerValue: '104' },
+        totalDrills: { integerValue: '581' },
+        updatedAt: { stringValue: '2026-12-01T09:55:00.000Z' },
+      },
+    }, now)).toEqual({ drillsToday: 3, drillsThisWeek: 104, totalDrills: 581, assignmentsWeek: 7, activeStudents: 0, updatedAt: now - 300000 });
   });
   it('labels only known chartable sectors as a discovery', () => {
     expect(chartedSector('library')).toEqual({ route: 'library', name: 'Knowledge Vault' });
     expect(chartedSector('users-admin')).toBeNull();
   });
-  it('does not label stale, malformed, or future-dated data as current', () => {
+  it('tolerates mild client clock lag but rejects stale, malformed, or far-future data', () => {
+    // Device clock 3 minutes behind server clock still accepts a fresh rollup.
+    expect(parseUniverseSignal({ fields }, now - 8 * 60_000)).toEqual({ drillsToday: 3, assignmentsWeek: 7, activeStudents: 0, updatedAt: now - 300000 });
     expect(parseUniverseSignal({ fields }, now + 30 * 60_000)).toBeNull();
     expect(parseUniverseSignal({ fields }, now - 30 * 60_000)).toBeNull();
     expect(parseUniverseSignal({ fields: { ...fields, drillsToday: { integerValue: '' } } }, now)).toBeNull();
+    expect(parseUniverseSignal({ fields: { ...fields, drillsThisWeek: { integerValue: '-1' } } }, now)).toBeNull();
+    expect(parseUniverseSignal({ fields: { ...fields, totalDrills: { integerValue: 'abc' } } }, now)).toBeNull();
   });
 });
 
