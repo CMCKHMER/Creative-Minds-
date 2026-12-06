@@ -303,6 +303,9 @@
         if (dest.origin === global.location.origin &&
             (dest.pathname === base + 'subjects/cambodia-history.html' ||
              dest.pathname === base + 'subjects/khmer-time-archive.html' ||
+             dest.pathname === base + 'subjects/origins-data-lab.html' ||
+             dest.pathname === base + 'subjects/angkor-wat-3d.html' ||
+             dest.pathname === base + 'subjects/phnom-penh-3d.html' ||
              dest.pathname === base + 'subjects/science.html')) return;
       } catch (e) { /* invalid links remain subject to the normal gate */ }
     }
