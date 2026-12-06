@@ -1,0 +1,269 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import vm from 'node:vm';
+import { describe, expect, it } from 'vitest';
+import { KHMER_SUBJECT_PAGES } from '../lib/sitePages';
+import { TICKER_HIGHLIGHTS } from '../data/tickerHighlights';
+import { searchCore } from '../lib/coreSearch';
+
+const root = process.cwd();
+
+function makeMock2dContext() {
+  const ops = { fillRect: 0, gradients: 0 };
+  return {
+    ops,
+    fillStyle: '',
+    fillRect() { ops.fillRect++; },
+    createRadialGradient() {
+      ops.gradients++;
+      return { addColorStop() {} };
+    },
+  };
+}
+
+function bootThreeWithWatPhnom(withCanvas = true) {
+  const ctx2dList: ReturnType<typeof makeMock2dContext>[] = [];
+  const sandbox: Record<string, unknown> = {
+    console,
+    Math,
+    Date,
+    Float32Array,
+    Uint16Array,
+    Uint32Array,
+    setTimeout,
+    clearTimeout,
+    performance: { now: () => 0 },
+    document: withCanvas
+      ? {
+          getElementById: () => null,
+          createElement(tag: string) {
+            if (tag !== 'canvas') return {};
+            const c = makeMock2dContext();
+            ctx2dList.push(c);
+            return { width: 0, height: 0, getContext: () => c };
+          },
+        }
+      : undefined,
+  };
+  sandbox.window = sandbox;
+  sandbox.self = sandbox;
+  sandbox.globalThis = sandbox;
+  const ctx = vm.createContext(sandbox);
+  const threeCode = readFileSync(resolve(root, 'public/assets/vendor/three-r128.min.js'), 'utf8');
+  const wpCode = readFileSync(resolve(root, 'public/subjects/wat-phnom-3d.js'), 'utf8');
+  vm.runInContext(threeCode, ctx, { filename: 'three-r128.min.js' });
+  vm.runInContext(wpCode, ctx, { filename: 'wat-phnom-3d.js' });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return { win: sandbox as any, ctx2dList };
+}
+
+function measureRenderBudget(obj: {
+  traverse: (fn: (c: {
+    isMesh?: boolean;
+    isInstancedMesh?: boolean;
+    count?: number;
+    castShadow?: boolean;
+    geometry?: {
+      index?: { count: number } | null;
+      attributes?: { position?: { count: number } };
+    };
+  }) => void) => void;
+}) {
+  let meshes = 0;
+  let uniqueTris = 0;
+  let totalRenderedTris = 0;
+  let shadowCasters = 0;
+  let shadowTris = 0;
+  obj.traverse((c) => {
+    if (!c.isMesh || !c.geometry) return;
+    meshes++;
+    const g = c.geometry;
+    const t = g.index ? g.index.count / 3 : (g.attributes?.position ? g.attributes.position.count / 3 : 0);
+    const mult = c.isInstancedMesh ? (c.count ?? 1) : 1;
+    uniqueTris += t;
+    totalRenderedTris += t * mult;
+    if (c.castShadow) {
+      shadowCasters++;
+      shadowTris += t * mult;
+    }
+  });
+  return {
+    meshes,
+    uniqueTris: Math.round(uniqueTris),
+    totalRenderedTris: Math.round(totalRenderedTris),
+    shadowCasters,
+    shadowTris: Math.round(shadowTris),
+  };
+}
+
+describe('Wat Phnom canonical 3D builder (wat-phnom-3d.js)', () => {
+  it('exports the UMD API and 5 historically grounded hotspots', () => {
+    const { win } = bootThreeWithWatPhnom(true);
+    expect(win.CMCWatPhnom).toBeDefined();
+    expect(win.CMCWatPhnom.DESIGN_VERSION).toBe('wat-phnom-v1');
+    expect(typeof win.createWatPhnomMonument).toBe('function');
+    expect(typeof win.updateWatPhnomAnimation).toBe('function');
+    expect(typeof win.setWatPhnomHover).toBe('function');
+    expect(typeof win.setWatPhnomArchiveMode).toBe('function');
+    expect(typeof win.setWatPhnomHotspotsVisible).toBe('function');
+    expect(typeof win.getWatPhnomCameraTarget).toBe('function');
+    expect(Array.isArray(win.WAT_PHNOM_HOTSPOTS)).toBe(true);
+    expect(win.WAT_PHNOM_HOTSPOTS).toHaveLength(5);
+    const ids = win.WAT_PHNOM_HOTSPOTS.map((h: { id: string }) => h.id);
+    expect(ids).toEqual(['the-hill', 'stairway', 'lady-penh', 'temple', 'phnom-penh']);
+  });
+
+  it('keeps full showcase and 3-level LOD geometry strictly within smooth real-time GPU budgets', () => {
+    const { win } = bootThreeWithWatPhnom(true);
+    const full = win.createWatPhnomMonument({
+      rawMeters: true,
+      includePromenade: true,
+      singleLevel: true,
+      shadows: true,
+      shrineLight: true,
+    });
+    const fullBudget = measureRenderBudget(full);
+    expect(fullBudget.meshes).toBeLessThanOrEqual(85);
+    expect(fullBudget.uniqueTris).toBeLessThanOrEqual(4500);
+    expect(fullBudget.totalRenderedTris).toBeLessThanOrEqual(18000);
+    expect(fullBudget.shadowCasters).toBeLessThanOrEqual(10);
+    expect(fullBudget.shadowTris).toBeLessThanOrEqual(1600);
+    expect(full.getObjectByName('PreahVihearSanctuary')).toBeDefined();
+    expect(full.getObjectByName('PonheaYatStupa')).toBeDefined();
+    expect(full.getObjectByName('DaunPenhShrine')).toBeDefined();
+    expect(full.getObjectByName('GrandNagaStairway')).toBeDefined();
+
+    const embedded = win.createWatPhnomMonument({
+      night: false,
+      hotspots: true,
+      shadows: true,
+    });
+    const levels = embedded.userData.lod.levels;
+    expect(levels).toHaveLength(3);
+    const lod0 = measureRenderBudget(levels[0].object);
+    const lod1 = measureRenderBudget(levels[1].object);
+    const lod2 = measureRenderBudget(levels[2].object);
+    expect(lod0.totalRenderedTris).toBeLessThanOrEqual(18000);
+    expect(lod1.totalRenderedTris).toBeLessThanOrEqual(1200);
+    expect(lod2.totalRenderedTris).toBeLessThanOrEqual(200);
+    expect(lod2.shadowCasters).toBe(0);
+  });
+
+  it('supports hover outline, day/night mode, hotspot toggles, shrine animation, camera targets, and headless fallback', () => {
+    const { win } = bootThreeWithWatPhnom(false);
+    const group = win.createWatPhnomMonument({ night: false, hotspots: true, shrineLight: true });
+    expect(group).toBeTruthy();
+
+    win.setWatPhnomHover(group, true);
+    expect(group.userData.outlineGroup.visible).toBe(true);
+    expect(group.userData.materials.cyan.opacity).toBeGreaterThan(0.5);
+    win.setWatPhnomHover(group, false);
+    expect(group.userData.outlineGroup.visible).toBe(false);
+    expect(group.userData.materials.cyan.opacity).toBe(0);
+
+    win.setWatPhnomHotspotsVisible(group, true);
+    expect(group.userData.hotspotMeshes.every((m: { visible: boolean }) => m.visible)).toBe(true);
+    win.setWatPhnomHotspotsVisible(group, false);
+    expect(group.userData.hotspotMeshes.every((m: { visible: boolean }) => !m.visible)).toBe(true);
+
+    win.setWatPhnomArchiveMode(group, true);
+    expect(group.userData.archiveNight).toBe(true);
+    expect(group.userData.materials.lanternHalo.opacity).toBeGreaterThan(0.8);
+    expect(group.userData.materials.vihearWall.emissiveIntensity).toBeGreaterThan(0.1);
+    win.setWatPhnomArchiveMode(group, false);
+    expect(group.userData.archiveNight).toBe(false);
+    expect(group.userData.materials.lanternHalo.opacity).toBeLessThan(0.4);
+    expect(group.userData.materials.vihearWall.emissiveIntensity).toBe(0);
+
+    expect(() => win.updateWatPhnomAnimation(group, 1.25)).not.toThrow();
+    const target = win.getWatPhnomCameraTarget(group, 'overview');
+    expect(target.position).toBeDefined();
+    expect(target.target).toBeDefined();
+  });
+});
+
+describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
+  it('ships an offline zero-CDN, compact framed wat-phnom-3d.html exhibit with static shadows and no backdrop-filter', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/wat-phnom-3d.html'), 'utf8');
+    expect(html).not.toMatch(/https?:\/\/(cdn\.|cdnjs\.|unpkg\.|fonts\.googleapis\.com|fonts\.gstatic\.com)/i);
+    expect(html).toContain('src="../assets/vendor/three-r128.min.js"');
+    expect(html).toContain('src="./wat-phnom-3d.js?v=1"');
+    expect(html).toContain('clamp(340px, 58vh, 520px)');
+    expect(html).toContain('shadowMap.autoUpdate = false');
+    expect(html).toMatch(/maxDim\s*=\s*1280/);
+    expect(html).not.toMatch(/backdrop-filter\s*:/i);
+    expect(html).toContain('Daun Penh');
+    expect(html).toContain('1372');
+    expect(html).toContain('Ponhea Yat');
+    expect(html).toContain('./independence-monument-3d.html');
+    expect(html).toContain('./phnom-penh-3d.html#wat-phnom');
+    expect(html).toContain('./khmer-time-archive.html#middle');
+
+    const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+    const lastInline = scripts.at(-1)?.[1] ?? '';
+    expect(lastInline.length).toBeGreaterThan(1000);
+    expect(() => new vm.Script(lastInline, { filename: 'wat-phnom-3d-inline.js' })).not.toThrow();
+  });
+
+  it('integrates canonical Wat Phnom alongside Independence Monument in the 3D city map & spatial map', () => {
+    const ppHtml = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
+    const headEnd = ppHtml.indexOf('</head>');
+    const wpScriptIdx = ppHtml.indexOf('<script src="./wat-phnom-3d.js?v=1"></script>');
+    expect(wpScriptIdx).toBeGreaterThan(0);
+    expect(wpScriptIdx).toBeLessThan(headEnd);
+    expect(ppHtml).toContain('window.createWatPhnomMonument(');
+    expect(ppHtml).toContain('window.setWatPhnomHover(');
+    expect(ppHtml).toContain('window.setWatPhnomArchiveMode(');
+    expect(ppHtml).toContain('window.updateWatPhnomAnimation(');
+    expect(ppHtml).toContain('data-pp-preset="wat-phnom"');
+    expect(ppHtml).toContain('Open Full Wat Phnom 3D Exhibit');
+    expect(ppHtml).toContain('Open Full Independence 3D Exhibit');
+
+    const mapSrc = readFileSync(resolve(root, 'public/subjects/cambodia-spatial-map.js'), 'utf8');
+    expect(mapSrc).toContain("id: 'watPhnom'");
+    expect(mapSrc).toContain("href: './wat-phnom-3d.html'");
+    expect(mapSrc).toContain("id: 'independenceMonument'");
+    expect(mapSrc).toContain("href: './independence-monument-3d.html'");
+  });
+
+  it('adds Wat Phnom founding story & canonical 3D diorama into Khmer Time Archive without resizing containers', () => {
+    const archiveHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
+    const headEnd = archiveHtml.indexOf('</head>');
+    const wpScriptIdx = archiveHtml.indexOf('<script src="./wat-phnom-3d.js?v=1"></script>');
+    expect(wpScriptIdx).toBeGreaterThan(0);
+    expect(wpScriptIdx).toBeLessThan(headEnd);
+    expect(archiveHtml).toContain('id="middle-3d-container" class="canvas-3d-box h-[300px] sm:h-[360px]"');
+    expect(archiveHtml).toContain('window.createWatPhnomMonument(');
+    expect(archiveHtml).toContain("data-mriver-tab=\"watphnom\"");
+    expect(archiveHtml).toContain('four bronze Buddha statues');
+    expect(archiveHtml).toContain('koki');
+    expect(archiveHtml).toContain('mid-wat-phnom');
+    expect(archiveHtml).toContain('% MIDDLE_SHIFT_STEPS.length');
+    expect(archiveHtml).toContain('href="./wat-phnom-3d.html"');
+    expect(archiveHtml).toContain('href="./independence-monument-3d.html"');
+  });
+
+  it('features BOTH Wat Phnom and Independence Monument standalone on the front hero pages, sphere, spotlight & search', () => {
+    expect(KHMER_SUBJECT_PAGES['wat-phnom-3d']?.href).toContain('subjects/wat-phnom-3d.html');
+    expect(KHMER_SUBJECT_PAGES['independence-monument-3d']?.href).toContain('subjects/independence-monument-3d.html');
+    expect(TICKER_HIGHLIGHTS.some((h) => h.id === 'wat-phnom-3d' && h.href.includes('wat-phnom-3d.html'))).toBe(true);
+    expect(TICKER_HIGHLIGHTS.some((h) => h.id === 'independence-monument-3d' && h.href.includes('independence-monument-3d.html'))).toBe(true);
+
+    const sphereHtml = readFileSync(resolve(root, 'public/hologram-navigation.html'), 'utf8');
+    expect(sphereHtml).toContain("'wat-phnom-3d':");
+    expect(sphereHtml).toContain("'independence-monument-3d':");
+    expect(sphereHtml).toContain("['9', 'Explorers']");
+
+    const indHtml = readFileSync(resolve(root, 'public/subjects/independence-monument-3d.html'), 'utf8');
+    expect(indHtml).toContain('href="./wat-phnom-3d.html"');
+    expect(indHtml).toContain('href="./cambodia-history.html"');
+
+    const wpHits = searchCore('wat phnom');
+    expect(wpHits[0]?.page.id).toBe('wat-phnom-3d');
+    const indHits = searchCore('independence monument');
+    expect(indHits[0]?.page.id).toBe('independence-monument-3d');
+    const ppHits = searchCore('phnom penh');
+    expect(ppHits[0]?.page.id).toBe('phnom-penh-3d');
+  });
+});
