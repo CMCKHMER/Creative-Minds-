@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Vimean Ekareach — Interactive 3D Historical Exhibit of Cambodia's Independence Monument designed by Vann Molyvann (1958–1962), with Day, Golden Hour, and Night illumination.">
+    <title>Vimean Ekareach — Independence Monument 3D Exhibit · Creative Minds Cambodia</title>
+    <script src="../assets/js/cmc-auth-gate.js"></script>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="./independence-monument-3d.js?v=2"></script>
+    <style>
+        :root {
+            --khmer-red: #8B1E24;
+            --khmer-crimson: #A82830;
+            --khmer-gold: #D4AF37;
+            --khmer-amber: #F2C166;
+            --khmer-bronze: #8C6A43;
+            --obsidian: #08090C;
+            --ink: #F4EFE6;
+            --ink-soft: #D6D3D1;
+            --ink-muted: #A8A29E;
+            --font-serif: "Cormorant Garamond", "Palatino Linotype", Georgia, "Times New Roman", serif;
+            --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-khmer: "Kantumruy Pro", "Noto Sans Khmer", "Khmer OS System", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--obsidian);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #canvas-container canvas:active { cursor: grabbing; }
+
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(circle at 50% 48%, transparent 45%, rgba(6, 7, 10, 0.72) 100%);
+        }
+
+        #hotspots-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(16, 18, 24, 0.84) 0%, rgba(10, 11, 15, 0.92) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .glass-pill {
+            background: rgba(13, 15, 21, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            color: var(--ink-soft);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            font-family: inherit;
+        }
+        .glass-pill:hover {
+            border-color: rgba(242, 193, 102, 0.65);
+            background: rgba(139, 30, 36, 0.34);
+            color: var(--khmer-amber);
+        }
+        .glass-pill.active {
+            background: linear-gradient(135deg, rgba(139, 30, 36, 0.78), rgba(88, 18, 22, 0.88));
+            border-color: rgba(242, 193, 102, 0.88);
+            color: var(--khmer-amber);
+            box-shadow: 0 0 18px rgba(168, 40, 48, 0.45);
+        }
+        button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--khmer-amber);
+            outline-offset: 2px;
+        }
+
+        /* Atmospheric Entry / Timeline Exit Curtain */
+        #transition-curtain {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: var(--obsidian);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+            text-align: center;
+            padding: 24px;
+        }
+        #transition-curtain.is-interactive { pointer-events: auto; }
+        .curtain-khmer {
+            font-family: var(--font-khmer);
+            color: rgba(242, 193, 102, 0.85);
+            font-size: 14px;
+            letter-spacing: 0.14em;
+            margin-bottom: 10px;
+        }
+        .curtain-title {
+            font-family: var(--font-serif);
+            font-size: clamp(1.9rem, 4vw, 2.75rem);
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            color: #F5F5F4;
+            margin-bottom: 12px;
+        }
+        .curtain-rule {
+            width: 160px;
+            height: 1px;
+            margin: 0 auto 12px;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.75), transparent);
+        }
+        .curtain-sub {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.25em;
+            color: var(--ink-muted);
+        }
+        .curtain-actions {
+            margin-top: 28px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .curtain-actions[hidden] { display: none; }
+        .curtain-btn {
+            padding: 10px 20px;
+            border-radius: 999px;
+            font-size: 11px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* Main Exhibit UI Chrome */
+        #ui-chrome {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.95s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+        }
+        #ui-chrome.is-visible { opacity: 1; }
+        @media (min-width: 640px) { #ui-chrome { padding: 24px; } }
+        @media (min-width: 1024px) { #ui-chrome { padding: 30px; } }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+        }
+        .brand-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        .nav-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        .era-badge {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(139, 30, 36, 0.28);
+            border: 1px solid rgba(168, 40, 48, 0.46);
+            font-size: 10.5px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--khmer-amber);
+        }
+        @media (min-width: 640px) { .era-badge { display: inline-flex; } }
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--khmer-amber);
+            animation: softPulse 2s ease-in-out infinite;
+        }
+        .title-block { padding-left: 2px; }
+        .title-khmer {
+            font-family: var(--font-khmer);
+            font-size: 13px;
+            color: rgba(242, 193, 102, 0.92);
+            letter-spacing: 0.08em;
+        }
+        .title-main {
+            font-family: var(--font-serif);
+            font-size: clamp(1.65rem, 3.6vw, 2.7rem);
+            line-height: 1.02;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            color: #F5F5F4;
+            text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+            margin-top: 2px;
+        }
+        .title-sub {
+            font-size: 12px;
+            color: var(--ink-muted);
+            margin-top: 4px;
+            letter-spacing: 0.03em;
+        }
+
+        /* Atmosphere Controls */
+        .env-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+            margin-left: auto;
+        }
+        .env-group {
+            border-radius: 999px;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .env-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .env-btn:hover { color: #fff; }
+        .env-btn.active {
+            background: rgba(139, 30, 36, 0.65);
+            border-color: rgba(212, 175, 55, 0.55);
+            color: var(--khmer-amber);
+        }
+        .env-btn span { display: none; }
+        @media (min-width: 768px) { .env-btn span { display: inline; } }
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 3D Projected Hotspots */
+        .hotspot-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            cursor: pointer;
+            pointer-events: auto;
+            background: transparent;
+            border: 0;
+            padding: 0;
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hotspot-core {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(242, 193, 102, 0.95) 0%, rgba(168, 40, 48, 0.85) 60%, rgba(10, 11, 15, 0.9) 100%);
+            border: 1.5px solid rgba(242, 193, 102, 0.9);
+            box-shadow: 0 0 18px rgba(242, 193, 102, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .hotspot-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #fff;
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+        }
+        .hotspot-ring {
+            position: absolute;
+            inset: -6px;
+            border-radius: 999px;
+            border: 1px solid rgba(242, 193, 102, 0.55);
+            animation: pulseRing 2.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
+        .hotspot-marker:hover .hotspot-core,
+        .hotspot-marker.selected .hotspot-core {
+            transform: scale(1.18);
+            background: radial-gradient(circle, #FFF3D1 0%, #D4AF37 55%, #8B1E24 100%);
+            box-shadow: 0 0 26px rgba(242, 193, 102, 0.95);
+        }
+        .hotspot-label {
+            position: absolute;
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            white-space: nowrap;
+            background: rgba(10, 12, 16, 0.88);
+            border: 1px solid rgba(212, 175, 55, 0.38);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        @media (hover: hover) {
+            .hotspot-marker:hover .hotspot-label {
+                opacity: 1;
+                transform: translateY(-50%) translateX(3px);
+            }
+        }
+        .hotspot-marker.selected .hotspot-label {
+            opacity: 1;
+            border-color: rgba(242, 193, 102, 0.85);
+            color: var(--khmer-amber);
+        }
+
+        /* Historical Detail Drawer */
+        .middle-slot {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            margin: 10px 0;
+            pointer-events: none;
+            min-height: 0;
+        }
+        @media (min-width: 640px) { .middle-slot { align-items: center; } }
+
+        #info-drawer {
+            border-radius: 18px;
+            width: 100%;
+            max-width: 400px;
+            max-height: 54vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            pointer-events: auto;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+            user-select: text;
+        }
+        @media (min-width: 640px) {
+            #info-drawer {
+                max-height: 66vh;
+                transform: translateX(28px);
+            }
+        }
+        #info-drawer.is-open {
+            opacity: 1;
+            transform: translate(0, 0);
+        }
+        #info-drawer[hidden] { display: none; }
+
+        .drawer-accent-bar {
+            height: 4px;
+            width: 100%;
+            background: linear-gradient(90deg, var(--khmer-red), var(--khmer-gold), var(--khmer-red));
+            flex-shrink: 0;
+        }
+        .drawer-scroll {
+            padding: 20px 22px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .drawer-scroll::-webkit-scrollbar { width: 4px; }
+        .drawer-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+        .drawer-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.35); border-radius: 4px; }
+        .drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .drawer-cat {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            padding: 4px 10px;
+            border-radius: 5px;
+            background: rgba(139, 30, 36, 0.38);
+            color: var(--khmer-amber);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+        }
+        .drawer-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            border: 0;
+            background: transparent;
+            color: var(--ink-muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, color 0.2s;
+        }
+        .drawer-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+        .drawer-khmer {
+            font-family: var(--font-khmer);
+            font-size: 12px;
+            color: rgba(212, 175, 55, 0.88);
+            margin-top: 4px;
+        }
+        .drawer-title {
+            font-family: var(--font-serif);
+            font-size: clamp(1.55rem, 2.6vw, 1.9rem);
+            color: #F5F5F4;
+            font-weight: 600;
+            line-height: 1.15;
+            margin: 3px 0 12px;
+        }
+        .drawer-body {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            font-size: 13px;
+            line-height: 1.64;
+            color: var(--ink-soft);
+            font-weight: 300;
+        }
+        .drawer-facts {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(212, 175, 55, 0.22);
+        }
+        .fact-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 9px;
+            padding: 9px 10px;
+        }
+        .fact-label {
+            font-size: 9.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--ink-muted);
+        }
+        .fact-val {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--khmer-amber);
+            margin-top: 2px;
+        }
+        .drawer-foot {
+            padding: 12px 20px;
+            background: rgba(0, 0, 0, 0.38);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+        .drawer-step {
+            color: var(--ink-muted);
+            letter-spacing: 0.12em;
+            font-size: 11px;
+        }
+        .drawer-next {
+            background: transparent;
+            border: 0;
+            color: var(--khmer-amber);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .drawer-next:hover { color: #FDE68A; }
+
+        /* Bottom Bar: Archive Guide Sphere & Quick Hotspot Bar */
+        .bottombar {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+        }
+        @media (min-width: 1024px) {
+            .bottombar {
+                flex-direction: row;
+                align-items: flex-end;
+            }
+        }
+        .guide-card {
+            border-radius: 16px;
+            padding: 12px 16px;
+            max-width: 450px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border-left: 2px solid var(--khmer-gold);
+        }
+        .guide-orb-wrap {
+            position: relative;
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .guide-orb {
+            width: 100%;
+            height: 100%;
+            border-radius: 999px;
+            background: radial-gradient(circle at 32% 30%, #FFF7DC 0%, #F2C166 28%, #C67D28 62%, #6E1419 92%);
+            box-shadow: 0 0 22px rgba(242, 193, 102, 0.55), inset 0 0 12px rgba(255, 255, 255, 0.65);
+            animation: orbFloat 4s ease-in-out infinite;
+        }
+        .guide-orb-halo {
+            position: absolute;
+            inset: -5px;
+            border-radius: 999px;
+            border: 1px dashed rgba(242, 193, 102, 0.45);
+            animation: spinSlow 14s linear infinite;
+            pointer-events: none;
+        }
+        .guide-orb.speaking {
+            animation: orbSpeak 0.7s ease-in-out infinite alternate;
+            box-shadow: 0 0 32px rgba(242, 193, 102, 0.92), inset 0 0 16px rgba(255, 255, 255, 0.85);
+        }
+        .guide-copy { flex: 1; min-width: 0; }
+        .guide-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+        .guide-tag {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--khmer-gold);
+            font-weight: 600;
+        }
+        .orbit-badge {
+            font-size: 10px;
+            color: var(--ink-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .orbit-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: #34D399;
+        }
+        .orbit-dot.is-manual { background: var(--khmer-amber); }
+        #guide-dialogue {
+            font-size: 12.5px;
+            line-height: 1.42;
+            color: #E7E5E4;
+            transition: opacity 0.2s ease;
+        }
+        #guide-suggestion-btn {
+            margin-top: 6px;
+            background: transparent;
+            border: 0;
+            color: var(--khmer-amber);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 0;
+        }
+        #guide-suggestion-btn:hover { text-decoration: underline; }
+        #guide-suggestion-btn[hidden] { display: none; }
+
+        .quick-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            pointer-events: auto;
+            scrollbar-width: none;
+        }
+        .quick-bar::-webkit-scrollbar { display: none; }
+        .quick-spot-btn {
+            padding: 9px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+        .quick-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--khmer-gold);
+        }
+
+        /* Non-WebGL Fallback */
+        #webgl-fallback {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: grid;
+            place-items: center;
+            background: var(--obsidian);
+            padding: 28px;
+            text-align: center;
+        }
+        #webgl-fallback[hidden] { display: none; }
+        #webgl-fallback .fallback-card {
+            max-width: 440px;
+            padding: 28px;
+            border-radius: 20px;
+        }
+        #webgl-fallback h2 {
+            font-family: var(--font-serif);
+            font-size: 28px;
+            margin-bottom: 8px;
+            color: var(--khmer-amber);
+        }
+        #webgl-fallback p {
+            font-size: 13px;
+            line-height: 1.65;
+            color: var(--ink-soft);
+            margin-bottom: 18px;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            75% { transform: scale(1.55); opacity: 0; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        @keyframes softPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        @keyframes orbFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-3px) scale(1.03); }
+        }
+        @keyframes orbSpeak {
+            0% { transform: scale(0.96); }
+            100% { transform: scale(1.08); }
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hotspot-ring, .pulse-dot, .guide-orb, .guide-orb-halo { animation: none !important; }
+            #transition-curtain, #ui-chrome, #info-drawer { transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container" aria-label="Interactive 3D Independence Monument exhibit"></div>
+    <div class="vignette-overlay" aria-hidden="true"></div>
+    <div id="hotspots-layer"></div>
+
+    <!-- Atmospheric Entry / Timeline Exit Curtain -->
+    <div id="transition-curtain" role="status" aria-live="polite">
+        <p class="curtain-khmer">វិមានឯករាជ្យ • ភ្នំពេញ</p>
+        <h2 id="curtain-title" class="curtain-title">Entering Phnom Penh, 1958</h2>
+        <div class="curtain-rule" aria-hidden="true"></div>
+        <p id="curtain-subtitle" class="curtain-sub">Khmer History Living Archive</p>
+        <div id="curtain-actions" class="curtain-actions" hidden>
+            <button id="reenter-btn" type="button" class="glass-pill curtain-btn">Return to Monument Exhibit</button>
+            <a href="./khmer-time-archive.html#modern" class="glass-pill active curtain-btn">Open Full Timeline →</a>
+        </div>
+    </div>
+
+    <!-- Non-WebGL Graceful Fallback -->
+    <div id="webgl-fallback" hidden>
+        <div class="glass-panel fallback-card">
+            <p class="curtain-khmer">វិមានឯករាជ្យ</p>
+            <h2>Independence Monument (1958–1962)</h2>
+            <p>Your browser does not currently expose WebGL 3D rendering. Designed by Cambodian architect Vann Molyvann, Vimean Ekareach rises 37 meters in five lotus tiers guarded by 100 seven-headed Nagas to commemorate November 9, 1953.</p>
+            <a href="./khmer-time-archive.html#modern" class="glass-pill active curtain-btn">← Return to Modern Cambodia Archive</a>
+        </div>
+    </div>
+
+    <!-- Main UI Chrome -->
+    <div id="ui-chrome">
+        <header class="topbar">
+            <div class="brand-col">
+                <div class="nav-pills">
+                    <button id="timeline-exit-btn" type="button" class="glass-pill nav-btn" title="Return to Khmer History Timeline">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                        <span>Timeline</span>
+                    </button>
+                    <a href="./phnom-penh-3d.html" class="glass-pill nav-btn" title="View Phnom Penh 3D City Archive">Phnom Penh 3D</a>
+                    <span class="era-badge">
+                        <span class="pulse-dot" aria-hidden="true"></span>
+                        1953 — Modern Era
+                    </span>
+                </div>
+
+                <div class="title-block">
+                    <p class="title-khmer">វិមានឯករាជ្យ</p>
+                    <h1 class="title-main">Independence Monument</h1>
+                    <p class="title-sub">Phnom Penh, Kingdom of Cambodia • Architect Vann Molyvann</p>
+                </div>
+            </div>
+
+            <div class="env-bar">
+                <div class="glass-panel env-group" role="group" aria-label="Lighting Atmosphere">
+                    <button type="button" data-mode="day" class="env-btn" aria-pressed="false" title="Daylight (D)">
+                        <svg width="14" height="14" fill="none" stroke="#FCD34D" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path></svg>
+                        <span>Day</span>
+                    </button>
+                    <button type="button" data-mode="golden" class="env-btn" aria-pressed="false" title="Golden Hour (G)">
+                        <svg width="14" height="14" fill="none" stroke="#FB923C" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0l-1.414-1.414M7.05 7.05L5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <span>Golden</span>
+                    </button>
+                    <button type="button" data-mode="night" class="env-btn active" aria-pressed="true" title="Night Illumination (N)">
+                        <svg width="14" height="14" fill="none" stroke="#F2C166" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                        <span>Night</span>
+                    </button>
+                </div>
+
+                <button id="reset-cam-btn" type="button" class="glass-pill icon-btn" title="Reset Showcase Camera (R)" aria-label="Reset Showcase Camera">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="middle-slot">
+            <aside id="info-drawer" class="glass-panel" hidden aria-label="Historical point of interest">
+                <div class="drawer-accent-bar" aria-hidden="true"></div>
+                <div class="drawer-scroll">
+                    <div class="drawer-head">
+                        <span id="panel-category" class="drawer-cat">Architecture</span>
+                        <button id="close-panel-btn" type="button" class="drawer-close" aria-label="Close Information">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <p id="panel-khmer" class="drawer-khmer">ស្ថាបត្យកម្មខ្មែរទំនើប</p>
+                    <h2 id="panel-title" class="drawer-title">New Khmer Architecture</h2>
+                    <div id="panel-body" class="drawer-body"></div>
+                    <div id="panel-facts" class="drawer-facts"></div>
+                </div>
+                <div class="drawer-foot">
+                    <span id="panel-step" class="drawer-step">01 / 05</span>
+                    <button id="next-hotspot-btn" type="button" class="drawer-next">
+                        <span>Next Point of Interest</span>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <footer class="bottombar">
+            <div class="glass-panel guide-card">
+                <button id="guide-orb-trigger" type="button" class="guide-orb-wrap" title="Ask Archive Guide for Suggestion" aria-label="Ask Archive Guide for next suggestion">
+                    <span class="guide-orb-halo" aria-hidden="true"></span>
+                    <span id="guide-orb" class="guide-orb" style="display:block;"></span>
+                </button>
+                <div class="guide-copy">
+                    <div class="guide-meta">
+                        <span class="guide-tag">Archive Guide</span>
+                        <span id="orbit-status" class="orbit-badge">
+                            <span class="orbit-dot" aria-hidden="true"></span>
+                            <span id="orbit-status-label">Showcase Orbit</span>
+                        </span>
+                    </div>
+                    <p id="guide-dialogue">Welcome to Independence Monument. Let’s take a closer look at one of Phnom Penh’s most recognizable national landmarks.</p>
+                    <button id="guide-suggestion-btn" type="button" hidden>
+                        <span id="guide-suggestion-text">Begin with Architecture →</span>
+                    </button>
+                </div>
+            </div>
+
+            <nav class="quick-bar" aria-label="Monument points of interest">
+                <button type="button" data-hotspot="architecture" class="quick-spot-btn glass-pill" aria-pressed="false">
+                    <span class="quick-dot" aria-hidden="true"></span>Architecture
+                </button>
+                <button type="button" data-hotspot="independence" class="quick-spot-btn glass-pill" aria-pressed="false">
+                    <span class="quick-dot" aria-hidden="true"></span>1953 Independence
+                </button>
+                <button type="button" data-hotspot="symbolism" class="quick-spot-btn glass-pill" aria-pressed="false">
+                    <span class="quick-dot" aria-hidden="true"></span>100 Nagas
+                </button>
+                <button type="button" data-hotspot="ceremonial" class="quick-spot-btn glass-pill" aria-pressed="false">
+                    <span class="quick-dot" aria-hidden="true"></span>Sacred Flame
+                </button>
+                <button type="button" data-hotspot="explore" class="quick-spot-btn glass-pill" aria-pressed="false" style="color:var(--khmer-amber);border-color:rgba(212,175,55,0.42);">
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7" /></svg>
+                    Close Inspection
+                </button>
+            </nav>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var fallbackEl = document.getElementById('webgl-fallback');
+            if (typeof THREE === 'undefined' || typeof window.createIndependenceMonument !== 'function') {
+                if (fallbackEl) fallbackEl.hidden = false;
+                return;
+            }
+
+            var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+            var reducedMotion = false;
+            try {
+                reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            } catch (_) { reducedMotion = false; }
+
+            var container = document.getElementById('canvas-container');
+            var renderer = null;
+            try {
+                renderer = new THREE.WebGLRenderer({
+                    antialias: !isMobile,
+                    powerPreference: 'high-performance'
+                });
+            } catch (_) {
+                renderer = null;
+            }
+            if (!renderer) {
+                if (fallbackEl) fallbackEl.hidden = false;
+                return;
+            }
+
+            // Deterministic PRNG for asphalt, skyline silhouettes, dust, clouds
+            function makeRng(seed) {
+                var s = seed >>> 0;
+                return function () {
+                    s = (s + 0x6D2B79F5) >>> 0;
+                    var t = Math.imul(s ^ (s >>> 15), 1 | s);
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+            var rng = makeRng(19621109);
+
+            // =================================================================
+            // 1. HISTORICAL HOTSPOTS DATA & GUIDE SCRIPT
+            // =================================================================
+            var HOTSPOTS = [
+                {
+                    id: 'architecture',
+                    index: '01 / 05',
+                    category: 'Architecture',
+                    khmer: 'ស្ថាបត្យកម្មខ្មែរទំនើប • វណ្ណ ម៉ូលីវណ្ណ',
+                    title: 'New Khmer Architecture',
+                    position: new THREE.Vector3(4.2, 13.5, 4.2),
+                    camTarget: new THREE.Vector3(0, 13.0, 0),
+                    camSpherical: { radius: 27, phi: 1.24, theta: 0.72 },
+                    paragraphs: [
+                        'Designed in 1958 by pioneering Cambodian state architect Vann Molyvann and completed in November 1962, Vimean Ekareach rises 37 meters above the intersection of Norodom and Sihanouk Boulevards.',
+                        'Rather than copying an ancient temple verbatim, Molyvann abstracted classical Angkorian proportions—referencing Banteay Srei—into crisp reinforced concrete clad in warm reddish-purple sandstone tones.'
+                    ],
+                    facts: [
+                        { label: 'Architect', value: 'Vann Molyvann' },
+                        { label: 'Constructed', value: '1958 – 1962' },
+                        { label: 'Total Height', value: '37 Meters' },
+                        { label: 'Style', value: 'New Khmer' }
+                    ],
+                    guideOnOpen: 'Notice how Vann Molyvann translated tenth-century Banteay Srei proportions into soaring modern geometry.',
+                    suggestNextId: 'symbolism',
+                    suggestText: 'Examine the 100 Naga motifs →'
+                },
+                {
+                    id: 'independence',
+                    index: '02 / 05',
+                    category: 'Independence',
+                    khmer: 'ទិវាបុណ្យឯករាជ្យជាតិ ៩ វិច្ឆិកា ១៩៥៣',
+                    title: 'Sovereignty Restored (1953)',
+                    position: new THREE.Vector3(-4.8, 5.2, 5.5),
+                    camTarget: new THREE.Vector3(0, 9.5, 0),
+                    camSpherical: { radius: 31, phi: 1.33, theta: -0.62 },
+                    paragraphs: [
+                        'On November 9, 1953, Cambodia achieved peaceful liberation after ninety years under the French Protectorate, led by King Norodom Sihanouk’s historic Royal Crusade for Independence.',
+                        'Anchored at the ceremonial heart of Phnom Penh, the monument stands both as a triumphal arch of national rebirth and a solemn cenotaph honoring Cambodian patriots who gave their lives for sovereignty.'
+                    ],
+                    facts: [
+                        { label: 'Independence', value: 'Nov 9, 1953' },
+                        { label: 'Inaugurated', value: 'Nov 9, 1962' },
+                        { label: 'Location', value: 'Central Roundabout' },
+                        { label: 'Dedication', value: 'National Sovereignty' }
+                    ],
+                    guideOnOpen: 'Every detail here commemorates November 9, 1953—the day Cambodia reclaimed full national sovereignty.',
+                    suggestNextId: 'ceremonial',
+                    suggestText: 'Step inside the Sacred Flame chamber →'
+                },
+                {
+                    id: 'symbolism',
+                    index: '03 / 05',
+                    category: 'Symbolism',
+                    khmer: 'ផ្កាឈូករីក និង នាគក្បាលប្រាំពីរ',
+                    title: 'Blossoming Lotus & 100 Nagas',
+                    position: new THREE.Vector3(0.0, 22.8, 3.6),
+                    camTarget: new THREE.Vector3(0, 21.0, 0),
+                    camSpherical: { radius: 22, phi: 1.18, theta: 0.12 },
+                    paragraphs: [
+                        'Unlike traditional stupas that taper passively, Vimean Ekareach surges upward in five ascending tiers shaped like a blossoming lotus flower—a timeless Khmer emblem of purity, awakening, and renewal.',
+                        'Guarding the five lotus tiers are exactly one hundred multi-headed Nagas. In Khmer cosmology, the seven-headed Naga bridges earth and heaven while serving as the sacred protector of the realm.'
+                    ],
+                    facts: [
+                        { label: 'Ascending Tiers', value: '5 Lotus Levels' },
+                        { label: 'Guardian Nagas', value: '100 Sculptures' },
+                        { label: 'Naga Heads', value: '7-Headed Hoods' },
+                        { label: 'Primary Motif', value: 'Rising Lotus Bud' }
+                    ],
+                    guideOnOpen: 'Look closely at the five ascending cornices: twenty sculpted Nagas crown each tier, totaling one hundred guardians.',
+                    suggestNextId: 'explore',
+                    suggestText: 'Enter Close Architectural Mode →'
+                },
+                {
+                    id: 'ceremonial',
+                    index: '04 / 05',
+                    category: 'Ceremonial Role',
+                    khmer: 'ភ្លើងជ័យជាតិ និង ពិធីគោរពវិញ្ញាណក្ខន្ធ',
+                    title: 'The Royal Eternal Flame',
+                    position: new THREE.Vector3(0.0, 6.2, 4.4),
+                    camTarget: new THREE.Vector3(0, 6.4, 0),
+                    camSpherical: { radius: 18.5, phi: 1.38, theta: 0.0 },
+                    paragraphs: [
+                        'Beneath the towering spire, four slender cardinal archways open into an inner sanctuary housing a carved lotus pedestal and ceremonial bronze brazier.',
+                        'During Independence Day and major state commemorations, the King of Cambodia presides over the lighting of the Victory Flame while floral wreaths are laid along the stepped stone terrace.'
+                    ],
+                    facts: [
+                        { label: 'Sanctuary Plan', value: '4 Cardinal Arches' },
+                        { label: 'Centerpiece', value: 'Victory Flame Pedestal' },
+                        { label: 'Annual Rite', value: 'November 9 Torch' },
+                        { label: 'Orientation', value: 'N • S • E • W Axes' }
+                    ],
+                    guideOnOpen: 'Inside the four cardinal arches burns the ceremonial Victory Flame, lit by the monarch during national commemorations.',
+                    suggestNextId: 'architecture',
+                    suggestText: 'Review Vann Molyvann’s Architecture →'
+                },
+                {
+                    id: 'explore',
+                    index: '05 / 05',
+                    category: 'Explore Monument',
+                    khmer: 'ការពិនិត្យលម្អិតលើរចនាសម្ព័ន្ធ',
+                    title: 'Architectural Observation Mode',
+                    position: new THREE.Vector3(-3.2, 17.8, -3.2),
+                    camTarget: new THREE.Vector3(0, 16.5, 0),
+                    camSpherical: { radius: 19.5, phi: 1.08, theta: -2.35 },
+                    paragraphs: [
+                        'You are now in close architectural observation mode. Drag smoothly to orbit around the redented cruciform plan—an ancient Khmer geometric technique where stepped corners multiply shadow lines and vertical rhythm.',
+                        'Try switching between Day, Golden Hour, and Night illumination in the top-right bar to observe how directional light sculpts each lotus tier.'
+                    ],
+                    facts: [
+                        { label: 'Plan Geometry', value: 'Redented Cruciform' },
+                        { label: 'Camera Mode', value: 'Close Inspection' },
+                        { label: 'Controls', value: 'Drag & Pinch Zoom' },
+                        { label: 'Lighting', value: '3 Atmospheric States' }
+                    ],
+                    guideOnOpen: 'Take your time orbiting close to the upper tiers—notice how the recessed corners create dramatic vertical shadow lines.',
+                    suggestNextId: 'independence',
+                    suggestText: 'Explore 1953 Historical Context →'
+                }
+            ];
+
+            // =================================================================
+            // 2. SCENE, RENDERER, SKY DOME & PROCEDURAL TEXTURES
+            // =================================================================
+            var scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x090B12, 0.0082);
+
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.16;
+            container.appendChild(renderer.domElement);
+
+            var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 320);
+
+            var skyUniforms = {
+                topColor: { value: new THREE.Color(0x05070E) },
+                horizonColor: { value: new THREE.Color(0x191626) },
+                sunGlowColor: { value: new THREE.Color(0x6E2420) },
+                sunDir: { value: new THREE.Vector3(-0.6, 0.18, -0.75).normalize() }
+            };
+
+            var skyMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: skyUniforms,
+                vertexShader: [
+                    'varying vec3 vWorldPosition;',
+                    'void main() {',
+                    '  vec4 worldPosition = modelMatrix * vec4(position, 1.0);',
+                    '  vWorldPosition = worldPosition.xyz;',
+                    '  gl_Position = projectionMatrix * viewMatrix * worldPosition;',
+                    '}'
+                ].join('\n'),
+                fragmentShader: [
+                    'uniform vec3 topColor;',
+                    'uniform vec3 horizonColor;',
+                    'uniform vec3 sunGlowColor;',
+                    'uniform vec3 sunDir;',
+                    'varying vec3 vWorldPosition;',
+                    'void main() {',
+                    '  vec3 dir = normalize(vWorldPosition);',
+                    '  float h = clamp(dir.y * 1.35 + 0.05, 0.0, 1.0);',
+                    '  vec3 col = mix(horizonColor, topColor, pow(h, 0.65));',
+                    '  float sunAmt = max(dot(dir, sunDir), 0.0);',
+                    '  col += sunGlowColor * pow(sunAmt, 7.0) * 0.55;',
+                    '  gl_FragColor = vec4(col, 1.0);',
+                    '}'
+                ].join('\n')
+            });
+            scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 32, 20), skyMat));
+
+            function createRoadTexture() {
+                var size = 512;
+                var canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                var ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#171920';
+                ctx.fillRect(0, 0, size, size);
+                for (var i = 0; i < 8000; i++) {
+                    var x = rng() * size;
+                    var y = rng() * size;
+                    var v = 20 + rng() * 18;
+                    ctx.fillStyle = 'rgb(' + (v | 0) + ',' + (v | 0) + ',' + ((v + 4) | 0) + ')';
+                    ctx.fillRect(x, y, 2, 2);
+                }
+                var tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(10, 10);
+                return tex;
+            }
+
+            var monApi = window.CMCIndependenceMonument;
+            var stoneTex = monApi.createSandstoneTextures();
+            var roadTex = createRoadTexture();
+            var warmGlowTex = monApi.createGlowSpriteTexture('rgba(255, 228, 165, 1)', 'rgba(235, 130, 45, 0.32)');
+            var redGlowTex = monApi.createGlowSpriteTexture('rgba(255, 195, 120, 0.9)', 'rgba(168, 40, 48, 0.24)');
+
+            // =================================================================
+            // 3. CANONICAL HERO MONUMENT (Full 37m Scale + Terrace)
+            // =================================================================
+            var monumentGroup = window.createIndependenceMonument({
+                name: 'IndependenceMonument',
+                rawMeters: true,
+                includeTerrace: true,
+                singleLevel: true,
+                hotspots: false,
+                shadows: true,
+                flameLight: true,
+                skipArchiveColorMode: true
+            });
+            scene.add(monumentGroup);
+
+            // =================================================================
+            // 4. IMMEDIATE PHNOM PENH ROUNDABOUT PLAZA & SKYLINE SILHOUETTES
+            // =================================================================
+            var plazaGraniteMat = new THREE.MeshStandardMaterial({
+                bumpMap: stoneTex.bumpMap,
+                bumpScale: 0.03,
+                color: 0x38343A,
+                roughness: 0.68,
+                metalness: 0.1
+            });
+            var plazaStepLightMat = new THREE.MeshStandardMaterial({ color: 0x5E5456, roughness: 0.65, metalness: 0.08 });
+            var lawnMat = new THREE.MeshStandardMaterial({ color: 0x1B3022, roughness: 0.92, metalness: 0.0 });
+            var hedgeMat = new THREE.MeshStandardMaterial({ color: 0x15281C, roughness: 0.88 });
+            var asphaltMat = new THREE.MeshStandardMaterial({
+                map: roadTex,
+                bumpMap: roadTex,
+                bumpScale: 0.02,
+                color: 0x22252E,
+                roughness: 0.42,
+                metalness: 0.14
+            });
+            var distantCityMat = new THREE.MeshStandardMaterial({ color: 0x11141E, roughness: 0.95, metalness: 0.05 });
+
+            var envGroup = new THREE.Group();
+            scene.add(envGroup);
+
+            var islandCurb = new THREE.Mesh(new THREE.CylinderGeometry(23.4, 23.6, 0.32, 72), plazaStepLightMat);
+            islandCurb.position.y = 0.16;
+            islandCurb.receiveShadow = true;
+            envGroup.add(islandCurb);
+
+            var islandLawn = new THREE.Mesh(new THREE.CylinderGeometry(22.9, 22.9, 0.36, 72), lawnMat);
+            islandLawn.position.y = 0.18;
+            islandLawn.receiveShadow = true;
+            envGroup.add(islandLawn);
+
+            for (var i = 0; i < 4; i++) {
+                var walkAngle = (i * Math.PI) / 2;
+                var walkway = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.39, 9.6), plazaGraniteMat);
+                walkway.position.set(Math.sin(walkAngle) * 17.8, 0.195, Math.cos(walkAngle) * 17.8);
+                walkway.rotation.y = walkAngle;
+                walkway.receiveShadow = true;
+                envGroup.add(walkway);
+
+                var diagAngle = walkAngle + Math.PI / 4;
+                var hedgeArc = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 1.1), hedgeMat);
+                hedgeArc.position.set(Math.sin(diagAngle) * 17.2, 0.5, Math.cos(diagAngle) * 17.2);
+                hedgeArc.rotation.y = diagAngle;
+                hedgeArc.castShadow = true;
+                hedgeArc.receiveShadow = true;
+                envGroup.add(hedgeArc);
+            }
+
+            var roadDisk = new THREE.Mesh(new THREE.CylinderGeometry(145, 145, 0.1, 64), asphaltMat);
+            roadDisk.position.y = -0.05;
+            roadDisk.receiveShadow = true;
+            envGroup.add(roadDisk);
+
+            var goldDashMat = new THREE.MeshBasicMaterial({ color: 0x9C7A3C, transparent: true, opacity: 0.45 });
+            var slateDashMat = new THREE.MeshBasicMaterial({ color: 0x565B68, transparent: true, opacity: 0.26 });
+            var shortDashGeo = new THREE.PlaneGeometry(1.6, 0.16);
+            var longDashGeo = new THREE.PlaneGeometry(2.8, 0.16);
+
+            [27.5, 32.5, 37.5].forEach(function (laneR, idx) {
+                var dashCount = idx === 1 ? 44 : 64;
+                for (var d = 0; d < dashCount; d++) {
+                    if (idx === 1 && d % 2 === 1) continue;
+                    var a = (d / dashCount) * Math.PI * 2;
+                    var mark = new THREE.Mesh(idx === 1 ? shortDashGeo : longDashGeo, idx === 0 ? goldDashMat : slateDashMat);
+                    mark.rotation.x = -Math.PI / 2;
+                    mark.rotation.z = -a;
+                    mark.position.set(Math.cos(a) * laneR, 0.02, Math.sin(a) * laneR);
+                    envGroup.add(mark);
+                }
+            });
+
+            for (var q = 0; q < 4; q++) {
+                var qAngle = (q * Math.PI) / 2 + Math.PI / 4;
+                var parkRingGeo = new THREE.RingGeometry(41.5, 86, 24, 1, qAngle - 0.58, 1.16);
+                parkRingGeo.rotateX(-Math.PI / 2);
+                var parkSector = new THREE.Mesh(parkRingGeo, plazaGraniteMat);
+                parkSector.position.y = 0.16;
+                parkSector.receiveShadow = true;
+                envGroup.add(parkSector);
+
+                var turfGeo = new THREE.RingGeometry(44.5, 82, 24, 1, qAngle - 0.53, 1.06);
+                turfGeo.rotateX(-Math.PI / 2);
+                var turfSector = new THREE.Mesh(turfGeo, lawnMat);
+                turfSector.position.y = 0.19;
+                turfSector.receiveShadow = true;
+                envGroup.add(turfSector);
+            }
+
+            // Swaying tropical trees around outer boulevard ring
+            var animatedTrees = [];
+            var trunkMat = new THREE.MeshStandardMaterial({ color: 0x3A2B22, roughness: 0.9 });
+            var canopyMat = new THREE.MeshStandardMaterial({ color: 0x1A3323, roughness: 0.85 });
+            var treeAngles = [];
+            for (var tq = 0; tq < 4; tq++) {
+                var baseA = (tq * Math.PI) / 2 + Math.PI / 4;
+                [-0.42, -0.21, 0, 0.21, 0.42].forEach(function (offset) {
+                    treeAngles.push({ angle: baseA + offset, radius: 47.5 + Math.abs(offset) * 8 });
+                });
+                [-0.32, 0, 0.32].forEach(function (offset) {
+                    treeAngles.push({ angle: baseA + offset, radius: 58.0 });
+                });
+            }
+            var puffGeoUnit = new THREE.DodecahedronGeometry(1, 1);
+            treeAngles.forEach(function (spot, idx) {
+                var tree = new THREE.Group();
+                var hScale = 0.85 + (idx % 4) * 0.14;
+                var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * hScale, 0.3 * hScale, 3.8 * hScale, 7), trunkMat);
+                trunk.position.y = 1.9 * hScale;
+                trunk.castShadow = !isMobile;
+                tree.add(trunk);
+
+                var crownGroup = new THREE.Group();
+                crownGroup.position.y = 3.8 * hScale;
+                [
+                    [0, 0.9, 0, 1.9],
+                    [-0.95, 0.4, 0.5, 1.45],
+                    [0.95, 0.45, -0.4, 1.5],
+                    [0.2, 0.5, 0.95, 1.4]
+                ].forEach(function (p) {
+                    var puff = new THREE.Mesh(puffGeoUnit, canopyMat);
+                    puff.position.set(p[0] * hScale, p[1] * hScale, p[2] * hScale);
+                    puff.scale.set(p[3] * hScale, p[3] * hScale * 0.78, p[3] * hScale);
+                    crownGroup.add(puff);
+                });
+                tree.add(crownGroup);
+                tree.position.set(Math.cos(spot.angle) * spot.radius, 0.18, Math.sin(spot.angle) * spot.radius);
+                envGroup.add(tree);
+                animatedTrees.push({ group: crownGroup, phase: idx * 0.9 });
+            });
+
+            // Outer curb street lighting
+            var streetLampSprites = [];
+            var lampPostMat = new THREE.MeshStandardMaterial({ color: 0x23262E, metalness: 0.6, roughness: 0.45 });
+            var lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xFFD594 });
+            var lampHaloMat = new THREE.SpriteMaterial({
+                map: warmGlowTex,
+                color: 0xFFB85C,
+                transparent: true,
+                opacity: 0.82,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            for (var l = 0; l < 12; l++) {
+                var lAngle = (l / 12) * Math.PI * 2 + 0.13;
+                var lamp = new THREE.Group();
+                var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 6.2, 8), lampPostMat);
+                pole.position.y = 3.1;
+                lamp.add(pole);
+
+                var arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.08), lampPostMat);
+                arm.position.set(-0.48, 6.15, 0);
+                lamp.add(arm);
+
+                var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), lampBulbMat);
+                bulb.position.set(-0.95, 6.02, 0);
+                lamp.add(bulb);
+
+                var halo = new THREE.Sprite(lampHaloMat);
+                halo.scale.set(4.2, 4.2, 1);
+                halo.position.set(-0.95, 6.0, 0);
+                lamp.add(halo);
+                streetLampSprites.push(halo);
+
+                lamp.position.set(Math.cos(lAngle) * 42.4, 0.16, Math.sin(lAngle) * 42.4);
+                lamp.rotation.y = -lAngle;
+                envGroup.add(lamp);
+            }
+
+            // Distant urban horizon silhouettes keeping cardinal corridors clear
+            var silhouetteCount = 34;
+            var silhouetteInstanced = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), distantCityMat, silhouetteCount);
+            var dummy = new THREE.Object3D();
+            for (var s = 0; s < silhouetteCount; s++) {
+                var ang = (s / silhouetteCount) * Math.PI * 2 + (rng() - 0.5) * 0.08;
+                var modAng = Math.abs(((ang % (Math.PI / 2)) + (Math.PI / 2)) % (Math.PI / 2));
+                var dist = (modAng < 0.13 || modAng > (Math.PI / 2 - 0.13)) ? 148 : 96 + rng() * 38;
+                var w = 7 + rng() * 11;
+                var d = 7 + rng() * 10;
+                var h = 8 + rng() * 24;
+                dummy.position.set(Math.cos(ang) * dist, h * 0.5, Math.sin(ang) * dist);
+                dummy.rotation.set(0, -ang, 0);
+                dummy.scale.set(w, h, d);
+                dummy.updateMatrix();
+                silhouetteInstanced.setMatrixAt(s, dummy.matrix);
+            }
+            silhouetteInstanced.instanceMatrix.needsUpdate = true;
+            envGroup.add(silhouetteInstanced);
+
+            // Illuminated golden dust motes
+            var dustCount = isMobile ? 90 : 180;
+            var dustPositions = new Float32Array(dustCount * 3);
+            for (var di = 0; di < dustCount; di++) {
+                var dr = 3.5 + rng() * 20;
+                var dTheta = rng() * Math.PI * 2;
+                dustPositions[di * 3] = Math.cos(dTheta) * dr;
+                dustPositions[di * 3 + 1] = 1.5 + rng() * 34;
+                dustPositions[di * 3 + 2] = Math.sin(dTheta) * dr;
+            }
+            var dustGeo = new THREE.BufferGeometry();
+            dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+            var dustMat = new THREE.PointsMaterial({
+                map: warmGlowTex,
+                size: 0.55,
+                color: 0xF5C978,
+                transparent: true,
+                opacity: 0.52,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            var dustParticles = new THREE.Points(dustGeo, dustMat);
+            scene.add(dustParticles);
+
+            // High-altitude drifting clouds
+            var cloudSprites = [];
+            var cloudTex = monApi.createGlowSpriteTexture('rgba(160, 145, 175, 0.12)', 'rgba(80, 70, 95, 0.04)');
+            var cloudMat = new THREE.SpriteMaterial({
+                map: cloudTex,
+                color: 0x4C415C,
+                transparent: true,
+                opacity: 0.35,
+                depthWrite: false
+            });
+            for (var ci = 0; ci < 10; ci++) {
+                var cl = new THREE.Sprite(cloudMat);
+                var cAng = (ci / 10) * Math.PI * 2;
+                var cDist = 105 + rng() * 45;
+                cl.position.set(Math.cos(cAng) * cDist, 48 + rng() * 24, Math.sin(cAng) * cDist);
+                cl.scale.set(65, 20, 1);
+                scene.add(cl);
+                cloudSprites.push({ sprite: cl, angle: cAng, dist: cDist, speed: 0.004 + rng() * 0.003 });
+            }
+
+            // =================================================================
+            // 5. CINEMATIC LIGHTING & DAY / GOLDEN HOUR / NIGHT ENGINE
+            // =================================================================
+            var hemiLight = new THREE.HemisphereLight(0x28304A, 0x1A1110, 0.55);
+            scene.add(hemiLight);
+
+            var keyDirLight = new THREE.DirectionalLight(0x9AB4E8, 0.35);
+            keyDirLight.position.set(-32, 46, -24);
+            keyDirLight.castShadow = true;
+            keyDirLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
+            keyDirLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
+            keyDirLight.shadow.camera.near = 10;
+            keyDirLight.shadow.camera.far = 140;
+            var dBound = 28;
+            keyDirLight.shadow.camera.left = -dBound;
+            keyDirLight.shadow.camera.right = dBound;
+            keyDirLight.shadow.camera.top = dBound + 12;
+            keyDirLight.shadow.camera.bottom = -12;
+            keyDirLight.shadow.bias = -0.0005;
+            scene.add(keyDirLight);
+
+            var monumentUplights = [];
+            for (var u = 0; u < 4; u++) {
+                var uAng = (u * Math.PI) / 2 + Math.PI / 4;
+                var spotLight = new THREE.SpotLight(0xFFA94D, 2.95, 52, Math.PI * 0.28, 0.65, 1.35);
+                spotLight.position.set(Math.cos(uAng) * 11.5, 1.3, Math.sin(uAng) * 11.5);
+                spotLight.target.position.set(0, 21, 0);
+                if (u < 2 && !isMobile) {
+                    spotLight.castShadow = true;
+                    spotLight.shadow.bias = -0.0006;
+                }
+                scene.add(spotLight);
+                scene.add(spotLight.target);
+                monumentUplights.push(spotLight);
+            }
+
+            var spireAccentLight = new THREE.PointLight(0xE87A3D, 1.75, 34, 1.5);
+            spireAccentLight.position.set(-6, 28, 6);
+            scene.add(spireAccentLight);
+
+            var monumentAura = new THREE.Sprite(
+                new THREE.SpriteMaterial({
+                    map: redGlowTex,
+                    color: 0xD97B38,
+                    transparent: true,
+                    opacity: 0.36,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                })
+            );
+            monumentAura.position.set(0, 17, 0);
+            monumentAura.scale.set(34, 42, 1);
+            scene.add(monumentAura);
+
+            var ENV_PRESETS = {
+                night: {
+                    skyTop: new THREE.Color(0x05070E),
+                    skyHorizon: new THREE.Color(0x161424),
+                    sunGlow: new THREE.Color(0x5E1F22),
+                    sunDir: new THREE.Vector3(-0.6, 0.15, -0.75).normalize(),
+                    fogColor: new THREE.Color(0x090B12),
+                    fogDensity: 0.0085,
+                    hemiSky: new THREE.Color(0x2A3558),
+                    hemiGround: new THREE.Color(0x1C1110),
+                    hemiInt: 0.52,
+                    dirColor: new THREE.Color(0x9AB4E8),
+                    dirPos: new THREE.Vector3(-32, 46, -24),
+                    dirInt: 0.32,
+                    uplightInt: 2.95,
+                    spireInt: 1.75,
+                    lampOpacity: 0.82,
+                    dustOpacity: 0.55,
+                    auraOpacity: 0.36,
+                    cloudColor: new THREE.Color(0x4C415C),
+                    exposure: 1.16
+                },
+                golden: {
+                    skyTop: new THREE.Color(0x1D2847),
+                    skyHorizon: new THREE.Color(0xC96238),
+                    sunGlow: new THREE.Color(0xFFAE52),
+                    sunDir: new THREE.Vector3(-0.82, 0.22, -0.52).normalize(),
+                    fogColor: new THREE.Color(0x422624),
+                    fogDensity: 0.0068,
+                    hemiSky: new THREE.Color(0xF0A36A),
+                    hemiGround: new THREE.Color(0x2E1A16),
+                    hemiInt: 0.85,
+                    dirColor: new THREE.Color(0xFF9E4A),
+                    dirPos: new THREE.Vector3(-48, 22, -32),
+                    dirInt: 2.35,
+                    uplightInt: 1.15,
+                    spireInt: 0.9,
+                    lampOpacity: 0.35,
+                    dustOpacity: 0.42,
+                    auraOpacity: 0.22,
+                    cloudColor: new THREE.Color(0xE0895E),
+                    exposure: 1.08
+                },
+                day: {
+                    skyTop: new THREE.Color(0x2A5C94),
+                    skyHorizon: new THREE.Color(0x8EB6D4),
+                    sunGlow: new THREE.Color(0xFFF3D6),
+                    sunDir: new THREE.Vector3(0.55, 0.72, 0.42).normalize(),
+                    fogColor: new THREE.Color(0x7B9BB8),
+                    fogDensity: 0.0046,
+                    hemiSky: new THREE.Color(0xB8D8F8),
+                    hemiGround: new THREE.Color(0x423832),
+                    hemiInt: 1.05,
+                    dirColor: new THREE.Color(0xFFF2DC),
+                    dirPos: new THREE.Vector3(38, 58, 30),
+                    dirInt: 2.45,
+                    uplightInt: 0.15,
+                    spireInt: 0.15,
+                    lampOpacity: 0.0,
+                    dustOpacity: 0.12,
+                    auraOpacity: 0.0,
+                    cloudColor: new THREE.Color(0xFFFFFF),
+                    exposure: 1.02
+                }
+            };
+            var activeEnvPreset = ENV_PRESETS.night;
+
+            // =================================================================
+            // 6. SHOWCASE CAMERA SYSTEM (MUSEUM ORBIT & TRANSITIONS)
+            // =================================================================
+            var camState = {
+                radius: 76,
+                phi: 1.38,
+                theta: -0.65,
+                target: new THREE.Vector3(0, 14.5, 0),
+                goalRadius: isMobile ? 47 : 41,
+                goalPhi: 1.28,
+                goalTheta: 0.35,
+                goalTarget: new THREE.Vector3(0, 15.2, 0),
+                isDragging: false,
+                pointerDownPos: { x: 0, y: 0 },
+                prevPointerPos: { x: 0, y: 0 },
+                pinchStartDist: 0,
+                pinchStartRadius: 43,
+                lastInteractionTime: 0,
+                idleDelayMs: 3800,
+                baseOrbitSpeed: 0.075,
+                inIntroTransition: true,
+                inExitTransition: false,
+                focusedHotspotId: null
+            };
+
+            function clampCameraGoals() {
+                camState.goalRadius = Math.max(16.5, Math.min(64, camState.goalRadius));
+                camState.goalPhi = Math.max(0.78, Math.min(1.47, camState.goalPhi));
+            }
+
+            var domCanvas = renderer.domElement;
+            domCanvas.addEventListener('mousedown', function (e) {
+                if (camState.inIntroTransition || camState.inExitTransition) return;
+                camState.isDragging = true;
+                camState.pointerDownPos = { x: e.clientX, y: e.clientY };
+                camState.prevPointerPos = { x: e.clientX, y: e.clientY };
+                camState.lastInteractionTime = performance.now();
+                updateOrbitBadge('Manual View');
+            });
+            window.addEventListener('mousemove', function (e) {
+                if (!camState.isDragging) return;
+                var dx = e.clientX - camState.prevPointerPos.x;
+                var dy = e.clientY - camState.prevPointerPos.y;
+                camState.prevPointerPos = { x: e.clientX, y: e.clientY };
+                camState.goalTheta -= dx * 0.0048;
+                camState.goalPhi -= dy * 0.0036;
+                clampCameraGoals();
+                camState.lastInteractionTime = performance.now();
+            });
+            window.addEventListener('mouseup', function (e) {
+                if (!camState.isDragging) return;
+                camState.isDragging = false;
+                var moveDist = Math.hypot(e.clientX - camState.pointerDownPos.x, e.clientY - camState.pointerDownPos.y);
+                if (moveDist < 5 && camState.focusedHotspotId) closeHotspotPanel(true);
+            });
+            domCanvas.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                if (camState.inIntroTransition || camState.inExitTransition) return;
+                camState.goalRadius += e.deltaY * 0.024;
+                camState.goalTarget.y = THREE.MathUtils.clamp(17.5 - (camState.goalRadius - 20) * 0.08, 12.5, 17.5);
+                clampCameraGoals();
+                camState.lastInteractionTime = performance.now();
+                updateOrbitBadge('Manual Zoom');
+            }, { passive: false });
+
+            domCanvas.addEventListener('touchstart', function (e) {
+                if (camState.inIntroTransition || camState.inExitTransition) return;
+                camState.lastInteractionTime = performance.now();
+                if (e.touches.length === 1) {
+                    camState.isDragging = true;
+                    camState.pointerDownPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    camState.prevPointerPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    updateOrbitBadge('Touch Orbit');
+                } else if (e.touches.length === 2) {
+                    camState.isDragging = false;
+                    camState.pinchStartDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    camState.pinchStartRadius = camState.goalRadius;
+                }
+            }, { passive: true });
+            domCanvas.addEventListener('touchmove', function (e) {
+                if (camState.inIntroTransition || camState.inExitTransition) return;
+                camState.lastInteractionTime = performance.now();
+                if (e.touches.length === 1 && camState.isDragging) {
+                    var dx = e.touches[0].clientX - camState.prevPointerPos.x;
+                    var dy = e.touches[0].clientY - camState.prevPointerPos.y;
+                    camState.prevPointerPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    camState.goalTheta -= dx * 0.0058;
+                    camState.goalPhi -= dy * 0.0042;
+                    clampCameraGoals();
+                } else if (e.touches.length === 2 && camState.pinchStartDist > 0) {
+                    var dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    camState.goalRadius = camState.pinchStartRadius * (camState.pinchStartDist / Math.max(20, dist));
+                    clampCameraGoals();
+                }
+            }, { passive: true });
+            domCanvas.addEventListener('touchend', function (e) {
+                if (e.changedTouches.length === 1 && e.touches.length === 0) {
+                    var moveDist = Math.hypot(
+                        e.changedTouches[0].clientX - camState.pointerDownPos.x,
+                        e.changedTouches[0].clientY - camState.pointerDownPos.y
+                    );
+                    if (moveDist < 8 && camState.focusedHotspotId) closeHotspotPanel(true);
+                }
+                if (e.touches.length === 0) camState.isDragging = false;
+            });
+
+            // =================================================================
+            // 7. PROJECTED HOTSPOTS & ARCHIVE GUIDE UI
+            // =================================================================
+            var hotspotsLayer = document.getElementById('hotspots-layer');
+            var infoDrawer = document.getElementById('info-drawer');
+            var guideOrb = document.getElementById('guide-orb');
+            var guideDialogue = document.getElementById('guide-dialogue');
+            var guideSuggestionBtn = document.getElementById('guide-suggestion-btn');
+            var guideSuggestionText = document.getElementById('guide-suggestion-text');
+            var orbitStatusLabel = document.getElementById('orbit-status-label');
+            var orbitStatusDot = document.querySelector('#orbit-status .orbit-dot');
+            var currentSuggestionId = 'architecture';
+            var currentOrbitText = 'Showcase Orbit';
+            var hotspotElements = new Map();
+
+            HOTSPOTS.forEach(function (spot) {
+                var marker = document.createElement('button');
+                marker.type = 'button';
+                marker.className = 'hotspot-marker';
+                marker.setAttribute('aria-label', 'Inspect ' + spot.title);
+                marker.innerHTML =
+                    '<span class="hotspot-core"><span class="hotspot-ring"></span><span class="hotspot-dot"></span></span>' +
+                    '<span class="hotspot-label">' + spot.category + '</span>';
+                marker.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    selectHotspot(spot.id);
+                });
+                hotspotsLayer.appendChild(marker);
+                hotspotElements.set(spot.id, marker);
+            });
+
+            var speakTimerA = null;
+            var speakTimerB = null;
+            function speakGuide(message, suggestId, suggestLabel) {
+                guideOrb.classList.add('speaking');
+                guideDialogue.style.opacity = '0.28';
+                if (speakTimerA) clearTimeout(speakTimerA);
+                if (speakTimerB) clearTimeout(speakTimerB);
+                speakTimerA = setTimeout(function () {
+                    guideDialogue.textContent = message;
+                    guideDialogue.style.opacity = '1';
+                    if (suggestId && suggestLabel) {
+                        currentSuggestionId = suggestId;
+                        guideSuggestionText.textContent = suggestLabel;
+                        guideSuggestionBtn.hidden = false;
+                    } else {
+                        guideSuggestionBtn.hidden = true;
+                    }
+                }, 150);
+                speakTimerB = setTimeout(function () {
+                    guideOrb.classList.remove('speaking');
+                }, 1700);
+            }
+
+            guideSuggestionBtn.addEventListener('click', function () {
+                if (currentSuggestionId) selectHotspot(currentSuggestionId);
+            });
+            document.getElementById('guide-orb-trigger').addEventListener('click', function () {
+                var current = HOTSPOTS.find(function (h) { return h.id === camState.focusedHotspotId; });
+                var nextId = (current && current.suggestNextId) || 'architecture';
+                var nextObj = HOTSPOTS.find(function (h) { return h.id === nextId; }) || HOTSPOTS[0];
+                speakGuide(
+                    'Would you like to examine ' + nextObj.title + ' next? Select the prompt below to glide there.',
+                    nextObj.id,
+                    'Focus on ' + nextObj.category + ' →'
+                );
+            });
+
+            function updateOrbitBadge(label) {
+                if (label === currentOrbitText) return;
+                currentOrbitText = label;
+                if (orbitStatusLabel) orbitStatusLabel.textContent = label;
+                if (orbitStatusDot) orbitStatusDot.classList.toggle('is-manual', label !== 'Showcase Orbit');
+            }
+
+            function selectHotspot(id) {
+                var spot = HOTSPOTS.find(function (h) { return h.id === id; });
+                if (!spot || camState.inIntroTransition || camState.inExitTransition) return;
+
+                camState.focusedHotspotId = id;
+                camState.lastInteractionTime = performance.now() + 5000;
+
+                var twoPi = Math.PI * 2;
+                var deltaTheta = ((spot.camSpherical.theta - camState.theta + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+                camState.goalTheta = camState.theta + deltaTheta;
+                camState.goalPhi = spot.camSpherical.phi;
+                camState.goalRadius = isMobile ? spot.camSpherical.radius * 1.18 : spot.camSpherical.radius;
+                camState.goalTarget.copy(spot.camTarget);
+                clampCameraGoals();
+
+                updateOrbitBadge(spot.category);
+
+                hotspotElements.forEach(function (el, key) { el.classList.toggle('selected', key === id); });
+                document.querySelectorAll('.quick-spot-btn').forEach(function (btn) {
+                    var on = btn.dataset.hotspot === id;
+                    btn.classList.toggle('active', on);
+                    btn.setAttribute('aria-pressed', String(on));
+                });
+
+                document.getElementById('panel-category').textContent = spot.category;
+                document.getElementById('panel-khmer').textContent = spot.khmer;
+                document.getElementById('panel-title').textContent = spot.title;
+                document.getElementById('panel-step').textContent = spot.index;
+
+                var bodyEl = document.getElementById('panel-body');
+                bodyEl.innerHTML = '';
+                spot.paragraphs.forEach(function (text) {
+                    var p = document.createElement('p');
+                    p.textContent = text;
+                    bodyEl.appendChild(p);
+                });
+
+                var factsEl = document.getElementById('panel-facts');
+                factsEl.innerHTML = '';
+                spot.facts.forEach(function (f) {
+                    var card = document.createElement('div');
+                    card.className = 'fact-card';
+                    var lbl = document.createElement('p');
+                    lbl.className = 'fact-label';
+                    lbl.textContent = f.label;
+                    var val = document.createElement('p');
+                    val.className = 'fact-val';
+                    val.textContent = f.value;
+                    card.appendChild(lbl);
+                    card.appendChild(val);
+                    factsEl.appendChild(card);
+                });
+
+                infoDrawer.hidden = false;
+                requestAnimationFrame(function () { infoDrawer.classList.add('is-open'); });
+                speakGuide(spot.guideOnOpen);
+            }
+
+            function closeHotspotPanel(suggestNext) {
+                var previousSpot = HOTSPOTS.find(function (h) { return h.id === camState.focusedHotspotId; });
+                camState.focusedHotspotId = null;
+
+                camState.goalRadius = isMobile ? 47 : 41;
+                camState.goalPhi = 1.28;
+                camState.goalTarget.set(0, 15.2, 0);
+                camState.lastInteractionTime = performance.now() - camState.idleDelayMs;
+
+                hotspotElements.forEach(function (el) { el.classList.remove('selected'); });
+                document.querySelectorAll('.quick-spot-btn').forEach(function (btn) {
+                    btn.classList.remove('active');
+                    btn.setAttribute('aria-pressed', 'false');
+                });
+
+                infoDrawer.classList.remove('is-open');
+                setTimeout(function () {
+                    if (!camState.focusedHotspotId) infoDrawer.hidden = true;
+                }, reducedMotion ? 10 : 420);
+
+                if (suggestNext && previousSpot) {
+                    speakGuide(
+                        'Returning to full showcase orbit. Whenever you are ready, I recommend another detail nearby.',
+                        previousSpot.suggestNextId,
+                        previousSpot.suggestText
+                    );
+                }
+            }
+
+            function setEnvironmentMode(mode) {
+                if (!ENV_PRESETS[mode]) return;
+                activeEnvPreset = ENV_PRESETS[mode];
+                document.querySelectorAll('.env-btn').forEach(function (b) {
+                    var on = b.dataset.mode === mode;
+                    b.classList.toggle('active', on);
+                    b.setAttribute('aria-pressed', String(on));
+                });
+                var modeMessages = {
+                    day: 'Warm Cambodian daylight reveals the reddish-brown sandstone masonry and manicured roundabout.',
+                    golden: 'Golden Hour casts low amber sunlight across the five lotus tiers and one hundred Naga hoods.',
+                    night: 'Night illumination activated—architectural uplights sculpt the monument against Phnom Penh’s evening sky.'
+                };
+                speakGuide(modeMessages[mode]);
+            }
+
+            document.getElementById('close-panel-btn').addEventListener('click', function () { closeHotspotPanel(true); });
+            document.getElementById('next-hotspot-btn').addEventListener('click', function () {
+                var idx = HOTSPOTS.findIndex(function (h) { return h.id === camState.focusedHotspotId; });
+                selectHotspot(HOTSPOTS[(idx + 1) % HOTSPOTS.length].id);
+            });
+            document.querySelectorAll('.quick-spot-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var id = btn.dataset.hotspot;
+                    if (camState.focusedHotspotId === id) closeHotspotPanel(true);
+                    else selectHotspot(id);
+                });
+            });
+            document.getElementById('reset-cam-btn').addEventListener('click', function () {
+                closeHotspotPanel(false);
+                camState.goalRadius = isMobile ? 47 : 41;
+                camState.goalPhi = 1.28;
+                camState.goalTarget.set(0, 15.2, 0);
+                speakGuide('Camera reset to the museum showcase orbit around Independence Monument.', 'architecture', 'Inspect Architecture →');
+            });
+            document.querySelectorAll('.env-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () { setEnvironmentMode(btn.dataset.mode); });
+            });
+
+            window.addEventListener('keydown', function (e) {
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                if (e.key === 'Escape' && camState.focusedHotspotId) closeHotspotPanel(true);
+                else if (e.key === 'd' || e.key === 'D') setEnvironmentMode('day');
+                else if (e.key === 'g' || e.key === 'G') setEnvironmentMode('golden');
+                else if (e.key === 'n' || e.key === 'N') setEnvironmentMode('night');
+                else if (e.key === 'r' || e.key === 'R') document.getElementById('reset-cam-btn').click();
+                else if (e.key >= '1' && e.key <= '5') selectHotspot(HOTSPOTS[Number(e.key) - 1].id);
+            });
+
+            // =================================================================
+            // 8. ENTRY & REVERSIBLE TIMELINE EXIT CURTAIN
+            // =================================================================
+            var curtain = document.getElementById('transition-curtain');
+            var curtainTitle = document.getElementById('curtain-title');
+            var curtainSubtitle = document.getElementById('curtain-subtitle');
+            var curtainActions = document.getElementById('curtain-actions');
+            var uiChrome = document.getElementById('ui-chrome');
+
+            function runEntrySequence() {
+                camState.inExitTransition = false;
+                curtain.classList.remove('is-interactive');
+                curtainActions.hidden = true;
+
+                camState.goalRadius = isMobile ? 47 : 41;
+                camState.goalPhi = 1.28;
+                camState.goalTheta = 0.32;
+                camState.goalTarget.set(0, 15.2, 0);
+
+                if (reducedMotion) {
+                    camState.radius = camState.goalRadius;
+                    camState.phi = camState.goalPhi;
+                    camState.theta = camState.goalTheta;
+                    camState.target.copy(camState.goalTarget);
+                    camState.inIntroTransition = false;
+                    curtain.style.opacity = '0';
+                    uiChrome.classList.add('is-visible');
+                    speakGuide(
+                        'Welcome to Independence Monument. Let’s take a closer look at one of Phnom Penh’s most recognizable national landmarks.',
+                        'architecture',
+                        'Begin with Architecture →'
+                    );
+                    return;
+                }
+
+                camState.inIntroTransition = true;
+                camState.radius = 82;
+                camState.phi = 1.41;
+                camState.theta = -0.55;
+                camState.target.set(0, 13.5, 0);
+
+                setTimeout(function () { curtain.style.opacity = '0'; }, 380);
+                setTimeout(function () {
+                    camState.inIntroTransition = false;
+                    uiChrome.classList.add('is-visible');
+                    speakGuide(
+                        'Welcome to Independence Monument. Let’s take a closer look at one of Phnom Penh’s most recognizable national landmarks.',
+                        'architecture',
+                        'Begin with Architecture →'
+                    );
+                }, 1550);
+            }
+
+            document.getElementById('timeline-exit-btn').addEventListener('click', function () {
+                if (camState.inExitTransition) return;
+                closeHotspotPanel(false);
+                camState.inExitTransition = true;
+                uiChrome.classList.remove('is-visible');
+                camState.goalRadius = 88;
+                camState.goalPhi = 1.42;
+                camState.goalTheta = camState.theta - 0.6;
+                curtainTitle.textContent = 'Khmer History Timeline';
+                curtainSubtitle.textContent = '1953 — Independence & New Khmer Era';
+                setTimeout(function () {
+                    curtain.style.opacity = '1';
+                    curtain.classList.add('is-interactive');
+                    curtainActions.hidden = false;
+                }, reducedMotion ? 10 : 750);
+            });
+
+            document.getElementById('reenter-btn').addEventListener('click', function () {
+                curtainTitle.textContent = 'Entering Phnom Penh, 1958';
+                curtainSubtitle.textContent = 'Khmer History Living Archive';
+                runEntrySequence();
+            });
+
+            // =================================================================
+            // 9. RESIZE & ANIMATION LOOP (PAUSES WHEN TAB HIDDEN)
+            // =================================================================
+            window.addEventListener('resize', function () {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            var clock = new THREE.Clock();
+            var projVec = new THREE.Vector3();
+            var centerTemp = new THREE.Vector3();
+
+            function updateEnvironmentInterpolation(dt) {
+                var f = reducedMotion ? 1 : Math.min(1, dt * 2.2);
+                skyUniforms.topColor.value.lerp(activeEnvPreset.skyTop, f);
+                skyUniforms.horizonColor.value.lerp(activeEnvPreset.skyHorizon, f);
+                skyUniforms.sunGlowColor.value.lerp(activeEnvPreset.sunGlow, f);
+                skyUniforms.sunDir.value.lerp(activeEnvPreset.sunDir, f).normalize();
+
+                scene.fog.color.lerp(activeEnvPreset.fogColor, f);
+                scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, activeEnvPreset.fogDensity, f);
+
+                hemiLight.color.lerp(activeEnvPreset.hemiSky, f);
+                hemiLight.groundColor.lerp(activeEnvPreset.hemiGround, f);
+                hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, activeEnvPreset.hemiInt, f);
+
+                keyDirLight.color.lerp(activeEnvPreset.dirColor, f);
+                keyDirLight.position.lerp(activeEnvPreset.dirPos, f);
+                keyDirLight.intensity = THREE.MathUtils.lerp(keyDirLight.intensity, activeEnvPreset.dirInt, f);
+
+                for (var ui = 0; ui < monumentUplights.length; ui++) {
+                    monumentUplights[ui].intensity = THREE.MathUtils.lerp(monumentUplights[ui].intensity, activeEnvPreset.uplightInt, f);
+                }
+                spireAccentLight.intensity = THREE.MathUtils.lerp(spireAccentLight.intensity, activeEnvPreset.spireInt, f);
+                dustMat.opacity = THREE.MathUtils.lerp(dustMat.opacity, activeEnvPreset.dustOpacity, f);
+                monumentAura.material.opacity = THREE.MathUtils.lerp(monumentAura.material.opacity, activeEnvPreset.auraOpacity, f);
+                renderer.toneMappingExposure = THREE.MathUtils.lerp(renderer.toneMappingExposure, activeEnvPreset.exposure, f);
+                lampHaloMat.opacity = THREE.MathUtils.lerp(lampHaloMat.opacity, activeEnvPreset.lampOpacity, f);
+                cloudMat.color.lerp(activeEnvPreset.cloudColor, f);
+            }
+
+            function updateProjectedHotspots() {
+                var hideAll = camState.inIntroTransition || camState.inExitTransition;
+                var halfW = window.innerWidth * 0.5;
+                var halfH = window.innerHeight * 0.5;
+
+                HOTSPOTS.forEach(function (spot) {
+                    var el = hotspotElements.get(spot.id);
+                    if (hideAll) {
+                        el.style.opacity = '0';
+                        el.style.pointerEvents = 'none';
+                        return;
+                    }
+                    projVec.copy(spot.position).project(camera);
+                    if (projVec.z > 1.0) {
+                        el.style.opacity = '0';
+                        el.style.pointerEvents = 'none';
+                        return;
+                    }
+                    var screenX = projVec.x * halfW + halfW;
+                    var screenY = -projVec.y * halfH + halfH;
+                    centerTemp.set(0, spot.position.y, 0);
+                    var camToCenter = camera.position.distanceTo(centerTemp);
+                    var camToSpot = camera.position.distanceTo(spot.position);
+                    var isBackside = camToSpot > camToCenter + 2.2 && spot.id !== camState.focusedHotspotId;
+
+                    el.style.left = screenX + 'px';
+                    el.style.top = screenY + 'px';
+                    el.style.opacity = isBackside ? '0.22' : '1';
+                    el.style.pointerEvents = 'auto';
+                });
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (document.hidden) return;
+
+                var dt = Math.min(clock.getDelta(), 0.05);
+                var elapsed = clock.elapsedTime;
+                var now = performance.now();
+
+                var isIdle = !reducedMotion &&
+                    !camState.isDragging &&
+                    !camState.inIntroTransition &&
+                    !camState.inExitTransition &&
+                    (now - camState.lastInteractionTime > camState.idleDelayMs);
+
+                if (isIdle) {
+                    var speedMult = camState.focusedHotspotId ? 0.35 : 1.0;
+                    camState.goalTheta += camState.baseOrbitSpeed * speedMult * dt;
+                    if (!camState.focusedHotspotId) updateOrbitBadge('Showcase Orbit');
+                }
+
+                var damp = camState.inIntroTransition ? 1.85 : 3.4;
+                var alpha = reducedMotion ? 1 : (1 - Math.exp(-damp * dt));
+                camState.radius = THREE.MathUtils.lerp(camState.radius, camState.goalRadius, alpha);
+                camState.phi = THREE.MathUtils.lerp(camState.phi, camState.goalPhi, alpha);
+                camState.theta = THREE.MathUtils.lerp(camState.theta, camState.goalTheta, alpha);
+                camState.target.lerp(camState.goalTarget, alpha);
+
+                camera.position.set(
+                    camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+                    camState.target.y + camState.radius * Math.cos(camState.phi),
+                    camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+                );
+                camera.lookAt(camState.target);
+
+                if (!reducedMotion) {
+                    window.updateIndependenceMonumentFlame(monumentGroup, elapsed);
+
+                    for (var ti = 0; ti < animatedTrees.length; ti++) {
+                        var tr = animatedTrees[ti];
+                        tr.group.rotation.z = Math.sin(elapsed * 0.9 + tr.phase) * 0.022;
+                        tr.group.rotation.x = Math.cos(elapsed * 0.7 + tr.phase) * 0.016;
+                    }
+
+                    var posArr = dustGeo.attributes.position.array;
+                    for (var pi = 0; pi < dustCount; pi++) {
+                        posArr[pi * 3 + 1] += dt * 0.28;
+                        if (posArr[pi * 3 + 1] > 36) posArr[pi * 3 + 1] = 1.5;
+                    }
+                    dustGeo.attributes.position.needsUpdate = true;
+                    dustParticles.rotation.y = elapsed * 0.02;
+
+                    for (var cli = 0; cli < cloudSprites.length; cli++) {
+                        var cItem = cloudSprites[cli];
+                        cItem.angle += cItem.speed * dt;
+                        cItem.sprite.position.x = Math.cos(cItem.angle) * cItem.dist;
+                        cItem.sprite.position.z = Math.sin(cItem.angle) * cItem.dist;
+                    }
+                }
+
+                updateEnvironmentInterpolation(dt);
+                updateProjectedHotspots();
+                renderer.render(scene, camera);
+            }
+
+            runEntrySequence();
+            animate();
+        })();
+    </script>
+</body>
+</html>
