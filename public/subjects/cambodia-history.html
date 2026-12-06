@@ -8,6 +8,7 @@
     <script src="../assets/js/cmc-auth-gate.js"></script>
     <script>try { document.documentElement.dataset.theme = localStorage.getItem('cmc-theme') === 'light' ? 'light' : 'dark'; } catch (_) {}</script>
     <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="./angkor-wat-3d-engine.js?v=1"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -799,6 +800,7 @@
                     <div class="flex flex-wrap items-center gap-3 pt-2 border-t" style="border-color:var(--surface-border)">
                         <a href="./origins-data-lab.html" class="text-xs font-bold uppercase" style="letter-spacing:0.1em;color:var(--ancient-gold)">OPEN DATA LAB →</a>
                         <a href="./khmer-time-archive.html#origins" class="text-xs font-semibold" style="color:var(--archive-cyan)">Origins Chamber</a>
+                        <a href="./cambodia-map-3d.html" class="text-xs font-semibold" style="color:var(--archive-cyan)">3D Map</a>
                     </div>
                 </article>
                 <article class="archive-glass rounded-xl p-6 flex flex-col justify-between gap-4">
@@ -841,16 +843,6 @@
                     <a href="./cambodia-flag-3d.html" class="btn-enter-timeline inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase" style="letter-spacing:0.1em">LAUNCH 3D FLAG <span aria-hidden="true">→</span></a>
                 </div>
             </article>
-            <article class="archive-glass rounded-xl p-6 mt-4 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
-                    <span class="font-bold uppercase" style="font-size:10px;letter-spacing:0.18em;color:var(--archive-cyan)">ALL 5 ERAS • 3D TOPOGRAPHIC RELIEF CARTOGRAPHY</span>
-                    <h3 class="font-bold text-lg mt-1" style="color:var(--text-primary)">Cambodia National Spatial Archive (3D Map)</h3>
-                    <p class="mt-1 text-sm leading-relaxed max-w-2xl" style="color:var(--text-secondary)">Explore Cambodia’s beveled 3D terrain relief powered by real Natural Earth vectors—with Tonlé Sap Lake, the Mekong river system, 1:10m province borders, hydraulic baray layers, trade routes, guided tour, and a true-date timeline scrubber from 71,000 BP to 2026 CE.</p>
-                </div>
-                <div class="flex flex-wrap items-center gap-3 shrink-0">
-                    <a href="./cambodia-map-3d.html" class="btn-enter-timeline inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase" style="letter-spacing:0.1em">LAUNCH 3D MAP <span aria-hidden="true">→</span></a>
-                </div>
-            </article>
         </section>
     </main>
 
@@ -872,932 +864,64 @@
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
         let scene, camera, renderer;
-        let templeGroup, sandstoneGroup, wireframeGroup, reconPoints, archiveParticles, scanPlaneMesh;
+        let templeGroup, monumentModel = null, archiveParticles, scanPlaneMesh;
         let sunWarmLight, sandstoneRimLight, cyanTechLight, ambientHemiLight, mistSprites = [];
-        let mainStoneMatRef = null, weatheredBaseMatRef = null, carvedDetailMatRef = null;
-        let mossMatRef = null, groundStoneMatRef = null;
-        let structuralLineMatRef = null, holoShellMatRef = null, reconPointMatRef = null;
-        let stoneMaterials = [];
-        let shaderUniformsList = [];
 
         // Interactive state
         let currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
         let activeEra = 'ANGKOR';
-        let reconSplitTarget = 0.25; // Controls 4-stage stone -> scan -> lines -> hologram horizon
+        let reconSplitTarget = 0.25; // Controls era-linked architectural scan intensity across the canonical model
         let reconSplitCurrent = 0.25;
         let pointerNorm = { x: 0, y: 0, targetX: 0, targetY: 0 };
         let clockStart = performance.now();
 
         /* --------------------------------------------------------------------------
-         * 1. HIGH-RELIEF WEATHERED SANDSTONE ALBEDO + DEDICATED CARVED BUMP MAP
-         * -------------------------------------------------------------------------- */
-        function createSandstoneTextures() {
-            const size = 1024;
-
-            // Color Albedo Canvas
-            const colorCanvas = document.createElement('canvas');
-            colorCanvas.width = size;
-            colorCanvas.height = size;
-            const ctx = colorCanvas.getContext('2d');
-
-            // Dedicated Relief Height/Bump Canvas (black = deep carved recess, white = raised relief)
-            const bumpCanvas = document.createElement('canvas');
-            bumpCanvas.width = size;
-            bumpCanvas.height = size;
-            const bctx = bumpCanvas.getContext('2d');
-
-            // Base warm ochre-terracotta Khmer sandstone & mid-level stone height
-            ctx.fillStyle = '#A66E42';
-            ctx.fillRect(0, 0, size, size);
-            bctx.fillStyle = '#888888';
-            bctx.fillRect(0, 0, size, size);
-
-            const rows = 20;
-            const rowH = size / rows;
-
-            for (let r = 0; r < rows; r++) {
-                const y = r * rowH;
-                const isCarvedFriezeRow = (r % 5 === 1);
-                const isLotusCorniceRow = (r % 5 === 0);
-                const cols = r % 2 === 0 ? 10 : 12;
-                const colW = size / cols;
-                const offset = (r % 2) * (colW * 0.45);
-
-                for (let c = -1; c <= cols; c++) {
-                    const x = c * colW + offset;
-                    const seed = Math.sin(r * 31.7 + c * 13.9) * 0.5 + 0.5;
-                    const warmShift = Math.cos(r * 7.3 - c * 19.1) * 0.5 + 0.5;
-
-                    // Rich sandstone mineral variation (pinkish-ochre, golden buff, ironstone)
-                    const rCol = Math.floor(144 + seed * 46 + warmShift * 14);
-                    const gCol = Math.floor(92 + seed * 32 + warmShift * 8);
-                    const bCol = Math.floor(52 + seed * 20);
-
-                    ctx.fillStyle = `rgb(${rCol}, ${gCol}, ${bCol})`;
-                    ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
-
-                    // Raised beveled ashlar block face on bump map
-                    const blockElev = Math.floor(132 + seed * 36);
-                    bctx.fillStyle = `rgb(${blockElev}, ${blockElev}, ${blockElev})`;
-                    bctx.fillRect(x + 4, y + 4, colW - 8, rowH - 8);
-
-                    // Chipped & eroded block corners (ancient weathering)
-                    if (seed > 0.62) {
-                        ctx.fillStyle = 'rgba(54, 33, 18, 0.34)';
-                        bctx.fillStyle = '#3A3A3A';
-                        const chipW = 8 + seed * 12;
-                        ctx.beginPath();
-                        ctx.moveTo(x + 2, y + 2);
-                        ctx.lineTo(x + chipW, y + 2);
-                        ctx.lineTo(x + 2, y + chipW * 0.8);
-                        ctx.closePath();
-                        ctx.fill();
-
-                        bctx.beginPath();
-                        bctx.moveTo(x + 2, y + 2);
-                        bctx.lineTo(x + chipW, y + 2);
-                        bctx.lineTo(x + 2, y + chipW * 0.8);
-                        bctx.closePath();
-                        bctx.fill();
-                    }
-                }
-
-                // Carved Khmer Lotus-Petal Molding Band (Kbach Trachak / Lotus Cornice)
-                if (isLotusCorniceRow) {
-                    const petalW = 24;
-                    ctx.fillStyle = 'rgba(232, 188, 118, 0.28)';
-                    ctx.fillRect(0, y + 3, size, rowH * 0.45);
-
-                    for (let px = 0; px < size; px += petalW) {
-                        // Albedo highlight & shadow under lotus petals
-                        ctx.strokeStyle = 'rgba(62, 36, 18, 0.48)';
-                        ctx.lineWidth = 2.0;
-                        ctx.beginPath();
-                        ctx.moveTo(px + 2, y + rowH - 4);
-                        ctx.quadraticCurveTo(px + petalW * 0.5, y + 2, px + petalW - 2, y + rowH - 4);
-                        ctx.stroke();
-
-                        // High-relief carved lotus arch in bump map
-                        bctx.fillStyle = '#DCDCDC';
-                        bctx.beginPath();
-                        bctx.moveTo(px + 3, y + rowH - 5);
-                        bctx.quadraticCurveTo(px + petalW * 0.5, y + 3, px + petalW - 3, y + rowH - 5);
-                        bctx.closePath();
-                        bctx.fill();
-
-                        // Inner petal ridge
-                        bctx.strokeStyle = '#FFFFFF';
-                        bctx.lineWidth = 1.6;
-                        bctx.beginPath();
-                        bctx.moveTo(px + petalW * 0.5, y + 7);
-                        bctx.lineTo(px + petalW * 0.5, y + rowH - 6);
-                        bctx.stroke();
-                    }
-                }
-
-                // Carved Geometric Diamond Rosette Frieze Band (Authentic Kbach Stone Relief)
-                if (isCarvedFriezeRow) {
-                    const cellW = 32;
-                    // Recessed frieze channel
-                    ctx.fillStyle = 'rgba(58, 35, 19, 0.30)';
-                    ctx.fillRect(0, y + 5, size, rowH - 10);
-                    bctx.fillStyle = '#505050';
-                    bctx.fillRect(0, y + 5, size, rowH - 10);
-
-                    for (let fx = 0; fx < size; fx += cellW) {
-                        const cx = fx + cellW * 0.5;
-                        const cy = y + rowH * 0.5;
-                        const rDia = Math.min(cellW, rowH) * 0.36;
-
-                        ctx.strokeStyle = 'rgba(232, 186, 114, 0.42)';
-                        ctx.lineWidth = 2.0;
-                        ctx.beginPath();
-                        ctx.moveTo(cx, cy - rDia);
-                        ctx.lineTo(cx + rDia, cy);
-                        ctx.lineTo(cx, cy + rDia);
-                        ctx.lineTo(cx - rDia, cy);
-                        ctx.closePath();
-                        ctx.stroke();
-
-                        bctx.fillStyle = '#E6E6E6';
-                        bctx.beginPath();
-                        bctx.moveTo(cx, cy - rDia);
-                        bctx.lineTo(cx + rDia, cy);
-                        bctx.lineTo(cx, cy + rDia);
-                        bctx.lineTo(cx - rDia, cy);
-                        bctx.closePath();
-                        bctx.fill();
-
-                        bctx.fillStyle = '#484848';
-                        bctx.beginPath();
-                        bctx.arc(cx, cy, rDia * 0.32, 0, Math.PI * 2);
-                        bctx.fill();
-                    }
-                }
-
-                // Deep recessed horizontal masonry joint
-                ctx.fillStyle = 'rgba(34, 19, 10, 0.58)';
-                ctx.fillRect(0, y, size, 3.0);
-                bctx.fillStyle = '#1E1E1E';
-                bctx.fillRect(0, y, size, 3.5);
-            }
-
-            // Vertical tropical rainwater weathering streaks & subtle moss/lichen patina
-            for (let s = 0; s < 75; s++) {
-                const sx = ((Math.sin(s * 91.7) * 0.5 + 0.5)) * size;
-                const sy = ((Math.cos(s * 47.3) * 0.5 + 0.5)) * size * 0.7;
-                const sh = 90 + (s % 5) * 65;
-                const sw = 6 + (s % 4) * 5;
-                const streakGrad = ctx.createLinearGradient(0, sy, 0, sy + sh);
-                const isMoss = s % 4 === 0;
-                streakGrad.addColorStop(0, 'rgba(0,0,0,0)');
-                streakGrad.addColorStop(0.4, isMoss ? 'rgba(62, 74, 44, 0.22)' : 'rgba(38, 24, 14, 0.24)');
-                streakGrad.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = streakGrad;
-                ctx.fillRect(sx, sy, sw, sh);
-            }
-
-            // Fine porous sandstone micro-pitting across both albedo and bump maps
-            const cImg = ctx.getImageData(0, 0, size, size);
-            const bImg = bctx.getImageData(0, 0, size, size);
-            const cd = cImg.data;
-            const bd = bImg.data;
-            for (let i = 0; i < cd.length; i += 4) {
-                const hash = Math.sin((i * 0.25) * 12.9898) * 43758.5453;
-                const grain = (hash - Math.floor(hash)) * 24 - 12;
-                const pit = grain < -8.5 ? -26 : grain * 1.3;
-                cd[i] = Math.min(255, Math.max(0, cd[i] + grain));
-                cd[i + 1] = Math.min(255, Math.max(0, cd[i + 1] + grain * 0.9));
-                cd[i + 2] = Math.min(255, Math.max(0, cd[i + 2] + grain * 0.75));
-
-                const bv = Math.min(255, Math.max(0, bd[i] + pit));
-                bd[i] = bv;
-                bd[i + 1] = bv;
-                bd[i + 2] = bv;
-            }
-            ctx.putImageData(cImg, 0, 0);
-            bctx.putImageData(bImg, 0, 0);
-
-            const colorTex = new THREE.CanvasTexture(colorCanvas);
-            colorTex.wrapS = THREE.RepeatWrapping;
-            colorTex.wrapT = THREE.RepeatWrapping;
-            colorTex.repeat.set(2.5, 2.5);
-            colorTex.anisotropy = 8;
-
-            const bumpTex = new THREE.CanvasTexture(bumpCanvas);
-            bumpTex.wrapS = THREE.RepeatWrapping;
-            bumpTex.wrapT = THREE.RepeatWrapping;
-            bumpTex.repeat.set(2.5, 2.5);
-            bumpTex.anisotropy = 8;
-
-            return { colorTex, bumpTex };
-        }
-
-        /* --------------------------------------------------------------------------
-         * 2. FOUR-STAGE SANDSTONE -> SCAN -> STRUCTURAL LINES -> HOLOGRAM MATERIALS
-         * -------------------------------------------------------------------------- */
-        function createArchiveStoneMaterial(textures, tintHex, roughness = 0.84, bumpStrength = 0.085, isGround = false) {
-            const mat = new THREE.MeshStandardMaterial({
-                color: tintHex,
-                map: textures.colorTex,
-                bumpMap: textures.bumpTex,
-                bumpScale: bumpStrength,
-                roughness: roughness,
-                metalness: 0.06,
-                transparent: !isGround
-            });
-
-            mat.onBeforeCompile = (shader) => {
-                shader.uniforms.uSplitX = { value: reconSplitCurrent };
-                shader.uniforms.uScanY = { value: 1.8 };
-                shader.uniforms.uTime = { value: 0.0 };
-                shader.uniforms.uIsLightMode = { value: currentTheme === 'light' ? 1.0 : 0.0 };
-                shader.uniforms.uIsGround = { value: isGround ? 1.0 : 0.0 };
-                shader.uniforms.uCyanColor = { value: new THREE.Color(0x29DDE3) };
-                shader.uniforms.uGoldColor = { value: new THREE.Color(0xD7A84A) };
-                shaderUniformsList.push(shader.uniforms);
-
-                shader.vertexShader = shader.vertexShader.replace(
-                    '#include <common>',
-                    `#include <common>
-                    varying vec3 vArchiveWorldPos;
-                    varying vec3 vArchiveWorldNormal;`
-                );
-                shader.vertexShader = shader.vertexShader.replace(
-                    '#include <project_vertex>',
-                    `#include <project_vertex>
-                    vArchiveWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-                    vArchiveWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
-                );
-
-                shader.fragmentShader = shader.fragmentShader.replace(
-                    '#include <common>',
-                    `#include <common>
-                    uniform float uSplitX;
-                    uniform float uScanY;
-                    uniform float uTime;
-                    uniform float uIsLightMode;
-                    uniform float uIsGround;
-                    uniform vec3 uCyanColor;
-                    uniform vec3 uGoldColor;
-                    varying vec3 vArchiveWorldPos;
-                    varying vec3 vArchiveWorldNormal;`
-                );
-
-                shader.fragmentShader = shader.fragmentShader.replace(
-                    '#include <dithering_fragment>',
-                    `
-                    // Natural organic-architectural progression coordinate from left to right:
-                    // Stage 1: Weathered Carved Stone  (rel < -0.55)
-                    // Stage 2: Cyan Laser Scanning     (-0.55 <= rel < 0.75)
-                    // Stage 3: Structural Lines        (0.75 <= rel < 2.15)
-                    // Stage 4: Holographic Reconstruct (rel >= 2.15)
-                    float waveOffset = sin(vArchiveWorldPos.z * 1.15) * 0.20 - vArchiveWorldPos.y * 0.16;
-                    float rel = (vArchiveWorldPos.x + waveOffset) - uSplitX;
-
-                    float stageScan   = smoothstep(-0.75, 0.25, rel) * (1.0 - smoothstep(0.65, 1.55, rel));
-                    float stageStruct = smoothstep(0.35, 1.45, rel);
-                    float stageHolo   = smoothstep(1.55, 2.95, rel);
-
-                    // Stage 1 Enhancement: Deepen carved sandstone crevice ambient occlusion & weathered warmth
-                    float stonePreservation = 1.0 - stageStruct * 0.85;
-                    float corniceBand = smoothstep(0.75, 1.0, sin(vArchiveWorldPos.y * 16.0));
-                    gl_FragColor.rgb *= mix(1.0, 0.90 + 0.14 * corniceBand, stonePreservation);
-
-                    // Stage 2: Active Cyan & Ancient-Gold Laser Scanning Frontier + Topographic Contour Rings
-                    float laserLine = exp(-pow((rel + 0.08) * 3.8, 2.0));
-                    float topoContours = smoothstep(0.86, 0.98, abs(sin(vArchiveWorldPos.y * 22.0 - uTime * 1.6)));
-                    float horizScanSweep = exp(-pow((vArchiveWorldPos.y - uScanY) * 6.0, 2.0));
-
-                    // Stage 3: Architectural Section & Masonry Structural Lines etched onto dematerializing stone
-                    float courseLine = smoothstep(0.93, 0.992, abs(sin(vArchiveWorldPos.y * 10.5)));
-                    float plumbLine  = smoothstep(0.955, 0.995, abs(sin(vArchiveWorldPos.x * 8.5)));
-                    float zSection   = smoothstep(0.955, 0.995, abs(sin(vArchiveWorldPos.z * 8.5)));
-                    float structGrid = max(courseLine, max(plumbLine, zSection)) * stageStruct;
-
-                    // Stage 4: Volumetric Holographic Fresnel Rim & Digital Reconstruction Projection
-                    vec3 viewDirW = normalize(cameraPosition - vArchiveWorldPos);
-                    float fresnel = pow(1.0 - clamp(abs(dot(vArchiveWorldNormal, viewDirW)), 0.0, 1.0), 2.4);
-
-                    if (uIsLightMode > 0.5) {
-                        vec3 dayTeal = vec3(0.02, 0.45, 0.52);
-                        vec3 dayCyan = vec3(0.05, 0.62, 0.68);
-                        vec3 dayGold = vec3(0.66, 0.42, 0.08);
-
-                        // Scan wave & contour lines
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayGold, laserLine * 0.45);
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayTeal, stageScan * topoContours * 0.48);
-
-                        // Transition stone body into architectural drafting blueprint Slate/Teal
-                        vec3 blueprintSurface = mix(gl_FragColor.rgb * vec3(0.74, 0.86, 0.90), vec3(0.78, 0.89, 0.93), stageHolo * 0.72);
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, blueprintSurface, stageStruct * 0.76);
-
-                        // Crisp structural lines & holographic rim
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayTeal, structGrid * 0.78);
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayCyan, fresnel * stageHolo * 0.65);
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, dayTeal, horizScanSweep * (0.20 + 0.42 * stageStruct));
-                    } else {
-                        // Night Archive Mode: Warm sandstone -> golden/cyan laser scan -> dark blueprint -> glowing hologram
-                        gl_FragColor.rgb += mix(uGoldColor, uCyanColor, 0.55) * laserLine * 0.46;
-                        gl_FragColor.rgb += uCyanColor * stageScan * topoContours * 0.28;
-
-                        // Dematerialize solid stone into deep obsidian-cyan holographic volume
-                        vec3 holoBody = vec3(0.02, 0.11, 0.17) + uCyanColor * (0.08 + fresnel * 0.38);
-                        gl_FragColor.rgb = mix(gl_FragColor.rgb, holoBody, stageStruct * 0.68 + stageHolo * 0.28);
-
-                        // Luminous structural elevation lines & active horizontal scan plane
-                        gl_FragColor.rgb += uCyanColor * structGrid * (0.36 + 0.22 * stageHolo);
-                        gl_FragColor.rgb += mix(uGoldColor, uCyanColor, stageStruct) * horizScanSweep * (0.14 + 0.34 * stageStruct);
-                    }
-
-                    // Dematerialize physical stone opacity in Stage 4 so internal structural lines & hologram read clearly
-                    if (uIsGround < 0.5) {
-                        float targetAlpha = mix(1.0, uIsLightMode > 0.5 ? 0.44 : 0.34, stageHolo);
-                        gl_FragColor.a *= targetAlpha;
-                    }
-
-                    #include <dithering_fragment>
-                    `
-                );
-            };
-
-            stoneMaterials.push(mat);
-            return mat;
-        }
-
-        /**
-         * Spatially-graded ShaderMaterial for Architectural Structural Lines:
-         * - Invisible on left weathered stone so pure stone carving dominates
-         * - Flares along the Cyan Scanning frontier
-         * - Crisp CAD/elevation lines in the Structural zone & glowing wireframe in Hologram zone
-         */
-        function createStructuralLineMaterial() {
-            const mat = new THREE.ShaderMaterial({
-                transparent: true,
-                depthWrite: false,
-                blending: THREE.AdditiveBlending,
-                uniforms: {
-                    uSplitX: { value: reconSplitCurrent },
-                    uScanY: { value: 1.8 },
-                    uTime: { value: 0.0 },
-                    uIsLightMode: { value: currentTheme === 'light' ? 1.0 : 0.0 }
-                },
-                vertexShader: `
-                    varying vec3 vWorldPos;
-                    void main() {
-                        vec4 wp = modelMatrix * vec4(position, 1.0);
-                        vWorldPos = wp.xyz;
-                        gl_Position = projectionMatrix * viewMatrix * wp;
-                    }
-                `,
-                fragmentShader: `
-                    uniform float uSplitX;
-                    uniform float uScanY;
-                    uniform float uTime;
-                    uniform float uIsLightMode;
-                    varying vec3 vWorldPos;
-
-                    void main() {
-                        float rel = (vWorldPos.x + sin(vWorldPos.z * 1.15) * 0.20 - vWorldPos.y * 0.16) - uSplitX;
-
-                        // Keep pure weathered sandstone completely free of wireframe clutter on left
-                        float reveal = smoothstep(-0.45, 0.55, rel);
-                        if (reveal <= 0.01) discard;
-
-                        float scanFlare = exp(-pow((rel + 0.05) * 3.2, 2.0));
-                        float structStrength = smoothstep(0.35, 1.65, rel);
-                        float holoBoost = smoothstep(1.65, 2.95, rel);
-                        float scanBandY = exp(-pow((vWorldPos.y - uScanY) * 5.0, 2.0));
-                        float pulse = 0.86 + 0.14 * sin(uTime * 1.5 + vWorldPos.y * 2.5);
-
-                        vec3 gold = uIsLightMode > 0.5 ? vec3(0.68, 0.43, 0.06) : vec3(0.92, 0.72, 0.32);
-                        vec3 cyan = uIsLightMode > 0.5 ? vec3(0.02, 0.44, 0.50) : vec3(0.16, 0.87, 0.90);
-
-                        vec3 col = mix(gold, cyan, smoothstep(-0.2, 0.75, rel));
-                        float alpha = reveal * (0.16 + 0.28 * structStrength + 0.24 * holoBoost + 0.42 * scanFlare + 0.25 * scanBandY) * pulse;
-
-                        if (uIsLightMode > 0.5) {
-                            alpha = min(0.88, alpha * 1.35);
-                        }
-                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
-                    }
-                `
-            });
-            shaderUniformsList.push(mat.uniforms);
-            return mat;
-        }
-
-        /**
-         * Translucent Holographic Reconstruction Volume Material:
-         * Used on physically ruined/missing upper sanctuary tiers on the right wing so the
-         * archive visibly reconstructs missing Khmer stone architecture out of cyan light.
-         */
-        function createHoloReconstructionShellMaterial() {
-            const mat = new THREE.ShaderMaterial({
-                transparent: true,
-                depthWrite: false,
-                side: THREE.DoubleSide,
-                blending: THREE.AdditiveBlending,
-                uniforms: {
-                    uSplitX: { value: reconSplitCurrent },
-                    uScanY: { value: 1.8 },
-                    uTime: { value: 0.0 },
-                    uIsLightMode: { value: currentTheme === 'light' ? 1.0 : 0.0 }
-                },
-                vertexShader: `
-                    varying vec3 vWorldPos;
-                    varying vec3 vWorldNormal;
-                    void main() {
-                        vec4 wp = modelMatrix * vec4(position, 1.0);
-                        vWorldPos = wp.xyz;
-                        vWorldNormal = normalize(mat3(modelMatrix) * normal);
-                        gl_Position = projectionMatrix * viewMatrix * wp;
-                    }
-                `,
-                fragmentShader: `
-                    uniform float uSplitX;
-                    uniform float uScanY;
-                    uniform float uTime;
-                    uniform float uIsLightMode;
-                    varying vec3 vWorldPos;
-                    varying vec3 vWorldNormal;
-
-                    void main() {
-                        vec3 viewDir = normalize(cameraPosition - vWorldPos);
-                        float fresnel = pow(1.0 - clamp(abs(dot(vWorldNormal, viewDir)), 0.0, 1.0), 2.1);
-                        float scanSlice = smoothstep(0.82, 0.99, abs(sin(vWorldPos.y * 18.0 - uTime * 1.1)));
-                        float activeBeam = exp(-pow((vWorldPos.y - uScanY) * 5.0, 2.0));
-
-                        vec3 cyan = uIsLightMode > 0.5 ? vec3(0.03, 0.48, 0.55) : vec3(0.16, 0.87, 0.90);
-                        vec3 violetHint = uIsLightMode > 0.5 ? vec3(0.28, 0.20, 0.68) : vec3(0.45, 0.34, 1.0);
-                        vec3 col = mix(cyan, violetHint, 0.14 * sin(vWorldPos.y * 2.0));
-
-                        float alpha = (0.06 + fresnel * 0.26 + scanSlice * 0.08 + activeBeam * 0.22);
-                        if (uIsLightMode > 0.5) alpha *= 1.35;
-
-                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.65));
-                    }
-                `
-            });
-            shaderUniformsList.push(mat.uniforms);
-            return mat;
-        }
-
-        /* --------------------------------------------------------------------------
-         * 3. BUILD KHMER MONUMENTAL SANCTUARY WITH CARVED DEPTH & HOLOGRAPHIC REBUILD
+         * 1–3. CANONICAL ANGKOR WAT 3D MONUMENT (SHARED WITH ANGKOR-WAT-3D.HTML)
          * -------------------------------------------------------------------------- */
         function buildKhmerMonument() {
             templeGroup = new THREE.Group();
-            sandstoneGroup = new THREE.Group();
-            wireframeGroup = new THREE.Group();
+            const isMobileView = window.innerWidth < 768;
 
-            const textures = createSandstoneTextures();
-            const mainStoneMat = createArchiveStoneMaterial(textures, 0xC68955, 0.80, 0.085, false);
-            const weatheredBaseMat = createArchiveStoneMaterial(textures, 0x996138, 0.90, 0.095, false);
-            const carvedDetailMat = createArchiveStoneMaterial(textures, 0xD79B62, 0.74, 0.105, false);
-            const mossMat = createArchiveStoneMaterial(textures, 0x4C5C3B, 0.94, 0.06, false);
-            const groundStoneMat = createArchiveStoneMaterial(textures, 0x6E472B, 0.95, 0.05, true);
-
-            mainStoneMatRef = mainStoneMat;
-            weatheredBaseMatRef = weatheredBaseMat;
-            carvedDetailMatRef = carvedDetailMat;
-            mossMatRef = mossMat;
-            groundStoneMatRef = groundStoneMat;
-
-            structuralLineMatRef = createStructuralLineMaterial();
-            holoShellMatRef = createHoloReconstructionShellMaterial();
-
-            const reconVertices = [];
-
-            /**
-             * Adds a physical stone architectural element and/or its digital structural/holographic twin.
-             * mode:
-             *  - 'both': Physical carved sandstone + spatially-graded structural lines
-             *  - 'stoneOnly': Pure physical weathered stone (e.g. eroded rubble blocks)
-             *  - 'holoOnly': Physically missing/ruined stone reconstructed purely via structural lines & cyan hologram!
-             */
-            function addArchPart(geometry, material, x, y, z, rotY = 0, mode = 'both') {
-                if (mode !== 'holoOnly') {
-                    const mesh = new THREE.Mesh(geometry, material);
-                    mesh.position.set(x, y, z);
-                    mesh.rotation.y = rotY;
-                    mesh.castShadow = true;
-                    mesh.receiveShadow = true;
-                    sandstoneGroup.add(mesh);
-                }
-
-                if (mode === 'holoOnly') {
-                    const holoMesh = new THREE.Mesh(geometry, holoShellMatRef);
-                    holoMesh.position.set(x, y, z);
-                    holoMesh.rotation.y = rotY;
-                    wireframeGroup.add(holoMesh);
-                }
-
-                if (mode !== 'stoneOnly' && x >= -2.2) {
-                    const edges = new THREE.EdgesGeometry(geometry, 18);
-                    const line = new THREE.LineSegments(edges, structuralLineMatRef);
-                    line.position.set(x, y, z);
-                    line.rotation.y = rotY;
-                    line.scale.setScalar(1.003);
-                    wireframeGroup.add(line);
-
-                    const posArr = geometry.attributes.position.array;
-                    const step = Math.max(3, Math.floor((posArr.length / 3) / 16)) * 3;
-                    for (let i = 0; i < posArr.length; i += step) {
-                        const vx = posArr[i] + x;
-                        const vy = posArr[i + 1] + y;
-                        const vz = posArr[i + 2] + z;
-                        if (vx > -1.4) {
-                            reconVertices.push(vx, vy, vz);
-                        }
-                    }
-                }
-            }
-
-            // 1. THREE MONUMENTAL STEPPED PYRAMID TERRACES WITH RECESSED CORNICES & PILASTERS
-            const terraces = [
-                { w: 8.8, h: 0.50, d: 7.0, y: 0.25 },
-                { w: 6.9, h: 0.58, d: 5.3, y: 0.79 },
-                { w: 5.1, h: 0.64, d: 4.0, y: 1.40 }
-            ];
-            terraces.forEach((t, idx) => {
-                // Base plinth moulding
-                addArchPart(
-                    new THREE.BoxGeometry(t.w + 0.18, 0.10, t.d + 0.18),
-                    weatheredBaseMat, 0, t.y - t.h * 0.42, 0
-                );
-                // Recessed middle frieze body (creates deep horizontal shadow under cornice)
-                addArchPart(
-                    new THREE.BoxGeometry(t.w, t.h * 0.76, t.d, 4, 2, 4),
-                    idx === 0 ? weatheredBaseMat : mainStoneMat, 0, t.y, 0
-                );
-                // Overhanging carved lotus cornice lip
-                addArchPart(
-                    new THREE.BoxGeometry(t.w + 0.22, 0.11, t.d + 0.22),
-                    carvedDetailMat, 0, t.y + t.h * 0.44, 0
-                );
-
-                // Vertical rhythmic retaining-wall buttresses / carved pilasters along front & sides
-                const pilasterCount = 6 - idx;
-                for (let p = -pilasterCount; p <= pilasterCount; p++) {
-                    if (Math.abs(p) <= 1) continue; // Leave axial stairway clear
-                    const px = (p / (pilasterCount + 0.6)) * (t.w * 0.48);
-                    addArchPart(
-                        new THREE.BoxGeometry(0.14, t.h * 0.78, 0.12),
-                        carvedDetailMat, px, t.y, t.d * 0.5 + 0.03
-                    );
-                }
-
-                // Corner stepped sanctuary pedestals (lion/guardian plinths)
-                [-1, 1].forEach(sx => {
-                    [-1, 1].forEach(sz => {
-                        addArchPart(
-                            new THREE.BoxGeometry(0.32, 0.22, 0.32),
-                            carvedDetailMat,
-                            sx * (t.w * 0.5 - 0.08),
-                            t.y + t.h * 0.58,
-                            sz * (t.d * 0.5 - 0.08)
-                        );
-                    });
+            if (typeof window.createAngkorWatMonumentModel === 'function') {
+                monumentModel = window.createAngkorWatMonumentModel({
+                    isMobile: isMobileView,
+                    includeMoat: true,
+                    includeOuterEnclosure: true,
+                    includeSubtleGrid: false,
+                    includeScanPlane: false,
+                    includeReliefs: true,
+                    includeDevatas: true,
+                    includeLod1: true,
+                    includeLod2: false
                 });
-            });
-
-            // 2. MONUMENTAL AXIAL STAIRWAY, CARVED BALUSTRADES & NAGA CAUSEWAY
-            for (let s = 0; s < 9; s++) {
-                const stepY = 0.10 + s * 0.20;
-                const stepZ = 3.68 - s * 0.22;
-                addArchPart(
-                    new THREE.BoxGeometry(1.22 - s * 0.025, 0.18, 0.32),
-                    s % 2 === 0 ? carvedDetailMat : mainStoneMat,
-                    0, stepY, stepZ
-                );
-            }
-            [-0.70, 0.70].forEach(bx => {
-                // Stepped stair balustrade cheek walls
-                for (let b = 0; b < 4; b++) {
-                    addArchPart(
-                        new THREE.BoxGeometry(0.16, 0.34, 0.52),
-                        weatheredBaseMat,
-                        bx, 0.34 + b * 0.36, 3.50 - b * 0.46
-                    );
+                if (monumentModel) {
+                    // Match original hero framing inside the unchanged full-bleed canvas
+                    monumentModel.angkorRoot.scale.setScalar(0.62);
+                    monumentModel.angkorRoot.position.set(0, 0.02, -0.85);
+                    monumentModel.archWireMat.opacity = 0.14;
+                    monumentModel.archGoldWireMat.opacity = 0.11;
+                    monumentModel.holoOverlayMat.opacity = 0.0;
+                    templeGroup.add(monumentModel.angkorRoot);
                 }
-            });
-
-            // Foreground Cruciform Causeway & Multi-headed Khmer Naga Balustrades
-            addArchPart(new THREE.BoxGeometry(1.68, 0.26, 3.7), weatheredBaseMat, 0, 0.13, 5.2);
-            addArchPart(new THREE.BoxGeometry(2.65, 0.22, 0.85), weatheredBaseMat, 0, 0.11, 5.85);
-            [-0.78, 0.78].forEach(nx => {
-                addArchPart(new THREE.BoxGeometry(0.13, 0.20, 3.5), carvedDetailMat, nx, 0.38, 5.15);
-                // Support stone blocks under Naga rail
-                for (let nb = 0; nb < 4; nb++) {
-                    addArchPart(new THREE.BoxGeometry(0.15, 0.16, 0.18), weatheredBaseMat, nx, 0.26, 3.8 + nb * 0.85);
-                }
-                // Fan-shaped sculpted Khmer Naga-hood terminal plinth at foreground entrance
-                addArchPart(new THREE.CylinderGeometry(0.24, 0.14, 0.54, 7), carvedDetailMat, nx, 0.54, 6.82, Math.PI / 7);
-                addArchPart(new THREE.BoxGeometry(0.32, 0.36, 0.12), carvedDetailMat, nx, 0.66, 6.86);
-            });
-
-            // 3. COLONNADED GALLERIES, BALUSTERED WINDOWS & RECESSED GOPURA PORTALS
-            [-1.62, 1.62].forEach(gx => {
-                const isEasternReconstructedWing = gx > 0;
-
-                // Inner gallery wall with recessed shadow backing
-                addArchPart(new THREE.BoxGeometry(1.78, 0.68, 0.44), weatheredBaseMat, gx, 2.06, 1.54);
-
-                // Balustered Khmer stone window frames recessed into gallery wall
-                [-0.48, 0.48].forEach(wx => {
-                    addArchPart(new THREE.BoxGeometry(0.34, 0.34, 0.48), carvedDetailMat, gx + wx, 2.08, 1.54);
-                    // Tiny turned stone window balusters
-                    for (let wb = -1; wb <= 1; wb++) {
-                        addArchPart(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 6), mainStoneMat, gx + wx + wb * 0.08, 2.08, 1.77);
-                    }
-                });
-
-                // Outer colonnade entablature beam & double row of carved square pillars
-                // Eastern half of right gallery roof is weathered/missing in stone -> completed by Hologram!
-                addArchPart(
-                    new THREE.BoxGeometry(1.84, 0.12, 0.18),
-                    carvedDetailMat, gx, 2.38, 1.88, 0,
-                    isEasternReconstructedWing ? 'holoOnly' : 'both'
-                );
-
-                const roofGeo = new THREE.CylinderGeometry(0.16, 0.38, 1.82, 4);
-                roofGeo.rotateZ(Math.PI * 0.5);
-                roofGeo.rotateY(Math.PI * 0.25);
-                if (isEasternReconstructedWing) {
-                    // Left half of eastern roof remains weathered stone; right half reconstructed in hologram
-                    const halfRoofStone = new THREE.CylinderGeometry(0.16, 0.38, 0.86, 4);
-                    halfRoofStone.rotateZ(Math.PI * 0.5);
-                    halfRoofStone.rotateY(Math.PI * 0.25);
-                    addArchPart(halfRoofStone, weatheredBaseMat, gx - 0.46, 2.56, 1.54, 0, 'both');
-                    addArchPart(halfRoofStone, weatheredBaseMat, gx + 0.46, 2.56, 1.54, 0, 'holoOnly');
-                } else {
-                    addArchPart(roofGeo, weatheredBaseMat, gx, 2.56, 1.54);
-                }
-
-                for (let p = -2; p <= 2; p++) {
-                    const px = gx + p * 0.36;
-                    const pillarBroken = isEasternReconstructedWing && p >= 1;
-                    if (pillarBroken) {
-                        // Weathered broken lower pillar stump in stone + full column in hologram
-                        addArchPart(new THREE.BoxGeometry(0.11, 0.28, 0.11), weatheredBaseMat, px, 1.86, 1.88, 0, 'stoneOnly');
-                        addArchPart(new THREE.BoxGeometry(0.11, 0.66, 0.11), mainStoneMat, px, 2.05, 1.88, 0, 'holoOnly');
-                    } else {
-                        addArchPart(new THREE.BoxGeometry(0.11, 0.66, 0.11), mainStoneMat, px, 2.05, 1.88);
-                        // Pillar capital & base collar
-                        addArchPart(new THREE.BoxGeometry(0.15, 0.06, 0.15), carvedDetailMat, px, 2.35, 1.88);
-                        addArchPart(new THREE.BoxGeometry(0.15, 0.06, 0.15), weatheredBaseMat, px, 1.75, 1.88);
-                    }
-                }
-            });
-
-            // Central Axial Gopura Entrance Pavilion with Multi-Telescoping Khmer Pediments
-            addArchPart(new THREE.BoxGeometry(1.30, 0.92, 0.78), mainStoneMat, 0, 2.18, 1.66);
-            // Deep recessed doorway frame, flanking colonnettes & decorative carved lintel
-            addArchPart(new THREE.BoxGeometry(0.66, 0.68, 0.16), carvedDetailMat, 0, 2.04, 2.04);
-            addArchPart(new THREE.BoxGeometry(0.38, 0.54, 0.18), weatheredBaseMat, 0, 1.98, 2.06);
-            addArchPart(new THREE.BoxGeometry(0.76, 0.12, 0.22), carvedDetailMat, 0, 2.40, 2.06);
-            // Telescoping fronton pediments
-            addArchPart(new THREE.ConeGeometry(0.72, 0.50, 4), carvedDetailMat, 0, 2.88, 1.66, Math.PI * 0.25);
-            addArchPart(new THREE.ConeGeometry(0.50, 0.38, 4), carvedDetailMat, 0, 2.72, 1.98, Math.PI * 0.25);
-
-            // 4. FIVE KHMER LOTUS PRASAT TOWERS (WITH CARVED NICHES & HOLOGRAPHIC REBUILD ON RUINED RIGHT TOWERS)
-            function buildLotusPrasat(tx, baseY, tz, baseWidth, totalHeight, tiers, stoneTierLimit = 99) {
-                const tierSectionH = (totalHeight * 0.84) / tiers;
-                const cellaH = tierSectionH * 1.65;
-
-                // Molded Sanctuary Plinth
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth * 1.14, 0.14, baseWidth * 1.14),
-                    weatheredBaseMat, tx, baseY + 0.07, tz
-                );
-
-                // Square Sanctuary Cella Body with Redented (Stepped Cruciform) Khmer Corners
-                const cellaMode = stoneTierLimit < 1 ? 'holoOnly' : 'both';
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth, cellaH, baseWidth),
-                    mainStoneMat, tx, baseY + cellaH * 0.5, tz, 0, cellaMode
-                );
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth * 0.86, cellaH * 1.02, baseWidth * 1.12),
-                    mainStoneMat, tx, baseY + cellaH * 0.5, tz, 0, cellaMode
-                );
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth * 1.12, cellaH * 1.02, baseWidth * 0.86),
-                    mainStoneMat, tx, baseY + cellaH * 0.5, tz, 0, cellaMode
-                );
-
-                // Cardinal False-Door Portals (Avant-Corps) with Colonnettes, Lintels & Pediments
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth * 0.52, cellaH * 0.84, baseWidth * 1.24),
-                    carvedDetailMat, tx, baseY + cellaH * 0.44, tz, 0, cellaMode
-                );
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth * 1.24, cellaH * 0.84, baseWidth * 0.52),
-                    carvedDetailMat, tx, baseY + cellaH * 0.44, tz, 0, cellaMode
-                );
-                // Recessed inner false-door shadow panels
-                addArchPart(
-                    new THREE.BoxGeometry(baseWidth * 0.26, cellaH * 0.62, baseWidth * 1.27),
-                    weatheredBaseMat, tx, baseY + cellaH * 0.38, tz, 0, cellaMode
-                );
-                // Triangular carved fronton pediments over cardinal portals
-                addArchPart(
-                    new THREE.ConeGeometry(baseWidth * 0.34, cellaH * 0.36, 4),
-                    carvedDetailMat, tx, baseY + cellaH * 0.96, tz + baseWidth * 0.48, Math.PI * 0.25, cellaMode
-                );
-
-                // Ogival Khmer Lotus Bud Tiers Tapering Upward
-                let currY = baseY + cellaH;
-                for (let i = 1; i < tiers; i++) {
-                    const t = i / tiers;
-                    const w = baseWidth * (1.0 - 0.70 * Math.pow(t, 1.16));
-                    const h = tierSectionH * (0.96 - 0.20 * t);
-                    const tierMode = i >= stoneTierLimit ? 'holoOnly' : 'both';
-
-                    // Recessed necking band under each lotus tier for deep horizontal shadow lines
-                    addArchPart(
-                        new THREE.BoxGeometry(w * 0.88, h * 0.26, w * 0.88),
-                        weatheredBaseMat, tx, currY + h * 0.13, tz, 0, tierMode
-                    );
-
-                    // Main carved lotus tier block + redented cross projection
-                    addArchPart(
-                        new THREE.BoxGeometry(w, h * 0.76, w),
-                        mainStoneMat, tx, currY + h * 0.60, tz, 0, tierMode
-                    );
-                    addArchPart(
-                        new THREE.BoxGeometry(w * 0.52, h * 0.78, w * 1.10),
-                        carvedDetailMat, tx, currY + h * 0.60, tz, 0, tierMode
-                    );
-                    addArchPart(
-                        new THREE.BoxGeometry(w * 1.10, h * 0.78, w * 0.52),
-                        carvedDetailMat, tx, currY + h * 0.60, tz, 0, tierMode
-                    );
-
-                    // Four corner antefix miniature spires on each tier (iconic Khmer temple silhouette)
-                    if (i < tiers - 1) {
-                        const cOff = w * 0.46;
-                        [-1, 1].forEach(cx => {
-                            [-1, 1].forEach(cz => {
-                                addArchPart(
-                                    new THREE.ConeGeometry(w * 0.09, h * 0.55, 4),
-                                    carvedDetailMat,
-                                    tx + cx * cOff, currY + h * 0.88, tz + cz * cOff,
-                                    Math.PI * 0.25, tierMode
-                                );
-                            });
-                        });
-                    }
-
-                    // Add weathered stepped fracture blocks right at the break line where stone meets hologram
-                    if (i === stoneTierLimit) {
-                        addArchPart(
-                            new THREE.BoxGeometry(w * 0.45, h * 0.36, w * 0.52),
-                            weatheredBaseMat, tx - w * 0.22, currY + h * 0.18, tz + w * 0.12, 0.08, 'stoneOnly'
-                        );
-                    }
-
-                    currY += h;
-                }
-
-                // Crown Lotus Bud Finial (Kalasa)
-                const finialMode = tiers >= stoneTierLimit ? 'holoOnly' : 'both';
-                const finialH = totalHeight * 0.16;
-                addArchPart(
-                    new THREE.CylinderGeometry(baseWidth * 0.08, baseWidth * 0.16, finialH * 0.38, 8),
-                    carvedDetailMat, tx, currY + finialH * 0.19, tz, 0, finialMode
-                );
-                addArchPart(
-                    new THREE.ConeGeometry(baseWidth * 0.13, finialH * 0.72, 8),
-                    carvedDetailMat, tx, currY + finialH * 0.70, tz, 0, finialMode
-                );
             }
 
-            // Central Supreme Sanctuary Tower (Complete carved stone + subtle scan/structural overlay)
-            buildLotusPrasat(0, 1.72, -0.05, 1.42, 3.28, 7, 99);
-
-            // Western Flanking Towers (Pure weathered carved sandstone)
-            buildLotusPrasat(-1.85, 1.72, 0.85, 0.94, 2.12, 6, 99);
-            buildLotusPrasat(-1.98, 1.72, -1.15, 0.90, 1.98, 5, 99);
-
-            // Eastern Flanking Towers (Weathered stone base tiers -> missing upper lotus spires reconstructed in Hologram!)
-            buildLotusPrasat(1.85, 1.72, 0.85, 0.94, 2.12, 6, 3);
-            buildLotusPrasat(1.98, 1.72, -1.15, 0.90, 1.98, 5, 2);
-
-            // Outer Flanking Libraries / Sanctuary Pavilions (Left intact weathered stone; Far Right ruined & digitally rebuilt)
-            buildLotusPrasat(-3.42, 0.50, 1.65, 0.76, 1.45, 5, 99);
-            buildLotusPrasat(3.42, 0.50, 1.65, 0.76, 1.45, 5, 1);
-
-            // Scattered weathered fallen sandstone blocks around base for archaeological authenticity
-            const fallenBlocks = [
-                [-2.85, 0.14, 3.45, 0.34, 0.22, 0.28, 0.25],
-                [-3.65, 0.12, 2.85, 0.28, 0.18, 0.24, -0.4],
-                [2.95, 0.14, 3.20, 0.36, 0.22, 0.30, 0.32],
-                [3.85, 0.12, 2.45, 0.30, 0.20, 0.26, -0.22]
-            ];
-            fallenBlocks.forEach(([bx, by, bz, bw, bh, bd, brot]) => {
-                addArchPart(new THREE.BoxGeometry(bw, bh, bd), weatheredBaseMat, bx, by, bz, brot, 'stoneOnly');
-            });
-
-            // 5. SUBTLE VEGETATION / WEATHERED MOSS CLUSTERS AT STONE TERRACE BASES
-            const foliagePositions = [
-                [-3.95, 0.22, 2.45, 0.55], [-2.65, 0.56, 2.60, 0.38],
-                [-1.35, 0.20, 3.65, 0.34], [2.75, 0.54, 2.48, 0.34],
-                [-4.35, 0.18, 0.20, 0.65], [4.25, 0.18, 0.50, 0.48]
-            ];
-            foliagePositions.forEach(([fx, fy, fz, fs]) => {
-                const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(fs, 1), mossMat);
-                shrub.scale.set(1.35, 0.58, 1.15);
-                shrub.position.set(fx, fy, fz);
-                shrub.castShadow = true;
-                shrub.receiveShadow = true;
-                sandstoneGroup.add(shrub);
-            });
-
-            // Ground Archaeological Plain
-            const groundGeo = new THREE.PlaneGeometry(55, 45);
-            groundGeo.rotateX(-Math.PI * 0.5);
-            const groundMesh = new THREE.Mesh(groundGeo, groundStoneMat);
-            groundMesh.position.y = 0;
-            groundMesh.receiveShadow = true;
-            sandstoneGroup.add(groundMesh);
-
-            // 6. SPATIALLY-GRADED HOLOGRAPHIC RECONSTRUCTION VERTEX CLOUD
-            const ptGeo = new THREE.BufferGeometry();
-            ptGeo.setAttribute('position', new THREE.Float32BufferAttribute(reconVertices, 3));
-            reconPointMatRef = new THREE.ShaderMaterial({
-                transparent: true,
-                depthWrite: false,
-                blending: THREE.AdditiveBlending,
-                uniforms: {
-                    uSplitX: { value: reconSplitCurrent },
-                    uScanY: { value: 1.8 },
-                    uTime: { value: 0.0 },
-                    uIsLightMode: { value: currentTheme === 'light' ? 1.0 : 0.0 },
-                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
-                },
-                vertexShader: `
-                    uniform float uPixelRatio;
-                    varying vec3 vWorldPos;
-                    void main() {
-                        vec4 wp = modelMatrix * vec4(position, 1.0);
-                        vWorldPos = wp.xyz;
-                        vec4 mvPosition = viewMatrix * wp;
-                        gl_Position = projectionMatrix * mvPosition;
-                        gl_PointSize = 15.0 * uPixelRatio * (1.0 / max(-mvPosition.z, 1.0));
-                    }
-                `,
-                fragmentShader: `
-                    uniform float uSplitX;
-                    uniform float uScanY;
-                    uniform float uTime;
-                    uniform float uIsLightMode;
-                    varying vec3 vWorldPos;
-                    void main() {
-                        float d = length(gl_PointCoord - vec2(0.5));
-                        if (d > 0.5) discard;
-
-                        float rel = (vWorldPos.x + sin(vWorldPos.z * 1.15) * 0.20 - vWorldPos.y * 0.16) - uSplitX;
-                        float reveal = smoothstep(-0.35, 0.85, rel);
-                        if (reveal <= 0.01) discard;
-
-                        float scanFlare = exp(-pow((rel + 0.05) * 3.0, 2.0));
-                        float yFlare = exp(-pow((vWorldPos.y - uScanY) * 4.5, 2.0));
-                        float core = smoothstep(0.5, 0.08, d);
-
-                        vec3 cyan = uIsLightMode > 0.5 ? vec3(0.02, 0.44, 0.50) : vec3(0.16, 0.87, 0.90);
-                        vec3 gold = uIsLightMode > 0.5 ? vec3(0.72, 0.45, 0.06) : vec3(0.95, 0.76, 0.36);
-                        vec3 col = mix(gold, cyan, smoothstep(-0.1, 0.9, rel));
-
-                        float alpha = core * reveal * (0.42 + 0.45 * scanFlare + 0.35 * yFlare);
-                        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
-                    }
-                `
-            });
-            shaderUniformsList.push(reconPointMatRef.uniforms);
-            reconPoints = new THREE.Points(ptGeo, reconPointMatRef);
-            wireframeGroup.add(reconPoints);
-
-            // 7. SUBTLE 3D HORIZONTAL SCANNING PLANE SLICE OVER RIGHT RECONSTRUCTION WING
-            const scanGeo = new THREE.RingGeometry(1.5, 4.6, 64);
-            scanGeo.rotateX(-Math.PI * 0.5);
+            // Subtle horizontal architectural scan veil sweeping across the monument
+            const scanGeo = new THREE.PlaneGeometry(8.6, 8.6);
+            scanGeo.rotateX(-Math.PI / 2);
             const scanMat = new THREE.MeshBasicMaterial({
                 color: 0x29DDE3,
                 transparent: true,
-                opacity: 0.08,
+                opacity: 0.045,
                 side: THREE.DoubleSide,
+                depthWrite: false,
                 blending: THREE.AdditiveBlending
             });
             scanPlaneMesh = new THREE.Mesh(scanGeo, scanMat);
-            scanPlaneMesh.position.set(1.15, 2.1, 0);
-            wireframeGroup.add(scanPlaneMesh);
+            scanPlaneMesh.position.set(0, 2.0, -0.95);
+            templeGroup.add(scanPlaneMesh);
 
-            templeGroup.add(sandstoneGroup);
-            templeGroup.add(wireframeGroup);
-
-            // Monumental three-quarter angle showcasing carved stone depth + rightward holographic progression
-            templeGroup.rotation.y = -0.24;
+            // Monumental three-quarter angle showcasing west-facing causeway, reflecting pools & 5 lotus prasats
+            templeGroup.rotation.y = -0.28;
             scene.add(templeGroup);
         }
 
@@ -1912,44 +1036,34 @@
             if (!scene || !renderer) return;
 
             const isLight = theme === 'light';
-            shaderUniformsList.forEach(u => {
-                if (u.uIsLightMode) u.uIsLightMode.value = isLight ? 1.0 : 0.0;
-            });
+            if (monumentModel) {
+                monumentModel.applyPalette(isLight ? 'light' : 'dark');
+            }
 
             if (isLight) {
-                // ARCHAEOLOGICAL ARCHIVE AT DAYLIGHT: Warm Limestone Sky, Deep Weathered Sandstone & Crisp Teal Scan
+                // ARCHAEOLOGICAL ARCHIVE AT DAYLIGHT: Warm Limestone Sky, Weathered Sandstone & Crisp Teal Scan
                 scene.background = new THREE.Color(0xE6DEC9);
-                scene.fog = new THREE.FogExp2(0xE6DEC9, 0.015);
-                renderer.toneMappingExposure = 0.94;
+                scene.fog = new THREE.FogExp2(0xE6DEC9, 0.016);
+                renderer.toneMappingExposure = 1.02;
 
-                ambientHemiLight.color.setHex(0xCFE2F0);
-                ambientHemiLight.groundColor.setHex(0x6B482B);
-                ambientHemiLight.intensity = 0.58;
+                ambientHemiLight.color.setHex(0xDCEAF4);
+                ambientHemiLight.groundColor.setHex(0x8C7456);
+                ambientHemiLight.intensity = 0.88;
 
-                sunWarmLight.color.setHex(0xFFE8C2);
-                sunWarmLight.intensity = 1.42;
+                sunWarmLight.color.setHex(0xFFF0D4);
+                sunWarmLight.intensity = 1.85;
                 sandstoneRimLight.color.setHex(0xC98A2E);
                 sandstoneRimLight.intensity = 0.45;
                 cyanTechLight.color.setHex(0x087F8C);
-                cyanTechLight.intensity = 0.68;
+                cyanTechLight.intensity = 0.48;
 
-                // Grounded stone contrast against pale warm limestone plaza & sky
-                if (mainStoneMatRef) mainStoneMatRef.color.setHex(0x9C6234);
-                if (weatheredBaseMatRef) weatheredBaseMatRef.color.setHex(0x764623);
-                if (carvedDetailMatRef) carvedDetailMatRef.color.setHex(0xAD6F3C);
-                if (mossMatRef) mossMatRef.color.setHex(0x3E522E);
-                if (groundStoneMatRef) groundStoneMatRef.color.setHex(0xD8CEBA);
-
-                if (structuralLineMatRef) structuralLineMatRef.blending = THREE.NormalBlending;
-                if (holoShellMatRef) holoShellMatRef.blending = THREE.NormalBlending;
-                if (reconPointMatRef) reconPointMatRef.blending = THREE.NormalBlending;
                 if (scanPlaneMesh) {
                     scanPlaneMesh.material.blending = THREE.NormalBlending;
                     scanPlaneMesh.material.color.setHex(0x067480);
                 }
                 if (archiveParticles) {
                     archiveParticles.material.blending = THREE.NormalBlending;
-                    archiveParticles.material.opacity = 0.45;
+                    archiveParticles.material.opacity = 0.42;
                 }
                 mistSprites.forEach(sp => {
                     sp.material.opacity = 0.16;
@@ -1957,39 +1071,30 @@
             } else {
                 // ANCIENT ARCHIVE AT NIGHT: Deep Space #02060D -> #08131E, Warm Gold & Cool Cyan
                 scene.background = new THREE.Color(0x030812);
-                scene.fog = new THREE.FogExp2(0x040A15, 0.056);
-                renderer.toneMappingExposure = 1.06;
+                scene.fog = new THREE.FogExp2(0x040A15, 0.042);
+                renderer.toneMappingExposure = 1.12;
 
-                ambientHemiLight.color.setHex(0x162842);
-                ambientHemiLight.groundColor.setHex(0x170F0A);
-                ambientHemiLight.intensity = 0.72;
+                ambientHemiLight.color.setHex(0x284364);
+                ambientHemiLight.groundColor.setHex(0x241910);
+                ambientHemiLight.intensity = 0.92;
 
-                sunWarmLight.color.setHex(0xF2B968);
-                sunWarmLight.intensity = 2.88;
+                sunWarmLight.color.setHex(0xF6C77E);
+                sunWarmLight.intensity = 2.65;
                 sandstoneRimLight.color.setHex(0xD7A84A);
-                sandstoneRimLight.intensity = 2.25;
+                sandstoneRimLight.intensity = 1.85;
                 cyanTechLight.color.setHex(0x29DDE3);
-                cyanTechLight.intensity = 2.75;
+                cyanTechLight.intensity = 2.15;
 
-                if (mainStoneMatRef) mainStoneMatRef.color.setHex(0xC68955);
-                if (weatheredBaseMatRef) weatheredBaseMatRef.color.setHex(0x996138);
-                if (carvedDetailMatRef) carvedDetailMatRef.color.setHex(0xD79B62);
-                if (mossMatRef) mossMatRef.color.setHex(0x4C5C3B);
-                if (groundStoneMatRef) groundStoneMatRef.color.setHex(0x6E472B);
-
-                if (structuralLineMatRef) structuralLineMatRef.blending = THREE.AdditiveBlending;
-                if (holoShellMatRef) holoShellMatRef.blending = THREE.AdditiveBlending;
-                if (reconPointMatRef) reconPointMatRef.blending = THREE.AdditiveBlending;
                 if (scanPlaneMesh) {
                     scanPlaneMesh.material.blending = THREE.AdditiveBlending;
                     scanPlaneMesh.material.color.setHex(0x29DDE3);
                 }
                 if (archiveParticles) {
                     archiveParticles.material.blending = THREE.AdditiveBlending;
-                    archiveParticles.material.opacity = 0.58;
+                    archiveParticles.material.opacity = 0.56;
                 }
                 mistSprites.forEach(sp => {
-                    sp.material.opacity = 0.52;
+                    sp.material.opacity = 0.44;
                 });
             }
         }
@@ -2002,14 +1107,11 @@
 
             const w = window.innerWidth;
             const h = window.innerHeight;
-            const pr = Math.min(window.devicePixelRatio, 2);
+            const pr = Math.min(window.devicePixelRatio || 1, 2);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h);
             renderer.setPixelRatio(pr);
-            if (reconPointMatRef && reconPointMatRef.uniforms.uPixelRatio) {
-                reconPointMatRef.uniforms.uPixelRatio.value = pr;
-            }
 
             if (w < 768) {
                 // Mobile: Position monument cleanly in upper-center hero window above title & CTA
@@ -2283,21 +1385,30 @@
             const elapsed = (performance.now() - clockStart) * 0.001;
             const reduced = prefersReducedMotion.matches;
 
-            // Smooth interpolation of sandstone-to-hologram frontier
+            // Smooth interpolation of era-linked architectural scan intensity
             reconSplitCurrent += (reconSplitTarget - reconSplitCurrent) * 0.04;
+            const scanMix = Math.min(1, Math.max(0, (1.35 - reconSplitCurrent) / 1.9));
 
             // Extremely slow, calm scanning elevation cycle
             const scanY = reduced ? 2.15 : (1.85 + Math.sin(elapsed * 0.38) * 1.45);
 
-            shaderUniformsList.forEach(u => {
-                u.uSplitX.value = reconSplitCurrent;
-                u.uScanY.value = scanY;
-                u.uTime.value = elapsed;
-            });
+            if (monumentModel) {
+                const isLight = currentTheme === 'light';
+                monumentModel.archWireMat.opacity = isLight
+                    ? (0.04 + scanMix * 0.12)
+                    : (0.07 + scanMix * 0.17);
+                monumentModel.archGoldWireMat.opacity = isLight
+                    ? (0.05 + (1 - scanMix) * 0.06)
+                    : (0.08 + (1 - scanMix) * 0.08);
+                if (!reduced && monumentModel.waterBump) {
+                    monumentModel.waterBump.offset.x = (elapsed * 0.012) % 1;
+                    monumentModel.waterBump.offset.y = (elapsed * 0.008) % 1;
+                }
+            }
 
             if (scanPlaneMesh) {
                 scanPlaneMesh.position.y = scanY;
-                scanPlaneMesh.material.opacity = reduced ? 0.04 : (0.05 + 0.03 * Math.sin(elapsed * 0.9));
+                scanPlaneMesh.material.opacity = reduced ? 0.03 : (0.035 + 0.025 * Math.sin(elapsed * 0.9));
             }
 
             if (!reduced) {
@@ -2306,7 +1417,7 @@
                 pointerNorm.y += (pointerNorm.targetY - pointerNorm.y) * 0.035;
 
                 if (templeGroup) {
-                    templeGroup.rotation.y = -0.24 + pointerNorm.x * 0.045;
+                    templeGroup.rotation.y = -0.28 + pointerNorm.x * 0.045;
                     templeGroup.rotation.x = pointerNorm.y * 0.018;
                 }
 
@@ -2319,6 +1430,16 @@
 
             renderer.render(scene, camera);
         }
+
+        window.addEventListener('pagehide', function () {
+            if (monumentModel && typeof monumentModel.dispose === 'function') {
+                monumentModel.dispose();
+                monumentModel = null;
+            }
+            if (renderer && typeof renderer.dispose === 'function') {
+                renderer.dispose();
+            }
+        });
 
         window.addEventListener('load', function () {
             // Navigation and era controls remain usable even without WebGL.
