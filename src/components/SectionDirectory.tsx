@@ -13,7 +13,7 @@ import { useProgress } from '../hooks/useProgress';
 import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import {
-  DIRECTORY_HASH, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
+  DIRECTORY_HASH, KHMER_SUBJECT_PAGES, PAGE_GROUPS, SITE_PAGES, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE, neighbours, pagesInGroup,
   type SitePage,
 } from '../lib/sitePages';
 import { readPortalOrigin, type PortalOrigin } from '../lib/portalFlight';
@@ -275,6 +275,13 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
         if (galaxyActive && flyToPage) { flyToPage(TEACHER_COMMAND_CENTER_ROUTE, undefined, readPortalOrigin(message.origin)); return; }
         recordDiscovery?.(TEACHER_COMMAND_CENTER_ROUTE);
         window.location.assign(TEACHER_COMMAND_CENTER_PAGE);
+        return;
+      }
+      if (message.type === 'cmc-holo-open-subject') {
+        if (typeof message.route !== 'string' || !Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, message.route)) return;
+        const subject = KHMER_SUBJECT_PAGES[message.route];
+        if (galaxyActive && flyToPage) { flyToPage(message.route, subject.title, readPortalOrigin(message.origin)); return; }
+        window.location.assign(subject.href);
         return;
       }
       if (message.type !== 'cmc-holo-navigate' || typeof message.route !== 'string') return;
