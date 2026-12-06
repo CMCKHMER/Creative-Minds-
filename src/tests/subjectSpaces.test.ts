@@ -641,4 +641,29 @@ describe('Starship Bridge subject spaces', () => {
     host.remove();
   });
 
+  it('reuses the canonical Angkor Wat 3D model across pages without changing container sizes or adding a hero map card', () => {
+    const engineSrc = readFileSync(resolve(root, 'public/subjects/angkor-wat-3d-engine.js'), 'utf8');
+    expect(engineSrc).toContain('function createAngkorWatMonumentModel(');
+    expect(engineSrc).toContain('global.createAngkorWatMonumentModel = createAngkorWatMonumentModel;');
+
+    const hubHtml = readFileSync(resolve(root, 'public/subjects/cambodia-history.html'), 'utf8');
+    const hubDoc = new DOMParser().parseFromString(hubHtml, 'text/html');
+    expect(hubDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
+    expect(hubHtml).toContain('createAngkorWatMonumentModel(');
+    expect(hubHtml).not.toContain('buildLotusPrasat');
+    // Keep hero page card count unchanged (no extra 3D Map card), while keeping inline peer link
+    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(4);
+    expect(hubDoc.querySelector('a[href="./cambodia-map-3d.html"]')).not.toBeNull();
+
+    const archiveHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
+    const archiveDoc = new DOMParser().parseFromString(archiveHtml, 'text/html');
+    expect(archiveDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
+    expect(archiveHtml.match(/window\.createAngkorWatMonumentModel\(/g)?.length).toBe(2);
+    expect(archiveDoc.querySelector('#angkor-3d-container')?.className).toContain('h-[300px] sm:h-[360px]');
+    expect(archiveDoc.querySelector('#angkor-lab-3d-container')?.className).toContain('h-[280px] sm:h-[320px]');
+    // Inline script remains last so non-WebGL script extraction stays intact
+    expect(hubDoc.querySelectorAll('script').length).toBeGreaterThan(2);
+    expect(archiveDoc.querySelectorAll('script').length).toBeGreaterThan(2);
+  });
+
 });

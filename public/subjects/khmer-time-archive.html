@@ -11,6 +11,7 @@
 
   <!-- Three.js (r128) for interactive 3D historical reconstructions -->
   <script src="../assets/vendor/three-r128.min.js"></script>
+  <script src="./angkor-wat-3d-engine.js?v=1"></script>
   <script src="../assets/data/cambodia-geo-pack.js"></script>
   <script src="./cambodia-spatial-map.js"></script>
 
@@ -2087,7 +2088,7 @@
         ],
         deeper: 'By the 16th century, Angkor Wat became a revered Theravada Buddhist monastery—a continuous living spiritual tradition.',
         source: 'UNESCO Angkor; Uchida & Shimoda (2013).',
-        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="172" fill="#2a1f18"/><rect y="172" width="460" height="98" fill="#0b2436"/><g fill="#191616" stroke="#dfb35c" stroke-width="1.2"><rect x="74" y="142" width="312" height="30"/><polygon points="122,142 138,94 154,142"/><polygon points="168,142 184,74 200,142"/><polygon points="208,142 230,36 252,142"/><polygon points="260,142 276,74 292,142"/><polygon points="306,142 322,94 338,142"/></g><text x="68" y="248" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">ANGKOR WAT • QUINCUNX LOTUS TOWERS (12TH C. CE)</text></svg>`
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><defs><linearGradient id="awSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#17141d"/><stop offset="62%" stop-color="#2f2219"/><stop offset="100%" stop-color="#4e3422"/></linearGradient><linearGradient id="awWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#14374a"/><stop offset="100%" stop-color="#071825"/></linearGradient><g id="awSilhouette"><rect x="48" y="156" width="364" height="16"/><rect x="86" y="140" width="288" height="16"/><rect x="132" y="124" width="196" height="16"/><path d="M111,140 L111,128 L114,128 L114,119 L117,119 L117,111 L120,104 L123,97 L126,104 L129,111 L129,119 L132,119 L132,128 L135,128 L135,140 Z"/><path d="M159,124 L159,109 L163,109 L163,98 L166,98 L166,89 L169,80 L172,72 L175,66 L178,72 L181,80 L184,89 L184,98 L187,98 L187,109 L191,109 L191,124 Z"/><path d="M207,124 L207,104 L211,104 L211,90 L214,90 L214,77 L218,77 L218,65 L221,55 L225,45 L228,36 L230,29 L232,36 L235,45 L239,55 L242,65 L242,77 L246,77 L246,90 L249,90 L249,104 L253,104 L253,124 Z"/><path d="M269,124 L269,109 L273,109 L273,98 L276,98 L276,89 L279,80 L282,72 L285,66 L288,72 L291,80 L294,89 L294,98 L297,98 L297,109 L301,109 L301,124 Z"/><path d="M325,140 L325,128 L328,128 L328,119 L331,119 L331,111 L334,104 L337,97 L340,104 L343,111 L343,119 L346,119 L346,128 L349,128 L349,140 Z"/><path d="M214,156 L214,142 L222,134 L230,128 L238,134 L246,142 L246,156 Z"/></g></defs><rect width="460" height="172" fill="url(#awSky)"/><rect y="172" width="460" height="98" fill="url(#awWater)"/><use href="#awSilhouette" transform="translate(0,344) scale(1,-0.46)" fill="#0c202c" stroke="#22d3ee" stroke-width="0.7" opacity="0.34"/><g stroke="#38bdf8" stroke-width="0.6" opacity="0.22"><line x1="70" y1="186" x2="390" y2="186"/><line x1="98" y1="200" x2="362" y2="200"/><line x1="126" y1="214" x2="334" y2="214"/></g><use href="#awSilhouette" fill="#1b1613" stroke="#dfb35c" stroke-width="1.15"/><polygon points="214,172 246,172 262,226 198,226" fill="#231c16" stroke="#dfb35c" stroke-width="0.8" opacity="0.82"/><text x="58" y="250" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">ANGKOR WAT • REDENTED LOTUS QUINCUNX (12TH C. CE)</text></svg>`
       },
       angkorThom: {
         title: 'Angkor Thom & The Bayon (Late 12th–Early 13th c. CE)',
@@ -2441,6 +2442,12 @@
       try { localStorage.setItem('cmc-theme', next); } catch (_) {}
       if (activeSpatialMap && typeof activeSpatialMap.setTheme === 'function') {
         activeSpatialMap.setTheme(next);
+      }
+      if (angkor3D && angkor3D.monumentModel && typeof angkor3D.monumentModel.applyPalette === 'function') {
+        angkor3D.monumentModel.applyPalette(next);
+      }
+      if (angkorLab3D && angkorLab3D.monumentModel && typeof angkorLab3D.monumentModel.applyPalette === 'function') {
+        angkorLab3D.monumentModel.applyPalette(next);
       }
     }
 
@@ -2858,6 +2865,20 @@
       const info = ANGKOR_LAB_SPOTS[k];
       if (!info) return;
       document.getElementById('angkor-lab-info').innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-cyan);">${info.title}</span>${info.text}`;
+      if (angkorLab3D && angkorLab3D.state && angkorLab3D.state.targetLookAt) {
+        const views = {
+          quincunx: { look: [0, 1.95, 1.85], phi: 0.42, radius: 7.4 },
+          baray:    { look: [0, 0.45, -2.55], phi: 0.62, radius: 9.8 },
+          laterite: { look: [0, 0.55, 2.05], phi: 0.36, radius: 8.2 },
+          climate:  { look: [0, 0.90, 0.05], phi: 0.60, radius: 12.6 }
+        };
+        const v = views[k];
+        if (v) {
+          angkorLab3D.state.targetLookAt.set(v.look[0], v.look[1], v.look[2]);
+          angkorLab3D.state.targetPhi = v.phi;
+          angkorLab3D.state.targetRadius = v.radius;
+        }
+      }
     }
 
     function selectMiddleRiverTab(k) { styleTabButtons('.mriver-tab-btn', 'data-mriver-tab', k); renderEraPanel('middle-river-panel', MIDDLE_RIVER_TABS[k]); }
@@ -3123,6 +3144,9 @@
     function disposeScene3D(ctx) {
       if (!ctx) return;
       try {
+        if (ctx.monumentModel && typeof ctx.monumentModel.dispose === 'function') {
+          ctx.monumentModel.dispose();
+        }
         ctx.scene.traverse(obj => {
           if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
           if (obj.material) {
@@ -3225,33 +3249,68 @@
       const c = document.getElementById('angkor-3d-container');
       if (!c || typeof THREE === 'undefined') return;
       const { scene, camera, renderer } = makeRenderer(c);
-      const stoneMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('sandstone'), roughness: 0.64 });
-      const waterMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('water'), roughness: 0.18, metalness: 0.4 });
-      const moat = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.18, 13.5), waterMat); moat.position.y = 0.05;
-      const t1 = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.7, 8.2), stoneMat); t1.position.y = 0.45;
-      const t2 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.9, 5.6), stoneMat); t2.position.y = 1.25;
-      const t3 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 3.4), stoneMat); t3.position.y = 2.2;
-      const central = new THREE.Mesh(new THREE.ConeGeometry(0.85, 3.2, 8), stoneMat); central.position.y = 4.3;
-      scene.add(moat, t1, t2, t3, central);
-      [[-1.35, -1.35], [1.35, -1.35], [-1.35, 1.35], [1.35, 1.35]].forEach(([x, z]) => {
-        const sub = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.1, 8), stoneMat); sub.position.set(x, 3.65, z); scene.add(sub);
-      });
-      const lidarGrid = new THREE.GridHelper(15, 15, 0x22d3ee, 0x164e63); lidarGrid.position.y = 0.2; scene.add(lidarGrid);
-      const state = { theta: 0.62, targetTheta: 0.62, phi: 0.44, targetPhi: 0.44, radius: 13.8, targetRadius: 13.8, lookAt: new THREE.Vector3(0, 2.0, 0), targetLookAt: new THREE.Vector3(0, 2.0, 0), lidarVisible: true };
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      scene.add(new THREE.HemisphereLight(0x4a698d, 0x2c2015, 0.72));
+
+      let monumentModel = null;
+      const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      if (typeof window.createAngkorWatMonumentModel === 'function') {
+        monumentModel = window.createAngkorWatMonumentModel({
+          isMobile: window.innerWidth < 768,
+          includeMoat: true,
+          includeOuterEnclosure: true,
+          includeSubtleGrid: false,
+          includeScanPlane: false,
+          includeReliefs: true,
+          includeDevatas: true,
+          includeLod1: true,
+          includeLod2: false
+        });
+        if (monumentModel) {
+          monumentModel.applyPalette(theme);
+          monumentModel.angkorRoot.scale.setScalar(0.54);
+          monumentModel.angkorRoot.position.set(0, 0.0, 0.12);
+          monumentModel.archWireMat.opacity = 0.22;
+          monumentModel.archGoldWireMat.opacity = 0.16;
+          monumentModel.holoOverlayMat.opacity = 0.0;
+          scene.add(monumentModel.angkorRoot);
+        }
+      }
+
+      const lidarGrid = new THREE.GridHelper(14.6, 16, 0x22d3ee, 0x164e63);
+      lidarGrid.position.y = 0.03;
+      scene.add(lidarGrid);
+      const state = {
+        theta: 0.56, targetTheta: 0.56,
+        phi: 0.44, targetPhi: 0.44,
+        radius: 12.2, targetRadius: 12.2,
+        lookAt: new THREE.Vector3(0, 1.35, 0.22),
+        targetLookAt: new THREE.Vector3(0, 1.35, 0.22),
+        lidarVisible: true
+      };
       attachOrbitControls(c, state);
-      angkor3D = { container: c, scene, camera, renderer, lidarGrid, state };
+      angkor3D = { container: c, scene, camera, renderer, lidarGrid, monumentModel, state };
     }
     function setAngkor3DMode(m) {
       if (!angkor3D) return;
       const t = m === 'temple';
-      angkor3D.state.targetPhi = t ? 0.44 : 1.08;
-      angkor3D.state.targetRadius = t ? 13.8 : 17.5;
+      angkor3D.state.targetPhi = t ? 0.44 : 1.06;
+      angkor3D.state.targetRadius = t ? 12.2 : 16.4;
+      if (angkor3D.state.targetLookAt) {
+        angkor3D.state.targetLookAt.set(0, t ? 1.35 : 0.4, t ? 0.22 : 0.12);
+      }
       document.getElementById('angkor-3d-caption').textContent = t ? 'GREATER ANGKOR • SANDSTONE TEMPLE-MOUNTAIN' : 'AERIAL HYDRAULIC VIEW • MOAT & LIDAR GRID';
     }
     function toggleAngkor3DLidar() {
       if (!angkor3D) return;
       angkor3D.state.lidarVisible = !angkor3D.state.lidarVisible;
       angkor3D.lidarGrid.visible = angkor3D.state.lidarVisible;
+      if (angkor3D.monumentModel) {
+        angkor3D.monumentModel.archWireMat.opacity = angkor3D.state.lidarVisible ? 0.22 : 0.05;
+        angkor3D.monumentModel.archGoldWireMat.opacity = angkor3D.state.lidarVisible ? 0.16 : 0.04;
+      }
       document.getElementById('angkor3d-btn-lidar').style.opacity = angkor3D.state.lidarVisible ? '1' : '0.45';
     }
 
@@ -3259,25 +3318,67 @@
       const c = document.getElementById('angkor-lab-3d-container');
       if (!c || typeof THREE === 'undefined') return;
       const { scene, camera, renderer } = makeRenderer(c);
-      const stoneMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('sandstone'), roughness: 0.62 });
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      scene.add(new THREE.HemisphereLight(0x4a698d, 0x2c2015, 0.72));
+
       const latMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('redEarth'), roughness: 0.88 });
       const waterMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('water'), roughness: 0.2, metalness: 0.38 });
-      const dike = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.65, 3.2), latMat); dike.position.set(0, 0.32, -2.6);
-      const barayWater = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.55, 2.4), waterMat); barayWater.position.set(0, 0.44, -2.6);
-      const canal = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 3.6), waterMat); canal.position.set(0, 0.14, -0.2);
-      const moat = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.18, 4.4), waterMat); moat.position.set(0, 0.09, 2.2);
-      const core = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.65, 3.0), latMat); core.position.set(0, 0.48, 2.2);
-      const sanct = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.6, 2.2), stoneMat); sanct.position.set(0, 1.1, 2.2);
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.72, 2.1, 8), stoneMat); spire.position.set(0, 2.42, 2.2);
-      const wireMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 });
-      const wBaray = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.72, 3.3), wireMat); wBaray.position.set(0, 0.34, -2.6);
-      const wSpire = new THREE.Mesh(new THREE.ConeGeometry(0.78, 2.18, 8), wireMat); wSpire.position.set(0, 2.44, 2.2);
-      scene.add(dike, barayWater, canal, moat, core, sanct, spire, wBaray, wSpire);
-      const state = { theta: 0.55, targetTheta: 0.55, phi: 0.58, targetPhi: 0.58, radius: 12.6 };
+      const dike = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.65, 3.2), latMat); dike.position.set(0, 0.32, -2.8);
+      const barayWater = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.55, 2.4), waterMat); barayWater.position.set(0, 0.44, -2.8);
+      const canal = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 3.4), waterMat); canal.position.set(0, 0.14, -0.45);
+      const moat = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.18, 5.2), waterMat); moat.position.set(0, 0.09, 2.05);
+      const core = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.58, 4.30), latMat); core.position.set(0, 0.38, 2.05);
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.38 });
+      const wBaray = new THREE.Mesh(new THREE.BoxGeometry(8.7, 0.72, 3.3), wireMat); wBaray.position.set(0, 0.34, -2.8);
+      const wCore = new THREE.Mesh(new THREE.BoxGeometry(4.52, 0.64, 4.38), wireMat); wCore.position.set(0, 0.39, 2.05);
+      scene.add(dike, barayWater, canal, moat, core, wBaray, wCore);
+
+      let monumentModel = null;
+      const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      if (typeof window.createAngkorWatMonumentModel === 'function') {
+        monumentModel = window.createAngkorWatMonumentModel({
+          isMobile: window.innerWidth < 768,
+          includeMoat: false,
+          includeOuterEnclosure: false,
+          includeSubtleGrid: false,
+          includeScanPlane: false,
+          includeReliefs: false,
+          includeDevatas: false,
+          includeLod1: true,
+          includeLod2: false
+        });
+        if (monumentModel) {
+          monumentModel.applyPalette(theme);
+          monumentModel.angkorRoot.scale.setScalar(0.42);
+          monumentModel.angkorRoot.position.set(0, 0.57, 2.08);
+          monumentModel.archWireMat.opacity = 0.32;
+          monumentModel.archGoldWireMat.opacity = 0.16;
+          monumentModel.holoOverlayMat.opacity = 0.0;
+          scene.add(monumentModel.angkorRoot);
+        }
+      }
+
+      const state = {
+        theta: 0.55, targetTheta: 0.55,
+        phi: 0.56, targetPhi: 0.56,
+        radius: 12.6, targetRadius: 12.6,
+        lookAt: new THREE.Vector3(0, 0.9, 0.05),
+        targetLookAt: new THREE.Vector3(0, 0.9, 0.05)
+      };
       attachOrbitControls(c, state);
-      angkorLab3D = { container: c, scene, camera, renderer, wireMat, state };
+      angkorLab3D = { container: c, scene, camera, renderer, wireMat, monumentModel, state };
     }
-    function updateAngkorLabWireframe(v) { if (angkorLab3D) angkorLab3D.wireMat.opacity = (v / 100) * 0.85; }
+    function updateAngkorLabWireframe(v) {
+      if (!angkorLab3D) return;
+      const frac = Math.max(0, Math.min(1, Number(v) / 100));
+      angkorLab3D.wireMat.opacity = frac * 0.85;
+      if (angkorLab3D.monumentModel) {
+        angkorLab3D.monumentModel.archWireMat.opacity = frac * 0.72;
+        angkorLab3D.monumentModel.archGoldWireMat.opacity = frac * 0.36;
+      }
+    }
 
     function initMiddleHero3D() {
       const c = document.getElementById('middle-3d-container');
@@ -3500,6 +3601,10 @@
       if (activeChamber === 'early' && earlyHero3D && !isReducedMotion) {
         earlyHero3D.boat.position.z = 1.2 + Math.sin(clockT) * 0.6;
         earlyHero3D.sail.position.z = earlyHero3D.boat.position.z;
+      }
+      if (activeChamber === 'angkor' && angkor3D && angkor3D.monumentModel && angkor3D.monumentModel.waterBump && !isReducedMotion) {
+        angkor3D.monumentModel.waterBump.offset.x = (clockT * 0.016) % 1;
+        angkor3D.monumentModel.waterBump.offset.y = (clockT * 0.011) % 1;
       }
       if (activeChamber === 'middle' && middleHero3D && !isReducedMotion) {
         middleHero3D.junk.position.z = 2.0 + Math.sin(clockT * 0.85) * 0.7;
