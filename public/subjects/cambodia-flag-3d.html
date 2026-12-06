@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cambodia 3D Flag Showcase — Khmer History Archive | Creative Minds Cambodia</title>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <style>
+        /* Reset and full-bleed obsidian viewport */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #010103;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #f4e6c8;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        /* Subtle anamorphic dark edge vignette (pure visual, zero text/watermark) */
+        .cinematic-vignette {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(
+                ellipse at center,
+                rgba(0, 0, 0, 0) 50%,
+                rgba(1, 1, 4, 0.72) 100%
+            );
+            z-index: 5;
+        }
+        /* Minimal floating back navigation — recedes quietly during viewing */
+        .archive-nav {
+            position: fixed;
+            top: 18px;
+            left: 18px;
+            z-index: 12;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.42;
+            transition: opacity 0.35s ease, transform 0.25s ease;
+        }
+        body:hover .archive-nav {
+            opacity: 0.72;
+        }
+        .archive-nav:hover,
+        .archive-nav:focus-within {
+            opacity: 1 !important;
+        }
+        .archive-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 14px;
+            border-radius: 9999px;
+            background: rgba(6, 7, 14, 0.66);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(252, 211, 77, 0.24);
+            color: rgba(254, 243, 199, 0.92);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+        .archive-link:hover,
+        .archive-link:focus-visible {
+            background: rgba(10, 12, 24, 0.88);
+            border-color: rgba(252, 211, 77, 0.55);
+            transform: translateY(-1px);
+            outline: none;
+        }
+        /* Minimal icon-only controls, hidden unless hovered/focused or on touch devices */
+        .icon-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 12;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.32;
+            transition: opacity 0.45s ease, transform 0.3s ease;
+        }
+        body:hover .icon-controls {
+            opacity: 0.68;
+        }
+        .icon-controls:hover,
+        .icon-controls:focus-within {
+            opacity: 1 !important;
+        }
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 9999px;
+            background: rgba(6, 7, 14, 0.68);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(252, 211, 77, 0.25);
+            color: rgba(253, 230, 138, 0.92);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+        .ctrl-btn:hover,
+        .ctrl-btn:focus-visible {
+            background: rgba(10, 12, 24, 0.92);
+            border-color: rgba(252, 211, 77, 0.6);
+            transform: scale(1.06);
+            outline: none;
+        }
+        .ctrl-btn[aria-pressed="true"] {
+            border-color: rgba(252, 211, 77, 0.75);
+            background: rgba(54, 38, 12, 0.72);
+            color: #fef3c7;
+        }
+        .flag-fallback {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            padding: 24px;
+            text-align: center;
+            background: radial-gradient(circle at 50% 42%, #13182e 0%, #05060c 58%, #010103 100%);
+        }
+        .flag-fallback.is-visible {
+            display: flex;
+        }
+        .flag-fallback__svg {
+            width: min(82vw, 600px);
+            height: auto;
+            border-radius: 6px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 42px rgba(255, 198, 92, 0.14);
+        }
+        .flag-fallback h1 {
+            font-size: clamp(18px, 2.8vw, 26px);
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #f8e4b0;
+        }
+        .flag-fallback p {
+            max-width: 440px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: rgba(226, 232, 240, 0.78);
+        }
+        @media (hover: none) {
+            .archive-nav,
+            .icon-controls {
+                opacity: 0.78;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Filmic dark vignette -->
+    <div class="cinematic-vignette" aria-hidden="true"></div>
+
+    <!-- Minimal back navigation to Khmer History Archive -->
+    <nav class="archive-nav" aria-label="Exhibit navigation">
+        <a id="backToArchiveBtn" class="archive-link" href="./cambodia-history.html">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+            <span>Archive</span>
+        </a>
+        <a class="archive-link" href="./khmer-time-archive.html#modern">Modern Era</a>
+    </nav>
+
+    <!-- Accessible static fallback shown only when WebGL / Three.js is unavailable -->
+    <section id="flagFallback" class="flag-fallback" aria-label="National Flag of Cambodia">
+        <svg class="flag-fallback__svg" viewBox="0 0 360 240" role="img" aria-label="National Flag of Cambodia featuring Royal Blue and Deep Crimson bands with a white three-tower Angkor Wat silhouette">
+            <rect width="360" height="240" fill="#032EA1"/>
+            <rect y="60" width="360" height="120" fill="#D80024"/>
+            <path d="M105 168h150v-9h-9v-8h-11v-19h-8v-15l-6-12-6 12v15h-9v-17h-7v-18l-6-13-3-9-3 9-6 13v18h-7v17h-9v-15l-6-12-6 12v15h-8v19h-11v8h-9z" fill="#FFFFFF" stroke="#101014" stroke-width="1.6"/>
+            <rect x="173.5" y="138" width="13" height="21" rx="2" fill="#B80D25"/>
+            <rect x="134.5" y="143" width="9" height="16" rx="1.5" fill="#B80D25"/>
+            <rect x="216.5" y="143" width="9" height="16" rx="1.5" fill="#B80D25"/>
+        </svg>
+        <h1>Creative Minds Cambodia</h1>
+        <p id="flagFallbackNote">Interactive 3D cloth rendering requires WebGL. You can still return to explore the Khmer History Archive and companion timelines.</p>
+    </section>
+
+    <!-- Minimal icon-only controls -->
+    <div class="icon-controls" role="group" aria-label="Showcase playback controls">
+        <button id="skipRevealBtn" class="ctrl-btn" type="button" aria-label="Skip to Full Reveal" title="Full reveal (S)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 4 15 12 5 20 5 4"/>
+                <line x1="19" y1="5" x2="19" y2="19"/>
+            </svg>
+        </button>
+        <button id="pauseBtn" class="ctrl-btn" type="button" aria-label="Pause animation" aria-pressed="false" title="Pause / Resume (Space)">
+            <svg id="pauseIcon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1"/>
+                <rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+            <svg id="playIcon" style="display:none" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+        </button>
+        <button id="replayBtn" class="ctrl-btn" type="button" aria-label="Replay Intro" title="Replay intro (R)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+            </svg>
+        </button>
+        <button id="fullscreenBtn" class="ctrl-btn" type="button" aria-label="Toggle Fullscreen" title="Fullscreen (F)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+                <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * CREATIVE MINDS CAMBODIA — 3D CAMBODIAN FLAG CINEMATIC SHOWCASE
+         * - Opens in near-total darkness with golden particles drifting into existence
+         * - Large Cambodian flag (2:3 proportion, Royal Blue & Deep Crimson, crisp white
+         *   Angkor Wat emblem) emerges in dignified slow motion with deep silk folds
+         * - Moving warm golden cinematic spotlight & volumetric beams sweep across the
+         *   cloth, illuminating the weave and Angkor Wat emblem
+         * - Futuristic obsidian reflective floor catching subtle red, royal blue & gold
+         * - Smooth camera push-in transitioning into a cinematic orbit, revealing a
+         *   softly glowing metallic gold Creative Minds Cambodia emblem behind/beneath
+         *   the flag without ever overpowering the national symbol
+         * ============================================================================
+         */
+
+        let scene, camera, renderer;
+        let flagMesh, flagGeometry, flagBasePositions;
+        let clothShaderUniforms = null;
+        let floorShaderUniforms = null;
+
+        // Lighting references for dynamic intro choreography
+        let ambientLight, sweepSpotLight, sweepTarget;
+        let goldenBackRim, royalBlueFill, crimsonUnderFill, heroKeyLight;
+        let volumetricBeams = [];
+
+        // Particle & emblem systems
+        let goldParticles, particleMaterial;
+        let cmEmblemGroup, cmEmblemMaterials = [], cmGlowSprites = [];
+
+        // Large hero Cambodian Flag dimensions (official 2:3 ratio)
+        const IS_COMPACT_VIEW = typeof window !== 'undefined' && window.innerWidth < 768;
+        const FLAG_WIDTH = 5.4;
+        const FLAG_HEIGHT = 3.6;
+        const SEG_X = IS_COMPACT_VIEW ? 96 : 144;
+        const SEG_Y = IS_COMPACT_VIEW ? 64 : 96;
+        const SHADOW_SIZE = IS_COMPACT_VIEW ? 1024 : 2048;
+        const FLAG_CENTER_Y = 2.55;
+        const FLAG_TOP_Y = FLAG_CENTER_Y + FLAG_HEIGHT * 0.5;
+        const POLE_X = -FLAG_WIDTH * 0.5 - 0.08;
+        const POLE_HEIGHT = FLAG_TOP_Y + 0.55;
+        const FULL_REVEAL_TIME = 18.5;
+
+        // Animation & camera timeline state
+        let animTime = 0;
+        let introTime = 0;
+        let isAutoCamera = true;
+        let isPaused = false;
+        let isDragging = false;
+        let rafId = null;
+        let prefersReducedMotion = false;
+        let prevPointer = { x: 0, y: 0 };
+        let userOrbit = {
+            theta: 0.08,
+            phi: 1.54,
+            radius: 7.4,
+            targetTheta: 0.08,
+            targetPhi: 1.54,
+            targetRadius: 7.4,
+            lookAt: null
+        };
+
+        /* --------------------------------------------------------------------------
+         * 1. PROCEDURAL CAMBODIAN FLAG & DETAILED ANGKOR WAT EMBLEM (2400 x 1600)
+         * -------------------------------------------------------------------------- */
+        function createCambodianFlagTextures() {
+            const W = 2400;
+            const H = 1600;
+
+            const colorCanvas = document.createElement('canvas');
+            colorCanvas.width = W;
+            colorCanvas.height = H;
+            const ctx = colorCanvas.getContext('2d');
+
+            // Rich Royal Blue (top 1/4 & bottom 1/4) and Deep Vivid Crimson Red (center 2/4)
+            const royalBlue = '#032EA1';
+            const deepCrimsonRed = '#D80024';
+
+            ctx.fillStyle = royalBlue;
+            ctx.fillRect(0, 0, W, H * 0.25);
+
+            ctx.fillStyle = deepCrimsonRed;
+            ctx.fillRect(0, H * 0.25, W, H * 0.50);
+
+            ctx.fillStyle = royalBlue;
+            ctx.fillRect(0, H * 0.75, W, H * 0.25);
+
+            // Subtle tailored hoist sleeve seam along flagpole edge
+            const hoistGrad = ctx.createLinearGradient(0, 0, 40, 0);
+            hoistGrad.addColorStop(0, 'rgba(0, 0, 0, 0.30)');
+            hoistGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.05)');
+            hoistGrad.addColorStop(1, 'rgba(0, 0, 0, 0.12)');
+            ctx.fillStyle = hoistGrad;
+            ctx.fillRect(0, 0, 40, H);
+
+            // Draw crisp, architecturally faithful white Angkor Wat emblem in center
+            drawAngkorWatEmblem(ctx, W * 0.5, H * 0.5);
+
+            // Overlay fine luxury silk-twill weave onto albedo for 4K close-up fidelity
+            ctx.save();
+            ctx.globalCompositeOperation = 'overlay';
+            ctx.globalAlpha = 0.065;
+            const weaveTile = createWeavePatternCanvas(64);
+            ctx.fillStyle = ctx.createPattern(weaveTile, 'repeat');
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+
+            const colorTex = new THREE.CanvasTexture(colorCanvas);
+            colorTex.anisotropy = 16;
+            colorTex.wrapS = THREE.ClampToEdgeWrapping;
+            colorTex.wrapT = THREE.ClampToEdgeWrapping;
+
+            // High-resolution micro-weave bump & roughness map
+            const bumpCanvas = createWeavePatternCanvas(256, true);
+            const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+            bumpTex.wrapS = THREE.RepeatWrapping;
+            bumpTex.wrapT = THREE.RepeatWrapping;
+            bumpTex.repeat.set(52, 34);
+            bumpTex.anisotropy = 8;
+
+            return { colorTex, bumpTex };
+        }
+
+        /**
+         * Generates a seamless woven silk/cotton twill pattern for bump & roughness
+         */
+        function createWeavePatternCanvas(size, highContrast = false) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const g = c.getContext('2d');
+            const img = g.createImageData(size, size);
+            const data = img.data;
+
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    // Interlaced warp & weft twill threads
+                    const warp = Math.sin((x * Math.PI * 2) / 4);
+                    const weft = Math.sin((y * Math.PI * 2) / 4);
+                    const diag = Math.sin(((x + y) * Math.PI) / 4);
+                    let v = 128 + warp * 28 + weft * 28 + diag * 18;
+                    if (highContrast) {
+                        const grain = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 14;
+                        v = Math.max(0, Math.min(255, v + grain));
+                    }
+                    const idx = (y * size + x) * 4;
+                    data[idx] = v;
+                    data[idx + 1] = v;
+                    data[idx + 2] = v;
+                    data[idx + 3] = 255;
+                }
+            }
+            g.putImageData(img, 0, 0);
+            return c;
+        }
+
+        /**
+         * Draws an architecturally faithful, crisp white & black-lined Cambodian Flag
+         * Angkor Wat emblem (three tiered lotus prasat towers, galleries, stepped plinths,
+         * pediments, and three monumental stairways) centered at (cx, cy).
+         */
+        function drawAngkorWatEmblem(ctx, cx, cy) {
+            ctx.save();
+            const white = '#FFFFFF';
+            const ink = '#101014';
+
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // Helper for crisp filled & outlined symmetrical architectural shapes
+            function fillAndStroke(lineWidth = 3.2) {
+                ctx.fillStyle = white;
+                ctx.fill();
+                ctx.lineWidth = lineWidth;
+                ctx.strokeStyle = ink;
+                ctx.stroke();
+            }
+
+            // Helper: Draws one Khmer lotus-bud Prasat tower (tiered ogival profile with antefixes)
+            function drawLotusTower(tx, baseY, topY, baseW, tiers) {
+                const totalH = baseY - topY;
+                const spireH = totalH * 0.14;
+                const bodyH = totalH - spireH;
+                const bodyTopY = topY + spireH;
+
+                // Spire finial at apex
+                ctx.beginPath();
+                ctx.moveTo(tx, topY);
+                ctx.lineTo(tx + baseW * 0.055, bodyTopY + 6);
+                ctx.lineTo(tx - baseW * 0.055, bodyTopY + 6);
+                ctx.closePath();
+                fillAndStroke(2.8);
+
+                // Neck ring below finial
+                ctx.beginPath();
+                ctx.ellipse(tx, bodyTopY + 5, baseW * 0.09, 5, 0, 0, Math.PI * 2);
+                fillAndStroke(2.6);
+
+                // Draw lotus tiers from top to bottom so lower cornices overlap naturally
+                for (let i = 0; i < tiers; i++) {
+                    const t0 = i / tiers;
+                    const t1 = (i + 1) / tiers;
+                    const y0 = bodyTopY + t0 * bodyH;
+                    const y1 = bodyTopY + t1 * bodyH;
+
+                    // Ogival lotus curve width formula
+                    const w0 = baseW * (0.16 + 0.84 * Math.pow(t0, 0.68));
+                    const w1 = baseW * (0.16 + 0.84 * Math.pow(t1, 0.68));
+                    const flare = 9 + t1 * 7; // Khmer flame-like corner antefix projections
+
+                    ctx.beginPath();
+                    ctx.moveTo(tx - w0 * 0.5, y0 + 2);
+                    // Left corner upward tip (antefix)
+                    ctx.lineTo(tx - w0 * 0.5 - flare * 0.45, y0 - 4);
+                    ctx.lineTo(tx - w1 * 0.5 - flare * 0.3, y1 - (y1 - y0) * 0.25);
+                    ctx.lineTo(tx - w1 * 0.5, y1);
+                    // Bottom edge
+                    ctx.lineTo(tx + w1 * 0.5, y1);
+                    // Right corner upward tip (antefix)
+                    ctx.lineTo(tx + w1 * 0.5 + flare * 0.3, y1 - (y1 - y0) * 0.25);
+                    ctx.lineTo(tx + w0 * 0.5 + flare * 0.45, y0 - 4);
+                    ctx.lineTo(tx + w0 * 0.5, y0 + 2);
+                    ctx.closePath();
+                    fillAndStroke(3.0);
+
+                    // Central decorative fronton/pediment arch on each tier
+                    const pedW = w1 * 0.34;
+                    const pedH = (y1 - y0) * 0.82;
+                    ctx.beginPath();
+                    ctx.moveTo(tx - pedW * 0.5, y1);
+                    ctx.quadraticCurveTo(tx - pedW * 0.35, y1 - pedH * 0.7, tx, y1 - pedH);
+                    ctx.quadraticCurveTo(tx + pedW * 0.35, y1 - pedH * 0.7, tx + pedW * 0.5, y1);
+                    ctx.closePath();
+                    fillAndStroke(2.2);
+
+                    // Fine horizontal cornice line
+                    ctx.beginPath();
+                    ctx.moveTo(tx - w1 * 0.48, y1 - 5);
+                    ctx.lineTo(tx + w1 * 0.48, y1 - 5);
+                    ctx.lineWidth = 1.8;
+                    ctx.strokeStyle = ink;
+                    ctx.stroke();
+                }
+            }
+
+            // Vertical anchor coordinates (centered cleanly inside the 800px tall red band)
+            // cy = 800; Emblem spans y = 516 to y = 1084 (height = 568px, width = 996px)
+            const sideTowerCenterOffset = 236;
+
+            // 1. THREE ICONIC TOWERS (Central tallest + 2 symmetrical flanking towers)
+            drawLotusTower(cx - sideTowerCenterOffset, 818, 578, 152, 6);
+            drawLotusTower(cx + sideTowerCenterOffset, 818, 578, 152, 6);
+            drawLotusTower(cx, 808, 516, 182, 7);
+
+            // 2. UPPER SANCTUARY TIERED ROOFS CONNECTING THE THREE TOWERS
+            // Uppermost gallery roof ridge
+            ctx.beginPath();
+            ctx.moveTo(cx - 388, 822);
+            ctx.lineTo(cx - 404, 806);
+            ctx.lineTo(cx - 375, 814);
+            ctx.lineTo(cx + 375, 814);
+            ctx.lineTo(cx + 404, 806);
+            ctx.lineTo(cx + 388, 822);
+            ctx.lineTo(cx + 412, 846);
+            ctx.lineTo(cx - 412, 846);
+            ctx.closePath();
+            fillAndStroke(3.2);
+
+            // Second stepped gallery roof with upturned Khmer Naga eaves
+            ctx.beginPath();
+            ctx.moveTo(cx - 412, 846);
+            ctx.lineTo(cx - 434, 835);
+            ctx.lineTo(cx - 422, 852);
+            ctx.lineTo(cx - 438, 872);
+            ctx.lineTo(cx + 438, 872);
+            ctx.lineTo(cx + 422, 852);
+            ctx.lineTo(cx + 434, 835);
+            ctx.lineTo(cx + 412, 846);
+            ctx.closePath();
+            fillAndStroke(3.2);
+
+            // Roof ridge horizontal detailing
+            ctx.beginPath();
+            ctx.moveTo(cx - 398, 834);
+            ctx.lineTo(cx + 398, 834);
+            ctx.moveTo(cx - 422, 860);
+            ctx.lineTo(cx + 422, 860);
+            ctx.lineWidth = 2.0;
+            ctx.strokeStyle = ink;
+            ctx.stroke();
+
+            // 3. OUTER WING PAVILIONS & MAIN COLONNADE GALLERY
+            // Gallery wall backing
+            ctx.beginPath();
+            ctx.rect(cx - 428, 872, 856, 72);
+            fillAndStroke(3.4);
+
+            // Vertical gallery colonnade pillars & recessed shaded windows (white & fine dark lines)
+            const pillarZones = [
+                { x0: cx - 412, x1: cx - 292, count: 7 },
+                { x0: cx - 180, x1: cx - 68, count: 6 },
+                { x0: cx + 68,  x1: cx + 180, count: 6 },
+                { x0: cx + 292, x1: cx + 412, count: 7 }
+            ];
+            pillarZones.forEach(zone => {
+                const step = (zone.x1 - zone.x0) / zone.count;
+                for (let i = 0; i < zone.count; i++) {
+                    const px = zone.x0 + i * step + step * 0.22;
+                    const pw = step * 0.56;
+                    ctx.beginPath();
+                    ctx.rect(px, 882, pw, 54);
+                    ctx.fillStyle = white;
+                    ctx.fill();
+                    ctx.lineWidth = 2.2;
+                    ctx.strokeStyle = ink;
+                    ctx.stroke();
+                }
+            });
+
+            // Gallery horizontal entablature beam
+            ctx.beginPath();
+            ctx.rect(cx - 436, 870, 872, 13);
+            fillAndStroke(2.8);
+
+            // 4. THREE ORNATE GOPURA ENTRANCE PAVILIONS (aligned beneath the 3 towers)
+            function drawEntranceGopura(gx, topPeakY, bottomY, width, isCenter) {
+                const halfW = width * 0.5;
+                // Outer stepped pediment frame
+                ctx.beginPath();
+                ctx.moveTo(gx - halfW - 14, bottomY);
+                ctx.lineTo(gx - halfW - 14, bottomY - 58);
+                ctx.lineTo(gx - halfW - 24, bottomY - 66);
+                ctx.lineTo(gx - halfW * 0.65, topPeakY + 26);
+                ctx.lineTo(gx, topPeakY);
+                ctx.lineTo(gx + halfW * 0.65, topPeakY + 26);
+                ctx.lineTo(gx + halfW + 24, bottomY - 66);
+                ctx.lineTo(gx + halfW + 14, bottomY - 58);
+                ctx.lineTo(gx + halfW + 14, bottomY);
+                ctx.closePath();
+                fillAndStroke(3.2);
+
+                // Inner tympanum arch
+                ctx.beginPath();
+                ctx.moveTo(gx - halfW * 0.68, bottomY - 48);
+                ctx.lineTo(gx, topPeakY + 22);
+                ctx.lineTo(gx + halfW * 0.68, bottomY - 48);
+                ctx.closePath();
+                fillAndStroke(2.4);
+
+                // Flanking pilasters & central doorway frame
+                const doorW = isCenter ? 38 : 30;
+                const doorH = isCenter ? 54 : 46;
+                ctx.beginPath();
+                ctx.rect(gx - halfW * 0.72, bottomY - doorH - 6, halfW * 1.44, doorH + 6);
+                fillAndStroke(2.6);
+
+                // Central portal opening (white recessed portal with fine vertical trim)
+                ctx.beginPath();
+                ctx.rect(gx - doorW * 0.5, bottomY - doorH, doorW, doorH);
+                fillAndStroke(2.8);
+
+                ctx.beginPath();
+                ctx.moveTo(gx, bottomY - doorH);
+                ctx.lineTo(gx, bottomY);
+                ctx.lineWidth = 2.0;
+                ctx.strokeStyle = ink;
+                ctx.stroke();
+            }
+
+            drawEntranceGopura(cx - sideTowerCenterOffset, 804, 944, 102, false);
+            drawEntranceGopura(cx + sideTowerCenterOffset, 804, 944, 102, false);
+            drawEntranceGopura(cx, 782, 944, 124, true);
+
+            // 5. TWO WIDE MONUMENTAL STEPPED TERRACES (PLINTHS)
+            // Upper terrace platform
+            ctx.beginPath();
+            ctx.rect(cx - 466, 944, 932, 66);
+            fillAndStroke(3.5);
+
+            // Architectural horizontal cornice moldings on upper terrace
+            [956, 974, 996].forEach(my => {
+                ctx.beginPath();
+                ctx.moveTo(cx - 464, my);
+                ctx.lineTo(cx + 464, my);
+                ctx.lineWidth = 2.2;
+                ctx.strokeStyle = ink;
+                ctx.stroke();
+            });
+
+            // Lower widest foundation platform
+            ctx.beginPath();
+            ctx.rect(cx - 498, 1010, 996, 72);
+            fillAndStroke(3.6);
+
+            // Architectural horizontal moldings on lower foundation
+            [1023, 1046, 1068].forEach(my => {
+                ctx.beginPath();
+                ctx.moveTo(cx - 496, my);
+                ctx.lineTo(cx + 496, my);
+                ctx.lineWidth = 2.2;
+                ctx.strokeStyle = ink;
+                ctx.stroke();
+            });
+
+            // Stepped end-cap buttresses on terrace corners
+            [-1, 1].forEach(dir => {
+                ctx.beginPath();
+                ctx.rect(cx + dir * 452 - 20, 940, 40, 70);
+                fillAndStroke(2.8);
+                ctx.beginPath();
+                ctx.rect(cx + dir * 482 - 22, 1006, 44, 76);
+                fillAndStroke(2.8);
+            });
+
+            // 6. THREE MONUMENTAL STAIRWAYS WITH BALUSTRADES & TREADS
+            function drawGrandStairway(sx, topY, botY, topW, botW, stepsCount) {
+                const railW = 14;
+                // Outer stairway trapezoid including flanking Naga balustrades
+                ctx.beginPath();
+                ctx.moveTo(sx - topW * 0.5 - railW, topY);
+                ctx.lineTo(sx + topW * 0.5 + railW, topY);
+                ctx.lineTo(sx + botW * 0.5 + railW + 4, botY);
+                ctx.lineTo(sx - botW * 0.5 - railW - 4, botY);
+                ctx.closePath();
+                fillAndStroke(3.2);
+
+                // Inner stair tread channel
+                ctx.beginPath();
+                ctx.moveTo(sx - topW * 0.5, topY);
+                ctx.lineTo(sx + topW * 0.5, topY);
+                ctx.lineTo(sx + botW * 0.5, botY);
+                ctx.lineTo(sx - botW * 0.5, botY);
+                ctx.closePath();
+                fillAndStroke(2.6);
+
+                // Horizontal stair steps
+                for (let s = 1; s < stepsCount; s++) {
+                    const f = s / stepsCount;
+                    const sy = topY + f * (botY - topY);
+                    const hw = (topW + f * (botW - topW)) * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(sx - hw, sy);
+                    ctx.lineTo(sx + hw, sy);
+                    ctx.lineWidth = 2.0;
+                    ctx.strokeStyle = ink;
+                    ctx.stroke();
+                }
+
+                // Bottom balustrade finial posts
+                [-1, 1].forEach(side => {
+                    const bx = sx + side * (botW * 0.5 + railW * 0.5 + 2);
+                    ctx.beginPath();
+                    ctx.rect(bx - 8, botY - 18, 16, 18);
+                    fillAndStroke(2.4);
+                });
+            }
+
+            drawGrandStairway(cx - sideTowerCenterOffset, 944, 1082, 68, 98, 10);
+            drawGrandStairway(cx + sideTowerCenterOffset, 944, 1082, 68, 98, 10);
+            drawGrandStairway(cx, 944, 1082, 92, 134, 11);
+
+            ctx.restore();
+        }
+
+        /* --------------------------------------------------------------------------
+         * 2. CREATIVE MINDS CAMBODIA — SUBTLE METALLIC GOLD EMBLEM TEXTURE & MESH
+         * -------------------------------------------------------------------------- */
+        function createCreatedMindsGoldEmblem() {
+            cmEmblemGroup = new THREE.Group();
+            // Positioned respectfully behind and beneath the Cambodian flag
+            cmEmblemGroup.position.set(0.15, FLAG_CENTER_Y - 1.52, -3.55);
+
+            const S = 1024;
+            const canvas = document.createElement('canvas');
+            canvas.width = S;
+            canvas.height = S;
+            const ctx = canvas.getContext('2d');
+            const cx = S * 0.5;
+            const cy = S * 0.5;
+
+            ctx.clearRect(0, 0, S, S);
+
+            // Brushed 24k metallic gold gradient
+            const goldGrad = ctx.createLinearGradient(cx - 340, cy - 340, cx + 340, cy + 340);
+            goldGrad.addColorStop(0.0, '#8A6220');
+            goldGrad.addColorStop(0.25, '#F5D487');
+            goldGrad.addColorStop(0.5, '#D4A243');
+            goldGrad.addColorStop(0.78, '#FCE4A6');
+            goldGrad.addColorStop(1.0, '#7D5618');
+
+            ctx.strokeStyle = goldGrad;
+            ctx.fillStyle = goldGrad;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            // 1. Outer futuristic precision rings
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 448, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 430, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 342, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Subtle geometric degree ticks around inner ring
+            for (let i = 0; i < 72; i++) {
+                const a = (i / 72) * Math.PI * 2;
+                const r0 = i % 6 === 0 ? 318 : 328;
+                const r1 = 336;
+                ctx.lineWidth = i % 6 === 0 ? 2.6 : 1.2;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+                ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+                ctx.stroke();
+            }
+
+            // 2. Traditional Khmer Kbach Lotus Crown & Futuristic Neural-Mind Crest in Center
+            // Symmetrical lotus petals rising gracefully like a radiant mind/crown
+            const petalAngles = [-0.72, -0.36, 0, 0.36, 0.72];
+            petalAngles.forEach((ang, idx) => {
+                ctx.save();
+                ctx.translate(cx, cy + 54);
+                ctx.rotate(ang);
+                const scaleH = idx === 2 ? 1.0 : (idx === 1 || idx === 3 ? 0.86 : 0.70);
+                const pH = 225 * scaleH;
+                const pW = 52 * scaleH;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-pW, -pH * 0.35, -pW * 0.75, -pH * 0.78, 0, -pH);
+                ctx.bezierCurveTo(pW * 0.75, -pH * 0.78, pW, -pH * 0.35, 0, 0);
+                ctx.lineWidth = 5.0;
+                ctx.stroke();
+
+                // Fine futuristic inner circuit/filament line inside each petal
+                ctx.beginPath();
+                ctx.moveTo(0, -18);
+                ctx.lineTo(0, -pH * 0.74);
+                ctx.lineWidth = 2.4;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(0, -pH * 0.76, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Khmer-inspired horizontal golden pedestal arc under the crest
+            ctx.beginPath();
+            ctx.arc(cx, cy + 68, 128, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.lineWidth = 5.0;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(cx - 145, cy + 72);
+            ctx.quadraticCurveTo(cx, cy + 108, cx + 145, cy + 72);
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Central diamond star node
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 80);
+            ctx.lineTo(cx + 14, cy + 98);
+            ctx.lineTo(cx, cy + 116);
+            ctx.lineTo(cx - 14, cy + 98);
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. Engraved Circular Metallic Gold Emblem Inscription (Strictly part of official crest)
+            function drawCurvedText(str, radius, startAngle, endAngle, isBottom, fontSize) {
+                ctx.save();
+                ctx.font = `600 ${fontSize}px "Inter", "Segoe UI", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = goldGrad;
+                const count = str.length;
+                for (let i = 0; i < count; i++) {
+                    const f = count > 1 ? i / (count - 1) : 0.5;
+                    const angle = startAngle + f * (endAngle - startAngle);
+                    ctx.save();
+                    ctx.translate(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+                    ctx.rotate(isBottom ? angle - Math.PI * 0.5 : angle + Math.PI * 0.5);
+                    ctx.fillText(str[i], 0, 0);
+                    ctx.restore();
+                }
+                ctx.restore();
+            }
+
+            drawCurvedText('CREATIVE MINDS', 386, -Math.PI * 0.80, -Math.PI * 0.20, false, 36);
+            drawCurvedText('CAMBODIA', 386, Math.PI * 0.72, Math.PI * 0.28, true, 34);
+
+            // Flanking diamond separators between upper and lower emblem arcs
+            [-1, 1].forEach(side => {
+                const sx = cx + side * 386;
+                ctx.beginPath();
+                ctx.moveTo(sx, cy - 10);
+                ctx.lineTo(sx + 10, cy);
+                ctx.lineTo(sx, cy + 10);
+                ctx.lineTo(sx - 10, cy);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            const emblemTex = new THREE.CanvasTexture(canvas);
+            emblemTex.anisotropy = 16;
+
+            // Metallic gold PBR material with soft controlled emissive glow
+            const emblemMat = new THREE.MeshStandardMaterial({
+                map: emblemTex,
+                emissiveMap: emblemTex,
+                emissive: new THREE.Color(0xffbe55),
+                emissiveIntensity: 0.0, // Controlled dynamically during reveal
+                metalness: 0.92,
+                roughness: 0.24,
+                transparent: true,
+                opacity: 0.0,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            cmEmblemMaterials.push(emblemMat);
+
+            const emblemDisc = new THREE.Mesh(new THREE.PlaneGeometry(3.55, 3.55), emblemMat);
+            cmEmblemGroup.add(emblemDisc);
+
+            // Thin 3D brushed-gold outer halo ring for real 3D parallax & specular glint
+            const outerRingMat = new THREE.MeshStandardMaterial({
+                color: 0xe6b85c,
+                emissive: 0x996515,
+                emissiveIntensity: 0.0,
+                metalness: 0.95,
+                roughness: 0.18,
+                transparent: true,
+                opacity: 0.0
+            });
+            cmEmblemMaterials.push(outerRingMat);
+
+            const torusRing = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.014, 16, 96), outerRingMat);
+            cmEmblemGroup.add(torusRing);
+
+            // Soft volumetric golden aura behind the emblem (subtle, never neon or overpowering)
+            const glowCanvas = document.createElement('canvas');
+            glowCanvas.width = 256;
+            glowCanvas.height = 256;
+            const gctx = glowCanvas.getContext('2d');
+            const rGrad = gctx.createRadialGradient(128, 128, 4, 128, 128, 128);
+            rGrad.addColorStop(0.0, 'rgba(255, 198, 92, 0.42)');
+            rGrad.addColorStop(0.42, 'rgba(218, 142, 38, 0.14)');
+            rGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            gctx.fillStyle = rGrad;
+            gctx.fillRect(0, 0, 256, 256);
+
+            const glowTex = new THREE.CanvasTexture(glowCanvas);
+            const glowMat = new THREE.SpriteMaterial({
+                map: glowTex,
+                transparent: true,
+                opacity: 0.0,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            const glowSprite = new THREE.Sprite(glowMat);
+            glowSprite.scale.set(6.8, 6.8, 1);
+            glowSprite.position.z = -0.15;
+            cmGlowSprites.push(glowSprite);
+            cmEmblemGroup.add(glowSprite);
+
+            scene.add(cmEmblemGroup);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 3. SCENE, RENDERER, DARK OBSIDIAN ENVIRONMENT & CINEMATIC LIGHTING
+         * -------------------------------------------------------------------------- */
+        function initScene() {
+            userOrbit.lookAt = new THREE.Vector3(0.0, FLAG_CENTER_Y - 0.32, -0.3);
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x010103);
+            scene.fog = new THREE.FogExp2(0x020206, 0.036);
+
+            camera = new THREE.PerspectiveCamera(
+                38,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                160
+            );
+
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                powerPreference: 'high-performance'
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.physicallyCorrectLights = true;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.05;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.domElement.setAttribute('aria-label', 'Interactive 3D Cambodian flag showcase — drag to orbit, scroll to zoom, double-click to replay');
+            renderer.domElement.addEventListener('webglcontextlost', (event) => {
+                event.preventDefault();
+                showFallback('WebGL graphics context paused. Reload the page or return to the Khmer History Archive.');
+            });
+            document.body.appendChild(renderer.domElement);
+
+            setupCinematicLighting();
+            createFlagAndDarkMetallicPole();
+            createCreatedMindsGoldEmblem();
+            createReflectiveObsidianFloor();
+            createGoldenParticlesAndVolumetrics();
+            setupInteraction();
+        }
+
+        function setupCinematicLighting() {
+            // Very subtle dark ambient base (starts at 0 for complete opening darkness)
+            ambientLight = new THREE.HemisphereLight(0x1e2c54, 0x09060a, 0.0);
+            scene.add(ambientLight);
+
+            // Moving Warm Golden Cinematic Spotlight that sweeps across the flag & Angkor Wat emblem
+            sweepSpotLight = new THREE.SpotLight(0xffcf7c, 0.0, 32, Math.PI * 0.24, 0.72, 1.5);
+            sweepSpotLight.position.set(-4.5, FLAG_CENTER_Y + 1.4, 5.8);
+            sweepSpotLight.castShadow = true;
+            sweepSpotLight.shadow.mapSize.width = SHADOW_SIZE;
+            sweepSpotLight.shadow.mapSize.height = SHADOW_SIZE;
+            sweepSpotLight.shadow.bias = -0.0003;
+
+            sweepTarget = new THREE.Object3D();
+            sweepTarget.position.set(-2.2, FLAG_CENTER_Y, 0);
+            scene.add(sweepTarget);
+            sweepSpotLight.target = sweepTarget;
+            scene.add(sweepSpotLight);
+
+            // Hero Front-Key Light (gradually builds to keep Royal Blue, Crimson Red & White Angkor Wat rich & true)
+            heroKeyLight = new THREE.DirectionalLight(0xfff1dc, 0.0);
+            heroKeyLight.position.set(2.8, FLAG_CENTER_Y + 2.6, 8.5);
+            heroKeyLight.castShadow = true;
+            heroKeyLight.shadow.mapSize.width = SHADOW_SIZE;
+            heroKeyLight.shadow.mapSize.height = SHADOW_SIZE;
+            heroKeyLight.shadow.camera.left = -6;
+            heroKeyLight.shadow.camera.right = 6;
+            heroKeyLight.shadow.camera.top = 6;
+            heroKeyLight.shadow.camera.bottom = -6;
+            heroKeyLight.shadow.bias = -0.0004;
+            scene.add(heroKeyLight);
+
+            // Warm Metallic Gold Back-Rim Light behind the flag for translucent cloth edge glow
+            goldenBackRim = new THREE.SpotLight(0xffb44c, 0.0, 36, Math.PI * 0.36, 0.85, 1.4);
+            goldenBackRim.position.set(0.5, FLAG_CENTER_Y + 2.8, -6.5);
+            goldenBackRim.target.position.set(0.0, FLAG_CENTER_Y - 0.3, 0.0);
+            scene.add(goldenBackRim);
+            scene.add(goldenBackRim.target);
+
+            // Subtle Royal Blue & Deep Crimson atmospheric accent bounce lights
+            royalBlueFill = new THREE.PointLight(0x1648d8, 0.0, 18, 1.8);
+            royalBlueFill.position.set(-4.6, FLAG_CENTER_Y + 2.2, 3.4);
+            scene.add(royalBlueFill);
+
+            crimsonUnderFill = new THREE.PointLight(0xd4082c, 0.0, 16, 1.8);
+            crimsonUnderFill.position.set(3.6, 0.85, 3.2);
+            scene.add(crimsonUnderFill);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 4. LARGE CAMBODIAN FLAG, DARK METALLIC POLE & GOLD ACCENT HARDWARE
+         * -------------------------------------------------------------------------- */
+        function createFlagAndDarkMetallicPole() {
+            const { colorTex, bumpTex } = createCambodianFlagTextures();
+
+            // Obsidian dark titanium/gunmetal pole with subtle metallic gold rings
+            const darkMetalMat = new THREE.MeshStandardMaterial({
+                color: 0x111319,
+                metalness: 0.92,
+                roughness: 0.24
+            });
+            const goldAccentMat = new THREE.MeshStandardMaterial({
+                color: 0xe2b254,
+                metalness: 0.96,
+                roughness: 0.18
+            });
+
+            const poleGroup = new THREE.Group();
+            poleGroup.position.set(POLE_X, 0, 0);
+
+            const poleMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.052, 0.078, POLE_HEIGHT, 32),
+                darkMetalMat
+            );
+            poleMesh.position.y = POLE_HEIGHT * 0.5;
+            poleMesh.castShadow = true;
+            poleMesh.receiveShadow = true;
+            poleGroup.add(poleMesh);
+
+            // Sleek Khmer lotus spire finial in brushed metallic gold
+            const finialCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.12, 24), goldAccentMat);
+            finialCollar.position.y = POLE_HEIGHT + 0.05;
+            poleGroup.add(finialCollar);
+
+            const finialOrb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 28, 24), goldAccentMat);
+            finialOrb.scale.set(1, 1.22, 1);
+            finialOrb.position.y = POLE_HEIGHT + 0.18;
+            poleGroup.add(finialOrb);
+
+            const finialSpire = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.24, 24), goldAccentMat);
+            finialSpire.position.y = POLE_HEIGHT + 0.35;
+            poleGroup.add(finialSpire);
+
+            // Metallic gold grommet mounting rings
+            [FLAG_TOP_Y, FLAG_CENTER_Y, FLAG_TOP_Y - FLAG_HEIGHT].forEach(ry => {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.011, 12, 24), goldAccentMat);
+                ring.rotation.x = Math.PI * 0.5;
+                ring.position.set(0.015, ry, 0);
+                poleGroup.add(ring);
+            });
+
+            // Dark architectural pedestal collar at floor
+            const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.12, 32), darkMetalMat);
+            basePlinth.position.y = 0.06;
+            poleGroup.add(basePlinth);
+
+            const baseGoldTrim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.01, 12, 48), goldAccentMat);
+            baseGoldTrim.rotation.x = Math.PI * 0.5;
+            baseGoldTrim.position.y = 0.12;
+            poleGroup.add(baseGoldTrim);
+
+            scene.add(poleGroup);
+
+            // HIGH-DETAIL SLOW-MOTION CLOTH MESH
+            flagGeometry = new THREE.PlaneGeometry(FLAG_WIDTH, FLAG_HEIGHT, SEG_X, SEG_Y);
+            // Center flag horizontally around x = 0 (hoist edge at POLE_X + 0.08 = -FLAG_WIDTH * 0.5)
+            flagGeometry.translate(0, FLAG_CENTER_Y, 0);
+            flagBasePositions = new Float32Array(flagGeometry.attributes.position.array);
+
+            const flagMaterial = new THREE.MeshStandardMaterial({
+                map: colorTex,
+                bumpMap: bumpTex,
+                bumpScale: 0.015,
+                roughnessMap: bumpTex,
+                roughness: 0.62,
+                metalness: 0.06,
+                side: THREE.DoubleSide
+            });
+
+            // Custom shader injection: moving golden light-bar sheen + backlit translucent glow + fold rim
+            flagMaterial.onBeforeCompile = (shader) => {
+                shader.uniforms.uSweepX = { value: -5.5 };
+                shader.uniforms.uSweepIntensity = { value: 0.0 };
+                shader.uniforms.uBackGlow = { value: 0.0 };
+                clothShaderUniforms = shader.uniforms;
+
+                shader.vertexShader = shader.vertexShader.replace(
+                    '#include <common>',
+                    `#include <common>
+                    varying vec3 vClothWorldPos;`
+                );
+                shader.vertexShader = shader.vertexShader.replace(
+                    '#include <worldpos_vertex>',
+                    `#include <worldpos_vertex>
+                    vClothWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+                );
+
+                shader.fragmentShader = shader.fragmentShader.replace(
+                    '#include <common>',
+                    `#include <common>
+                    uniform float uSweepX;
+                    uniform float uSweepIntensity;
+                    uniform float uBackGlow;
+                    varying vec3 vClothWorldPos;`
+                );
+
+                shader.fragmentShader = shader.fragmentShader.replace(
+                    '#include <dithering_fragment>',
+                    `
+                    vec3 viewVec = normalize(cameraPosition - vClothWorldPos);
+
+                    // 1. Moving warm golden light band passing across the fabric & Angkor Wat emblem
+                    float distToSweep = (vClothWorldPos.x + vClothWorldPos.y * 0.18) - uSweepX;
+                    float sweepBand = exp(- (distToSweep * distToSweep) / 1.45) * uSweepIntensity;
+                    float foldCatch = 0.45 + 0.55 * clamp(dot(normal, normalize(vec3(0.45, 0.25, 0.85))), 0.0, 1.0);
+                    gl_FragColor.rgb += diffuseColor.rgb * vec3(1.0, 0.80, 0.44) * sweepBand * foldCatch * 1.45;
+                    // Extra crisp golden-white highlight on the white Angkor Wat threads as light passes
+                    float whiteMask = smoothstep(0.65, 0.95, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
+                    gl_FragColor.rgb += vec3(1.0, 0.88, 0.62) * whiteMask * sweepBand * 0.38;
+
+                    // 2. Subtle silk-velvet grazing rim sheen along deep fabric folds
+                    float fresnel = pow(1.0 - abs(dot(normal, viewVec)), 3.4);
+                    gl_FragColor.rgb += vec3(1.0, 0.82, 0.50) * fresnel * (0.09 * uBackGlow + 0.08 * sweepBand);
+
+                    // 3. Soft warm golden subsurface translucency from rear volumetric light
+                    vec3 backLightDir = normalize(vec3(0.1, 2.2, -5.0) - vClothWorldPos);
+                    float trans = pow(clamp(dot(-viewVec, backLightDir) * 0.5 + 0.5, 0.0, 1.0), 3.0);
+                    gl_FragColor.rgb += diffuseColor.rgb * vec3(1.0, 0.72, 0.32) * trans * uBackGlow * 0.26;
+
+                    #include <dithering_fragment>
+                    `
+                );
+            };
+
+            flagMesh = new THREE.Mesh(flagGeometry, flagMaterial);
+            flagMesh.castShadow = true;
+            flagMesh.receiveShadow = true;
+            scene.add(flagMesh);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 5. SLOW-MOTION DEEP CLOTH PHYSICS (UNDISTORTED ANGKOR WAT EMBLEM)
+         * -------------------------------------------------------------------------- */
+        function updateSlowMotionCloth(t) {
+            if (!flagGeometry) return;
+
+            const posAttr = flagGeometry.attributes.position;
+            const pos = posAttr.array;
+            const cols = SEG_X + 1;
+            const rows = SEG_Y + 1;
+
+            // Slow-motion majestic breathing cadence
+            const slowT = t * 0.52;
+            const swell = 0.92 + 0.10 * Math.sin(slowT * 0.65);
+
+            for (let j = 0; j < rows; j++) {
+                const v = j / SEG_Y;
+                const minRing = Math.min(Math.abs(v), Math.min(Math.abs(v - 0.5), Math.abs(v - 1.0)));
+                const hoistSlack = Math.pow(minRing * 2.0, 1.5) * 0.022;
+
+                for (let i = 0; i < cols; i++) {
+                    const idx = (j * cols + i) * 3;
+                    const u = i / SEG_X; // 0 = hoist on pole, 1 = trailing edge
+
+                    const bx = flagBasePositions[idx];
+                    const by = flagBasePositions[idx + 1];
+
+                    // Smooth progressive wave envelope:
+                    // Gentle, broad sculptural folds across the center keep Angkor Wat dignified & clear,
+                    // deepening smoothly toward the fly edge for dramatic light & shadow play.
+                    const envelope = Math.pow(u, 1.28);
+                    const outerEnvelope = Math.pow(u, 2.4);
+
+                    // Deep slow-motion primary silk roll
+                    const fold1 = Math.sin(u * 4.2 - slowT * 2.1 + v * 0.75) * 0.24;
+                    // Diagonal sculptural secondary fold
+                    const fold2 = Math.sin(u * 7.6 - slowT * 3.1 - v * 1.95) * 0.075;
+                    // Soft trailing-edge slow-motion ripple
+                    const fold3 = Math.sin(u * 12.2 - slowT * 4.4 + v * 3.1) * 0.032 * outerEnvelope;
+                    // Subtle vertical billow
+                    const billow = Math.cos(v * 3.1 - slowT * 1.55 + u * 1.9) * 0.042;
+
+                    const zDisp = (fold1 + fold2 + fold3 + billow) * envelope * swell +
+                                  hoistSlack * Math.sin(slowT * 1.8 + v * 5.0);
+
+                    // Natural fabric weight drape & horizontal arc conservation
+                    const drapeY = -0.065 * Math.pow(u, 1.42) + Math.sin(u * 4.5 - slowT * 2.1) * 0.026 * envelope;
+                    const pullX = -Math.abs(zDisp) * 0.075 * u;
+
+                    pos[idx] = bx + pullX;
+                    pos[idx + 1] = by + drapeY;
+                    pos[idx + 2] = zDisp;
+                }
+            }
+
+            posAttr.needsUpdate = true;
+            computeGridNormals(pos, flagGeometry.attributes.normal.array, cols, rows);
+            flagGeometry.attributes.normal.needsUpdate = true;
+        }
+
+        function computeGridNormals(pos, norm, cols, rows) {
+            for (let j = 0; j < rows; j++) {
+                const jPrev = Math.max(0, j - 1);
+                const jNext = Math.min(rows - 1, j + 1);
+                for (let i = 0; i < cols; i++) {
+                    const iPrev = Math.max(0, i - 1);
+                    const iNext = Math.min(cols - 1, i + 1);
+
+                    const idxL = (j * cols + iPrev) * 3;
+                    const idxR = (j * cols + iNext) * 3;
+                    const idxU = (jPrev * cols + i) * 3;
+                    const idxD = (jNext * cols + i) * 3;
+
+                    const tx = pos[idxR] - pos[idxL];
+                    const ty = pos[idxR + 1] - pos[idxL + 1];
+                    const tz = pos[idxR + 2] - pos[idxL + 2];
+
+                    const bx = pos[idxU] - pos[idxD];
+                    const by = pos[idxU + 1] - pos[idxD + 1];
+                    const bz = pos[idxU + 2] - pos[idxD + 2];
+
+                    const nx = ty * bz - tz * by;
+                    const ny = tz * bx - tx * bz;
+                    const nz = tx * by - ty * bx;
+
+                    const len = Math.hypot(nx, ny, nz) || 1.0;
+                    const out = (j * cols + i) * 3;
+                    norm[out] = nx / len;
+                    norm[out + 1] = ny / len;
+                    norm[out + 2] = nz / len;
+                }
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+         * 6. DARK FUTURISTIC OBSIDIAN FLOOR WITH RED, ROYAL BLUE & GOLD REFLECTIONS
+         * -------------------------------------------------------------------------- */
+        function createReflectiveObsidianFloor() {
+            const floorGeo = new THREE.PlaneGeometry(90, 90, 1, 1);
+            floorGeo.rotateX(-Math.PI * 0.5);
+
+            const floorMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uReflectIntensity: { value: 0.0 },
+                    uGoldGlow: { value: 0.0 }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * wp;
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uTime;
+                    uniform float uReflectIntensity;
+                    uniform float uGoldGlow;
+                    varying vec3 vWorldPos;
+
+                    float hash(vec2 p) {
+                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+                    }
+                    float noise(vec2 p) {
+                        vec2 i = floor(p);
+                        vec2 f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        return mix(
+                            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                            f.y
+                        );
+                    }
+
+                    void main() {
+                        vec2 xz = vWorldPos.xz;
+                        float dist = length(xz);
+
+                        // Brushed dark obsidian micro-surface variation
+                        float micro = noise(xz * 3.8 + vec2(uTime * 0.04, 0.0)) * 0.4 +
+                                      noise(xz * 11.0 - vec2(0.0, uTime * 0.06)) * 0.6;
+                        float ripple = sin(xz.x * 2.2 - uTime * 1.1) * 0.08;
+
+                        // Base obsidian black
+                        vec3 col = vec3(0.008, 0.009, 0.015);
+
+                        // Soft diffused reflection pools beneath the waving Cambodian flag:
+                        // Royal Blue flanks + Vivid Crimson center + Warm Metallic Gold emblem reflection
+                        float zSpread = exp(-pow((xz.y - 0.4) * 0.28, 2.0));
+                        float xCenter = exp(-pow((xz.x + ripple) * 0.34, 2.0));
+                        float xWings = exp(-pow((abs(xz.x) - 1.9) * 0.55, 2.0));
+
+                        vec3 crimsonRefl = vec3(0.55, 0.02, 0.09) * xCenter * zSpread;
+                        vec3 royalBlueRefl = vec3(0.03, 0.14, 0.58) * (xWings + xCenter * 0.45) * zSpread;
+
+                        // Warm gold reflection pool beneath Creative Minds Cambodia emblem behind flag
+                        float goldPool = exp(-pow(length(xz - vec2(0.15, -2.2)) * 0.32, 2.0));
+                        vec3 goldRefl = vec3(0.68, 0.46, 0.14) * goldPool * uGoldGlow;
+
+                        // Subtle futuristic radial gold hairline inlay on obsidian stage
+                        float ring1 = smoothstep(0.035, 0.0, abs(dist - 4.8)) * 0.12 * uGoldGlow;
+                        float ring2 = smoothstep(0.025, 0.0, abs(dist - 6.6)) * 0.07 * uGoldGlow;
+
+                        float glossMask = (0.65 + 0.35 * micro) * uReflectIntensity;
+                        col += (crimsonRefl * 0.48 + royalBlueRefl * 0.52) * glossMask;
+                        col += goldRefl * (0.42 + 0.25 * micro);
+                        col += vec3(0.85, 0.62, 0.24) * (ring1 + ring2);
+
+                        // Smooth fade into pure black infinity at outer perimeter
+                        float vignette = exp(-dist * dist * 0.0065);
+                        col *= vignette;
+
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+            floorShaderUniforms = floorMat.uniforms;
+
+            const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+            floorMesh.position.y = 0;
+            floorMesh.receiveShadow = true;
+            scene.add(floorMesh);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 7. GOLDEN PARTICLES IN DEEP BLACK SPACE & VOLUMETRIC GOLDEN LIGHT BEAMS
+         * -------------------------------------------------------------------------- */
+        function createGoldenParticlesAndVolumetrics() {
+            // Soft bokeh golden ember texture
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = 128;
+            pCanvas.height = 128;
+            const pctx = pCanvas.getContext('2d');
+            const pGrad = pctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+            pGrad.addColorStop(0.0, 'rgba(255, 246, 210, 1.0)');
+            pGrad.addColorStop(0.28, 'rgba(255, 200, 96, 0.72)');
+            pGrad.addColorStop(0.65, 'rgba(212, 140, 36, 0.18)');
+            pGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+            pctx.fillStyle = pGrad;
+            pctx.fillRect(0, 0, 128, 128);
+            const pTex = new THREE.CanvasTexture(pCanvas);
+
+            const count = 420;
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const scales = new Float32Array(count);
+            const phases = new Float32Array(count);
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 20.0;
+                positions[i * 3 + 1] = 0.15 + Math.random() * 8.0;
+                positions[i * 3 + 2] = (Math.random() - 0.45) * 18.0;
+                scales[i] = 0.4 + Math.random() * 1.4;
+                phases[i] = Math.random() * Math.PI * 2;
+            }
+
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
+            geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+            particleMaterial = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                uniforms: {
+                    uTex: { value: pTex },
+                    uTime: { value: 0 },
+                    uGlobalAlpha: { value: 0.0 },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                },
+                vertexShader: `
+                    attribute float aScale;
+                    attribute float aPhase;
+                    uniform float uTime;
+                    uniform float uPixelRatio;
+                    varying float vTwinkle;
+                    void main() {
+                        vec3 p = position;
+                        // Gentle slow-motion upward float & harmonic drift
+                        p.y = mod(p.y + uTime * 0.11, 8.2);
+                        p.x += sin(uTime * 0.35 + aPhase) * 0.28;
+                        p.z += cos(uTime * 0.28 + aPhase * 1.3) * 0.24;
+
+                        vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+                        gl_Position = projectionMatrix * mvPos;
+                        gl_PointSize = aScale * 44.0 * uPixelRatio * (1.0 / max(-mvPos.z, 0.8));
+
+                        // Smooth fade near floor/ceiling + individual starlight twinkle
+                        float heightFade = smoothstep(0.0, 0.9, p.y) * smoothstep(8.2, 6.5, p.y);
+                        vTwinkle = (0.45 + 0.55 * sin(uTime * 1.6 + aPhase * 3.0)) * heightFade;
+                    }
+                `,
+                fragmentShader: `
+                    uniform sampler2D uTex;
+                    uniform float uGlobalAlpha;
+                    varying float vTwinkle;
+                    void main() {
+                        vec4 texCol = texture2D(uTex, gl_PointCoord);
+                        gl_FragColor = vec4(texCol.rgb, texCol.a * vTwinkle * uGlobalAlpha);
+                    }
+                `
+            });
+
+            goldParticles = new THREE.Points(geo, particleMaterial);
+            scene.add(goldParticles);
+
+            // Volumetric Golden Light Shafts & Atmospheric Mist Cones behind the Flag
+            const beamShader = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.DoubleSide,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uOpacity: { value: 0.0 },
+                    uColor: { value: new THREE.Color(0xffbe5e) }
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vNormalView;
+                    void main() {
+                        vUv = uv;
+                        vNormalView = normalize(normalMatrix * normal);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uTime;
+                    uniform float uOpacity;
+                    uniform vec3 uColor;
+                    varying vec2 vUv;
+                    varying vec3 vNormalView;
+                    void main() {
+                        float along = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.08, vUv.y);
+                        float across = pow(max(sin(vUv.x * 3.14159265), 0.0), 2.4);
+                        float breath = 0.85 + 0.15 * sin(uTime * 0.6 + vUv.x * 9.0);
+                        float viewSoft = abs(vNormalView.z);
+                        gl_FragColor = vec4(uColor, along * across * breath * viewSoft * uOpacity);
+                    }
+                `
+            });
+
+            const beamConfigs = [
+                { x: -1.8, y: 7.5, z: -5.2, rotZ: -0.26, w: 3.8, h: 11.5 },
+                { x: 0.2,  y: 8.0, z: -5.6, rotZ: 0.02,  w: 4.6, h: 12.0 },
+                { x: 2.1,  y: 7.5, z: -5.2, rotZ: 0.28,  w: 3.8, h: 11.5 },
+                { x: -0.6, y: 7.2, z: -4.8, rotZ: -0.11, w: 3.2, h: 10.5 },
+                { x: 1.1,  y: 7.2, z: -4.8, rotZ: 0.14,  w: 3.2, h: 10.5 }
+            ];
+
+            beamConfigs.forEach(cfg => {
+                const mat = beamShader.clone();
+                const plane = new THREE.Mesh(new THREE.PlaneGeometry(cfg.w, cfg.h), mat);
+                plane.position.set(cfg.x, cfg.y - cfg.h * 0.42, cfg.z);
+                plane.rotation.z = cfg.rotZ;
+                plane.rotation.x = 0.18;
+                volumetricBeams.push(plane);
+                scene.add(plane);
+            });
+        }
+
+        /* --------------------------------------------------------------------------
+         * 8. INTRO LIGHTING, PARTICLE, LIGHT-SWEEP & EMBLEM REVEAL TIMELINE
+         * -------------------------------------------------------------------------- */
+        function smoothStep(e0, e1, x) {
+            const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+            return t * t * (3 - 2 * t);
+        }
+
+        function smootherStep(e0, e1, x) {
+            const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+            return t * t * t * (t * (t * 6 - 15) + 10);
+        }
+
+        function updateIntroTimeline(t) {
+            // STAGE 1 (0.3s -> 3.6s): Small golden particles slowly appear in near-complete darkness
+            const particleReveal = smoothStep(0.35, 3.6, t);
+            if (particleMaterial) {
+                particleMaterial.uniforms.uTime.value = animTime;
+                particleMaterial.uniforms.uGlobalAlpha.value = particleReveal * 0.88;
+            }
+
+            // STAGE 2 (2.4s -> 10.5s): Cambodian flag emerges from darkness via moving golden light sweep
+            const flagEmergence = smoothStep(2.3, 8.2, t);
+            const sweepProgress = smootherStep(2.4, 10.8, t);
+
+            // Sweep spotlight & golden shader band travel across fabric from left (-4.6) to right (+4.8),
+            // then continue a gentle living cinematic shimmer
+            const postSweepCycle = Math.max(0, t - 10.8);
+            const sweepX = t < 10.8
+                ? THREE.MathUtils.lerp(-4.6, 4.6, sweepProgress)
+                : Math.sin(postSweepCycle * 0.35) * 3.2;
+
+            const sweepEnvelope = smoothStep(2.2, 4.2, t) * (1.0 - 0.55 * smoothStep(9.5, 13.5, t));
+
+            if (sweepSpotLight && sweepTarget) {
+                sweepSpotLight.intensity = 42.0 * smoothStep(2.3, 4.6, t) * (1.0 - 0.35 * smoothStep(11.0, 15.0, t));
+                sweepSpotLight.position.x = THREE.MathUtils.lerp(-4.2, 3.8, sweepProgress);
+                sweepTarget.position.set(sweepX * 0.75, FLAG_CENTER_Y + Math.sin(animTime * 0.5) * 0.15, 0);
+            }
+
+            if (clothShaderUniforms) {
+                clothShaderUniforms.uSweepX.value = sweepX;
+                clothShaderUniforms.uSweepIntensity.value = sweepEnvelope;
+                clothShaderUniforms.uBackGlow.value = smoothStep(4.5, 12.0, t);
+            }
+
+            // Hero lighting builds smoothly so Royal Blue, Crimson Red & White Angkor Wat stay crystal-clear
+            const fullHeroLight = smoothStep(5.2, 13.5, t);
+            ambientLight.intensity = 0.72 * flagEmergence + 0.45 * fullHeroLight;
+            heroKeyLight.intensity = 2.65 * fullHeroLight + 0.55 * flagEmergence;
+            goldenBackRim.intensity = 34.0 * smoothStep(4.0, 11.5, t);
+            royalBlueFill.intensity = 5.5 * flagEmergence;
+            crimsonUnderFill.intensity = 4.8 * flagEmergence;
+
+            // Volumetric golden beams behind flag
+            const beamStrength = smoothStep(4.2, 12.5, t) * 0.052;
+            volumetricBeams.forEach((b, idx) => {
+                b.material.uniforms.uTime.value = animTime + idx * 1.1;
+                b.material.uniforms.uOpacity.value = beamStrength;
+            });
+
+            // STAGE 3 (11.5s -> 17.5s): Subtle Creative Minds Cambodia metallic gold emblem glows behind/beneath flag
+            const emblemReveal = smootherStep(11.2, 17.2, t);
+            const subtlePulse = 0.94 + 0.06 * Math.sin(animTime * 1.1);
+
+            if (cmEmblemMaterials.length >= 2) {
+                // Soft, prestigious glow — never overpowers the Cambodian flag in the foreground
+                cmEmblemMaterials[0].opacity = emblemReveal * 0.78;
+                cmEmblemMaterials[0].emissiveIntensity = emblemReveal * 0.46 * subtlePulse;
+
+                cmEmblemMaterials[1].opacity = emblemReveal * 0.65;
+                cmEmblemMaterials[1].emissiveIntensity = emblemReveal * 0.32 * subtlePulse;
+            }
+            cmGlowSprites.forEach(sp => {
+                sp.material.opacity = emblemReveal * 0.42 * subtlePulse;
+            });
+
+            // Very subtle majestic float on the background emblem
+            if (cmEmblemGroup) {
+                cmEmblemGroup.position.y = (FLAG_CENTER_Y - 1.52) + Math.sin(animTime * 0.55) * 0.035;
+            }
+
+            // Update obsidian floor red, royal blue & metallic gold reflections
+            if (floorShaderUniforms) {
+                floorShaderUniforms.uTime.value = animTime;
+                floorShaderUniforms.uReflectIntensity.value = smoothStep(3.5, 11.5, t);
+                floorShaderUniforms.uGoldGlow.value = emblemReveal;
+            }
+        }
+
+        /* --------------------------------------------------------------------------
+         * 9. SMOOTH CAMERA PUSH-IN -> CINEMATIC ORBIT -> HERO ENDING HOLD
+         * -------------------------------------------------------------------------- */
+        function updateCamera(dt) {
+            if (isAutoCamera) {
+                introTime += dt;
+
+                // Seamless 2-stage camera choreography:
+                // 0s -> 8.5s: Push slowly inward from dark angled particle field toward the emerging flag & Angkor Wat emblem
+                // 8.5s -> 18.5s: Smoothly orbit around to the front hero angle, framing the waving Cambodian flag
+                //                in the foreground with the Creative Minds Cambodia gold emblem glowing softly behind/beneath
+                const totalChoreo = 18.5;
+                const uPush = smootherStep(0.0, 9.2, introTime);
+                const uOrbit = smootherStep(6.8, totalChoreo, introTime);
+
+                // Post-intro subtle breathing drift while holding the final hero composition
+                const holdTime = Math.max(0, introTime - totalChoreo);
+                const holdSwayTheta = Math.sin(holdTime * 0.16) * 0.055;
+                const holdSwayRadius = Math.sin(holdTime * 0.12) * 0.16;
+
+                // Radius: starts deep at 10.6m -> pushes close to 4.65m to admire cloth weave & Angkor Wat -> settles at 7.45m hero frame
+                const closeApproachR = THREE.MathUtils.lerp(10.6, 4.65, uPush);
+                const radius = THREE.MathUtils.lerp(closeApproachR, 7.45, uOrbit) + holdSwayRadius;
+
+                // Azimuth angle (theta): starts off-axis at -0.58 rad -> sweeps smoothly in an orbital arc to +0.06 rad front hero view
+                const midTheta = THREE.MathUtils.lerp(-0.58, -0.34, uPush);
+                const theta = THREE.MathUtils.lerp(midTheta, 0.06, uOrbit) + holdSwayTheta;
+
+                // Polar elevation (phi): slight upward heroic tilt
+                const midPhi = THREE.MathUtils.lerp(1.50, 1.52, uPush);
+                const phi = THREE.MathUtils.lerp(midPhi, 1.56, uOrbit);
+
+                // LookAt target: centers on Angkor Wat emblem during push-in, then settles slightly lower
+                // so both the central Cambodian flag AND the subtle gold emblem beneath/behind sit in golden-ratio balance
+                const lookX = THREE.MathUtils.lerp(-0.35, 0.08, uOrbit);
+                const lookY = THREE.MathUtils.lerp(FLAG_CENTER_Y + 0.05, FLAG_CENTER_Y - 0.36, uOrbit);
+                const lookZ = THREE.MathUtils.lerp(0.0, -0.35, uOrbit);
+
+                userOrbit.lookAt.set(lookX, lookY, lookZ);
+                userOrbit.theta = userOrbit.targetTheta = theta;
+                userOrbit.phi = userOrbit.targetPhi = phi;
+                userOrbit.radius = userOrbit.targetRadius = radius;
+            } else {
+                // Continue advancing intro lighting timeline even if user orbits manually
+                introTime += dt;
+                userOrbit.theta += (userOrbit.targetTheta - userOrbit.theta) * 0.08;
+                userOrbit.phi += (userOrbit.targetPhi - userOrbit.phi) * 0.08;
+                userOrbit.radius += (userOrbit.targetRadius - userOrbit.radius) * 0.08;
+            }
+
+            const sinPhi = Math.sin(userOrbit.phi);
+            const cx = userOrbit.lookAt.x + userOrbit.radius * sinPhi * Math.sin(userOrbit.theta);
+            const cy = userOrbit.lookAt.y + userOrbit.radius * Math.cos(userOrbit.phi);
+            const cz = userOrbit.lookAt.z + userOrbit.radius * sinPhi * Math.cos(userOrbit.theta);
+
+            camera.position.set(cx, Math.max(cy, 0.45), cz);
+            camera.lookAt(userOrbit.lookAt);
+        }
+
+        /* --------------------------------------------------------------------------
+         * 10. INTERACTIVE MOUSE/TOUCH ORBIT & CINEMATIC INTRO REPLAY
+         * -------------------------------------------------------------------------- */
+        function setupInteraction() {
+            const dom = renderer.domElement;
+
+            dom.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                isAutoCamera = false;
+                prevPointer.x = e.clientX;
+                prevPointer.y = e.clientY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevPointer.x;
+                const dy = e.clientY - prevPointer.y;
+                prevPointer.x = e.clientX;
+                prevPointer.y = e.clientY;
+
+                userOrbit.targetTheta -= dx * 0.005;
+                userOrbit.targetPhi = THREE.MathUtils.clamp(
+                    userOrbit.targetPhi - dy * 0.004,
+                    0.65,
+                    Math.PI * 0.56
+                );
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                isAutoCamera = false;
+                userOrbit.targetRadius = THREE.MathUtils.clamp(
+                    userOrbit.targetRadius + e.deltaY * 0.007,
+                    3.2,
+                    16.5
+                );
+            }, { passive: false });
+
+            // Touch support for mobile & tablet
+            let pinchStart = null;
+            dom.addEventListener('touchstart', (e) => {
+                isAutoCamera = false;
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    prevPointer.x = e.touches[0].clientX;
+                    prevPointer.y = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    isDragging = false;
+                    pinchStart = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            }, { passive: true });
+
+            dom.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1 && isDragging) {
+                    const dx = e.touches[0].clientX - prevPointer.x;
+                    const dy = e.touches[0].clientY - prevPointer.y;
+                    prevPointer.x = e.touches[0].clientX;
+                    prevPointer.y = e.touches[0].clientY;
+
+                    userOrbit.targetTheta -= dx * 0.006;
+                    userOrbit.targetPhi = THREE.MathUtils.clamp(
+                        userOrbit.targetPhi - dy * 0.005,
+                        0.65,
+                        Math.PI * 0.56
+                    );
+                } else if (e.touches.length === 2 && pinchStart) {
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const delta = pinchStart - dist;
+                    pinchStart = dist;
+                    userOrbit.targetRadius = THREE.MathUtils.clamp(
+                        userOrbit.targetRadius + delta * 0.025,
+                        3.2,
+                        16.5
+                    );
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                isDragging = false;
+                pinchStart = null;
+            });
+
+            // Replay full intro from complete darkness on double-click
+            dom.addEventListener('dblclick', replayCinematicIntro);
+
+            window.addEventListener('resize', () => {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                const pr = Math.min(window.devicePixelRatio || 1, 2);
+                renderer.setPixelRatio(pr);
+                if (particleMaterial) particleMaterial.uniforms.uPixelRatio.value = pr;
+                if (isPaused) renderSingleFrame();
+            });
+        }
+
+        function showFallback(reason) {
+            const fallback = document.getElementById('flagFallback');
+            if (fallback) fallback.classList.add('is-visible');
+            if (reason) {
+                const note = document.getElementById('flagFallbackNote');
+                if (note) note.textContent = reason;
+            }
+            const controls = document.querySelector('.icon-controls');
+            if (controls) controls.style.display = 'none';
+        }
+
+        function updatePauseButtonUi() {
+            const btn = document.getElementById('pauseBtn');
+            const pauseIcon = document.getElementById('pauseIcon');
+            const playIcon = document.getElementById('playIcon');
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+            btn.setAttribute('aria-label', isPaused ? 'Resume animation' : 'Pause animation');
+            if (pauseIcon) pauseIcon.style.display = isPaused ? 'none' : 'block';
+            if (playIcon) playIcon.style.display = isPaused ? 'block' : 'none';
+        }
+
+        function renderSingleFrame() {
+            if (!renderer || !scene || !camera) return;
+            updateSlowMotionCloth(animTime);
+            updateCamera(0);
+            updateIntroTimeline(introTime);
+            renderer.render(scene, camera);
+        }
+
+        function setPaused(nextPaused) {
+            isPaused = Boolean(nextPaused);
+            updatePauseButtonUi();
+            if (!isPaused) {
+                lastFrameTime = performance.now();
+                if (rafId === null && renderer) animate();
+            } else {
+                renderSingleFrame();
+            }
+        }
+
+        function skipToFullReveal() {
+            introTime = FULL_REVEAL_TIME;
+            animTime = Math.max(animTime, 4.2);
+            isAutoCamera = true;
+            renderSingleFrame();
+        }
+
+        function replayCinematicIntro() {
+            introTime = 0;
+            isAutoCamera = true;
+            if (isPaused) setPaused(false);
+        }
+
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    void document.documentElement.requestFullscreen();
+                } else if (document.fullscreenElement && document.exitFullscreen) {
+                    void document.exitFullscreen();
+                }
+            } catch (err) {
+                /* Fullscreen unavailable in restricted embeds */
+            }
+        }
+
+        function bindControlButtons() {
+            const replayBtn = document.getElementById('replayBtn');
+            const skipBtn = document.getElementById('skipRevealBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const fsBtn = document.getElementById('fullscreenBtn');
+            if (replayBtn) replayBtn.addEventListener('click', (e) => { e.stopPropagation(); replayCinematicIntro(); });
+            if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); skipToFullReveal(); });
+            if (pauseBtn) pauseBtn.addEventListener('click', (e) => { e.stopPropagation(); setPaused(!isPaused); });
+            if (fsBtn) {
+                if (!document.documentElement.requestFullscreen) fsBtn.style.display = 'none';
+                fsBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); });
+            }
+            window.addEventListener('keydown', (e) => {
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+                const tag = (e.target && e.target.tagName) || '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') {
+                    e.preventDefault();
+                    setPaused(!isPaused);
+                } else if (e.key === 'r' || e.key === 'R') {
+                    replayCinematicIntro();
+                } else if (e.key === 's' || e.key === 'S') {
+                    skipToFullReveal();
+                } else if (e.key === 'f' || e.key === 'F') {
+                    toggleFullscreen();
+                }
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) lastFrameTime = performance.now();
+            });
+        }
+
+        /* --------------------------------------------------------------------------
+         * 11. MAIN ANIMATION LOOP
+         * -------------------------------------------------------------------------- */
+        let lastFrameTime = performance.now();
+
+        function animate() {
+            if (isPaused || !renderer) {
+                rafId = null;
+                return;
+            }
+            rafId = requestAnimationFrame(animate);
+            if (document.hidden) return;
+
+            const now = performance.now();
+            const dt = Math.min((now - lastFrameTime) * 0.001, 0.05);
+            lastFrameTime = now;
+            animTime += dt;
+
+            // 1. Slow-motion cloth simulation preserving Angkor Wat emblem clarity
+            updateSlowMotionCloth(animTime);
+
+            // 2. Camera push-in & smooth orbit choreography
+            updateCamera(dt);
+
+            // 3. Darkness-to-light intro sequence, golden light sweep & emblem reveal
+            updateIntroTimeline(introTime);
+
+            // 4. Render frame
+            renderer.render(scene, camera);
+        }
+
+        function bootShowcase() {
+            bindControlButtons();
+            prefersReducedMotion = Boolean(
+                window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            );
+            if (typeof THREE === 'undefined') {
+                showFallback();
+                return;
+            }
+            try {
+                initScene();
+                lastFrameTime = performance.now();
+                if (prefersReducedMotion) {
+                    introTime = FULL_REVEAL_TIME;
+                    animTime = 4.2;
+                    isPaused = true;
+                    updatePauseButtonUi();
+                    renderSingleFrame();
+                } else {
+                    animate();
+                }
+            } catch (err) {
+                console.warn('3D flag showcase fallback active:', err);
+                showFallback();
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootShowcase);
+        } else {
+            bootShowcase();
+        }
+    </script>
+</body>
+</html>

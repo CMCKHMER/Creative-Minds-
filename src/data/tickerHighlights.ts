@@ -21,6 +21,15 @@ export interface TickerHighlight {
  */
 export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
   {
+    id: 'cambodia-flag-3d',
+    badge: 'NEW',
+    title: 'Cambodia 3D Flag Showcase',
+    summary: 'Slow-motion silk flag, golden light sweep & Angkor Wat emblem',
+    href: './subjects/cambodia-flag-3d.html',
+    accent: 'amber',
+    image: 'history-horizon.webp',
+  },
+  {
     id: 'angkor-wat-3d',
     badge: 'NEW',
     title: 'Angkor Wat 3D Reconstruction',
