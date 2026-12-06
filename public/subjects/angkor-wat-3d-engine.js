@@ -1693,6 +1693,1192 @@
     }
 
     /* ------------------------------------------------------------------------
+     * 3B. REUSABLE CANONICAL ANGKOR WAT 3D MONUMENT FACTORY
+     * Single source of truth shared by angkor-wat-3d.html, cambodia-history.html,
+     * and khmer-time-archive.html so every page renders the exact same model.
+     * ------------------------------------------------------------------------ */
+    function createAngkorWatMonumentModel(options) {
+        if (typeof THREE === 'undefined') return null;
+        const cfg = Object.assign({
+            isMobile: false,
+            includeMoat: true,
+            includeOuterEnclosure: true,
+            includeSubtleGrid: true,
+            includeScanPlane: true,
+            includeReliefs: true,
+            includeDevatas: true,
+            includeLod1: true,
+            includeLod2: true
+        }, options || {});
+        const isMobile = Boolean(cfg.isMobile);
+        /* --------------------------------------------------------------------
+         * 6. REALISTIC WEATHERED SANDSTONE PBR MATERIALS (GOLD ONLY FOR ACCENTS)
+         * -------------------------------------------------------------------- */
+        const ashlarTex = createAshlarSandstoneTextures();
+        const lateriteTex = createLateriteTextures();
+        const roofTex = createRoofTileTextures();
+        const lintelTex = createCarvedLintelTexture();
+        const waterBump = createWaterBumpTexture();
+
+        const sandstoneBaseColor = new THREE.Color(0xD8C7AE);
+        const sandstoneWarmColor = new THREE.Color(0xCBB494);
+        const sandstoneDarkColor = new THREE.Color(0xA69178);
+        const roofStoneColor = new THREE.Color(0xB4A38D);
+
+        const sandstoneMat = new THREE.MeshStandardMaterial({
+            color: sandstoneBaseColor.clone(),
+            map: ashlarTex.map,
+            bumpMap: ashlarTex.bumpMap,
+            bumpScale: 0.028,
+            roughnessMap: ashlarTex.roughnessMap,
+            roughness: 0.90,
+            metalness: 0.03,
+            transparent: true,
+            opacity: 1.0
+        });
+        const sandstoneWarmMat = new THREE.MeshStandardMaterial({
+            color: sandstoneWarmColor.clone(),
+            map: ashlarTex.map,
+            bumpMap: ashlarTex.bumpMap,
+            bumpScale: 0.034,
+            roughnessMap: ashlarTex.roughnessMap,
+            roughness: 0.88,
+            metalness: 0.03,
+            transparent: true,
+            opacity: 1.0
+        });
+        const lateriteMat = new THREE.MeshStandardMaterial({
+            color: sandstoneDarkColor.clone(),
+            map: lateriteTex.map,
+            bumpMap: lateriteTex.bumpMap,
+            bumpScale: 0.042,
+            roughness: 0.94,
+            metalness: 0.02,
+            transparent: true,
+            opacity: 1.0
+        });
+        const roofTileMat = new THREE.MeshStandardMaterial({
+            color: roofStoneColor.clone(),
+            map: roofTex.map,
+            bumpMap: roofTex.bumpMap,
+            bumpScale: 0.035,
+            roughness: 0.92,
+            metalness: 0.02,
+            transparent: true,
+            opacity: 1.0
+        });
+        const carvedLintelMat = new THREE.MeshStandardMaterial({
+            color: 0xD2BE9E,
+            map: lintelTex.map,
+            bumpMap: lintelTex.bumpMap,
+            bumpScale: 0.042,
+            roughness: 0.87,
+            metalness: 0.03,
+            transparent: true,
+            opacity: 1.0
+        });
+        const darkOpeningMat = new THREE.MeshStandardMaterial({
+            color: 0x261F18,
+            roughness: 0.98,
+            metalness: 0.0,
+            transparent: true,
+            opacity: 0.96
+        });
+        const lawnEarthMat = new THREE.MeshStandardMaterial({
+            color: 0xB8B59B,
+            roughness: 0.96,
+            metalness: 0.0
+        });
+        const moatWaterMat = new THREE.MeshStandardMaterial({
+            color: 0x5E8F93,
+            bumpMap: waterBump,
+            bumpScale: 0.018,
+            roughness: 0.18,
+            metalness: 0.26,
+            transparent: true,
+            opacity: 0.84
+        });
+
+        // Subtle architectural drafting wireframes & scan overlays
+        const archWireMat = new THREE.LineBasicMaterial({
+            color: 0x1D6E73,
+            transparent: true,
+            opacity: 0.08
+        });
+        const archGoldWireMat = new THREE.LineBasicMaterial({
+            color: 0xD7A84A,
+            transparent: true,
+            opacity: 0.0
+        });
+        const hoverWireMat = new THREE.LineBasicMaterial({
+            color: 0x29DDE3,
+            transparent: true,
+            opacity: 0.92
+        });
+        const holoOverlayMat = new THREE.MeshBasicMaterial({
+            color: 0x29DDE3,
+            transparent: true,
+            opacity: 0.09,
+            depthWrite: false
+        });
+        const scanPlaneMat = new THREE.MeshBasicMaterial({
+            color: 0x29DDE3,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+
+        const dimmableStoneMats = [
+            { mat: sandstoneMat, base: sandstoneBaseColor },
+            { mat: sandstoneWarmMat, base: sandstoneWarmColor },
+            { mat: lateriteMat, base: sandstoneDarkColor },
+            { mat: roofTileMat, base: roofStoneColor },
+            { mat: carvedLintelMat, base: new THREE.Color(0xD2BE9E) }
+        ];
+
+        /* --------------------------------------------------------------------
+         * 7. SCENE HIERARCHY & 3-TIER LOD GROUPS
+         * -------------------------------------------------------------------- */
+        const angkorRoot = new THREE.Group();
+
+        // Subtle horizon architectural base ring + grid (kept secondary to the temple!)
+        const subtleGrid = new THREE.GridHelper(28, 28, 0x2C98A0, 0x8BA5A4);
+        subtleGrid.position.y = -0.11;
+        subtleGrid.material.transparent = true;
+        subtleGrid.material.opacity = 0.09;
+        angkorRoot.add(subtleGrid);
+
+        // Horizontal cyan archaeological scan plane (visible in ARCHITECTURAL VIEW)
+        const scanPlane = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), scanPlaneMat);
+        scanPlane.rotation.x = -Math.PI * 0.5;
+        scanPlane.position.y = 1.5;
+        scanPlane.visible = false;
+        angkorRoot.add(scanPlane);
+
+        const sectorGroups = {
+            towers: new THREE.Group(),
+            galleries: new THREE.Group(),
+            causeway: new THREE.Group(),
+            gopura: new THREE.Group(),
+            libraries: new THREE.Group(),
+            moat: new THREE.Group(),
+            base: new THREE.Group()
+        };
+        Object.values(sectorGroups).forEach(g => angkorRoot.add(g));
+
+        // Dedicated LOD 1 (medium architectural detail) & LOD 2 (close sculptural detail) groups
+        const lod1Group = new THREE.Group();
+        const lod2Group = new THREE.Group();
+        angkorRoot.add(lod1Group);
+        angkorRoot.add(lod2Group);
+
+        const sectorEdgeLines = {};
+        const goldCoreLines = [];
+        const sectorHoloMeshes = [];
+        const interactiveMeshes = [];
+        const reliefHitMeshes = [];
+        const reliefRegistry = new Map();
+
+        // Shared unit geometries (massive memory & performance savings)
+        const unitBox = new THREE.BoxGeometry(1, 1, 1);
+        const unitCyl8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+        const unitCyl12 = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+        const redentedGeo = createRedentedTierGeometry();
+        const corbelRoofGeo = createCorbelRoofGeometry();
+        const pedimentGeo = createPedimentGeometry();
+        const nagaHoodGeo = createNagaHoodGeometry();
+
+        const edgeGeoCache = new WeakMap();
+        function getEdgeGeo(geo, thresh) {
+            let e = edgeGeoCache.get(geo);
+            if (!e) {
+                e = new THREE.EdgesGeometry(geo, thresh || 28);
+                edgeGeoCache.set(geo, e);
+            }
+            return e;
+        }
+
+        function mapSectorToHotspot(key) {
+            const m = {
+                towers: 'central-sanctuary',
+                galleries: 'concentric-galleries',
+                causeway: 'causeway-naga',
+                gopura: 'western-gopura',
+                libraries: 'courtyards-libraries',
+                moat: 'surrounding-moat'
+            };
+            return m[key] || 'central-sanctuary';
+        }
+
+        function addPart(sectorKey, geo, mat, pos, scale, rot, opts) {
+            const o = opts || {};
+            const targetGroup = o.parent || sectorGroups[sectorKey];
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(pos[0], pos[1], pos[2]);
+            if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+            if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
+            mesh.castShadow = !isMobile && o.castShadow !== false;
+            mesh.receiveShadow = !isMobile && o.receiveShadow !== false;
+            if (o.interactive !== false && sectorKey !== 'base') {
+                mesh.userData.sectorKey = sectorKey;
+                mesh.userData.hotspotId = mapSectorToHotspot(sectorKey);
+                interactiveMeshes.push(mesh);
+            }
+            targetGroup.add(mesh);
+
+            if (o.wire !== false) {
+                const lineMat = o.goldCore ? archGoldWireMat : archWireMat;
+                const line = new THREE.LineSegments(getEdgeGeo(geo, o.edgeThresh || 28), lineMat);
+                line.position.copy(mesh.position);
+                line.scale.copy(mesh.scale).multiplyScalar(1.003);
+                line.rotation.copy(mesh.rotation);
+                targetGroup.add(line);
+                if (o.goldCore) {
+                    goldCoreLines.push(line);
+                } else {
+                    if (!sectorEdgeLines[sectorKey]) sectorEdgeLines[sectorKey] = [];
+                    sectorEdgeLines[sectorKey].push(line);
+                }
+            }
+            if (o.holo) {
+                const hm = new THREE.Mesh(geo, holoOverlayMat);
+                hm.position.copy(mesh.position);
+                hm.scale.copy(mesh.scale).multiplyScalar(1.007);
+                hm.rotation.copy(mesh.rotation);
+                hm.visible = false;
+                targetGroup.add(hm);
+                sectorHoloMeshes.push({ key: sectorKey, mesh: hm });
+            }
+            return mesh;
+        }
+
+        // Batched InstancedMesh collectors for LOD 1 modular Khmer elements (60fps!)
+        const instancedPillars = [];
+        const instancedCapitals = [];
+        const instancedBalusters = [];
+        const instancedSteps = [];
+        const instancedAntefixes = [];
+        const instancedRoofFinials = [];
+
+        function pushInstance(arr, x, y, z, sx, sy, sz, ry) {
+            arr.push({ x, y, z, sx, sy, sz, ry: ry || 0 });
+        }
+
+        function commitInstances(arr, geo, mat, parent, cast) {
+            if (!arr.length) return null;
+            const im = new THREE.InstancedMesh(geo, mat, arr.length);
+            const dummy = new THREE.Object3D();
+            for (let i = 0; i < arr.length; i++) {
+                const d = arr[i];
+                dummy.position.set(d.x, d.y, d.z);
+                dummy.scale.set(d.sx, d.sy, d.sz);
+                dummy.rotation.set(0, d.ry, 0);
+                dummy.updateMatrix();
+                im.setMatrixAt(i, dummy.matrix);
+            }
+            im.instanceMatrix.needsUpdate = true;
+            im.castShadow = !isMobile && Boolean(cast);
+            im.receiveShadow = !isMobile;
+            parent.add(im);
+            return im;
+        }
+
+        /** Reusable authentic multi-tiered stair builder with cheek walls & instanced risers */
+        function addSteppedStairway(sectorKey, x, z, baseY, topY, width, runLen, dirX, dirZ, stepCount) {
+            const totalH = topY - baseY;
+            const isZ = Math.abs(dirZ) > 0.5;
+            const sign = isZ ? Math.sign(dirZ) : Math.sign(dirX);
+            const midX = x + dirX * runLen * 0.5;
+            const midZ = z + dirZ * runLen * 0.5;
+
+            // LOD 0 solid stepped ramp core (so stairs read cleanly from afar)
+            const coreSteps = 4;
+            for (let i = 0; i < coreSteps; i++) {
+                const f = (i + 1) / coreSteps;
+                const sh = totalH * (1 / coreSteps);
+                const cy = baseY + totalH * (i / coreSteps) + sh * 0.5;
+                const fracRun = 1 - i / coreSteps;
+                const sx = isZ ? width : runLen * fracRun;
+                const sz = isZ ? runLen * fracRun : width;
+                const ox = isZ ? x : x + sign * (runLen * fracRun * 0.5);
+                const oz = isZ ? z + sign * (runLen * fracRun * 0.5) : z;
+                addPart(sectorKey, unitBox, lateriteMat, [ox, cy, oz], [sx, sh, sz], null, { wire: i === 0 });
+            }
+
+            // Flanking stepped stone cheek-walls (balustrade stringers)
+            const cheekW = 0.085;
+            [-1, 1].forEach(side => {
+                const cx = isZ ? x + side * (width * 0.5 + cheekW * 0.4) : midX;
+                const cz = isZ ? midZ : z + side * (width * 0.5 + cheekW * 0.4);
+                const ang = Math.atan2(totalH, runLen);
+                const diagLen = Math.hypot(totalH, runLen) * 0.96;
+                const sx = isZ ? cheekW : diagLen;
+                const sz = isZ ? diagLen : cheekW;
+                const rot = isZ ? [sign * ang, 0, 0] : [0, 0, -sign * ang];
+                addPart(sectorKey, unitBox, sandstoneWarmMat, [cx, baseY + totalH * 0.52, cz], [sx, 0.14, sz], rot, { wire: false });
+            });
+
+            // LOD 1 crisp individual sandstone risers
+            const n = stepCount || 12;
+            const stepH = totalH / n;
+            const stepD = runLen / n;
+            for (let i = 0; i < n; i++) {
+                const py = baseY + (i + 0.5) * stepH;
+                const distFromTop = (n - 1 - i + 0.5) * stepD;
+                const sx = isZ ? width * 0.96 : stepD * 1.15;
+                const sz = isZ ? stepD * 1.15 : width * 0.96;
+                const px = isZ ? x : x + sign * distFromTop;
+                const pz = isZ ? z + sign * distFromTop : z;
+                pushInstance(instancedSteps, px, py, pz, sx, stepH * 0.96, sz, 0);
+            }
+        }
+
+        /** Reusable doorway assembly: dark recessed cella opening + lintel + stacked flame pediments */
+        function addKhmerPortal(sectorKey, x, y, z, width, height, rotY, addPediment, parent) {
+            const p = parent || sectorGroups[sectorKey];
+            const g = new THREE.Group();
+            g.position.set(x, y, z);
+            g.rotation.y = rotY;
+            p.add(g);
+
+            // Recessed dark doorway chamber
+            const door = new THREE.Mesh(unitBox, darkOpeningMat);
+            door.scale.set(width * 0.62, height * 0.78, 0.10);
+            door.position.set(0, height * 0.39, 0.01);
+            g.add(door);
+
+            // Molded sandstone door jambs
+            [-1, 1].forEach(s => {
+                const j = new THREE.Mesh(unitBox, sandstoneWarmMat);
+                j.scale.set(width * 0.14, height * 0.86, 0.12);
+                j.position.set(s * width * 0.36, height * 0.43, 0.02);
+                g.add(j);
+            });
+
+            // Carved Khmer lintel across doorway top
+            const lintel = new THREE.Mesh(unitBox, carvedLintelMat);
+            lintel.scale.set(width * 0.98, height * 0.22, 0.15);
+            lintel.position.set(0, height * 0.88, 0.035);
+            g.add(lintel);
+
+            if (addPediment !== false) {
+                const pedOuter = new THREE.Mesh(pedimentGeo, sandstoneWarmMat);
+                pedOuter.scale.set(width * 1.28, height * 0.72, 0.14);
+                pedOuter.position.set(0, height * 0.94, 0.028);
+                g.add(pedOuter);
+
+                const pedInner = new THREE.Mesh(pedimentGeo, carvedLintelMat);
+                pedInner.scale.set(width * 0.90, height * 0.50, 0.155);
+                pedInner.position.set(0, height * 0.96, 0.042);
+                g.add(pedInner);
+            }
+        }
+
+        /** ===================================================================
+         * REUSABLE MULTI-TIERED REDENTED KHMER PRASAT LOTUS-BUD TOWER BUILDER
+         * BASE -> STEPPED PLINTH -> CRUCIFORM CELLA & PORTALS -> CORNICE
+         *      -> 5..9 PARABOLIC OGIVAL REDENTED TIERS + ANTEFIXES
+         *      -> LOTUS-PETAL NECK -> CARVED CROWN FINIAL
+         * (Zero smooth cones!)
+         * =================================================================== */
+        function buildKhmerPrasatTower(spec) {
+            const { x, baseY, z, baseW, totalH, tiers, sectorKey, isCentral } = spec;
+            const key = sectorKey || 'towers';
+
+            // 1. Stepped molded foundation plinth (3 progressive redented courses)
+            const plinthH = totalH * 0.14;
+            for (let p = 0; p < 3; p++) {
+                const pw = baseW * (1.22 - p * 0.085);
+                const ph = plinthH / 3;
+                addPart(key, redentedGeo, p === 0 ? lateriteMat : sandstoneWarmMat,
+                    [x, baseY + ph * (p + 0.5), z], [pw, ph, pw], null,
+                    { wire: p === 0, goldCore: isCentral && p === 0, holo: isCentral && p === 0 });
+            }
+
+            // 2. Lower sanctuary body (cruciform cella + 4 projecting cardinal porches)
+            const bodyBaseY = baseY + plinthH;
+            const bodyH = totalH * 0.21;
+            addPart(key, redentedGeo, sandstoneMat,
+                [x, bodyBaseY + bodyH * 0.5, z], [baseW * 0.96, bodyH, baseW * 0.96], null,
+                { wire: true, goldCore: isCentral, holo: true });
+
+            // 4 cardinal porch vestibules + dark doorways + carved lintels & stacked pediments
+            const porchDist = baseW * 0.46;
+            const porchW = baseW * 0.42;
+            const porchAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
+            porchAngles.forEach(ang => {
+                const px = x + Math.sin(ang) * porchDist;
+                const pz = z + Math.cos(ang) * porchDist;
+                addPart(key, unitBox, sandstoneWarmMat,
+                    [px, bodyBaseY + bodyH * 0.46, pz], [porchW, bodyH * 0.88, baseW * 0.22], [0, ang, 0],
+                    { wire: false });
+                // Portal + layered pediments in LOD 1 for crisp medium/close clarity
+                addKhmerPortal(key,
+                    x + Math.sin(ang) * (porchDist + baseW * 0.11),
+                    bodyBaseY,
+                    z + Math.cos(ang) * (porchDist + baseW * 0.11),
+                    porchW * 0.86, bodyH * 0.78, ang, true,
+                    isCentral ? sectorGroups[key] : lod1Group);
+            });
+
+            // 3. Projecting overhanging entablature / cornice band
+            const corniceY = bodyBaseY + bodyH;
+            const corniceH = totalH * 0.036;
+            addPart(key, redentedGeo, sandstoneWarmMat,
+                [x, corniceY + corniceH * 0.5, z], [baseW * 1.04, corniceH, baseW * 1.04], null,
+                { wire: true, goldCore: isCentral });
+
+            // 4. Repeated ascending diminishing redented tiers (authentic curving lotus-bud ogive!)
+            const spireBaseY = corniceY + corniceH;
+            const spireH = totalH * 0.51;
+            let cursorY = spireBaseY;
+            for (let i = 0; i < tiers; i++) {
+                const t0 = i / tiers;
+                // Parabolic bulging ogive curve (wider through mid-body, gracefully pinching inward near summit!)
+                const taper = Math.pow(1 - Math.pow(t0, 1.52) * 0.78, 0.92);
+                const tw = baseW * 0.90 * taper;
+                const th = (spireH / tiers) * (1.18 - t0 * 0.36);
+
+                // Recessed shadow waist between stone courses
+                const waistH = th * 0.28;
+                addPart(key, redentedGeo, lateriteMat,
+                    [x, cursorY + waistH * 0.5, z], [tw * 0.86, waistH, tw * 0.86], null,
+                    { wire: false });
+
+                // Main projecting redented lotus tier with subtle alternating sandstone shade
+                const bandH = th * 0.72;
+                const tierMat = (i % 2 === 0) ? sandstoneMat : sandstoneWarmMat;
+                addPart(key, redentedGeo, tierMat,
+                    [x, cursorY + waistH + bandH * 0.5, z], [tw, bandH, tw], null,
+                    { wire: i % 2 === 0 || isCentral, goldCore: isCentral && i % 3 === 0, holo: isCentral && i % 2 === 0 });
+
+                // Corner & cardinal carved stone antefixes (LOD 1 InstancedMesh — gives unmistakable jagged Khmer silhouette!)
+                const afSize = tw * 0.14;
+                const afH = th * 1.05;
+                const afY = cursorY + waistH + bandH * 0.76;
+                const diagR = tw * 0.42;
+                for (let cIdx = 0; cIdx < 4; cIdx++) {
+                    const ca = cIdx * Math.PI * 0.5 + Math.PI * 0.25;
+                    pushInstance(instancedAntefixes,
+                        x + Math.cos(ca) * diagR, afY, z + Math.sin(ca) * diagR,
+                        afSize, afH, afSize, ca);
+                    // Cardinal miniature false-gable antefix
+                    const cardA = cIdx * Math.PI * 0.5;
+                    pushInstance(instancedAntefixes,
+                        x + Math.sin(cardA) * (tw * 0.49), afY, z + Math.cos(cardA) * (tw * 0.49),
+                        afSize * 1.32, afH * 0.95, afSize * 0.72, cardA);
+                }
+
+                cursorY += th;
+            }
+
+            // 5. Narrowing upper neck + double lotus-petal crown (padma) + carved stone kalasha finial
+            const crownBaseW = baseW * 0.24;
+            const neckH = totalH * 0.032;
+            addPart(key, unitCyl12, lateriteMat,
+                [x, cursorY + neckH * 0.5, z], [crownBaseW * 0.82, neckH, crownBaseW * 0.82], null, { wire: false });
+            addPart(key, redentedGeo, sandstoneWarmMat,
+                [x, cursorY + neckH + totalH * 0.025, z], [crownBaseW * 1.08, totalH * 0.036, crownBaseW * 1.08], null,
+                { wire: true, goldCore: isCentral });
+            addPart(key, unitCyl8, sandstoneMat,
+                [x, cursorY + neckH + totalH * 0.056, z], [crownBaseW * 0.72, totalH * 0.038, crownBaseW * 0.72], null,
+                { wire: false });
+            // Tapered lotus-bud terminal spire
+            const budGeo = new THREE.CylinderGeometry(0.08, 0.5, 1, 8);
+            addPart(key, budGeo, sandstoneWarmMat,
+                [x, cursorY + neckH + totalH * 0.095, z], [crownBaseW * 0.44, totalH * 0.068, crownBaseW * 0.44], null,
+                { wire: true, goldCore: isCentral });
+        }
+
+        /** Reusable vaulted Khmer gallery wing with outer colonnade OR balustered windows */
+        function addGalleryWing(opts) {
+            const { sectorKey, x, baseY, z, len, depth, wallH, axis, openColonnade, outerSide, balusters, roofColorMat } = opts;
+            const isX = axis === 'x';
+            const sx = isX ? len : depth;
+            const sz = isX ? depth : len;
+            const key = sectorKey || 'galleries';
+
+            // Molded plinth
+            addPart(key, unitBox, lateriteMat, [x, baseY + 0.08, z], [sx + 0.08, 0.16, sz + 0.08], null, { wire: false });
+
+            if (openColonnade) {
+                // Solid inner bas-relief wall + open outer colonnade half-aisle (classic 3rd Enclosure section!)
+                const wallOff = -outerSide * (depth * 0.22);
+                const wx = isX ? x : x + wallOff;
+                const wz = isX ? z + wallOff : z;
+                addPart(key, unitBox, sandstoneMat,
+                    [wx, baseY + 0.16 + wallH * 0.5, wz],
+                    [isX ? len : depth * 0.28, wallH, isX ? depth * 0.28 : len],
+                    null, { wire: true, goldCore: Boolean(opts.goldWall), holo: true });
+
+                // Outer row of instanced square sandstone columns + molded capitals (LOD 1)
+                const colCount = Math.max(4, Math.floor(len / 0.44));
+                const outerOff = outerSide * (depth * 0.42);
+                const midOff = outerSide * (depth * 0.14);
+                for (let i = 0; i < colCount; i++) {
+                    const t = -0.5 + (i + 0.5) / colCount;
+                    const along = t * (len - 0.18);
+                    // Main gallery outer pillar
+                    const mx = isX ? x + along : x + midOff;
+                    const mz = isX ? z + midOff : z + along;
+                    pushInstance(instancedPillars, mx, baseY + 0.16 + wallH * 0.48, mz, 0.095, wallH * 0.96, 0.095, 0);
+                    pushInstance(instancedCapitals, mx, baseY + 0.16 + wallH * 0.96, mz, 0.135, 0.065, 0.135, 0);
+                    // Lower buttressing half-aisle pillar
+                    const ox = isX ? x + along : x + outerOff;
+                    const oz = isX ? z + outerOff : z + along;
+                    pushInstance(instancedPillars, ox, baseY + 0.16 + wallH * 0.34, oz, 0.082, wallH * 0.68, 0.082, 0);
+                    pushInstance(instancedCapitals, ox, baseY + 0.16 + wallH * 0.68, oz, 0.118, 0.055, 0.118, 0);
+                }
+
+                // Sloping half-vault aisle roof
+                const aisleX = isX ? x : x + outerSide * (depth * 0.32);
+                const aisleZ = isX ? z + outerSide * (depth * 0.32) : z;
+                addPart(key, unitBox, roofColorMat || roofTileMat,
+                    [aisleX, baseY + 0.16 + wallH * 0.78, aisleZ],
+                    [isX ? len : depth * 0.44, 0.08, isX ? depth * 0.44 : len],
+                    isX ? [outerSide * 0.34, 0, 0] : [0, 0, -outerSide * 0.34],
+                    { wire: false });
+            } else {
+                // Enclosed narrow gallery with recessed window openings & turned balusters
+                addPart(key, unitBox, sandstoneMat,
+                    [x, baseY + 0.16 + wallH * 0.5, z], [sx, wallH, sz], null,
+                    { wire: true, holo: true });
+                if (balusters) {
+                    const winCount = Math.max(2, Math.floor(len / 0.85));
+                    for (let i = 0; i < winCount; i++) {
+                        const along = (-0.5 + (i + 0.5) / winCount) * (len - 0.45);
+                        [-1, 1].forEach(side => {
+                            const fOff = side * (depth * 0.505);
+                            const fx = isX ? x + along : x + fOff;
+                            const fz = isX ? z + fOff : z + along;
+                            const darkWin = new THREE.Mesh(unitBox, darkOpeningMat);
+                            darkWin.scale.set(isX ? 0.34 : 0.025, wallH * 0.52, isX ? 0.025 : 0.34);
+                            darkWin.position.set(fx, baseY + 0.16 + wallH * 0.52, fz);
+                            lod1Group.add(darkWin);
+                            // 4 turned stone balusters inside each window (timber-carpentry heritage!)
+                            for (let bIdx = 0; bIdx < 4; bIdx++) {
+                                const bo = -0.11 + bIdx * 0.073;
+                                pushInstance(instancedBalusters,
+                                    isX ? fx + bo : fx + side * 0.008,
+                                    baseY + 0.16 + wallH * 0.52,
+                                    isX ? fz + side * 0.008 : fz + bo,
+                                    0.022, wallH * 0.50, 0.022, 0);
+                            }
+                        });
+                    }
+                }
+            }
+
+            // Overhanging cornice molding
+            addPart(key, unitBox, sandstoneWarmMat,
+                [x, baseY + 0.16 + wallH + 0.04, z], [sx + 0.10, 0.08, sz + 0.10], null, { wire: false });
+
+            // Curved corbel-vaulted roof (iconic Angkor Wat silhouette!)
+            const roofH = depth * 0.56;
+            const roofRot = isX ? [0, Math.PI * 0.5, 0] : [0, 0, 0];
+            addPart(key, corbelRoofGeo, roofColorMat || roofTileMat,
+                [x, baseY + 0.16 + wallH + 0.07, z],
+                [depth * (openColonnade ? 0.78 : 1.04), roofH, len],
+                roofRot, { wire: true });
+
+            // Row of tiny carved ridge crest finials along vault apex (LOD 1)
+            const finCount = Math.max(3, Math.floor(len / 0.65));
+            for (let f = 0; f < finCount; f++) {
+                const along = (-0.5 + (f + 0.5) / finCount) * (len - 0.3);
+                pushInstance(instancedRoofFinials,
+                    isX ? x + along : x,
+                    baseY + 0.16 + wallH + 0.07 + roofH + 0.03,
+                    isX ? z : z + along,
+                    0.04, 0.08, 0.04, 0);
+            }
+        }
+
+        /** Reusable Library Pavilion (elevated plinth, barrel vaulted double-tier roof, porches) */
+        function addLibraryPavilion(x, baseY, z, scaleF) {
+            const sc = scaleF || 1.0;
+            const w = 0.76 * sc, d = 1.24 * sc, h = 0.44 * sc;
+            // Stepped base plinth
+            addPart('libraries', unitBox, lateriteMat, [x, baseY + 0.10 * sc, z], [w * 1.18, 0.20 * sc, d * 1.14], null, { wire: false });
+            addPart('libraries', unitBox, sandstoneWarmMat, [x, baseY + 0.24 * sc, z], [w * 1.08, 0.09 * sc, d * 1.06], null, { wire: true });
+            // Main rectangular body
+            addPart('libraries', unitBox, sandstoneMat, [x, baseY + 0.28 * sc + h * 0.5, z], [w, h, d], null, { wire: true, holo: true });
+            // Lower & upper curved stepped barrel roofs
+            addPart('libraries', corbelRoofGeo, roofTileMat, [x, baseY + 0.28 * sc + h, z], [w * 1.14, 0.24 * sc, d * 1.08], null, { wire: true });
+            addPart('libraries', corbelRoofGeo, roofTileMat, [x, baseY + 0.28 * sc + h + 0.20 * sc, z], [w * 0.74, 0.22 * sc, d * 0.86], null, { wire: false });
+            // North & South (+Z/-Z) gabled portals & miniature steps
+            addKhmerPortal('libraries', x, baseY + 0.28 * sc, z + d * 0.5, w * 0.65, h * 0.88, 0, true, lod1Group);
+            addKhmerPortal('libraries', x, baseY + 0.28 * sc, z - d * 0.5, w * 0.65, h * 0.88, Math.PI, true, lod1Group);
+            addSteppedStairway('libraries', x, z + d * 0.57, baseY, baseY + 0.28 * sc, w * 0.38, 0.28 * sc, 0, 1, 5);
+        }
+
+        /** Reusable Cruciform Corner Pavilion or Cardinal Gopura */
+        function addCornerOrCardinalPavilion(sectorKey, x, baseY, z, w, h, hasMiniSpire, goldCore) {
+            addPart(sectorKey, redentedGeo, sandstoneWarmMat, [x, baseY + h * 0.5, z], [w, h, w], null,
+                { wire: true, goldCore: Boolean(goldCore), holo: true });
+            addPart(sectorKey, corbelRoofGeo, roofTileMat, [x, baseY + h, z], [w * 0.72, h * 0.42, w * 1.24], null, { wire: false });
+            addPart(sectorKey, corbelRoofGeo, roofTileMat, [x, baseY + h, z], [w * 0.72, h * 0.42, w * 1.24], [0, Math.PI * 0.5, 0], { wire: false });
+            if (hasMiniSpire) {
+                for (let t = 0; t < 3; t++) {
+                    const tw = w * (0.62 - t * 0.16);
+                    addPart(sectorKey, redentedGeo, sandstoneMat,
+                        [x, baseY + h + h * (0.28 + t * 0.20), z], [tw, h * 0.20, tw], null,
+                        { wire: t === 0, goldCore: Boolean(goldCore && t === 0) });
+                }
+            }
+            // Cardinal pediments (LOD 1)
+            [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(ang => {
+                const ped = new THREE.Mesh(pedimentGeo, sandstoneWarmMat);
+                ped.scale.set(w * 0.78, h * 0.52, 0.08);
+                ped.position.set(x + Math.sin(ang) * (w * 0.58), baseY + h * 0.96, z + Math.cos(ang) * (w * 0.58));
+                ped.rotation.y = ang;
+                lod1Group.add(ped);
+            });
+        }
+
+        /* --------------------------------------------------------------------
+         * 8. BUILD COMPLETE ARCHITECTURAL RECONSTRUCTION OF ANGKOR WAT
+         *    (+Z = WEST approach | -Z = EAST | -X = NORTH | +X = SOUTH)
+         * -------------------------------------------------------------------- */
+        function buildAngkorWatMonument() {
+            // === A. OUTER MOAT (កសិន្ធុ) & LATERITE EMBANKMENTS ===
+            if (cfg.includeMoat) {
+                const moatFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), lateriteMat);
+                moatFloor.rotation.x = -Math.PI * 0.5;
+                moatFloor.position.y = -0.14;
+                sectorGroups.moat.add(moatFloor);
+
+                const moatWater = new THREE.Mesh(new THREE.PlaneGeometry(22.5, 22.5), moatWaterMat);
+                moatWater.rotation.x = -Math.PI * 0.5;
+                moatWater.position.y = -0.02;
+                moatWater.receiveShadow = !isMobile;
+                moatWater.userData.sectorKey = 'moat';
+                moatWater.userData.hotspotId = 'surrounding-moat';
+                sectorGroups.moat.add(moatWater);
+                interactiveMeshes.push(moatWater);
+
+                // Stepped inner island embankment & outer moat curb
+                addPart('moat', unitBox, lateriteMat, [0, 0.04, -0.3], [12.4, 0.22, 12.2], null, { wire: true, goldCore: true });
+                addPart('base', unitBox, lawnEarthMat, [0, 0.16, -0.3], [11.9, 0.06, 11.7], null, { wire: false, interactive: false });
+
+                // Outer moat shoreline rim
+                const rimD = 11.35;
+                addPart('moat', unitBox, lateriteMat, [0, 0.03, -rimD], [23.1, 0.24, 0.45], null, { wire: false });
+                addPart('moat', unitBox, lateriteMat, [-rimD, 0.03, 0], [0.45, 0.24, 23.1], null, { wire: false });
+                addPart('moat', unitBox, lateriteMat, [ rimD, 0.03, 0], [0.45, 0.24, 23.1], null, { wire: false });
+                addPart('moat', unitBox, lateriteMat, [-6.4, 0.03, rimD], [10.3, 0.24, 0.45], null, { wire: false });
+                addPart('moat', unitBox, lateriteMat, [ 6.4, 0.03, rimD], [10.3, 0.24, 0.45], null, { wire: false });
+            }
+
+            if (cfg.includeOuterEnclosure) {
+            // Outer 4th-enclosure perimeter laterite wall (leaving West axial opening for outer gate)
+            const ow = 5.75;
+            addPart('base', unitBox, lateriteMat, [0, 0.34, -ow - 0.3], [ow * 2, 0.34, 0.20], null, { wire: false, interactive: false });
+            addPart('base', unitBox, lateriteMat, [-ow, 0.34, -0.3], [0.20, 0.34, ow * 2], null, { wire: false, interactive: false });
+            addPart('base', unitBox, lateriteMat, [ ow, 0.34, -0.3], [0.20, 0.34, ow * 2], null, { wire: false, interactive: false });
+            addPart('base', unitBox, lateriteMat, [-3.65, 0.34, ow - 0.3], [4.35, 0.34, 0.22], null, { wire: false, interactive: false });
+            addPart('base', unitBox, lateriteMat, [ 3.65, 0.34, ow - 0.3], [4.35, 0.34, 0.22], null, { wire: false, interactive: false });
+
+            // Compact Outer 4th-Enclosure Western Gate (historically 3 truncated towers + flanking colonnade)
+            addPart('gopura', unitBox, sandstoneMat, [0, 0.48, 5.45], [3.0, 0.56, 0.54], null, { wire: true });
+            addPart('gopura', corbelRoofGeo, roofTileMat, [0, 0.76, 5.45], [0.56, 0.22, 3.05], [0, Math.PI * 0.5, 0], { wire: false });
+            [-1.1, 0, 1.1].forEach((gx, i) => {
+                // Truncated historical silhouette on the outer gate towers
+                const gw = i === 1 ? 0.62 : 0.46;
+                const gh = i === 1 ? 0.52 : 0.36;
+                addPart('gopura', redentedGeo, sandstoneWarmMat, [gx, 0.76 + gh * 0.5, 5.45], [gw, gh, gw], null, { wire: true });
+            });
+            addKhmerPortal('gopura', 0, 0.20, 5.72, 0.52, 0.54, 0, true, lod1Group);
+
+            // === B. WESTERN CAUSEWAY (ស្ពានហាល), REFLECTING POOLS & NAGA BALUSTRADES ===
+            // Outer moat sandstone bridge causeway (+Z from 5.6 to 11.2)
+            addPart('causeway', unitBox, lateriteMat, [0, 0.12, 8.45], [1.46, 0.24, 5.8], null, { wire: true, goldCore: true });
+            addPart('causeway', unitBox, sandstoneMat, [0, 0.26, 8.45], [1.30, 0.08, 5.8], null, { wire: false, holo: true });
+            // Inner elevated processional causeway (between outer gate 5.45 and Terrace of Honor 4.65)
+            addPart('causeway', unitBox, sandstoneMat, [0, 0.28, 4.95], [1.18, 0.18, 1.4], null, { wire: true });
+
+            // Cruciform Terrace of Honor directly before 3rd-Enclosure Western Gopura
+            addPart('causeway', unitBox, lateriteMat, [0, 0.28, 4.48], [1.65, 0.22, 0.92], null, { wire: true });
+            addPart('causeway', unitBox, sandstoneWarmMat, [0, 0.32, 4.48], [2.45, 0.18, 0.46], null, { wire: false });
+
+            // Paired Naga serpent balustrades + seven-headed terminal hoods
+            [-0.58, 0.58].forEach(nx => {
+                // Cylindrical stone serpent rail on low blocks
+                addPart('causeway', unitBox, sandstoneWarmMat, [nx, 0.36, 8.45], [0.10, 0.12, 5.5], null, { wire: false });
+                // 7-headed Naga hood fan rising at outer western entrance & inner bridge end
+                [11.05, 5.95].forEach((nz, idx) => {
+                    const hood = new THREE.Mesh(nagaHoodGeo, sandstoneWarmMat);
+                    hood.scale.set(0.32, 0.48, 0.10);
+                    hood.position.set(nx, 0.34, nz);
+                    hood.rotation.y = idx === 0 ? 0 : Math.PI;
+                    hood.castShadow = !isMobile;
+                    lod1Group.add(hood);
+                });
+            });
+
+            // Flanking paired reflecting ponds (iconic Angkor Wat twin northern & southern basins!)
+            [-2.65, 2.65].forEach(px => {
+                addPart('moat', unitBox, lateriteMat, [px, 0.19, 4.65], [1.65, 0.08, 1.05], null, { wire: false });
+                const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.84), moatWaterMat);
+                pool.rotation.x = -Math.PI * 0.5;
+                pool.position.set(px, 0.235, 4.65);
+                sectorGroups.moat.add(pool);
+            });
+            }
+
+            // === C. THIRD ENCLOSURE — GALLERY OF BAS-RELIEFS (187 x 215 m scaled to 8.2 x 8.0) ===
+            const e3Y = 0.22;
+            const e3Floor = 0.42;
+            addPart('base', unitBox, lateriteMat, [0, e3Y + 0.10, -0.05], [8.85, 0.20, 8.65], null, { wire: true });
+            addPart('base', unitBox, sandstoneMat, [0, e3Y + 0.21, -0.05], [8.45, 0.06, 8.25], null, { wire: false, interactive: false });
+
+            const e3W = 4.08; // half-span X (North -X, South +X)
+            const e3Z = 3.98; // half-span Z (East -Z, West +Z)
+            const gDepth = 0.72;
+            const gWallH = 0.86;
+
+            // North (-X) & South (+X) open colonnaded bas-relief gallery wings
+            addGalleryWing({ sectorKey: 'galleries', x: -e3W, baseY: e3Floor, z: -0.05, len: 7.45, depth: gDepth, wallH: gWallH, axis: 'z', openColonnade: true, outerSide: -1, goldWall: true });
+            addGalleryWing({ sectorKey: 'galleries', x:  e3W, baseY: e3Floor, z: -0.05, len: 7.45, depth: gDepth, wallH: gWallH, axis: 'z', openColonnade: true, outerSide:  1, goldWall: true });
+            // East (-Z) open colonnaded bas-relief gallery wing (Churning of the Ocean of Milk!)
+            addGalleryWing({ sectorKey: 'galleries', x: 0, baseY: e3Floor, z: -e3Z - 0.05, len: 7.65, depth: gDepth, wallH: gWallH, axis: 'x', openColonnade: true, outerSide: -1, goldWall: true });
+            // West (+Z) split wings framing the monumental Western Gopura
+            addGalleryWing({ sectorKey: 'galleries', x: -2.28, baseY: e3Floor, z: e3Z - 0.05, len: 2.95, depth: gDepth, wallH: gWallH, axis: 'x', openColonnade: true, outerSide: 1, goldWall: true });
+            addGalleryWing({ sectorKey: 'galleries', x:  2.28, baseY: e3Floor, z: e3Z - 0.05, len: 2.95, depth: gDepth, wallH: gWallH, axis: 'x', openColonnade: true, outerSide: 1, goldWall: true });
+
+            // 4 Cruciform Corner Pavilions on 3rd Enclosure
+            [[-e3W, -e3Z - 0.05], [e3W, -e3Z - 0.05], [-e3W, e3Z - 0.05], [e3W, e3Z - 0.05]].forEach(([cx, cz]) => {
+                addCornerOrCardinalPavilion('galleries', cx, e3Floor, cz, 0.96, gWallH + 0.24, true, false);
+            });
+            // North, East, South Cardinal Gopuras + entry stairways
+            addCornerOrCardinalPavilion('galleries', 0, e3Floor, -e3Z - 0.05, 1.04, gWallH + 0.28, true, false);
+            addCornerOrCardinalPavilion('galleries', -e3W, e3Floor, -0.05, 0.96, gWallH + 0.26, true, false);
+            addCornerOrCardinalPavilion('galleries',  e3W, e3Floor, -0.05, 0.96, gWallH + 0.26, true, false);
+            addSteppedStairway('galleries', 0, -e3Z - 0.56, 0.16, e3Floor, 0.68, 0.42, 0, -1, 6);
+            addSteppedStairway('galleries', -e3W - 0.48, -0.05, 0.16, e3Floor, 0.64, 0.42, -1, 0, 6);
+            addSteppedStairway('galleries',  e3W + 0.48, -0.05, 0.16, e3Floor, 0.64, 0.42,  1, 0, 6);
+
+            // Monumental 3rd-Enclosure Western Entrance Gopura (+Z)
+            addPart('gopura', redentedGeo, sandstoneMat, [0, e3Floor + 0.62, e3Z - 0.02], [1.45, 1.24, 1.18], null,
+                { wire: true, goldCore: true, holo: true });
+            addPart('gopura', corbelRoofGeo, roofTileMat, [0, e3Floor + 1.24, e3Z - 0.02], [1.05, 0.44, 1.65], null, { wire: true });
+            addPart('gopura', corbelRoofGeo, roofTileMat, [0, e3Floor + 1.24, e3Z - 0.02], [0.92, 0.40, 2.05], [0, Math.PI * 0.5, 0], { wire: true });
+            // Stepped redented mini-tower crowning the western gopura
+            for (let gt = 0; gt < 4; gt++) {
+                const gw = 0.88 - gt * 0.17;
+                addPart('gopura', redentedGeo, gt % 2 ? sandstoneWarmMat : sandstoneMat,
+                    [0, e3Floor + 1.48 + gt * 0.18, e3Z - 0.02], [gw, 0.18, gw], null,
+                    { wire: gt % 2 === 0, goldCore: gt === 0 });
+            }
+            addKhmerPortal('gopura', 0, e3Floor, e3Z + 0.58, 0.72, 0.96, 0, true, sectorGroups.gopura);
+            addSteppedStairway('gopura', 0, e3Z + 0.60, 0.24, e3Floor, 0.84, 0.36, 0, 1, 6);
+
+            // === D. PREAH POAN CRUCIFORM CLOISTER (ព្រះពាន់) & OUTER PAIRED LIBRARIES ===
+            const ppZ = 2.74;
+            // Raised cruciform cross-gallery linking 3rd Enclosure West Gopura -> 2nd Enclosure West Gopura
+            addPart('libraries', unitBox, sandstoneWarmMat, [0, e3Floor + 0.12, ppZ], [1.92, 0.24, 1.92], null, { wire: true });
+            // 4 sunken paved square courtyard basins inside the cross!
+            [[-0.56, ppZ - 0.52], [0.56, ppZ - 0.52], [-0.56, ppZ + 0.52], [0.56, ppZ + 0.52]].forEach(([bx, bz]) => {
+                addPart('libraries', unitBox, lateriteMat, [bx, e3Floor + 0.18, bz], [0.64, 0.16, 0.56], null, { wire: false });
+            });
+            // Cross-shaped covered cloister arms
+            addGalleryWing({ sectorKey: 'libraries', x: 0, baseY: e3Floor + 0.14, z: ppZ, len: 2.04, depth: 0.46, wallH: 0.58, axis: 'z', openColonnade: false, balusters: true });
+            addGalleryWing({ sectorKey: 'libraries', x: 0, baseY: e3Floor + 0.14, z: ppZ, len: 1.98, depth: 0.46, wallH: 0.58, axis: 'x', openColonnade: false, balusters: true });
+
+            // Outer paired symmetrical Library Pavilions (North & South of Preah Poan)
+            addLibraryPavilion(-2.45, e3Floor, 2.55, 1.0);
+            addLibraryPavilion( 2.45, e3Floor, 2.55, 1.0);
+
+            // === E. SECOND ENCLOSURE (100 x 115 m scaled to 5.4 x 4.9, elevated court) ===
+            const e2PlinthH = 0.68;
+            const e2Floor = e3Floor + e2PlinthH;
+            const e2CenterZ = -0.45;
+            // Stepped molded 2nd-enclosure terrace plinth
+            addPart('base', unitBox, lateriteMat, [0, e3Floor + e2PlinthH * 0.35, e2CenterZ], [5.80, e2PlinthH * 0.70, 5.15], null, { wire: true });
+            addPart('base', unitBox, sandstoneWarmMat, [0, e3Floor + e2PlinthH * 0.86, e2CenterZ], [5.58, e2PlinthH * 0.30, 4.92], null, { wire: true });
+
+            const e2X = 2.66, e2Z = 2.34, e2Depth = 0.46, e2WallH = 0.76;
+            // Narrow enclosed galleries with turned window balusters!
+            addGalleryWing({ sectorKey: 'galleries', x: -e2X, baseY: e2Floor, z: e2CenterZ, len: 4.55, depth: e2Depth, wallH: e2WallH, axis: 'z', balusters: true });
+            addGalleryWing({ sectorKey: 'galleries', x:  e2X, baseY: e2Floor, z: e2CenterZ, len: 4.55, depth: e2Depth, wallH: e2WallH, axis: 'z', balusters: true });
+            addGalleryWing({ sectorKey: 'galleries', x: 0, baseY: e2Floor, z: e2CenterZ - e2Z, len: 5.15, depth: e2Depth, wallH: e2WallH, axis: 'x', balusters: true });
+            addGalleryWing({ sectorKey: 'galleries', x: 0, baseY: e2Floor, z: e2CenterZ + e2Z, len: 5.15, depth: e2Depth, wallH: e2WallH, axis: 'x', balusters: true });
+
+            // 4 Smaller Stepped Redented Corner Prasat Towers on 2nd Enclosure (authentic Khmer skyline!)
+            [[-e2X, e2CenterZ - e2Z], [e2X, e2CenterZ - e2Z], [-e2X, e2CenterZ + e2Z], [e2X, e2CenterZ + e2Z]].forEach(([tx, tz]) => {
+                buildKhmerPrasatTower({
+                    x: tx, baseY: e2Floor, z: tz,
+                    baseW: 0.72, totalH: 2.08, tiers: 5,
+                    sectorKey: 'galleries', isCentral: false
+                });
+            });
+
+            // Cardinal Gopuras + steep stairways ascending to 2nd Enclosure
+            addCornerOrCardinalPavilion('galleries', 0, e2Floor, e2CenterZ + e2Z, 0.88, e2WallH + 0.24, true, false);
+            addCornerOrCardinalPavilion('galleries', 0, e2Floor, e2CenterZ - e2Z, 0.78, e2WallH + 0.18, false, false);
+            addCornerOrCardinalPavilion('galleries', -e2X, e2Floor, e2CenterZ, 0.76, e2WallH + 0.18, false, false);
+            addCornerOrCardinalPavilion('galleries',  e2X, e2Floor, e2CenterZ, 0.76, e2WallH + 0.18, false, false);
+            addSteppedStairway('galleries', 0, e2CenterZ + e2Z + 0.28, e3Floor + 0.14, e2Floor, 0.62, 0.42, 0, 1, 8);
+            addSteppedStairway('galleries', 0, e2CenterZ - e2Z - 0.28, e3Floor, e2Floor, 0.56, 0.48, 0, -1, 8);
+            addSteppedStairway('galleries', -e2X - 0.28, e2CenterZ, e3Floor, e2Floor, 0.52, 0.46, -1, 0, 8);
+            addSteppedStairway('galleries',  e2X + 0.28, e2CenterZ, e3Floor, e2Floor, 0.52, 0.46,  1, 0, 8);
+
+            // Inner paired smaller Library Pavilions inside 2nd Enclosure western court
+            addLibraryPavilion(-1.58, e2Floor, e2CenterZ + 1.48, 0.66);
+            addLibraryPavilion( 1.58, e2Floor, e2CenterZ + 1.48, 0.66);
+
+            // === F. FIRST ENCLOSURE — THE BAKAN UPPER SANCTUARY (60 x 60 m, steep pyramid plinth) ===
+            const bakanZ = -0.55;
+            const bakanH = 1.24;
+            const bakanFloor = e2Floor + bakanH;
+            const bSpan = 3.22;
+
+            // 4 richly molded stepped sandstone pyramid courses (base -> dado -> waist -> cornice)
+            const bCourses = [
+                { fracY: 0.00, h: 0.28, s: 1.12, mat: lateriteMat },
+                { fracY: 0.28, h: 0.24, s: 1.05, mat: sandstoneWarmMat },
+                { fracY: 0.52, h: 0.28, s: 0.99, mat: sandstoneMat },
+                { fracY: 0.80, h: 0.20, s: 1.03, mat: sandstoneWarmMat }
+            ];
+            bCourses.forEach((c, idx) => {
+                const ch = bakanH * c.h;
+                addPart('towers', unitBox, c.mat,
+                    [0, e2Floor + bakanH * c.fracY + ch * 0.5, bakanZ],
+                    [bSpan * c.s, ch, bSpan * c.s], null,
+                    { wire: idx === 0 || idx === 3, goldCore: idx === 3, holo: idx === 3 });
+            });
+
+            // 12 AUTHENTIC STEEP (~70°) STAIRWAYS ascending the Bakan (3 on each of the 4 sides!)
+            const stOff = [-1.18, 0, 1.18];
+            const bHalf = bSpan * 0.54;
+            stOff.forEach(off => {
+                const w = off === 0 ? 0.42 : 0.30;
+                addSteppedStairway('towers', off, bakanZ + bHalf, e2Floor, bakanFloor, w, 0.54, 0,  1, 12); // West
+                addSteppedStairway('towers', off, bakanZ - bHalf, e2Floor, bakanFloor, w, 0.54, 0, -1, 12); // East
+                addSteppedStairway('towers', -bHalf, bakanZ + off, e2Floor, bakanFloor, w, 0.54, -1, 0, 12); // North
+                addSteppedStairway('towers',  bHalf, bakanZ + off, e2Floor, bakanFloor, w, 0.54,  1, 0, 12); // South
+            });
+
+            // Bakan perimeter covered gallery connecting all 4 corner towers & 4 axial gopuras
+            const bGal = 1.40;
+            addGalleryWing({ sectorKey: 'towers', x: -bGal, baseY: bakanFloor, z: bakanZ, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'z', balusters: true });
+            addGalleryWing({ sectorKey: 'towers', x:  bGal, baseY: bakanFloor, z: bakanZ, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'z', balusters: true });
+            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor, z: bakanZ - bGal, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'x', balusters: true });
+            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor, z: bakanZ + bGal, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'x', balusters: true });
+
+            // Axial cruciform connecting galleries physically uniting the 4 cardinal gopuras to the Central Tower!
+            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor + 0.04, z: bakanZ, len: 2.72, depth: 0.40, wallH: 0.64, axis: 'z', balusters: true });
+            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor + 0.04, z: bakanZ, len: 2.72, depth: 0.40, wallH: 0.64, axis: 'x', balusters: true });
+
+            // 4 Axial Bakan Entrance Gopura Porches
+            [[0, bakanZ + bGal], [0, bakanZ - bGal], [-bGal, bakanZ], [bGal, bakanZ]].forEach(([gx, gz]) => {
+                addCornerOrCardinalPavilion('towers', gx, bakanFloor, gz, 0.58, 0.72, true, true);
+            });
+
+            // === G. ICONIC FIVE-TOWER CENTRAL QUINCUNX (ប្រាង្គទាំងប្រាំ) ===
+            // Raised inner pedestal elevating the Central Sanctuary above its 4 corner companions
+            addPart('towers', redentedGeo, sandstoneWarmMat, [0, bakanFloor + 0.16, bakanZ], [1.46, 0.32, 1.46], null,
+                { wire: true, goldCore: true });
+
+            // 1. DOMINANT CENTRAL PRASAT TOWER (9 redented parabolic ogive tiers, rising ~65 m equivalent!)
+            buildKhmerPrasatTower({
+                x: 0,
+                baseY: bakanFloor + 0.32,
+                z: bakanZ,
+                baseW: 1.18,
+                totalH: 4.18,
+                tiers: 9,
+                sectorKey: 'towers',
+                isCentral: true
+            });
+
+            // 2–5. FOUR CORNER QUINCUNX PRASAT TOWERS (7 redented tiers each)
+            [
+                [-bGal, bakanZ - bGal],
+                [ bGal, bakanZ - bGal],
+                [-bGal, bakanZ + bGal],
+                [ bGal, bakanZ + bGal]
+            ].forEach(([tx, tz]) => {
+                buildKhmerPrasatTower({
+                    x: tx,
+                    baseY: bakanFloor,
+                    z: tz,
+                    baseW: 0.86,
+                    totalH: 3.12,
+                    tiers: 7,
+                    sectorKey: 'towers',
+                    isCentral: false
+                });
+            });
+
+            // === H. INTERACTIVE NARRATIVE BAS-RELIEF WALL PANELS (3RD ENCLOSURE) ===
+            if (cfg.includeReliefs) {
+            ANGKOR_RELIEFS.forEach(r => {
+                const tex = createBasReliefTextures(r.panelKey);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0xDFD0B8,
+                    map: tex.map,
+                    bumpMap: tex.bumpMap,
+                    bumpScale: 0.036,
+                    roughness: 0.88,
+                    metalness: 0.02,
+                    emissive: new THREE.Color(0x000000),
+                    emissiveIntensity: 0
+                });
+                const g = new THREE.Group();
+                g.position.set(r.worldPos[0], r.worldPos[1], r.worldPos[2]);
+                // Face outward along gallery direction
+                const yaw = Math.atan2(r.normalDir[0], r.normalDir[2]);
+                g.rotation.y = yaw;
+                sectorGroups.galleries.add(g);
+
+                // Base carved sandstone relief panel (visible LOD 0/1/2, sharper bump up close)
+                const panelMesh = new THREE.Mesh(new THREE.PlaneGeometry(r.size[0], r.size[1]), mat);
+                panelMesh.position.z = 0.03;
+                panelMesh.userData.reliefId = r.id;
+                panelMesh.userData.itemRef = r;
+                g.add(panelMesh);
+                reliefHitMeshes.push(panelMesh);
+
+                // Very thin cyan hover outline + restrained gold inner highlight frame (Requirement 11!)
+                const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(r.size[0] + 0.06, r.size[1] + 0.06, 0.03));
+                const cyanOutline = new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({
+                    color: 0x29DDE3, transparent: true, opacity: 0.95
+                }));
+                cyanOutline.position.z = 0.045;
+                cyanOutline.visible = false;
+                g.add(cyanOutline);
+
+                const goldGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(r.size[0] - 0.05, r.size[1] - 0.08, 0.02));
+                const goldOutline = new THREE.LineSegments(goldGeo, new THREE.LineBasicMaterial({
+                    color: 0xE2BA64, transparent: true, opacity: 0.85
+                }));
+                goldOutline.position.z = 0.052;
+                goldOutline.visible = false;
+                g.add(goldOutline);
+
+                // LOD 2 localized 3D relief depth layer (carved framing cornice, register rails & subtle raised sculptural masses)
+                if (cfg.includeLod2) {
+                const detailG = new THREE.Group();
+                detailG.position.copy(g.position);
+                detailG.rotation.copy(g.rotation);
+                const topMold = new THREE.Mesh(new THREE.BoxGeometry(r.size[0] + 0.08, 0.042, 0.055), carvedLintelMat);
+                topMold.position.set(0, r.size[1] * 0.5 + 0.015, 0.032);
+                const botMold = topMold.clone();
+                botMold.position.y = -r.size[1] * 0.5 - 0.015;
+                detailG.add(topMold, botMold);
+                // Side framing pilasters
+                [-1, 1].forEach(s => {
+                    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.055, r.size[1] + 0.07, 0.06), sandstoneWarmMat);
+                    pil.position.set(s * (r.size[0] * 0.5 + 0.02), 0, 0.035);
+                    detailG.add(pil);
+                });
+                // Localized shallow sculpted relief figure ridges catching raking light
+                const figCount = r.panelKey === 'milk' ? 14 : 11;
+                for (let fi = 0; fi < figCount; fi++) {
+                    const fx = (-0.44 + (fi / (figCount - 1)) * 0.88) * r.size[0];
+                    const isCenter = r.panelKey === 'milk' && Math.abs(fx) < 0.14;
+                    const fh = isCenter ? 0.44 : (0.20 + (fi % 3) * 0.05);
+                    const fw = isCenter ? 0.10 : 0.052;
+                    const fig = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.022), sandstoneWarmMat);
+                    fig.position.set(fx, isCenter ? 0.02 : ((fi % 2) ? -0.05 : 0.06), 0.036);
+                    fig.rotation.z = r.panelKey === 'milk' ? (fx < 0 ? 0.12 : -0.12) : (fi % 2 ? 0.08 : -0.06);
+                    detailG.add(fig);
+                }
+                lod2Group.add(detailG);
+                }
+
+                reliefRegistry.set(r.id, { mat, cyanOutline, goldOutline, item: r });
+            });
+            }
+
+            // === I. 4 DISTINCT CARVED SANDSTONE DEVATA / APSARA NICHES ===
+            if (cfg.includeDevatas) {
+            const devataTexSets = [0, 1, 2, 3].map(v => createDevataReliefTextures(v));
+            ANGKOR_CARVINGS.forEach(cv => {
+                const texSet = devataTexSets[cv.variant];
+                const g = new THREE.Group();
+                g.position.set(cv.worldPos[0], cv.worldPos[1], cv.worldPos[2]);
+                g.rotation.y = cv.rotY;
+                sectorGroups.libraries.add(g);
+
+                // LOD 1 medium textured sandstone niche plaque
+                const medMat = new THREE.MeshStandardMaterial({
+                    map: texSet.map,
+                    bumpMap: texSet.bumpMap,
+                    bumpScale: 0.028,
+                    roughness: 0.89,
+                    metalness: 0.02,
+                    emissive: new THREE.Color(0x000000),
+                    emissiveIntensity: 0
+                });
+                const hitMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.64), medMat);
+                hitMesh.position.z = 0.010;
+                hitMesh.userData.reliefId = cv.id;
+                hitMesh.userData.itemRef = cv;
+                g.add(hitMesh);
+                reliefHitMeshes.push(hitMesh);
+
+                // Thin cyan outline + restrained gold sculptural frame on hover
+                const cyanOutline = new THREE.LineSegments(
+                    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.52, 0.74, 0.05)),
+                    new THREE.LineBasicMaterial({ color: 0x29DDE3, transparent: true, opacity: 0.96 })
+                );
+                cyanOutline.position.z = 0.038;
+                cyanOutline.visible = false;
+                g.add(cyanOutline);
+
+                const goldOutline = new THREE.LineSegments(
+                    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.40, 0.60, 0.04)),
+                    new THREE.LineBasicMaterial({ color: 0xE2BA64, transparent: true, opacity: 0.88 })
+                );
+                goldOutline.position.z = 0.044;
+                goldOutline.visible = false;
+                g.add(goldOutline);
+
+                // LOD 2 high-detail localized sculpted 3D sandstone face, crown, jewelry & garment!
+                let plaqueMat = null;
+                if (cfg.includeLod2) {
+                    const sculpted = buildSculptedDevataLOD2(cv.variant, sandstoneWarmMat, darkOpeningMat, texSet);
+                    sculpted.group.position.copy(g.position);
+                    sculpted.group.rotation.copy(g.rotation);
+                    lod2Group.add(sculpted.group);
+                    plaqueMat = sculpted.plaqueMat;
+                }
+
+                reliefRegistry.set(cv.id, {
+                    mat: medMat,
+                    plaqueMat,
+                    cyanOutline,
+                    goldOutline,
+                    item: cv
+                });
+            });
+
+            // Additional decorative devata relief bands along 2nd-enclosure east/north/south pilasters (LOD 1, varied types)
+            const extraDevataSpots = [
+                [-1.95, 2.02, 2.02, 0, 0], [1.95, 2.02, 2.02, 0, 1],
+                [-2.92, 2.02, 0.65, -Math.PI * 0.5, 2], [-2.92, 2.02, -1.35, -Math.PI * 0.5, 0],
+                [ 2.92, 2.02, 0.65,  Math.PI * 0.5, 1], [ 2.92, 2.02, -1.35,  Math.PI * 0.5, 3],
+                [-1.25, 2.02, -2.92, Math.PI, 2], [1.25, 2.02, -2.92, Math.PI, 0]
+            ];
+            extraDevataSpots.forEach(([dx, dy, dz, dry, vIdx]) => {
+                const ts = devataTexSets[vIdx];
+                const pm = new THREE.MeshStandardMaterial({
+                    map: ts.map, bumpMap: ts.bumpMap, bumpScale: 0.025, roughness: 0.90, metalness: 0.02
+                });
+                const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.58), pm);
+                pl.position.set(dx, dy, dz);
+                pl.rotation.y = dry;
+                lod1Group.add(pl);
+            });
+            }
+
+            // === J. COMMIT ALL INSTANCED MODULAR KHMER DETAILS (LOD 1) ===
+            if (cfg.includeLod1) {
+                commitInstances(instancedPillars, unitBox, sandstoneMat, lod1Group, true);
+                commitInstances(instancedCapitals, unitBox, sandstoneWarmMat, lod1Group, false);
+                commitInstances(instancedBalusters, unitCyl8, sandstoneWarmMat, lod1Group, false);
+                commitInstances(instancedSteps, unitBox, sandstoneWarmMat, lod1Group, false);
+                const antefixGeo = new THREE.CylinderGeometry(0.06, 0.45, 1, 6);
+                commitInstances(instancedAntefixes, antefixGeo, sandstoneWarmMat, lod1Group, false);
+                commitInstances(instancedRoofFinials, antefixGeo, sandstoneMat, lod1Group, false);
+            }
+        }
+
+        buildAngkorWatMonument();
+
+        if (subtleGrid) subtleGrid.visible = Boolean(cfg.includeSubtleGrid);
+        if (!cfg.includeScanPlane && scanPlane) scanPlane.visible = false;
+        if (!cfg.includeLod1 && lod1Group) lod1Group.visible = false;
+        if (!cfg.includeLod2 && lod2Group) lod2Group.visible = false;
+
+        function applyPalette(theme) {
+            const isLight = theme === 'light';
+            sandstoneMat.color.setHex(isLight ? 0xD1BC9E : 0xDBC8AC);
+            sandstoneWarmMat.color.setHex(isLight ? 0xC1A682 : 0xCFB692);
+            lateriteMat.color.setHex(isLight ? 0x8F7960 : 0xA28C72);
+            roofTileMat.color.setHex(isLight ? 0x9F8E78 : 0xB8A68E);
+            carvedLintelMat.color.setHex(isLight ? 0xC8B190 : 0xDAC6A6);
+            lawnEarthMat.color.setHex(isLight ? 0x9FA57F : 0x3D4C3E);
+            moatWaterMat.color.setHex(isLight ? 0x4E838A : 0x1F4D59);
+            archWireMat.color.setHex(isLight ? 0x0F6E75 : 0x29DDE3);
+            archGoldWireMat.color.setHex(isLight ? 0xB88228 : 0xDFB35C);
+        }
+
+        function dispose() {
+            const seenGeo = new Set();
+            const seenMat = new Set();
+            const seenTex = new Set();
+            const texProps = ['map', 'bumpMap', 'roughnessMap', 'normalMap', 'metalnessMap', 'emissiveMap', 'alphaMap'];
+            const disposeMat = (m) => {
+                if (!m || seenMat.has(m)) return;
+                seenMat.add(m);
+                texProps.forEach(p => {
+                    if (m[p] && typeof m[p].dispose === 'function' && !seenTex.has(m[p])) {
+                        seenTex.add(m[p]);
+                        m[p].dispose();
+                    }
+                });
+                if (typeof m.dispose === 'function') m.dispose();
+            };
+            angkorRoot.traverse(obj => {
+                if (obj.geometry && typeof obj.geometry.dispose === 'function' && !seenGeo.has(obj.geometry)) {
+                    seenGeo.add(obj.geometry);
+                    obj.geometry.dispose();
+                }
+                if (obj.material) {
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    mats.forEach(disposeMat);
+                }
+            });
+            [unitBox, unitCyl8, unitCyl12, redentedGeo, corbelRoofGeo, pedimentGeo, nagaHoodGeo].forEach(g => {
+                if (g && typeof g.dispose === 'function' && !seenGeo.has(g)) {
+                    seenGeo.add(g);
+                    g.dispose();
+                }
+            });
+            [
+                sandstoneMat, sandstoneWarmMat, lateriteMat, roofTileMat, carvedLintelMat,
+                darkOpeningMat, lawnEarthMat, moatWaterMat, archWireMat, archGoldWireMat,
+                hoverWireMat, holoOverlayMat, scanPlaneMat
+            ].forEach(disposeMat);
+        }
+
+        return {
+            angkorRoot,
+            sectorGroups,
+            waterBump,
+            sandstoneMat,
+            sandstoneWarmMat,
+            lateriteMat,
+            roofTileMat,
+            carvedLintelMat,
+            darkOpeningMat,
+            lawnEarthMat,
+            moatWaterMat,
+            archWireMat,
+            archGoldWireMat,
+            hoverWireMat,
+            holoOverlayMat,
+            scanPlaneMat,
+            dimmableStoneMats,
+            subtleGrid,
+            scanPlane,
+            lod1Group,
+            lod2Group,
+            sectorEdgeLines,
+            goldCoreLines,
+            sectorHoloMeshes,
+            interactiveMeshes,
+            reliefHitMeshes,
+            reliefRegistry,
+            applyPalette,
+            dispose
+        };
+    }
+
+    /* ------------------------------------------------------------------------
      * 4. MAIN INITIALIZER — ANGKOR WAT 3D HERITAGE RECONSTRUCTION EXPLORER
      * ------------------------------------------------------------------------ */
     function initAngkorWatExplorer() {
@@ -2233,1067 +3419,44 @@
             }
         } catch (_) {}
 
-        /* --------------------------------------------------------------------
-         * 6. REALISTIC WEATHERED SANDSTONE PBR MATERIALS (GOLD ONLY FOR ACCENTS)
-         * -------------------------------------------------------------------- */
-        const ashlarTex = createAshlarSandstoneTextures();
-        const lateriteTex = createLateriteTextures();
-        const roofTex = createRoofTileTextures();
-        const lintelTex = createCarvedLintelTexture();
-        const waterBump = createWaterBumpTexture();
-
-        const sandstoneBaseColor = new THREE.Color(0xD8C7AE);
-        const sandstoneWarmColor = new THREE.Color(0xCBB494);
-        const sandstoneDarkColor = new THREE.Color(0xA69178);
-        const roofStoneColor = new THREE.Color(0xB4A38D);
-
-        const sandstoneMat = new THREE.MeshStandardMaterial({
-            color: sandstoneBaseColor.clone(),
-            map: ashlarTex.map,
-            bumpMap: ashlarTex.bumpMap,
-            bumpScale: 0.028,
-            roughnessMap: ashlarTex.roughnessMap,
-            roughness: 0.90,
-            metalness: 0.03,
-            transparent: true,
-            opacity: 1.0
+        const monumentModel = createAngkorWatMonumentModel({
+            isMobile,
+            includeMoat: true,
+            includeOuterEnclosure: true,
+            includeSubtleGrid: true,
+            includeScanPlane: true,
+            includeReliefs: true,
+            includeDevatas: true,
+            includeLod1: true,
+            includeLod2: true
         });
-        const sandstoneWarmMat = new THREE.MeshStandardMaterial({
-            color: sandstoneWarmColor.clone(),
-            map: ashlarTex.map,
-            bumpMap: ashlarTex.bumpMap,
-            bumpScale: 0.034,
-            roughnessMap: ashlarTex.roughnessMap,
-            roughness: 0.88,
-            metalness: 0.03,
-            transparent: true,
-            opacity: 1.0
-        });
-        const lateriteMat = new THREE.MeshStandardMaterial({
-            color: sandstoneDarkColor.clone(),
-            map: lateriteTex.map,
-            bumpMap: lateriteTex.bumpMap,
-            bumpScale: 0.042,
-            roughness: 0.94,
-            metalness: 0.02,
-            transparent: true,
-            opacity: 1.0
-        });
-        const roofTileMat = new THREE.MeshStandardMaterial({
-            color: roofStoneColor.clone(),
-            map: roofTex.map,
-            bumpMap: roofTex.bumpMap,
-            bumpScale: 0.035,
-            roughness: 0.92,
-            metalness: 0.02,
-            transparent: true,
-            opacity: 1.0
-        });
-        const carvedLintelMat = new THREE.MeshStandardMaterial({
-            color: 0xD2BE9E,
-            map: lintelTex.map,
-            bumpMap: lintelTex.bumpMap,
-            bumpScale: 0.042,
-            roughness: 0.87,
-            metalness: 0.03,
-            transparent: true,
-            opacity: 1.0
-        });
-        const darkOpeningMat = new THREE.MeshStandardMaterial({
-            color: 0x261F18,
-            roughness: 0.98,
-            metalness: 0.0,
-            transparent: true,
-            opacity: 0.96
-        });
-        const lawnEarthMat = new THREE.MeshStandardMaterial({
-            color: 0xB8B59B,
-            roughness: 0.96,
-            metalness: 0.0
-        });
-        const moatWaterMat = new THREE.MeshStandardMaterial({
-            color: 0x5E8F93,
-            bumpMap: waterBump,
-            bumpScale: 0.018,
-            roughness: 0.18,
-            metalness: 0.26,
-            transparent: true,
-            opacity: 0.84
-        });
-
-        // Subtle architectural drafting wireframes & scan overlays
-        const archWireMat = new THREE.LineBasicMaterial({
-            color: 0x1D6E73,
-            transparent: true,
-            opacity: 0.08
-        });
-        const archGoldWireMat = new THREE.LineBasicMaterial({
-            color: 0xD7A84A,
-            transparent: true,
-            opacity: 0.0
-        });
-        const hoverWireMat = new THREE.LineBasicMaterial({
-            color: 0x29DDE3,
-            transparent: true,
-            opacity: 0.92
-        });
-        const holoOverlayMat = new THREE.MeshBasicMaterial({
-            color: 0x29DDE3,
-            transparent: true,
-            opacity: 0.09,
-            depthWrite: false
-        });
-        const scanPlaneMat = new THREE.MeshBasicMaterial({
-            color: 0x29DDE3,
-            transparent: true,
-            opacity: 0.0,
-            side: THREE.DoubleSide,
-            depthWrite: false
-        });
-
-        const dimmableStoneMats = [
-            { mat: sandstoneMat, base: sandstoneBaseColor },
-            { mat: sandstoneWarmMat, base: sandstoneWarmColor },
-            { mat: lateriteMat, base: sandstoneDarkColor },
-            { mat: roofTileMat, base: roofStoneColor },
-            { mat: carvedLintelMat, base: new THREE.Color(0xD2BE9E) }
-        ];
-
-        /* --------------------------------------------------------------------
-         * 7. SCENE HIERARCHY & 3-TIER LOD GROUPS
-         * -------------------------------------------------------------------- */
-        const angkorRoot = new THREE.Group();
+        const {
+            angkorRoot,
+            waterBump,
+            sandstoneMat,
+            sandstoneWarmMat,
+            lateriteMat,
+            roofTileMat,
+            carvedLintelMat,
+            lawnEarthMat,
+            moatWaterMat,
+            archWireMat,
+            archGoldWireMat,
+            hoverWireMat,
+            holoOverlayMat,
+            scanPlaneMat,
+            dimmableStoneMats,
+            subtleGrid,
+            scanPlane,
+            lod1Group,
+            lod2Group,
+            sectorEdgeLines,
+            sectorHoloMeshes,
+            interactiveMeshes,
+            reliefHitMeshes,
+            reliefRegistry
+        } = monumentModel;
         scene.add(angkorRoot);
-
-        // Subtle horizon architectural base ring + grid (kept secondary to the temple!)
-        const subtleGrid = new THREE.GridHelper(28, 28, 0x2C98A0, 0x8BA5A4);
-        subtleGrid.position.y = -0.11;
-        subtleGrid.material.transparent = true;
-        subtleGrid.material.opacity = 0.09;
-        angkorRoot.add(subtleGrid);
-
-        // Horizontal cyan archaeological scan plane (visible in ARCHITECTURAL VIEW)
-        const scanPlane = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), scanPlaneMat);
-        scanPlane.rotation.x = -Math.PI * 0.5;
-        scanPlane.position.y = 1.5;
-        scanPlane.visible = false;
-        angkorRoot.add(scanPlane);
-
-        const sectorGroups = {
-            towers: new THREE.Group(),
-            galleries: new THREE.Group(),
-            causeway: new THREE.Group(),
-            gopura: new THREE.Group(),
-            libraries: new THREE.Group(),
-            moat: new THREE.Group(),
-            base: new THREE.Group()
-        };
-        Object.values(sectorGroups).forEach(g => angkorRoot.add(g));
-
-        // Dedicated LOD 1 (medium architectural detail) & LOD 2 (close sculptural detail) groups
-        const lod1Group = new THREE.Group();
-        const lod2Group = new THREE.Group();
-        angkorRoot.add(lod1Group);
-        angkorRoot.add(lod2Group);
-
-        const sectorEdgeLines = {};
-        const goldCoreLines = [];
-        const sectorHoloMeshes = [];
-        const interactiveMeshes = [];
-        const reliefHitMeshes = [];
-        const reliefRegistry = new Map();
-
-        // Shared unit geometries (massive memory & performance savings)
-        const unitBox = new THREE.BoxGeometry(1, 1, 1);
-        const unitCyl8 = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-        const unitCyl12 = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
-        const redentedGeo = createRedentedTierGeometry();
-        const corbelRoofGeo = createCorbelRoofGeometry();
-        const pedimentGeo = createPedimentGeometry();
-        const nagaHoodGeo = createNagaHoodGeometry();
-
-        const edgeGeoCache = new WeakMap();
-        function getEdgeGeo(geo, thresh) {
-            let e = edgeGeoCache.get(geo);
-            if (!e) {
-                e = new THREE.EdgesGeometry(geo, thresh || 28);
-                edgeGeoCache.set(geo, e);
-            }
-            return e;
-        }
-
-        function mapSectorToHotspot(key) {
-            const m = {
-                towers: 'central-sanctuary',
-                galleries: 'concentric-galleries',
-                causeway: 'causeway-naga',
-                gopura: 'western-gopura',
-                libraries: 'courtyards-libraries',
-                moat: 'surrounding-moat'
-            };
-            return m[key] || 'central-sanctuary';
-        }
-
-        function addPart(sectorKey, geo, mat, pos, scale, rot, opts) {
-            const o = opts || {};
-            const targetGroup = o.parent || sectorGroups[sectorKey];
-            const mesh = new THREE.Mesh(geo, mat);
-            mesh.position.set(pos[0], pos[1], pos[2]);
-            if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
-            if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
-            mesh.castShadow = !isMobile && o.castShadow !== false;
-            mesh.receiveShadow = !isMobile && o.receiveShadow !== false;
-            if (o.interactive !== false && sectorKey !== 'base') {
-                mesh.userData.sectorKey = sectorKey;
-                mesh.userData.hotspotId = mapSectorToHotspot(sectorKey);
-                interactiveMeshes.push(mesh);
-            }
-            targetGroup.add(mesh);
-
-            if (o.wire !== false) {
-                const lineMat = o.goldCore ? archGoldWireMat : archWireMat;
-                const line = new THREE.LineSegments(getEdgeGeo(geo, o.edgeThresh || 28), lineMat);
-                line.position.copy(mesh.position);
-                line.scale.copy(mesh.scale).multiplyScalar(1.003);
-                line.rotation.copy(mesh.rotation);
-                targetGroup.add(line);
-                if (o.goldCore) {
-                    goldCoreLines.push(line);
-                } else {
-                    if (!sectorEdgeLines[sectorKey]) sectorEdgeLines[sectorKey] = [];
-                    sectorEdgeLines[sectorKey].push(line);
-                }
-            }
-            if (o.holo) {
-                const hm = new THREE.Mesh(geo, holoOverlayMat);
-                hm.position.copy(mesh.position);
-                hm.scale.copy(mesh.scale).multiplyScalar(1.007);
-                hm.rotation.copy(mesh.rotation);
-                hm.visible = false;
-                targetGroup.add(hm);
-                sectorHoloMeshes.push({ key: sectorKey, mesh: hm });
-            }
-            return mesh;
-        }
-
-        // Batched InstancedMesh collectors for LOD 1 modular Khmer elements (60fps!)
-        const instancedPillars = [];
-        const instancedCapitals = [];
-        const instancedBalusters = [];
-        const instancedSteps = [];
-        const instancedAntefixes = [];
-        const instancedRoofFinials = [];
-
-        function pushInstance(arr, x, y, z, sx, sy, sz, ry) {
-            arr.push({ x, y, z, sx, sy, sz, ry: ry || 0 });
-        }
-
-        function commitInstances(arr, geo, mat, parent, cast) {
-            if (!arr.length) return null;
-            const im = new THREE.InstancedMesh(geo, mat, arr.length);
-            const dummy = new THREE.Object3D();
-            for (let i = 0; i < arr.length; i++) {
-                const d = arr[i];
-                dummy.position.set(d.x, d.y, d.z);
-                dummy.scale.set(d.sx, d.sy, d.sz);
-                dummy.rotation.set(0, d.ry, 0);
-                dummy.updateMatrix();
-                im.setMatrixAt(i, dummy.matrix);
-            }
-            im.instanceMatrix.needsUpdate = true;
-            im.castShadow = !isMobile && Boolean(cast);
-            im.receiveShadow = !isMobile;
-            parent.add(im);
-            return im;
-        }
-
-        /** Reusable authentic multi-tiered stair builder with cheek walls & instanced risers */
-        function addSteppedStairway(sectorKey, x, z, baseY, topY, width, runLen, dirX, dirZ, stepCount) {
-            const totalH = topY - baseY;
-            const isZ = Math.abs(dirZ) > 0.5;
-            const sign = isZ ? Math.sign(dirZ) : Math.sign(dirX);
-            const midX = x + dirX * runLen * 0.5;
-            const midZ = z + dirZ * runLen * 0.5;
-
-            // LOD 0 solid stepped ramp core (so stairs read cleanly from afar)
-            const coreSteps = 4;
-            for (let i = 0; i < coreSteps; i++) {
-                const f = (i + 1) / coreSteps;
-                const sh = totalH * (1 / coreSteps);
-                const cy = baseY + totalH * (i / coreSteps) + sh * 0.5;
-                const fracRun = 1 - i / coreSteps;
-                const sx = isZ ? width : runLen * fracRun;
-                const sz = isZ ? runLen * fracRun : width;
-                const ox = isZ ? x : x + sign * (runLen * fracRun * 0.5);
-                const oz = isZ ? z + sign * (runLen * fracRun * 0.5) : z;
-                addPart(sectorKey, unitBox, lateriteMat, [ox, cy, oz], [sx, sh, sz], null, { wire: i === 0 });
-            }
-
-            // Flanking stepped stone cheek-walls (balustrade stringers)
-            const cheekW = 0.085;
-            [-1, 1].forEach(side => {
-                const cx = isZ ? x + side * (width * 0.5 + cheekW * 0.4) : midX;
-                const cz = isZ ? midZ : z + side * (width * 0.5 + cheekW * 0.4);
-                const ang = Math.atan2(totalH, runLen);
-                const diagLen = Math.hypot(totalH, runLen) * 0.96;
-                const sx = isZ ? cheekW : diagLen;
-                const sz = isZ ? diagLen : cheekW;
-                const rot = isZ ? [sign * ang, 0, 0] : [0, 0, -sign * ang];
-                addPart(sectorKey, unitBox, sandstoneWarmMat, [cx, baseY + totalH * 0.52, cz], [sx, 0.14, sz], rot, { wire: false });
-            });
-
-            // LOD 1 crisp individual sandstone risers
-            const n = stepCount || 12;
-            const stepH = totalH / n;
-            const stepD = runLen / n;
-            for (let i = 0; i < n; i++) {
-                const py = baseY + (i + 0.5) * stepH;
-                const distFromTop = (n - 1 - i + 0.5) * stepD;
-                const sx = isZ ? width * 0.96 : stepD * 1.15;
-                const sz = isZ ? stepD * 1.15 : width * 0.96;
-                const px = isZ ? x : x + sign * distFromTop;
-                const pz = isZ ? z + sign * distFromTop : z;
-                pushInstance(instancedSteps, px, py, pz, sx, stepH * 0.96, sz, 0);
-            }
-        }
-
-        /** Reusable doorway assembly: dark recessed cella opening + lintel + stacked flame pediments */
-        function addKhmerPortal(sectorKey, x, y, z, width, height, rotY, addPediment, parent) {
-            const p = parent || sectorGroups[sectorKey];
-            const g = new THREE.Group();
-            g.position.set(x, y, z);
-            g.rotation.y = rotY;
-            p.add(g);
-
-            // Recessed dark doorway chamber
-            const door = new THREE.Mesh(unitBox, darkOpeningMat);
-            door.scale.set(width * 0.62, height * 0.78, 0.10);
-            door.position.set(0, height * 0.39, 0.01);
-            g.add(door);
-
-            // Molded sandstone door jambs
-            [-1, 1].forEach(s => {
-                const j = new THREE.Mesh(unitBox, sandstoneWarmMat);
-                j.scale.set(width * 0.14, height * 0.86, 0.12);
-                j.position.set(s * width * 0.36, height * 0.43, 0.02);
-                g.add(j);
-            });
-
-            // Carved Khmer lintel across doorway top
-            const lintel = new THREE.Mesh(unitBox, carvedLintelMat);
-            lintel.scale.set(width * 0.98, height * 0.22, 0.15);
-            lintel.position.set(0, height * 0.88, 0.035);
-            g.add(lintel);
-
-            if (addPediment !== false) {
-                const pedOuter = new THREE.Mesh(pedimentGeo, sandstoneWarmMat);
-                pedOuter.scale.set(width * 1.28, height * 0.72, 0.14);
-                pedOuter.position.set(0, height * 0.94, 0.028);
-                g.add(pedOuter);
-
-                const pedInner = new THREE.Mesh(pedimentGeo, carvedLintelMat);
-                pedInner.scale.set(width * 0.90, height * 0.50, 0.155);
-                pedInner.position.set(0, height * 0.96, 0.042);
-                g.add(pedInner);
-            }
-        }
-
-        /** ===================================================================
-         * REUSABLE MULTI-TIERED REDENTED KHMER PRASAT LOTUS-BUD TOWER BUILDER
-         * BASE -> STEPPED PLINTH -> CRUCIFORM CELLA & PORTALS -> CORNICE
-         *      -> 5..9 PARABOLIC OGIVAL REDENTED TIERS + ANTEFIXES
-         *      -> LOTUS-PETAL NECK -> CARVED CROWN FINIAL
-         * (Zero smooth cones!)
-         * =================================================================== */
-        function buildKhmerPrasatTower(spec) {
-            const { x, baseY, z, baseW, totalH, tiers, sectorKey, isCentral } = spec;
-            const key = sectorKey || 'towers';
-
-            // 1. Stepped molded foundation plinth (3 progressive redented courses)
-            const plinthH = totalH * 0.14;
-            for (let p = 0; p < 3; p++) {
-                const pw = baseW * (1.22 - p * 0.085);
-                const ph = plinthH / 3;
-                addPart(key, redentedGeo, p === 0 ? lateriteMat : sandstoneWarmMat,
-                    [x, baseY + ph * (p + 0.5), z], [pw, ph, pw], null,
-                    { wire: p === 0, goldCore: isCentral && p === 0, holo: isCentral && p === 0 });
-            }
-
-            // 2. Lower sanctuary body (cruciform cella + 4 projecting cardinal porches)
-            const bodyBaseY = baseY + plinthH;
-            const bodyH = totalH * 0.21;
-            addPart(key, redentedGeo, sandstoneMat,
-                [x, bodyBaseY + bodyH * 0.5, z], [baseW * 0.96, bodyH, baseW * 0.96], null,
-                { wire: true, goldCore: isCentral, holo: true });
-
-            // 4 cardinal porch vestibules + dark doorways + carved lintels & stacked pediments
-            const porchDist = baseW * 0.46;
-            const porchW = baseW * 0.42;
-            const porchAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
-            porchAngles.forEach(ang => {
-                const px = x + Math.sin(ang) * porchDist;
-                const pz = z + Math.cos(ang) * porchDist;
-                addPart(key, unitBox, sandstoneWarmMat,
-                    [px, bodyBaseY + bodyH * 0.46, pz], [porchW, bodyH * 0.88, baseW * 0.22], [0, ang, 0],
-                    { wire: false });
-                // Portal + layered pediments in LOD 1 for crisp medium/close clarity
-                addKhmerPortal(key,
-                    x + Math.sin(ang) * (porchDist + baseW * 0.11),
-                    bodyBaseY,
-                    z + Math.cos(ang) * (porchDist + baseW * 0.11),
-                    porchW * 0.86, bodyH * 0.78, ang, true,
-                    isCentral ? sectorGroups[key] : lod1Group);
-            });
-
-            // 3. Projecting overhanging entablature / cornice band
-            const corniceY = bodyBaseY + bodyH;
-            const corniceH = totalH * 0.036;
-            addPart(key, redentedGeo, sandstoneWarmMat,
-                [x, corniceY + corniceH * 0.5, z], [baseW * 1.04, corniceH, baseW * 1.04], null,
-                { wire: true, goldCore: isCentral });
-
-            // 4. Repeated ascending diminishing redented tiers (authentic curving lotus-bud ogive!)
-            const spireBaseY = corniceY + corniceH;
-            const spireH = totalH * 0.51;
-            let cursorY = spireBaseY;
-            for (let i = 0; i < tiers; i++) {
-                const t0 = i / tiers;
-                // Parabolic bulging ogive curve (wider through mid-body, gracefully pinching inward near summit!)
-                const taper = Math.pow(1 - Math.pow(t0, 1.52) * 0.78, 0.92);
-                const tw = baseW * 0.90 * taper;
-                const th = (spireH / tiers) * (1.18 - t0 * 0.36);
-
-                // Recessed shadow waist between stone courses
-                const waistH = th * 0.28;
-                addPart(key, redentedGeo, lateriteMat,
-                    [x, cursorY + waistH * 0.5, z], [tw * 0.86, waistH, tw * 0.86], null,
-                    { wire: false });
-
-                // Main projecting redented lotus tier with subtle alternating sandstone shade
-                const bandH = th * 0.72;
-                const tierMat = (i % 2 === 0) ? sandstoneMat : sandstoneWarmMat;
-                addPart(key, redentedGeo, tierMat,
-                    [x, cursorY + waistH + bandH * 0.5, z], [tw, bandH, tw], null,
-                    { wire: i % 2 === 0 || isCentral, goldCore: isCentral && i % 3 === 0, holo: isCentral && i % 2 === 0 });
-
-                // Corner & cardinal carved stone antefixes (LOD 1 InstancedMesh — gives unmistakable jagged Khmer silhouette!)
-                const afSize = tw * 0.14;
-                const afH = th * 1.05;
-                const afY = cursorY + waistH + bandH * 0.76;
-                const diagR = tw * 0.42;
-                for (let cIdx = 0; cIdx < 4; cIdx++) {
-                    const ca = cIdx * Math.PI * 0.5 + Math.PI * 0.25;
-                    pushInstance(instancedAntefixes,
-                        x + Math.cos(ca) * diagR, afY, z + Math.sin(ca) * diagR,
-                        afSize, afH, afSize, ca);
-                    // Cardinal miniature false-gable antefix
-                    const cardA = cIdx * Math.PI * 0.5;
-                    pushInstance(instancedAntefixes,
-                        x + Math.sin(cardA) * (tw * 0.49), afY, z + Math.cos(cardA) * (tw * 0.49),
-                        afSize * 1.32, afH * 0.95, afSize * 0.72, cardA);
-                }
-
-                cursorY += th;
-            }
-
-            // 5. Narrowing upper neck + double lotus-petal crown (padma) + carved stone kalasha finial
-            const crownBaseW = baseW * 0.24;
-            const neckH = totalH * 0.032;
-            addPart(key, unitCyl12, lateriteMat,
-                [x, cursorY + neckH * 0.5, z], [crownBaseW * 0.82, neckH, crownBaseW * 0.82], null, { wire: false });
-            addPart(key, redentedGeo, sandstoneWarmMat,
-                [x, cursorY + neckH + totalH * 0.025, z], [crownBaseW * 1.08, totalH * 0.036, crownBaseW * 1.08], null,
-                { wire: true, goldCore: isCentral });
-            addPart(key, unitCyl8, sandstoneMat,
-                [x, cursorY + neckH + totalH * 0.056, z], [crownBaseW * 0.72, totalH * 0.038, crownBaseW * 0.72], null,
-                { wire: false });
-            // Tapered lotus-bud terminal spire
-            const budGeo = new THREE.CylinderGeometry(0.08, 0.5, 1, 8);
-            addPart(key, budGeo, sandstoneWarmMat,
-                [x, cursorY + neckH + totalH * 0.095, z], [crownBaseW * 0.44, totalH * 0.068, crownBaseW * 0.44], null,
-                { wire: true, goldCore: isCentral });
-        }
-
-        /** Reusable vaulted Khmer gallery wing with outer colonnade OR balustered windows */
-        function addGalleryWing(opts) {
-            const { sectorKey, x, baseY, z, len, depth, wallH, axis, openColonnade, outerSide, balusters, roofColorMat } = opts;
-            const isX = axis === 'x';
-            const sx = isX ? len : depth;
-            const sz = isX ? depth : len;
-            const key = sectorKey || 'galleries';
-
-            // Molded plinth
-            addPart(key, unitBox, lateriteMat, [x, baseY + 0.08, z], [sx + 0.08, 0.16, sz + 0.08], null, { wire: false });
-
-            if (openColonnade) {
-                // Solid inner bas-relief wall + open outer colonnade half-aisle (classic 3rd Enclosure section!)
-                const wallOff = -outerSide * (depth * 0.22);
-                const wx = isX ? x : x + wallOff;
-                const wz = isX ? z + wallOff : z;
-                addPart(key, unitBox, sandstoneMat,
-                    [wx, baseY + 0.16 + wallH * 0.5, wz],
-                    [isX ? len : depth * 0.28, wallH, isX ? depth * 0.28 : len],
-                    null, { wire: true, goldCore: Boolean(opts.goldWall), holo: true });
-
-                // Outer row of instanced square sandstone columns + molded capitals (LOD 1)
-                const colCount = Math.max(4, Math.floor(len / 0.44));
-                const outerOff = outerSide * (depth * 0.42);
-                const midOff = outerSide * (depth * 0.14);
-                for (let i = 0; i < colCount; i++) {
-                    const t = -0.5 + (i + 0.5) / colCount;
-                    const along = t * (len - 0.18);
-                    // Main gallery outer pillar
-                    const mx = isX ? x + along : x + midOff;
-                    const mz = isX ? z + midOff : z + along;
-                    pushInstance(instancedPillars, mx, baseY + 0.16 + wallH * 0.48, mz, 0.095, wallH * 0.96, 0.095, 0);
-                    pushInstance(instancedCapitals, mx, baseY + 0.16 + wallH * 0.96, mz, 0.135, 0.065, 0.135, 0);
-                    // Lower buttressing half-aisle pillar
-                    const ox = isX ? x + along : x + outerOff;
-                    const oz = isX ? z + outerOff : z + along;
-                    pushInstance(instancedPillars, ox, baseY + 0.16 + wallH * 0.34, oz, 0.082, wallH * 0.68, 0.082, 0);
-                    pushInstance(instancedCapitals, ox, baseY + 0.16 + wallH * 0.68, oz, 0.118, 0.055, 0.118, 0);
-                }
-
-                // Sloping half-vault aisle roof
-                const aisleX = isX ? x : x + outerSide * (depth * 0.32);
-                const aisleZ = isX ? z + outerSide * (depth * 0.32) : z;
-                addPart(key, unitBox, roofColorMat || roofTileMat,
-                    [aisleX, baseY + 0.16 + wallH * 0.78, aisleZ],
-                    [isX ? len : depth * 0.44, 0.08, isX ? depth * 0.44 : len],
-                    isX ? [outerSide * 0.34, 0, 0] : [0, 0, -outerSide * 0.34],
-                    { wire: false });
-            } else {
-                // Enclosed narrow gallery with recessed window openings & turned balusters
-                addPart(key, unitBox, sandstoneMat,
-                    [x, baseY + 0.16 + wallH * 0.5, z], [sx, wallH, sz], null,
-                    { wire: true, holo: true });
-                if (balusters) {
-                    const winCount = Math.max(2, Math.floor(len / 0.85));
-                    for (let i = 0; i < winCount; i++) {
-                        const along = (-0.5 + (i + 0.5) / winCount) * (len - 0.45);
-                        [-1, 1].forEach(side => {
-                            const fOff = side * (depth * 0.505);
-                            const fx = isX ? x + along : x + fOff;
-                            const fz = isX ? z + fOff : z + along;
-                            const darkWin = new THREE.Mesh(unitBox, darkOpeningMat);
-                            darkWin.scale.set(isX ? 0.34 : 0.025, wallH * 0.52, isX ? 0.025 : 0.34);
-                            darkWin.position.set(fx, baseY + 0.16 + wallH * 0.52, fz);
-                            lod1Group.add(darkWin);
-                            // 4 turned stone balusters inside each window (timber-carpentry heritage!)
-                            for (let bIdx = 0; bIdx < 4; bIdx++) {
-                                const bo = -0.11 + bIdx * 0.073;
-                                pushInstance(instancedBalusters,
-                                    isX ? fx + bo : fx + side * 0.008,
-                                    baseY + 0.16 + wallH * 0.52,
-                                    isX ? fz + side * 0.008 : fz + bo,
-                                    0.022, wallH * 0.50, 0.022, 0);
-                            }
-                        });
-                    }
-                }
-            }
-
-            // Overhanging cornice molding
-            addPart(key, unitBox, sandstoneWarmMat,
-                [x, baseY + 0.16 + wallH + 0.04, z], [sx + 0.10, 0.08, sz + 0.10], null, { wire: false });
-
-            // Curved corbel-vaulted roof (iconic Angkor Wat silhouette!)
-            const roofH = depth * 0.56;
-            const roofRot = isX ? [0, Math.PI * 0.5, 0] : [0, 0, 0];
-            addPart(key, corbelRoofGeo, roofColorMat || roofTileMat,
-                [x, baseY + 0.16 + wallH + 0.07, z],
-                [depth * (openColonnade ? 0.78 : 1.04), roofH, len],
-                roofRot, { wire: true });
-
-            // Row of tiny carved ridge crest finials along vault apex (LOD 1)
-            const finCount = Math.max(3, Math.floor(len / 0.65));
-            for (let f = 0; f < finCount; f++) {
-                const along = (-0.5 + (f + 0.5) / finCount) * (len - 0.3);
-                pushInstance(instancedRoofFinials,
-                    isX ? x + along : x,
-                    baseY + 0.16 + wallH + 0.07 + roofH + 0.03,
-                    isX ? z : z + along,
-                    0.04, 0.08, 0.04, 0);
-            }
-        }
-
-        /** Reusable Library Pavilion (elevated plinth, barrel vaulted double-tier roof, porches) */
-        function addLibraryPavilion(x, baseY, z, scaleF) {
-            const sc = scaleF || 1.0;
-            const w = 0.76 * sc, d = 1.24 * sc, h = 0.44 * sc;
-            // Stepped base plinth
-            addPart('libraries', unitBox, lateriteMat, [x, baseY + 0.10 * sc, z], [w * 1.18, 0.20 * sc, d * 1.14], null, { wire: false });
-            addPart('libraries', unitBox, sandstoneWarmMat, [x, baseY + 0.24 * sc, z], [w * 1.08, 0.09 * sc, d * 1.06], null, { wire: true });
-            // Main rectangular body
-            addPart('libraries', unitBox, sandstoneMat, [x, baseY + 0.28 * sc + h * 0.5, z], [w, h, d], null, { wire: true, holo: true });
-            // Lower & upper curved stepped barrel roofs
-            addPart('libraries', corbelRoofGeo, roofTileMat, [x, baseY + 0.28 * sc + h, z], [w * 1.14, 0.24 * sc, d * 1.08], null, { wire: true });
-            addPart('libraries', corbelRoofGeo, roofTileMat, [x, baseY + 0.28 * sc + h + 0.20 * sc, z], [w * 0.74, 0.22 * sc, d * 0.86], null, { wire: false });
-            // North & South (+Z/-Z) gabled portals & miniature steps
-            addKhmerPortal('libraries', x, baseY + 0.28 * sc, z + d * 0.5, w * 0.65, h * 0.88, 0, true, lod1Group);
-            addKhmerPortal('libraries', x, baseY + 0.28 * sc, z - d * 0.5, w * 0.65, h * 0.88, Math.PI, true, lod1Group);
-            addSteppedStairway('libraries', x, z + d * 0.57, baseY, baseY + 0.28 * sc, w * 0.38, 0.28 * sc, 0, 1, 5);
-        }
-
-        /** Reusable Cruciform Corner Pavilion or Cardinal Gopura */
-        function addCornerOrCardinalPavilion(sectorKey, x, baseY, z, w, h, hasMiniSpire, goldCore) {
-            addPart(sectorKey, redentedGeo, sandstoneWarmMat, [x, baseY + h * 0.5, z], [w, h, w], null,
-                { wire: true, goldCore: Boolean(goldCore), holo: true });
-            addPart(sectorKey, corbelRoofGeo, roofTileMat, [x, baseY + h, z], [w * 0.72, h * 0.42, w * 1.24], null, { wire: false });
-            addPart(sectorKey, corbelRoofGeo, roofTileMat, [x, baseY + h, z], [w * 0.72, h * 0.42, w * 1.24], [0, Math.PI * 0.5, 0], { wire: false });
-            if (hasMiniSpire) {
-                for (let t = 0; t < 3; t++) {
-                    const tw = w * (0.62 - t * 0.16);
-                    addPart(sectorKey, redentedGeo, sandstoneMat,
-                        [x, baseY + h + h * (0.28 + t * 0.20), z], [tw, h * 0.20, tw], null,
-                        { wire: t === 0, goldCore: Boolean(goldCore && t === 0) });
-                }
-            }
-            // Cardinal pediments (LOD 1)
-            [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].forEach(ang => {
-                const ped = new THREE.Mesh(pedimentGeo, sandstoneWarmMat);
-                ped.scale.set(w * 0.78, h * 0.52, 0.08);
-                ped.position.set(x + Math.sin(ang) * (w * 0.58), baseY + h * 0.96, z + Math.cos(ang) * (w * 0.58));
-                ped.rotation.y = ang;
-                lod1Group.add(ped);
-            });
-        }
-
-        /* --------------------------------------------------------------------
-         * 8. BUILD COMPLETE ARCHITECTURAL RECONSTRUCTION OF ANGKOR WAT
-         *    (+Z = WEST approach | -Z = EAST | -X = NORTH | +X = SOUTH)
-         * -------------------------------------------------------------------- */
-        function buildAngkorWatMonument() {
-            // === A. OUTER MOAT (កសិន្ធុ) & LATERITE EMBANKMENTS ===
-            const moatFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), lateriteMat);
-            moatFloor.rotation.x = -Math.PI * 0.5;
-            moatFloor.position.y = -0.14;
-            sectorGroups.moat.add(moatFloor);
-
-            const moatWater = new THREE.Mesh(new THREE.PlaneGeometry(22.5, 22.5), moatWaterMat);
-            moatWater.rotation.x = -Math.PI * 0.5;
-            moatWater.position.y = -0.02;
-            moatWater.receiveShadow = !isMobile;
-            moatWater.userData.sectorKey = 'moat';
-            moatWater.userData.hotspotId = 'surrounding-moat';
-            sectorGroups.moat.add(moatWater);
-            interactiveMeshes.push(moatWater);
-
-            // Stepped inner island embankment & outer moat curb
-            addPart('moat', unitBox, lateriteMat, [0, 0.04, -0.3], [12.4, 0.22, 12.2], null, { wire: true, goldCore: true });
-            addPart('base', unitBox, lawnEarthMat, [0, 0.16, -0.3], [11.9, 0.06, 11.7], null, { wire: false, interactive: false });
-
-            // Outer moat shoreline rim
-            const rimD = 11.35;
-            addPart('moat', unitBox, lateriteMat, [0, 0.03, -rimD], [23.1, 0.24, 0.45], null, { wire: false });
-            addPart('moat', unitBox, lateriteMat, [-rimD, 0.03, 0], [0.45, 0.24, 23.1], null, { wire: false });
-            addPart('moat', unitBox, lateriteMat, [ rimD, 0.03, 0], [0.45, 0.24, 23.1], null, { wire: false });
-            addPart('moat', unitBox, lateriteMat, [-6.4, 0.03, rimD], [10.3, 0.24, 0.45], null, { wire: false });
-            addPart('moat', unitBox, lateriteMat, [ 6.4, 0.03, rimD], [10.3, 0.24, 0.45], null, { wire: false });
-
-            // Outer 4th-enclosure perimeter laterite wall (leaving West axial opening for outer gate)
-            const ow = 5.75;
-            addPart('base', unitBox, lateriteMat, [0, 0.34, -ow - 0.3], [ow * 2, 0.34, 0.20], null, { wire: false, interactive: false });
-            addPart('base', unitBox, lateriteMat, [-ow, 0.34, -0.3], [0.20, 0.34, ow * 2], null, { wire: false, interactive: false });
-            addPart('base', unitBox, lateriteMat, [ ow, 0.34, -0.3], [0.20, 0.34, ow * 2], null, { wire: false, interactive: false });
-            addPart('base', unitBox, lateriteMat, [-3.65, 0.34, ow - 0.3], [4.35, 0.34, 0.22], null, { wire: false, interactive: false });
-            addPart('base', unitBox, lateriteMat, [ 3.65, 0.34, ow - 0.3], [4.35, 0.34, 0.22], null, { wire: false, interactive: false });
-
-            // Compact Outer 4th-Enclosure Western Gate (historically 3 truncated towers + flanking colonnade)
-            addPart('gopura', unitBox, sandstoneMat, [0, 0.48, 5.45], [3.0, 0.56, 0.54], null, { wire: true });
-            addPart('gopura', corbelRoofGeo, roofTileMat, [0, 0.76, 5.45], [0.56, 0.22, 3.05], [0, Math.PI * 0.5, 0], { wire: false });
-            [-1.1, 0, 1.1].forEach((gx, i) => {
-                // Truncated historical silhouette on the outer gate towers
-                const gw = i === 1 ? 0.62 : 0.46;
-                const gh = i === 1 ? 0.52 : 0.36;
-                addPart('gopura', redentedGeo, sandstoneWarmMat, [gx, 0.76 + gh * 0.5, 5.45], [gw, gh, gw], null, { wire: true });
-            });
-            addKhmerPortal('gopura', 0, 0.20, 5.72, 0.52, 0.54, 0, true, lod1Group);
-
-            // === B. WESTERN CAUSEWAY (ស្ពានហាល), REFLECTING POOLS & NAGA BALUSTRADES ===
-            // Outer moat sandstone bridge causeway (+Z from 5.6 to 11.2)
-            addPart('causeway', unitBox, lateriteMat, [0, 0.12, 8.45], [1.46, 0.24, 5.8], null, { wire: true, goldCore: true });
-            addPart('causeway', unitBox, sandstoneMat, [0, 0.26, 8.45], [1.30, 0.08, 5.8], null, { wire: false, holo: true });
-            // Inner elevated processional causeway (between outer gate 5.45 and Terrace of Honor 4.65)
-            addPart('causeway', unitBox, sandstoneMat, [0, 0.28, 4.95], [1.18, 0.18, 1.4], null, { wire: true });
-
-            // Cruciform Terrace of Honor directly before 3rd-Enclosure Western Gopura
-            addPart('causeway', unitBox, lateriteMat, [0, 0.28, 4.48], [1.65, 0.22, 0.92], null, { wire: true });
-            addPart('causeway', unitBox, sandstoneWarmMat, [0, 0.32, 4.48], [2.45, 0.18, 0.46], null, { wire: false });
-
-            // Paired Naga serpent balustrades + seven-headed terminal hoods
-            [-0.58, 0.58].forEach(nx => {
-                // Cylindrical stone serpent rail on low blocks
-                addPart('causeway', unitBox, sandstoneWarmMat, [nx, 0.36, 8.45], [0.10, 0.12, 5.5], null, { wire: false });
-                // 7-headed Naga hood fan rising at outer western entrance & inner bridge end
-                [11.05, 5.95].forEach((nz, idx) => {
-                    const hood = new THREE.Mesh(nagaHoodGeo, sandstoneWarmMat);
-                    hood.scale.set(0.32, 0.48, 0.10);
-                    hood.position.set(nx, 0.34, nz);
-                    hood.rotation.y = idx === 0 ? 0 : Math.PI;
-                    hood.castShadow = !isMobile;
-                    lod1Group.add(hood);
-                });
-            });
-
-            // Flanking paired reflecting ponds (iconic Angkor Wat twin northern & southern basins!)
-            [-2.65, 2.65].forEach(px => {
-                addPart('moat', unitBox, lateriteMat, [px, 0.19, 4.65], [1.65, 0.08, 1.05], null, { wire: false });
-                const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.84), moatWaterMat);
-                pool.rotation.x = -Math.PI * 0.5;
-                pool.position.set(px, 0.235, 4.65);
-                sectorGroups.moat.add(pool);
-            });
-
-            // === C. THIRD ENCLOSURE — GALLERY OF BAS-RELIEFS (187 x 215 m scaled to 8.2 x 8.0) ===
-            const e3Y = 0.22;
-            const e3Floor = 0.42;
-            addPart('base', unitBox, lateriteMat, [0, e3Y + 0.10, -0.05], [8.85, 0.20, 8.65], null, { wire: true });
-            addPart('base', unitBox, sandstoneMat, [0, e3Y + 0.21, -0.05], [8.45, 0.06, 8.25], null, { wire: false, interactive: false });
-
-            const e3W = 4.08; // half-span X (North -X, South +X)
-            const e3Z = 3.98; // half-span Z (East -Z, West +Z)
-            const gDepth = 0.72;
-            const gWallH = 0.86;
-
-            // North (-X) & South (+X) open colonnaded bas-relief gallery wings
-            addGalleryWing({ sectorKey: 'galleries', x: -e3W, baseY: e3Floor, z: -0.05, len: 7.45, depth: gDepth, wallH: gWallH, axis: 'z', openColonnade: true, outerSide: -1, goldWall: true });
-            addGalleryWing({ sectorKey: 'galleries', x:  e3W, baseY: e3Floor, z: -0.05, len: 7.45, depth: gDepth, wallH: gWallH, axis: 'z', openColonnade: true, outerSide:  1, goldWall: true });
-            // East (-Z) open colonnaded bas-relief gallery wing (Churning of the Ocean of Milk!)
-            addGalleryWing({ sectorKey: 'galleries', x: 0, baseY: e3Floor, z: -e3Z - 0.05, len: 7.65, depth: gDepth, wallH: gWallH, axis: 'x', openColonnade: true, outerSide: -1, goldWall: true });
-            // West (+Z) split wings framing the monumental Western Gopura
-            addGalleryWing({ sectorKey: 'galleries', x: -2.28, baseY: e3Floor, z: e3Z - 0.05, len: 2.95, depth: gDepth, wallH: gWallH, axis: 'x', openColonnade: true, outerSide: 1, goldWall: true });
-            addGalleryWing({ sectorKey: 'galleries', x:  2.28, baseY: e3Floor, z: e3Z - 0.05, len: 2.95, depth: gDepth, wallH: gWallH, axis: 'x', openColonnade: true, outerSide: 1, goldWall: true });
-
-            // 4 Cruciform Corner Pavilions on 3rd Enclosure
-            [[-e3W, -e3Z - 0.05], [e3W, -e3Z - 0.05], [-e3W, e3Z - 0.05], [e3W, e3Z - 0.05]].forEach(([cx, cz]) => {
-                addCornerOrCardinalPavilion('galleries', cx, e3Floor, cz, 0.96, gWallH + 0.24, true, false);
-            });
-            // North, East, South Cardinal Gopuras + entry stairways
-            addCornerOrCardinalPavilion('galleries', 0, e3Floor, -e3Z - 0.05, 1.04, gWallH + 0.28, true, false);
-            addCornerOrCardinalPavilion('galleries', -e3W, e3Floor, -0.05, 0.96, gWallH + 0.26, true, false);
-            addCornerOrCardinalPavilion('galleries',  e3W, e3Floor, -0.05, 0.96, gWallH + 0.26, true, false);
-            addSteppedStairway('galleries', 0, -e3Z - 0.56, 0.16, e3Floor, 0.68, 0.42, 0, -1, 6);
-            addSteppedStairway('galleries', -e3W - 0.48, -0.05, 0.16, e3Floor, 0.64, 0.42, -1, 0, 6);
-            addSteppedStairway('galleries',  e3W + 0.48, -0.05, 0.16, e3Floor, 0.64, 0.42,  1, 0, 6);
-
-            // Monumental 3rd-Enclosure Western Entrance Gopura (+Z)
-            addPart('gopura', redentedGeo, sandstoneMat, [0, e3Floor + 0.62, e3Z - 0.02], [1.45, 1.24, 1.18], null,
-                { wire: true, goldCore: true, holo: true });
-            addPart('gopura', corbelRoofGeo, roofTileMat, [0, e3Floor + 1.24, e3Z - 0.02], [1.05, 0.44, 1.65], null, { wire: true });
-            addPart('gopura', corbelRoofGeo, roofTileMat, [0, e3Floor + 1.24, e3Z - 0.02], [0.92, 0.40, 2.05], [0, Math.PI * 0.5, 0], { wire: true });
-            // Stepped redented mini-tower crowning the western gopura
-            for (let gt = 0; gt < 4; gt++) {
-                const gw = 0.88 - gt * 0.17;
-                addPart('gopura', redentedGeo, gt % 2 ? sandstoneWarmMat : sandstoneMat,
-                    [0, e3Floor + 1.48 + gt * 0.18, e3Z - 0.02], [gw, 0.18, gw], null,
-                    { wire: gt % 2 === 0, goldCore: gt === 0 });
-            }
-            addKhmerPortal('gopura', 0, e3Floor, e3Z + 0.58, 0.72, 0.96, 0, true, sectorGroups.gopura);
-            addSteppedStairway('gopura', 0, e3Z + 0.60, 0.24, e3Floor, 0.84, 0.36, 0, 1, 6);
-
-            // === D. PREAH POAN CRUCIFORM CLOISTER (ព្រះពាន់) & OUTER PAIRED LIBRARIES ===
-            const ppZ = 2.74;
-            // Raised cruciform cross-gallery linking 3rd Enclosure West Gopura -> 2nd Enclosure West Gopura
-            addPart('libraries', unitBox, sandstoneWarmMat, [0, e3Floor + 0.12, ppZ], [1.92, 0.24, 1.92], null, { wire: true });
-            // 4 sunken paved square courtyard basins inside the cross!
-            [[-0.56, ppZ - 0.52], [0.56, ppZ - 0.52], [-0.56, ppZ + 0.52], [0.56, ppZ + 0.52]].forEach(([bx, bz]) => {
-                addPart('libraries', unitBox, lateriteMat, [bx, e3Floor + 0.18, bz], [0.64, 0.16, 0.56], null, { wire: false });
-            });
-            // Cross-shaped covered cloister arms
-            addGalleryWing({ sectorKey: 'libraries', x: 0, baseY: e3Floor + 0.14, z: ppZ, len: 2.04, depth: 0.46, wallH: 0.58, axis: 'z', openColonnade: false, balusters: true });
-            addGalleryWing({ sectorKey: 'libraries', x: 0, baseY: e3Floor + 0.14, z: ppZ, len: 1.98, depth: 0.46, wallH: 0.58, axis: 'x', openColonnade: false, balusters: true });
-
-            // Outer paired symmetrical Library Pavilions (North & South of Preah Poan)
-            addLibraryPavilion(-2.45, e3Floor, 2.55, 1.0);
-            addLibraryPavilion( 2.45, e3Floor, 2.55, 1.0);
-
-            // === E. SECOND ENCLOSURE (100 x 115 m scaled to 5.4 x 4.9, elevated court) ===
-            const e2PlinthH = 0.68;
-            const e2Floor = e3Floor + e2PlinthH;
-            const e2CenterZ = -0.45;
-            // Stepped molded 2nd-enclosure terrace plinth
-            addPart('base', unitBox, lateriteMat, [0, e3Floor + e2PlinthH * 0.35, e2CenterZ], [5.80, e2PlinthH * 0.70, 5.15], null, { wire: true });
-            addPart('base', unitBox, sandstoneWarmMat, [0, e3Floor + e2PlinthH * 0.86, e2CenterZ], [5.58, e2PlinthH * 0.30, 4.92], null, { wire: true });
-
-            const e2X = 2.66, e2Z = 2.34, e2Depth = 0.46, e2WallH = 0.76;
-            // Narrow enclosed galleries with turned window balusters!
-            addGalleryWing({ sectorKey: 'galleries', x: -e2X, baseY: e2Floor, z: e2CenterZ, len: 4.55, depth: e2Depth, wallH: e2WallH, axis: 'z', balusters: true });
-            addGalleryWing({ sectorKey: 'galleries', x:  e2X, baseY: e2Floor, z: e2CenterZ, len: 4.55, depth: e2Depth, wallH: e2WallH, axis: 'z', balusters: true });
-            addGalleryWing({ sectorKey: 'galleries', x: 0, baseY: e2Floor, z: e2CenterZ - e2Z, len: 5.15, depth: e2Depth, wallH: e2WallH, axis: 'x', balusters: true });
-            addGalleryWing({ sectorKey: 'galleries', x: 0, baseY: e2Floor, z: e2CenterZ + e2Z, len: 5.15, depth: e2Depth, wallH: e2WallH, axis: 'x', balusters: true });
-
-            // 4 Smaller Stepped Redented Corner Prasat Towers on 2nd Enclosure (authentic Khmer skyline!)
-            [[-e2X, e2CenterZ - e2Z], [e2X, e2CenterZ - e2Z], [-e2X, e2CenterZ + e2Z], [e2X, e2CenterZ + e2Z]].forEach(([tx, tz]) => {
-                buildKhmerPrasatTower({
-                    x: tx, baseY: e2Floor, z: tz,
-                    baseW: 0.72, totalH: 2.08, tiers: 5,
-                    sectorKey: 'galleries', isCentral: false
-                });
-            });
-
-            // Cardinal Gopuras + steep stairways ascending to 2nd Enclosure
-            addCornerOrCardinalPavilion('galleries', 0, e2Floor, e2CenterZ + e2Z, 0.88, e2WallH + 0.24, true, false);
-            addCornerOrCardinalPavilion('galleries', 0, e2Floor, e2CenterZ - e2Z, 0.78, e2WallH + 0.18, false, false);
-            addCornerOrCardinalPavilion('galleries', -e2X, e2Floor, e2CenterZ, 0.76, e2WallH + 0.18, false, false);
-            addCornerOrCardinalPavilion('galleries',  e2X, e2Floor, e2CenterZ, 0.76, e2WallH + 0.18, false, false);
-            addSteppedStairway('galleries', 0, e2CenterZ + e2Z + 0.28, e3Floor + 0.14, e2Floor, 0.62, 0.42, 0, 1, 8);
-            addSteppedStairway('galleries', 0, e2CenterZ - e2Z - 0.28, e3Floor, e2Floor, 0.56, 0.48, 0, -1, 8);
-            addSteppedStairway('galleries', -e2X - 0.28, e2CenterZ, e3Floor, e2Floor, 0.52, 0.46, -1, 0, 8);
-            addSteppedStairway('galleries',  e2X + 0.28, e2CenterZ, e3Floor, e2Floor, 0.52, 0.46,  1, 0, 8);
-
-            // Inner paired smaller Library Pavilions inside 2nd Enclosure western court
-            addLibraryPavilion(-1.58, e2Floor, e2CenterZ + 1.48, 0.66);
-            addLibraryPavilion( 1.58, e2Floor, e2CenterZ + 1.48, 0.66);
-
-            // === F. FIRST ENCLOSURE — THE BAKAN UPPER SANCTUARY (60 x 60 m, steep pyramid plinth) ===
-            const bakanZ = -0.55;
-            const bakanH = 1.24;
-            const bakanFloor = e2Floor + bakanH;
-            const bSpan = 3.22;
-
-            // 4 richly molded stepped sandstone pyramid courses (base -> dado -> waist -> cornice)
-            const bCourses = [
-                { fracY: 0.00, h: 0.28, s: 1.12, mat: lateriteMat },
-                { fracY: 0.28, h: 0.24, s: 1.05, mat: sandstoneWarmMat },
-                { fracY: 0.52, h: 0.28, s: 0.99, mat: sandstoneMat },
-                { fracY: 0.80, h: 0.20, s: 1.03, mat: sandstoneWarmMat }
-            ];
-            bCourses.forEach((c, idx) => {
-                const ch = bakanH * c.h;
-                addPart('towers', unitBox, c.mat,
-                    [0, e2Floor + bakanH * c.fracY + ch * 0.5, bakanZ],
-                    [bSpan * c.s, ch, bSpan * c.s], null,
-                    { wire: idx === 0 || idx === 3, goldCore: idx === 3, holo: idx === 3 });
-            });
-
-            // 12 AUTHENTIC STEEP (~70°) STAIRWAYS ascending the Bakan (3 on each of the 4 sides!)
-            const stOff = [-1.18, 0, 1.18];
-            const bHalf = bSpan * 0.54;
-            stOff.forEach(off => {
-                const w = off === 0 ? 0.42 : 0.30;
-                addSteppedStairway('towers', off, bakanZ + bHalf, e2Floor, bakanFloor, w, 0.54, 0,  1, 12); // West
-                addSteppedStairway('towers', off, bakanZ - bHalf, e2Floor, bakanFloor, w, 0.54, 0, -1, 12); // East
-                addSteppedStairway('towers', -bHalf, bakanZ + off, e2Floor, bakanFloor, w, 0.54, -1, 0, 12); // North
-                addSteppedStairway('towers',  bHalf, bakanZ + off, e2Floor, bakanFloor, w, 0.54,  1, 0, 12); // South
-            });
-
-            // Bakan perimeter covered gallery connecting all 4 corner towers & 4 axial gopuras
-            const bGal = 1.40;
-            addGalleryWing({ sectorKey: 'towers', x: -bGal, baseY: bakanFloor, z: bakanZ, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'z', balusters: true });
-            addGalleryWing({ sectorKey: 'towers', x:  bGal, baseY: bakanFloor, z: bakanZ, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'z', balusters: true });
-            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor, z: bakanZ - bGal, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'x', balusters: true });
-            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor, z: bakanZ + bGal, len: 2.75, depth: 0.34, wallH: 0.56, axis: 'x', balusters: true });
-
-            // Axial cruciform connecting galleries physically uniting the 4 cardinal gopuras to the Central Tower!
-            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor + 0.04, z: bakanZ, len: 2.72, depth: 0.40, wallH: 0.64, axis: 'z', balusters: true });
-            addGalleryWing({ sectorKey: 'towers', x: 0, baseY: bakanFloor + 0.04, z: bakanZ, len: 2.72, depth: 0.40, wallH: 0.64, axis: 'x', balusters: true });
-
-            // 4 Axial Bakan Entrance Gopura Porches
-            [[0, bakanZ + bGal], [0, bakanZ - bGal], [-bGal, bakanZ], [bGal, bakanZ]].forEach(([gx, gz]) => {
-                addCornerOrCardinalPavilion('towers', gx, bakanFloor, gz, 0.58, 0.72, true, true);
-            });
-
-            // === G. ICONIC FIVE-TOWER CENTRAL QUINCUNX (ប្រាង្គទាំងប្រាំ) ===
-            // Raised inner pedestal elevating the Central Sanctuary above its 4 corner companions
-            addPart('towers', redentedGeo, sandstoneWarmMat, [0, bakanFloor + 0.16, bakanZ], [1.46, 0.32, 1.46], null,
-                { wire: true, goldCore: true });
-
-            // 1. DOMINANT CENTRAL PRASAT TOWER (9 redented parabolic ogive tiers, rising ~65 m equivalent!)
-            buildKhmerPrasatTower({
-                x: 0,
-                baseY: bakanFloor + 0.32,
-                z: bakanZ,
-                baseW: 1.18,
-                totalH: 4.18,
-                tiers: 9,
-                sectorKey: 'towers',
-                isCentral: true
-            });
-
-            // 2–5. FOUR CORNER QUINCUNX PRASAT TOWERS (7 redented tiers each)
-            [
-                [-bGal, bakanZ - bGal],
-                [ bGal, bakanZ - bGal],
-                [-bGal, bakanZ + bGal],
-                [ bGal, bakanZ + bGal]
-            ].forEach(([tx, tz]) => {
-                buildKhmerPrasatTower({
-                    x: tx,
-                    baseY: bakanFloor,
-                    z: tz,
-                    baseW: 0.86,
-                    totalH: 3.12,
-                    tiers: 7,
-                    sectorKey: 'towers',
-                    isCentral: false
-                });
-            });
-
-            // === H. INTERACTIVE NARRATIVE BAS-RELIEF WALL PANELS (3RD ENCLOSURE) ===
-            ANGKOR_RELIEFS.forEach(r => {
-                const tex = createBasReliefTextures(r.panelKey);
-                const mat = new THREE.MeshStandardMaterial({
-                    color: 0xDFD0B8,
-                    map: tex.map,
-                    bumpMap: tex.bumpMap,
-                    bumpScale: 0.036,
-                    roughness: 0.88,
-                    metalness: 0.02,
-                    emissive: new THREE.Color(0x000000),
-                    emissiveIntensity: 0
-                });
-                const g = new THREE.Group();
-                g.position.set(r.worldPos[0], r.worldPos[1], r.worldPos[2]);
-                // Face outward along gallery direction
-                const yaw = Math.atan2(r.normalDir[0], r.normalDir[2]);
-                g.rotation.y = yaw;
-                sectorGroups.galleries.add(g);
-
-                // Base carved sandstone relief panel (visible LOD 0/1/2, sharper bump up close)
-                const panelMesh = new THREE.Mesh(new THREE.PlaneGeometry(r.size[0], r.size[1]), mat);
-                panelMesh.position.z = 0.03;
-                panelMesh.userData.reliefId = r.id;
-                panelMesh.userData.itemRef = r;
-                g.add(panelMesh);
-                reliefHitMeshes.push(panelMesh);
-
-                // Very thin cyan hover outline + restrained gold inner highlight frame (Requirement 11!)
-                const frameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(r.size[0] + 0.06, r.size[1] + 0.06, 0.03));
-                const cyanOutline = new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({
-                    color: 0x29DDE3, transparent: true, opacity: 0.95
-                }));
-                cyanOutline.position.z = 0.045;
-                cyanOutline.visible = false;
-                g.add(cyanOutline);
-
-                const goldGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(r.size[0] - 0.05, r.size[1] - 0.08, 0.02));
-                const goldOutline = new THREE.LineSegments(goldGeo, new THREE.LineBasicMaterial({
-                    color: 0xE2BA64, transparent: true, opacity: 0.85
-                }));
-                goldOutline.position.z = 0.052;
-                goldOutline.visible = false;
-                g.add(goldOutline);
-
-                // LOD 2 localized 3D relief depth layer (carved framing cornice, register rails & subtle raised sculptural masses)
-                const detailG = new THREE.Group();
-                detailG.position.copy(g.position);
-                detailG.rotation.copy(g.rotation);
-                const topMold = new THREE.Mesh(new THREE.BoxGeometry(r.size[0] + 0.08, 0.042, 0.055), carvedLintelMat);
-                topMold.position.set(0, r.size[1] * 0.5 + 0.015, 0.032);
-                const botMold = topMold.clone();
-                botMold.position.y = -r.size[1] * 0.5 - 0.015;
-                detailG.add(topMold, botMold);
-                // Side framing pilasters
-                [-1, 1].forEach(s => {
-                    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.055, r.size[1] + 0.07, 0.06), sandstoneWarmMat);
-                    pil.position.set(s * (r.size[0] * 0.5 + 0.02), 0, 0.035);
-                    detailG.add(pil);
-                });
-                // Localized shallow sculpted relief figure ridges catching raking light
-                const figCount = r.panelKey === 'milk' ? 14 : 11;
-                for (let fi = 0; fi < figCount; fi++) {
-                    const fx = (-0.44 + (fi / (figCount - 1)) * 0.88) * r.size[0];
-                    const isCenter = r.panelKey === 'milk' && Math.abs(fx) < 0.14;
-                    const fh = isCenter ? 0.44 : (0.20 + (fi % 3) * 0.05);
-                    const fw = isCenter ? 0.10 : 0.052;
-                    const fig = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.022), sandstoneWarmMat);
-                    fig.position.set(fx, isCenter ? 0.02 : ((fi % 2) ? -0.05 : 0.06), 0.036);
-                    fig.rotation.z = r.panelKey === 'milk' ? (fx < 0 ? 0.12 : -0.12) : (fi % 2 ? 0.08 : -0.06);
-                    detailG.add(fig);
-                }
-                lod2Group.add(detailG);
-
-                reliefRegistry.set(r.id, { mat, cyanOutline, goldOutline, item: r });
-            });
-
-            // === I. 4 DISTINCT CARVED SANDSTONE DEVATA / APSARA NICHES ===
-            const devataTexSets = [0, 1, 2, 3].map(v => createDevataReliefTextures(v));
-            ANGKOR_CARVINGS.forEach(cv => {
-                const texSet = devataTexSets[cv.variant];
-                const g = new THREE.Group();
-                g.position.set(cv.worldPos[0], cv.worldPos[1], cv.worldPos[2]);
-                g.rotation.y = cv.rotY;
-                sectorGroups.libraries.add(g);
-
-                // LOD 1 medium textured sandstone niche plaque
-                const medMat = new THREE.MeshStandardMaterial({
-                    map: texSet.map,
-                    bumpMap: texSet.bumpMap,
-                    bumpScale: 0.028,
-                    roughness: 0.89,
-                    metalness: 0.02,
-                    emissive: new THREE.Color(0x000000),
-                    emissiveIntensity: 0
-                });
-                const hitMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.64), medMat);
-                hitMesh.position.z = 0.010;
-                hitMesh.userData.reliefId = cv.id;
-                hitMesh.userData.itemRef = cv;
-                g.add(hitMesh);
-                reliefHitMeshes.push(hitMesh);
-
-                // Thin cyan outline + restrained gold sculptural frame on hover
-                const cyanOutline = new THREE.LineSegments(
-                    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.52, 0.74, 0.05)),
-                    new THREE.LineBasicMaterial({ color: 0x29DDE3, transparent: true, opacity: 0.96 })
-                );
-                cyanOutline.position.z = 0.038;
-                cyanOutline.visible = false;
-                g.add(cyanOutline);
-
-                const goldOutline = new THREE.LineSegments(
-                    new THREE.EdgesGeometry(new THREE.BoxGeometry(0.40, 0.60, 0.04)),
-                    new THREE.LineBasicMaterial({ color: 0xE2BA64, transparent: true, opacity: 0.88 })
-                );
-                goldOutline.position.z = 0.044;
-                goldOutline.visible = false;
-                g.add(goldOutline);
-
-                // LOD 2 high-detail localized sculpted 3D sandstone face, crown, jewelry & garment!
-                const sculpted = buildSculptedDevataLOD2(cv.variant, sandstoneWarmMat, darkOpeningMat, texSet);
-                sculpted.group.position.copy(g.position);
-                sculpted.group.rotation.copy(g.rotation);
-                lod2Group.add(sculpted.group);
-
-                reliefRegistry.set(cv.id, {
-                    mat: medMat,
-                    plaqueMat: sculpted.plaqueMat,
-                    cyanOutline,
-                    goldOutline,
-                    item: cv
-                });
-            });
-
-            // Additional decorative devata relief bands along 2nd-enclosure east/north/south pilasters (LOD 1, varied types)
-            const extraDevataSpots = [
-                [-1.95, 2.02, 2.02, 0, 0], [1.95, 2.02, 2.02, 0, 1],
-                [-2.92, 2.02, 0.65, -Math.PI * 0.5, 2], [-2.92, 2.02, -1.35, -Math.PI * 0.5, 0],
-                [ 2.92, 2.02, 0.65,  Math.PI * 0.5, 1], [ 2.92, 2.02, -1.35,  Math.PI * 0.5, 3],
-                [-1.25, 2.02, -2.92, Math.PI, 2], [1.25, 2.02, -2.92, Math.PI, 0]
-            ];
-            extraDevataSpots.forEach(([dx, dy, dz, dry, vIdx]) => {
-                const ts = devataTexSets[vIdx];
-                const pm = new THREE.MeshStandardMaterial({
-                    map: ts.map, bumpMap: ts.bumpMap, bumpScale: 0.025, roughness: 0.90, metalness: 0.02
-                });
-                const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.58), pm);
-                pl.position.set(dx, dy, dz);
-                pl.rotation.y = dry;
-                lod1Group.add(pl);
-            });
-
-            // === J. COMMIT ALL INSTANCED MODULAR KHMER DETAILS (LOD 1) ===
-            commitInstances(instancedPillars, unitBox, sandstoneMat, lod1Group, true);
-            commitInstances(instancedCapitals, unitBox, sandstoneWarmMat, lod1Group, false);
-            commitInstances(instancedBalusters, unitCyl8, sandstoneWarmMat, lod1Group, false);
-            commitInstances(instancedSteps, unitBox, sandstoneWarmMat, lod1Group, false);
-            const antefixGeo = new THREE.CylinderGeometry(0.06, 0.45, 1, 6);
-            commitInstances(instancedAntefixes, antefixGeo, sandstoneWarmMat, lod1Group, false);
-            commitInstances(instancedRoofFinials, antefixGeo, sandstoneMat, lod1Group, false);
-        }
-
-        buildAngkorWatMonument();
 
         /* --------------------------------------------------------------------
          * 9. CAMERA STATE, 3-SCALE EXPLORATION & THEME LIGHTING ADAPTER
@@ -4146,6 +4309,7 @@
         carvings: ANGKOR_CARVINGS,
         heritageMarkers: HERITAGE_MARKERS
     };
+    global.createAngkorWatMonumentModel = createAngkorWatMonumentModel;
     global.initAngkorWatExplorer = initAngkorWatExplorer;
 
     if (typeof document !== 'undefined') {
