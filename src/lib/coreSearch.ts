@@ -54,6 +54,16 @@ const khmerArchivePages = {
     blurb: 'Navigate seven historic Chaktomuk landmarks with Time Layers, search, and guided city tour.',
     group: 'programs', icon: 'layout', kind: 'standalone',
   },
+  watPhnom: {
+    id: 'wat-phnom-3d', title: 'Wat Phnom 3D Exhibit',
+    blurb: 'Climb the Naga stairway to explore Daun Penh’s 1372 hilltop sanctuary, 1926 Preah Vihear & Ponhea Yat stupa.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
+  independenceMonument: {
+    id: 'independence-monument-3d', title: 'Independence Monument 3D',
+    blurb: 'Inspect Vann Molyvann’s 37m lotus stupa with 100 seven-headed Nagas and glowing Victory Flame.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
   flag: {
     id: 'cambodia-flag-3d', title: 'Cambodia 3D Flag Showcase',
     blurb: 'Cinematic slow-motion 3D silk Cambodian flag with procedural Angkor Wat emblem and interactive orbit.',
@@ -112,6 +122,8 @@ function highlightTargetRoute(href: string): string {
   if (href.includes('cambodia-map-3d.html')) return 'cambodia-map-3d';
   if (href.includes('cambodia-flag-3d.html')) return 'cambodia-flag-3d';
   if (href.includes('angkor-wat-3d.html')) return 'angkor-wat-3d';
+  if (href.includes('wat-phnom-3d.html')) return 'wat-phnom-3d';
+  if (href.includes('independence-monument-3d.html')) return 'independence-monument-3d';
   if (href.includes('phnom-penh-3d.html')) return 'phnom-penh-3d';
   if (href.includes('origins-data-lab.html')) return 'khmer-origins-lab';
   if (href.includes('khmer-time-archive.html')) return 'khmer-time-archive';
@@ -167,8 +179,12 @@ export function searchCore(query: string): SearchHit[] {
     recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'games' : 'brain-lounge');
   } else if (has('angkor', 'prasat', 'devata', 'bayon', 'apsara', 'quincunx', 'baray', 'laterite', 'lidar', 'suryavarman', 'jayavarman', 'moat')) {
     curated.push(khmerArchivePages.angkor, khmerArchivePages.hub, khmerArchivePages.timeline);
-  } else if (has('phnom', 'penh', 'chaktomuk', 'molyvann') || (has('royal', 'wat', 'central', 'independence') && has('palace', 'phnom', 'market', 'monument'))) {
-    curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.hub, khmerArchivePages.timeline);
+  } else if ((has('wat') && has('phnom')) || has('daun', 'koki', 'ponhea')) {
+    curated.push(khmerArchivePages.watPhnom, khmerArchivePages.phnomPenh, khmerArchivePages.timeline, khmerArchivePages.hub);
+  } else if (has('independence', 'ekareach', 'vimean', 'molyvann') || (has('vann') && has('molyvann', 'monument'))) {
+    curated.push(khmerArchivePages.independenceMonument, khmerArchivePages.phnomPenh, khmerArchivePages.timeline, khmerArchivePages.hub);
+  } else if (has('phnom', 'penh', 'chaktomuk') || (has('royal', 'central') && has('palace', 'market'))) {
+    curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.watPhnom, khmerArchivePages.independenceMonument, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if (has('flag', 'emblem', 'banner', 'silk') && has('cambodia', 'cambodian', 'khmer', '3d', 'national', 'flag')) {
     curated.push(khmerArchivePages.flag, khmerArchivePages.hub);
   } else if (has('map', 'terrain', 'spatial', 'topographic', 'geography', 'provinces', 'province', 'mekong', 'borders', 'elevation') && has('cambodia', 'cambodian', 'khmer', '3d', 'angkor', 'mekong', 'archive', 'map', 'spatial', 'terrain', 'province', 'provinces')) {
@@ -178,6 +194,8 @@ export function searchCore(query: string): SearchHit[] {
   } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong', 'lovek') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', 'temples', 'ruins', '3d', 'timeline', 'flag', 'map', 'eras'))) {
     curated.push(
       has('timeline', 'eras', 'chamber') ? khmerArchivePages.timeline : khmerArchivePages.hub,
+      khmerArchivePages.watPhnom,
+      khmerArchivePages.independenceMonument,
       khmerArchivePages.timeline,
       khmerArchivePages.map3d,
       khmerArchivePages.angkor,

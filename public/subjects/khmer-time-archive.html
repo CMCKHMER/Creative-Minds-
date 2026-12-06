@@ -13,6 +13,7 @@
   <script src="../assets/vendor/three-r128.min.js"></script>
   <script src="./angkor-wat-3d-engine.js?v=1"></script>
   <script src="./independence-monument-3d.js?v=3"></script>
+  <script src="./wat-phnom-3d.js?v=1"></script>
   <script src="../assets/data/cambodia-geo-pack.js"></script>
   <script src="./cambodia-spatial-map.js"></script>
 
@@ -1120,6 +1121,7 @@
             <button onclick="jumpToMiddleStage('middle-river')" type="button" class="px-5 py-3 rounded-xl font-mono text-xs font-semibold uppercase tracking-wider" style="background: var(--accent-gold); color: #0a0f1a;">EXPLORE RIVER CAPITALS ↓</button>
             <button onclick="jumpToMiddleStage('middle-evidence')" type="button" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">INVESTIGATE EVIDENCE</button>
             <a href="./phnom-penh-3d.html#chaktomuk-confluence" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">CHAKTOMUK 3D →</a>
+            <a href="./wat-phnom-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">WAT PHNOM 3D →</a>
           </div>
           <!-- Historical Uncertainty Key -->
           <div class="archive-glass rounded-2xl p-4 mt-2">
@@ -1143,16 +1145,17 @@
                 <span class="font-mono text-[10px] tracking-[0.18em] uppercase block" style="color: var(--accent-gold);">INTERACTIVE 3D RIVER PORT &amp; OUDONG DIORAMA</span>
                 <span class="font-mono text-[9px]" style="color: var(--text-muted);">DRAG TO ORBIT • CHAKTOMUK/LOVEK PORT ↔ OUDONG STUPAS</span>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button onclick="setMiddle3DMode('port')" id="m3d-btn-port" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">RIVER PORT</button>
+              <div class="flex items-center flex-wrap gap-1.5">
+                <button onclick="setMiddle3DMode('port')" id="m3d-btn-port" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">WAT PHNOM</button>
                 <button onclick="setMiddle3DMode('hill')" id="m3d-btn-hill" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-subtle); color: var(--text-secondary);">OUDONG HILL</button>
                 <button onclick="toggleMiddle3DScan()" id="m3d-btn-scan" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">SCAN</button>
+                <a href="./wat-phnom-3d.html" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft); text-decoration: none;">3D EXHIBIT →</a>
               </div>
             </div>
             <div id="middle-3d-container" class="canvas-3d-box h-[300px] sm:h-[360px]">
               <div class="absolute bottom-3 left-3 z-10 pointer-events-none flex items-center gap-2">
                 <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-reconstruction">3D RECONSTRUCTION</span>
-                <span id="middle-3d-caption" class="font-mono text-[9px] px-2 py-0.5 rounded" style="background: rgba(7,11,20,0.78); color: #22d3ee;">CHAKTOMUK &amp; LOVEK • MARITIME RIVER CONFLUENCE</span>
+                <span id="middle-3d-caption" class="font-mono text-[9px] px-2 py-0.5 rounded" style="background: rgba(7,11,20,0.78); color: #22d3ee;">WAT PHNOM (1372) • BIRTH OF PHNOM PENH</span>
               </div>
             </div>
           </div>
@@ -1167,6 +1170,7 @@
             <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">RIVERINE CAPITALS &amp; MARITIME EXCHANGE</h2>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button onclick="selectMiddleRiverTab('watphnom')" data-mriver-tab="watphnom" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">WAT PHNOM (1372)</button>
             <button onclick="selectMiddleRiverTab('chaktomuk')" data-mriver-tab="chaktomuk" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">CHAKTOMUK</button>
             <button onclick="selectMiddleRiverTab('lovek')" data-mriver-tab="lovek" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">LOVEK</button>
             <button onclick="selectMiddleRiverTab('trade')" data-mriver-tab="trade" type="button" class="mriver-tab-btn px-3.5 py-2 rounded-xl font-mono text-[11px] uppercase border">MARITIME TRADE</button>
@@ -1191,7 +1195,8 @@
         </div>
         <div class="spatial-date-bar" role="group" aria-label="Filter Middle Period 3D map by true historical date">
           <span class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted); margin-right: 0.25rem;">TRUE DATE:</span>
-          <button onclick="setSpatialEraDate('middle', null, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="true">ALL (1431–1863 CE)</button>
+          <button onclick="setSpatialEraDate('middle', null, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="true">ALL (1372–1863 CE)</button>
+          <button onclick="setSpatialEraDate('middle', 1372, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1372 CE • WAT PHNOM</button>
           <button onclick="setSpatialEraDate('middle', 1434, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1434 CE • CHAKTOMUK</button>
           <button onclick="setSpatialEraDate('middle', 1528, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1528 CE • LOVEK</button>
           <button onclick="setSpatialEraDate('middle', 1594, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1594 CE • SREI SANTHOR</button>
@@ -1205,6 +1210,7 @@
               <button onclick="inspectMiddleSite('angkorLiving')" data-site-chip="middle:angkorLiving" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">ANGKOR (PILGRIMAGE)</button>
               <button onclick="inspectMiddleSite('lovek')" data-site-chip="middle:lovek" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">LOVEK</button>
               <button onclick="inspectMiddleSite('oudong')" data-site-chip="middle:oudong" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">OUDONG</button>
+              <button onclick="inspectMiddleSite('watPhnom')" data-site-chip="middle:watPhnom" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">WAT PHNOM (1372)</button>
               <button onclick="inspectMiddleSite('chaktomuk')" data-site-chip="middle:chaktomuk" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="true">CHAKTOMUK</button>
               <button onclick="inspectMiddleSite('sreiSanthor')" data-site-chip="middle:sreiSanthor" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">SREI SANTHOR</button>
               <button onclick="inspectMiddleSite('kampot')" data-site-chip="middle:kampot" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">KAMPOT COAST</button>
@@ -1233,11 +1239,12 @@
             </div>
             <button onclick="advanceMiddleShift()" type="button" class="px-4 py-2.5 rounded-xl font-mono text-xs font-semibold uppercase" style="background: var(--accent-gold); color: #0a0f1a;">CONTINUE THROUGH TIME →</button>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <button onclick="setMiddleShiftStep(0)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">01 CHAKTOMUK</button>
-            <button onclick="setMiddleShiftStep(1)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">02 LOVEK</button>
-            <button onclick="setMiddleShiftStep(2)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">03 OUDONG</button>
-            <button onclick="setMiddleShiftStep(3)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">04 19TH C. PRESSURES</button>
+          <div class="grid gap-2.5" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+            <button onclick="setMiddleShiftStep(0)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">01 WAT PHNOM (1372)</button>
+            <button onclick="setMiddleShiftStep(1)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">02 CHAKTOMUK</button>
+            <button onclick="setMiddleShiftStep(2)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">03 LOVEK</button>
+            <button onclick="setMiddleShiftStep(3)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">04 OUDONG</button>
+            <button onclick="setMiddleShiftStep(4)" type="button" class="mshift-step-btn p-3 rounded-xl border font-mono text-[11px] uppercase text-left">05 19TH C. PRESSURES</button>
           </div>
           <div id="middle-shift-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-2"></div>
         </div>
@@ -1368,6 +1375,7 @@
             <button onclick="jumpToModernStage('modern-independence')" type="button" class="px-5 py-3 rounded-xl font-mono text-xs font-semibold uppercase tracking-wider" style="background: var(--accent-gold); color: #0a0f1a;">EXPLORE MODERN ERA ↓</button>
             <button onclick="jumpToModernStage('modern-evidence')" type="button" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">INVESTIGATE EVIDENCE</button>
             <a href="./phnom-penh-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">PHNOM PENH 3D →</a>
+            <a href="./independence-monument-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">INDEPENDENCE 3D →</a>
             <a href="./cambodia-flag-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">3D FLAG SHOWCASE →</a>
           </div>
           <!-- Historical Uncertainty Key -->
@@ -2160,6 +2168,20 @@
 
     /* 5B. ERA 04: THE MIDDLE PERIOD VERIFIED DATA */
     const MIDDLE_RIVER_TABS = {
+      watphnom: {
+        title: 'Wat Phnom — Daun Penh & The Birth of Phnom Penh (c. 1372 CE)',
+        badge: 'legend',
+        photoMeta: 'PLATE 040 • PHNOM DAUN PENH • TRADITION c. 1372 CE &amp; 1926 VIHEAR',
+        summary: 'According to Cambodian Royal Chronicles, in <strong>1372 CE</strong> a wealthy widow named <strong>Daun Penh (Lady Penh)</strong> retrieved a great hollow <em>koki</em> tree floating down the flooded Mekong after monsoon rains. Inside lay <strong>four bronze Buddha statues</strong> and one stone statue.',
+        bullets: [
+          'Daun Penh and her neighbors raised an artificial earthen hill roughly <strong>27 meters</strong> high above the flat Chaktomuk floodplain, sheltering the sacred statues in a hilltop wooden shrine.',
+          'The site became known as <strong>Phnom Daun Penh</strong> (“Hill of Lady Penh”)—the namesake of Cambodia’s capital, <strong>Phnom Penh</strong>. When <strong>King Ponhea Yat</strong> moved the royal court south in the 1430s, he enlarged the sanctuary and built the great western bell stupa (<em>chedei</em>).',
+          '<strong>Chronicle Note:</strong> The 1372 date comes from later palm-leaf Royal Chronicles rather than a surviving 14th-century stone inscription. Today’s three-tiered <strong>Preah Vihear</strong> reflects a major reconstruction completed in <strong>1926</strong>. <a href="./wat-phnom-3d.html" style="color:var(--accent-gold);text-decoration:underline;">Launch interactive Wat Phnom 3D →</a>'
+        ],
+        deeper: 'Wat Phnom weaves sacred legend, Buddhist merit-making, and urban geography together: rising above annual Mekong floods, its Grand Eastern Naga Stairway still welcomes families with lotus offerings and candlelight every Khmer New Year.',
+        source: 'Cambodian Royal Chronicles (Preah Reach Pongsavadar); Chandler (2008); Ministry of Culture &amp; Fine Arts.',
+        plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0d1814"/><path d="M26 236 Q230 92 434 236 Z" fill="#1e3c26" stroke="#8b4338" stroke-width="2.5"/><path d="M88 202 Q230 132 372 202" fill="none" stroke="#9e5a44" stroke-width="2" stroke-dasharray="5 3"/><polygon points="154,158 230,112 306,158" fill="#8b1e24" stroke="#dfb35c" stroke-width="1.8"/><polygon points="172,138 230,96 288,138" fill="#a82830" stroke="#dfb35c" stroke-width="1.6"/><polygon points="230,54 238,96 222,96" fill="#dfb35c"/><polygon points="118,162 134,82 150,162" fill="#e4d8c4" stroke="#dfb35c" stroke-width="1.5"/><rect x="206" y="162" width="48" height="74" fill="#9a8f82" opacity="0.88"/><line x1="206" y1="162" x2="206" y2="236" stroke="#dfb35c" stroke-width="2"/><line x1="254" y1="162" x2="254" y2="236" stroke="#dfb35c" stroke-width="2"/><circle cx="316" cy="176" r="10" fill="#ffb85c" fill-opacity="0.32"/><text x="48" y="256" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">WAT PHNOM • DAUN PENH SHRINE, 1926 VIHEAR &amp; PONHEA YAT STUPA</text></svg>`
+      },
       chaktomuk: {
         title: 'Chaktomuk — The Four-River Strategic Pivot (15th c. CE)',
         badge: 'debated',
@@ -2273,19 +2295,22 @@
       angkorLiving: { name: 'Angkor Wat (Living Pilgrimage)', era: '16TH–19TH C. CE • IMA', badge: 'record', summary: 'Never abandoned: transformed into a major Theravada Buddhist monastery visited by Khmer royalty and international pilgrims.', evidence: '40+ Middle Khmer IMA pillar inscriptions, 16th-century reliefs, and 17th-century Japanese ink inscriptions.', uncertainty: 'Early European travelogues often exaggerated forest overgrowth while ignoring resident monks.' },
       lovek: { name: 'Lovek (Longvek)', era: '16TH CENTURY CE • CAPITAL', badge: 'record', summary: 'Fortified riverine capital built by King Ang Chan I on the Tonle Sap river corridor.', evidence: 'Earthen ramparts, Ming porcelain, Thai/Vietnamese ceramics, and Iberian/Chinese accounts.', uncertainty: 'Exact population figures and urban layout await further large-scale excavation.' },
       oudong: { name: 'Oudong (Phnom Oudong)', era: '1618–1866 CE • ROYAL CAPITAL', badge: 'record', summary: 'Long-serving royal capital crowned by hilltop Buddhist stupas (chedei).', evidence: 'Standing royal stupas, 19th-century chronicles, coins of King Ang Duong, and European maps.', uncertainty: 'Wooden palace structures perished; archaeological mapping of the lower royal city is ongoing.' },
+      watPhnom: { name: 'Wat Phnom (Phnom Daun Penh)', era: 'c. 1372 CE • TRADITION &amp; 1926 VIHEAR', badge: 'legend', summary: 'Sacred ~27 m wooded hill where Lady Penh built a sanctuary for four bronze Buddhas discovered inside a floating hollow koki tree—giving Phnom Penh its name.', evidence: 'Cambodian Royal Chronicles, King Ponhea Yat’s great western chedei stupa, Daun Penh shrine, and the 1926 Preah Vihear. See full exhibit: Wat Phnom 3D.', uncertainty: 'The 1372 CE date relies on later recopied Royal Chronicles; today’s sanctuary reflects successive rebuilds culminating in 1926.' },
       chaktomuk: { name: 'Chaktomuk (Phnom Penh)', era: '15TH C. & 1866–PRESENT', badge: 'debated', summary: 'Strategic four-river junction linking Tonle Sap, Mekong, and Bassac waterways.', evidence: 'Wat Phnom foundation tradition, Ming trade records, and 1866 royal relocation.', uncertainty: 'Historians debate the exact decade in the 1400s when the court first settled at Chaktomuk.' },
       sreiSanthor: { name: 'Srei Santhor (Basan)', era: '15TH–16TH C. CE', badge: 'record', summary: 'Eastern Mekong riverine center that served intermittently as a royal seat and Buddhist hub.', evidence: 'Preah Vihear Prampi Lveng monastic remains and chronicle references.', uncertainty: 'Seasonal Mekong flooding obscures many early wooden settlement layers.' },
       kampot: { name: 'Kampot & Gulf Maritime Coast', era: '16TH–19TH C. CE • PORT', badge: 'record', summary: 'Coastal maritime outlet connecting southern Cambodia to Gulf of Thailand and South China Sea shipping.', evidence: 'Pepper and forest-product trade records; King Ang Duong\'s 1850s road linking Oudong to Kampot.', uncertainty: 'Smaller coastal anchorages shifted frequently with monsoon winds and regional politics.' }
     };
 
     const MIDDLE_SHIFT_STEPS = [
-      { step: 'STEP 01 / 04', title: 'CHAKTOMUK — Pivot to the Four Rivers (15th c.)', badge: 'debated', text: 'Royal power shifted south to the Mekong–Tonle Sap confluence to tap into expanding Asian maritime trade.', visual: 'Riverine commerce replaces colossal stone temple-mountains.' },
-      { step: 'STEP 02 / 04', title: 'LOVEK — Golden Era of Maritime Trade (16th c.)', badge: 'record', text: 'King Ang Chan I built fortified Lovek, welcoming Chinese, Japanese, Malay, and European merchants while restoring galleries at Angkor Wat.', visual: 'International trade ceramics and Theravada scholarship flourish.' },
-      { step: 'STEP 03 / 04', title: 'OUDONG — Hilltop Stupas & Classical Literature (17th–18th c.)', badge: 'record', text: 'From Oudong, monarchs and monks nurtured Middle Khmer literature (Reamker, Chbab) and vibrant monastic arts.', visual: 'Distinctively modern Khmer Buddhist culture crystallizes.' },
-      { step: 'STEP 04 / 04', title: '19TH C. PRESSURES — Revival & Return to Phnom Penh', badge: 'record', text: 'After regional wars between Siam and Vietnam, King Ang Duong revived Khmer culture before the 1863 Protectorate and 1866 return to Phnom Penh.', visual: 'The Middle Period bridges directly into Modern Cambodia.' }
+      { step: 'STEP 01 / 05', title: 'WAT PHNOM — Daun Penh’s Sacred Hill (c. 1372 CE)', badge: 'legend', text: 'Royal Chronicles recount that Lady Penh rescued four bronze Buddha statues from a hollow koki tree on the flooded river and raised a ~27 m hilltop sanctuary—Phnom Daun Penh, the founding legend of Phnom Penh.', visual: 'A single wooded hilltop sanctuary anchors the future capital above the Mekong floodplain.' },
+      { step: 'STEP 02 / 05', title: 'CHAKTOMUK — Pivot to the Four Rivers (15th c.)', badge: 'debated', text: 'King Ponhea Yat moved the royal court south to the Mekong–Tonle Sap confluence, expanding Wat Phnom and building its great western royal chedei stupa to tap into Asian maritime trade.', visual: 'Riverine commerce and hilltop Buddhist stupas replace colossal stone temple-mountains.' },
+      { step: 'STEP 03 / 05', title: 'LOVEK — Golden Era of Maritime Trade (16th c.)', badge: 'record', text: 'King Ang Chan I built fortified Lovek, welcoming Chinese, Japanese, Malay, and European merchants while restoring galleries at Angkor Wat.', visual: 'International trade ceramics and Theravada scholarship flourish.' },
+      { step: 'STEP 04 / 05', title: 'OUDONG — Hilltop Stupas & Classical Literature (17th–18th c.)', badge: 'record', text: 'From Oudong, monarchs and monks nurtured Middle Khmer literature (Reamker, Chbab) and vibrant monastic arts.', visual: 'Distinctively modern Khmer Buddhist culture crystallizes.' },
+      { step: 'STEP 05 / 05', title: '19TH C. PRESSURES — Revival & Return to Phnom Penh', badge: 'record', text: 'After regional wars between Siam and Vietnam, King Ang Duong revived Khmer culture before the 1863 Protectorate and 1866 return to Phnom Penh.', visual: 'The Middle Period bridges directly into Modern Cambodia.' }
     ];
 
     const MIDDLE_EVIDENCE_ITEMS = [
+      { id: 'mid-wat-phnom', title: 'Wat Phnom & Royal Chronicle of Daun Penh (c. 1372 CE)', era: 'c. 1372 CE / 1926 REBUILD • TRADITION', badge: 'legend', whatIsIt: 'Sacred ~27 m laterite-terraced hill sanctuary housing the 1926 Preah Vihear, Daun Penh shrine, and King Ponhea Yat’s western chedei stupa.', whereFound: 'Northern central Phnom Penh (Chaktomuk confluence district).', canTellUs: 'Explains the etymology of Phnom Penh (“Hill of Penh”), sacred flood-plain siting, and the royal transition from Angkor to the four-river confluence.', cantTellUs: 'Because no contemporary 1372 stone inscription survives, historians treat the four-Buddha koki tree tale as foundational chronicle tradition rather than dated archaeology.', source: 'Preah Reach Pongsavadar (Royal Chronicles); Chandler (2008); Mak Phoeun (1995).', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><path d="M10 64 Q40 28 70 64 Z" fill="#1e3c26" stroke="#8b4338" stroke-width="2"/><polygon points="28,44 40,28 52,44" fill="#8b1e24" stroke="#dfb35c" stroke-width="1.6"/><polygon points="40,14 43,28 37,28" fill="#dfb35c"/><polygon points="18,46 23,24 28,46" fill="#e4d8c4" stroke="#dfb35c" stroke-width="1.2"/></svg>` },
       { id: 'mid-ima', title: 'IMA — Modern Inscriptions of Angkor (16th–18th c.)', era: '1563–1747 CE • MIDDLE KHMER', badge: 'record', whatIsIt: 'Over 40 Middle Khmer Buddhist inscriptions carved onto the stone pillars of Angkor Wat\'s Cruciform Cloister.', whereFound: 'Angkor Wat (Preah Poan / Hall of a Thousand Buddhas), Siem Reap.', canTellUs: 'Proves Angkor Wat remained an active royal and popular Theravada pilgrimage center centuries after 1431.', cantTellUs: 'Focuses on merit-making donations rather than everyday secular politics.', source: 'Saveros Pou (1970–1975), BEFEO Inscriptions Modernes d\'Angkor.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="20" y="12" width="40" height="56" rx="6" fill="#232833" stroke="#dfb35c" stroke-width="2"/><text x="27" y="42" fill="#dfb35c" font-family="JetBrains Mono" font-size="11" font-weight="700">IMA</text><text x="25" y="56" fill="#22d3ee" font-family="JetBrains Mono" font-size="9">1563</text></svg>` },
       { id: 'mid-lovek', title: 'Longvek Excavated Ming Trade Ceramics', era: '16TH CENTURY CE • ARCHAEOLOGY', badge: 'record', whatIsIt: 'Excavated Chinese Ming blue-and-white porcelain, Thai stoneware, and iron artifacts from Lovek\'s habitation mounds.', whereFound: 'Longvek (Lovek), Kampong Chhnang Province.', canTellUs: 'Confirms Lovek was a wealthy, globally connected 16th-century river port participating in East Asian maritime commerce.', cantTellUs: 'Organic silk, spices, and wooden architecture rarely survive in tropical soil.', source: 'Polkinghorne et al. (2019), Longvek Archaeological Project.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><path d="M22 48 Q40 66 58 48 L52 26 L28 26 Z" fill="#18324a" stroke="#22d3ee" stroke-width="2"/><path d="M26 38 Q40 44 54 38" fill="none" stroke="#f4efe6" stroke-width="1.8"/></svg>` },
       { id: 'mid-japan', title: 'Japanese Plan of Angkor Wat (17th c. CE)', era: '1623–1636 CE • PILGRIM MAP', badge: 'record', whatIsIt: 'The oldest surviving measured architectural floorplan of Angkor Wat, drawn by Japanese visitor Shimano Kenryo.', whereFound: 'Preserved in the Shōkōkan Museum (Mito, Japan); paired with 1632 Japanese ink inscriptions at Angkor Wat.', canTellUs: 'Documents active Japanese–Cambodian maritime and Buddhist ties and shows Angkor Wat as a living monastic complex.', cantTellUs: 'Misidentified Angkor Wat as the Indian Jetavana monastery—showing how pilgrims read sites through Buddhist geography.', source: 'Ishizawa (2015); Shōkōkan Museum Archives.', icon: `<svg viewBox="0 0 80 80" class="w-14 h-14"><rect x="14" y="14" width="52" height="52" rx="8" fill="#2c231a" stroke="#dfb35c" stroke-width="1.8"/><rect x="24" y="24" width="32" height="32" fill="none" stroke="#22d3ee" stroke-width="1.6"/><circle cx="40" cy="40" r="5" fill="#dfb35c"/></svg>` },
@@ -2453,6 +2478,9 @@
       }
       if (modernHero3D && modernHero3D.monument && typeof window.setIndependenceMonumentArchiveMode === 'function') {
         window.setIndependenceMonumentArchiveMode(modernHero3D.monument, next === 'dark');
+      }
+      if (middleHero3D && middleHero3D.watPhnomModel && typeof window.setWatPhnomArchiveMode === 'function') {
+        window.setWatPhnomArchiveMode(middleHero3D.watPhnomModel, next === 'dark');
       }
     }
 
@@ -2987,7 +3015,7 @@
     function setAngkorShiftStep(i) { currentAngkorShift = i; renderShiftStepper('.ashift-step-btn', 'angkor-shift-content', ANGKOR_SHIFT_STEPS, i); }
     function advanceAngkorShift() { setAngkorShiftStep((currentAngkorShift + 1) % 4); }
     function setMiddleShiftStep(i) { currentMiddleShift = i; renderShiftStepper('.mshift-step-btn', 'middle-shift-content', MIDDLE_SHIFT_STEPS, i); }
-    function advanceMiddleShift() { setMiddleShiftStep((currentMiddleShift + 1) % 4); }
+    function advanceMiddleShift() { setMiddleShiftStep((currentMiddleShift + 1) % MIDDLE_SHIFT_STEPS.length); }
     function setModernShiftStep(i) { currentModernShift = i; renderShiftStepper('.modshift-step-btn', 'modern-shift-content', MODERN_SHIFT_STEPS, i); }
     function advanceModernShift() { setModernShiftStep((currentModernShift + 1) % 4); }
 
@@ -3397,31 +3425,63 @@
 
       // Four-river confluence water plane
       const river = new THREE.Mesh(new THREE.BoxGeometry(15, 0.2, 11), waterMat);
-      // Riverine port bank (Lovek/Chaktomuk)
-      const portBank = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 5.2), earthMat); portBank.position.set(-3.2, 0.32, 0.8);
-      const viharaBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.4), stuccoMat); viharaBody.position.set(-3.2, 1.15, 0.6);
-      const viharaRoof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.0, 4), roofMat); viharaRoof.rotation.y = Math.PI / 4; viharaRoof.position.set(-3.2, 2.1, 0.6);
+      // Canonical Wat Phnom (c. 1372 CE) sanctuary mound on the Chaktomuk river bank
+      const portBank = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.45, 5.6), earthMat); portBank.position.set(-2.9, 0.22, 0.6);
+      let watPhnomModel = null;
+      if (typeof window.createWatPhnomMonument === 'function') {
+        const isLight = document.documentElement.dataset.theme === 'light';
+        watPhnomModel = window.createWatPhnomMonument({
+          name: 'ArchiveWatPhnom',
+          night: !isLight,
+          hotspots: false,
+          shadows: false,
+          lanternSprites: false,
+          mediumDistance: 12.5,
+          distantDistance: 24.0
+        });
+        if (watPhnomModel) {
+          watPhnomModel.scale.set(2.35, 2.7, 2.35);
+          watPhnomModel.position.set(-2.9, 0.44, 0.6);
+          watPhnomModel.rotation.y = Math.PI * 0.42;
+          scene.add(watPhnomModel);
+        }
+      }
+      if (!watPhnomModel) {
+        const viharaBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 1.4), stuccoMat); viharaBody.position.set(-3.2, 1.15, 0.6);
+        const viharaRoof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.0, 4), roofMat); viharaRoof.rotation.y = Math.PI / 4; viharaRoof.position.set(-3.2, 2.1, 0.6);
+        scene.add(viharaBody, viharaRoof);
+      }
       // Maritime junk sailing along the Mekong confluence
-      const junk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 0.72), new THREE.MeshStandardMaterial({ color: 0x6f4325 })); junk.position.set(0.2, 0.3, 2.2);
-      const junkSail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.1), goldMat); junkSail.position.set(0.2, 1.25, 2.2);
+      const junk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 0.72), new THREE.MeshStandardMaterial({ color: 0x6f4325 })); junk.position.set(0.55, 0.3, 2.4);
+      const junkSail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.1), goldMat); junkSail.position.set(0.55, 1.25, 2.4);
       // Oudong hilltop & royal chedei stupas on the right
-      const hill = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x2c4234, roughness: 0.9 })); hill.position.set(3.8, 1.15, -1.4);
-      const stupaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 0.9, 8), stuccoMat); stupaBase.position.set(3.8, 2.5, -1.4);
-      const stupaSpire = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.0, 8), goldMat); stupaSpire.position.set(3.8, 3.9, -1.4);
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x2c4234, roughness: 0.9 })); hill.position.set(4.1, 1.15, -1.4);
+      const stupaBase = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 0.9, 8), stuccoMat); stupaBase.position.set(4.1, 2.5, -1.4);
+      const stupaSpire = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.0, 8), goldMat); stupaSpire.position.set(4.1, 3.9, -1.4);
 
       const scanGrid = new THREE.GridHelper(15, 15, 0x22d3ee, 0x164e63); scanGrid.position.y = 0.22;
-      scene.add(river, portBank, viharaBody, viharaRoof, junk, junkSail, hill, stupaBase, stupaSpire, scanGrid);
-      const state = { theta: 0.55, targetTheta: 0.55, phi: 0.45, targetPhi: 0.45, radius: 13.0, targetRadius: 13.0, lookAt: new THREE.Vector3(-0.8, 1.2, 0.6), targetLookAt: new THREE.Vector3(-0.8, 1.2, 0.6), scanVisible: true };
+      scene.add(river, portBank, junk, junkSail, hill, stupaBase, stupaSpire, scanGrid);
+      const state = { theta: 0.68, targetTheta: 0.68, phi: 0.42, targetPhi: 0.42, radius: 10.6, targetRadius: 10.6, lookAt: new THREE.Vector3(-2.3, 1.65, 0.6), targetLookAt: new THREE.Vector3(-2.3, 1.65, 0.6), scanVisible: true };
       attachOrbitControls(c, state);
-      middleHero3D = { container: c, scene, camera, renderer, junk, junkSail, scanGrid, state };
+      middleHero3D = { container: c, scene, camera, renderer, junk, junkSail, watPhnomModel, scanGrid, state };
     }
 
     function setMiddle3DMode(m) {
       if (!middleHero3D) return;
       const port = m === 'port';
-      middleHero3D.state.targetLookAt.set(port ? -1.4 : 3.6, port ? 1.1 : 2.3, port ? 1.0 : -1.2);
-      middleHero3D.state.targetRadius = port ? 11.8 : 10.6;
-      document.getElementById('middle-3d-caption').textContent = port ? 'CHAKTOMUK & LOVEK • MARITIME RIVER CONFLUENCE' : 'PHNOM OUDONG • ROYAL CHEDEI STUPAS (1618–1866)';
+      middleHero3D.state.targetLookAt.set(port ? -2.3 : 3.9, port ? 1.65 : 2.3, port ? 0.6 : -1.2);
+      middleHero3D.state.targetRadius = port ? 9.8 : 10.6;
+      const bp = document.getElementById('m3d-btn-port');
+      const bh = document.getElementById('m3d-btn-hill');
+      if (bp && bh) {
+        bp.style.borderColor = port ? 'var(--accent-gold)' : 'var(--border-subtle)';
+        bp.style.color = port ? 'var(--accent-gold)' : 'var(--text-secondary)';
+        bp.style.background = port ? 'var(--accent-gold-soft)' : 'transparent';
+        bh.style.borderColor = !port ? 'var(--accent-gold)' : 'var(--border-subtle)';
+        bh.style.color = !port ? 'var(--accent-gold)' : 'var(--text-secondary)';
+        bh.style.background = !port ? 'var(--accent-gold-soft)' : 'transparent';
+      }
+      document.getElementById('middle-3d-caption').textContent = port ? 'WAT PHNOM (1372) • BIRTH OF PHNOM PENH' : 'PHNOM OUDONG • ROYAL CHEDEI STUPAS (1618–1866)';
     }
 
     function toggleMiddle3DScan() {
@@ -3630,9 +3690,17 @@
         angkor3D.monumentModel.waterBump.offset.x = (clockT * 0.016) % 1;
         angkor3D.monumentModel.waterBump.offset.y = (clockT * 0.011) % 1;
       }
-      if (activeChamber === 'middle' && middleHero3D && !isReducedMotion) {
-        middleHero3D.junk.position.z = 2.0 + Math.sin(clockT * 0.85) * 0.7;
-        middleHero3D.junkSail.position.z = middleHero3D.junk.position.z;
+      if (activeChamber === 'middle' && middleHero3D) {
+        if (middleHero3D.watPhnomModel && middleHero3D.watPhnomModel.userData && middleHero3D.watPhnomModel.userData.lod) {
+          middleHero3D.watPhnomModel.userData.lod.update(middleHero3D.camera);
+        }
+        if (!isReducedMotion) {
+          middleHero3D.junk.position.z = 2.0 + Math.sin(clockT * 0.85) * 0.7;
+          middleHero3D.junkSail.position.z = middleHero3D.junk.position.z;
+          if (middleHero3D.watPhnomModel && typeof window.updateWatPhnomAnimation === 'function') {
+            window.updateWatPhnomAnimation(middleHero3D.watPhnomModel, clockT);
+          }
+        }
       }
 
       for (let i = 0; i < entries.length; i++) {
@@ -3683,7 +3751,7 @@
         renderEvidenceCards('angkor-evidence-grid', ANGKOR_EVIDENCE_ITEMS);
         setAngkorShiftStep(0);
 
-        selectMiddleRiverTab('chaktomuk');
+        selectMiddleRiverTab('watphnom');
         selectMiddleOudongTab('oudong');
         inspectMiddleSite('chaktomuk');
         renderEvidenceCards('middle-evidence-grid', MIDDLE_EVIDENCE_ITEMS);

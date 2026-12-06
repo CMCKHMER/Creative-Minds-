@@ -44,6 +44,7 @@ describe('public Khmer Time Archive access', () => {
     expect(blocked(base + 'subjects/origins-data-lab.html')).toBe(false);
     expect(blocked(base + 'subjects/angkor-wat-3d.html#why-angkor-matters')).toBe(false);
     expect(blocked(base + 'subjects/phnom-penh-3d.html#chaktomuk-confluence')).toBe(false);
+    expect(blocked(base + 'subjects/wat-phnom-3d.html')).toBe(false);
     expect(blocked(base + 'subjects/independence-monument-3d.html')).toBe(false);
     expect(blocked(base + 'subjects/cambodia-flag-3d.html')).toBe(false);
     expect(blocked(base + 'subjects/cambodia-map-3d.html?era=angkor')).toBe(false);
@@ -51,6 +52,7 @@ describe('public Khmer Time Archive access', () => {
     expect(blocked(base + 'subjects/science.html', true)).toBe(true);
     expect(blocked(base + 'subjects/khmer-time-archive.html', true)).toBe(true);
     expect(blocked(base + 'subjects/angkor-wat-3d.html', true)).toBe(true);
+    expect(blocked(base + 'subjects/wat-phnom-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/independence-monument-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/cambodia-flag-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/cambodia-map-3d.html', true)).toBe(true);

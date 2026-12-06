@@ -38,6 +38,8 @@
     'khmer-origins-lab': 'Origins Data Lab covers Tonle Sap flood pulses and ten prehistoric archaeological sites.',
     'angkor-wat-3d': 'Angkor Wat 3D is ready — inspect sandstone lotus towers, bas-reliefs, and devata carvings.',
     'phnom-penh-3d': 'Phnom Penh 3D maps seven historic Chaktomuk landmarks with time layers and a guided tour.',
+    'wat-phnom-3d': 'Wat Phnom 3D brings Daun Penh’s 1372 hilltop sanctuary, Naga stairway, and Ponhea Yat stupa to life.',
+    'independence-monument-3d': 'Independence Monument 3D showcases Vann Molyvann’s 1958 lotus stupa, 100 Nagas, and Victory Flame.',
     'cambodia-flag-3d': 'Watch the slow-motion 3D silk Cambodian flag with golden lighting and interactive orbit.',
     'cambodia-map-3d': 'Explore Cambodia in 3D relief with rivers, province borders, and historical date layers.'
   };
