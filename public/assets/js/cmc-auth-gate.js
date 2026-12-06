@@ -307,6 +307,7 @@
              dest.pathname === base + 'subjects/angkor-wat-3d.html' ||
              dest.pathname === base + 'subjects/phnom-penh-3d.html' ||
              dest.pathname === base + 'subjects/cambodia-flag-3d.html' ||
+             dest.pathname === base + 'subjects/cambodia-map-3d.html' ||
              dest.pathname === base + 'subjects/science.html')) return;
       } catch (e) { /* invalid links remain subject to the normal gate */ }
     }
