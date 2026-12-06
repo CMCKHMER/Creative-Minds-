@@ -21,6 +21,24 @@ export interface TickerHighlight {
  */
 export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
   {
+    id: 'wat-phnom-3d',
+    badge: 'NEW',
+    title: 'Wat Phnom 3D Exhibit',
+    summary: 'Explore Daun Penh’s 1372 hill, Naga stairway & Ponhea Yat stupa',
+    href: './subjects/wat-phnom-3d.html',
+    accent: 'amber',
+    image: 'history-horizon.webp',
+  },
+  {
+    id: 'independence-monument-3d',
+    badge: 'NEW',
+    title: 'Independence Monument 3D',
+    summary: 'Vann Molyvann’s 1958 lotus stupa with 100 Nagas & Victory Flame',
+    href: './subjects/independence-monument-3d.html',
+    accent: 'cyan',
+    image: 'history-horizon.webp',
+  },
+  {
     id: 'cambodia-map-3d',
     badge: 'NEW',
     title: 'Cambodia 3D Spatial Map',

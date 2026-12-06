@@ -15,7 +15,8 @@
         }
     </script>
     <script src="../assets/vendor/three-r128.min.js"></script>
-    <script src="./independence-monument-3d.js?v=1"></script>
+    <script src="./independence-monument-3d.js?v=3"></script>
+    <script src="./wat-phnom-3d.js?v=1"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -167,6 +168,8 @@
                 <a href="./cambodia-history.html#modern" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Archive Hub</a>
                 <a href="./origins-data-lab.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Origins Lab</a>
                 <a href="./angkor-wat-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Angkor Wat 3D</a>
+                <a href="./wat-phnom-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Wat Phnom 3D</a>
+                <a href="./independence-monument-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Independence 3D</a>
                 <a href="./cambodia-map-3d.html?era=modern" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">3D Map</a>
                 <a href="./cambodia-flag-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">3D Flag</a>
             </nav>
@@ -401,6 +404,7 @@
                             <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">MONUMENT DETAIL HOTSPOTS</div>
                             <div id="ppDrawerHotspots" class="flex flex-wrap gap-1"></div>
                             <p id="ppDrawerHotspotNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);"></p>
+                            <a id="ppDrawerExhibitLink" href="./independence-monument-3d.html" class="archive-instrument-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border" style="color: var(--arch-gold); border-color: var(--arch-gold);">Open Full 3D Exhibit →</a>
                         </div>
                         <div class="grid grid-cols-2 gap-2 pt-1">
                             <div class="p-2 rounded-xl border" style="background: var(--arch-surface); border-color: var(--arch-border);">
@@ -426,7 +430,7 @@
                 <!-- Bottom Micro-Instruction Label -->
                 <div class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap text-[9px] sm:text-[10px] font-bold tracking-[0.18em] uppercase px-3 py-1 rounded-full border backdrop-blur-sm"
                      style="color: var(--arch-ink-muted); background: var(--arch-glass-bg); border-color: var(--arch-glass-border);">
-                    DRAG TO ROTATE • SCROLL TO ZOOM • KEYS: 1–5 VIEWS · L SUN · ←/→ TOUR
+                    DRAG TO ROTATE • SCROLL TO ZOOM • KEYS: 1–6 VIEWS · L SUN · ←/→ TOUR
                 </div>
             </div>
 
@@ -496,6 +500,10 @@
                                 class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
                             5 · INDEPENDENCE
                         </button>
+                        <button type="button" data-pp-preset="wat-phnom" aria-pressed="false"
+                                class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            6 · WAT PHNOM
+                        </button>
                     </div>
                     <p id="ppSolarNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);">
                         Night archive highlights the Chaktomuk riverfront and 7 illuminated heritage beacons.
@@ -540,6 +548,8 @@
                 <a href="./khmer-time-archive.html#modern" class="hover:underline">Modern Cambodia</a>
                 <a href="./origins-data-lab.html" class="hover:underline">Origins Data Lab</a>
                 <a href="./angkor-wat-3d.html" class="hover:underline">Angkor Wat 3D</a>
+                <a href="./wat-phnom-3d.html" class="hover:underline">Wat Phnom 3D</a>
+                <a href="./independence-monument-3d.html" class="hover:underline">Independence 3D</a>
                 <a href="./cambodia-map-3d.html?era=modern" class="hover:underline">3D Map</a>
                 <a href="./cambodia-flag-3d.html" class="hover:underline">3D Flag</a>
             </div>
@@ -586,7 +596,7 @@
             night:  { hour: 20.75, label: 'NIGHT LIGHTS', note: 'Night archive highlights the Chaktomuk riverfront and 7 illuminated heritage beacons.' }
         };
         const PP_SUN_ORDER = ['dawn', 'midday', 'golden', 'night'];
-        const PP_PRESET_ORDER = ['overview', 'confluence', 'royal', 'aerial', 'independence'];
+        const PP_PRESET_ORDER = ['overview', 'confluence', 'royal', 'aerial', 'independence', 'wat-phnom'];
         let ppSunHourTarget = activeTheme === 'dark' ? PP_SUN_PRESETS.night.hour : PP_SUN_PRESETS.midday.hour;
         let ppSunHourCurrent = ppSunHourTarget;
         let ppActiveSunPreset = activeTheme === 'dark' ? 'night' : 'midday';
@@ -702,14 +712,14 @@
                 category: 'RELIGIOUS / HISTORICAL ORIGIN',
                 tier: 'city',
                 pos: [-2.4, 0.05, -3.4],
-                camPos: [-6.8, 5.2, 2.2],
-                target: [-2.4, 0.7, -3.4],
-                shortDesc: 'Hilltop pagoda sanctuary crowning the small rise that gave Phnom Penh its name.',
-                significance: 'Marks the founding sacred hill associated with Lady Penh and early Chaktomuk urban settlement.',
-                culturalSignificance: 'Enduring spiritual landmark and public hilltop sanctuary in northern central Phnom Penh.',
-                architecturalNotes: 'Elevated laterite/masonry hill terrace topped by a banded bell stupa (chedei), sanctuary vihara, and grand eastern staircase.',
-                period: '14th Century origins; rebuilt across later centuries',
-                thenNow: 'From sacred hilltop origin to a leafy urban sanctuary surrounded by central avenues.',
+                camPos: [0.8, 2.7, -0.4],
+                target: [-2.4, 0.65, -3.4],
+                shortDesc: 'Sacred ~27m wooded hill sanctuary associated with Lady Penh (c. 1372 CE) that gave Phnom Penh its name.',
+                significance: 'Royal chronicles recount that Daun Penh discovered four bronze Buddha statues inside a hollow koki tree and raised this sanctuary hill; King Ponhea Yat later moved the capital here.',
+                culturalSignificance: 'Enduring spiritual zero-point of Phnom Penh, celebrated during Khmer New Year with candlelight at Daun Penh’s shrine.',
+                architecturalNotes: 'Laterite-terraced hill ascended via the Grand Eastern Naga Stairway, topped by the 3-tiered Preah Vihear (rebuilt 1926), Daun Penh’s pavilion, and King Ponhea Yat’s great western chedei stupa.',
+                period: 'c. 1372 CE tradition; Vihear rebuilt 1926',
+                thenNow: 'From sacred hilltop origin (Phnom Daun Penh) to a forested urban sanctuary crowning northern Norodom Boulevard.',
                 related: ['chaktomuk-confluence', 'royal-palace'],
                 sources: 'Khmer Time Archive Urban Gazetteer'
             },
@@ -779,8 +789,8 @@
                 shortDesc: 'Lotus-form monument at the intersection of Norodom and Sihanouk boulevards.',
                 significance: 'Commemorates Cambodia’s independence from French protectorate rule in 1953.',
                 culturalSignificance: 'Focal civic landmark for national commemorations and ceremonial boulevard axes.',
-                architecturalNotes: 'Designed by Cambodian architect Vann Molyvann as a vertical tiered lotus form with naga corner ornaments inspired by classical Khmer prasat architecture.',
-                period: 'Dedicated 1958',
+                architecturalNotes: 'Designed by Cambodian architect Vann Molyvann (37m tall) as five ascending lotus tiers guarded by 100 seven-headed Nagas inspired by Banteay Srei.',
+                period: '1958 – 1962 (honoring Nov 9, 1953)',
                 thenNow: 'Civic boulevard roundabout and national independence memorial.',
                 related: ['national-museum', 'central-market'],
                 sources: 'Modern Khmer Architecture Archive'
@@ -871,13 +881,33 @@
                 updateCompanionPrompt('Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
             };
 
-            function showIndependenceHotspotNote(hotspotId) {
+            function getMonumentHotspotConfig(landmarkId) {
+                if (landmarkId === 'independence-monument' && Array.isArray(window.INDEPENDENCE_MONUMENT_HOTSPOTS)) {
+                    return {
+                        items: window.INDEPENDENCE_MONUMENT_HOTSPOTS,
+                        href: './independence-monument-3d.html',
+                        label: 'Open Full Independence 3D Exhibit →'
+                    };
+                }
+                if (landmarkId === 'wat-phnom' && Array.isArray(window.WAT_PHNOM_HOTSPOTS)) {
+                    return {
+                        items: window.WAT_PHNOM_HOTSPOTS,
+                        href: './wat-phnom-3d.html',
+                        label: 'Open Full Wat Phnom 3D Exhibit →'
+                    };
+                }
+                return null;
+            }
+
+            let activeHotspotLandmarkId = 'independence-monument';
+            function showMonumentHotspotNote(hotspotId, landmarkId) {
+                const targetId = landmarkId || activeHotspotLandmarkId;
+                const cfg = getMonumentHotspotConfig(targetId);
                 const wrap = document.getElementById('ppDrawerHotspotsWrap');
                 const noteEl = document.getElementById('ppDrawerHotspotNote');
                 const listEl = document.getElementById('ppDrawerHotspots');
-                const items = Array.isArray(window.INDEPENDENCE_MONUMENT_HOTSPOTS) ? window.INDEPENDENCE_MONUMENT_HOTSPOTS : [];
-                if (!wrap || !noteEl || !listEl || !items.length) return;
-                const chosen = items.find(h => h.id === hotspotId) || items[0];
+                if (!wrap || !noteEl || !listEl || !cfg || !cfg.items.length) return;
+                const chosen = cfg.items.find(h => h.id === hotspotId) || cfg.items[0];
                 noteEl.textContent = chosen.title + ' — ' + chosen.text;
                 listEl.querySelectorAll('button[data-mon-hotspot]').forEach(b => {
                     const active = b.getAttribute('data-mon-hotspot') === chosen.id;
@@ -900,11 +930,13 @@
                 document.getElementById('ppDrawerSources').textContent = lm.sources;
                 const hsWrap = document.getElementById('ppDrawerHotspotsWrap');
                 const hsList = document.getElementById('ppDrawerHotspots');
-                const hsItems = lm.id === 'independence-monument' && Array.isArray(window.INDEPENDENCE_MONUMENT_HOTSPOTS) ? window.INDEPENDENCE_MONUMENT_HOTSPOTS : [];
+                const hsLink = document.getElementById('ppDrawerExhibitLink');
+                const cfg = getMonumentHotspotConfig(lm.id);
                 if (hsWrap && hsList) {
-                    if (hsItems.length) {
+                    if (cfg && cfg.items.length) {
+                        activeHotspotLandmarkId = lm.id;
                         hsList.innerHTML = '';
-                        hsItems.forEach(item => {
+                        cfg.items.forEach(item => {
                             const btn = document.createElement('button');
                             btn.type = 'button';
                             btn.setAttribute('data-mon-hotspot', item.id);
@@ -912,13 +944,17 @@
                             btn.className = 'archive-instrument-btn px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider border';
                             btn.textContent = item.title;
                             btn.addEventListener('click', () => {
-                                showIndependenceHotspotNote(item.id);
+                                showMonumentHotspotNote(item.id, lm.id);
                                 updateCompanionPrompt(item.title + ': ' + item.text);
                             });
                             hsList.appendChild(btn);
                         });
+                        if (hsLink) {
+                            hsLink.setAttribute('href', cfg.href);
+                            hsLink.textContent = cfg.label;
+                        }
                         hsWrap.classList.remove('hidden');
-                        showIndependenceHotspotNote(hsItems[0].id);
+                        showMonumentHotspotNote(cfg.items[0].id, lm.id);
                     } else {
                         hsWrap.classList.add('hidden');
                     }
@@ -1157,6 +1193,9 @@
             let independenceMonumentObj = null;
             let independenceNightApplied = null;
             let independenceHotspotMeshes = [];
+            let watPhnomObj = null;
+            let watPhnomNightApplied = null;
+            let watPhnomHotspotMeshes = [];
 
             PHNOM_PENH_LANDMARKS.forEach(lm => {
                 const g = new THREE.Group();
@@ -1164,15 +1203,45 @@
                 let mainMesh;
 
                 if (lm.id === 'wat-phnom') {
-                    // Stepped leafy hill + octagonal chedei bell stupa + eastern stair + vihara
-                    const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.15, 0.28, 16), parkMat); h1.position.y = 0.14;
-                    const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.85, 0.28, 16), landmarkStoneMat); h2.position.y = 0.42;
-                    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.40, 0.22, 8), landmarkStoneMat); base.position.y = 0.67;
-                    const stupa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.28, 0.88, 8), landmarkGoldMat); stupa.position.y = 1.22;
-                    const vihara = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.30), landmarkStoneMat); vihara.position.set(0.32, 0.66, 0);
-                    const stair = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.24), landmarkStoneMat); stair.position.set(0.75, 0.28, 0); stair.rotation.z = -0.52;
-                    g.add(h1, h2, base, stupa, vihara, stair);
-                    mainMesh = stupa;
+                    // Canonical Wat Phnom (c. 1372 CE): forested hill, Grand Eastern Naga Stairway, Preah Vihear, Daun Penh shrine & Ponhea Yat stupa
+                    const wpRing = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.28, 0.06, 28), roadCreamMat);
+                    wpRing.position.y = 0.03;
+                    wpRing.receiveShadow = !isMobileDevice;
+                    g.add(wpRing);
+                    if (typeof window.createWatPhnomMonument === 'function') {
+                        const wp = window.createWatPhnomMonument({
+                            name: 'WatPhnom',
+                            night: ppNightMode,
+                            hotspots: true,
+                            shadows: !isMobileDevice,
+                            lanternSprites: !isMobileDevice,
+                            mediumDistance: 6.5,
+                            distantDistance: 14.5
+                        });
+                        if (wp) {
+                            wp.scale.set(1.02, 1.32, 1.02);
+                            wp.position.set(0, 0.05, 0);
+                            // Rotate +90° so the Grand Eastern Naga Stairway (+Z) faces East (+X toward riverfront)
+                            wp.rotation.y = Math.PI * 0.5;
+                            wp.userData.landmarkId = lm.id;
+                            g.add(wp);
+                            watPhnomObj = wp;
+                            watPhnomNightApplied = ppNightMode;
+                            watPhnomHotspotMeshes = Array.isArray(wp.userData.hotspotMeshes) ? wp.userData.hotspotMeshes : [];
+                        }
+                    }
+                    if (!watPhnomObj) {
+                        const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.15, 0.28, 16), parkMat); h1.position.y = 0.14;
+                        const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.85, 0.28, 16), landmarkStoneMat); h2.position.y = 0.42;
+                        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.40, 0.22, 8), landmarkStoneMat); base.position.y = 0.67;
+                        const stupa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.28, 0.88, 8), landmarkGoldMat); stupa.position.y = 1.22;
+                        const vihara = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.30), landmarkStoneMat); vihara.position.set(0.32, 0.66, 0);
+                        const stair = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.24), landmarkStoneMat); stair.position.set(0.75, 0.28, 0); stair.rotation.z = -0.52;
+                        g.add(h1, h2, base, stupa, vihara, stair);
+                        mainMesh = stupa;
+                    } else {
+                        mainMesh = wpRing;
+                    }
                 } else if (lm.id === 'royal-palace') {
                     // Walled court + cruciform Throne Hall with slender central spire + Silver Pagoda
                     const wall = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 1.6), landmarkStoneMat); wall.position.y = 0.07;
@@ -1208,8 +1277,8 @@
                             night: ppNightMode,
                             hotspots: true,
                             shadows: !isMobileDevice,
-                            mediumDistance: 9.5,
-                            distantDistance: 21.0
+                            mediumDistance: 6.5,
+                            distantDistance: 14.5
                         });
                         if (mon) {
                             mon.scale.setScalar(0.10);
@@ -1325,6 +1394,10 @@
                         vis.cyanEdges.visible = false;
                         vis.goldEdges.visible = false;
                         window.setIndependenceMonumentHover(independenceMonumentObj, match);
+                    } else if (id === 'wat-phnom' && watPhnomObj && typeof window.setWatPhnomHover === 'function') {
+                        vis.cyanEdges.visible = false;
+                        vis.goldEdges.visible = false;
+                        window.setWatPhnomHover(watPhnomObj, match);
                     } else {
                         vis.cyanEdges.visible = match;
                         vis.goldEdges.visible = match;
@@ -1333,9 +1406,12 @@
                 cityBlockMat.opacity = activeId ? 0.72 : 0.96;
                 cityWireMat.opacity = activeId ? 0.42 : (ppNightMode ? 0.22 : 0.28);
             }
-            function syncIndependenceHotspots(visible) {
+            function syncMonumentHotspots(activeId) {
                 if (independenceMonumentObj && typeof window.setIndependenceMonumentHotspotsVisible === 'function') {
-                    window.setIndependenceMonumentHotspotsVisible(independenceMonumentObj, visible);
+                    window.setIndependenceMonumentHotspotsVisible(independenceMonumentObj, activeId === 'independence-monument');
+                }
+                if (watPhnomObj && typeof window.setWatPhnomHotspotsVisible === 'function') {
+                    window.setWatPhnomHotspotsVisible(watPhnomObj, activeId === 'wat-phnom');
                 }
             }
 
@@ -1382,7 +1458,7 @@
                 if (connectorLine) connectorLine.setAttribute('opacity', '0');
                 if (!selectedLandmark) {
                     applyLandmarkHighlight(null);
-                    syncIndependenceHotspots(false);
+                    syncMonumentHotspots(null);
                 }
             }
 
@@ -1408,10 +1484,12 @@
                 showHoverCard(lm);
                 focusCameraOnLandmark(lm);
                 openLandmarkDrawer(lm);
-                syncIndependenceHotspots(lm.id === 'independence-monument');
+                syncMonumentHotspots(lm.id);
                 updateCompanionPrompt(lm.id === 'independence-monument'
-                    ? 'Inspecting Independence Monument. Tap any golden hotspot node or detail chip to study Vann Molyvann\u2019s design.'
-                    : 'Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
+                    ? 'Inspecting Independence Monument. Tap any golden hotspot node or open the full 3D exhibit inside the dossier.'
+                    : (lm.id === 'wat-phnom'
+                        ? 'Inspecting Wat Phnom (c. 1372 CE). Tap any golden hotspot node or open the full Wat Phnom 3D exhibit inside the dossier.'
+                        : 'Inspecting ' + lm.name + '. Continue exploring nearby historical sites.'));
             };
 
             document.getElementById('ppExploreLandmarkBtn').addEventListener('click', () => {
@@ -1477,7 +1555,7 @@
                 const moved = Math.hypot(e.clientX - downPtr.x, e.clientY - downPtr.y);
                 dragMode = null;
                 if (moved < 6) {
-                    const visibleHotspots = independenceHotspotMeshes.filter(m => m.visible);
+                    const visibleHotspots = independenceHotspotMeshes.concat(watPhnomHotspotMeshes).filter(m => m.visible);
                     if (visibleHotspots.length > 0) {
                         const rect = dom.getBoundingClientRect();
                         ptrNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1485,11 +1563,14 @@
                         raycaster.setFromCamera(ptrNdc, camera);
                         const hsHits = raycaster.intersectObjects(visibleHotspots, false);
                         if (hsHits.length > 0) {
-                            const ud = hsHits[0].object.userData;
-                            const indLm = PHNOM_PENH_LANDMARKS.find(x => x.id === 'independence-monument');
-                            if (indLm && drawerEl && drawerEl.classList.contains('hidden')) openLandmarkDrawer(indLm);
-                            if (ud && ud.id) showIndependenceHotspotNote(ud.id);
-                            if (ud && ud.title && ud.text) updateCompanionPrompt(ud.title + ': ' + ud.text);
+                            const ud = hsHits[0].object.userData || {};
+                            const targetLmId = ud.monument === 'wat-phnom' ? 'wat-phnom' : 'independence-monument';
+                            const targetLm = PHNOM_PENH_LANDMARKS.find(x => x.id === targetLmId);
+                            if (targetLm && drawerEl && (drawerEl.classList.contains('hidden') || activeHotspotLandmarkId !== targetLmId)) {
+                                openLandmarkDrawer(targetLm);
+                            }
+                            if (ud.id) showMonumentHotspotNote(ud.id, targetLmId);
+                            if (ud.title && ud.text) updateCompanionPrompt(ud.title + ': ' + ud.text);
                         }
                     }
                 }
@@ -1549,12 +1630,14 @@
                     ppOrbit.targetTheta = 0.0; ppOrbit.targetPhi = 0.36; ppOrbit.targetRadius = 22.8; ppOrbit.targetPan.set(0.4, 0.0, 0.4);
                 } else if (key === 'independence') {
                     ppOrbit.targetTheta = 0.78; ppOrbit.targetPhi = 1.06; ppOrbit.targetRadius = 4.4; ppOrbit.targetPan.set(-0.9, 0.68, 3.6);
-                    syncIndependenceHotspots(true);
+                    syncMonumentHotspots('independence-monument');
+                    return;
+                } else if (key === 'wat-phnom') {
+                    ppOrbit.targetTheta = 0.86; ppOrbit.targetPhi = 1.04; ppOrbit.targetRadius = 4.6; ppOrbit.targetPan.set(-2.4, 0.65, -3.4);
+                    syncMonumentHotspots('wat-phnom');
                     return;
                 }
-                if (!selectedLandmark || selectedLandmark.id !== 'independence-monument') {
-                    syncIndependenceHotspots(false);
-                }
+                syncMonumentHotspots(selectedLandmark ? selectedLandmark.id : null);
             };
             if (connBtn) {
                 connBtn.addEventListener('click', () => {
@@ -1584,6 +1667,10 @@
                     window.setIndependenceMonumentArchiveMode(independenceMonumentObj, ppNightMode);
                     independenceNightApplied = ppNightMode;
                 }
+                if (watPhnomObj && typeof window.setWatPhnomArchiveMode === 'function') {
+                    window.setWatPhnomArchiveMode(watPhnomObj, ppNightMode);
+                    watPhnomNightApplied = ppNightMode;
+                }
             };
 
             const transitionBanner = document.getElementById('ppTransitionBanner');
@@ -1607,12 +1694,12 @@
                 tourCounter.textContent = 'STOP ' + String(cityTourIdx + 1).padStart(2, '0') + ' / ' + String(PHNOM_PENH_LANDMARKS.length).padStart(2, '0');
                 tourStatus.textContent = 'Guided stop: ' + lm.name;
                 selectedLandmark = lm; showHoverCard(lm); focusCameraOnLandmark(lm);
-                syncIndependenceHotspots(lm.id === 'independence-monument');
+                syncMonumentHotspots(lm.id);
             }
             document.getElementById('ppStartTourBtn').addEventListener('click', () => { tourControls.classList.remove('hidden'); goCityTourStop(0); });
             document.getElementById('ppTourPrevBtn').addEventListener('click', () => goCityTourStop(cityTourIdx - 1));
             document.getElementById('ppTourNextBtn').addEventListener('click', () => goCityTourStop(cityTourIdx + 1));
-            document.getElementById('ppTourExitBtn').addEventListener('click', () => { selectedLandmark = null; syncIndependenceHotspots(false); tourControls.classList.add('hidden'); hideHoverCard(); tourStatus.textContent = 'Free 3D city exploration active.'; });
+            document.getElementById('ppTourExitBtn').addEventListener('click', () => { selectedLandmark = null; syncMonumentHotspots(null); tourControls.classList.add('hidden'); hideHoverCard(); tourStatus.textContent = 'Free 3D city exploration active.'; });
 
             // Deep-link hash support (e.g. #chaktomuk-confluence from Middle Period chamber)
             function applyPhnomPenhHash() {
@@ -1657,6 +1744,10 @@
                 if (independenceMonumentObj && solarNight !== independenceNightApplied && typeof window.setIndependenceMonumentArchiveMode === 'function') {
                     window.setIndependenceMonumentArchiveMode(independenceMonumentObj, solarNight);
                     independenceNightApplied = solarNight;
+                }
+                if (watPhnomObj && solarNight !== watPhnomNightApplied && typeof window.setWatPhnomArchiveMode === 'function') {
+                    window.setWatPhnomArchiveMode(watPhnomObj, solarNight);
+                    watPhnomNightApplied = solarNight;
                 }
 
                 // East (+X Mekong confluence) -> Zenith -> West (-X) solar arc
@@ -1714,7 +1805,7 @@
                 } else if (event.key === 'r' || event.key === 'R') {
                     selectedLandmark = null; hideHoverCard();
                     selectPpCameraPreset('overview');
-                } else if (event.key >= '1' && event.key <= '5') {
+                } else if (event.key >= '1' && event.key <= '6') {
                     const pKey = PP_PRESET_ORDER[Number(event.key) - 1];
                     if (pKey) selectPpCameraPreset(pKey);
                 }
@@ -1753,8 +1844,17 @@
                 if (independenceMonumentObj && independenceMonumentObj.userData && independenceMonumentObj.userData.lod) {
                     independenceMonumentObj.userData.lod.update(camera);
                 }
+                if (watPhnomObj && watPhnomObj.userData && watPhnomObj.userData.lod) {
+                    watPhnomObj.userData.lod.update(camera);
+                }
 
                 if (!reducedMotion) {
+                    if (independenceMonumentObj && typeof window.updateIndependenceMonumentFlame === 'function') {
+                        window.updateIndependenceMonumentFlame(independenceMonumentObj, t);
+                    }
+                    if (watPhnomObj && typeof window.updateWatPhnomAnimation === 'function') {
+                        window.updateWatPhnomAnimation(watPhnomObj, t);
+                    }
                     riverWaterMat.opacity = (ppNightMode ? 0.86 : 0.80) + Math.sin(t * 1.1) * 0.03;
                     confluenceRings.forEach((rg, i) => {
                         const s = 1 + 0.08 * Math.sin(t * 1.8 + i * 1.5);

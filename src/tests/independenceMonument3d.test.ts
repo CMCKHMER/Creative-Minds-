@@ -7,19 +7,15 @@ import { describe, expect, it } from 'vitest';
 const root = process.cwd();
 
 function makeMock2dContext() {
-  const ops = { fillRect: 0, arc: 0, stroke: 0 };
+  const ops = { fillRect: 0, gradients: 0 };
   return {
     ops,
     fillStyle: '',
-    strokeStyle: '',
-    lineWidth: 1,
     fillRect() { ops.fillRect++; },
-    beginPath() {},
-    arc() { ops.arc++; },
-    fill() {},
-    moveTo() {},
-    lineTo() {},
-    stroke() { ops.stroke++; },
+    createRadialGradient() {
+      ops.gradients++;
+      return { addColorStop() {} };
+    },
   };
 }
 
@@ -29,6 +25,9 @@ function bootThreeWithMonument(withCanvas = true) {
     console,
     Math,
     Date,
+    Float32Array,
+    Uint16Array,
+    Uint32Array,
     setTimeout,
     clearTimeout,
     performance: { now: () => 0 },
@@ -55,20 +54,65 @@ function bootThreeWithMonument(withCanvas = true) {
   return { win: sandbox as any, ctx2dList };
 }
 
-describe('independence-monument-3d.js canonical detail pass (Three.js r128)', () => {
-  it('builds procedural stone textures (r128 sRGBEncoding) + 3-level LOD monument with hover outline, day/night mode, and 5 hotspots', () => {
+function measureRenderBudget(obj: {
+  traverse: (fn: (c: {
+    isMesh?: boolean;
+    isInstancedMesh?: boolean;
+    count?: number;
+    castShadow?: boolean;
+    geometry?: { index?: { count: number }; attributes?: { position?: { count: number } } };
+  }) => void) => void;
+}) {
+  let meshes = 0;
+  let totalRenderedTris = 0;
+  let shadowCasters = 0;
+  let shadowTris = 0;
+  obj.traverse((c) => {
+    if (!c.isMesh || !c.geometry) return;
+    meshes++;
+    const g = c.geometry;
+    const t = g.index ? g.index.count / 3 : (g.attributes?.position?.count ?? 0) / 3;
+    const mult = c.isInstancedMesh ? (c.count ?? 1) : 1;
+    totalRenderedTris += t * mult;
+    if (c.castShadow) {
+      shadowCasters++;
+      shadowTris += t * mult;
+    }
+  });
+  return {
+    meshes,
+    totalRenderedTris: Math.round(totalRenderedTris),
+    shadowCasters,
+    shadowTris: Math.round(shadowTris),
+  };
+}
+
+describe('independence-monument-3d.js canonical Vimean Ekareach v3 (Three.js r128)', () => {
+  it('builds fast procedural sandstone textures, 100 Nagas, 128 petals, Victory Flame, 3-level LOD, hover outline, day/night mode, and 5 hotspots within strict perf budgets', () => {
     const { win, ctx2dList } = bootThreeWithMonument(true);
     const { THREE } = win;
     expect(typeof win.createIndependenceMonument).toBe('function');
+    expect(typeof win.updateIndependenceMonumentFlame).toBe('function');
 
-    const monument = win.createIndependenceMonument({ night: false, hotspots: true, mediumDistance: 9.5, distantDistance: 21.0 });
+    const monument = win.createIndependenceMonument({
+      night: false,
+      hotspots: true,
+      shadows: true,
+      mediumDistance: 6.5,
+      distantDistance: 14.5,
+    });
     expect(monument).toBeTruthy();
     expect(monument.userData.independenceMonument).toBe(true);
+    expect(monument.userData.designVersion).toBe('vimean-ekareach-v3');
+    expect(monument.userData.nagaCount).toBe(100);
+    expect(monument.userData.petalCount).toBe(128);
 
-    // Procedural color + bump CanvasTextures generated cleanly with r128 encoding
-    expect(ctx2dList).toHaveLength(2);
-    expect(ctx2dList[0].ops.arc).toBe(1500);
-    expect(ctx2dList[1].ops.fillRect).toBeGreaterThan(9000);
+    // Lightweight 256x256 sandstone albedo + bump + 64x64 radial glow sprite textures (<1500 fillRects per canvas)
+    expect(ctx2dList.length).toBeGreaterThanOrEqual(3);
+    expect(ctx2dList[0].ops.fillRect).toBeGreaterThan(1200);
+    expect(ctx2dList[0].ops.fillRect).toBeLessThan(2000);
+    expect(ctx2dList[1].ops.fillRect).toBeGreaterThan(1200);
+    expect(ctx2dList[2].ops.gradients).toBe(1);
     expect(monument.userData.materials.stone.map).toBeTruthy();
     expect(monument.userData.materials.stone.bumpMap).toBeTruthy();
     expect(monument.userData.materials.stone.map.encoding).toBe(THREE.sRGBEncoding);
@@ -76,29 +120,43 @@ describe('independence-monument-3d.js canonical detail pass (Three.js r128)', ()
     const lod = monument.userData.lod;
     expect(lod).toBeInstanceOf(THREE.LOD);
     expect(lod.levels).toHaveLength(3);
-    expect(lod.levels.map((l: { distance: number }) => l.distance)).toEqual([0, 9.5, 21.0]);
+    expect(lod.levels.map((l: { distance: number }) => l.distance)).toEqual([0, 6.5, 14.5]);
 
-    // Close LOD carries richer geometry than medium & distant (vertical fins + 4 Naga tiers + 26-seg lathe bud)
-    const countMeshes = (obj: { traverse: (fn: (c: { isMesh?: boolean }) => void) => void }) => {
-      let n = 0;
-      obj.traverse((c) => { if (c.isMesh) n++; });
-      return n;
-    };
-    const closeCount = countMeshes(lod.levels[0].object);
-    const mediumCount = countMeshes(lod.levels[1].object);
-    const distantCount = countMeshes(lod.levels[2].object);
-    expect(closeCount).toBeGreaterThan(mediumCount);
-    expect(mediumCount).toBeGreaterThan(distantCount);
+    // Verify instanced 100 Nagas, 128 Lotus Petals, Victory Flame sanctuary, and Lathe spire
+    const closeObj = lod.levels[0].object;
+    const nagaMesh = closeObj.getObjectByName('GuardianNagas100');
+    const petalMesh = closeObj.getObjectByName('LotusPetals128');
+    expect(nagaMesh).toBeInstanceOf(THREE.InstancedMesh);
+    expect(nagaMesh.count).toBe(100);
+    expect(petalMesh).toBeInstanceOf(THREE.InstancedMesh);
+    expect(petalMesh.count).toBe(128);
+    expect(closeObj.getObjectByName('VictoryFlameSanctuary')).toBeTruthy();
+    expect(closeObj.getObjectByName('LotusSpireFinial')).toBeTruthy();
 
-    // Fits flush on the Phnom Penh roundabout at scale 0.10
+    // Enforce lightweight GPU budget so opening pages stays lag-free
+    const closeBudget = measureRenderBudget(closeObj);
+    const mediumBudget = measureRenderBudget(lod.levels[1].object);
+    const distantBudget = measureRenderBudget(lod.levels[2].object);
+    expect(closeBudget.meshes).toBeLessThanOrEqual(52);
+    expect(closeBudget.totalRenderedTris).toBeLessThanOrEqual(15000);
+    expect(closeBudget.shadowCasters).toBeLessThanOrEqual(10);
+    expect(closeBudget.shadowTris).toBeLessThanOrEqual(1500);
+    expect(closeBudget.totalRenderedTris).toBeGreaterThan(mediumBudget.totalRenderedTris);
+    expect(mediumBudget.totalRenderedTris).toBeGreaterThan(distantBudget.totalRenderedTris);
+
+    // Animated flame flicker updates flame cone & glow sprite cleanly
+    win.updateIndependenceMonumentFlame(monument, 0.25);
+    expect(monument.userData.flame.mesh.scale.y).not.toBe(1.0);
+    expect(monument.userData.flame.sprite.scale.x).toBeGreaterThan(2.5);
+
+    // Spire tip fits cleanly at scale 0.10 on the Phnom Penh roundabout
     monument.scale.setScalar(0.10);
     const box = new THREE.Box3().setFromObject(monument);
-    const size = box.getSize(new THREE.Vector3());
-    expect(size.y).toBeGreaterThan(1.25);
-    expect(size.y).toBeLessThan(1.45);
-    expect(size.x).toBeLessThan(1.60);
+    expect(box.max.y).toBeGreaterThan(1.28);
+    expect(box.max.y).toBeLessThan(1.42);
+    expect(box.max.x - box.min.x).toBeLessThan(1.60);
 
-    // Hover toggles cyan tier outline + gold accent without turning stone masonry gold
+    // Hover toggles cyan tier outline without turning sandstone gold
     const dayStoneHex = monument.userData.materials.stone.color.getHex();
     win.setIndependenceMonumentHover(monument, true);
     expect(monument.userData.outlineGroup.visible).toBe(true);
@@ -107,12 +165,12 @@ describe('independence-monument-3d.js canonical detail pass (Three.js r128)', ()
     win.setIndependenceMonumentHover(monument, false);
     expect(monument.userData.outlineGroup.visible).toBe(false);
 
-    // Day / Night archive mode shifts stone masonry darker with subtle upward emissive glow
+    // Day / Night archive mode shifts sandstone deeper with warm amber uplight emissive
     win.setIndependenceMonumentArchiveMode(monument, true);
-    expect(monument.userData.materials.stone.color.getHex()).toBe(0x6f3b2a);
+    expect(monument.userData.materials.stone.color.getHex()).toBe(0x8C433B);
     expect(monument.userData.materials.stone.emissiveIntensity).toBeGreaterThan(0);
     win.setIndependenceMonumentArchiveMode(monument, false);
-    expect(monument.userData.materials.stone.color.getHex()).toBe(0xa5654a);
+    expect(monument.userData.materials.stone.color.getHex()).toBe(0xB85D52);
     expect(monument.userData.materials.stone.emissiveIntensity).toBe(0);
 
     // 5 educational hotspots start hidden and toggle cleanly
@@ -129,6 +187,31 @@ describe('independence-monument-3d.js canonical detail pass (Three.js r128)', ()
     const cam = win.getIndependenceMonumentCameraTarget(monument);
     expect(Number.isFinite(cam.position.x)).toBe(true);
     expect(cam.position.y).toBeGreaterThan(cam.target.y);
+  });
+
+  it('builds true 37-meter architectural scale within strict perf budget in standalone showcase mode', () => {
+    const { win } = bootThreeWithMonument(true);
+    const { THREE } = win;
+    const full = win.createIndependenceMonument({
+      rawMeters: true,
+      includeTerrace: true,
+      singleLevel: true,
+      hotspots: false,
+      shadows: true,
+      flameLight: true,
+      skipArchiveColorMode: true,
+    });
+    expect(full.userData.lod.levels).toHaveLength(1);
+    expect(full.userData.flame.light).toBeInstanceOf(THREE.PointLight);
+    const budget = measureRenderBudget(full);
+    expect(budget.meshes).toBeLessThanOrEqual(55);
+    expect(budget.totalRenderedTris).toBeLessThanOrEqual(15000);
+    expect(budget.shadowCasters).toBeLessThanOrEqual(10);
+
+    const spire = full.getObjectByName('LotusSpireFinial');
+    const spireBox = new THREE.Box3().setFromObject(spire);
+    expect(spireBox.max.y).toBeGreaterThan(36.8);
+    expect(spireBox.max.y).toBeLessThan(37.6);
   });
 
   it('replaceIndependenceMonument swaps an existing placeholder gracefully even without a 2D canvas', () => {
@@ -156,19 +239,32 @@ describe('independence-monument-3d.js canonical detail pass (Three.js r128)', ()
     expect(replaced.userData.lod.levels[1].distance).toBeCloseTo(3.0, 4);
   });
 
-  it('wires the canonical module in <head> of both phnom-penh-3d.html and khmer-time-archive.html', () => {
-    for (const rel of ['public/subjects/phnom-penh-3d.html', 'public/subjects/khmer-time-archive.html']) {
+  it('wires the canonical v3 script across all 3 pages and keeps independence-monument-3d.html lightweight & offline', () => {
+    for (const rel of [
+      'public/subjects/independence-monument-3d.html',
+      'public/subjects/phnom-penh-3d.html',
+      'public/subjects/khmer-time-archive.html',
+    ]) {
       const html = readFileSync(resolve(root, rel), 'utf8');
       const head = html.slice(0, html.indexOf('</head>'));
-      expect(head).toContain('./independence-monument-3d.js?v=1');
+      expect(head).toContain('./independence-monument-3d.js?v=3');
       expect(html).toContain('window.createIndependenceMonument');
-      expect(html).toContain('setIndependenceMonumentArchiveMode');
-      expect(html).toContain('.lod.update(');
+      expect(html).toContain('updateIndependenceMonumentFlame');
     }
 
-    const ppHtml = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
-    expect(ppHtml).toContain('setIndependenceMonumentHover');
-    expect(ppHtml).toContain('setIndependenceMonumentHotspotsVisible');
-    expect(ppHtml).toContain('ppDrawerHotspotsWrap');
+    const exhibitHtml = readFileSync(resolve(root, 'public/subjects/independence-monument-3d.html'), 'utf8');
+    expect(exhibitHtml).toContain('../assets/vendor/three-r128.min.js');
+    expect(exhibitHtml).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com/i);
+    expect(exhibitHtml).not.toMatch(/CMC_GATE\.guard\s*\(/);
+    // Performance guardrails: no backdrop-filter blur over WebGL, static shadows, bounded pixel budget
+    expect(exhibitHtml).not.toMatch(/backdrop-filter\s*:/i);
+    expect(exhibitHtml).toContain('shadowMap.autoUpdate = false');
+    expect(exhibitHtml).toContain('maxDim = 1280');
+    expect(exhibitHtml).toContain('data-mode="day"');
+    expect(exhibitHtml).toContain('data-mode="golden"');
+    expect(exhibitHtml).toContain('data-mode="night"');
+    expect(exhibitHtml).toContain('data-hotspot="symbolism"');
+    expect(exhibitHtml).toContain('id="expand-btn"');
+    expect(exhibitHtml).toContain('id="orbit-toggle-btn"');
   });
 });

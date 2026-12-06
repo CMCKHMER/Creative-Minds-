@@ -120,6 +120,8 @@ function resolveHighlightRoute(href: string): { routeId: string; routeTitle: str
   if (href.includes('cambodia-map-3d.html')) return { routeId: 'cambodia-map-3d', routeTitle: 'Cambodia 3D Spatial Map' };
   if (href.includes('cambodia-flag-3d.html')) return { routeId: 'cambodia-flag-3d', routeTitle: 'Cambodia 3D Flag Showcase' };
   if (href.includes('angkor-wat-3d.html')) return { routeId: 'angkor-wat-3d', routeTitle: 'Angkor Wat 3D Reconstruction' };
+  if (href.includes('wat-phnom-3d.html')) return { routeId: 'wat-phnom-3d', routeTitle: 'Wat Phnom 3D Exhibit' };
+  if (href.includes('independence-monument-3d.html')) return { routeId: 'independence-monument-3d', routeTitle: 'Independence Monument 3D' };
   if (href.includes('phnom-penh-3d.html')) return { routeId: 'phnom-penh-3d', routeTitle: 'Phnom Penh 3D City Explorer' };
   if (href.includes('origins-data-lab.html')) return { routeId: 'khmer-origins-lab', routeTitle: 'Origins Data Lab' };
   if (href.includes('khmer-time-archive.html')) return { routeId: 'khmer-time-archive', routeTitle: 'Khmer Time Archive' };

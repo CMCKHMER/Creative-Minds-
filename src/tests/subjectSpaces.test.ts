@@ -453,7 +453,7 @@ describe('Starship Bridge subject spaces', () => {
     });
     expect(ppErrors).toEqual([]);
     expect(ppDoc.querySelectorAll('.pp-sun-btn').length).toBe(4);
-    expect(ppDoc.querySelectorAll('.pp-preset-btn').length).toBe(5);
+    expect(ppDoc.querySelectorAll('.pp-preset-btn').length).toBe(6);
     ppDoc.querySelector<HTMLButtonElement>('[data-pp-sun="golden"]')?.click();
     expect(ppDoc.querySelector('#ppSunReadout')?.textContent).toContain('17:21');
     expect(ppDoc.querySelector('#ppSunReadout')?.textContent).toContain('GOLDEN HOUR');
@@ -651,8 +651,10 @@ describe('Starship Bridge subject spaces', () => {
     expect(hubDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
     expect(hubHtml).toContain('createAngkorWatMonumentModel(');
     expect(hubHtml).not.toContain('buildLotusPrasat');
-    // Keep hero page card count unchanged (no extra 3D Map card), while keeping inline peer link
-    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(4);
+    // Hero page holds 4 base cards + 2 standalone 3D features (Wat Phnom & Independence Monument), no extra 3D Map card
+    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(6);
+    expect(hubDoc.querySelector('#subject-content a[href="./wat-phnom-3d.html"]')).not.toBeNull();
+    expect(hubDoc.querySelector('#subject-content a[href="./independence-monument-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('a[href="./cambodia-map-3d.html"]')).not.toBeNull();
 
     const archiveHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
