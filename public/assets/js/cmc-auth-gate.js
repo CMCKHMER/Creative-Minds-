@@ -306,6 +306,7 @@
              dest.pathname === base + 'subjects/origins-data-lab.html' ||
              dest.pathname === base + 'subjects/angkor-wat-3d.html' ||
              dest.pathname === base + 'subjects/phnom-penh-3d.html' ||
+             dest.pathname === base + 'subjects/independence-monument-3d.html' ||
              dest.pathname === base + 'subjects/cambodia-flag-3d.html' ||
              dest.pathname === base + 'subjects/cambodia-map-3d.html' ||
              dest.pathname === base + 'subjects/science.html')) return;

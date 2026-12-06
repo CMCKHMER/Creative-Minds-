@@ -12,7 +12,7 @@
   <!-- Three.js (r128) for interactive 3D historical reconstructions -->
   <script src="../assets/vendor/three-r128.min.js"></script>
   <script src="./angkor-wat-3d-engine.js?v=1"></script>
-  <script src="./independence-monument-3d.js?v=1"></script>
+  <script src="./independence-monument-3d.js?v=2"></script>
   <script src="../assets/data/cambodia-geo-pack.js"></script>
   <script src="./cambodia-spatial-map.js"></script>
 
@@ -1396,6 +1396,7 @@
                 <button onclick="setModern3DMode('monument')" id="mod3d-btn-mon" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">MONUMENT</button>
                 <button onclick="setModern3DMode('skyline')" id="mod3d-btn-sky" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-subtle); color: var(--text-secondary);">RIVERFRONT</button>
                 <button onclick="toggleModern3DScan()" id="mod3d-btn-scan" type="button" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">SCAN</button>
+                <a href="./independence-monument-3d.html" class="font-mono text-[9px] px-2.5 py-1 rounded-lg border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft); text-decoration: none;">3D EXHIBIT →</a>
               </div>
             </div>
             <div id="modern-3d-container" class="canvas-3d-box h-[300px] sm:h-[360px]">
@@ -3653,6 +3654,9 @@
         ctx.camera.lookAt(tgt);
         if (ctx.monument && ctx.monument.userData && ctx.monument.userData.lod) {
           ctx.monument.userData.lod.update(ctx.camera);
+        }
+        if (ctx.monument && !isReducedMotion && typeof window.updateIndependenceMonumentFlame === 'function') {
+          window.updateIndependenceMonumentFlame(ctx.monument, clockT * 2.2);
         }
         ctx.renderer.render(ctx.scene, ctx.camera);
       }

@@ -1,758 +1,1124 @@
 /* ============================================================================
-   KHMER TIME ARCHIVE — PHNOM PENH 3D & MODERN ERA DIORAMA
-   INDEPENDENCE MONUMENT (VIMEAN EKAREACH) DETAIL PASS
+   CREATIVE MINDS CAMBODIA — KHMER TIME ARCHIVE
+   CANONICAL 3D INDEPENDENCE MONUMENT (VIMEAN EKAREACH — វិមានឯករាជ្យ)
    ---------------------------------------------------------------------------
-   Offline Three.js r128-compatible global UMD module adapted from the
-   IndependenceMonument.js detail pass patch.
+   Offline global UMD module compatible with vendored Three.js r128.
+   Single source of truth shared by:
+     - public/subjects/independence-monument-3d.html (full 37m showcase)
+     - public/subjects/phnom-penh-3d.html (Chaktomuk city roundabout)
+     - public/subjects/khmer-time-archive.html (Era 05 Modern Cambodia diorama)
+
+   Architectural anatomy (1958–1962, Architect Vann Molyvann):
+     - Optional raised circular granite promenade & inner terrace (full showcase)
+     - 4-stepped redented cruciform Khmer base pedestal
+     - 4 cardinal 9-step ceremonial staircases w/ sloped Naga balustrades & finials
+     - Open 4-way sanctuary chamber w/ 4 redented fluted corner piers & corbelled
+       Khmer arch pediments (Frontons)
+     - Ceremonial altar pedestal & animated Sacred Victory Flame (core + halo)
+     - 5 ascending redented lotus tiers w/ 128 instanced upward-curving lotus
+       petals and exactly 100 instanced 7-headed golden Naga hoods (20 per tier)
+     - Crowning stupa lotus-bud LatheGeometry spire w/ 6 golden rings & 12 petals
 
    Global API (also exposed on window.CMCIndependenceMonument):
-   - createIndependenceMonument(options)
-   - replaceIndependenceMonument(scene, options)
-   - setIndependenceMonumentHover(monument, hovered)
-   - setIndependenceMonumentArchiveMode(monument, isNight)
-   - setIndependenceMonumentHotspotsVisible(monument, visible)
-   - getIndependenceMonumentCameraTarget(monument)
-   - setIndependenceMonumentLODDistances(monument, scale)
-   - INDEPENDENCE_MONUMENT_HOTSPOTS
+     - createIndependenceMonument(options)
+     - updateIndependenceMonumentFlame(monument, elapsedSeconds)
+     - replaceIndependenceMonument(scene, options)
+     - setIndependenceMonumentHover(monument, hovered)
+     - setIndependenceMonumentArchiveMode(monument, isNight)
+     - setIndependenceMonumentHotspotsVisible(monument, visible)
+     - getIndependenceMonumentCameraTarget(monument)
+     - setIndependenceMonumentLODDistances(monument, scale)
+     - createSandstoneTextures()
+     - createGlowSpriteTexture(innerHex, outerRGBA)
+     - window.INDEPENDENCE_MONUMENT_HOTSPOTS
 ============================================================================ */
 (function (root) {
   'use strict';
 
-  var HOTSPOT_CONTENT = Object.freeze([
-    Object.freeze({
+  var DEFAULT_NORM_SCALE = 0.375; // 36.05m -> ~13.52 scene units (~1.35 at 0.10 scale in Phnom Penh 3D)
+  var PLINTH_BASE_Y = 1.1;        // Raw meter Y where lowest square plinth sits above terrace
+
+  var HOTSPOTS = [
+    {
       id: 'design',
-      title: 'DESIGN',
-      position: Object.freeze([2.05, 6.8, 2.05]),
-      text: 'The monument is built as a vertical tiered form, drawing on Khmer religious architectural language rather than a generic modern pillar.'
-    }),
-    Object.freeze({
+      title: 'Lotus-Stupa Form',
+      position: [0.0, 8.6, 1.55],
+      text: 'Designed in 1958 by Vann Molyvann in the silhouette of a blossoming five-tiered Angkorian lotus bud crowned by a tapering stupa spire, echoing 10th-century Banteay Srei.'
+    },
+    {
       id: 'architect',
-      title: 'ARCHITECT',
-      position: Object.freeze([0, 3.3, 3.35]),
-      text: 'The Independence Monument was designed by Cambodian architect Vann Molyvann.'
-    }),
-    Object.freeze({
+      title: 'New Khmer Architecture',
+      position: [1.75, 5.1, 1.75],
+      text: 'Completed in November 1962, the 37-meter monument translates classical redented cruciform geometry into reinforced concrete clad in warm reddish-brown sandstone tones.'
+    },
+    {
       id: 'independence',
-      title: 'INDEPENDENCE',
-      position: Object.freeze([0, 8.8, 1.85]),
-      text: 'The monument commemorates Cambodia\u2019s national independence.'
-    }),
-    Object.freeze({
+      title: '1953 Independence',
+      position: [-1.85, 2.1, 2.1],
+      text: 'Commemorates Cambodia’s peaceful independence from the French Protectorate on November 9, 1953, and serves as a national memorial honoring fallen patriots.'
+    },
+    {
       id: 'ornament',
-      title: 'SCULPTURAL ORNAMENT',
-      position: Object.freeze([2.25, 4.35, 2.25]),
-      text: 'Repeated ornamental modules and naga-inspired forms emphasize the vertical rhythm of the tiers.'
-    }),
-    Object.freeze({
+      title: '100 Guardian Nagas',
+      position: [0.0, 6.9, 1.85],
+      text: 'Five ascending cornices carry twenty sculpted seven-headed Naga hoods each—exactly 100 sacred guardians alongside 128 flaring lotus petals.'
+    },
+    {
       id: 'ceremonies',
-      title: 'NATIONAL CEREMONIES',
-      position: Object.freeze([0, 1.15, 5.65]),
-      text: 'The monument serves as a focal point for national commemorative events.'
-    })
-  ]);
+      title: 'Sacred Victory Flame',
+      position: [0.0, 2.35, 1.75],
+      text: 'Four cardinal corbelled archways frame the inner sanctuary altar where the royal Victory Flame is lit on Independence Day and major state commemorations.'
+    }
+  ];
 
-  var sharedTextures = null;
-
-  /* Deterministic PRNG so procedural reddish masonry stays visually stable. */
-  function createSeededRandom(seed) {
-    var a = seed >>> 0;
+  // Deterministic PRNG (Mulberry32) so procedural masonry looks authentic & reproducible
+  function makeRng(seed) {
+    var s = (seed >>> 0) || 19581109;
     return function () {
-      a |= 0;
-      a = (a + 0x6D2B79F5) | 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
 
-  /* ============================================================================
-     TEXTURES
-  ============================================================================ */
+  var cachedTextures = null;
 
-  function createStoneTextures(THREE) {
-    if (typeof document === 'undefined' || !document.createElement) {
-      return { color: null, bump: null };
+  function createSandstoneTextures() {
+    var THREE = root.THREE;
+    if (!THREE || typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return { map: null, bumpMap: null };
     }
+    if (cachedTextures) return cachedTextures;
 
     var size = 512;
-    var rand = createSeededRandom(19581109);
-    var colorCanvas = document.createElement('canvas');
-    colorCanvas.width = colorCanvas.height = size;
-    var c = null;
-    try { c = colorCanvas.getContext('2d'); } catch (_) { c = null; }
-    if (!c) return { color: null, bump: null };
-
-    // Base reddish masonry stone
-    c.fillStyle = '#8f4c34';
-    c.fillRect(0, 0, size, size);
-
-    // Mineral variation
-    for (var i = 0; i < 1500; i++) {
-      var x = rand() * size;
-      var y = rand() * size;
-      var r = rand() * 16 + 2;
-      var a = rand() * 0.075;
-      var warm = rand() > 0.45;
-      c.fillStyle = warm
-        ? 'rgba(216,164,126,' + (a * 0.65).toFixed(4) + ')'
-        : 'rgba(58,24,16,' + a.toFixed(4) + ')';
-      c.beginPath();
-      c.arc(x, y, r, 0, Math.PI * 2);
-      c.fill();
-    }
-
-    // Subtle horizontal stone courses
-    c.strokeStyle = 'rgba(52,22,14,0.18)';
-    for (var cy = 8; cy < size; cy += 22 + rand() * 20) {
-      c.lineWidth = 1 + rand() * 2;
-      c.beginPath();
-      c.moveTo(0, cy);
-      c.lineTo(size, cy);
-      c.stroke();
-    }
-
-    // Sparse vertical joints
-    c.strokeStyle = 'rgba(52,22,14,0.08)';
-    for (var cx = 16; cx < size; cx += 54 + rand() * 48) {
-      c.lineWidth = 1;
-      c.beginPath();
-      c.moveTo(cx, 0);
-      c.lineTo(cx, size);
-      c.stroke();
-    }
-
-    var color = new THREE.CanvasTexture(colorCanvas);
-    if ('colorSpace' in color && THREE.SRGBColorSpace) {
-      color.colorSpace = THREE.SRGBColorSpace;
-    } else if (THREE.sRGBEncoding !== undefined) {
-      color.encoding = THREE.sRGBEncoding;
-    }
-    color.wrapS = THREE.RepeatWrapping;
-    color.wrapT = THREE.RepeatWrapping;
-    color.anisotropy = 4;
+    var albedoCanvas = document.createElement('canvas');
+    albedoCanvas.width = size;
+    albedoCanvas.height = size;
+    var ctx = albedoCanvas.getContext && albedoCanvas.getContext('2d');
 
     var bumpCanvas = document.createElement('canvas');
-    bumpCanvas.width = bumpCanvas.height = size;
-    var b = null;
-    try { b = bumpCanvas.getContext('2d'); } catch (_) { b = null; }
-    var bump = null;
-    if (b) {
-      b.fillStyle = '#808080';
-      b.fillRect(0, 0, size, size);
-      for (var j = 0; j < 9000; j++) {
-        var bx = rand() * size;
-        var by = rand() * size;
-        var bw = rand() * 2.2 + 0.4;
-        var bh = rand() * 2.2 + 0.4;
-        var g = Math.floor(95 + rand() * 85);
-        b.fillStyle = 'rgba(' + g + ',' + g + ',' + g + ',0.16)';
-        b.fillRect(bx, by, bw, bh);
+    bumpCanvas.width = size;
+    bumpCanvas.height = size;
+    var bCtx = bumpCanvas.getContext && bumpCanvas.getContext('2d');
+
+    if (!ctx || !bCtx) {
+      return { map: null, bumpMap: null };
+    }
+
+    var rand = makeRng(19581109);
+
+    // Base warm reddish-brown Cambodian sandstone/laterite hue
+    ctx.fillStyle = '#7E3532';
+    ctx.fillRect(0, 0, size, size);
+
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, size, size);
+
+    // Subtle staggered ashlar masonry courses & weathering variation
+    var rows = 16;
+    var rowH = size / rows;
+    for (var r = 0; r < rows; r++) {
+      var cols = 8;
+      var colW = size / cols;
+      var offset = (r % 2) * (colW * 0.5);
+
+      for (var c = -1; c <= cols; c++) {
+        var x = c * colW + offset;
+        var y = r * rowH;
+        var shade = (rand() - 0.5) * 16;
+        var rCol = Math.min(255, Math.max(0, 126 + shade));
+        var gCol = Math.min(255, Math.max(0, 54 + shade * 0.5));
+        var bCol = Math.min(255, Math.max(0, 50 + shade * 0.45));
+
+        ctx.fillStyle = 'rgb(' + (rCol | 0) + ',' + (gCol | 0) + ',' + (bCol | 0) + ')';
+        ctx.fillRect(x + 1, y + 1, colW - 2, rowH - 2);
+
+        var bShade = 128 + (rand() - 0.5) * 26;
+        bCtx.fillStyle = 'rgb(' + (bShade | 0) + ',' + (bShade | 0) + ',' + (bShade | 0) + ')';
+        bCtx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
       }
-      bump = new THREE.CanvasTexture(bumpCanvas);
-      bump.wrapS = THREE.RepeatWrapping;
-      bump.wrapT = THREE.RepeatWrapping;
+
+      // Mortar joint groove
+      ctx.fillStyle = 'rgba(42, 16, 16, 0.38)';
+      ctx.fillRect(0, r * rowH, size, 1.5);
+      bCtx.fillStyle = '#484848';
+      bCtx.fillRect(0, r * rowH, size, 2);
     }
 
-    return { color: color, bump: bump };
+    // Fine mineral laterite grain
+    for (var i = 0; i < 6500; i++) {
+      var gx = rand() * size;
+      var gy = rand() * size;
+      var alpha = rand() * 0.08;
+      ctx.fillStyle = rand() > 0.5
+        ? 'rgba(245, 200, 155, ' + alpha.toFixed(3) + ')'
+        : 'rgba(30, 10, 12, ' + alpha.toFixed(3) + ')';
+      ctx.fillRect(gx, gy, 2, 2);
+
+      var bVal = rand() > 0.5 ? 165 : 95;
+      bCtx.fillStyle = 'rgba(' + bVal + ',' + bVal + ',' + bVal + ',0.18)';
+      bCtx.fillRect(gx, gy, 2, 2);
+    }
+
+    var map = new THREE.CanvasTexture(albedoCanvas);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 4);
+    if (typeof THREE.sRGBEncoding !== 'undefined') {
+      map.encoding = THREE.sRGBEncoding;
+    }
+
+    var bumpMap = new THREE.CanvasTexture(bumpCanvas);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+    bumpMap.repeat.set(2, 4);
+
+    cachedTextures = { map: map, bumpMap: bumpMap };
+    return cachedTextures;
   }
 
-  function createMaterials(THREE, isNight) {
-    if (!sharedTextures) {
-      sharedTextures = createStoneTextures(THREE);
+  function createGlowSpriteTexture(innerHex, outerRGBA) {
+    var THREE = root.THREE;
+    if (!THREE || typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return null;
     }
+    var canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    var ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx || typeof ctx.createRadialGradient !== 'function') return null;
 
-    var stoneParams = {
-      color: isNight ? 0x6f3b2a : 0xa5654a,
-      roughness: 0.94,
-      metalness: 0.02
-    };
-    if (sharedTextures.color) stoneParams.map = sharedTextures.color;
-    if (sharedTextures.bump) {
-      stoneParams.bumpMap = sharedTextures.bump;
-      stoneParams.bumpScale = 0.02;
-    }
-
-    var stone = new THREE.MeshStandardMaterial(stoneParams);
-    var stoneDark = stone.clone();
-    stoneDark.color.setHex(isNight ? 0x4d281c : 0x7c422e);
-
-    // Subtle archive gold highlight — finial tip accent, NOT primary building masonry
-    var gold = new THREE.MeshStandardMaterial({
-      color: 0xC8A24A,
-      emissive: 0xC8A24A,
-      emissiveIntensity: isNight ? 0.65 : 0.18,
-      roughness: 0.38,
-      metalness: 0.30
-    });
-
-    // Dedicated hotspot marker gold so hovering/highlighting individual nodes works cleanly
-    var hotspotGold = new THREE.MeshStandardMaterial({
-      color: 0xDFB35C,
-      emissive: 0xC8A24A,
-      emissiveIntensity: isNight ? 0.85 : 0.42,
-      roughness: 0.28,
-      metalness: 0.35
-    });
-
-    var cyan = new THREE.LineBasicMaterial({
-      color: 0x5FD6E0,
-      transparent: true,
-      opacity: 0.0,
-      depthTest: true
-    });
-
-    return {
-      stone: stone,
-      stoneDark: stoneDark,
-      gold: gold,
-      hotspotGold: hotspotGold,
-      cyan: cyan
-    };
+    var grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    grad.addColorStop(0, innerHex);
+    grad.addColorStop(0.32, outerRGBA);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(canvas);
   }
 
-  /* ============================================================================
-     HELPERS
-  ============================================================================ */
+  /* ==========================================================================
+     ARCHITECTURAL GEOMETRY HELPERS (REDENTED CRUCIFORM, LOTUS PETAL, NAGA)
+  ========================================================================== */
 
-  function addMesh(THREE, parent, geometry, material, x, y, z, ry) {
-    var mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x || 0, y || 0, z || 0);
-    if (ry) mesh.rotation.y = ry;
-    parent.add(mesh);
+  function createRedentedShape(THREE, halfWidth, indent, steps) {
+    var shape = new THREE.Shape();
+    var pts = [];
+    var innerW = halfWidth - indent;
+
+    // Quadrant 1 (+X, +Y)
+    pts.push(new THREE.Vector2(0, halfWidth));
+    pts.push(new THREE.Vector2(innerW, halfWidth));
+    for (var s = 1; s <= steps; s++) {
+      var t = s / steps;
+      var xPrev = innerW + ((s - 1) / steps) * indent * 0.75;
+      var yCurr = halfWidth - t * indent * 0.75;
+      var xCurr = innerW + t * indent * 0.75;
+      pts.push(new THREE.Vector2(xPrev, yCurr));
+      pts.push(new THREE.Vector2(xCurr, yCurr));
+    }
+    pts.push(new THREE.Vector2(halfWidth, innerW));
+    pts.push(new THREE.Vector2(halfWidth, 0));
+
+    var allPts = pts.slice();
+    var i;
+    for (i = pts.length - 2; i >= 0; i--) {
+      allPts.push(new THREE.Vector2(pts[i].x, -pts[i].y));
+    }
+    for (i = 1; i < pts.length; i++) {
+      allPts.push(new THREE.Vector2(-pts[i].x, -pts[i].y));
+    }
+    for (i = pts.length - 2; i >= 1; i--) {
+      allPts.push(new THREE.Vector2(-pts[i].x, pts[i].y));
+    }
+
+    shape.moveTo(allPts[0].x, allPts[0].y);
+    for (i = 1; i < allPts.length; i++) {
+      shape.lineTo(allPts[i].x, allPts[i].y);
+    }
+    shape.closePath();
+    return shape;
+  }
+
+  function extrudeRedentedMesh(THREE, halfW, indent, height, mat, bevel, castShadow) {
+    var b = typeof bevel === 'number' ? bevel : 0.06;
+    var shape = createRedentedShape(THREE, halfW, indent, 2);
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: height,
+      bevelEnabled: b > 0,
+      bevelThickness: b,
+      bevelSize: b,
+      bevelSegments: b > 0 ? 2 : 1,
+      curveSegments: 4
+    });
+    geo.rotateX(-Math.PI / 2);
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = !!castShadow;
+    mesh.receiveShadow = !!castShadow;
     return mesh;
   }
 
-  function enableShadows(object, allowShadows) {
-    var cast = allowShadows !== false;
-    object.traverse(function (child) {
-      if (child.isMesh) {
-        child.castShadow = cast;
-        child.receiveShadow = cast;
-      }
+  function createLotusPetalGeometry(THREE, width, height, depthCurve) {
+    var shape = new THREE.Shape();
+    shape.moveTo(-width * 0.5, 0);
+    shape.quadraticCurveTo(-width * 0.56, height * 0.55, 0, height);
+    shape.quadraticCurveTo(width * 0.56, height * 0.55, width * 0.5, 0);
+    shape.closePath();
+
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.16,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.04,
+      bevelSegments: 2,
+      curveSegments: 8
     });
+
+    // Flare tip gracefully outward like a blossoming Khmer lotus petal
+    var pos = geo.attributes.position;
+    for (var i = 0; i < pos.count; i++) {
+      var y = pos.getY(i);
+      var z = pos.getZ(i);
+      var normY = Math.max(0, y / height);
+      var flare = Math.pow(normY, 2.1) * depthCurve;
+      pos.setZ(i, z + flare);
+    }
+    geo.computeVertexNormals();
+    return geo;
   }
 
-  function disposeObject(object) {
-    object.traverse(function (child) {
-      if (child.geometry && typeof child.geometry.dispose === 'function') {
-        child.geometry.dispose();
-      }
-      if (child.material) {
-        if (Array.isArray(child.material)) {
-          child.material.forEach(function (m) {
-            if (m && typeof m.dispose === 'function') m.dispose();
+  function createNagaGeometry(THREE) {
+    var shape = new THREE.Shape();
+    // Slender neck curving into proud 7-lobed Khmer Naga fan hood
+    shape.moveTo(-0.14, 0);
+    shape.lineTo(-0.12, 0.45);
+    shape.quadraticCurveTo(-0.42, 0.72, -0.36, 1.05);
+    shape.quadraticCurveTo(-0.24, 1.28, -0.14, 1.32);
+    shape.quadraticCurveTo(0, 1.54, 0.14, 1.32);
+    shape.quadraticCurveTo(0.24, 1.28, 0.36, 1.05);
+    shape.quadraticCurveTo(0.42, 0.72, 0.12, 0.45);
+    shape.lineTo(0.14, 0);
+    shape.closePath();
+
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.14,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.03,
+      bevelSegments: 2,
+      curveSegments: 8
+    });
+    geo.translate(0, 0, -0.07);
+
+    // Subtle forward neck curve
+    var pos = geo.attributes.position;
+    for (var i = 0; i < pos.count; i++) {
+      var y = pos.getY(i);
+      var z = pos.getZ(i);
+      pos.setZ(i, z + Math.sin((y / 1.5) * Math.PI * 0.7) * 0.22);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  var TIER_CONFIGS = [
+    { y: 12.9,  halfW: 4.15, h: 2.95, petalScale: 1.18, petalsPerSide: 7 },
+    { y: 15.95, halfW: 3.48, h: 2.75, petalScale: 1.04, petalsPerSide: 6 },
+    { y: 18.8,  halfW: 2.84, h: 2.55, petalScale: 0.90, petalsPerSide: 5 },
+    { y: 21.45, halfW: 2.24, h: 2.35, petalScale: 0.78, petalsPerSide: 5 },
+    { y: 23.9,  halfW: 1.68, h: 2.15, petalScale: 0.65, petalsPerSide: 4 }
+  ];
+
+  var SPIRE_PROFILE = [
+    [0.0, 0.0],
+    [1.52, 0.0],
+    [1.38, 0.55],
+    [1.12, 1.25],
+    [1.26, 2.05], // Lotus bud swell
+    [1.02, 3.15],
+    [0.72, 4.45],
+    [0.58, 5.65],
+    [0.42, 7.10],
+    [0.26, 8.65],
+    [0.14, 9.95],
+    [0.22, 10.25], // Dewdrop jewel bulb
+    [0.02, 10.95],
+    [0.0, 11.0]
+  ];
+
+  /* ==========================================================================
+     DETAIL-LEVEL BUILDERS ('close', 'medium', 'distant')
+  ========================================================================== */
+
+  function buildDetailLevel(THREE, detail, mats, opts, sharedGeos) {
+    var g = new THREE.Group();
+    g.name = 'IndependenceMonument_' + detail;
+    var shadows = !!opts.shadows;
+    var includeTerrace = !!opts.includeTerrace;
+    var yShift = includeTerrace ? 0 : -PLINTH_BASE_Y;
+    var flameRefs = null;
+    var stats = { nagas: 0, petals: 0 };
+
+    // --- 5A. Raised Circular Promenade & Stepped Plinth ---
+    if (includeTerrace) {
+      var segs = detail === 'close' ? 64 : detail === 'medium' ? 32 : 16;
+      var baseTerrace = new THREE.Mesh(
+        new THREE.CylinderGeometry(13.2, 13.8, 0.65, segs),
+        mats.plazaGranite
+      );
+      baseTerrace.position.y = 0.325;
+      baseTerrace.receiveShadow = shadows;
+      g.add(baseTerrace);
+
+      var innerTerrace = new THREE.Mesh(
+        new THREE.CylinderGeometry(10.2, 10.6, 0.5, Math.max(16, segs - 16)),
+        mats.plazaStepLight
+      );
+      innerTerrace.position.y = 0.85;
+      innerTerrace.receiveShadow = shadows;
+      g.add(innerTerrace);
+    }
+
+    var plinthLevels = [
+      { w: 7.4, ind: 1.1,  h: 0.65, y: 1.1 },
+      { w: 6.5, ind: 1.0,  h: 0.70, y: 1.75 },
+      { w: 5.7, ind: 0.9,  h: 0.85, y: 2.45 },
+      { w: 5.1, ind: 0.85, h: 0.55, y: 3.30 }
+    ];
+
+    if (detail === 'distant') {
+      // Compact 2-stepped plinth silhouette for far LOD
+      var lowPlinth = new THREE.Mesh(new THREE.BoxGeometry(14.2, 1.35, 14.2), mats.plazaStepLight);
+      lowPlinth.position.y = 1.775 + yShift;
+      g.add(lowPlinth);
+
+      var hiPlinth = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.4, 10.8), mats.trim);
+      hiPlinth.position.y = 3.15 + yShift;
+      g.add(hiPlinth);
+    } else {
+      plinthLevels.forEach(function (lvl, idx) {
+        var mat = idx < 2 ? mats.plazaStepLight : mats.trim;
+        var mesh = extrudeRedentedMesh(THREE, lvl.w, lvl.ind, lvl.h, mat, detail === 'close' ? 0.05 : 0, shadows);
+        mesh.position.y = lvl.y + yShift;
+        g.add(mesh);
+      });
+    }
+
+    // 4 Cardinal Ceremonial Staircases (North, South, East, West)
+    if (detail !== 'distant') {
+      var numSteps = detail === 'close' ? 9 : 4;
+      for (var dir = 0; dir < 4; dir++) {
+        var stairGroup = new THREE.Group();
+        for (var s = 0; s < numSteps; s++) {
+          var frac = numSteps === 9 ? s : s * 2.25;
+          var stepW = 3.2 - frac * 0.06;
+          var stepD = numSteps === 9 ? 0.38 : 0.78;
+          var stepH = numSteps === 9 ? 0.28 : 0.62;
+          var stepMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(stepW, stepH, stepD),
+            s % 2 === 0 ? mats.plazaStepLight : mats.trim
+          );
+          stepMesh.position.set(0, 1.1 + yShift + frac * 0.28 + (numSteps === 9 ? 0 : 0.16), 7.6 - frac * 0.34);
+          stepMesh.castShadow = shadows;
+          stepMesh.receiveShadow = shadows;
+          stairGroup.add(stepMesh);
+        }
+
+        if (detail === 'close') {
+          [-1.72, 1.72].forEach(function (xSide) {
+            var rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 3.3), mats.trim);
+            rail.position.set(xSide, 2.35 + yShift, 6.25);
+            rail.rotation.x = -0.58;
+            rail.castShadow = shadows;
+            stairGroup.add(rail);
+
+            var stairNaga = new THREE.Mesh(sharedGeos.naga, mats.stone);
+            stairNaga.scale.setScalar(0.85);
+            stairNaga.position.set(xSide, 1.35 + yShift, 7.75);
+            stairNaga.castShadow = shadows;
+            stairGroup.add(stairNaga);
           });
-        } else if (typeof child.material.dispose === 'function') {
-          child.material.dispose();
+        }
+
+        stairGroup.rotation.y = (dir * Math.PI) / 2;
+        g.add(stairGroup);
+      }
+    }
+
+    // --- 5B. Main Sanctuary Chamber (Open 4-Way Cardinal Archways) ---
+    var chamberFloorY = 3.85 + yShift;
+    var chamberHeight = 7.8;
+
+    for (var c = 0; c < 4; c++) {
+      var angle = (c * Math.PI) / 2 + Math.PI / 4;
+      var dist = 3.15;
+      var pierGroup = new THREE.Group();
+
+      var mainPier = new THREE.Mesh(new THREE.BoxGeometry(2.15, chamberHeight, 2.15), mats.stone);
+      mainPier.position.y = chamberHeight / 2;
+      mainPier.castShadow = shadows;
+      mainPier.receiveShadow = shadows;
+      pierGroup.add(mainPier);
+
+      if (detail === 'close') {
+        var subPier1 = new THREE.Mesh(new THREE.BoxGeometry(2.45, chamberHeight * 0.96, 1.45), mats.trim);
+        subPier1.position.y = (chamberHeight * 0.96) / 2;
+        subPier1.castShadow = shadows;
+        pierGroup.add(subPier1);
+
+        var subPier2 = new THREE.Mesh(new THREE.BoxGeometry(1.45, chamberHeight * 0.96, 2.45), mats.trim);
+        subPier2.position.y = (chamberHeight * 0.96) / 2;
+        subPier2.castShadow = shadows;
+        pierGroup.add(subPier2);
+
+        var pierBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 2.6), mats.trim);
+        pierBase.position.y = 0.275;
+        pierGroup.add(pierBase);
+
+        var pierCap = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.6, 2.65), mats.trim);
+        pierCap.position.y = chamberHeight - 0.3;
+        pierGroup.add(pierCap);
+      }
+
+      pierGroup.position.set(Math.cos(angle) * dist, chamberFloorY, Math.sin(angle) * dist);
+      g.add(pierGroup);
+    }
+
+    // Corbelled Khmer Arch Pediments (Frontons) over N, S, E, W Portals
+    if (detail !== 'distant') {
+      for (var pDir = 0; pDir < 4; pDir++) {
+        var portalGroup = new THREE.Group();
+        if (detail === 'close') {
+          for (var a = 0; a < 5; a++) {
+            var gapW = 2.1 - a * 0.42;
+            var lintelY = chamberFloorY + chamberHeight - 2.1 + a * 0.42;
+            if (a < 4) {
+              [-1, 1].forEach(function (side) {
+                var corbel = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.44, 1.55), mats.stone);
+                corbel.position.set(side * (gapW * 0.5 + 0.25), lintelY, 3.25);
+                corbel.castShadow = shadows;
+                portalGroup.add(corbel);
+              });
+            } else {
+              var apex = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 1.7), mats.trim);
+              apex.position.set(0, lintelY + 0.1, 3.25);
+              apex.castShadow = shadows;
+              portalGroup.add(apex);
+            }
+          }
+        }
+        // Carved triangular Khmer pediment crown above each cardinal arch
+        var pediment = new THREE.Mesh(sharedGeos.pediment, mats.stone);
+        pediment.position.set(0, chamberFloorY + chamberHeight + 0.95, 3.65);
+        pediment.castShadow = shadows;
+        portalGroup.add(pediment);
+
+        portalGroup.rotation.y = (pDir * Math.PI) / 2;
+        g.add(portalGroup);
+      }
+    }
+
+    // Upper Entablature uniting the 4 piers before the 5 Lotus Tiers
+    if (detail === 'distant') {
+      var entBox = new THREE.Mesh(new THREE.BoxGeometry(8.9, 1.25, 8.9), mats.trim);
+      entBox.position.y = chamberFloorY + chamberHeight + 0.625;
+      g.add(entBox);
+    } else {
+      var entablature = extrudeRedentedMesh(THREE, 4.55, 0.85, 1.25, mats.trim, detail === 'close' ? 0.08 : 0, shadows);
+      entablature.position.y = chamberFloorY + chamberHeight;
+      g.add(entablature);
+    }
+
+    // --- 5C. Ceremonial Pedestal & Sacred Victory Flame Inside Sanctuary ---
+    if (detail !== 'distant') {
+      var pedestalGroup = new THREE.Group();
+      pedestalGroup.name = 'VictoryFlameSanctuary';
+      pedestalGroup.position.y = chamberFloorY;
+
+      var altarBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, 0.85, 8), mats.plazaGranite);
+      altarBase.position.y = 0.42;
+      pedestalGroup.add(altarBase);
+
+      var altarStem = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.95, detail === 'close' ? 16 : 8), mats.gold);
+      altarStem.position.y = 1.25;
+      pedestalGroup.add(altarStem);
+
+      var brazierBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.42, 0.45, detail === 'close' ? 20 : 10), mats.bronze);
+      brazierBowl.position.y = 1.85;
+      pedestalGroup.add(brazierBowl);
+
+      var flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.95, 12), mats.flameCore);
+      flameMesh.position.y = 2.42;
+      flameMesh.name = 'VictoryFlameCore';
+      pedestalGroup.add(flameMesh);
+
+      var flameSprite = null;
+      if (detail === 'close' && mats.flameSpriteMat) {
+        flameSprite = new THREE.Sprite(mats.flameSpriteMat);
+        flameSprite.scale.set(3.4, 3.4, 1);
+        flameSprite.position.y = 2.55;
+        pedestalGroup.add(flameSprite);
+      }
+
+      var sanctuaryFlameLight = null;
+      if (detail === 'close' && opts.flameLight) {
+        sanctuaryFlameLight = new THREE.PointLight(0xFF9A2E, 2.4, 16, 1.8);
+        sanctuaryFlameLight.position.set(0, 2.7, 0);
+        pedestalGroup.add(sanctuaryFlameLight);
+      }
+
+      g.add(pedestalGroup);
+      if (detail === 'close') {
+        flameRefs = { mesh: flameMesh, sprite: flameSprite, light: sanctuaryFlameLight };
+      }
+    }
+
+    // --- 5D. Five Ascending Lotus & 100-Naga Tiers ---
+    var dummy = new THREE.Object3D();
+    var petalInstanced = null;
+    var nagaInstanced = null;
+    var petalIdx = 0;
+    var nagaIdx = 0;
+
+    if (detail === 'close') {
+      var totalPetals = 0;
+      var totalNagas = 0;
+      TIER_CONFIGS.forEach(function (t) {
+        totalPetals += t.petalsPerSide * 4 + 4; // 128 total flaring petals
+        totalNagas += 20;                        // 20 per tier x 5 = 100 Nagas!
+      });
+      petalInstanced = new THREE.InstancedMesh(sharedGeos.petal, mats.stone, totalPetals);
+      petalInstanced.name = 'LotusPetals128';
+      petalInstanced.castShadow = shadows;
+      petalInstanced.receiveShadow = shadows;
+
+      nagaInstanced = new THREE.InstancedMesh(sharedGeos.naga, mats.gold, totalNagas);
+      nagaInstanced.name = 'GuardianNagas100';
+      nagaInstanced.castShadow = shadows;
+      nagaInstanced.receiveShadow = shadows;
+
+      stats.petals = totalPetals;
+      stats.nagas = totalNagas;
+    }
+
+    TIER_CONFIGS.forEach(function (tier) {
+      var ty = tier.y + yShift;
+      if (detail === 'distant') {
+        var boxCore = new THREE.Mesh(
+          new THREE.BoxGeometry(tier.halfW * 2, tier.h, tier.halfW * 2),
+          mats.stone
+        );
+        boxCore.position.y = ty + tier.h * 0.5;
+        g.add(boxCore);
+
+        var boxCornice = new THREE.Mesh(
+          new THREE.BoxGeometry(tier.halfW * 2.18, 0.36, tier.halfW * 2.18),
+          mats.gold
+        );
+        boxCornice.position.y = ty + tier.h * 0.58;
+        g.add(boxCornice);
+        return;
+      }
+
+      // Redented structural drum of the lotus tier
+      var core = extrudeRedentedMesh(THREE, tier.halfW, tier.halfW * 0.22, tier.h, mats.stone, detail === 'close' ? 0.05 : 0, shadows);
+      core.position.y = ty;
+      g.add(core);
+
+      // Recessed shadow necking collar
+      var collar = extrudeRedentedMesh(THREE, tier.halfW * 0.9, tier.halfW * 0.18, 0.38, mats.trim, detail === 'close' ? 0.03 : 0, shadows);
+      collar.position.y = ty + tier.h - 0.15;
+      g.add(collar);
+
+      // Crown cornice ledge
+      var cornice = extrudeRedentedMesh(THREE, tier.halfW * 1.04, tier.halfW * 0.21, 0.32, detail === 'medium' ? mats.gold : mats.trim, detail === 'close' ? 0.04 : 0, shadows);
+      cornice.position.y = ty + tier.h * 0.52;
+      g.add(cornice);
+
+      if (detail === 'close') {
+        var nagaOffsets = [-0.78, -0.42, 0, 0.42, 0.78];
+        for (var side = 0; side < 4; side++) {
+          var rotY = (side * Math.PI) / 2;
+          var span = tier.halfW * 1.52;
+
+          for (var p = 0; p < tier.petalsPerSide; p++) {
+            var u = tier.petalsPerSide === 1 ? 0 : (p / (tier.petalsPerSide - 1)) - 0.5;
+            var offsetAlongSide = u * span;
+
+            dummy.position.set(0, 0, 0);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.setScalar(tier.petalScale);
+            dummy.translateX(offsetAlongSide);
+            dummy.translateY(ty + tier.h * 0.38);
+            dummy.translateZ(tier.halfW * 0.97);
+            dummy.updateMatrix();
+            petalInstanced.setMatrixAt(petalIdx++, dummy.matrix);
+          }
+
+          // Corner Lotus Petal (45 deg)
+          var cornerAngle = rotY + Math.PI / 4;
+          var cornerDist = tier.halfW * 1.12;
+          dummy.position.set(
+            Math.sin(cornerAngle) * cornerDist,
+            ty + tier.h * 0.36,
+            Math.cos(cornerAngle) * cornerDist
+          );
+          dummy.rotation.set(0, cornerAngle, 0);
+          dummy.scale.setScalar(tier.petalScale * 1.08);
+          dummy.updateMatrix();
+          petalInstanced.setMatrixAt(petalIdx++, dummy.matrix);
+
+          // 5 Sculpted Multi-Headed Nagas per side (5 x 4 sides = 20 per tier = 100 total)
+          for (var nLocalIdx = 0; nLocalIdx < nagaOffsets.length; nLocalIdx++) {
+            var nOff = nagaOffsets[nLocalIdx];
+            var isCornerish = Math.abs(nOff) > 0.6;
+            var zPush = isCornerish ? tier.halfW * 0.92 : tier.halfW * 1.05;
+            dummy.position.set(0, 0, 0);
+            dummy.rotation.set(0, rotY + nOff * 0.35, 0);
+            var nScale = tier.petalScale * (nLocalIdx === 2 ? 0.95 : 0.82);
+            dummy.scale.setScalar(nScale);
+            dummy.translateX(nOff * tier.halfW * 0.92);
+            dummy.translateY(ty + tier.h * 0.58);
+            dummy.translateZ(zPush);
+            dummy.updateMatrix();
+            nagaInstanced.setMatrixAt(nagaIdx++, dummy.matrix);
+          }
         }
       }
     });
-  }
 
-  function findObject(rootObj, predicate) {
-    var found = null;
-    rootObj.traverse(function (obj) {
-      if (!found && predicate(obj)) found = obj;
-    });
-    return found;
-  }
+    if (petalInstanced) {
+      petalInstanced.instanceMatrix.needsUpdate = true;
+      g.add(petalInstanced);
+    }
+    if (nagaInstanced) {
+      nagaInstanced.instanceMatrix.needsUpdate = true;
+      g.add(nagaInstanced);
+    }
 
-  /* ============================================================================
-     NAGA / SCULPTURAL MODULE
-  ============================================================================ */
-
-  function createNaga(THREE, materials, detail) {
-    var g = new THREE.Group();
-    var seg = detail === 'close' ? 10 : 6;
-
-    addMesh(THREE, g, new THREE.CylinderGeometry(0.045, 0.08, 0.42, seg), materials.stone, 0, 0.21, 0);
-    addMesh(THREE, g, new THREE.CylinderGeometry(0.065, 0.065, 0.045, seg), materials.stoneDark, 0, 0.44, 0);
+    // --- 5E. Crowning Stupa Lotus Bud & Spire Finial (Reaching ~37.15m) ---
+    var spireBaseY = 26.15 + yShift;
+    var spirePoints = SPIRE_PROFILE.map(function (pt) { return new THREE.Vector2(pt[0], pt[1]); });
+    var latheSegs = detail === 'close' ? 32 : detail === 'medium' ? 16 : 8;
+    var spireLathe = new THREE.Mesh(new THREE.LatheGeometry(spirePoints, latheSegs), mats.stone);
+    spireLathe.name = 'LotusSpireFinial';
+    spireLathe.position.y = spireBaseY;
+    spireLathe.castShadow = shadows;
+    spireLathe.receiveShadow = shadows;
+    g.add(spireLathe);
 
     if (detail !== 'distant') {
-      var neck = addMesh(THREE, g, new THREE.CylinderGeometry(0.03, 0.045, 0.2, 6), materials.stone, 0, 0.52, 0.05);
-      neck.rotation.x = 0.5;
-      addMesh(THREE, g, new THREE.BoxGeometry(0.085, 0.11, 0.16), materials.stone, 0, 0.61, 0.11);
-      addMesh(THREE, g, new THREE.BoxGeometry(0.05, 0.045, 0.10), materials.stone, 0, 0.585, 0.20);
+      [1.6, 3.4, 5.1, 6.7, 8.2, 10.2].forEach(function (ry, idx) {
+        var rRadius = Math.max(0.16, 1.18 - idx * 0.185);
+        var ring = new THREE.Mesh(
+          new THREE.TorusGeometry(rRadius, 0.065, detail === 'close' ? 10 : 6, detail === 'close' ? 28 : 14),
+          mats.gold
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = spireBaseY + ry;
+        g.add(ring);
+      });
     }
 
     if (detail === 'close') {
-      addMesh(THREE, g, new THREE.ConeGeometry(0.016, 0.08, 5), materials.stoneDark, 0, 0.69, 0.08);
-      addMesh(THREE, g, new THREE.ConeGeometry(0.013, 0.065, 5), materials.stoneDark, -0.035, 0.675, 0.075);
-      addMesh(THREE, g, new THREE.ConeGeometry(0.013, 0.065, 5), materials.stoneDark, 0.035, 0.675, 0.075);
-    }
-
-    return g;
-  }
-
-  function addNagasToTier(THREE, tierGroup, materials, width, height, detail) {
-    var corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-    var scale = THREE.MathUtils.clamp(width / 5.2, 0.5, 1.15);
-
-    corners.forEach(function (pair) {
-      var sx = pair[0];
-      var sz = pair[1];
-      var naga = createNaga(THREE, materials, detail);
-      naga.scale.setScalar(scale);
-      naga.position.set(
-        sx * width * 0.43,
-        height * 0.5 + height * 0.08,
-        sz * width * 0.43
-      );
-      naga.rotation.y = Math.atan2(sz, sx);
-      tierGroup.add(naga);
-    });
-  }
-
-  /* ============================================================================
-     TIER MODULE
-  ============================================================================ */
-
-  function addTierPanels(THREE, group, width, height, materials) {
-    var coreW = width * 0.72;
-    for (var i = 0; i < 4; i++) {
-      var holder = new THREE.Group();
-      holder.rotation.y = (Math.PI / 2) * i;
-      addMesh(THREE, holder, new THREE.BoxGeometry(coreW * 0.46, height * 0.58, 0.05), materials.stoneDark, 0, 0, coreW * 0.5 + 0.02);
-      addMesh(THREE, holder, new THREE.BoxGeometry(width * 0.12, height * 0.52, 0.05), materials.stoneDark, 0, 0, width * 0.58 + 0.02);
-      group.add(holder);
-    }
-  }
-
-  function addTierFins(THREE, group, width, height, materials) {
-    for (var i = 0; i < 4; i++) {
-      var holder = new THREE.Group();
-      holder.rotation.y = (Math.PI / 2) * i;
-      for (var f = -1; f <= 1; f++) {
-        addMesh(THREE, holder, new THREE.BoxGeometry(width * 0.02, height * 0.5, 0.05), materials.stoneDark, f * width * 0.05, 0, width * 0.58 + 0.045);
-      }
-      group.add(holder);
-    }
-  }
-
-  function createTier(THREE, materials, config, detail) {
-    var width = config.width;
-    var height = config.height;
-    var g = new THREE.Group();
-    var coreW = width * 0.72;
-
-    // Central recessed core
-    addMesh(THREE, g, new THREE.BoxGeometry(coreW, height, coreW), materials.stone, 0, 0, 0);
-
-    // Cardinal projections
-    var projW = width * 0.22;
-    var projD = width * 0.36;
-    var projH = height * 0.94;
-    for (var i = 0; i < 4; i++) {
-      var holder = new THREE.Group();
-      holder.rotation.y = (Math.PI / 2) * i;
-      addMesh(THREE, holder, new THREE.BoxGeometry(projW, projH, projD), materials.stone, 0, 0, width * 0.40);
-      g.add(holder);
-    }
-
-    // Corner masses
-    var cornerW = width * 0.17;
-    var cornerH = height * 0.92;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (pair) {
-      addMesh(THREE, g, new THREE.BoxGeometry(cornerW, cornerH, cornerW), materials.stone, pair[0] * width * 0.37, 0, pair[1] * width * 0.37);
-    });
-
-    // Base band & stepped cornice overhangs
-    addMesh(THREE, g, new THREE.BoxGeometry(width * 1.02, height * 0.075, width * 1.02), materials.stoneDark, 0, -height * 0.5 + height * 0.04, 0);
-    addMesh(THREE, g, new THREE.BoxGeometry(width * 1.08, height * 0.09, width * 1.08), materials.stone, 0, height * 0.5 + height * 0.045, 0);
-    addMesh(THREE, g, new THREE.BoxGeometry(width * 0.98, height * 0.055, width * 0.98), materials.stoneDark, 0, height * 0.5 + height * 0.09 + height * 0.028, 0);
-
-    if (detail !== 'distant') addTierPanels(THREE, g, width, height, materials);
-    if (detail === 'close') addTierFins(THREE, g, width, height, materials);
-
-    return g;
-  }
-
-  /* ============================================================================
-     BASE PLATFORM & CEREMONIAL STAIRS
-  ============================================================================ */
-
-  function buildBase(THREE, group, materials, detail, outlineData) {
-    addMesh(THREE, group, new THREE.CylinderGeometry(7.1, 7.6, 0.5, 8), materials.stoneDark, 0, 0.25, 0);
-    addMesh(THREE, group, new THREE.CylinderGeometry(6.1, 6.6, 0.55, 8), materials.stone, 0, 0.75, 0);
-    addMesh(THREE, group, new THREE.CylinderGeometry(5.2, 5.7, 0.35, 8), materials.stoneDark, 0, 1.10, 0);
-
-    outlineData.push({ y: 0.55, width: 14.4 }, { y: 1.05, width: 12.5 });
-
-    for (var i = 0; i < 4; i++) {
-      var stair = new THREE.Group();
-      stair.rotation.y = (Math.PI / 2) * i;
-      for (var s = 0; s < 3; s++) {
-        addMesh(
-          THREE,
-          stair,
-          new THREE.BoxGeometry(2.6 - s * 0.4, 0.16, 1.05 - s * 0.18),
-          materials.stone,
-          0,
-          0.08 + s * 0.16,
-          5.35 - s * 0.45
-        );
-      }
-      group.add(stair);
-    }
-
-    if (detail !== 'distant') {
-      for (var p = 0; p < 8; p++) {
-        var a = p * Math.PI * 0.25 + Math.PI / 8;
-        var post = addMesh(
-          THREE,
-          group,
-          new THREE.BoxGeometry(0.22, 0.75, 0.22),
-          materials.stoneDark,
-          Math.cos(a) * 6.5,
-          0.95,
-          Math.sin(a) * 6.5
-        );
-        post.rotation.y = -a;
+      for (var cp = 0; cp < 12; cp++) {
+        var ang = (cp / 12) * Math.PI * 2;
+        var crownPetal = new THREE.Mesh(sharedGeos.petal, mats.trim);
+        crownPetal.scale.setScalar(0.62);
+        crownPetal.position.set(Math.sin(ang) * 1.25, spireBaseY + 0.35, Math.cos(ang) * 1.25);
+        crownPetal.rotation.y = ang;
+        g.add(crownPetal);
       }
     }
+
+    return { group: g, flame: flameRefs, stats: stats };
   }
 
-  /* ============================================================================
-     UPPER TERMINATION — LOTUS-BUD LATHE FINIAL (REPLACES CONE)
-  ============================================================================ */
+  /* ==========================================================================
+     HOVER OUTLINE & EDUCATIONAL 3D HOTSPOT MARKERS
+  ========================================================================== */
 
-  function buildFinial(THREE, parent, materials, startY, detail, outlineData) {
-    var y = startY;
-    var rings = [
-      { r: 1.30, h: 0.45 },
-      { r: 1.00, h: 0.40 },
-      { r: 0.76, h: 0.36 },
-      { r: 0.55, h: 0.32 }
-    ];
-
-    rings.forEach(function (ring) {
-      addMesh(THREE, parent, new THREE.CylinderGeometry(ring.r * 0.92, ring.r, ring.h, 8), materials.stone, 0, y + ring.h * 0.5, 0);
-      addMesh(THREE, parent, new THREE.CylinderGeometry(ring.r * 1.03, ring.r * 1.03, ring.h * 0.12, 8), materials.stoneDark, 0, y + ring.h, 0);
-      y += ring.h + ring.h * 0.08;
-      outlineData.push({ y: y, width: ring.r * 2.1 });
-    });
-
-    var pts = [
-      new THREE.Vector2(0.001, 0.0),
-      new THREE.Vector2(0.40, 0.02),
-      new THREE.Vector2(0.52, 0.14),
-      new THREE.Vector2(0.46, 0.36),
-      new THREE.Vector2(0.32, 0.66),
-      new THREE.Vector2(0.18, 0.94),
-      new THREE.Vector2(0.08, 1.15),
-      new THREE.Vector2(0.001, 1.30)
-    ];
-    addMesh(THREE, parent, new THREE.LatheGeometry(pts, detail === 'close' ? 26 : 14), materials.stone, 0, y, 0);
-
-    [
-      { h: 0.22, r: 0.52 },
-      { h: 0.50, r: 0.42 },
-      { h: 0.78, r: 0.28 }
-    ].forEach(function (ring) {
-      addMesh(THREE, parent, new THREE.CylinderGeometry(ring.r * 1.03, ring.r * 1.03, 0.045, 16), materials.stoneDark, 0, y + ring.h, 0);
-    });
-
-    // Small gold archival accent at the tip
-    addMesh(THREE, parent, new THREE.SphereGeometry(0.075, 12, 12), materials.gold, 0, y + 1.34, 0);
-    outlineData.push({ y: y + 0.7, width: 1.2 });
-  }
-
-  /* ============================================================================
-     MONUMENT LOD LEVEL BUILDER
-  ============================================================================ */
-
-  function buildMonumentLevel(THREE, materials, detail, allowShadows) {
-    var g = new THREE.Group();
-    g.name = 'IndependenceMonument_' + detail;
-    g.userData.outlineData = [];
-
-    buildBase(THREE, g, materials, detail, g.userData.outlineData);
-
-    var tiers = [
-      { width: 5.0, height: 2.20 },
-      { width: 4.2, height: 1.85 },
-      { width: 3.4, height: 1.50 },
-      { width: 2.7, height: 1.20 },
-      { width: 2.0, height: 0.95 },
-      { width: 1.4, height: 0.75 }
-    ];
-
-    var y = 1.15;
-    var maxNagaTier = detail === 'close' ? 4 : detail === 'medium' ? 3 : 0;
-
-    tiers.forEach(function (tierConfig, index) {
-      var tier = createTier(THREE, materials, tierConfig, detail);
-      tier.position.y = y + tierConfig.height * 0.5;
-      g.add(tier);
-
-      g.userData.outlineData.push({
-        y: y + tierConfig.height + tierConfig.height * 0.09,
-        width: tierConfig.width * 1.08
-      });
-
-      if (index < maxNagaTier) {
-        addNagasToTier(THREE, tier, materials, tierConfig.width, tierConfig.height, detail);
-      }
-
-      y += tierConfig.height * 1.07;
-    });
-
-    buildFinial(THREE, g, materials, y, detail, g.userData.outlineData);
-    enableShadows(g, allowShadows);
-    return g;
-  }
-
-  /* ============================================================================
-     HOVER OUTLINE & EDUCATIONAL HOTSPOTS
-  ============================================================================ */
-
-  function addHoverOutline(THREE, rootObj, sourceGroup, materials) {
+  function buildHoverOutline(THREE, cyanMat, yShift) {
     var outlineGroup = new THREE.Group();
     outlineGroup.name = 'IndependenceMonumentHoverOutline';
     outlineGroup.visible = false;
 
-    var outlineData = sourceGroup.userData.outlineData || [];
-    outlineData.forEach(function (item) {
-      var geo = new THREE.BoxGeometry(item.width, 0.06, item.width);
-      var edges = new THREE.EdgesGeometry(geo);
-      geo.dispose();
-      var line = new THREE.LineSegments(edges, materials.cyan);
-      line.position.y = item.y;
-      line.raycast = function () {};
-      outlineGroup.add(line);
+    var envelopes = [
+      { w: 15.2, h: 2.75, y: 2.475 + yShift },
+      { w: 9.6,  h: 9.05, y: 8.375 + yShift }
+    ];
+    TIER_CONFIGS.forEach(function (t) {
+      envelopes.push({ w: t.halfW * 2.16, h: t.h * 0.96, y: t.y + t.h * 0.5 + yShift });
+    });
+    envelopes.forEach(function (env) {
+      var boxGeo = new THREE.BoxGeometry(env.w, env.h, env.w);
+      var edges = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), cyanMat);
+      edges.position.y = env.y;
+      boxGeo.dispose();
+      outlineGroup.add(edges);
     });
 
-    rootObj.add(outlineGroup);
-    rootObj.userData.outlineGroup = outlineGroup;
+    var spireCone = new THREE.ConeGeometry(1.65, 11.1, 8);
+    var spireEdges = new THREE.LineSegments(new THREE.EdgesGeometry(spireCone), cyanMat);
+    spireEdges.position.y = 26.15 + 5.55 + yShift;
+    spireCone.dispose();
+    outlineGroup.add(spireEdges);
+
+    return outlineGroup;
   }
 
-  function addHotspots(THREE, rootObj, materials) {
+  function buildHotspotMarkers(THREE, rawMeters) {
     var group = new THREE.Group();
     group.name = 'IndependenceMonumentHotspots';
-    var markers = [];
+    var meshes = [];
+    var scaleRatio = rawMeters ? (1 / DEFAULT_NORM_SCALE) : 1;
 
-    HOTSPOT_CONTENT.forEach(function (item) {
-      var marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.28, 12, 10),
-        materials.hotspotGold
+    HOTSPOTS.forEach(function (spot) {
+      var markerGeo = new THREE.SphereGeometry(0.42 * scaleRatio, 12, 12);
+      var markerMat = new THREE.MeshBasicMaterial({
+        color: 0xF2C166,
+        transparent: true,
+        opacity: 0.92
+      });
+      var m = new THREE.Mesh(markerGeo, markerMat);
+      m.position.set(
+        spot.position[0] * scaleRatio,
+        spot.position[1] * scaleRatio,
+        spot.position[2] * scaleRatio
       );
-      marker.position.fromArray(item.position);
-      marker.visible = false;
-      marker.name = 'IndependenceHotspot_' + item.id;
-      marker.userData = {
-        hotspot: true,
-        monumentHotspot: true,
-        id: item.id,
-        title: item.title,
-        text: item.text
+      m.visible = false;
+      m.name = 'hotspot_' + spot.id;
+      m.userData = {
+        id: spot.id,
+        title: spot.title,
+        text: spot.text,
+        isMonumentHotspot: true
       };
-      group.add(marker);
-      markers.push(marker);
+      group.add(m);
+      meshes.push(m);
     });
 
-    rootObj.add(group);
-    rootObj.userData.hotspotGroup = group;
-    rootObj.userData.hotspotMeshes = markers;
+    return { group: group, meshes: meshes };
   }
 
-  /* ============================================================================
-     PUBLIC API
-  ============================================================================ */
+  /* ==========================================================================
+     PUBLIC FACTORY & INTERACTION HELPERS
+  ========================================================================== */
 
   function createIndependenceMonument(options) {
     var THREE = root.THREE;
     if (!THREE) return null;
+
     var opts = options || {};
     var isNight = !!opts.night;
-    var allowShadows = opts.shadows !== false;
-    var materials = createMaterials(THREE, isNight);
+    var rawMeters = !!opts.rawMeters;
+    var includeTerrace = typeof opts.includeTerrace === 'boolean' ? opts.includeTerrace : rawMeters;
+    var internalScale = rawMeters ? 1.0 : DEFAULT_NORM_SCALE;
+    var yShift = includeTerrace ? 0 : -PLINTH_BASE_Y;
+    var mediumDist = typeof opts.mediumDistance === 'number' ? opts.mediumDistance : 18;
+    var distantDist = typeof opts.distantDistance === 'number' ? opts.distantDistance : 42;
+
+    var tex = createSandstoneTextures();
+    var warmGlowTex = createGlowSpriteTexture('rgba(255, 228, 165, 1)', 'rgba(235, 130, 45, 0.32)');
+
+    var stoneMat = new THREE.MeshStandardMaterial({
+      map: tex.map,
+      bumpMap: tex.bumpMap,
+      bumpScale: 0.08,
+      color: 0xB85D52,
+      roughness: 0.72,
+      metalness: 0.06
+    });
+
+    var trimMat = new THREE.MeshStandardMaterial({
+      map: tex.map,
+      bumpMap: tex.bumpMap,
+      bumpScale: 0.05,
+      color: 0x9E463F,
+      roughness: 0.62,
+      metalness: 0.12
+    });
+
+    var goldMat = new THREE.MeshStandardMaterial({
+      color: 0xC89646,
+      roughness: 0.38,
+      metalness: 0.58
+    });
+
+    var plazaGraniteMat = new THREE.MeshStandardMaterial({
+      bumpMap: tex.bumpMap,
+      bumpScale: 0.03,
+      color: 0x38343A,
+      roughness: 0.68,
+      metalness: 0.1
+    });
+
+    var plazaStepLightMat = new THREE.MeshStandardMaterial({
+      color: 0x5E5456,
+      roughness: 0.65,
+      metalness: 0.08
+    });
+
+    var bronzeMat = new THREE.MeshStandardMaterial({
+      color: 0x4A3828,
+      roughness: 0.4,
+      metalness: 0.7
+    });
+
+    var flameCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xFFE29A
+    });
+
+    var flameSpriteMat = warmGlowTex
+      ? new THREE.SpriteMaterial({
+          map: warmGlowTex,
+          color: 0xFFAE42,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      : null;
+
+    var cyanMat = new THREE.LineBasicMaterial({
+      color: 0x38D9F5,
+      transparent: true,
+      opacity: 0.0
+    });
+
+    var mats = {
+      stone: stoneMat,
+      trim: trimMat,
+      gold: goldMat,
+      plazaGranite: plazaGraniteMat,
+      plazaStepLight: plazaStepLightMat,
+      bronze: bronzeMat,
+      flameCore: flameCoreMat,
+      flameSpriteMat: flameSpriteMat,
+      cyan: cyanMat
+    };
+
+    var pedGeo = new THREE.ConeGeometry(1.35, 2.35, 4);
+    pedGeo.rotateY(Math.PI / 4);
+    pedGeo.scale(1.15, 1, 0.38);
+
+    var sharedGeos = {
+      petal: createLotusPetalGeometry(THREE, 0.68, 1.55, 0.42),
+      naga: createNagaGeometry(THREE),
+      pediment: pedGeo
+    };
 
     var monumentRoot = new THREE.Group();
     monumentRoot.name = opts.name || 'IndependenceMonument';
 
+    var scaledBody = new THREE.Group();
+    scaledBody.name = 'IndependenceMonumentBody';
+    scaledBody.scale.setScalar(internalScale);
+
     var lod = new THREE.LOD();
     lod.name = 'IndependenceMonumentLOD';
 
-    var close = buildMonumentLevel(THREE, materials, 'close', allowShadows);
-    var medium = buildMonumentLevel(THREE, materials, 'medium', allowShadows);
-    var distant = buildMonumentLevel(THREE, materials, 'distant', allowShadows);
+    var closeBuilt = buildDetailLevel(THREE, 'close', mats, {
+      shadows: opts.shadows,
+      includeTerrace: includeTerrace,
+      flameLight: opts.flameLight
+    }, sharedGeos);
 
-    lod.addLevel(close, 0);
-    lod.addLevel(medium, typeof opts.mediumDistance === 'number' ? opts.mediumDistance : 30);
-    lod.addLevel(distant, typeof opts.distantDistance === 'number' ? opts.distantDistance : 85);
+    lod.addLevel(closeBuilt.group, 0);
 
-    monumentRoot.add(lod);
-    addHoverOutline(THREE, monumentRoot, close, materials);
-
-    if (opts.hotspots !== false) {
-      addHotspots(THREE, monumentRoot, materials);
-    } else {
-      monumentRoot.userData.hotspotMeshes = [];
+    if (!opts.singleLevel) {
+      var medBuilt = buildDetailLevel(THREE, 'medium', mats, {
+        shadows: opts.shadows,
+        includeTerrace: includeTerrace,
+        flameLight: false
+      }, sharedGeos);
+      var distBuilt = buildDetailLevel(THREE, 'distant', mats, {
+        shadows: false,
+        includeTerrace: includeTerrace,
+        flameLight: false
+      }, sharedGeos);
+      lod.addLevel(medBuilt.group, mediumDist);
+      lod.addLevel(distBuilt.group, distantDist);
     }
 
-    var goldMeshes = [];
-    monumentRoot.traverse(function (child) {
-      if (child.isMesh && child.material === materials.gold) {
-        goldMeshes.push(child);
-      }
-    });
+    scaledBody.add(lod);
 
-    monumentRoot.userData.independenceMonument = true;
-    monumentRoot.userData.lod = lod;
-    monumentRoot.userData.materials = materials;
-    monumentRoot.userData.goldMeshes = goldMeshes;
-    monumentRoot.userData.hoverActive = false;
-    monumentRoot.userData.archiveNight = isNight;
-    monumentRoot.userData.hotspotsContent = HOTSPOT_CONTENT;
+    var outlineGroup = buildHoverOutline(THREE, cyanMat, yShift);
+    scaledBody.add(outlineGroup);
+    monumentRoot.add(scaledBody);
 
-    setIndependenceMonumentArchiveMode(monumentRoot, isNight);
+    var hotspotMeshes = [];
+    var hotspotGroup = null;
+    if (opts.hotspots !== false) {
+      var hs = buildHotspotMarkers(THREE, rawMeters);
+      hotspotGroup = hs.group;
+      hotspotMeshes = hs.meshes;
+      monumentRoot.add(hotspotGroup);
+    }
+
+    monumentRoot.userData = {
+      id: 'independence-monument',
+      independenceMonument: true,
+      designVersion: 'vimean-ekareach-v3',
+      rawMeters: rawMeters,
+      includeTerrace: includeTerrace,
+      internalScale: internalScale,
+      lod: lod,
+      baseLodDistances: [0, mediumDist, distantDist],
+      materials: mats,
+      outlineGroup: outlineGroup,
+      hotspotGroup: hotspotGroup,
+      hotspotMeshes: hotspotMeshes,
+      flame: closeBuilt.flame,
+      nagaCount: closeBuilt.stats.nagas,
+      petalCount: closeBuilt.stats.petals,
+      hoverActive: false,
+      archiveNight: isNight
+    };
+
+    if (!opts.skipArchiveColorMode) {
+      setIndependenceMonumentArchiveMode(monumentRoot, isNight);
+    }
     return monumentRoot;
   }
 
+  function updateIndependenceMonumentFlame(monument, elapsedSeconds) {
+    if (!monument || !monument.userData || !monument.userData.flame) return;
+    var flame = monument.userData.flame;
+    var t = typeof elapsedSeconds === 'number' ? elapsedSeconds : 0;
+    var flicker = 1.0 + Math.sin(t * 9.5) * 0.07 + Math.cos(t * 16.3) * 0.04;
+    if (flame.mesh) flame.mesh.scale.set(1.0, flicker, 1.0);
+    if (flame.sprite) flame.sprite.scale.set(3.3 * flicker, 3.3 * flicker, 1);
+    if (flame.light) flame.light.intensity = 2.3 * flicker;
+  }
+
   function setIndependenceMonumentHover(monument, hovered) {
-    var ud = monument && monument.userData;
-    if (!ud || !ud.independenceMonument) return;
-
-    ud.hoverActive = !!hovered;
-    if (ud.outlineGroup) ud.outlineGroup.visible = ud.hoverActive;
-    if (ud.materials && ud.materials.cyan) {
-      ud.materials.cyan.opacity = ud.hoverActive ? 0.85 : 0.0;
+    if (!monument || !monument.userData || !monument.userData.materials) return;
+    var ud = monument.userData;
+    var on = !!hovered;
+    ud.hoverActive = on;
+    if (ud.outlineGroup) ud.outlineGroup.visible = on;
+    if (ud.materials.cyan) {
+      ud.materials.cyan.opacity = on ? (ud.archiveNight ? 0.9 : 0.78) : 0.0;
     }
-
-    var night = !!ud.archiveNight;
-    var target = ud.hoverActive ? (night ? 0.95 : 0.55) : (night ? 0.65 : 0.18);
-    if (ud.materials && ud.materials.gold) {
-      ud.materials.gold.emissiveIntensity = target;
+    if (ud.materials.gold) {
+      ud.materials.gold.emissive.setHex(on ? 0xD4AF37 : (ud.archiveNight ? 0x5C3A14 : 0x000000));
+      ud.materials.gold.emissiveIntensity = on ? 0.42 : (ud.archiveNight ? 0.28 : 0.0);
     }
   }
 
   function setIndependenceMonumentArchiveMode(monument, isNight) {
-    var ud = monument && monument.userData;
-    var m = ud && ud.materials;
-    if (!ud || !m || !ud.independenceMonument) return;
-
+    if (!monument || !monument.userData || !monument.userData.materials) return;
+    var ud = monument.userData;
+    var mats = ud.materials;
     var night = !!isNight;
     ud.archiveNight = night;
 
-    m.stone.color.setHex(night ? 0x6f3b2a : 0xa5654a);
-    m.stone.emissive.setHex(night ? 0x180904 : 0x000000);
-    m.stone.emissiveIntensity = night ? 0.22 : 0.0;
-
-    m.stoneDark.color.setHex(night ? 0x4d281c : 0x7c422e);
-    m.stoneDark.emissive.setHex(night ? 0x110502 : 0x000000);
-    m.stoneDark.emissiveIntensity = night ? 0.18 : 0.0;
-
-    m.gold.emissiveIntensity = night ? 0.65 : 0.18;
-    if (m.hotspotGold) {
-      m.hotspotGold.emissiveIntensity = night ? 0.88 : 0.42;
-    }
-    if (m.cyan) {
-      m.cyan.color.setHex(night ? 0x5FD6E0 : 0x1D6E73);
+    if (night) {
+      // Deepened laterite sandstone sculpted by warm amber evening uplighting
+      mats.stone.color.setHex(0x8C433B);
+      mats.stone.emissive.setHex(0x4A1D12);
+      mats.stone.emissiveIntensity = 0.26;
+      mats.trim.color.setHex(0x74332E);
+      mats.trim.emissive.setHex(0x3B150E);
+      mats.trim.emissiveIntensity = 0.22;
+      mats.gold.color.setHex(0xD4A24C);
+    } else {
+      // Natural warm reddish-brown Cambodian sandstone in clear daylight
+      mats.stone.color.setHex(0xB85D52);
+      mats.stone.emissive.setHex(0x000000);
+      mats.stone.emissiveIntensity = 0.0;
+      mats.trim.color.setHex(0x9E463F);
+      mats.trim.emissive.setHex(0x000000);
+      mats.trim.emissiveIntensity = 0.0;
+      mats.gold.color.setHex(0xC89646);
     }
 
     setIndependenceMonumentHover(monument, ud.hoverActive);
   }
 
   function setIndependenceMonumentHotspotsVisible(monument, visible) {
-    var group = monument && monument.userData && monument.userData.hotspotGroup;
-    if (!group) return;
+    if (!monument || !monument.userData) return;
     var show = !!visible;
-    group.traverse(function (child) {
-      if (child.userData && child.userData.monumentHotspot) {
-        child.visible = show;
-      }
-    });
+    var list = monument.userData.hotspotMeshes;
+    if (Array.isArray(list)) {
+      list.forEach(function (m) { m.visible = show; });
+    }
   }
 
   function getIndependenceMonumentCameraTarget(monument) {
     var THREE = root.THREE;
     if (!THREE || !monument) return null;
-    var box = new THREE.Box3().setFromObject(monument);
-    var center = box.getCenter(new THREE.Vector3());
-    var size = box.getSize(new THREE.Vector3());
-    var h = Math.max(size.y, 1);
-
-    return {
-      position: center.clone().add(new THREE.Vector3(h * 1.9, h * 1.25, h * 1.9)),
-      target: center.clone().add(new THREE.Vector3(0, h * 0.08, 0)),
-      minDistance: Math.max(1.8, h * 1.45),
-      maxDistance: Math.max(14, h * 10)
-    };
+    var scale = monument.scale ? Math.max(0.01, (monument.scale.x + monument.scale.y + monument.scale.z) / 3) : 1;
+    var baseH = (monument.userData && monument.userData.rawMeters) ? 15.2 : 5.6;
+    var radius = (monument.userData && monument.userData.rawMeters) ? 41 : 15.5;
+    var worldPos = new THREE.Vector3();
+    monument.getWorldPosition(worldPos);
+    var target = new THREE.Vector3(worldPos.x, worldPos.y + baseH * scale, worldPos.z);
+    var position = new THREE.Vector3(
+      target.x + radius * 0.65 * scale,
+      target.y + radius * 0.38 * scale,
+      target.z + radius * 0.72 * scale
+    );
+    return { target: target, position: position };
   }
 
   function setIndependenceMonumentLODDistances(monument, scale) {
-    var lod = monument && monument.userData && monument.userData.lod;
-    if (!lod || !lod.levels) return;
-    var s = Math.max(0.001, typeof scale === 'number' ? scale : 1);
-    lod.levels.forEach(function (level, index) {
-      if (index === 0) level.distance = 0;
-      else if (index === 1) level.distance = 30 * s;
-      else level.distance = 85 * s;
-    });
+    if (!monument || !monument.userData || !monument.userData.lod) return;
+    var lod = monument.userData.lod;
+    var s = Math.max(0.01, Number(scale) || 1);
+    if (lod.levels.length >= 2) lod.levels[1].distance = 30.0 * s;
+    if (lod.levels.length >= 3) lod.levels[2].distance = 70.0 * s;
   }
 
   function replaceIndependenceMonument(scene, options) {
     var opts = options || {};
-    var old = opts.oldObject || null;
+    if (!scene) return null;
+    var name = opts.placeholderName || 'IndependenceMonument';
+    var existing = scene.getObjectByName(name);
+    var parent = (existing && existing.parent) || scene;
+    var prevPos = existing ? existing.position.clone() : null;
+    var prevRot = existing ? existing.rotation.clone() : null;
+    var prevScale = existing ? existing.scale.clone() : null;
+    var prevData = existing && existing.userData ? Object.assign({}, existing.userData) : {};
 
-    if (!old && opts.placeholderName) {
-      old = findObject(scene, function (obj) { return obj.name === opts.placeholderName; });
-    }
-    if (!old && opts.placeholderId) {
-      old = findObject(scene, function (obj) {
-        return obj.userData && (obj.userData.id === opts.placeholderId || obj.userData.hotspotId === opts.placeholderId);
-      });
-    }
-    if (!old) {
-      old = findObject(scene, function (obj) {
-        return /independence.*monument/i.test(obj.name || '') ||
-          /independence.*monument/i.test((obj.userData && obj.userData.id) || '') ||
-          /independence.*monument/i.test((obj.userData && obj.userData.hotspotId) || '');
-      });
+    if (existing) {
+      parent.remove(existing);
     }
 
-    if (!old) return null;
-
-    var parent = old.parent || scene;
     var monument = createIndependenceMonument(opts);
     if (!monument) return null;
 
-    monument.position.copy(old.position);
-    monument.quaternion.copy(old.quaternion);
-    monument.scale.copy(old.scale);
+    if (prevPos) monument.position.copy(prevPos);
+    if (prevRot) monument.rotation.copy(prevRot);
+    if (prevScale) monument.scale.copy(prevScale);
 
-    var preserved = Object.assign({}, old.userData);
-    var monumentInternals = Object.assign({}, monument.userData);
-    monument.userData = Object.assign({}, preserved, monumentInternals);
-    monument.userData.id = preserved.id || preserved.hotspotId || 'independence_monument';
-    monument.userData.originalPlaceholderUserData = preserved;
-
+    monument.userData = Object.assign({}, prevData, monument.userData);
     parent.add(monument);
-    parent.remove(old);
-    disposeObject(old);
 
-    if (typeof opts.mediumDistance !== 'number' && typeof opts.distantDistance !== 'number') {
-      var averageScale = (monument.scale.x + monument.scale.y + monument.scale.z) / 3 || 1;
+    if (prevScale && typeof opts.mediumDistance !== 'number') {
+      var averageScale = (prevScale.x + prevScale.y + prevScale.z) / 3;
       setIndependenceMonumentLODDistances(monument, averageScale);
     }
-
     return monument;
   }
 
-  var api = Object.freeze({
-    HOTSPOTS: HOTSPOT_CONTENT,
+  var api = {
+    HOTSPOTS: HOTSPOTS,
+    createSandstoneTextures: createSandstoneTextures,
+    createGlowSpriteTexture: createGlowSpriteTexture,
     createIndependenceMonument: createIndependenceMonument,
+    updateIndependenceMonumentFlame: updateIndependenceMonumentFlame,
     replaceIndependenceMonument: replaceIndependenceMonument,
     setIndependenceMonumentHover: setIndependenceMonumentHover,
     setIndependenceMonumentArchiveMode: setIndependenceMonumentArchiveMode,
     setIndependenceMonumentHotspotsVisible: setIndependenceMonumentHotspotsVisible,
     getIndependenceMonumentCameraTarget: getIndependenceMonumentCameraTarget,
     setIndependenceMonumentLODDistances: setIndependenceMonumentLODDistances
-  });
+  };
 
+  root.INDEPENDENCE_MONUMENT_HOTSPOTS = HOTSPOTS;
   root.CMCIndependenceMonument = api;
-  root.INDEPENDENCE_MONUMENT_HOTSPOTS = HOTSPOT_CONTENT;
   root.createIndependenceMonument = createIndependenceMonument;
+  root.updateIndependenceMonumentFlame = updateIndependenceMonumentFlame;
   root.replaceIndependenceMonument = replaceIndependenceMonument;
   root.setIndependenceMonumentHover = setIndependenceMonumentHover;
   root.setIndependenceMonumentArchiveMode = setIndependenceMonumentArchiveMode;

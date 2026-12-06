@@ -15,7 +15,7 @@
         }
     </script>
     <script src="../assets/vendor/three-r128.min.js"></script>
-    <script src="./independence-monument-3d.js?v=1"></script>
+    <script src="./independence-monument-3d.js?v=2"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -401,6 +401,7 @@
                             <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">MONUMENT DETAIL HOTSPOTS</div>
                             <div id="ppDrawerHotspots" class="flex flex-wrap gap-1"></div>
                             <p id="ppDrawerHotspotNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);"></p>
+                            <a href="./independence-monument-3d.html" class="archive-instrument-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border" style="color: var(--arch-gold); border-color: var(--arch-gold);">Open Full 3D Exhibit →</a>
                         </div>
                         <div class="grid grid-cols-2 gap-2 pt-1">
                             <div class="p-2 rounded-xl border" style="background: var(--arch-surface); border-color: var(--arch-border);">
@@ -1755,6 +1756,9 @@
                 }
 
                 if (!reducedMotion) {
+                    if (independenceMonumentObj && typeof window.updateIndependenceMonumentFlame === 'function') {
+                        window.updateIndependenceMonumentFlame(independenceMonumentObj, t);
+                    }
                     riverWaterMat.opacity = (ppNightMode ? 0.86 : 0.80) + Math.sin(t * 1.1) * 0.03;
                     confluenceRings.forEach((rg, i) => {
                         const s = 1 + 0.08 * Math.sin(t * 1.8 + i * 1.5);
