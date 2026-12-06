@@ -1,14 +1,41 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { existsSync, readFileSync } from 'node:fs';
 import { SpotlightCarousel, SPOTLIGHT_ROUTES } from '../components/SpotlightCarousel';
-import { findPage } from '../lib/sitePages';
+import { TICKER_HIGHLIGHTS } from '../data/tickerHighlights';
+import { fetchTeasers } from '../lib/announcementTeaser';
+import { ACHIEVEMENTS } from '../lib/progress';
+import { findPage, KHMER_SUBJECT_PAGES } from '../lib/sitePages';
+import {
+  ANNOUNCEMENTS_SYNC_EVENT,
+  buildSpotlightDeck,
+  UNIVERSE_STATS_SYNC_EVENT,
+} from '../lib/spotlightFeed';
+import { CLASSROOM_CREATED_SIGNAL, fetchUniverseSignal, SECTOR_CHARTED_SIGNAL } from '../lib/universeSignals';
 
-afterEach(cleanup);
+vi.mock('../lib/universeSignals', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/universeSignals')>(),
+  fetchUniverseSignal: vi.fn(async () => null),
+}));
+vi.mock('../lib/announcementTeaser', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/announcementTeaser')>(),
+  fetchTeasers: vi.fn(async () => []),
+}));
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(fetchUniverseSignal).mockResolvedValue(null);
+  vi.mocked(fetchTeasers).mockResolvedValue([]);
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
 describe('home spotlight', () => {
-  it('uses existing destinations and navigates the chosen slide', () => {
-    expect(SPOTLIGHT_ROUTES.every(id => findPage(id)?.id === id)).toBe(true);
+  it('uses valid destinations, opens on fresh releases, and navigates the chosen slide', () => {
+    expect(SPOTLIGHT_ROUTES.every((id) => findPage(id)?.id === id)).toBe(true);
     const navigate = vi.fn();
     render(<SpotlightCarousel onNavigate={navigate} />);
     const carousel = screen.getByRole('complementary', { name: 'CMC Spotlight' });
@@ -18,62 +45,177 @@ describe('home spotlight', () => {
     expect(screen.getByRole('button', { name: 'Center spotlight' }).getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Center spotlight' }));
     expect(carousel.className).toContain('cmc-spotlight--centered');
+    const firstHeading = screen.getByRole('heading', { level: 2 }).textContent;
+    expect(firstHeading).toBe(TICKER_HIGHLIGHTS[0].title);
     fireEvent.click(screen.getByRole('button', { name: 'Next spotlight' }));
-    expect(screen.getByRole('heading', { name: findPage(SPOTLIGHT_ROUTES[1])!.title })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Explore/ }));
-    expect(navigate).toHaveBeenCalledWith(SPOTLIGHT_ROUTES[1]);
+    const secondHeading = screen.getByRole('heading', { level: 2 }).textContent;
+    expect(secondHeading).toBe(TICKER_HIGHLIGHTS[1].title);
+    fireEvent.click(screen.getByRole('button', { name: 'Explore' }));
+    expect(navigate).toHaveBeenCalledWith('phnom-penh-3d');
+    expect(KHMER_SUBJECT_PAGES['phnom-penh-3d']).toBeDefined();
     expect(document.querySelector('.cmc-spotlight-veil--visible')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Return Spotlight to dock' }));
     expect(carousel.className).toContain('cmc-spotlight--parked');
     expect(document.querySelector('.cmc-spotlight-veil--visible')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Minimize Spotlight' }));
-    expect(screen.queryByRole('button', { name: /Explore/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Explore' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
-    expect(screen.getByRole('button', { name: /Explore/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Explore' })).toBeTruthy();
   });
+
   it('returns to the dock with Escape and keeps the current slide', () => {
     render(<SpotlightCarousel onNavigate={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Next spotlight' }));
+    const chosenTitle = screen.getByRole('heading', { level: 2 }).textContent!;
     fireEvent.click(screen.getByRole('button', { name: 'Center spotlight' }));
     fireEvent.keyDown(screen.getByRole('button', { name: 'Move aside' }), { key: 'Escape' });
     expect(screen.getByRole('button', { name: 'Center spotlight' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: findPage(SPOTLIGHT_ROUTES[1])!.title })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: chosenTitle })).toBeTruthy();
   });
-  it('advances the image and destination every three seconds and can pause', () => {
+
+  it('advances every three seconds and can pause', () => {
     vi.useFakeTimers();
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     try {
-      const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+      render(<SpotlightCarousel onNavigate={vi.fn()} />);
       fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
-      const image = container.querySelector('.cmc-spotlight__art') as HTMLImageElement;
-      expect(image.getAttribute('src')).toContain('spotlight-teacher.webp');
+      const firstTitle = screen.getByRole('heading', { level: 2 }).textContent;
       act(() => { vi.advanceTimersByTime(3000); });
-      expect(image.getAttribute('src')).toContain('spotlight-toefl.webp');
-      expect(screen.getByRole('heading', { name: findPage(SPOTLIGHT_ROUTES[1])!.title })).toBeTruthy();
+      const secondTitle = screen.getByRole('heading', { level: 2 }).textContent;
+      expect(secondTitle).not.toBe(firstTitle);
       fireEvent.click(screen.getByRole('button', { name: 'Pause spotlight rotation' }));
       act(() => { vi.advanceTimersByTime(6000); });
-      expect(image.getAttribute('src')).toContain('spotlight-toefl.webp');
+      expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(secondTitle);
     } finally {
       hidden.mockRestore();
       vi.useRealTimers();
     }
   });
-  it('serves each image relative to the page, including a project subpath', () => {
+
+  it('rotates across visits instead of showing the same opening slide every time', () => {
+    const first = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
+    const visitOneTitle = screen.getByRole('heading', { level: 2 }).textContent;
+    first.unmount();
+
+    const second = render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
+    const visitTwoTitle = screen.getByRole('heading', { level: 2 }).textContent;
+    expect(visitTwoTitle).not.toBe(visitOneTitle);
+    second.unmount();
+
+    // Even after all current highlights have been seen, successive visits rotate the opening deck.
+    const allSeen = TICKER_HIGHLIGHTS.map((item) => `release:${item.id}`);
+    const deckA = buildSpotlightDeck({ history: { visit: 1, lastKey: `release:${TICKER_HIGHLIGHTS[0].id}`, seenKeys: allSeen } });
+    const deckB = buildSpotlightDeck({ history: { visit: 2, lastKey: deckA[0].key, seenKeys: allSeen } });
+    expect(deckA[0].key).not.toBe(`release:${TICKER_HIGHLIGHTS[0].id}`);
+    expect(deckB[0].key).not.toBe(deckA[0].key);
+  });
+
+  it('syncs immediately with live session accomplishments, announcements, and accurate aggregate stats', () => {
+    render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(UNIVERSE_STATS_SYNC_EVENT, {
+        detail: { drillsToday: 18, drillsThisWeek: 120, totalDrills: 640, activeStudents: 77, assignmentsWeek: 5, updatedAt: Date.now() },
+      }));
+    });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('18 Practice Submissions Today');
+    expect(document.body.textContent).not.toContain('77 learners');
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, {
+        detail: [{ id: 'p-42', title: 'Term 2 Reading Challenge Winners', pinned: true, createdAt: Date.now() }],
+      }));
+    });
+    expect(screen.getByRole('heading', { name: 'Term 2 Reading Challenge Winners' })).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(SECTOR_CHARTED_SIGNAL, { detail: 'library' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Knowledge Vault Discovered' })).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(CLASSROOM_CREATED_SIGNAL));
+    });
+    expect(screen.getByRole('heading', { name: 'Classroom Created' })).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('cmc-complete', { detail: { id: 'word-scramble' } }));
+    });
+    expect(screen.getByRole('heading', { name: 'Word Scramble Completed' })).toBeTruthy();
+  });
+
+  it('does not yank a paused viewer away when a new accomplishment arrives', () => {
+    render(<SpotlightCarousel onNavigate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
+    const pinnedTitle = screen.getByRole('heading', { level: 2 }).textContent!;
+    fireEvent.click(screen.getByRole('button', { name: 'Pause spotlight rotation' }));
+    act(() => {
+      window.dispatchEvent(new CustomEvent(CLASSROOM_CREATED_SIGNAL));
+    });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(pinnedTitle);
+    expect(screen.getByRole('button', { name: 'Show Classroom Created' })).toBeTruthy();
+  });
+
+  it('promotes newly unlocked learner achievements to the front of the deck', () => {
+    const deck = buildSpotlightDeck({
+      freshAchievements: [ACHIEVEMENTS[1]],
+      earnedAchievements: [ACHIEVEMENTS[0], ACHIEVEMENTS[1]],
+    });
+    expect(deck[0].kind).toBe('fresh-achievement');
+    expect(deck[0].eyebrow).toBe('JUST UNLOCKED');
+    expect(deck[0].title).toBe(ACHIEVEMENTS[1].title);
+    expect(deck[0].fresh).toBe(true);
+  });
+
+  it('skips duplicate fallback fetches when TickerBanner already synced live data', async () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    try {
+      render(<SpotlightCarousel onNavigate={vi.fn()} />);
+      act(() => {
+        window.dispatchEvent(new CustomEvent(UNIVERSE_STATS_SYNC_EVENT, {
+          detail: { drillsToday: 4, drillsThisWeek: 50, totalDrills: 300, activeStudents: 5, assignmentsWeek: 1, updatedAt: Date.now() },
+        }));
+        window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, { detail: [] }));
+      });
+      await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
+      expect(fetchUniverseSignal).not.toHaveBeenCalled();
+      expect(fetchTeasers).not.toHaveBeenCalled();
+    } finally {
+      hidden.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('serves every slide image relative to BASE_URL and confirms every image file exists', () => {
     vi.stubEnv('BASE_URL', './');
+    const allSlides = buildSpotlightDeck({
+      freshAchievements: [ACHIEVEMENTS[6]],
+      earnedAchievements: [...ACHIEVEMENTS],
+      announcements: [{ id: 'a1', title: 'Update', pinned: false, createdAt: Date.now() }],
+      stats: { drillsToday: 3, drillsThisWeek: 20, totalDrills: 100, activeStudents: 5, assignmentsWeek: 2, updatedAt: Date.now() },
+      maxSlides: 30,
+    });
+    for (const slide of allSlides) {
+      expect(existsSync(`public/assets/images/${slide.image}`), slide.image).toBe(true);
+    }
     const { container } = render(<SpotlightCarousel onNavigate={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /CMC SPOTLIGHT/i }));
     const image = container.querySelector('.cmc-spotlight__art') as HTMLImageElement;
-    const buttons = ['Teacher tools', 'TOEFL iBT full mock test', 'Reading room', 'The Brain Lounge'];
-    const files = ['spotlight-teacher.webp', 'spotlight-toefl.webp', 'spotlight-reading.webp', 'spotlight-lounge.webp'];
-    buttons.forEach((title, i) => {
-      fireEvent.click(screen.getByRole('button', { name: `Show ${title}` }));
+    const dotButtons = [...container.querySelectorAll<HTMLButtonElement>('.cmc-spotlight__dots button')];
+    expect(dotButtons.length).toBeGreaterThanOrEqual(4);
+    for (const btn of dotButtons) {
+      fireEvent.click(btn);
       const src = image.getAttribute('src')!;
-      expect(new URL(src, 'https://example.com/Creative-Minds-/').pathname).toBe(`/Creative-Minds-/assets/images/${files[i]}`);
-      expect(existsSync(`public/assets/images/${files[i]}`)).toBe(true);
-    });
+      expect(new URL(src, 'https://example.com/Creative-Minds-/').pathname).toMatch(/^\/Creative-Minds-\/assets\/images\/.+\.(?:webp|jpg|png)$/);
+    }
     vi.unstubAllEnvs();
   });
+
   it('hides for Sphere interactions and mounts only on home', () => {
     const css = readFileSync('src/components/spotlight-carousel.css', 'utf8');
     for (const attr of ['data-sphere-panel-open', 'data-galaxy-map-open', 'data-core-dialogue-open']) expect(css).toContain(attr);
@@ -100,6 +242,8 @@ describe('mobile Spotlight', () => {
       expect(container.querySelector('.cmc-spotlight--parked')).toBeTruthy();
       expect(screen.getByRole('button', { name: /CMC SPOTLIGHT/i })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Next spotlight' })).toBeNull();
-    } finally { vi.unstubAllGlobals(); }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
