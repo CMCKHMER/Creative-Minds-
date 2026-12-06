@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore public science reading and trusted resources from Creative Minds Cambodia.">
+  <meta name="description" content="Explore public science reading, interactive 3D parametric model studio, and trusted resources from Creative Minds Cambodia.">
   <title>Science · Creative Minds Cambodia</title>
   <script>try { if (localStorage.getItem('cmc-theme') === 'light') document.documentElement.classList.add('light'); } catch (_) {}</script>
   <script src="../assets/js/cmc-auth-gate.js"></script>
+  <script src="../assets/vendor/three-r128.min.js"></script>
+  <script src="./science-3d-studio.js?v=1"></script>
   <link rel="stylesheet" href="./subject.css">
   <link rel="stylesheet" href="./science.css">
 </head>
@@ -15,6 +17,7 @@
   <header class="topbar">
     <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">CMC</span><span>Creative Minds Cambodia</span></a>
     <nav class="science-nav" aria-label="Science page navigation">
+      <a class="science-nav-link" href="#studio-3d">3D Studio</a>
       <button id="theme-toggle" class="science-theme" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ <span>Light</span></button>
       <a class="back" href="../">← Back to CMC</a>
     </nav>
@@ -40,6 +43,184 @@
         <article class="card"><span class="card-number">05 / DISCOVERY</span><h3>How science works</h3><p>Scientists ask questions, gather evidence and test explanations. Conclusions can change when stronger evidence becomes available.</p><a href="https://undsci.berkeley.edu/">Explore how science works ↗</a></article>
       </div>
       <aside class="science-note" aria-label="About this collection"><strong>Open reading, thoughtful learning.</strong><p>This space is for science information and learning resources. Tests and teacher-only materials belong in the Teacher Command Center, not in this public collection.</p></aside>
+    </section>
+
+    <section id="studio-3d" class="content science-studio-section" aria-labelledby="studio-title">
+      <div class="section-heading">
+        <div>
+          <span class="label">INTERACTIVE 3D LAB · OFFLINE WEBGL</span>
+          <h2 id="studio-title">Nova3D Parametric Studio.</h2>
+        </div>
+        <p>Inspect procedural engineering and physics models, test surface materials and lighting, reveal wireframe geometry, and export real <code>.OBJ</code> meshes directly from your browser.</p>
+      </div>
+
+      <div id="science-studio-root" class="studio-shell" tabindex="0" role="region" aria-label="Nova3D Interactive Parametric Model Studio">
+        <div class="studio-topbar">
+          <div class="studio-brand">
+            <div class="studio-brand-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            </div>
+            <div>
+              <span class="studio-brand-title">Nova3D Studio</span>
+              <span class="studio-brand-sub">Parametric Procedural Model Generator &amp; Exporter</span>
+            </div>
+          </div>
+
+          <div class="studio-stats" aria-live="polite">
+            <span class="studio-live-dot" aria-hidden="true"></span>
+            <span id="studio-poly-count">Polys: 0</span>
+            <span class="studio-sep" aria-hidden="true"></span>
+            <span id="studio-vert-count">Verts: 0</span>
+            <span class="studio-sep" aria-hidden="true"></span>
+            <span id="studio-fps">60 FPS</span>
+          </div>
+
+          <div class="studio-actions">
+            <button id="studio-export-obj" type="button" class="studio-btn-primary" title="Download universal Wavefront .OBJ 3D mesh">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export .OBJ</span>
+            </button>
+            <button id="studio-reset-view" type="button" class="studio-btn-ghost" title="Reset camera view (R)" aria-label="Reset camera view">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+              <span>Reset</span>
+            </button>
+            <button id="studio-expand-btn" type="button" class="studio-btn-ghost" aria-pressed="false" aria-label="Expand 3D studio">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              <span>Expand</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="studio-workspace">
+          <div class="studio-controls" aria-label="3D model parameters">
+            <div class="studio-group">
+              <span class="studio-kicker">Choose 3D Model</span>
+              <div class="studio-model-grid">
+                <button type="button" class="studio-model-btn is-active" data-model="drone" aria-pressed="true">
+                  <svg class="studio-icon-cyan" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="9" width="10" height="6" rx="2"/><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><line x1="7" y1="10" x2="6" y2="7"/><line x1="17" y1="10" x2="18" y2="7"/><line x1="7" y1="14" x2="6" y2="17"/><line x1="17" y1="14" x2="18" y2="17"/></svg>
+                  <span>Apex Drone</span>
+                </button>
+                <button type="button" class="studio-model-btn" data-model="core" aria-pressed="false">
+                  <svg class="studio-icon-purple" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-35 12 12)"/></svg>
+                  <span>Fusion Core</span>
+                </button>
+                <button type="button" class="studio-model-btn" data-model="satellite" aria-pressed="false">
+                  <svg class="studio-icon-amber" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="8" width="6" height="8" rx="1"/><rect x="1.5" y="9.5" width="5.5" height="5"/><rect x="17" y="9.5" width="5.5" height="5"/><line x1="7" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="17" y2="12"/><path d="M9 5a4 4 0 0 1 6 0"/></svg>
+                  <span>Orbital Sat</span>
+                </button>
+                <button type="button" class="studio-model-btn" data-model="crystal" aria-pressed="false">
+                  <svg class="studio-icon-emerald" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 19 8 16 22 8 22 5 8 12 2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+                  <span>Prism Monolith</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="studio-group">
+              <span class="studio-kicker">Material Theme</span>
+              <div class="studio-pill-grid">
+                <button type="button" class="studio-mat-btn is-active" data-mat="cyber" aria-pressed="true">Cyber</button>
+                <button type="button" class="studio-mat-btn" data-mat="gold" aria-pressed="false">Titanium</button>
+                <button type="button" class="studio-mat-btn" data-mat="stealth" aria-pressed="false">Obsidian</button>
+              </div>
+            </div>
+
+            <div class="studio-group">
+              <span class="studio-kicker">PBR Surface Controls</span>
+              <div class="studio-slider-row">
+                <div class="studio-slider-head"><label for="studio-slider-roughness">Roughness</label><output id="studio-val-roughness" for="studio-slider-roughness">0.3</output></div>
+                <input type="range" id="studio-slider-roughness" class="studio-range" min="0" max="1" step="0.05" value="0.3">
+              </div>
+              <div class="studio-slider-row">
+                <div class="studio-slider-head"><label for="studio-slider-metalness">Metalness</label><output id="studio-val-metalness" for="studio-slider-metalness">0.8</output></div>
+                <input type="range" id="studio-slider-metalness" class="studio-range" min="0" max="1" step="0.05" value="0.8">
+              </div>
+              <div class="studio-slider-row">
+                <div class="studio-slider-head"><label for="studio-slider-emissive">Glow Intensity</label><output id="studio-val-emissive" for="studio-slider-emissive">1.5</output></div>
+                <input type="range" id="studio-slider-emissive" class="studio-range" min="0" max="4" step="0.1" value="1.5">
+              </div>
+              <div class="studio-switch-row">
+                <span id="label-wireframe">Wireframe Overlay</span>
+                <button id="studio-toggle-wireframe" type="button" class="studio-switch" aria-labelledby="label-wireframe" aria-pressed="false">
+                  <span class="studio-switch-knob" aria-hidden="true"></span>
+                </button>
+              </div>
+              <div class="studio-switch-row">
+                <span id="label-autorotate">Auto Rotation</span>
+                <button id="studio-toggle-autorotate" type="button" class="studio-switch is-on" aria-labelledby="label-autorotate" aria-pressed="true">
+                  <span class="studio-switch-knob" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="studio-group">
+              <span class="studio-kicker">Environment Lighting</span>
+              <div class="studio-pill-grid">
+                <button type="button" class="studio-env-btn is-active" data-env="studio" aria-pressed="true">Studio Neon</button>
+                <button type="button" class="studio-env-btn" data-env="deepspace" aria-pressed="false">Deep Space</button>
+                <button type="button" class="studio-env-btn" data-env="lab" aria-pressed="false">Lab Day</button>
+              </div>
+            </div>
+
+            <div class="studio-keys-note">
+              Keys: 1–4 models · W wireframe · R reset · Esc exit expand
+            </div>
+          </div>
+
+          <div id="studio-stage" class="studio-stage">
+            <canvas id="studio-canvas" aria-label="Interactive 3D parametric science model canvas"></canvas>
+            <div class="studio-hint-pill">DRAG TO ORBIT · SCROLL / PINCH TO ZOOM</div>
+            <div id="studio-fallback" class="studio-fallback" hidden>
+              <div>
+                <strong>Interactive 3D viewport paused</strong>
+                <p>Your browser does not currently expose WebGL rendering. Open this page in a WebGL-enabled browser to orbit, inspect materials, and export <code>.OBJ</code> meshes.</p>
+              </div>
+            </div>
+            <div id="studio-toast" class="studio-toast" role="status" aria-live="polite">
+              <span id="studio-toast-text">Ready</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-lens" aria-live="polite">
+          <div>
+            <span id="studio-lens-domain" class="studio-kicker">AERODYNAMICS &amp; ROBOTICS</span>
+            <h3 id="studio-lens-title">Apex Drone</h3>
+            <p id="studio-lens-concept">Four ducted quad-rotor blades spin in opposing clockwise and counter-clockwise pairs so angular momentum cancels out, keeping the airframe stable without a tail rotor.</p>
+          </div>
+          <div class="studio-lens-meta">
+            <div class="studio-lens-chip">
+              <strong>Geometric Primitives</strong>
+              <span id="studio-lens-primitives">Box, Cone, Cylinder, Torus, Sphere</span>
+            </div>
+            <div class="studio-lens-chip">
+              <strong>Try Observing</strong>
+              <span id="studio-lens-prompt">Toggle Wireframe Overlay and watch adjacent rotors spin in opposite directions to balance yaw torque.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details class="studio-tech-guide">
+        <summary>How this 3D technology works &amp; the STEM learning behind it</summary>
+        <div class="studio-tech-grid">
+          <div class="studio-tech-item">
+            <strong>01 / Procedural Geometry (No Downloaded Mesh Files)</strong>
+            <p>Every model is built mathematically from parameterized Three.js primitives (boxes, cylinders, cones, toruses, spheres, polyhedra) grouped inside parent-child 3D hierarchies. Moving a parent arm automatically moves its rotor ring and blades.</p>
+          </div>
+          <div class="studio-tech-item">
+            <strong>02 / Physically Based Rendering (PBR)</strong>
+            <p>Roughness scatters micro-surface light reflections (matte stone vs. mirror metal), Metalness shifts how surfaces tint specular highlights, and Emissive Intensity simulates self-luminous plasma, optics, or sensors without extra light sources.</p>
+          </div>
+          <div class="studio-tech-item">
+            <strong>03 / Spherical Coordinates &amp; Matrix Transforms</strong>
+            <p>Dragging orbits the camera using spherical trigonometry (radius <em>r</em>, azimuth <em>&theta;</em>, polar angle <em>&phi;</em>) converted to Cartesian (<em>x, y, z</em>). Exporting to <code>.OBJ</code> multiplies every local vertex and normal by its 4&times;4 world matrix.</p>
+          </div>
+          <div class="studio-tech-item">
+            <strong>04 / Universal .OBJ Export (Browser to Lab)</strong>
+            <p>Clicking <strong>Export .OBJ</strong> writes plain-text Wavefront geometry (<code>v</code> vertices, <code>vn</code> normals, <code>f</code> triangle faces) entirely offline using a browser Blob — ready to inspect in Blender, Tinkercad, Unity, or a school 3D-printer slicer.</p>
+          </div>
+        </div>
+      </details>
     </section>
   </main>
   <footer class="footer"><span>CREATIVE MINDS CAMBODIA · OPEN SCIENCE</span><a href="../">Back to CMC ↑</a></footer>
