@@ -20,6 +20,7 @@ import {
   type RestoredSession,
 } from '../lib/firebaseAuth';
 import { navigateToReturnUrl, safeReturnUrl } from '../lib/authLinks';
+import { isAwaitingTeacherVerification } from '../lib/gameAccess';
 import { ACCOUNT_TYPE_OPTIONS, isEduEmailDomain, sessionAccountTitle, type AccountType } from '../lib/userProfile';
 import { AccountTypePicker } from './AccountTypePicker';
 
@@ -79,10 +80,12 @@ export const TeacherPassModal = ({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [resendAvailable, setResendAvailable] = useState(false);
+  const [returning, setReturning] = useState(false);
   const [activeSession, setActiveSession] = useState<RestoredSession | null>(() => restoreSession());
   const [accountType, setAccountType] = useState<AccountType | null>(initialAccountType);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstControlRef = useRef<HTMLButtonElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const normalizedEmail = useMemo(() => email.trim().toLowerCase(), [email]);
   const eduEmail = isEduEmailDomain(normalizedEmail);
@@ -95,10 +98,15 @@ export const TeacherPassModal = ({
     setMessage('');
     setError('');
     setErrorCode(null);
+    setReturning(false);
     setPassword('');
     setActiveSession(restoreSession());
     setAccountType(initialAccountType);
   }, [isOpen, initialMode, initialAccountType]);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -146,6 +154,30 @@ export const TeacherPassModal = ({
     const target = safeReturnUrl(returnUrl);
     onClose();
     if (target) navigateToReturnUrl(target);
+  };
+
+  /** Finish an authenticated transition and auto-return to any deep-linked
+   *  destination (such as a shared homework worksheet) so visitors never get
+   *  stuck on the welcome card waiting to spot a separate Continue button. */
+  const completeAuth = (restored: RestoredSession) => {
+    setActiveSession(restored);
+    setMode('authenticated');
+    window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
+    const target = safeReturnUrl(returnUrl);
+    if (target && !restored.needsAccountTypePrompt && !isAwaitingTeacherVerification(restored)) {
+      if (target.startsWith('#')) {
+        onClose();
+        navigateToReturnUrl(target);
+        return;
+      }
+      if (navigateToReturnUrl(target)) {
+        setReturning(true);
+        setMessage('Signed in — returning you to your page…');
+        return;
+      }
+    }
+    setReturning(false);
+    setMessage(welcomeFor(restored));
   };
 
   const handleSignUp = async (event: FormEvent<HTMLFormElement>) => {
@@ -197,10 +229,6 @@ export const TeacherPassModal = ({
   const handleSignIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     resetFeedback();
-    if (!accountType) {
-      setError('Please choose Student, Teacher, or General user so we know which account you are signing in to.');
-      return;
-    }
     if (!firebaseConfigured) {
       setError('Sign-in is not configured yet. Add VITE_FIREBASE_API_KEY to your .env.local (Firebase Console → Project Settings → Web API Key), then redeploy.');
       return;
@@ -211,13 +239,9 @@ export const TeacherPassModal = ({
       const session = await signInWithEmail({
         email: normalizedEmail,
         password,
-        accountType,
+        accountType: accountType ?? undefined,
       });
-      const restored = toRestoredSession(session);
-      setActiveSession(restored);
-      setMode('authenticated');
-      setMessage(welcomeFor(restored));
-      window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
+      completeAuth(toRestoredSession(session));
     } catch (e) {
       const authErr = e as FirebaseAuthError;
       // Verification gate: send the user to the check-your-inbox state
@@ -314,9 +338,7 @@ export const TeacherPassModal = ({
         setError('Your session has expired — sign in again to save your account type.');
         return;
       }
-      setActiveSession(restored);
-      setMessage(welcomeFor(restored));
-      window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
+      completeAuth(restored);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save your account type.');
     } finally {
@@ -350,11 +372,7 @@ export const TeacherPassModal = ({
     setBusy(true);
     try {
       const session = await signInWithGoogle(accountType ?? undefined);
-      const restored = toRestoredSession(session);
-      setActiveSession(restored);
-      setMode('authenticated');
-      setMessage(welcomeFor(restored));
-      window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
+      completeAuth(toRestoredSession(session));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Google sign-in failed. Please try again.');
     } finally {
@@ -383,7 +401,7 @@ export const TeacherPassModal = ({
     : null;
 
   return (
-    <div className="cmc-auth-overlay fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={handleBackdropKeyDown}>
+    <div className="cmc-auth-overlay fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-5" onClick={(event) => event.target === event.currentTarget && onClose()} onKeyDown={handleBackdropKeyDown}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="member-auth-heading" className="cmc-auth-glass relative max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-3xl border p-6 sm:p-8">
         <button ref={firstControlRef} type="button" onClick={onClose} aria-label="Close membership dialog" className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300">
           <X className="h-4 w-4" aria-hidden="true" />
@@ -456,7 +474,7 @@ export const TeacherPassModal = ({
               </label>
             )}
             <label className="flex items-start gap-2.5 text-[11px] leading-relaxed text-slate-400"><input required type="checkbox" className="mt-0.5 accent-cyan-300" /><span>I agree to the <a className="underline decoration-cyan-300/50 underline-offset-2 hover:text-white" href="#privacy-notice" onClick={onClose}>privacy notice</a> and to receive account verification and service messages. Newsletter opt-in is separate.</span></label>
-            <button disabled={busy || !accountType} type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 px-5 py-3 text-sm font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan-200">
+            <button disabled={busy} type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 px-5 py-3 text-sm font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan-200">
               {busy ? 'Creating account…' : 'Create account'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-3" aria-hidden="true">
@@ -477,7 +495,7 @@ export const TeacherPassModal = ({
         {mode === 'sign-in' && (
           <form onSubmit={handleSignIn} className="mt-5 space-y-4">
             <div className="rounded-xl border border-slate-700/70 bg-slate-950/60 p-3">
-              <AccountTypePicker value={accountType} onChange={setAccountType} disabled={busy} label="Signing in as a…" />
+              <AccountTypePicker value={accountType} onChange={setAccountType} disabled={busy} label="Signing in as a… (optional)" />
             </div>
             <label className="block text-xs font-semibold text-slate-300">Email address
               <span className="relative mt-1.5 block"><Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" /><input value={email} onChange={(event) => setEmail(event.target.value)} required type="email" maxLength={254} autoComplete="email" className="w-full rounded-lg border border-slate-700 bg-slate-950 py-3 pr-3 pl-9 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/15" placeholder="you@example.com" /></span>
@@ -486,7 +504,7 @@ export const TeacherPassModal = ({
               <span className="relative mt-1.5 block"><LockKeyhole className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" /><input value={password} onChange={(event) => setPassword(event.target.value)} required type={showPassword ? 'text' : 'password'} autoComplete="current-password" className="w-full rounded-lg border border-slate-700 bg-slate-950 py-3 pr-12 pl-9 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/15" placeholder="Your password" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-white">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span>
             </label>
             <div className="flex justify-end"><button type="button" onClick={() => switchMode('reset')} className="text-xs text-cyan-200 hover:text-white">Forgot password?</button></div>
-            <button disabled={busy || !accountType} type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 px-5 py-3 text-sm font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">
+            <button disabled={busy} type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 px-5 py-3 text-sm font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">
               {busy ? 'Signing in…' : 'Sign in'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-3" aria-hidden="true">
@@ -577,7 +595,7 @@ export const TeacherPassModal = ({
 
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={finishAndReturn} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-cyan-300 to-teal-200 px-4 py-2.5 text-xs font-bold text-slate-950">
-                {returnUrl ? 'Continue' : 'Done — back to site'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                {returning ? 'Open page now' : returnUrl ? 'Continue' : 'Done — back to site'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button type="button" onClick={handleSignOut} className="rounded-lg border border-white/10 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/5">Sign out</button>
             </div>
@@ -585,7 +603,7 @@ export const TeacherPassModal = ({
         )}
 
         {(error || (message && mode === 'reset')) && (
-          <div role={error ? 'alert' : 'status'} aria-live="polite" className={`mt-4 rounded-lg border p-3 text-xs leading-relaxed ${error ? 'border-rose-300/20 bg-rose-300/5 text-rose-100' : 'border-emerald-300/20 bg-emerald-300/5 text-emerald-100'}`}>
+          <div ref={errorRef} role={error ? 'alert' : 'status'} aria-live="polite" className={`mt-4 rounded-lg border p-3 text-xs leading-relaxed ${error ? 'border-rose-300/20 bg-rose-300/5 text-rose-100' : 'border-emerald-300/20 bg-emerald-300/5 text-emerald-100'}`}>
             <p>{error || message}</p>
             {/* Actionable next-step buttons based on the Firebase error code */}
             {errorCode === 'EMAIL_EXISTS' && mode === 'sign-up' && (
@@ -605,7 +623,7 @@ export const TeacherPassModal = ({
                 </button>
               </div>
             )}
-            {errorCode === 'INVALID_PASSWORD' && mode === 'sign-in' && (
+            {(errorCode === 'INVALID_PASSWORD' || errorCode === 'INVALID_LOGIN_CREDENTIALS') && mode === 'sign-in' && (
               <div className="mt-2">
                 <button type="button" onClick={() => switchMode('reset')} className="inline-flex items-center gap-1.5 rounded-md border border-cyan-200/30 bg-cyan-200/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 transition hover:bg-cyan-200/20">
                   Forgot password?
