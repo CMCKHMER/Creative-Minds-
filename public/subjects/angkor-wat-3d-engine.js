@@ -1927,6 +1927,123 @@
             if (infoBtn) infoBtn.setAttribute('aria-pressed', 'true');
         }
 
+        // Solar Cycle & Camera Presets state (UI wired before WebGL init so 2D fallback stays responsive)
+        const ANGKOR_SUN_PRESETS = {
+            dawn:   { hour: 6.2,   label: 'DAWN EQUINOX', note: 'Equinox dawn (~06:12): sun rises directly behind the eastern central tower along Angkor Wat’s West-facing axis.' },
+            midday: { hour: 12.0,  label: 'MIDDAY',       note: 'Tropical zenith (12:00): high vertical sunlight crisp across all three concentric sandstone enclosures.' },
+            golden: { hour: 17.25, label: 'GOLDEN HOUR',  note: 'Western afternoon (17:15): low amber sunlight rakes directly across the West Gopura, causeway & bas-reliefs.' },
+            night:  { hour: 20.75, label: 'NIGHT FLOOD',  note: 'Night archive floodlighting highlights the 5 quincunx towers along the West-facing axis.' }
+        };
+        const ANGKOR_SUN_ORDER = ['dawn', 'midday', 'golden', 'night'];
+        const ANGKOR_PRESET_ORDER = ['hero', 'equinox', 'aerial', 'bakan', 'causeway', 'relief'];
+
+        let sunHourTarget = currentTheme === 'dark' ? ANGKOR_SUN_PRESETS.night.hour : ANGKOR_SUN_PRESETS.golden.hour;
+        let sunHourCurrent = sunHourTarget;
+        let activeSunPreset = currentTheme === 'dark' ? 'night' : 'golden';
+        let activeCameraPreset = 'hero';
+        let sunAutoCycle = false;
+        let sceneSolarBackdropUpdater = null;
+        let scenePresetApplier = null;
+
+        const sunSliderEl = document.getElementById('angkorSunSlider');
+        const sunReadoutEl = document.getElementById('angkorSunReadout');
+        const solarNoteEl = document.getElementById('angkorSolarNote');
+        const sunCycleBtn = document.getElementById('angkorSunCycleBtn');
+        const sunPresetBtns = Array.from(document.querySelectorAll('.angkor-sun-btn'));
+        const camPresetBtns = Array.from(document.querySelectorAll('.angkor-preset-btn'));
+
+        function formatSolarHour(h) {
+            const clamped = Math.max(5.5, Math.min(21.5, Number(h) || 12));
+            const hh = Math.floor(clamped);
+            const mm = Math.round((clamped - hh) * 60);
+            const finalH = mm === 60 ? hh + 1 : hh;
+            const finalM = mm === 60 ? 0 : mm;
+            return `${String(finalH).padStart(2, '0')}:${String(finalM).padStart(2, '0')}`;
+        }
+
+        function nearestSunPhase(h) {
+            if (h < 8.4) return 'dawn';
+            if (h < 15.2) return 'midday';
+            if (h < 18.8) return 'golden';
+            return 'night';
+        }
+
+        function updateSolarBackdrop(h) {
+            if (!shell) return;
+            if (h < 8.4) {
+                shell.style.backgroundImage = 'radial-gradient(ellipse 90% 58% at 50% 42%, rgba(255, 168, 102, 0.34) 0%, rgba(168, 92, 118, 0.24) 45%, rgba(18, 28, 42, 0.92) 100%)';
+            } else if (h < 15.2) {
+                shell.style.backgroundImage = currentTheme === 'dark'
+                    ? 'radial-gradient(ellipse 95% 65% at 50% 22%, rgba(154, 198, 214, 0.26) 0%, rgba(44, 82, 98, 0.22) 55%, rgba(12, 22, 26, 0.86) 100%)'
+                    : 'radial-gradient(ellipse 95% 65% at 50% 22%, rgba(255, 251, 240, 0.82) 0%, rgba(214, 228, 232, 0.56) 55%, rgba(235, 226, 208, 0.92) 100%)';
+            } else if (h < 18.8) {
+                shell.style.backgroundImage = currentTheme === 'dark'
+                    ? 'radial-gradient(ellipse 90% 60% at 50% 48%, rgba(242, 152, 68, 0.30) 0%, rgba(114, 72, 58, 0.24) 52%, rgba(12, 18, 24, 0.94) 100%)'
+                    : 'radial-gradient(ellipse 90% 60% at 50% 48%, rgba(255, 212, 148, 0.58) 0%, rgba(236, 198, 152, 0.44) 55%, rgba(224, 208, 184, 0.94) 100%)';
+            } else {
+                shell.style.backgroundImage = 'radial-gradient(ellipse 85% 60% at 50% 28%, rgba(42, 128, 138, 0.16) 0%, rgba(10, 20, 26, 0.82) 55%, rgba(5, 10, 13, 0.98) 100%)';
+            }
+        }
+
+        function setSunHour(hour, explicitPresetKey, snapImmediate) {
+            sunHourTarget = Math.max(5.5, Math.min(21.5, Number(hour)));
+            if (snapImmediate || reducedMotion) sunHourCurrent = sunHourTarget;
+            const phase = explicitPresetKey && ANGKOR_SUN_PRESETS[explicitPresetKey]
+                ? explicitPresetKey
+                : nearestSunPhase(sunHourTarget);
+            activeSunPreset = phase;
+            const meta = ANGKOR_SUN_PRESETS[phase];
+            if (sunSliderEl) sunSliderEl.value = String(Number(sunHourTarget.toFixed(2)));
+            if (sunReadoutEl) sunReadoutEl.textContent = `${formatSolarHour(sunHourTarget)} • ${meta.label}`;
+            if (solarNoteEl) solarNoteEl.textContent = meta.note;
+            sunPresetBtns.forEach(b => {
+                b.setAttribute('aria-pressed', String(b.getAttribute('data-sun-preset') === phase));
+            });
+            updateSolarBackdrop(sunHourTarget);
+            if (typeof sceneSolarBackdropUpdater === 'function') sceneSolarBackdropUpdater(sunHourTarget);
+        }
+
+        function setSunAutoCycle(on) {
+            sunAutoCycle = Boolean(on);
+            if (sunCycleBtn) {
+                sunCycleBtn.setAttribute('aria-pressed', String(sunAutoCycle));
+                sunCycleBtn.textContent = sunAutoCycle ? '⏸ PAUSE' : '▶ AUTO';
+            }
+        }
+
+        function selectAngkorCameraPreset(key) {
+            if (!ANGKOR_PRESET_ORDER.includes(key)) return;
+            activeCameraPreset = key;
+            camPresetBtns.forEach(b => {
+                b.setAttribute('aria-pressed', String(b.getAttribute('data-angkor-preset') === key));
+            });
+            if (typeof scenePresetApplier === 'function') scenePresetApplier(key);
+        }
+
+        sunPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setSunAutoCycle(false);
+                const key = btn.getAttribute('data-sun-preset');
+                const preset = ANGKOR_SUN_PRESETS[key];
+                if (preset) setSunHour(preset.hour, key, false);
+            });
+        });
+        if (sunSliderEl) {
+            sunSliderEl.addEventListener('input', () => {
+                setSunAutoCycle(false);
+                setSunHour(parseFloat(sunSliderEl.value), null, true);
+            });
+        }
+        if (sunCycleBtn) {
+            sunCycleBtn.addEventListener('click', () => setSunAutoCycle(!sunAutoCycle));
+        }
+        camPresetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-angkor-preset');
+                selectAngkorCameraPreset(key);
+            });
+        });
+
         // Theme synchronization (works even without WebGL)
         let sceneThemeUpdater = null;
         function applyTheme(theme) {
@@ -1939,6 +2056,9 @@
                 tBtn.textContent = currentTheme === 'dark' ? '☾ NIGHT ARCHIVE' : '☀ DAYLIGHT ARCHIVE';
             }
             try { localStorage.setItem('cmc-theme', currentTheme); } catch (_) {}
+            setSunAutoCycle(false);
+            const linkedKey = currentTheme === 'dark' ? 'night' : 'golden';
+            setSunHour(ANGKOR_SUN_PRESETS[linkedKey].hour, linkedKey, false);
             if (typeof sceneThemeUpdater === 'function') sceneThemeUpdater(currentTheme);
         }
 
@@ -2072,6 +2192,46 @@
         // Subtle local raking spotlight that activates during close LOD 2 relief inspection
         const reliefLight = new THREE.PointLight(0xFFF0D4, 0, 5.5, 1.6);
         scene.add(reliefLight);
+
+        // Warm architectural floodlight on the 5 central quincunx towers at dusk / night
+        const towerUplight = new THREE.PointLight(0xFFD699, 0.0, 22, 1.4);
+        towerUplight.position.set(0, 5.4, 2.2);
+        scene.add(towerUplight);
+
+        // Visible 3D Solar Disc & Equinox Glow Halo tracing true East (-Z) -> Zenith -> West (+Z)
+        const sunOrbMat = new THREE.MeshBasicMaterial({ color: 0xFFE3A8, transparent: true, opacity: 0.92, fog: false });
+        const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(1.15, 20, 16), sunOrbMat);
+        sunOrb.visible = false;
+        scene.add(sunOrb);
+
+        let sunHaloMat = null;
+        let sunHalo = null;
+        try {
+            const hc = document.createElement('canvas');
+            hc.width = 128; hc.height = 128;
+            const hctx = hc.getContext('2d');
+            if (hctx) {
+                const grad = hctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+                grad.addColorStop(0.0, 'rgba(255, 244, 210, 0.95)');
+                grad.addColorStop(0.28, 'rgba(255, 192, 112, 0.52)');
+                grad.addColorStop(0.65, 'rgba(255, 138, 78, 0.16)');
+                grad.addColorStop(1.0, 'rgba(255, 120, 64, 0.0)');
+                hctx.fillStyle = grad;
+                hctx.fillRect(0, 0, 128, 128);
+                sunHaloMat = new THREE.SpriteMaterial({
+                    map: new THREE.CanvasTexture(hc),
+                    color: 0xFFE0B2,
+                    transparent: true,
+                    opacity: 0.0,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                });
+                sunHalo = new THREE.Sprite(sunHaloMat);
+                sunHalo.scale.set(11.5, 11.5, 1);
+                sunHalo.visible = false;
+                scene.add(sunHalo);
+            }
+        } catch (_) {}
 
         /* --------------------------------------------------------------------
          * 6. REALISTIC WEATHERED SANDSTONE PBR MATERIALS (GOLD ONLY FOR ACCENTS)
@@ -3165,24 +3325,137 @@
         }
         applyCamera();
 
-        // Daylight Archive <-> Night Archive 3D scene lighting
-        let themeBlendTarget = currentTheme === 'dark' ? 1.0 : 0.0;
-        let themeBlend = themeBlendTarget;
+        // Continuous Solar-Cycle Lighting Keyframes (East -Z sunrise -> Zenith -> West +Z sunset -> Night flood)
+        const SOLAR_STOPS = [
+            { h: 5.5,  sunCol: 0xFF8A5C, sunInt: 0.95, hemiSky: 0x6E5678, hemiGnd: 0x1E1A22, hemiInt: 0.46, fillCol: 0x7E6B8F, fillInt: 0.28, rimCol: 0xFFA26B, rimInt: 0.65, moatCol: 0x293242, lawnCol: 0x35312D, uplight: 0.85, orbCol: 0xFF9C66, orbOp: 0.72 },
+            { h: 6.2,  sunCol: 0xFFB06E, sunInt: 1.48, hemiSky: 0xFFCFB3, hemiGnd: 0x4E3F38, hemiInt: 0.68, fillCol: 0xB898A8, fillInt: 0.36, rimCol: 0xFFD29B, rimInt: 0.72, moatCol: 0x5B6970, lawnCol: 0x6E6655, uplight: 0.42, orbCol: 0xFFC27A, orbOp: 0.96 },
+            { h: 9.2,  sunCol: 0xFFE8C6, sunInt: 1.62, hemiSky: 0xF7F9FF, hemiGnd: 0x7A6C58, hemiInt: 0.90, fillCol: 0xDCE6EE, fillInt: 0.44, rimCol: 0x64C7CE, rimInt: 0.32, moatCol: 0x5A8D93, lawnCol: 0xABA98E, uplight: 0.0,  orbCol: 0xFFF3D4, orbOp: 0.75 },
+            { h: 12.0, sunCol: 0xFFF6E8, sunInt: 1.72, hemiSky: 0xFFFFFF, hemiGnd: 0x86745E, hemiInt: 1.02, fillCol: 0xE6EEF2, fillInt: 0.50, rimCol: 0x3CC8D0, rimInt: 0.24, moatCol: 0x58959B, lawnCol: 0xBEB99D, uplight: 0.0,  orbCol: 0xFFFDF2, orbOp: 0.65 },
+            { h: 15.5, sunCol: 0xFFE2B4, sunInt: 1.62, hemiSky: 0xFFF2DC, hemiGnd: 0x78624B, hemiInt: 0.88, fillCol: 0xE6D3B8, fillInt: 0.42, rimCol: 0x31C8CE, rimInt: 0.32, moatCol: 0x547F85, lawnCol: 0xA89C7F, uplight: 0.0,  orbCol: 0xFFE8B0, orbOp: 0.80 },
+            { h: 17.25,sunCol: 0xFFAC5E, sunInt: 1.68, hemiSky: 0xFFCC99, hemiGnd: 0x543E2C, hemiInt: 0.74, fillCol: 0xC99872, fillInt: 0.38, rimCol: 0x2CD1D8, rimInt: 0.48, moatCol: 0x4E646B, lawnCol: 0x7E6B52, uplight: 0.32, orbCol: 0xFFB462, orbOp: 0.95 },
+            { h: 18.6, sunCol: 0xD98B6C, sunInt: 0.92, hemiSky: 0x3C4B64, hemiGnd: 0x1A2024, hemiInt: 0.52, fillCol: 0x4E5D74, fillInt: 0.30, rimCol: 0x38D5DA, rimInt: 0.72, moatCol: 0x1D3B44, lawnCol: 0x2F3631, uplight: 1.05, orbCol: 0xFF8C54, orbOp: 0.25 },
+            { h: 20.75,sunCol: 0xF0CFA0, sunInt: 1.28, hemiSky: 0x2B4D54, hemiGnd: 0x10181B, hemiInt: 0.56, fillCol: 0x3D6268, fillInt: 0.34, rimCol: 0x38D5DA, rimInt: 0.88, moatCol: 0x12383D, lawnCol: 0x1E2925, uplight: 1.45, orbCol: 0xF0CFA0, orbOp: 0.0 },
+            { h: 21.5, sunCol: 0xD8C4A0, sunInt: 1.18, hemiSky: 0x213E46, hemiGnd: 0x0C1316, hemiInt: 0.50, fillCol: 0x32525A, fillInt: 0.32, rimCol: 0x38D5DA, rimInt: 0.92, moatCol: 0x0E2F34, lawnCol: 0x18221F, uplight: 1.55, orbCol: 0xD8C4A0, orbOp: 0.0 }
+        ];
+        const _scA = new THREE.Color();
+        const _scB = new THREE.Color();
+        function lerpColorHex(target, hexA, hexB, f) {
+            _scA.setHex(hexA);
+            _scB.setHex(hexB);
+            target.copy(_scA).lerp(_scB, f);
+        }
+
+        function applySolarLighting(hour) {
+            const h = THREE.MathUtils.clamp(hour, 5.5, 21.5);
+            let a = SOLAR_STOPS[0], b = SOLAR_STOPS[SOLAR_STOPS.length - 1];
+            for (let i = 0; i < SOLAR_STOPS.length - 1; i++) {
+                if (h >= SOLAR_STOPS[i].h && h <= SOLAR_STOPS[i + 1].h) {
+                    a = SOLAR_STOPS[i]; b = SOLAR_STOPS[i + 1]; break;
+                }
+            }
+            const span = Math.max(0.001, b.h - a.h);
+            const f = THREE.MathUtils.clamp((h - a.h) / span, 0, 1);
+
+            lerpColorHex(keySun.color, a.sunCol, b.sunCol, f);
+            keySun.intensity = THREE.MathUtils.lerp(a.sunInt, b.sunInt, f);
+            lerpColorHex(hemiLight.color, a.hemiSky, b.hemiSky, f);
+            lerpColorHex(hemiLight.groundColor, a.hemiGnd, b.hemiGnd, f);
+            hemiLight.intensity = THREE.MathUtils.lerp(a.hemiInt, b.hemiInt, f);
+            lerpColorHex(bounceFill.color, a.fillCol, b.fillCol, f);
+            bounceFill.intensity = THREE.MathUtils.lerp(a.fillInt, b.fillInt, f);
+            lerpColorHex(cyanRim.color, a.rimCol, b.rimCol, f);
+            cyanRim.intensity = THREE.MathUtils.lerp(a.rimInt, b.rimInt, f);
+            lerpColorHex(moatWaterMat.color, a.moatCol, b.moatCol, f);
+            lerpColorHex(lawnEarthMat.color, a.lawnCol, b.lawnCol, f);
+            towerUplight.intensity = THREE.MathUtils.lerp(a.uplight, b.uplight, f);
+
+            // True East (-Z) to West (+Z) equinox solar arc (Angkor Wat faces West +Z!)
+            const dayT = THREE.MathUtils.clamp((h - 5.7) / 12.6, 0, 1);
+            if (h <= 18.6) {
+                const elevAngle = dayT * Math.PI; // 0 = East horizon (-Z), PI/2 = Zenith, PI = West horizon (+Z)
+                const arcR = 26;
+                const sunZ = -Math.cos(elevAngle) * arcR;
+                const sunY = Math.max(3.6, Math.sin(elevAngle) * 23.5 + 1.8);
+                // Slight southern seasonal offset away from exact 06:12 equinox so midday relief shadows stay sculptural
+                const equinoxFactor = Math.max(0, 1 - Math.abs(h - 6.2) / 1.8);
+                const sunX = (1 - equinoxFactor) * Math.sin(elevAngle) * 9.5;
+                keySun.position.set(sunX, sunY, sunZ);
+
+                const orbOp = THREE.MathUtils.lerp(a.orbOp, b.orbOp, f);
+                const orbDist = 42;
+                const ox = (1 - equinoxFactor) * Math.sin(elevAngle) * 14.0;
+                const oy = Math.max(2.6, Math.sin(elevAngle) * 32.0 + 3.4);
+                const oz = -Math.cos(elevAngle) * orbDist;
+                sunOrb.position.set(ox, oy, oz);
+                sunOrb.visible = orbOp > 0.04;
+                lerpColorHex(sunOrbMat.color, a.orbCol, b.orbCol, f);
+                sunOrbMat.opacity = orbOp;
+                if (sunHalo && sunHaloMat) {
+                    sunHalo.position.set(ox, oy, oz);
+                    sunHalo.visible = orbOp > 0.04;
+                    sunHaloMat.color.copy(sunOrbMat.color);
+                    sunHaloMat.opacity = orbOp * (0.55 + equinoxFactor * 0.4);
+                    const s = 10.5 + equinoxFactor * 5.5;
+                    sunHalo.scale.set(s, s, 1);
+                }
+            } else {
+                // Soft moonlight key from elevated West-North-West so sandstone details remain crisp at night
+                keySun.position.set(11, 15.5, 14);
+                sunOrb.visible = false;
+                if (sunHalo) sunHalo.visible = false;
+            }
+        }
+
+        // Daylight Archive <-> Night Archive wireframe/grid accent sync
         sceneThemeUpdater = function (theme) {
             const dark = theme === 'dark';
-            themeBlendTarget = dark ? 1.0 : 0.0;
-            hemiLight.color.setHex(dark ? 0x2B4D54 : 0xFFF9EE);
-            hemiLight.groundColor.setHex(dark ? 0x10181B : 0x7A664F);
-            keySun.color.setHex(dark ? 0xF0CFA0 : 0xFFE7C2);
-            bounceFill.color.setHex(dark ? 0x3D6268 : 0xE8D8BE);
-            cyanRim.color.setHex(dark ? 0x38D5DA : 0x29DDE3);
-            moatWaterMat.color.setHex(dark ? 0x12383D : 0x5E8F93);
-            lawnEarthMat.color.setHex(dark ? 0x1E2925 : 0xB8B59B);
             archWireMat.color.setHex(dark ? 0x38D5DA : 0x1D6E73);
             archGoldWireMat.color.setHex(dark ? 0xE5C170 : 0xB8872B);
             subtleGrid.material.opacity = dark ? 0.14 : 0.09;
+            updateSolarBackdrop(sunHourTarget);
         };
         sceneThemeUpdater(currentTheme);
+        applySolarLighting(sunHourCurrent);
+
+        scenePresetApplier = function (key) {
+            tourActive = false;
+            if (tourBar) tourBar.classList.add('hidden');
+            if (key === 'relief') {
+                focusOnItem(ANGKOR_RELIEFS[0], false);
+                return;
+            }
+            clearHighlight();
+            lockedItem = null;
+            hoveredItem = null;
+            hideCard();
+            if (key === 'hero') {
+                camState.targetTheta = DEFAULT_CAM.theta;
+                camState.targetPhi = DEFAULT_CAM.phi;
+                camState.targetRadius = DEFAULT_CAM.radius;
+                camState.desiredTarget.copy(DEFAULT_CAM.target);
+            } else if (key === 'equinox') {
+                // Frame the 5 lotus towers dead-center down the Western causeway looking East (-Z)
+                camState.targetTheta = 0.0;
+                camState.targetPhi = 1.40;
+                camState.targetRadius = 17.6;
+                camState.desiredTarget.set(0, 2.45, -0.55);
+            } else if (key === 'aerial') {
+                camState.targetTheta = 0.0;
+                camState.targetPhi = 0.29;
+                camState.targetRadius = 21.8;
+                camState.desiredTarget.set(0, 0.35, 0.25);
+            } else if (key === 'bakan') {
+                camState.targetTheta = 0.48;
+                camState.targetPhi = 1.18;
+                camState.targetRadius = 9.2;
+                camState.desiredTarget.set(0, 3.35, -0.55);
+            } else if (key === 'causeway') {
+                camState.targetTheta = 0.22;
+                camState.targetPhi = 1.26;
+                camState.targetRadius = 11.4;
+                camState.desiredTarget.set(0, 1.15, 4.35);
+            }
+        };
 
         /* --------------------------------------------------------------------
          * 10. HIGHLIGHTING & RELIEF DISCOVERY FEEDBACK (REQUIREMENT 11)
@@ -3611,6 +3884,8 @@
                 camState.targetPhi = DEFAULT_CAM.phi;
                 camState.targetRadius = isExploreMode ? 14.0 : DEFAULT_CAM.radius;
                 camState.desiredTarget.copy(DEFAULT_CAM.target);
+                activeCameraPreset = 'hero';
+                camPresetBtns.forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-angkor-preset') === 'hero')));
             });
         }
 
@@ -3712,18 +3987,42 @@
         window.addEventListener('hashchange', applyAngkorHash);
 
         window.addEventListener('keydown', (event) => {
-            if (event.key !== 'Escape') return;
-            if (sideDrawer && !sideDrawer.classList.contains('hidden')) {
-                sideDrawer.classList.add('hidden');
-                if (infoDrawerBtn) infoDrawerBtn.setAttribute('aria-pressed', 'false');
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
+            if (event.key === 'Escape') {
+                if (sideDrawer && !sideDrawer.classList.contains('hidden')) {
+                    sideDrawer.classList.add('hidden');
+                    if (infoDrawerBtn) infoDrawerBtn.setAttribute('aria-pressed', 'false');
+                }
+                if (tourActive) {
+                    tourActive = false;
+                    if (tourBar) tourBar.classList.add('hidden');
+                }
+                lockedItem = null;
+                hideCard();
+                clearHighlight();
+                return;
             }
-            if (tourActive) {
-                tourActive = false;
-                if (tourBar) tourBar.classList.add('hidden');
+            const tag = (event.target && event.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (event.key === 'ArrowRight' && tourActive) {
+                event.preventDefault();
+                tourIndex = (tourIndex + 1) % TOUR_STOPS.length;
+                updateTourStep();
+            } else if (event.key === 'ArrowLeft' && tourActive) {
+                event.preventDefault();
+                tourIndex = (tourIndex - 1 + TOUR_STOPS.length) % TOUR_STOPS.length;
+                updateTourStep();
+            } else if (event.key === 'l' || event.key === 'L') {
+                setSunAutoCycle(false);
+                const nextIdx = (ANGKOR_SUN_ORDER.indexOf(activeSunPreset) + 1) % ANGKOR_SUN_ORDER.length;
+                const nextKey = ANGKOR_SUN_ORDER[nextIdx];
+                setSunHour(ANGKOR_SUN_PRESETS[nextKey].hour, nextKey, false);
+            } else if (event.key === 'r' || event.key === 'R') {
+                selectAngkorCameraPreset('hero');
+            } else if (event.key >= '1' && event.key <= '6') {
+                const pKey = ANGKOR_PRESET_ORDER[Number(event.key) - 1];
+                if (pKey) selectAngkorCameraPreset(pKey);
             }
-            lockedItem = null;
-            hideCard();
-            clearHighlight();
         });
 
         if (uxHints) {
@@ -3750,12 +4049,13 @@
             camState.target.lerp(camState.desiredTarget, damp);
             applyCamera();
 
-            // Smooth Daylight <-> Night lighting blend
-            themeBlend += (themeBlendTarget - themeBlend) * (reducedMotion ? 1.0 : 0.05);
-            hemiLight.intensity = THREE.MathUtils.lerp(0.92, 0.56, themeBlend);
-            keySun.intensity = THREE.MathUtils.lerp(1.55, 1.32, themeBlend);
-            bounceFill.intensity = THREE.MathUtils.lerp(0.42, 0.34, themeBlend);
-            cyanRim.intensity = THREE.MathUtils.lerp(0.28, 0.85, themeBlend);
+            // Smooth continuous Solar-Cycle lighting interpolation (+ optional gentle Auto-Cycle)
+            if (sunAutoCycle && !reducedMotion) {
+                const nextH = sunHourTarget + 0.018;
+                setSunHour(nextH > 21.5 ? 5.5 : nextH, null, true);
+            }
+            sunHourCurrent += (sunHourTarget - sunHourCurrent) * (reducedMotion ? 1.0 : 0.075);
+            applySolarLighting(sunHourCurrent);
 
             // Subtle relief-discovery darkening of surrounding sandstone
             surroundingDim += (surroundingDimTarget - surroundingDim) * (reducedMotion ? 1.0 : 0.10);
