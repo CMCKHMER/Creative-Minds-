@@ -1,6 +1,8 @@
 import { LEARNING_GAMES } from '../data/learningGames';
+import { ALL_READER_WORKBOOKS } from '../data/readerWorkbooks';
+import { TOEFL_JUNIOR_ASSESSMENTS } from '../data/toeflJuniorAssessments';
 import type { CoreConfidence, CoreDecision, CoreEvidence } from './coreDecision';
-import { findPage } from './sitePages';
+import { findPage, KHMER_SUBJECT_PAGES } from './sitePages';
 
 // Wording receives a reason and confidence, never the user's score or raw query.
 declare global { interface Window { CMCCoreDialogue?: { explain: (reason: string, confidence: CoreConfidence) => string | undefined } } }
@@ -10,10 +12,16 @@ export function explainCoreDecision(decision: CoreDecision): string | undefined 
 }
 
 function activityName(id: string) {
-  if (id.startsWith('workbook:')) return 'a reader workbook';
+  if (id.startsWith('workbook:')) {
+    const slug = id.slice('workbook:'.length);
+    return ALL_READER_WORKBOOKS.find((wb) => wb.id === slug || wb.drillSlug === slug)?.title ?? 'a reader workbook';
+  }
   if (id.startsWith('game:')) return LEARNING_GAMES.find((game) => `game:${game.id}` === id)?.title ?? 'a learning game';
   if (id === 'toefl-mini-test' || id === 'practice:mini-mock') return 'the TOEFL Mini Mock';
+  const junior = TOEFL_JUNIOR_ASSESSMENTS.find((a) => a.id === id);
+  if (junior) return junior.title;
   if (id.startsWith('toefl-')) return 'TOEFL practice';
+  if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)) return KHMER_SUBJECT_PAGES[id].title;
   return 'a practice activity';
 }
 

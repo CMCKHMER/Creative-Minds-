@@ -1,5 +1,17 @@
+import {
+  coreAdaptiveVocabulary,
+  expandCoreTokens,
+  normalizeCoreQuery,
+  snapTokenToVocabulary,
+} from './coreAdaptiveVocabulary';
+import {
+  getAllHighlights,
+  getCoreVocabulary,
+  matchFaq,
+  searchKnowledgeItems,
+} from './coreKnowledge';
 import { searchPages, type SearchHit } from './searchPages';
-import { findPage, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, type SitePage } from './sitePages';
+import { findPage, KHMER_SUBJECT_PAGES, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, type SitePage } from './sitePages';
 
 export const SPEAKING_PRACTICE = {
   id: 'toefl-speaking-practice', title: 'TOEFL iBT Speaking practice',
@@ -54,55 +66,220 @@ const khmerArchivePages = {
   },
 } as const satisfies Record<string, SitePage>;
 
+/** Build a lookup for every standalone Khmer exhibit (auto-includes future KHMER_SUBJECT_PAGES entries). */
+const extraPagesById: Readonly<Record<string, SitePage>> = (() => {
+  const map: Record<string, SitePage> = {
+    [SPEAKING_PRACTICE.id]: speakingPage,
+    [TEACHER_COMMAND_CENTER_ROUTE]: bridgePage,
+  };
+  for (const page of Object.values(khmerArchivePages)) map[page.id] = page;
+  for (const [id, spec] of Object.entries(KHMER_SUBJECT_PAGES)) {
+    if (!map[id]) {
+      map[id] = {
+        id,
+        title: spec.title,
+        blurb: 'Interactive public exhibit in the Khmer History Archive.',
+        group: 'programs',
+        icon: 'library',
+        kind: 'standalone',
+      };
+    }
+  }
+  return Object.freeze(map);
+})();
+
+export function findAnyCorePage(id: string): SitePage | undefined {
+  return findPage(id) ?? (Object.prototype.hasOwnProperty.call(extraPagesById, id) ? extraPagesById[id] : undefined);
+}
+
 export const CORE_RECOMMENDATION_SCORE = 2000;
 export const CORE_PROMPTS = ['Show me TOEFL speaking resources', 'Find my class results', 'Recommend a learning game'];
-const ignore = new Set(['show', 'me', 'find', 'open', 'where', 'can', 'i', 'please', 'help', 'with', 'my', 'the', 'a', 'some', 'want', 'need', 'to', 'recommend', 'give', 'resources', 'for']);
+const ignore = new Set([
+  'show', 'me', 'find', 'open', 'where', 'can', 'i', 'please', 'help', 'with', 'my',
+  'the', 'a', 'an', 'some', 'want', 'need', 'to', 'recommend', 'give', 'resources', 'for',
+  'take', 'go', 'bring', 'pull', 'up', 'play', 'see', 'tell', 'about', 'what', 'whats',
+]);
+
+export function isWhatsNewQuery(raw: string): boolean {
+  const n = normalizeCoreQuery(raw);
+  return /^(whats new|what is new|new features|new updates|recent updates|recent changes|latest updates|latest news|what changed|anything new|show me whats new|whats been added|recently added)\b/.test(n)
+    || /\b(whats new|what is new|recently added|latest additions|new on cmc|recent changes|recent updates)\b/.test(n);
+}
+
+function highlightTargetRoute(href: string): string {
+  if (href.startsWith('#library/')) return 'library';
+  if (href.startsWith('#')) return href.slice(1).split('/')[0];
+  if (href.includes('cambodia-map-3d.html')) return 'cambodia-map-3d';
+  if (href.includes('cambodia-flag-3d.html')) return 'cambodia-flag-3d';
+  if (href.includes('angkor-wat-3d.html')) return 'angkor-wat-3d';
+  if (href.includes('phnom-penh-3d.html')) return 'phnom-penh-3d';
+  if (href.includes('origins-data-lab.html')) return 'khmer-origins-lab';
+  if (href.includes('khmer-time-archive.html')) return 'khmer-time-archive';
+  if (href.includes('cambodia-history.html')) return 'khmer-history';
+  if (href.includes('syntax-clash') || href.includes('voice-quest') || href.includes('cryo-lockdown') || href.includes('reason-lab')) return 'games';
+  return 'announcements';
+}
 
 /** Site navigation only. It never sends prompts out or invents content. */
 export function searchCore(query: string): SearchHit[] {
   if (!query.trim()) return [];
-  const words: string[] = query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const normalized = normalizeCoreQuery(query);
+  const vocab = getCoreVocabulary();
+  const rawWords: string[] = normalized ? normalized.split(' ').filter(Boolean) : [];
+  const words = rawWords.map((w) => snapTokenToVocabulary(w, vocab));
+  if (!words.length) return [];
+
+  const expanded = new Set(expandCoreTokens(words));
   const has = (...choices: string[]) => choices.some((choice) => words.includes(choice));
+  const hasExpanded = (...choices: string[]) => choices.some((choice) => expanded.has(choice));
+
   const curated: SitePage[] = [];
-  function recommend(id: string) { const page = findPage(id); if (page) curated.push(page); }
-  if (has('speaking', 'pronunciation', 'speak') && (has('toefl', 'ibt', 'practice') || words.length === 1)) {
+  let strictCuratedOnly = false;
+  function recommend(id: string) {
+    const page = findAnyCorePage(id);
+    if (page) curated.push(page);
+  }
+
+  if (isWhatsNewQuery(query)) {
+    for (const h of getAllHighlights()) {
+      recommend(highlightTargetRoute(h.href));
+    }
+    recommend('announcements');
+    recommend('whats-live');
+  } else if (has('speaking', 'pronunciation', 'speak') && (has('toefl', 'ibt', 'practice') || words.length === 1)) {
     curated.push(speakingPage);
     recommend('toefl-ibt-mock');
+    strictCuratedOnly = true;
   } else if (has('command', 'bridge') && has('teacher', 'classroom', 'center', 'centre', 'bridge')) {
-    curated.push(bridgePage); recommend('live-results');
-  } else if (has('results', 'performance', 'analytics', 'roster') && has('class', 'classroom', 'teacher', 'my', 'student')) {
+    curated.push(bridgePage);
     recommend('live-results');
-  } else if (has('create', 'make', 'design', 'build') && has('worksheet', 'worksheets', 'poster', 'slides', 'handout')) {
+  } else if (has('results', 'performance', 'analytics', 'roster', 'scores') && has('class', 'classroom', 'teacher', 'my', 'student', 'live')) {
+    recommend('live-results');
+    if (has('daily', 'attendance')) recommend('daily-assessment');
+  } else if (has('create', 'make', 'design', 'build') && has('worksheet', 'worksheets', 'poster', 'posters', 'slide', 'slides', 'handout', 'handouts')) {
     recommend('lms-workspace');
   } else if (has('classroom') && has('create', 'new', 'start')) {
     recommend('live-results');
-  } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge')) {
-    recommend(has('arcade') ? 'brain-lounge' : 'games');
-    recommend(has('arcade') ? 'games' : 'brain-lounge');
-  } else if (has('angkor', 'prasat', 'devata', 'bayon')) {
+  } else if (has('dice', 'wheel', 'spinner', 'randomizer')) {
+    recommend('teacher-tools');
+  } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge', 'play', 'fun', 'vocabulary', 'grammar', 'reading', 'memory', 'logic', 'reflex', 'reflexes')) {
+    recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'brain-lounge' : 'games');
+    recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'games' : 'brain-lounge');
+  } else if (has('angkor', 'prasat', 'devata', 'bayon', 'apsara', 'quincunx', 'baray', 'laterite', 'lidar', 'suryavarman', 'jayavarman', 'moat')) {
     curated.push(khmerArchivePages.angkor, khmerArchivePages.hub, khmerArchivePages.timeline);
-  } else if (has('phnom', 'penh', 'chaktomuk')) {
+  } else if (has('phnom', 'penh', 'chaktomuk', 'molyvann') || (has('royal', 'wat', 'central', 'independence') && has('palace', 'phnom', 'market', 'monument'))) {
     curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.hub, khmerArchivePages.timeline);
-  } else if (has('flag', 'emblem') && has('cambodia', 'cambodian', 'khmer', '3d', 'national')) {
+  } else if (has('flag', 'emblem', 'banner', 'silk') && has('cambodia', 'cambodian', 'khmer', '3d', 'national', 'flag')) {
     curated.push(khmerArchivePages.flag, khmerArchivePages.hub);
-  } else if (has('map', 'terrain', 'spatial', 'topographic', 'geography', 'provinces') && has('cambodia', 'cambodian', 'khmer', '3d', 'angkor', 'mekong', 'archive')) {
+  } else if (has('map', 'terrain', 'spatial', 'topographic', 'geography', 'provinces', 'province', 'mekong', 'borders', 'elevation') && has('cambodia', 'cambodian', 'khmer', '3d', 'angkor', 'mekong', 'archive', 'map', 'spatial', 'terrain', 'province', 'provinces')) {
     curated.push(khmerArchivePages.map3d, khmerArchivePages.timeline, khmerArchivePages.hub);
-  } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', '3d', 'timeline', 'flag', 'map'))) {
+  } else if (has('origins', 'prehistoric', 'monsoon', 'tonle', 'memot', 'krek', 'prohear', 'laang', 'spean', 'archaeology')) {
+    curated.push(khmerArchivePages.origins, khmerArchivePages.timeline, khmerArchivePages.map3d, khmerArchivePages.hub);
+  } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong', 'lovek') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', 'temples', 'ruins', '3d', 'timeline', 'flag', 'map', 'eras'))) {
     curated.push(
-      has('origins', 'prehistoric', 'monsoon', 'tonle') ? khmerArchivePages.origins : khmerArchivePages.hub,
+      has('timeline', 'eras', 'chamber') ? khmerArchivePages.timeline : khmerArchivePages.hub,
       khmerArchivePages.timeline,
       khmerArchivePages.map3d,
       khmerArchivePages.angkor,
       khmerArchivePages.phnomPenh,
       khmerArchivePages.flag,
+      khmerArchivePages.origins,
     );
+  } else if (has('cost', 'price', 'pricing', 'free', 'paid', 'trial', 'subscription')) {
+    recommend('pricing');
+    recommend('faq');
+  } else if (has('signup', 'register', 'join') && has('teacher', 'account', 'member')) {
+    recommend('get-started');
+  } else if (has('kid', 'grade') && words.some((w) => /^(5|6|7|8|9|10|11|12)$/.test(w))) {
+    recommend('kid-grades');
+    recommend('library');
+  } else if (has('story', 'stories', 'novel', 'novels', 'ebook', 'ebooks', 'book', 'books', 'reader', 'readers') && words.length <= 3) {
+    recommend('library');
+  } else if (has('toefl') && has('planner', 'schedule', 'biweekly', 'itp', 'week')) {
+    recommend('toefl-itp-planner');
+  } else if (has('toefl') && has('mini', 'short', 'quick')) {
+    recommend('toefl-mini-test');
+  } else if (has('toefl') && has('junior', 'pack', 'packs', 'rubric')) {
+    recommend('toefl-junior-assessments');
+  } else if (has('toefl') && has('mock', 'full', 'exam', 'test')) {
+    recommend('toefl-ibt-mock');
+    recommend('toefl-mini-test');
+  } else if (has('scholarship', 'scholarships', 'headline', 'headlines')) {
+    recommend('news');
+  } else if (has('calculator', 'marking') && hasExpanded('roi-calc', 'hours', 'marking', 'time')) {
+    recommend('roi-calc');
+  } else if (has('temple', 'temples', 'ruins')) {
+    curated.push(khmerArchivePages.angkor, khmerArchivePages.hub);
   }
+
+  const normalizedPhrase = words.join(' ');
   const filtered = words.filter((word) => !ignore.has(word)).join(' ');
   const hits = searchPages(query);
-  const more = (filtered && filtered !== query.trim().toLowerCase()) ? searchPages(filtered) : [];
-  const all = [...curated.map((page) => ({ page, score: CORE_RECOMMENDATION_SCORE })), ...hits, ...more];
-  const seen = new Set<string>();
-  return all.filter(({ page }) => { if (seen.has(page.id)) return false; seen.add(page.id); return true; }).slice(0, 7);
+  const normHits = normalizedPhrase !== query.trim().toLowerCase() ? searchPages(normalizedPhrase) : [];
+  const more = (filtered && filtered !== query.trim().toLowerCase() && filtered !== normalizedPhrase) ? searchPages(filtered) : [];
+
+  // Dynamic self-adapting lookup across books, games, arcade cartridges, highlights, assessments, Kid materials & live announcements
+  const knowledgeHits: SearchHit[] = [];
+  if (!strictCuratedOnly) {
+    const kMatches = searchKnowledgeItems(normalizedPhrase, 6);
+    for (const m of kMatches) {
+      const page = findAnyCorePage(m.item.routeId);
+      if (page) knowledgeHits.push({ page, score: Math.min(1850, 720 + m.score) });
+    }
+    const faq = matchFaq(query);
+    if (faq) {
+      const page = findAnyCorePage(faq.routeId);
+      if (page) knowledgeHits.push({ page, score: 690 });
+      const faqPage = findPage('faq');
+      if (faqPage && faq.routeId !== 'faq') knowledgeHits.push({ page: faqPage, score: 640 });
+    }
+  }
+
+  // Merge scores per route & apply device-local learned boosts (without creating fake results for unmatched queries!)
+  const merged = new Map<string, SearchHit>();
+  const addHit = (hit: SearchHit) => {
+    const prev = merged.get(hit.page.id);
+    if (!prev || hit.score > prev.score) {
+      merged.set(hit.page.id, { page: hit.page, score: hit.score, titleRange: prev?.titleRange ?? hit.titleRange });
+    }
+  };
+
+  for (const page of curated) addHit({ page, score: CORE_RECOMMENDATION_SCORE });
+  for (const hit of hits) addHit(hit);
+  for (const hit of normHits) addHit(hit);
+  for (const hit of more) addHit(hit);
+  for (const hit of knowledgeHits) addHit(hit);
+
+  // Adaptive vocabulary boosts: promote destinations the user previously chose for these words
+  if (!strictCuratedOnly) {
+    const boosts = coreAdaptiveVocabulary.boostsFor(query);
+    for (const [routeId, bonus] of boosts.entries()) {
+      const existing = merged.get(routeId);
+      if (existing) {
+        // Keep exact curated recommendation sentinel score distinct while breaking ties in favor of learned preference
+        const nextScore = existing.score === CORE_RECOMMENDATION_SCORE ? CORE_RECOMMENDATION_SCORE : existing.score + bonus;
+        merged.set(routeId, { ...existing, score: nextScore });
+      } else if (bonus >= 270) {
+        // After the user explicitly maps a custom phrase to a real destination 2+ times, remember it directly
+        const page = findAnyCorePage(routeId);
+        if (page) merged.set(routeId, { page, score: bonus });
+      }
+    }
+  }
+
+  // Preserve curated order first, then rank by highest score
+  const curatedOrder = new Map<string, number>();
+  curated.forEach((p, idx) => { if (!curatedOrder.has(p.id)) curatedOrder.set(p.id, idx); });
+
+  return [...merged.values()]
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      const ca = curatedOrder.has(a.page.id) ? curatedOrder.get(a.page.id)! : 999;
+      const cb = curatedOrder.has(b.page.id) ? curatedOrder.get(b.page.id)! : 999;
+      if (ca !== cb) return ca - cb;
+      return a.page.title.localeCompare(b.page.title);
+    })
+    .slice(0, 7);
 }
 
 export function corePathLabel(id: string): string | undefined {
@@ -116,9 +293,8 @@ export function corePathLabel(id: string): string | undefined {
   if (id === 'event-horizon') return 'Deep Space';
   if (id === 'users-admin') return 'Teacher System';
   if (id === 'announcements' || id === 'news' || findPage(id)?.group === 'about') return 'Community Network';
-  if (id === 'khmer-history' || id === 'khmer-time-archive' || id === 'khmer-origins-lab' || id === 'angkor-wat-3d' || id === 'phnom-penh-3d' || id === 'cambodia-flag-3d' || id === 'cambodia-map-3d') return 'Khmer History Archive';
+  if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)) return 'Khmer History Archive';
 }
-
 
 export const ATLAS_SECTORS = ['Teacher System', 'Student Universe', 'AI Academy', 'TOEFL World', 'Research Labs', 'Knowledge Vault', 'Games Planet', 'Community Network', 'Deep Space'] as const;
 
