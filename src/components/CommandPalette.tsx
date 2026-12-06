@@ -1,5 +1,13 @@
 import { useCoreVoiceConversation } from '../hooks/useCoreVoiceConversation';
+import { coreAdaptiveVocabulary } from '../lib/coreAdaptiveVocabulary';
+import {
+  getAdaptiveCorePrompts,
+  getKnowledgeVersion,
+  searchKnowledgeItems,
+  subscribeCoreKnowledge,
+} from '../lib/coreKnowledge';
 import { coreSpokenReply } from '../lib/coreSpokenReply';
+import { CORE_VOICE_PROSODY, selectNaturalEnglishVoice } from '../lib/coreVoiceSelector';
 import { coreVoicePreferences } from '../lib/coreVoicePreferences';
 import { buildContentIndex, searchContent } from '../lib/coreContent';
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
@@ -24,7 +32,7 @@ import { coreMemory } from '../lib/coreMemory';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Clock3, CornerDownLeft, Mic, MicOff, Search, Sparkles, X } from 'lucide-react';
 import type { SearchHit } from '../lib/searchPages';
-import { ATLAS_SECTORS, atlasDestinations, CORE_PROMPTS, CORE_RECOMMENDATION_SCORE, corePathLabel, searchCore } from '../lib/coreSearch';
+import { ATLAS_SECTORS, atlasDestinations, CORE_RECOMMENDATION_SCORE, corePathLabel, searchCore } from '../lib/coreSearch';
 import { PAGE_GROUPS, type SitePage } from '../lib/sitePages';
 import { useProgress } from '../hooks/useProgress';
 
@@ -47,6 +55,7 @@ function groupLabel(page: SitePage): string {
 export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage, decisionContext, onShowSurvey }: CommandPaletteProps) {
   const progress = useProgress();
   const memory = useSyncExternalStore(coreMemory.subscribe, coreMemory.getSnapshot, coreMemory.getSnapshot);
+  const knowledgeVersion = useSyncExternalStore(subscribeCoreKnowledge, getKnowledgeVersion, getKnowledgeVersion);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [sector, setSector] = useState('');
@@ -63,6 +72,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const spokenRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [replySequence, setReplySequence] = useState(0);
   const replyTimer = useRef<number | null>(null);
+  const turnRef = useRef<{ count: number; lastQuery: string; lastHits: SitePage[] }>({ count: 0, lastQuery: '', lastHits: [] });
   const stopReply = useCallback(() => {
     if (replyTimer.current !== null) { window.clearTimeout(replyTimer.current); replyTimer.current = null; }
     if (spokenRef.current) {
@@ -73,7 +83,21 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     }
   }, []);
   const microphone = useCoreVoiceConversation(open && !atlas, text => {
-    setQuery(text); setActive(0); setVoiceReply(coreSpokenReply(text, admin)); setReplySequence(n => n + 1);
+    setQuery(text); setActive(0);
+    const prev = turnRef.current;
+    const reply = coreSpokenReply(text, admin, {
+      turnIndex: prev.count,
+      previousQuery: prev.lastQuery,
+      previousHits: prev.lastHits,
+    });
+    const matchedPages = searchCore(text).map((h) => h.page).filter((page) => admin || page.id !== 'users-admin');
+    turnRef.current = {
+      count: prev.count + 1,
+      lastQuery: text,
+      lastHits: matchedPages.length ? matchedPages : prev.lastHits,
+    };
+    setVoiceReply(reply);
+    setReplySequence(n => n + 1);
   }, text => { setQuery(text); setActive(0); setVoiceReply(''); });
   useEffect(() => {
     if (!open || atlas || !voiceReply || !replySequence || preference.mode === 'SILENT') return;
@@ -82,9 +106,12 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     try {
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceError('Voice playback unavailable; the response is shown below.'); return; }
       const utterance = new SpeechSynthesisUtterance(caption.textContent);
-      utterance.lang = 'en'; utterance.rate = 0.94; utterance.pitch = 1; utterance.volume = 0.7;
-      const local = window.speechSynthesis.getVoices().find(voice => voice.localService && /^en([_-]|$)/i.test(voice.lang));
-      if (local) utterance.voice = local;
+      utterance.lang = CORE_VOICE_PROSODY.lang;
+      utterance.rate = CORE_VOICE_PROSODY.rate;
+      utterance.pitch = CORE_VOICE_PROSODY.pitch;
+      utterance.volume = CORE_VOICE_PROSODY.volume;
+      const chosen = selectNaturalEnglishVoice(window.speechSynthesis.getVoices?.() ?? []);
+      if (chosen) utterance.voice = chosen;
       spokenRef.current = utterance;
       utterance.onstart = () => { if (spokenRef.current === utterance) window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: true })); };
       utterance.onend = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
@@ -100,10 +127,37 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   }, [stopReply]);
   useEffect(() => {
     let scope = coreMemory.getScope();
-    return coreMemory.subscribe(() => { const next = coreMemory.getScope(); if (scope !== next) { scope = next; stopReply(); setVoiceReply(''); setQuery(''); } });
+    coreAdaptiveVocabulary.setScope(scope);
+    return coreMemory.subscribe(() => {
+      const next = coreMemory.getScope();
+      if (scope !== next) {
+        scope = next;
+        coreAdaptiveVocabulary.setScope(next);
+        turnRef.current = { count: 0, lastQuery: '', lastHits: [] };
+        stopReply(); setVoiceReply(''); setQuery('');
+      }
+    });
   }, [stopReply]);
 
-  const hits = useMemo(() => searchCore(query), [query]);
+  const hits = useMemo(() => { void knowledgeVersion; return searchCore(query); }, [query, knowledgeVersion]);
+  const itemHintsByRoute = useMemo(() => {
+    void knowledgeVersion;
+    const map = new Map<string, string>();
+    const trimmed = query.trim();
+    if (!trimmed || trimmed.split(/\s+/).length < 2 && trimmed.length < 10) return map;
+    for (const match of searchKnowledgeItems(trimmed, 6)) {
+      const item = match.item;
+      if (match.score < 760 || map.has(item.routeId)) continue;
+      if (item.kind === 'book' || item.kind === 'game' || item.kind === 'arcade' || item.kind === 'assessment' || item.kind === 'kid-material' || item.kind === 'announcement') {
+        map.set(item.routeId, item.meta ? `${item.title} · ${item.meta}` : item.title);
+      }
+    }
+    return map;
+  }, [query, knowledgeVersion]);
+  const adaptivePrompts = useMemo(() => {
+    void knowledgeVersion;
+    return getAdaptiveCorePrompts(memory.session.recentDestinations);
+  }, [knowledgeVersion, memory.session.recentDestinations]);
 
   const destinations = useMemo(() => atlasDestinations(admin), [admin]);
   // This list belongs to the current tab and account, not the browser-wide Flight Log.
@@ -153,6 +207,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     if (!open) return;
     restoreFocusTo.current = document.activeElement as HTMLElement | null;
     setQuery(''); setVoiceReply(''); setVoiceError('');
+    turnRef.current = { count: 0, lastQuery: '', lastHits: [] };
     setActive(0);
     setSector('');
     ratedRef.current = ''; setRated('');
@@ -186,6 +241,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     microphone.cancel(); stopReply();
     rememberSearch(page?.id);
     if (!page) return;
+    if (query.trim()) coreAdaptiveVocabulary.learn(query, page.id);
     if (query.trim() && decision?.content && page.id === suggestedPage?.id && decisionContext) {
       const latest = decideCore(decisionContext(), request);
       if (JSON.stringify(latest.content ?? null) !== JSON.stringify(decision.content) || latest.action?.type !== 'open-route' || latest.action.route !== page.id) return;
@@ -320,7 +376,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         </label>}
         {!atlas && !query && <div className="cmc-core-prompts" aria-label="Suggested questions">
           {onAtlas && <button type="button" onClick={() => { setActive(0); onAtlas(); inputRef.current?.focus(); }}>Browse Star Atlas</button>}
-          {CORE_PROMPTS.map((prompt) => <button key={prompt} type="button" onClick={() => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
+          {adaptivePrompts.map((prompt) => <button key={prompt} type="button" onClick={() => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(prompt); setActive(0); inputRef.current?.focus(); }}>{prompt}</button>)}
         </div>}
         {showWhy && decision && (
           <section className="cmc-core-next-step" aria-label={action ? 'Core recommendation' : 'Core guidance'}>
@@ -376,7 +432,10 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
                   </span>
                   <span className="cmc-palette-row-sub">{atlas ? `${corePathLabel(page.id) ?? groupLabel(page)} · ${charted.has(page.id) ? 'Charted' : 'Uncharted'}` : corePathLabel(page.id) ? `CMC AI Core → ${corePathLabel(page.id)}` : groupLabel(page)}</span>
                   {query && <span className="cmc-core-result-detail">{suggestedPage?.id === page.id && decision?.action
-                    ? <><strong>{coreDecisionLabel(decision)}</strong>{explanation ? ` · ${explanation}` : ''}</> : page.blurb}</span>}
+                    ? <><strong>{coreDecisionLabel(decision)}</strong>{explanation ? ` · ${explanation}` : ''}</>
+                    : itemHintsByRoute.has(page.id) && itemHintsByRoute.get(page.id)!.toLowerCase() !== page.title.toLowerCase()
+                      ? <><strong>Match: {itemHintsByRoute.get(page.id)}</strong> · {page.blurb}</>
+                      : page.blurb}</span>}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity" aria-hidden="true" />
               </button>

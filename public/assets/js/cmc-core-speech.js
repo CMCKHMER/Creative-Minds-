@@ -1,13 +1,41 @@
 /* Local, presentation-only speech. It reads a visible node verbatim; never generates dialogue.
  *
- * The welcome caption uses a bundled recording. Other captions use the device
- * speech voice. If the recording is blocked or unavailable, the same caption
- * falls back to speech synthesis.
+ * The welcome caption uses a bundled recording. Other captions use the warmest
+ * natural English device voice available. If the recording is blocked or
+ * unavailable, the same caption falls back to speech synthesis.
  */
 (function (root) {
   'use strict';
   var GREETING_TEXT = 'Welcome to CMC Universe. Choose a destination to explore.';
   var GREETING_AUDIO = './assets/audio/cmc-welcome-sarah.mp3';
+
+  var VOICE_HINTS = [
+    [/\b(natural|neural|online \(natural\))\b/i, 55],
+    [/\b(premium|enhanced)\b/i, 48],
+    [/\b(ava|zoe|samantha|serena|aria|jenny|sonia|emma|libby|clara|maya|allison|nicky)\b/i, 36],
+    [/\b(siri|google us english|google uk english female)\b/i, 32],
+    [/\b(karen|moira|tessa|daniel|rishi|oliver|stephanie|google uk english)\b/i, 24],
+    [/\b(compact|espeak|festival|mbrola|eloquence|zarvox|trinoids|boing|bells|bubbles|cellos|bad news|good news|whisper|albert|fred|junior|kathy|princess|ralph)\b/i, -80]
+  ];
+
+  function pickNaturalEnglishVoice(voices) {
+    if (!voices || !voices.length) return null;
+    var best = null, bestScore = -Infinity;
+    for (var i = 0; i < voices.length; i++) {
+      var voice = voices[i];
+      if (!voice || !/^en([_-]|$)/i.test(voice.lang || '')) continue;
+      var score = 0;
+      if (voice.localService) score += 28;
+      if (/^en[_-](us|gb|au|ca)$/i.test(voice.lang)) score += 10;
+      if (voice.default) score += 4;
+      var label = (voice.name || '') + ' ' + (voice.voiceURI || '');
+      for (var h = 0; h < VOICE_HINTS.length; h++) {
+        if (VOICE_HINTS[h][0].test(label)) score += VOICE_HINTS[h][1];
+      }
+      if (score > bestScore) { bestScore = score; best = voice; }
+    }
+    return best;
+  }
 
   function defaultGreetingMake() {
     if (typeof root.Audio !== 'function') return null;
@@ -51,10 +79,10 @@
       try {
         if (!root.speechSynthesis || typeof root.SpeechSynthesisUtterance !== 'function') { callback('unavailable'); return false; }
         var utterance = new root.SpeechSynthesisUtterance(text);
-        utterance.lang = 'en'; utterance.rate = 0.94; utterance.pitch = 1; utterance.volume = 0.7;
+        utterance.lang = 'en-US'; utterance.rate = 0.97; utterance.pitch = 1.01; utterance.volume = 0.78;
         var voices = root.speechSynthesis.getVoices ? root.speechSynthesis.getVoices() : [];
-        var local = voices.find(function (voice) { return voice.localService && /^en([_-]|$)/i.test(voice.lang); });
-        if (local) utterance.voice = local;
+        var chosen = pickNaturalEnglishVoice(voices);
+        if (chosen) utterance.voice = chosen;
         var id = ++sequence; active = { utterance: utterance, node: node, text: text };
         utterance.onstart = function () { if (id === sequence && active) { checkCaption(); if (active && id === sequence) callback('speaking'); } };
         utterance.onend = function () {
@@ -133,5 +161,5 @@
     function checkCaption() { if (active && (!active.node.isConnected || active.node.closest('[hidden]') || active.node.textContent.trim() !== active.text)) stop(); }
     return Object.freeze({ setMode: setMode, speak: speak, speakWhenIdle: speakWhenIdle, stop: stop, checkCaption: checkCaption });
   }
-  root.CMCCoreSpeech = Object.freeze({ create: create });
+  root.CMCCoreSpeech = Object.freeze({ create: create, pickNaturalEnglishVoice: pickNaturalEnglishVoice });
 })(window);

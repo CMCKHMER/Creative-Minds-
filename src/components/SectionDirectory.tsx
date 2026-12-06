@@ -1,3 +1,4 @@
+import { buildSphereCatalogSyncPayload, detectFreshCatalogUpdates, subscribeCoreKnowledge } from '../lib/coreKnowledge';
 import { coreVoicePreferences, connectCoreVoicePreferences, type CoreVoiceMode } from '../lib/coreVoicePreferences';
 import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreMemory, type MemoryScope } from '../lib/coreMemory';
@@ -110,6 +111,17 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-survey', ...coreSurvey }, window.location.origin);
   }, [coreSurvey]);
 
+  const freshUpdatesRef = useRef<string[]>([]);
+  const syncCatalogToSphere = useCallback(() => {
+    const payload = buildSphereCatalogSyncPayload(freshUpdatesRef.current);
+    sphereFrame.current?.contentWindow?.postMessage(payload, window.location.origin);
+  }, []);
+  useEffect(() => {
+    freshUpdatesRef.current = detectFreshCatalogUpdates();
+    syncCatalogToSphere();
+    return subscribeCoreKnowledge(syncCatalogToSphere);
+  }, [syncCatalogToSphere]);
+
   const syncVoice = useCallback(() => {
     const preference = coreVoicePreferences.getSnapshot();
     sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-voice-preference', ...preference }, window.location.origin);
@@ -191,7 +203,11 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
         if (typeof message.mode === 'string' && ['SILENT', 'ESSENTIAL', 'GUIDE'].includes(message.mode)) coreVoicePreferences.setMode(message.mode as CoreVoiceMode);
         return;
       }
-      if (message.type === 'cmc-core-dialogue-ready') { onCoreDialogueReady?.(); return; }
+      if (message.type === 'cmc-core-dialogue-ready') {
+        syncCatalogToSphere();
+        onCoreDialogueReady?.();
+        return;
+      }
       if (message.type === 'cmc-core-decision-request') {
         if (!galaxyActive || transiting || !decideSelectedRoute || typeof message.route !== 'string' || !Number.isSafeInteger(message.requestId)) return;
         const decision = decideSelectedRoute(message.route);
@@ -400,7 +416,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady, decideSelectedRoute, transiting]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady, decideSelectedRoute, transiting, syncCatalogToSphere]);
 
   return (
     <section
