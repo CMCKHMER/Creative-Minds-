@@ -784,8 +784,11 @@
           body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(refresh)
         }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
           if (d && d.id_token) {
+            var nextExp = Date.now() + ((Number(d.expires_in) || 3600) * 1000) - 60000;
             setLs('cmc-student-token', d.id_token);
-            saveAuth({ uid: session.uid, token: d.id_token, expiresAt: Date.now() + ((Number(d.expires_in) || 3600) * 1000) - 60000 });
+            setLs('cmc-student-token-expires', String(nextExp));
+            if (d.refresh_token) setLs('cmc-student-refresh-token', d.refresh_token);
+            saveAuth({ uid: session.uid, token: d.id_token, expiresAt: nextExp });
             cb(d.id_token, session.uid);
           } else {
             cb(session.token, session.uid);

@@ -399,6 +399,16 @@ export function writeCachedTeacherAccess(config: TeacherAccessConfig): void {
 const PROJECT_ID = (firebaseConfig.projectId || '').trim() || 'creative-minds-cambodia';
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
+async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = 6000): Promise<Response> {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, ctrl ? { ...init, signal: ctrl.signal } : init);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 interface FsStringArray { arrayValue?: { values?: Array<{ stringValue?: string }> } }
 interface FsDoc {
   name?: string;
@@ -437,7 +447,7 @@ export function parseTeacherAccessDoc(doc: unknown): TeacherAccessConfig {
 /** Fetch live `site_config/teacher_access` (public read, owner-only write). */
 export async function fetchTeacherAccessConfig(): Promise<TeacherAccessConfig> {
   try {
-    const res = await fetch(`${FIRESTORE_BASE}/site_config/teacher_access`);
+    const res = await fetchWithTimeout(`${FIRESTORE_BASE}/site_config/teacher_access`);
     if (res.status === 404) {
       writeCachedTeacherAccess(EMPTY_TEACHER_ACCESS);
       return EMPTY_TEACHER_ACCESS;
@@ -562,7 +572,7 @@ export function parseUserProfileDoc(doc: unknown): UserProfileRecord | null {
 export async function fetchOwnUserProfile(uid: string, idToken: string): Promise<UserProfileRecord | null> {
   if (!uid || !idToken) return null;
   try {
-    const res = await fetch(`${FIRESTORE_BASE}/users/${encodeURIComponent(uid)}`, {
+    const res = await fetchWithTimeout(`${FIRESTORE_BASE}/users/${encodeURIComponent(uid)}`, {
       headers: { Authorization: `Bearer ${idToken}` },
     });
     if (!res.ok) return null;
