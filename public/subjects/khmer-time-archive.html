@@ -12,6 +12,7 @@
   <!-- Three.js (r128) for interactive 3D historical reconstructions -->
   <script src="../assets/vendor/three-r128.min.js"></script>
   <script src="./angkor-wat-3d-engine.js?v=1"></script>
+  <script src="./independence-monument-3d.js?v=1"></script>
   <script src="../assets/data/cambodia-geo-pack.js"></script>
   <script src="./cambodia-spatial-map.js"></script>
 
@@ -2449,6 +2450,9 @@
       if (angkorLab3D && angkorLab3D.monumentModel && typeof angkorLab3D.monumentModel.applyPalette === 'function') {
         angkorLab3D.monumentModel.applyPalette(next);
       }
+      if (modernHero3D && modernHero3D.monument && typeof window.setIndependenceMonumentArchiveMode === 'function') {
+        window.setIndependenceMonumentArchiveMode(modernHero3D.monument, next === 'dark');
+      }
     }
 
     function toggleReadingFocus() { document.body.classList.toggle('reading-focus'); }
@@ -3466,21 +3470,40 @@
       // Plaza & reflecting basin
       const plaza = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.2, 0.3, 36), new THREE.MeshStandardMaterial({ color: 0x1b2434, roughness: 0.85 })); plaza.position.y = -0.1;
       const pool = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 0.12, 32), waterMat); pool.position.set(-1.5, 0.08, 0.4);
-      // Independence Monument (Vimean Ekareach — 5 lotus tiers)
-      const mBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 2.4), stoneMat); mBase.position.set(-1.5, 0.45, 0.4);
-      const mT1 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 1.9), stoneMat); mT1.position.set(-1.5, 1.15, 0.4);
-      const mT2 = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.75, 1.45), stoneMat); mT2.position.set(-1.5, 1.88, 0.4);
-      const mT3 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 1.0), stoneMat); mT3.position.set(-1.5, 2.58, 0.4);
-      const mLotus = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 8), goldMat); mLotus.position.set(-1.5, 3.55, 0.4);
+      // Independence Monument (Vimean Ekareach — canonical multi-tier lotus detail pass)
+      const isNightMode = document.documentElement.getAttribute('data-theme') !== 'light';
+      let monument = null;
+      if (typeof window.createIndependenceMonument === 'function') {
+        monument = window.createIndependenceMonument({
+          name: 'IndependenceMonument',
+          night: isNightMode,
+          hotspots: false,
+          mediumDistance: 16,
+          distantDistance: 36
+        });
+        if (monument) {
+          monument.scale.setScalar(0.30);
+          monument.position.set(-1.5, 0.14, 0.4);
+          scene.add(monument);
+        }
+      }
+      if (!monument) {
+        const mBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 2.4), stoneMat); mBase.position.set(-1.5, 0.45, 0.4);
+        const mT1 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.75, 1.9), stoneMat); mT1.position.set(-1.5, 1.15, 0.4);
+        const mT2 = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.75, 1.45), stoneMat); mT2.position.set(-1.5, 1.88, 0.4);
+        const mT3 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 1.0), stoneMat); mT3.position.set(-1.5, 2.58, 0.4);
+        const mLotus = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.25, 8), goldMat); mLotus.position.set(-1.5, 3.55, 0.4);
+        scene.add(mBase, mT1, mT2, mT3, mLotus);
+      }
       // Modernist Chaktomuk-inspired pavilion on the right
       const hall = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 2.2), concreteMat); hall.position.set(2.9, 0.85, -0.8);
       const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 0.85, 4), goldMat); roof.rotation.y = Math.PI / 4; roof.position.set(2.9, 1.82, -0.8);
 
       const scanGrid = new THREE.GridHelper(14, 14, 0x22d3ee, 0x164e63); scanGrid.position.y = 0.06;
-      scene.add(plaza, pool, mBase, mT1, mT2, mT3, mLotus, hall, roof, scanGrid);
+      scene.add(plaza, pool, hall, roof, scanGrid);
       const state = { theta: 0.56, targetTheta: 0.56, phi: 0.42, targetPhi: 0.42, radius: 12.6, targetRadius: 12.6, lookAt: new THREE.Vector3(-0.6, 1.5, 0.2), targetLookAt: new THREE.Vector3(-0.6, 1.5, 0.2), scanVisible: true };
       attachOrbitControls(c, state);
-      modernHero3D = { container: c, scene, camera, renderer, scanGrid, state };
+      modernHero3D = { container: c, scene, camera, renderer, scanGrid, monument, state };
     }
 
     function setModern3DMode(m) {
@@ -3628,6 +3651,9 @@
           tgt.z + s.radius * Math.cos(s.theta) * Math.cos(s.phi)
         );
         ctx.camera.lookAt(tgt);
+        if (ctx.monument && ctx.monument.userData && ctx.monument.userData.lod) {
+          ctx.monument.userData.lod.update(ctx.camera);
+        }
         ctx.renderer.render(ctx.scene, ctx.camera);
       }
     }
