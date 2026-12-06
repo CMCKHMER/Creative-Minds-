@@ -1893,9 +1893,21 @@ var voiceCaption = document.getElementById('core-voice-caption');
 var voiceToggle = document.getElementById('core-voice-toggle');
 var voiceSelect = document.getElementById('core-voice-mode');
 var voiceStatus = document.getElementById('core-voice-status');
+var voiceUpdateAnnounced = false, lastSpokenSectionId = null, routeOpenCounts = Object.create(null);
 var coreSpeech = window.CMCCoreSpeech ? window.CMCCoreSpeech.create(function (event) {
   if (event === 'speaking') presence.speaking();
-  if (event === 'finished') presence.finished();
+  if (event === 'finished') {
+    presence.finished();
+    if (!voiceUpdateAnnounced && voiceWelcomed && voiceMode === 'GUIDE' && !microphoneActive && galaxyActive && !galaxyTransiting && !activeDialogue && focus.node < 0 && !voicePanel.hidden && window.CMCCoreDialogue && typeof window.CMCCoreDialogue.describeFreshUpdate === 'function') {
+      var updateLine = window.CMCCoreDialogue.describeFreshUpdate();
+      if (updateLine) {
+        voiceUpdateAnnounced = true;
+        voiceCaption.textContent = updateLine;
+        voiceCaption.hidden = false;
+        coreSpeech.speak(voiceCaption, 'guide');
+      }
+    }
+  }
   if (event === 'unavailable') voiceStatus.textContent = 'Voice unavailable; captions remain visible.';
 }) : { setMode: function () {}, speak: function () {}, speakWhenIdle: function () {}, stop: function () {}, checkCaption: function () {} };
 if (!window.CMCCoreSpeech) voiceStatus.textContent = 'Voice unavailable; captions remain visible.';
@@ -1959,7 +1971,10 @@ function refreshCoreDialogue() {
   activeDialogue.mode = mode;
   routeControls.dataset.mode = mode;
   var cue = window.CMCCoreDialogue.resolve(destination, {
-    mode: mode, crossings: horizonCrossings, charted: destination.signal && survey.revealed(destination.route)
+    mode: mode,
+    crossings: horizonCrossings,
+    charted: destination.signal && survey.revealed(destination.route),
+    visitCount: activeDialogue.visitCount || 1
   });
   setCoreDisplay(document.getElementById('core-dialogue-status'), cue.status);
   setCoreDisplay(document.getElementById('galaxy-route-name'), destination.name);
@@ -1985,7 +2000,9 @@ function openCoreDialogue(destination, trigger, confirm) {
   if (!window.CMCCoreDialogue || !galaxyActive || galaxyTransiting) return;
   coreSpeech.stop(); voiceCaption.hidden = true;
   var first = !activeDialogue;
-  activeDialogue = { destination: destination, trigger: trigger, confirm: confirm };
+  var visits = (routeOpenCounts[destination.route] || 0) + 1;
+  routeOpenCounts[destination.route] = visits;
+  activeDialogue = { destination: destination, trigger: trigger, confirm: confirm, visitCount: visits };
   dialogueSuggestion.hidden = true;
   dialogueTip.setAttribute('aria-expanded', 'false');
   refreshCoreDialogue();
@@ -1995,19 +2012,12 @@ function openCoreDialogue(destination, trigger, confirm) {
   presence.cancel();
   syncRoutePresence();
   requestCoreDecision();
-  // Only immutable public route copy; never account confirmations, progress or personalized decisions.
-  var safeLines = {
-    'toefl-junior-assessments': 'TOEFL World contains assessment packs. Choose a resource to explore.',
-    'kid-grades': 'Student Universe located. Choose your grade to find its learning materials.',
-    'teacher-command-center': 'Teacher System located. The command bridge is ready to receive you.',
-    'interactive-demo': 'AI Academy contains teaching demos. The previews do not save work or call an AI service.',
-    'brain-lounge': 'Games Planet located. Its challenges are ready to explore.',
-    'gep-isec': 'Research Labs located. Language lessons and practice materials are ahead.',
-    'library': 'Knowledge Vault located. The reading room is ahead.',
-    'announcements': 'Community Network located. Latest dispatches are available.'
-  };
+  // Only approved public route copy; never account confirmations, progress or personalized decisions.
+  var approvedLine = typeof window.CMCCoreDialogue.isApprovedLine === 'function'
+    ? window.CMCCoreDialogue.isApprovedLine(destination.route, dialogueMessage.textContent)
+    : false;
   if (activeDialogue.mode === 'report' && dialogueMessage.textContent === 'Dark matter signature confirmed. This sector is sealed; no entry route is available.') coreSpeech.speak(dialogueMessage, 'essential');
-  else if (activeDialogue.mode === 'enter' && Object.prototype.hasOwnProperty.call(safeLines, destination.route) && dialogueMessage.textContent === safeLines[destination.route]) coreSpeech.speak(dialogueMessage, 'guide');
+  else if (activeDialogue.mode === 'enter' && approvedLine) coreSpeech.speak(dialogueMessage, 'guide');
   launchLink.focus({ preventScroll: true });
 }
 function syncRoutePresence(previousMode) {
@@ -2702,9 +2712,16 @@ window.addEventListener('message', function (event) {
     maybeWelcome();
     return;
   }
+  if (event.data?.type === 'cmc-core-catalog-sync') {
+    if (window.CMCCoreDialogue && typeof window.CMCCoreDialogue.syncCatalog === 'function') {
+      window.CMCCoreDialogue.syncCatalog(event.data);
+    }
+    return;
+  }
   if (event.data?.type === 'cmc-core-scope-reset') {
     coreSpeech.stop(); coreSpeech.setMode('SILENT'); voiceMode = 'SILENT';
-    voiceToggle.disabled = voiceSelect.disabled = true; voiceCaption.hidden = true; voiceWelcomed = false; voiceReady = false;
+    voiceToggle.disabled = voiceSelect.disabled = true; voiceCaption.hidden = true; voiceWelcomed = false; voiceUpdateAnnounced = false; lastSpokenSectionId = null; voiceReady = false;
+    routeOpenCounts = Object.create(null);
     pendingAchievement = 0;
     presence.cancel();
     if (activeDialogue) syncRoutePresence();
@@ -3235,7 +3252,7 @@ function notifyPanelState(open) {
   }
 }
 function renderPanel() {
-  var i = focus.node; if (i < 0) { panelEl.classList.remove('show'); notifyPanelState(false); return; }
+  var i = focus.node; if (i < 0) { lastSpokenSectionId = null; panelEl.classList.remove('show'); notifyPanelState(false); return; }
   var s = SECTIONS[i], c = s.css, isKhmer = s.id === 'khmer';
   var mods = s.modules.map(function (m, j) {
     return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' || m[1] === 'Open' ? 'ok' : '') + '">' + m[1] + '</span></li>';
@@ -3268,6 +3285,17 @@ function renderPanel() {
   });
   panelEl.classList.remove('show'); void panelEl.offsetWidth; panelEl.classList.add('show');
   notifyPanelState(true);
+  if (lastSpokenSectionId !== s.id) {
+    lastSpokenSectionId = s.id;
+    if (voiceMode === 'GUIDE' && !microphoneActive && galaxyActive && !galaxyTransiting && !activeDialogue && !voicePanel.hidden && window.CMCCoreDialogue && typeof window.CMCCoreDialogue.describeSection === 'function') {
+      var intro = window.CMCCoreDialogue.describeSection(s);
+      if (intro) {
+        voiceCaption.textContent = intro;
+        voiceCaption.hidden = false;
+        coreSpeech.speak(voiceCaption, 'guide');
+      }
+    }
+  }
 }
 
 /* ----------------------------------------------------------- DOM: crumbs */

@@ -21,6 +21,15 @@ export interface TickerHighlight {
  */
 export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
   {
+    id: 'cambodia-map-3d',
+    badge: 'NEW',
+    title: 'Cambodia 3D Spatial Map',
+    summary: 'Interactive 3D relief map with real vectors, rivers & era dates',
+    href: './subjects/cambodia-map-3d.html',
+    accent: 'cyan',
+    image: 'history-horizon.webp',
+  },
+  {
     id: 'cambodia-flag-3d',
     badge: 'NEW',
     title: 'Cambodia 3D Flag Showcase',
@@ -31,9 +40,9 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
   },
   {
     id: 'angkor-wat-3d',
-    badge: 'NEW',
+    badge: 'UPGRADED',
     title: 'Angkor Wat 3D Reconstruction',
-    summary: 'Weathered sandstone towers, devata reliefs & UNESCO heritage markers',
+    summary: 'Unified 3D sandstone temple model with reliefs & devatas across archive',
     href: './subjects/angkor-wat-3d.html',
     accent: 'amber',
     image: 'history-horizon.webp',
