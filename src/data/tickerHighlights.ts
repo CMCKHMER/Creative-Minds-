@@ -8,15 +8,63 @@ export interface TickerHighlight {
   summary: string;
   href: string;
   accent: TickerHighlightAccent;
+  /** Optional filename inside `public/assets/images/` used by Spotlight. */
+  image?: string;
 }
 
 /**
  * Promoted new and recently upgraded features surfaced right at the front of
- * the homepage Live Activity ticker so visitors and teachers can discover and
- * launch them directly. Keep descriptions crisp (~6-10 words) and link every
- * item to a live route (`#...`) or standalone page (`./...html`).
+ * the homepage Live Activity ticker and automatically synced into the home
+ * Spotlight carousel so visitors and teachers always discover recent work.
+ * Keep descriptions crisp (~6-10 words) and link every item to a live route
+ * (`#...`) or standalone page (`./...html`).
  */
 export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
+  {
+    id: 'angkor-wat-3d',
+    badge: 'NEW',
+    title: 'Angkor Wat 3D Reconstruction',
+    summary: 'Weathered sandstone towers, devata reliefs & UNESCO heritage markers',
+    href: './subjects/angkor-wat-3d.html',
+    accent: 'amber',
+    image: 'history-horizon.webp',
+  },
+  {
+    id: 'phnom-penh-3d',
+    badge: 'NEW',
+    title: 'Phnom Penh 3D City Explorer',
+    summary: '7 Chaktomuk landmarks with Time Layers, search & guided tour',
+    href: './subjects/phnom-penh-3d.html',
+    accent: 'cyan',
+    image: 'history-horizon.webp',
+  },
+  {
+    id: 'origins-data-lab',
+    badge: 'NEW',
+    title: 'Khmer Origins Data Lab',
+    summary: 'Tonlé Sap monsoon charts & 10-site archaeological atlas',
+    href: './subjects/origins-data-lab.html',
+    accent: 'emerald',
+    image: 'history-horizon.webp',
+  },
+  {
+    id: 'khmer-history-archive',
+    badge: 'UPDATED',
+    title: 'Khmer History on the Sphere',
+    summary: 'Five eras linked from the holographic sphere with Cambodian flag',
+    href: './subjects/cambodia-history.html',
+    accent: 'amber',
+    image: 'history-horizon.webp',
+  },
+  {
+    id: 'science-observatory',
+    badge: 'NEW',
+    title: 'Science Observatory',
+    summary: 'Open interactive explorations across Earth, physics & space',
+    href: './subjects/science.html',
+    accent: 'cyan',
+    image: 'science-observatory.jpg',
+  },
   {
     id: 'syntax-clash-rpg',
     badge: 'NEW',
@@ -24,6 +72,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: 'Cyberpunk hacking RPG · 4-phase AI boss & 4 Hacker Academies',
     href: './syntax-clash-pro.html',
     accent: 'cyan',
+    image: 'spotlight-lounge.webp',
   },
   {
     id: 'talk-to-me-rpg',
@@ -32,6 +81,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: 'Explore 8 Cambodian zones & speak English with animated NPCs',
     href: './voice-quest.html',
     accent: 'emerald',
+    image: 'spotlight-lounge.webp',
   },
   {
     id: 'cryo-vault-lockdown',
@@ -40,6 +90,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: '3D sci-fi escape redesigned with dark & light glass themes',
     href: './cryo-lockdown.html',
     accent: 'cyan',
+    image: 'spotlight-lounge.webp',
   },
   {
     id: 'reason-lab',
@@ -48,6 +99,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: 'Detective case files redesigned with 4 reasoning modes',
     href: './reason-lab.html',
     accent: 'violet',
+    image: 'math-horizon.webp',
   },
   {
     id: '30-student-activation-tactics',
@@ -56,6 +108,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: 'ESL teacher guide + 7-part interactive workshop',
     href: '#library/30-student-activation-tactics',
     accent: 'amber',
+    image: 'spotlight-reading.webp',
   },
   {
     id: 'how-to-talk-so-kids-will-listen',
@@ -64,6 +117,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: 'Parent & teacher book + 100-item communication workshop',
     href: '#library/how-to-talk-so-kids-will-listen',
     accent: 'amber',
+    image: 'spotlight-reading.webp',
   },
   {
     id: 'gep-level-9',
@@ -72,6 +126,7 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: 'Unified teacher book hub covering Units 1–12',
     href: '#gep-isec',
     accent: 'violet',
+    image: 'spotlight-teacher.webp',
   },
   {
     id: 'biweek-planner',
@@ -80,5 +135,6 @@ export const TICKER_HIGHLIGHTS: readonly TickerHighlight[] = [
     summary: '8-week teacher schedule with new 3D Aii welcome hero',
     href: '#toefl-itp-planner',
     accent: 'emerald',
+    image: 'spotlight-toefl.webp',
   },
 ];
