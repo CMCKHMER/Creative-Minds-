@@ -11,6 +11,8 @@
 
   <!-- Three.js (r128) for interactive 3D historical reconstructions -->
   <script src="../assets/vendor/three-r128.min.js"></script>
+  <script src="../assets/data/cambodia-geo-pack.js"></script>
+  <script src="./cambodia-spatial-map.js"></script>
 
   <!-- Archive Typography: Cinzel (Display), Inter (Body), JetBrains Mono (Archive HUD), Noto Sans Khmer (Bilingual ESL) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -176,6 +178,52 @@
     .hotspot-btn { cursor: pointer; transition: transform 0.2s ease; }
     .hotspot-btn:hover { filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.65)); }
 
+    .spatial-map-stage {
+      position: relative;
+      width: 100%;
+      height: 455px;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: var(--map-bg);
+      border: 1px solid var(--border-subtle);
+    }
+    @media (max-width: 640px) {
+      .spatial-map-stage { height: 350px; }
+    }
+    .spatial-date-bar, .spatial-site-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .spatial-chip-btn {
+      padding: 0.34rem 0.68rem;
+      border-radius: 0.65rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .spatial-chip-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+    }
+    .spatial-chip-btn[aria-pressed="true"] {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background: var(--accent-gold-soft);
+    }
+    .spatial-chip-btn.site-chip[aria-pressed="true"] {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: var(--accent-cyan-soft);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .route-animated, .animate-beacon, .animate-orbit-slow, .portal-cyan-beam { animation: none !important; }
       .plate-3d-card { transform: none !important; }
@@ -231,8 +279,11 @@
         </button>
       </nav>
 
-      <!-- Utility Controls: Theme + Archive Guide -->
+      <!-- Utility Controls: 3D Map + Theme + Archive Guide -->
       <div class="flex items-center gap-2">
+        <a href="./cambodia-map-3d.html" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase tracking-wider transition" style="border-color: var(--border-subtle); color: var(--accent-gold);">
+          3D MAP
+        </a>
         <button onclick="toggleTheme()" id="theme-toggle-btn" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase tracking-wider transition" style="border-color: var(--border-subtle); color: var(--text-secondary);">
           DAYLIGHT
         </button>
@@ -446,25 +497,37 @@
         <div id="origins-deep-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
       </section>
 
-      <!-- ORIGINS MAP -->
+      <!-- ORIGINS MAP (3D CAMBODIA SPATIAL ARCHIVE) -->
       <section id="origins-map" class="scroll-mt-32 space-y-6">
-        <div>
-          <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">PREHISTORIC ARCHAEOLOGY • NO POLITICAL BORDERS</span>
-          <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">PREHISTORIC LANDSCAPE MAP</h2>
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">3D TOPOGRAPHIC RELIEF • PREHISTORIC ARCHAEOLOGY • NO POLITICAL BORDERS</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">PREHISTORIC LANDSCAPE MAP</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setEraSpatialLayer('origins', 'zones')" id="omap-btn-zones" type="button" class="spatial-chip-btn" aria-pressed="true">RED-SOIL BELT</button>
+            <button onclick="setEraSpatialLayer('origins', 'connections')" id="omap-btn-routes" type="button" class="spatial-chip-btn" aria-pressed="true">EXCHANGE ROUTES</button>
+            <a href="./cambodia-map-3d.html?era=origins" class="spatial-chip-btn" style="color: var(--accent-gold); border-color: var(--border-subtle); text-decoration: none;">FULLSCREEN 3D →</a>
+          </div>
+        </div>
+        <div class="spatial-date-bar" role="group" aria-label="Filter Origins 3D map by true historical date">
+          <span class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted); margin-right: 0.25rem;">TRUE DATE:</span>
+          <button onclick="setSpatialEraDate('origins', null, this)" type="button" class="spatial-chip-btn" data-era-date="origins" aria-pressed="true">ALL (71K BP–100 CE)</button>
+          <button onclick="setSpatialEraDate('origins', -9000, this)" type="button" class="spatial-chip-btn" data-era-date="origins" aria-pressed="false">9,000 BCE • HOABINHIAN</button>
+          <button onclick="setSpatialEraDate('origins', -1800, this)" type="button" class="spatial-chip-btn" data-era-date="origins" aria-pressed="false">1,800 BCE • NEOLITHIC</button>
+          <button onclick="setSpatialEraDate('origins', -800, this)" type="button" class="spatial-chip-btn" data-era-date="origins" aria-pressed="false">800 BCE • EARTHWORKS</button>
+          <button onclick="setSpatialEraDate('origins', -150, this)" type="button" class="spatial-chip-btn" data-era-date="origins" aria-pressed="false">150 BCE • IRON AGE</button>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
-            <svg viewBox="0 0 680 460" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
-              <path d="M90 120 Q230 70 430 85 Q580 110 610 230 Q570 365 440 410 Q270 430 130 350 Q65 250 90 120 Z" fill="var(--map-land)" stroke="var(--border-subtle)" />
-              <ellipse cx="265" cy="220" rx="64" ry="34" transform="rotate(24 265 220)" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-opacity="0.55" />
-              <path d="M440 40 Q435 160 410 250 Q425 340 460 440" fill="none" stroke="var(--accent-cyan)" stroke-width="2.4" class="route-animated" />
-
-              <g class="hotspot-btn" onclick="inspectOriginsSite('laangSpean')"><circle cx="155" cy="200" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="155" cy="200" r="6" fill="var(--accent-gold)" /><text x="95" y="182" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">LAANG SPEAN</text></g>
-              <g class="hotspot-btn" onclick="inspectOriginsSite('phumSnay')"><circle cx="188" cy="136" r="12" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="188" cy="136" r="5.5" fill="var(--accent-brick)" /><text x="198" y="132" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">PHUM SNAY</text></g>
-              <g class="hotspot-btn" onclick="inspectOriginsSite('samrongSen')"><circle cx="318" cy="242" r="12" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="318" cy="242" r="5.5" fill="var(--accent-cyan)" /><text x="278" y="268" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">SAMRONG SEN</text></g>
-              <g class="hotspot-btn" onclick="inspectOriginsSite('krek')"><circle cx="515" cy="264" r="14" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="515" cy="264" r="6" fill="var(--accent-brick)" /><text x="480" y="246" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">KREK 52/62</text></g>
-              <g class="hotspot-btn" onclick="inspectOriginsSite('prohear')"><circle cx="478" cy="342" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="478" cy="342" r="6" fill="var(--accent-gold)" /><text x="492" y="346" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">PROHEAR</text></g>
-            </svg>
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+            <div id="origins-3d-map" class="spatial-map-stage" data-spatial-era="origins" role="region" aria-label="Interactive 3D topographic relief map of prehistoric Cambodia"></div>
+            <div class="spatial-site-chips" aria-label="Quick focus prehistoric sites">
+              <button onclick="inspectOriginsSite('laangSpean')" data-site-chip="origins:laangSpean" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="true">LAANG SPEAN</button>
+              <button onclick="inspectOriginsSite('phumSnay')" data-site-chip="origins:phumSnay" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">PHUM SNAY</button>
+              <button onclick="inspectOriginsSite('samrongSen')" data-site-chip="origins:samrongSen" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">SAMRONG SEN</button>
+              <button onclick="inspectOriginsSite('krek')" data-site-chip="origins:krek" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">KREK 52/62</button>
+              <button onclick="inspectOriginsSite('prohear')" data-site-chip="origins:prohear" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">PROHEAR</button>
+            </div>
           </div>
           <div id="origins-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
@@ -640,25 +703,36 @@
         <div id="funan-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
       </section>
 
-      <!-- KINGDOM MAP -->
+      <!-- KINGDOM MAP (3D CAMBODIA SPATIAL ARCHIVE) -->
       <section id="early-map" class="scroll-mt-32 space-y-6">
-        <div>
-          <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">APPROXIMATE INFLUENCE ZONES • NO ARTIFICIAL BORDERS</span>
-          <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">KINGDOM MAP (FUNAN → CHENLA)</h2>
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">3D TOPOGRAPHIC RELIEF • APPROXIMATE INFLUENCE ZONES • NO ARTIFICIAL BORDERS</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">KINGDOM MAP (FUNAN → CHENLA)</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setEraSpatialLayer('early', 'zones')" id="emap-btn-zones" type="button" class="spatial-chip-btn" aria-pressed="true">INFLUENCE SPHERES</button>
+            <button onclick="setEraSpatialLayer('early', 'connections')" id="emap-btn-routes" type="button" class="spatial-chip-btn" aria-pressed="true">DELTA CANALS</button>
+            <a href="./cambodia-map-3d.html?era=early" class="spatial-chip-btn" style="color: var(--accent-gold); border-color: var(--border-subtle); text-decoration: none;">FULLSCREEN 3D →</a>
+          </div>
+        </div>
+        <div class="spatial-date-bar" role="group" aria-label="Filter Early Kingdoms 3D map by true historical date">
+          <span class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted); margin-right: 0.25rem;">TRUE DATE:</span>
+          <button onclick="setSpatialEraDate('early', null, this)" type="button" class="spatial-chip-btn" data-era-date="early" aria-pressed="true">ALL (1ST–802 CE)</button>
+          <button onclick="setSpatialEraDate('early', 250, this)" type="button" class="spatial-chip-btn" data-era-date="early" aria-pressed="false">250 CE • FUNAN PEAK</button>
+          <button onclick="setSpatialEraDate('early', 550, this)" type="button" class="spatial-chip-btn" data-era-date="early" aria-pressed="false">550 CE • TRANSITION</button>
+          <button onclick="setSpatialEraDate('early', 625, this)" type="button" class="spatial-chip-btn" data-era-date="early" aria-pressed="false">625 CE • ISHANAPURA</button>
+          <button onclick="setSpatialEraDate('early', 683, this)" type="button" class="spatial-chip-btn" data-era-date="early" aria-pressed="false">683 CE • K-127 ZERO</button>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
-            <svg viewBox="0 0 680 460" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
-              <path d="M90 100 Q260 60 460 75 Q590 120 605 250 Q555 375 430 420 Q260 435 125 350 Z" fill="var(--map-land)" stroke="var(--border-subtle)" />
-              <ellipse cx="410" cy="365" rx="115" ry="52" fill="var(--accent-gold-soft)" stroke="var(--accent-gold)" stroke-dasharray="5 5" />
-              <ellipse cx="375" cy="195" rx="125" ry="64" fill="var(--accent-cyan-soft)" stroke="var(--accent-cyan)" stroke-dasharray="5 5" />
-              <path d="M475 50 Q450 180 415 280 Q405 360 445 435" fill="none" stroke="var(--accent-cyan)" stroke-width="2.5" class="route-animated" />
-
-              <g class="hotspot-btn" onclick="inspectMapSite('watPhu')"><circle cx="475" cy="84" r="12" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="475" cy="84" r="5.5" fill="var(--accent-cyan)" /><text x="490" y="88" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">WAT PHU</text></g>
-              <g class="hotspot-btn" onclick="inspectMapSite('samborPreiKuk')"><circle cx="348" cy="206" r="14" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="348" cy="206" r="6" fill="var(--accent-brick)" /><text x="198" y="210" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">SAMBOR PREI KUK</text></g>
-              <g class="hotspot-btn" onclick="inspectMapSite('angkorBorei')"><circle cx="386" cy="350" r="14" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="386" cy="350" r="6" fill="var(--accent-gold)" /><text x="242" y="354" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ANGKOR BOREI</text></g>
-              <g class="hotspot-btn" onclick="inspectMapSite('ocEo')"><circle cx="424" cy="404" r="13" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="424" cy="404" r="6" fill="var(--accent-cyan)" /><text x="442" y="408" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ÓC EO PORT</text></g>
-            </svg>
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+            <div id="early-3d-map" class="spatial-map-stage" data-spatial-era="early" role="region" aria-label="Interactive 3D topographic relief map of Funan and Chenla"></div>
+            <div class="spatial-site-chips" aria-label="Quick focus Early Kingdom sites">
+              <button onclick="inspectMapSite('angkorBorei')" data-site-chip="early:angkorBorei" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="true">ANGKOR BOREI</button>
+              <button onclick="inspectMapSite('ocEo')" data-site-chip="early:ocEo" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">ÓC EO PORT</button>
+              <button onclick="inspectMapSite('samborPreiKuk')" data-site-chip="early:samborPreiKuk" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">SAMBOR PREI KUK</button>
+              <button onclick="inspectMapSite('watPhu')" data-site-chip="early:watPhu" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">WAT PHU</button>
+            </div>
           </div>
           <div id="early-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
@@ -851,45 +925,40 @@
         <div id="angkor-early-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
       </section>
 
-      <!-- GREATER ANGKOR HYDRAULIC MAP -->
+      <!-- GREATER ANGKOR HYDRAULIC MAP (3D CAMBODIA SPATIAL ARCHIVE) -->
       <section id="angkor-map" class="scroll-mt-32 space-y-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">COMMAND CENTER CARTOGRAPHY • ~1,000 SQ KM URBAN PLAIN</span>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">3D HYDRAULIC CARTOGRAPHY • ~1,000 SQ KM URBAN PLAIN</span>
             <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">GREATER ANGKOR HYDRAULIC MAP</h2>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button onclick="setAngkorMapLayer('monuments')" id="amap-btn-mon" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">MONUMENTS</button>
             <button onclick="setAngkorMapLayer('hydraulic')" id="amap-btn-hyd" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--border-subtle); color: var(--text-secondary);">HYDRAULIC LIDAR</button>
+            <a href="./cambodia-map-3d.html?era=angkor" class="spatial-chip-btn" style="color: var(--accent-gold); border-color: var(--border-subtle); text-decoration: none;">FULLSCREEN 3D →</a>
           </div>
         </div>
+        <div class="spatial-date-bar" role="group" aria-label="Filter Angkor 3D map by true historical date">
+          <span class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted); margin-right: 0.25rem;">TRUE DATE:</span>
+          <button onclick="setSpatialEraDate('angkor', null, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="true">ALL (802–1431 CE)</button>
+          <button onclick="setSpatialEraDate('angkor', 802, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="false">802 CE • KULEN</button>
+          <button onclick="setSpatialEraDate('angkor', 881, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="false">881 CE • ROLUOS</button>
+          <button onclick="setSpatialEraDate('angkor', 967, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="false">967 CE • BANTEAY SREI</button>
+          <button onclick="setSpatialEraDate('angkor', 1050, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="false">1050 CE • WEST BARAY</button>
+          <button onclick="setSpatialEraDate('angkor', 1140, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="false">1140 CE • ANGKOR WAT</button>
+          <button onclick="setSpatialEraDate('angkor', 1200, this)" type="button" class="spatial-chip-btn" data-era-date="angkor" aria-pressed="false">1200 CE • ANGKOR THOM</button>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
-            <svg viewBox="0 0 680 480" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
-              <g id="amap-lidar-grid" stroke="var(--accent-cyan)" stroke-opacity="0.22" stroke-width="0.8" class="transition-opacity duration-500">
-                <line x1="0" y1="96" x2="680" y2="96" /><line x1="0" y1="192" x2="680" y2="192" /><line x1="0" y1="288" x2="680" y2="288" /><line x1="0" y1="384" x2="680" y2="384" />
-                <line x1="136" y1="0" x2="136" y2="480" /><line x1="272" y1="0" x2="272" y2="480" /><line x1="408" y1="0" x2="408" y2="480" /><line x1="544" y1="0" x2="544" y2="480" />
-              </g>
-              <path d="M0 426 Q210 398 430 432 T680 420 L680 480 L0 480 Z" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-opacity="0.55" />
-              <text x="24" y="462" fill="var(--accent-cyan)" font-family="JetBrains Mono" font-size="10">TONLE SAP LAKE (SEASONAL FLOODPLAIN)</text>
-              <g id="amap-hydraulic-layer" class="transition-opacity duration-500">
-                <rect x="62" y="214" width="164" height="58" rx="4" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-width="2" />
-                <text x="86" y="247" fill="var(--accent-cyan)" font-family="JetBrains Mono" font-size="10" font-weight="600">WEST BARAY (8×2 KM)</text>
-                <rect x="406" y="204" width="152" height="54" rx="4" fill="var(--map-water)" fill-opacity="0.72" stroke="var(--accent-cyan)" stroke-dasharray="5 3" stroke-width="1.8" />
-                <text x="442" y="235" fill="var(--accent-cyan)" font-family="JetBrains Mono" font-size="10" font-weight="600">EAST BARAY</text>
-                <path d="M510 80 Q445 130 396 186 L380 278 Q366 350 342 428" fill="none" stroke="var(--accent-cyan)" stroke-width="2.5" class="route-animated" />
-                <path d="M226 244 L290 244 M406 230 L360 230 M324 314 L324 420" fill="none" stroke="var(--accent-cyan)" stroke-width="1.8" class="route-animated" />
-              </g>
-              <rect x="276" y="196" width="84" height="84" rx="3" fill="var(--accent-gold-soft)" stroke="var(--accent-gold)" stroke-width="2" />
-              <rect x="292" y="300" width="54" height="42" rx="3" fill="var(--accent-gold-soft)" stroke="var(--accent-gold)" stroke-width="2" />
-
-              <g class="hotspot-btn" onclick="inspectAngkorSite('kulen')"><circle cx="515" cy="70" r="14" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="515" cy="70" r="6" fill="var(--accent-gold)" /><text x="415" y="54" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">PHNOM KULEN (QUARRIES)</text></g>
-              <g class="hotspot-btn" onclick="inspectAngkorSite('banteaySrei')"><circle cx="386" cy="112" r="12" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="386" cy="112" r="5.5" fill="var(--accent-brick)" /><text x="274" y="116" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">BANTEAY SREI</text></g>
-              <g class="hotspot-btn" onclick="inspectAngkorSite('angkorThom')"><circle cx="318" cy="238" r="15" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="318" cy="238" r="6.5" fill="var(--accent-gold)" /><text x="256" y="188" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ANGKOR THOM / BAYON</text></g>
-              <g class="hotspot-btn" onclick="inspectAngkorSite('angkorWat')"><circle cx="319" cy="321" r="15" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="319" cy="321" r="6.5" fill="var(--accent-cyan)" /><text x="196" y="325" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="11" font-weight="600">ANGKOR WAT</text></g>
-              <g class="hotspot-btn" onclick="inspectAngkorSite('westBaray')"><circle cx="144" cy="243" r="12" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="144" cy="243" r="5.5" fill="var(--accent-cyan)" /></g>
-              <g class="hotspot-btn" onclick="inspectAngkorSite('roluos')"><circle cx="518" cy="352" r="13" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="518" cy="352" r="6" fill="var(--accent-brick)" /><text x="534" y="356" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ROLUOS</text></g>
-            </svg>
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+            <div id="angkor-3d-map" class="spatial-map-stage" data-spatial-era="angkor" role="region" aria-label="Interactive 3D hydraulic relief map of Greater Angkor"></div>
+            <div class="spatial-site-chips" aria-label="Quick focus Greater Angkor sites">
+              <button onclick="inspectAngkorSite('kulen')" data-site-chip="angkor:kulen" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">PHNOM KULEN</button>
+              <button onclick="inspectAngkorSite('banteaySrei')" data-site-chip="angkor:banteaySrei" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">BANTEAY SREI</button>
+              <button onclick="inspectAngkorSite('angkorThom')" data-site-chip="angkor:angkorThom" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">ANGKOR THOM</button>
+              <button onclick="inspectAngkorSite('angkorWat')" data-site-chip="angkor:angkorWat" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="true">ANGKOR WAT</button>
+              <button onclick="inspectAngkorSite('westBaray')" data-site-chip="angkor:westBaray" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">WEST BARAY</button>
+              <button onclick="inspectAngkorSite('roluos')" data-site-chip="angkor:roluos" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">ROLUOS</button>
+            </div>
           </div>
           <div id="angkor-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
@@ -1105,41 +1174,39 @@
         <div id="middle-river-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
       </section>
 
-      <!-- MIDDLE PERIOD RIVER & MARITIME MAP -->
+      <!-- MIDDLE PERIOD RIVER & MARITIME MAP (3D CAMBODIA SPATIAL ARCHIVE) -->
       <section id="middle-map" class="scroll-mt-32 space-y-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">RIVER CORRIDORS &amp; MARITIME PORTS • SHIFTING FRONTIERS</span>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">3D TOPOGRAPHIC RELIEF • RIVER CORRIDORS &amp; MARITIME PORTS</span>
             <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">RIVERINE &amp; MARITIME TRADE MAP</h2>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button onclick="setMiddleMapLayer('capitals')" id="mmap-btn-cap" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">CAPITALS</button>
             <button onclick="setMiddleMapLayer('routes')" id="mmap-btn-rte" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--border-subtle); color: var(--text-secondary);">MARITIME ROUTES</button>
+            <a href="./cambodia-map-3d.html?era=middle" class="spatial-chip-btn" style="color: var(--accent-gold); border-color: var(--border-subtle); text-decoration: none;">FULLSCREEN 3D →</a>
           </div>
         </div>
+        <div class="spatial-date-bar" role="group" aria-label="Filter Middle Period 3D map by true historical date">
+          <span class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted); margin-right: 0.25rem;">TRUE DATE:</span>
+          <button onclick="setSpatialEraDate('middle', null, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="true">ALL (1431–1863 CE)</button>
+          <button onclick="setSpatialEraDate('middle', 1434, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1434 CE • CHAKTOMUK</button>
+          <button onclick="setSpatialEraDate('middle', 1528, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1528 CE • LOVEK</button>
+          <button onclick="setSpatialEraDate('middle', 1594, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1594 CE • SREI SANTHOR</button>
+          <button onclick="setSpatialEraDate('middle', 1620, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1620 CE • OUDONG</button>
+          <button onclick="setSpatialEraDate('middle', 1840, this)" type="button" class="spatial-chip-btn" data-era-date="middle" aria-pressed="false">1840 CE • KAMPOT PORT</button>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
-            <svg viewBox="0 0 680 470" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
-              <path d="M85 80 Q270 50 475 75 Q605 115 612 245 Q560 375 430 422 Q245 438 115 340 Z" fill="var(--map-land)" stroke="var(--border-subtle)" />
-              <ellipse cx="255" cy="182" rx="64" ry="30" transform="rotate(24 255 182)" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-opacity="0.55" />
-              <!-- Mekong, Tonle Sap & Bassac Rivers -->
-              <path d="M465 36 Q442 156 410 272 Q420 356 475 445" fill="none" stroke="var(--accent-cyan)" stroke-width="3" />
-              <path d="M292 204 Q348 238 410 272" fill="none" stroke="var(--accent-cyan)" stroke-width="2.6" />
-              <path d="M410 272 Q382 354 398 448" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2" />
-              <!-- Maritime Trade Vectors -->
-              <g id="mmap-routes-layer" class="transition-opacity duration-500">
-                <path d="M410 272 Q462 385 570 436" fill="none" stroke="var(--accent-gold)" stroke-width="2.4" class="route-animated" />
-                <path d="M220 385 Q325 438 475 445" fill="none" stroke="var(--accent-cyan)" stroke-width="2" class="route-animated" />
-                <text x="488" y="426" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="9">TO CHINA, JAPAN &amp; MELAKA →</text>
-              </g>
-
-              <g class="hotspot-btn" onclick="inspectMiddleSite('angkorLiving')"><circle cx="240" cy="140" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="240" cy="140" r="5.5" fill="var(--accent-gold)" /><text x="115" y="124" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ANGKOR WAT (PILGRIMAGE)</text></g>
-              <g class="hotspot-btn" onclick="inspectMiddleSite('lovek')"><circle cx="364" cy="236" r="14" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="364" cy="236" r="6" fill="var(--accent-brick)" /><text x="278" y="232" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">LOVEK</text></g>
-              <g class="hotspot-btn" onclick="inspectMiddleSite('oudong')"><circle cx="382" cy="256" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="382" cy="256" r="6" fill="var(--accent-gold)" /><text x="296" y="266" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">OUDONG</text></g>
-              <g class="hotspot-btn" onclick="inspectMiddleSite('chaktomuk')"><circle cx="410" cy="274" r="15" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="410" cy="274" r="6.5" fill="var(--accent-cyan)" /><text x="428" y="278" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="11" font-weight="600">CHAKTOMUK (PHNOM PENH)</text></g>
-              <g class="hotspot-btn" onclick="inspectMiddleSite('sreiSanthor')"><circle cx="452" cy="240" r="12" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="452" cy="240" r="5.5" fill="var(--accent-brick)" /><text x="466" y="244" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">SREI SANTHOR</text></g>
-              <g class="hotspot-btn" onclick="inspectMiddleSite('kampot')"><circle cx="242" cy="382" r="12" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="242" cy="382" r="5.5" fill="var(--accent-cyan)" /><text x="150" y="372" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">KAMPOT COAST</text></g>
-            </svg>
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+            <div id="middle-3d-map" class="spatial-map-stage" data-spatial-era="middle" role="region" aria-label="Interactive 3D topographic relief map of Middle Period Cambodia"></div>
+            <div class="spatial-site-chips" aria-label="Quick focus Middle Period capitals and ports">
+              <button onclick="inspectMiddleSite('angkorLiving')" data-site-chip="middle:angkorLiving" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">ANGKOR (PILGRIMAGE)</button>
+              <button onclick="inspectMiddleSite('lovek')" data-site-chip="middle:lovek" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">LOVEK</button>
+              <button onclick="inspectMiddleSite('oudong')" data-site-chip="middle:oudong" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">OUDONG</button>
+              <button onclick="inspectMiddleSite('chaktomuk')" data-site-chip="middle:chaktomuk" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="true">CHAKTOMUK</button>
+              <button onclick="inspectMiddleSite('sreiSanthor')" data-site-chip="middle:sreiSanthor" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">SREI SANTHOR</button>
+              <button onclick="inspectMiddleSite('kampot')" data-site-chip="middle:kampot" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">KAMPOT COAST</button>
+            </div>
           </div>
           <div id="middle-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
@@ -1356,36 +1423,40 @@
         <div id="modern-early-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
       </section>
 
-      <!-- MODERN CAMBODIA HERITAGE & INFRASTRUCTURE MAP -->
+      <!-- MODERN CAMBODIA HERITAGE & INFRASTRUCTURE MAP (3D CAMBODIA SPATIAL ARCHIVE) -->
       <section id="modern-map" class="scroll-mt-32 space-y-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">MODERN INFRASTRUCTURE &amp; WORLD HERITAGE CORRIDORS</span>
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase" style="color: var(--accent-cyan);">3D TOPOGRAPHIC RELIEF • WORLD HERITAGE &amp; INFRASTRUCTURE CORRIDORS</span>
             <h2 class="font-display text-3xl sm:text-4xl font-semibold mt-1">MODERN CAMBODIA MAP</h2>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button onclick="setModernMapLayer('heritage')" id="modmap-btn-her" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">UNESCO HERITAGE</button>
             <button onclick="setModernMapLayer('corridors')" id="modmap-btn-cor" type="button" class="px-3.5 py-2 rounded-xl font-mono text-[10px] uppercase border" style="border-color: var(--border-subtle); color: var(--text-secondary);">MODERN CORRIDORS</button>
+            <button onclick="setEraSpatialLayer('modern', 'provinces')" id="modmap-btn-prov" type="button" class="spatial-chip-btn" aria-pressed="true">PROVINCES</button>
+            <a href="./cambodia-map-3d.html?era=modern" class="spatial-chip-btn" style="color: var(--accent-gold); border-color: var(--border-subtle); text-decoration: none;">FULLSCREEN 3D →</a>
           </div>
         </div>
+        <div class="spatial-date-bar" role="group" aria-label="Filter Modern Cambodia 3D map by true historical date">
+          <span class="font-mono text-[10px] uppercase tracking-wider" style="color: var(--text-muted); margin-right: 0.25rem;">TRUE DATE:</span>
+          <button onclick="setSpatialEraDate('modern', null, this)" type="button" class="spatial-chip-btn" data-era-date="modern" aria-pressed="true">ALL (1863–2026 CE)</button>
+          <button onclick="setSpatialEraDate('modern', 1953, this)" type="button" class="spatial-chip-btn" data-era-date="modern" aria-pressed="false">1953 • INDEPENDENCE</button>
+          <button onclick="setSpatialEraDate('modern', 1960, this)" type="button" class="spatial-chip-btn" data-era-date="modern" aria-pressed="false">1960 • DEEP-SEA PORT</button>
+          <button onclick="setSpatialEraDate('modern', 1992, this)" type="button" class="spatial-chip-btn" data-era-date="modern" aria-pressed="false">1992 • ANGKOR UNESCO</button>
+          <button onclick="setSpatialEraDate('modern', 2008, this)" type="button" class="spatial-chip-btn" data-era-date="modern" aria-pressed="false">2008 • PREAH VIHEAR</button>
+          <button onclick="setSpatialEraDate('modern', 2023, this)" type="button" class="spatial-chip-btn" data-era-date="modern" aria-pressed="false">2023 • KOH KER UNESCO</button>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5">
-            <svg viewBox="0 0 680 470" class="w-full h-auto block rounded-2xl" style="background: var(--map-bg);">
-              <path d="M90 88 Q275 56 472 78 Q600 120 608 248 Q554 374 432 422 Q245 436 118 342 Z" fill="var(--map-land)" stroke="var(--border-subtle)" />
-              <ellipse cx="255" cy="186" rx="62" ry="29" transform="rotate(24 255 186)" fill="var(--map-water)" stroke="var(--accent-cyan)" stroke-opacity="0.55" />
-              <path d="M464 38 Q442 158 410 274 Q420 356 474 442" fill="none" stroke="var(--accent-cyan)" stroke-width="2.4" stroke-opacity="0.7" />
-              <!-- Modern Highways & Rail Corridors -->
-              <g id="modmap-corridors-layer" class="transition-opacity duration-500">
-                <path d="M410 274 L240 144 M410 274 L165 202 M410 274 L198 396 M240 144 L344 74" fill="none" stroke="var(--accent-gold)" stroke-width="2.2" class="route-animated" />
-              </g>
-
-              <g class="hotspot-btn" onclick="inspectModernSite('preahVihear')"><circle cx="344" cy="74" r="13" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="344" cy="74" r="5.5" fill="var(--accent-gold)" /><text x="360" y="78" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">PREAH VIHEAR (UNESCO 2008)</text></g>
-              <g class="hotspot-btn" onclick="inspectModernSite('siemReap')"><circle cx="240" cy="144" r="14" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="240" cy="144" r="6" fill="var(--accent-cyan)" /><text x="92" y="132" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">ANGKOR (UNESCO 1992)</text></g>
-              <g class="hotspot-btn" onclick="inspectModernSite('battambang')"><circle cx="165" cy="202" r="12" fill="none" stroke="var(--accent-brick)" class="animate-beacon" /><circle cx="165" cy="202" r="5.5" fill="var(--accent-brick)" /><text x="72" y="226" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">BATTAMBANG</text></g>
-              <g class="hotspot-btn" onclick="inspectModernSite('kohKer')"><circle cx="322" cy="126" r="12" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="322" cy="126" r="5.5" fill="var(--accent-gold)" /><text x="336" y="128" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">KOH KER (2023)</text></g>
-              <g class="hotspot-btn" onclick="inspectModernSite('phnomPenh')"><circle cx="410" cy="274" r="15" fill="none" stroke="var(--accent-gold)" class="animate-beacon" /><circle cx="410" cy="274" r="6.5" fill="var(--accent-gold)" /><text x="428" y="278" fill="var(--accent-gold)" font-family="JetBrains Mono" font-size="11" font-weight="600">PHNOM PENH (CAPITAL)</text></g>
-              <g class="hotspot-btn" onclick="inspectModernSite('sihanoukville')"><circle cx="198" cy="396" r="13" fill="none" stroke="var(--accent-cyan)" class="animate-beacon" /><circle cx="198" cy="396" r="6" fill="var(--accent-cyan)" /><text x="216" y="400" fill="var(--text-primary)" font-family="JetBrains Mono" font-size="10" font-weight="600">SIHANOUKVILLE PORT</text></g>
-            </svg>
+          <div class="lg:col-span-8 archive-glass rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+            <div id="modern-3d-map" class="spatial-map-stage" data-spatial-era="modern" role="region" aria-label="Interactive 3D topographic relief map of Modern Cambodia"></div>
+            <div class="spatial-site-chips" aria-label="Quick focus Modern Cambodia sites">
+              <button onclick="inspectModernSite('phnomPenh')" data-site-chip="modern:phnomPenh" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="true">PHNOM PENH</button>
+              <button onclick="inspectModernSite('siemReap')" data-site-chip="modern:siemReap" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">ANGKOR (1992)</button>
+              <button onclick="inspectModernSite('preahVihear')" data-site-chip="modern:preahVihear" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">PREAH VIHEAR (2008)</button>
+              <button onclick="inspectModernSite('kohKer')" data-site-chip="modern:kohKer" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">KOH KER (2023)</button>
+              <button onclick="inspectModernSite('battambang')" data-site-chip="modern:battambang" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">BATTAMBANG</button>
+              <button onclick="inspectModernSite('sihanoukville')" data-site-chip="modern:sihanoukville" type="button" class="spatial-chip-btn site-chip hotspot-btn" aria-pressed="false">SIHANOUKVILLE</button>
+            </div>
           </div>
           <div id="modern-map-inspector" class="lg:col-span-4 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5"></div>
         </div>
@@ -2368,6 +2439,9 @@
       html.setAttribute('data-theme', next);
       document.getElementById('theme-toggle-btn').textContent = next === 'dark' ? 'DAYLIGHT' : 'NIGHT';
       try { localStorage.setItem('cmc-theme', next); } catch (_) {}
+      if (activeSpatialMap && typeof activeSpatialMap.setTheme === 'function') {
+        activeSpatialMap.setTheme(next);
+      }
     }
 
     function toggleReadingFocus() { document.body.classList.toggle('reading-focus'); }
@@ -2502,15 +2576,35 @@
       });
     }
 
-    function renderSiteInspector(containerId, s, footerNote) {
-      const badge = UNCERTAINTY_META[s.badge];
+    function renderSiteInspector(containerId, s, footerNote, siteKey, eraKey) {
+      if (!s) return;
+      const badge = UNCERTAINTY_META[s.badge] || UNCERTAINTY_META.record;
+      const spatialRec = (window.CambodiaSpatialMap && siteKey)
+        ? window.CambodiaSpatialMap.SITES.find(item => item.id === siteKey)
+        : null;
+      const coordsText = spatialRec && window.CambodiaSpatialMap.formatCoords
+        ? window.CambodiaSpatialMap.formatCoords(spatialRec.lat, spatialRec.lon)
+        : '';
+      const kmLine = spatialRec && spatialRec.km
+        ? `<div class="text-sm" style="color: var(--text-secondary); opacity: 0.9;">${spatialRec.km}</div>`
+        : '';
+      const coordsBadge = coordsText
+        ? `<div class="flex flex-wrap items-center gap-2 font-mono text-[10px]" style="color: var(--accent-cyan);"><span>📍 ${coordsText}</span>${spatialRec && spatialRec.dateLabel ? `<span style="color: var(--text-muted);">• ${spatialRec.dateLabel}</span>` : ''}</div>`
+        : '';
+      const deepLink = (spatialRec && eraKey)
+        ? `<a href="./cambodia-map-3d.html?era=${encodeURIComponent(eraKey)}&site=${encodeURIComponent(spatialRec.id)}" class="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider mt-1" style="color: var(--accent-gold); text-decoration: none;">OPEN IN FULLSCREEN 3D →</a>`
+        : '';
       document.getElementById(containerId).innerHTML = `
         <div class="space-y-4">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="font-mono text-[10px] px-2.5 py-0.5 rounded ${badge.cls}">${badge.label}</span>
             <span class="font-mono text-[10px]" style="color: var(--text-muted);">${s.era}</span>
           </div>
-          <h3 class="font-display text-2xl font-semibold" style="color: var(--accent-gold);">${s.name}</h3>
+          <div>
+            <h3 class="font-display text-2xl font-semibold" style="color: var(--accent-gold);">${s.name}</h3>
+            ${kmLine}
+          </div>
+          ${coordsBadge}
           <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">${s.summary}</p>
           <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="border-color: var(--border-cyan); background: var(--accent-cyan-soft);">
             <strong class="font-mono text-[10px] block mb-1" style="color: var(--accent-cyan);">SURVIVING EVIDENCE</strong>${s.evidence}
@@ -2518,6 +2612,7 @@
           <div class="p-3.5 rounded-2xl border text-xs leading-relaxed" style="border-color: rgba(203,110,80,0.4); background: rgba(203,110,80,0.1);">
             <strong class="font-mono text-[10px] block mb-1" style="color: var(--accent-brick);">WHAT REMAINS UNCERTAIN</strong>${s.uncertainty}
           </div>
+          ${deepLink}
         </div>
         <div class="font-mono text-[10px] pt-3 border-t" style="border-color: var(--border-subtle); color: var(--text-muted);">${footerNote}</div>
       `;
@@ -2595,28 +2690,162 @@
       });
     }
 
+    /* 3D Cambodia Spatial Archive Map State (1 live map at a time — disposed on chamber switch) */
+    let activeSpatialMap = null;
+    let activeSpatialEra = null;
+    const SPATIAL_ERA_STATE = {
+      origins: { selected: 'laangSpean', year: null, layers: { terrain: true, water: true, cities: true, history: true, nature: true, provinces: false, connections: true, zones: true } },
+      early:   { selected: 'angkorBorei', year: null, layers: { terrain: true, water: true, cities: true, history: true, nature: true, provinces: false, connections: true, zones: true } },
+      angkor:  { selected: 'angkorWat', year: null, layers: { terrain: true, water: true, cities: true, history: true, nature: true, provinces: false, connections: true, zones: true } },
+      middle:  { selected: 'chaktomuk', year: null, layers: { terrain: true, water: true, cities: true, history: true, nature: true, provinces: false, connections: true, zones: false } },
+      modern:  { selected: 'phnomPenh', year: null, layers: { terrain: true, water: true, cities: true, history: true, nature: true, provinces: true, connections: true, zones: false } }
+    };
+
+    function syncSiteChipHighlight(era, key) {
+      document.querySelectorAll(`[data-site-chip^="${era}:"]`).forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-site-chip') === `${era}:${key}` ? 'true' : 'false');
+      });
+    }
+
+    function syncSpatialSelection(era, key, skipMapSync) {
+      if (SPATIAL_ERA_STATE[era]) SPATIAL_ERA_STATE[era].selected = key;
+      syncSiteChipHighlight(era, key);
+      if (!skipMapSync && activeSpatialMap && activeSpatialEra === era) {
+        activeSpatialMap.selectSite(key, true);
+      }
+    }
+
+    function setSpatialEraDate(era, year, btnEl) {
+      if (!SPATIAL_ERA_STATE[era]) return;
+      SPATIAL_ERA_STATE[era].year = year;
+      document.querySelectorAll(`[data-era-date="${era}"]`).forEach(b => {
+        b.setAttribute('aria-pressed', b === btnEl ? 'true' : 'false');
+      });
+      if (activeSpatialMap && activeSpatialEra === era) {
+        activeSpatialMap.setYear(year);
+      }
+    }
+
+    function setEraSpatialLayer(era, layerKey) {
+      const st = SPATIAL_ERA_STATE[era];
+      if (!st) return;
+      const next = !st.layers[layerKey];
+      st.layers[layerKey] = next;
+      const btnMap = {
+        'origins:zones': 'omap-btn-zones',
+        'origins:connections': 'omap-btn-routes',
+        'early:zones': 'emap-btn-zones',
+        'early:connections': 'emap-btn-routes',
+        'modern:provinces': 'modmap-btn-prov'
+      };
+      const btn = document.getElementById(btnMap[`${era}:${layerKey}`]);
+      if (btn) btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      if (activeSpatialMap && activeSpatialEra === era) {
+        activeSpatialMap.setLayer(layerKey, next);
+      }
+    }
+
+    function handleSpatialMapClick(era, site) {
+      if (!site) return;
+      const mapHandlers = {
+        origins: { dict: ORIGINS_MAP_SITES, fn: inspectOriginsSite, inspector: 'origins-map-inspector', note: 'PREHISTORIC SITES SHOW CULTURAL ZONES, NOT MODERN POLITICAL BORDERS.' },
+        early:   { dict: EARLY_MAP_SITES, fn: inspectMapSite, inspector: 'early-map-inspector', note: 'APPROXIMATE ZONES REFLECT EPIGRAPHIC & ARCHAEOLOGICAL LIMITS.' },
+        angkor:  { dict: ANGKOR_MAP_SITES, fn: inspectAngkorSite, inspector: 'angkor-map-inspector', note: 'LIDAR & ARCHAEOLOGY REVEAL AN INTERCONNECTED 1,000 SQ KM HYDRAULIC LANDSCAPE.' },
+        middle:  { dict: MIDDLE_MAP_SITES, fn: inspectMiddleSite, inspector: 'middle-map-inspector', note: 'RIVER CORRIDORS & MARITIME PORTS DEFINED POST-ANGKORIAN CAMBODIA.' },
+        modern:  { dict: MODERN_MAP_SITES, fn: inspectModernSite, inspector: 'modern-map-inspector', note: 'FOUR UNESCO WORLD HERITAGE SITES ANCHOR MODERN CAMBODIA\'S CULTURAL MAP.' }
+      };
+      const cfg = mapHandlers[era];
+      if (!cfg) return;
+      if (cfg.dict[site.id]) {
+        cfg.fn(site.id, true);
+      } else {
+        syncSiteChipHighlight(era, site.id);
+        renderSiteInspector(cfg.inspector, {
+          name: site.name,
+          era: site.dateLabel || site.badgeLabel || era.toUpperCase(),
+          badge: site.badge || 'record',
+          summary: site.summary,
+          evidence: site.evidence,
+          uncertainty: site.uncertainty
+        }, cfg.note, site.id, era);
+      }
+    }
+
+    function syncChamberSpatialMap(target) {
+      if (activeSpatialEra === target && activeSpatialMap) {
+        activeSpatialMap.resize();
+        return;
+      }
+      if (activeSpatialMap) {
+        try { activeSpatialMap.dispose(); } catch (_) {}
+        activeSpatialMap = null;
+        activeSpatialEra = null;
+      }
+      if (!window.CambodiaSpatialMap || !SPATIAL_ERA_STATE[target]) return;
+      const container = document.getElementById(`${target}-3d-map`);
+      if (!container) return;
+      const st = SPATIAL_ERA_STATE[target];
+      try {
+        activeSpatialMap = window.CambodiaSpatialMap.create(container, {
+          era: target,
+          year: st.year,
+          theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+          layers: Object.assign({}, st.layers),
+          initialSiteId: st.selected,
+          compactHud: true,
+          fullscreenHref: `./cambodia-map-3d.html?era=${encodeURIComponent(target)}`,
+          onSelect: function (site) { handleSpatialMapClick(target, site); }
+        });
+        activeSpatialEra = target;
+      } catch (err) {
+        console.warn('3D spatial map unavailable:', err);
+      }
+    }
+
     function selectOriginsDeepTab(k) { styleTabButtons('.odeep-tab-btn', 'data-odeep-tab', k); renderEraPanel('origins-deep-panel', ORIGINS_DEEP_TABS[k]); }
     function selectOriginsMetalTab(k) { styleTabButtons('.ometal-tab-btn', 'data-ometal-tab', k); renderEraPanel('origins-metal-panel', ORIGINS_METAL_TABS[k]); }
-    function inspectOriginsSite(k) { renderSiteInspector('origins-map-inspector', ORIGINS_MAP_SITES[k], 'PREHISTORIC SITES SHOW CULTURAL ZONES, NOT MODERN POLITICAL BORDERS.'); }
+    function inspectOriginsSite(k, skipMapSync) {
+      renderSiteInspector('origins-map-inspector', ORIGINS_MAP_SITES[k], 'PREHISTORIC SITES SHOW CULTURAL ZONES, NOT MODERN POLITICAL BORDERS.', k, 'origins');
+      syncSpatialSelection('origins', k, skipMapSync);
+    }
 
     function selectFunanTab(k) { setEraEnvironment('funan'); styleTabButtons('.funan-tab-btn', 'data-funan-tab', k); renderEraPanel('funan-panel', FUNAN_TABS[k]); }
     function selectChenlaTab(k) { setEraEnvironment('chenla'); styleTabButtons('.chenla-tab-btn', 'data-chenla-tab', k); renderEraPanel('chenla-panel', CHENLA_TABS[k]); }
-    function inspectMapSite(k) { renderSiteInspector('early-map-inspector', EARLY_MAP_SITES[k], 'APPROXIMATE ZONES REFLECT EPIGRAPHIC & ARCHAEOLOGICAL LIMITS.'); }
+    function inspectMapSite(k, skipMapSync) {
+      renderSiteInspector('early-map-inspector', EARLY_MAP_SITES[k], 'APPROXIMATE ZONES REFLECT EPIGRAPHIC & ARCHAEOLOGICAL LIMITS.', k, 'early');
+      syncSpatialSelection('early', k, skipMapSync);
+    }
 
     function selectAngkorEarlyTab(k) { styleTabButtons('.aearly-tab-btn', 'data-aearly-tab', k); renderEraPanel('angkor-early-panel', ANGKOR_EARLY_TABS[k]); }
     function selectAngkorClassicalTab(k) { styleTabButtons('.aclass-tab-btn', 'data-aclass-tab', k); renderEraPanel('angkor-classical-panel', ANGKOR_CLASSICAL_TABS[k]); }
-    function inspectAngkorSite(k) { renderSiteInspector('angkor-map-inspector', ANGKOR_MAP_SITES[k], 'LIDAR & ARCHAEOLOGY REVEAL AN INTERCONNECTED 1,000 SQ KM HYDRAULIC LANDSCAPE.'); }
+    function inspectAngkorSite(k, skipMapSync) {
+      renderSiteInspector('angkor-map-inspector', ANGKOR_MAP_SITES[k], 'LIDAR & ARCHAEOLOGY REVEAL AN INTERCONNECTED 1,000 SQ KM HYDRAULIC LANDSCAPE.', k, 'angkor');
+      syncSpatialSelection('angkor', k, skipMapSync);
+    }
 
     function setAngkorMapLayer(mode) {
       const isMon = mode === 'monuments';
-      const hyd = document.getElementById('amap-hydraulic-layer');
-      const grid = document.getElementById('amap-lidar-grid');
-      if (hyd) hyd.style.opacity = isMon ? '0.45' : '1';
-      if (grid) grid.style.opacity = isMon ? '0.2' : '0.85';
-      document.getElementById('amap-btn-mon').style.borderColor = isMon ? 'var(--accent-gold)' : 'var(--border-subtle)';
-      document.getElementById('amap-btn-mon').style.color = isMon ? 'var(--accent-gold)' : 'var(--text-secondary)';
-      document.getElementById('amap-btn-hyd').style.borderColor = !isMon ? 'var(--accent-cyan)' : 'var(--border-subtle)';
-      document.getElementById('amap-btn-hyd').style.color = !isMon ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+      SPATIAL_ERA_STATE.angkor.layers.zones = !isMon;
+      SPATIAL_ERA_STATE.angkor.layers.connections = !isMon;
+      SPATIAL_ERA_STATE.angkor.layers.water = true;
+      SPATIAL_ERA_STATE.angkor.layers.history = true;
+      if (activeSpatialMap && activeSpatialEra === 'angkor') {
+        activeSpatialMap.setLayers({ zones: !isMon, connections: !isMon, water: true, history: true });
+      }
+      const btnMon = document.getElementById('amap-btn-mon');
+      const btnHyd = document.getElementById('amap-btn-hyd');
+      if (btnMon) {
+        btnMon.style.borderColor = isMon ? 'var(--accent-gold)' : 'var(--border-subtle)';
+        btnMon.style.color = isMon ? 'var(--accent-gold)' : 'var(--text-secondary)';
+        btnMon.style.background = isMon ? 'var(--accent-gold-soft)' : 'transparent';
+        btnMon.setAttribute('aria-pressed', String(isMon));
+      }
+      if (btnHyd) {
+        btnHyd.style.borderColor = !isMon ? 'var(--accent-cyan)' : 'var(--border-subtle)';
+        btnHyd.style.color = !isMon ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+        btnHyd.style.background = !isMon ? 'var(--accent-cyan-soft)' : 'transparent';
+        btnHyd.setAttribute('aria-pressed', String(!isMon));
+      }
     }
 
     const ANGKOR_LAB_SPOTS = {
@@ -2633,20 +2862,40 @@
 
     function selectMiddleRiverTab(k) { styleTabButtons('.mriver-tab-btn', 'data-mriver-tab', k); renderEraPanel('middle-river-panel', MIDDLE_RIVER_TABS[k]); }
     function selectMiddleOudongTab(k) { styleTabButtons('.moud-tab-btn', 'data-moud-tab', k); renderEraPanel('middle-oudong-panel', MIDDLE_OUDONG_TABS[k]); }
-    function inspectMiddleSite(k) { renderSiteInspector('middle-map-inspector', MIDDLE_MAP_SITES[k], 'RIVER CORRIDORS & MARITIME PORTS DEFINED POST-ANGKORIAN CAMBODIA.'); }
+    function inspectMiddleSite(k, skipMapSync) {
+      renderSiteInspector('middle-map-inspector', MIDDLE_MAP_SITES[k], 'RIVER CORRIDORS & MARITIME PORTS DEFINED POST-ANGKORIAN CAMBODIA.', k, 'middle');
+      syncSpatialSelection('middle', k, skipMapSync);
+    }
 
     function selectModernEarlyTab(k) { styleTabButtons('.mode-tab-btn', 'data-mode-tab', k); renderEraPanel('modern-early-panel', MODERN_EARLY_TABS[k]); }
     function selectModernNowTab(k) { styleTabButtons('.modn-tab-btn', 'data-modn-tab', k); renderEraPanel('modern-now-panel', MODERN_NOW_TABS[k]); }
-    function inspectModernSite(k) { renderSiteInspector('modern-map-inspector', MODERN_MAP_SITES[k], 'FOUR UNESCO WORLD HERITAGE SITES ANCHOR MODERN CAMBODIA\'S CULTURAL MAP.'); }
+    function inspectModernSite(k, skipMapSync) {
+      renderSiteInspector('modern-map-inspector', MODERN_MAP_SITES[k], 'FOUR UNESCO WORLD HERITAGE SITES ANCHOR MODERN CAMBODIA\'S CULTURAL MAP.', k, 'modern');
+      syncSpatialSelection('modern', k, skipMapSync);
+    }
 
     function setModernMapLayer(mode) {
       const isHer = mode === 'heritage';
-      const cor = document.getElementById('modmap-corridors-layer');
-      if (cor) cor.style.opacity = isHer ? '0.35' : '1';
-      document.getElementById('modmap-btn-her').style.borderColor = isHer ? 'var(--accent-gold)' : 'var(--border-subtle)';
-      document.getElementById('modmap-btn-her').style.color = isHer ? 'var(--accent-gold)' : 'var(--text-secondary)';
-      document.getElementById('modmap-btn-cor').style.borderColor = !isHer ? 'var(--accent-cyan)' : 'var(--border-subtle)';
-      document.getElementById('modmap-btn-cor').style.color = !isHer ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+      SPATIAL_ERA_STATE.modern.layers.connections = !isHer;
+      SPATIAL_ERA_STATE.modern.layers.history = true;
+      SPATIAL_ERA_STATE.modern.layers.cities = true;
+      if (activeSpatialMap && activeSpatialEra === 'modern') {
+        activeSpatialMap.setLayer('connections', !isHer);
+      }
+      const btnHer = document.getElementById('modmap-btn-her');
+      const btnCor = document.getElementById('modmap-btn-cor');
+      if (btnHer) {
+        btnHer.style.borderColor = isHer ? 'var(--accent-gold)' : 'var(--border-subtle)';
+        btnHer.style.color = isHer ? 'var(--accent-gold)' : 'var(--text-secondary)';
+        btnHer.style.background = isHer ? 'var(--accent-gold-soft)' : 'transparent';
+        btnHer.setAttribute('aria-pressed', String(isHer));
+      }
+      if (btnCor) {
+        btnCor.style.borderColor = !isHer ? 'var(--accent-cyan)' : 'var(--border-subtle)';
+        btnCor.style.color = !isHer ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+        btnCor.style.background = !isHer ? 'var(--accent-cyan-soft)' : 'transparent';
+        btnCor.setAttribute('aria-pressed', String(!isHer));
+      }
     }
 
     const VANN_LAB_SPOTS = {
@@ -2663,11 +2912,24 @@
 
     function setMiddleMapLayer(mode) {
       const isCap = mode === 'capitals';
-      document.getElementById('mmap-routes-layer').style.opacity = isCap ? '0.45' : '1';
-      document.getElementById('mmap-btn-cap').style.borderColor = isCap ? 'var(--accent-gold)' : 'var(--border-subtle)';
-      document.getElementById('mmap-btn-cap').style.color = isCap ? 'var(--accent-gold)' : 'var(--text-secondary)';
-      document.getElementById('mmap-btn-rte').style.borderColor = !isCap ? 'var(--accent-cyan)' : 'var(--border-subtle)';
-      document.getElementById('mmap-btn-rte').style.color = !isCap ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+      SPATIAL_ERA_STATE.middle.layers.connections = !isCap;
+      if (activeSpatialMap && activeSpatialEra === 'middle') {
+        activeSpatialMap.setLayer('connections', !isCap);
+      }
+      const btnCap = document.getElementById('mmap-btn-cap');
+      const btnRte = document.getElementById('mmap-btn-rte');
+      if (btnCap) {
+        btnCap.style.borderColor = isCap ? 'var(--accent-gold)' : 'var(--border-subtle)';
+        btnCap.style.color = isCap ? 'var(--accent-gold)' : 'var(--text-secondary)';
+        btnCap.style.background = isCap ? 'var(--accent-gold-soft)' : 'transparent';
+        btnCap.setAttribute('aria-pressed', String(isCap));
+      }
+      if (btnRte) {
+        btnRte.style.borderColor = !isCap ? 'var(--accent-cyan)' : 'var(--border-subtle)';
+        btnRte.style.color = !isCap ? 'var(--accent-cyan)' : 'var(--text-secondary)';
+        btnRte.style.background = !isCap ? 'var(--accent-cyan-soft)' : 'transparent';
+        btnRte.setAttribute('aria-pressed', String(!isCap));
+      }
     }
 
     function renderShiftStepper(btnSelector, contentId, steps, index) {
@@ -3184,8 +3446,9 @@
       }
     }
 
-    // Keep at most 2 active WebGL contexts alive at once (prevents iOS/iPadOS Safari's 8-context drop).
+    // Keep at most 3 active WebGL contexts alive at once (2 reconstructions + 1 active 3D map — safe under iOS Safari's 8-context limit).
     function syncChamber3D(target) {
+      syncChamberSpatialMap(target);
       if (typeof THREE === 'undefined') return;
       if (target !== 'origins') { disposeScene3D(originsHero3D); originsHero3D = null; disposeScene3D(earthwork3D); earthwork3D = null; }
       if (target !== 'early') { disposeScene3D(earlyHero3D); earlyHero3D = null; disposeScene3D(prasat3D); prasat3D = null; }
@@ -3212,6 +3475,9 @@
     }
 
     function resizeAll3DCanvases() {
+      if (activeSpatialMap && typeof activeSpatialMap.resize === 'function') {
+        activeSpatialMap.resize();
+      }
       getActive3DEntries(activeChamber).forEach(([ctx]) => {
         if (!ctx || !ctx.container.clientWidth || !ctx.container.clientHeight) return;
         ctx.camera.aspect = ctx.container.clientWidth / ctx.container.clientHeight;
@@ -3327,8 +3593,9 @@
         });
 
         document.querySelectorAll('.hotspot-btn').forEach(hotspot => {
-          hotspot.setAttribute('role', 'button');
           hotspot.setAttribute('tabindex', '0');
+          if (hotspot.tagName === 'BUTTON') return;
+          hotspot.setAttribute('role', 'button');
           const text = hotspot.querySelector('text');
           if (text) hotspot.setAttribute('aria-label', 'Inspect ' + text.textContent);
           hotspot.addEventListener('keydown', event => {

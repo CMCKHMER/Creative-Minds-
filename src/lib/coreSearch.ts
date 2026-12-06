@@ -47,6 +47,11 @@ const khmerArchivePages = {
     blurb: 'Cinematic slow-motion 3D silk Cambodian flag with procedural Angkor Wat emblem and interactive orbit.',
     group: 'programs', icon: 'wand', kind: 'standalone',
   },
+  map3d: {
+    id: 'cambodia-map-3d', title: 'Cambodia 3D Spatial Map',
+    blurb: 'Interactive 3D topographic relief map of Cambodia with historical dates, rivers, provinces, and era layers.',
+    group: 'programs', icon: 'grid', kind: 'standalone',
+  },
 } as const satisfies Record<string, SitePage>;
 
 export const CORE_RECOMMENDATION_SCORE = 2000;
@@ -80,10 +85,13 @@ export function searchCore(query: string): SearchHit[] {
     curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if (has('flag', 'emblem') && has('cambodia', 'cambodian', 'khmer', '3d', 'national')) {
     curated.push(khmerArchivePages.flag, khmerArchivePages.hub);
-  } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', '3d', 'timeline', 'flag'))) {
+  } else if (has('map', 'terrain', 'spatial', 'topographic', 'geography', 'provinces') && has('cambodia', 'cambodian', 'khmer', '3d', 'angkor', 'mekong', 'archive')) {
+    curated.push(khmerArchivePages.map3d, khmerArchivePages.timeline, khmerArchivePages.hub);
+  } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', '3d', 'timeline', 'flag', 'map'))) {
     curated.push(
       has('origins', 'prehistoric', 'monsoon', 'tonle') ? khmerArchivePages.origins : khmerArchivePages.hub,
       khmerArchivePages.timeline,
+      khmerArchivePages.map3d,
       khmerArchivePages.angkor,
       khmerArchivePages.phnomPenh,
       khmerArchivePages.flag,
@@ -108,7 +116,7 @@ export function corePathLabel(id: string): string | undefined {
   if (id === 'event-horizon') return 'Deep Space';
   if (id === 'users-admin') return 'Teacher System';
   if (id === 'announcements' || id === 'news' || findPage(id)?.group === 'about') return 'Community Network';
-  if (id === 'khmer-history' || id === 'khmer-time-archive' || id === 'khmer-origins-lab' || id === 'angkor-wat-3d' || id === 'phnom-penh-3d' || id === 'cambodia-flag-3d') return 'Khmer History Archive';
+  if (id === 'khmer-history' || id === 'khmer-time-archive' || id === 'khmer-origins-lab' || id === 'angkor-wat-3d' || id === 'phnom-penh-3d' || id === 'cambodia-flag-3d' || id === 'cambodia-map-3d') return 'Khmer History Archive';
 }
 
 

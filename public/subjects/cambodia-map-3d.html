@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cambodia 3D Spatial Archive — Khmer History | Creative Minds Cambodia</title>
+  <script src="../assets/js/cmc-auth-gate.js"></script>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('cmc-theme');
+      document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
+    } catch (_) {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  </script>
+  <script src="../assets/vendor/three-r128.min.js"></script>
+  <script src="../assets/data/cambodia-geo-pack.js"></script>
+  <script src="./cambodia-spatial-map.js"></script>
+  <style>
+    :root {
+      --gold: #C8A24A;
+      --gold-bright: #F3CF7A;
+      --cyan: #5FD6E0;
+      --ivory: #EDE6D6;
+      --panel-bg: rgba(5, 9, 14, 0.80);
+      --panel-border: rgba(95, 214, 224, 0.24);
+      --panel-gold: rgba(200, 162, 74, 0.34);
+      --ink: #EDE6D6;
+      --ink-muted: rgba(237, 230, 214, 0.72);
+      --page-bg: #060b10;
+    }
+
+    html[data-theme="light"] {
+      --gold: #9A6D14;
+      --gold-bright: #7C550B;
+      --cyan: #0E6E77;
+      --ivory: #241D15;
+      --panel-bg: rgba(248, 243, 232, 0.88);
+      --panel-border: rgba(154, 109, 20, 0.26);
+      --panel-gold: rgba(154, 109, 20, 0.42);
+      --ink: #241D15;
+      --ink-muted: rgba(36, 29, 21, 0.72);
+      --page-bg: #e7decb;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--page-bg);
+      color: var(--ink);
+      font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    #spatialStage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-gold);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+      border-radius: 12px;
+    }
+
+    .ui-top-left {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 30;
+      padding: 11px 14px;
+      max-width: min(360px, calc(100vw - 28px));
+    }
+
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 7px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .nav-pills a {
+      color: var(--cyan);
+      text-decoration: none;
+      opacity: 0.92;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-pills a:hover {
+      color: var(--gold-bright);
+      border-color: var(--panel-gold);
+    }
+
+    .ui-top-left h1 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: 0.15em;
+      color: var(--gold-bright);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .ui-top-left h2 {
+      margin: 3px 0 0;
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      color: var(--ink-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .ui-top-right {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 40;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: min(560px, calc(100vw - 28px));
+    }
+
+    button.hud-btn, a.hud-btn {
+      appearance: none;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--ink);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button.hud-btn:hover, a.hud-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    button.hud-btn[aria-pressed="true"],
+    button.hud-btn[aria-expanded="true"],
+    button.hud-btn.primary,
+    a.hud-btn.primary {
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      background: rgba(200, 162, 74, 0.16);
+    }
+
+    #searchPanel {
+      position: fixed;
+      top: 56px;
+      right: 14px;
+      z-index: 46;
+      width: min(320px, calc(100vw - 28px));
+      padding: 12px;
+    }
+
+    #searchInput {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--panel-border);
+      color: var(--ink);
+      outline: none;
+      font-size: 12px;
+    }
+
+    html[data-theme="light"] #searchInput {
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    #searchResults {
+      max-height: 210px;
+      overflow-y: auto;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .search-item {
+      text-align: left;
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .search-item:hover {
+      border-color: var(--panel-gold);
+      background: rgba(200, 162, 74, 0.10);
+    }
+
+    #layerPanel {
+      position: fixed;
+      top: 56px;
+      right: 14px;
+      z-index: 44;
+      width: 230px;
+      padding: 14px;
+    }
+
+    #layerPanel h3 {
+      margin: 0 0 8px;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: var(--cyan);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .layer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 7px 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .layer-row input { accent-color: var(--gold); cursor: pointer; }
+
+    .card {
+      position: fixed;
+      top: 64px;
+      right: 14px;
+      z-index: 50;
+      width: min(372px, calc(100vw - 28px));
+      max-height: calc(100vh - 205px);
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .card .close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .kicker {
+      color: var(--cyan);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .card h2 {
+      margin: 0;
+      color: var(--gold-bright);
+      font-size: 21px;
+      line-height: 1.12;
+      padding-right: 30px;
+    }
+
+    .khmer {
+      margin-top: 3px;
+      font-size: 15px;
+      opacity: 0.9;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 9px 0;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .meta-chip {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      color: var(--cyan);
+    }
+
+    .meta-chip.date {
+      border-color: var(--panel-gold);
+      color: var(--gold-bright);
+    }
+
+    .card p {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      line-height: 1.52;
+      color: var(--ink);
+    }
+
+    .card .subnote {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--panel-border);
+      padding-top: 7px;
+      margin-top: 7px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    /* Bottom True-Date Timeline Scrubber & Era Sync Bar */
+    .timeline-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      z-index: 35;
+      width: min(940px, calc(100vw - 24px));
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .era-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .era-pill {
+      padding: 5px 9px;
+      font-size: 9px;
+      letter-spacing: 0.13em;
+    }
+
+    .date-scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #dateSlider {
+      flex: 1;
+      accent-color: #C8A24A;
+      cursor: pointer;
+      min-width: 120px;
+    }
+
+    .date-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--gold-bright);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date-sub {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 420px;
+    }
+
+    .sibling-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .sibling-strip a {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .sibling-strip a:hover { text-decoration: underline; color: var(--gold-bright); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 720px) {
+      .ui-top-left { top: 8px; left: 8px; padding: 8px 10px; }
+      .ui-top-left h1 { font-size: 15px; }
+      .ui-top-right { top: 8px; right: 8px; gap: 4px; }
+      button.hud-btn { padding: 6px 8px; font-size: 8.5px; }
+      .date-sub { display: none; }
+      .timeline-dock { bottom: 8px; padding: 8px 10px; }
+      .card { top: 96px; max-height: calc(100vh - 230px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="ui-top-left panel" aria-label="Archive header">
+    <nav class="nav-pills" aria-label="Primary navigation">
+      <a href="../">← Home</a>
+      <a href="./cambodia-history.html">Archive Hub</a>
+      <a href="./khmer-time-archive.html">Timeline</a>
+    </nav>
+    <h1>CAMBODIA</h1>
+    <h2>NATIONAL SPATIAL ARCHIVE • 3D</h2>
+  </header>
+
+  <div class="ui-top-right" role="toolbar" aria-label="Spatial archive controls">
+    <button id="searchBtn" class="hud-btn" type="button" aria-expanded="false" aria-controls="searchPanel">SEARCH</button>
+    <button id="layersBtn" class="hud-btn" type="button" aria-expanded="false" aria-controls="layerPanel">MAP LAYERS</button>
+    <button id="tourBtn" class="hud-btn" type="button" aria-pressed="false">TOUR</button>
+    <button id="demBtn" class="hud-btn" type="button" title="Upgrade elevation with online satellite Terrarium tiles">HD DEM</button>
+    <button id="modeBtn" class="hud-btn" type="button" aria-pressed="true">DAY</button>
+    <button id="resetBtn" class="hud-btn" type="button">RESET VIEW</button>
+  </div>
+
+  <div id="searchPanel" class="panel hidden" role="region" aria-label="Search archive locations">
+    <input id="searchInput" type="search" placeholder="Search site, ខ្មែរ name, or date..." aria-label="Search archive locations" />
+    <div id="searchResults"></div>
+  </div>
+
+  <div id="layerPanel" class="panel hidden" role="region" aria-label="Map layers">
+    <h3>MAP LAYERS</h3>
+    <label class="layer-row"><input type="checkbox" id="layer-terrain" checked /> TERRAIN RELIEF</label>
+    <label class="layer-row"><input type="checkbox" id="layer-water" checked /> WATER &amp; RIVERS</label>
+    <label class="layer-row"><input type="checkbox" id="layer-cities" checked /> CITIES &amp; CAPITALS</label>
+    <label class="layer-row"><input type="checkbox" id="layer-history" checked /> HISTORY &amp; TEMPLES</label>
+    <label class="layer-row"><input type="checkbox" id="layer-nature" checked /> NATURE &amp; LAKES</label>
+    <label class="layer-row"><input type="checkbox" id="layer-provinces" /> PROVINCES (1:10M)</label>
+    <label class="layer-row"><input type="checkbox" id="layer-connections" checked /> TRADE &amp; ROUTES</label>
+    <label class="layer-row"><input type="checkbox" id="layer-zones" checked /> HYDRAULIC / ZONES</label>
+    <div id="demStatusNote" style="margin-top:8px;padding-top:7px;border-top:1px solid var(--panel-border);font-size:9.5px;color:var(--ink-muted);line-height:1.4;">
+      Natural Earth 1:50m/1:10m vectors (offline-ready). Calibrated topographic relief active.
+    </div>
+  </div>
+
+  <aside id="card" class="panel card hidden" aria-label="Selected archive location"></aside>
+
+  <main id="spatialStage" aria-label="Interactive 3D topographic relief map of Cambodia"></main>
+
+  <section class="timeline-dock panel" aria-label="True historical date and era timeline">
+    <div class="dock-row">
+      <div class="era-pills" role="group" aria-label="Filter by historical era">
+        <button type="button" class="hud-btn era-pill" data-era-filter="all" aria-pressed="true">ALL ERAS</button>
+        <button type="button" class="hud-btn era-pill" data-era-filter="origins" aria-pressed="false">ORIGINS</button>
+        <button type="button" class="hud-btn era-pill" data-era-filter="early" aria-pressed="false">EARLY</button>
+        <button type="button" class="hud-btn era-pill" data-era-filter="angkor" aria-pressed="false">ANGKOR</button>
+        <button type="button" class="hud-btn era-pill" data-era-filter="middle" aria-pressed="false">MIDDLE</button>
+        <button type="button" class="hud-btn era-pill" data-era-filter="modern" aria-pressed="false">MODERN</button>
+      </div>
+      <div class="sibling-strip" aria-label="Companion 3D exhibits">
+        <a href="./origins-data-lab.html">Origins Lab</a>
+        <a href="./angkor-wat-3d.html">Angkor 3D</a>
+        <a href="./phnom-penh-3d.html">Phnom Penh 3D</a>
+        <a href="./cambodia-flag-3d.html">3D Flag</a>
+      </div>
+    </div>
+    <div class="date-scrubber-wrap">
+      <span id="dateReadout" class="date-readout">ALL ERAS</span>
+      <input id="dateSlider" type="range" min="0" max="19" step="1" value="0" aria-label="Scrub through true Cambodian historical dates" />
+      <span id="dateSub" class="date-sub">Full National Spatial Archive (71,000 BP – 2026 CE)</span>
+      <span id="activeCount" class="date-readout" style="color:var(--cyan);">—</span>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var Spatial = window.CambodiaSpatialMap;
+      var stage = document.getElementById('spatialStage');
+      if (!Spatial || !stage) return;
+
+      var params = new URLSearchParams(window.location.search || '');
+      var validEras = ['all', 'origins', 'early', 'angkor', 'middle', 'modern'];
+      var startEra = validEras.indexOf(params.get('era')) >= 0 ? params.get('era') : 'all';
+      var startYearParam = params.get('year');
+      var startYear = startYearParam !== null && startYearParam !== '' && Number.isFinite(Number(startYearParam))
+        ? Number(startYearParam)
+        : null;
+      var startSite = params.get('site') || null;
+
+      var currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      var stops = Spatial.STANDALONE_DATE_STOPS;
+      var currentEra = startEra;
+      var currentYear = startYear;
+
+      var cardEl = document.getElementById('card');
+      var searchBtn = document.getElementById('searchBtn');
+      var searchPanel = document.getElementById('searchPanel');
+      var searchInput = document.getElementById('searchInput');
+      var searchResults = document.getElementById('searchResults');
+      var layersBtn = document.getElementById('layersBtn');
+      var layerPanel = document.getElementById('layerPanel');
+      var tourBtn = document.getElementById('tourBtn');
+      var modeBtn = document.getElementById('modeBtn');
+      var resetBtn = document.getElementById('resetBtn');
+      var demBtn = document.getElementById('demBtn');
+      var demNote = document.getElementById('demStatusNote');
+      var dateSlider = document.getElementById('dateSlider');
+      var dateReadout = document.getElementById('dateReadout');
+      var dateSub = document.getElementById('dateSub');
+      var activeCount = document.getElementById('activeCount');
+      dateSlider.max = String(stops.length - 1);
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function hideCard() {
+        cardEl.classList.add('hidden');
+      }
+
+      var map = null;
+
+      function renderCard(site) {
+        if (!site) return;
+        searchPanel.classList.add('hidden'); searchBtn.setAttribute('aria-expanded', 'false');
+        layerPanel.classList.add('hidden'); layersBtn.setAttribute('aria-expanded', 'false');
+        var badgeText = site.badge === 'debated' ? 'ACTIVELY DEBATED' : 'VERIFIED RECORD';
+        var isTour = map && map.isTourActive();
+        cardEl.innerHTML =
+          '<button class="hud-btn close" id="cardCloseBtn" type="button" aria-label="Close location card">✕</button>' +
+          '<div class="kicker">' + esc(site.badgeLabel || site.category) + ' • ' + esc(badgeText) + '</div>' +
+          '<h2>' + esc(site.name) + '</h2>' +
+          (site.km ? '<div class="khmer">' + esc(site.km) + '</div>' : '') +
+          '<div class="meta-row">' +
+            '<span class="meta-chip date">' + esc(site.dateLabel) + '</span>' +
+            '<span class="meta-chip">' + esc(Spatial.formatCoords(site.lat, site.lon)) + '</span>' +
+          '</div>' +
+          '<p>' + esc(site.summary) + '</p>' +
+          '<div class="subnote"><strong style="color:var(--cyan);">Evidence:</strong> ' + esc(site.evidence) + '</div>' +
+          '<div class="subnote"><strong style="color:var(--gold-bright);">Historical Note:</strong> ' + esc(site.uncertainty) + '</div>' +
+          '<div class="actions">' +
+            (site.href ? '<a class="hud-btn primary" href="' + esc(site.href) + '">' + esc(site.action || 'OPEN EXHIBIT') + ' →</a>' : '') +
+            '<button class="hud-btn" id="cardFocusBtn" type="button">ZOOM IN</button>' +
+            (isTour ? '<button class="hud-btn" id="cardPrevBtn" type="button">← PREV</button><button class="hud-btn" id="cardNextBtn" type="button">NEXT →</button>' : '') +
+          '</div>';
+        cardEl.classList.remove('hidden');
+        document.getElementById('cardCloseBtn').onclick = hideCard;
+        document.getElementById('cardFocusBtn').onclick = function () { map.flyTo(site.lat, site.lon, currentEra === 'angkor' ? 11 : 28); };
+        var prev = document.getElementById('cardPrevBtn');
+        var next = document.getElementById('cardNextBtn');
+        if (prev) prev.onclick = function () { map.prevTour(); };
+        if (next) next.onclick = function () { map.nextTour(); };
+      }
+
+      function updateActiveCounter() {
+        if (!map) return;
+        var vis = map.getSites();
+        var active = vis.filter(function (s) { return Spatial.siteActiveAtYear(s, currentYear); }).length;
+        activeCount.textContent = active + ' / ' + vis.length + ' SITES';
+      }
+
+      map = Spatial.create(stage, {
+        fullscreen: true,
+        era: startEra,
+        year: startYear,
+        theme: currentTheme,
+        initialSiteId: startSite,
+        layers: {
+          terrain: true,
+          water: true,
+          cities: true,
+          history: true,
+          nature: true,
+          provinces: startEra === 'modern',
+          connections: true,
+          zones: true
+        },
+        onSelect: renderCard,
+        onEmptyClick: hideCard,
+        onTourChange: function (t) {
+          tourBtn.textContent = t.active ? 'EXIT TOUR (' + (t.index + 1) + '/' + t.stops.length + ')' : 'TOUR';
+          tourBtn.setAttribute('aria-pressed', String(t.active));
+        }
+      });
+
+      function syncTheme(th) {
+        currentTheme = th === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = currentTheme;
+        try { localStorage.setItem('cmc-theme', currentTheme); } catch (_) {}
+        modeBtn.textContent = currentTheme === 'dark' ? '☀ DAY' : '☾ NIGHT';
+        modeBtn.setAttribute('aria-pressed', String(currentTheme === 'dark'));
+        map.setTheme(currentTheme);
+      }
+      syncTheme(currentTheme);
+
+      function syncEraPills(era) {
+        document.querySelectorAll('[data-era-filter]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-era-filter') === era));
+        });
+      }
+
+      function applyEra(era, keepYear) {
+        currentEra = era;
+        syncEraPills(era);
+        if (!keepYear) {
+          currentYear = null;
+          dateSlider.value = '0';
+          var meta = Spatial.ERA_DATE_META[era] || Spatial.ERA_DATE_META.all;
+          dateReadout.textContent = era === 'all' ? 'ALL ERAS' : era.toUpperCase();
+          dateSub.textContent = meta.label;
+        }
+        map.setEra(era);
+        map.setYear(currentYear);
+        var provCb = document.getElementById('layer-provinces');
+        if (provCb) {
+          provCb.checked = era === 'modern';
+          map.setLayer('provinces', provCb.checked);
+        }
+        updateActiveCounter();
+      }
+
+      function applyStopIndex(idx) {
+        var stop = stops[Math.max(0, Math.min(stops.length - 1, idx))];
+        if (!stop) return;
+        dateSlider.value = String(idx);
+        dateReadout.textContent = stop.label;
+        dateSub.textContent = stop.sub;
+        currentYear = stop.year;
+        if (stop.era !== currentEra) {
+          currentEra = stop.era;
+          syncEraPills(currentEra);
+          map.setEra(currentEra);
+        }
+        map.setYear(currentYear);
+        updateActiveCounter();
+      }
+
+      // Initialize UI from URL params
+      syncEraPills(startEra);
+      var initProv = document.getElementById('layer-provinces');
+      if (initProv) initProv.checked = startEra === 'modern';
+      if (startYear !== null) {
+        dateReadout.textContent = Spatial.formatYearShort(startYear);
+        dateSub.textContent = (Spatial.ERA_DATE_META[startEra] || Spatial.ERA_DATE_META.all).label;
+      } else {
+        dateReadout.textContent = startEra === 'all' ? 'ALL ERAS' : startEra.toUpperCase();
+        dateSub.textContent = (Spatial.ERA_DATE_META[startEra] || Spatial.ERA_DATE_META.all).label;
+      }
+      updateActiveCounter();
+      if (startSite) {
+        var found = map.selectSite(startSite, false);
+        if (found) renderCard(found);
+      }
+
+      document.querySelectorAll('[data-era-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () { applyEra(btn.getAttribute('data-era-filter'), false); });
+      });
+      dateSlider.addEventListener('input', function () {
+        applyStopIndex(parseInt(dateSlider.value, 10) || 0);
+      });
+
+      modeBtn.addEventListener('click', function () { syncTheme(currentTheme === 'dark' ? 'light' : 'dark'); });
+      resetBtn.addEventListener('click', function () { map.resetView(); });
+      tourBtn.addEventListener('click', function () {
+        if (map.isTourActive()) { map.exitTour(); hideCard(); }
+        else map.startTour();
+      });
+
+      layersBtn.addEventListener('click', function () {
+        var open = layerPanel.classList.contains('hidden');
+        layerPanel.classList.toggle('hidden', !open);
+        layersBtn.setAttribute('aria-expanded', String(open));
+        if (open) { searchPanel.classList.add('hidden'); searchBtn.setAttribute('aria-expanded', 'false'); hideCard(); }
+      });
+
+      function renderSearch(q) {
+        var term = String(q || '').trim().toLowerCase();
+        var pool = Spatial.SITES.filter(function (s) {
+          if (s.originsOnly && currentEra !== 'origins') return false;
+          if (!term) return true;
+          return s.name.toLowerCase().indexOf(term) >= 0 ||
+            (s.km && s.km.indexOf(term) >= 0) ||
+            (s.dateLabel && s.dateLabel.toLowerCase().indexOf(term) >= 0) ||
+            (s.badgeLabel && s.badgeLabel.toLowerCase().indexOf(term) >= 0);
+        });
+        if (!pool.length) {
+          searchResults.innerHTML = '<div style="padding:10px;font-size:11px;color:var(--ink-muted);text-align:center;">No archive locations matched. Try Angkor Wat, Phnom Penh, Tonlé Sap, or Laang Spean.</div>';
+          return;
+        }
+        searchResults.innerHTML = pool.slice(0, 14).map(function (s) {
+          return '<button type="button" class="search-item" data-pick-site="' + esc(s.id) + '" data-pick-era="' + esc(s.era) + '">' +
+            '<div style="font-size:12px;font-weight:700;color:var(--gold-bright);">' + esc(s.name) + (s.km ? ' <span style="opacity:0.75;font-weight:500;">' + esc(s.km) + '</span>' : '') + '</div>' +
+            '<div style="font-size:9.5px;letter-spacing:0.12em;text-transform:uppercase;color:var(--cyan);">' + esc(s.dateLabel) + '</div>' +
+          '</button>';
+        }).join('');
+        searchResults.querySelectorAll('[data-pick-site]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var sid = b.getAttribute('data-pick-site');
+            var sera = b.getAttribute('data-pick-era');
+            if (currentEra !== 'all' && sera !== 'all' && sera !== currentEra) {
+              applyEra('all', false);
+            }
+            map.selectSite(sid, false);
+            searchPanel.classList.add('hidden');
+            searchBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      searchBtn.addEventListener('click', function () {
+        var open = searchPanel.classList.contains('hidden');
+        searchPanel.classList.toggle('hidden', !open);
+        searchBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          layerPanel.classList.add('hidden'); layersBtn.setAttribute('aria-expanded', 'false'); hideCard();
+          renderSearch(searchInput.value);
+          searchInput.focus();
+        }
+      });
+      searchInput.addEventListener('input', function () { renderSearch(searchInput.value); });
+
+      ['terrain', 'water', 'cities', 'history', 'nature', 'provinces', 'connections', 'zones'].forEach(function (key) {
+        var cb = document.getElementById('layer-' + key);
+        if (!cb) return;
+        cb.addEventListener('change', function () {
+          map.setLayer(key, cb.checked);
+          updateActiveCounter();
+        });
+      });
+
+      demBtn.addEventListener('click', function () {
+        demBtn.disabled = true;
+        demBtn.textContent = 'LOADING...';
+        map.loadTerrariumDEM().then(function (res) {
+          if (res && res.ok) {
+            demBtn.textContent = 'HD DEM ✓';
+            demBtn.setAttribute('aria-pressed', 'true');
+            if (demNote) demNote.textContent = 'Satellite Terrarium DEM active (' + res.tiles + ' tiles loaded).';
+          } else {
+            demBtn.disabled = false;
+            demBtn.textContent = 'HD DEM';
+            if (demNote) demNote.textContent = 'Offline / CORS prevented satellite tiles — calibrated bundled relief stays active.';
+          }
+        });
+      });
+
+      window.addEventListener('keydown', function (ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        if (ev.key === 'Escape') {
+          hideCard();
+          searchPanel.classList.add('hidden'); searchBtn.setAttribute('aria-expanded', 'false');
+          layerPanel.classList.add('hidden'); layersBtn.setAttribute('aria-expanded', 'false');
+          if (map.isTourActive()) map.exitTour();
+          return;
+        }
+        var tag = (ev.target && ev.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (ev.key === 'ArrowRight' && map.isTourActive()) { ev.preventDefault(); map.nextTour(); }
+        else if (ev.key === 'ArrowLeft' && map.isTourActive()) { ev.preventDefault(); map.prevTour(); }
+        else if (ev.key === 'r' || ev.key === 'R') { map.resetView(); }
+      });
+
+      window.addEventListener('storage', function (ev) {
+        if (ev && ev.key === 'cmc-theme' && (ev.newValue === 'light' || ev.newValue === 'dark')) {
+          syncTheme(ev.newValue);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
