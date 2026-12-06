@@ -16,6 +16,38 @@ const bridgePage: SitePage = {
   blurb: 'Visit the starship bridge for classroom operations and performance workspaces.',
   group: 'classroom', icon: 'activity', kind: 'standalone',
 };
+const khmerArchivePages = {
+  hub: {
+    id: 'khmer-history', title: 'Khmer History Archive',
+    blurb: 'Explore Cambodia through five eras from Origins to Modern Cambodia with 3D reconstructions.',
+    group: 'programs', icon: 'library', kind: 'standalone',
+  },
+  timeline: {
+    id: 'khmer-time-archive', title: 'Khmer Time Archive',
+    blurb: 'Interactive 5-era timeline chamber covering Origins, Early Kingdoms, Angkor, Middle Period, and Modern Cambodia.',
+    group: 'programs', icon: 'book', kind: 'standalone',
+  },
+  origins: {
+    id: 'khmer-origins-lab', title: 'Origins Data Lab',
+    blurb: 'Tonlé Sap monsoon flood charts and a 10-site prehistoric Cambodian archaeological atlas.',
+    group: 'programs', icon: 'grid', kind: 'standalone',
+  },
+  angkor: {
+    id: 'angkor-wat-3d', title: 'Angkor Wat 3D Reconstruction',
+    blurb: 'Inspect stepped sandstone prasat towers, bas-relief panels, devata carvings, and heritage markers in 3D.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
+  phnomPenh: {
+    id: 'phnom-penh-3d', title: 'Phnom Penh 3D City Explorer',
+    blurb: 'Navigate seven historic Chaktomuk landmarks with Time Layers, search, and guided city tour.',
+    group: 'programs', icon: 'layout', kind: 'standalone',
+  },
+  flag: {
+    id: 'cambodia-flag-3d', title: 'Cambodia 3D Flag Showcase',
+    blurb: 'Cinematic slow-motion 3D silk Cambodian flag with procedural Angkor Wat emblem and interactive orbit.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
+} as const satisfies Record<string, SitePage>;
 
 export const CORE_RECOMMENDATION_SCORE = 2000;
 export const CORE_PROMPTS = ['Show me TOEFL speaking resources', 'Find my class results', 'Recommend a learning game'];
@@ -42,6 +74,20 @@ export function searchCore(query: string): SearchHit[] {
   } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge')) {
     recommend(has('arcade') ? 'brain-lounge' : 'games');
     recommend(has('arcade') ? 'games' : 'brain-lounge');
+  } else if (has('angkor', 'prasat', 'devata', 'bayon')) {
+    curated.push(khmerArchivePages.angkor, khmerArchivePages.hub, khmerArchivePages.timeline);
+  } else if (has('phnom', 'penh', 'chaktomuk')) {
+    curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.hub, khmerArchivePages.timeline);
+  } else if (has('flag', 'emblem') && has('cambodia', 'cambodian', 'khmer', '3d', 'national')) {
+    curated.push(khmerArchivePages.flag, khmerArchivePages.hub);
+  } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', '3d', 'timeline', 'flag'))) {
+    curated.push(
+      has('origins', 'prehistoric', 'monsoon', 'tonle') ? khmerArchivePages.origins : khmerArchivePages.hub,
+      khmerArchivePages.timeline,
+      khmerArchivePages.angkor,
+      khmerArchivePages.phnomPenh,
+      khmerArchivePages.flag,
+    );
   }
   const filtered = words.filter((word) => !ignore.has(word)).join(' ');
   const hits = searchPages(query);
@@ -62,6 +108,7 @@ export function corePathLabel(id: string): string | undefined {
   if (id === 'event-horizon') return 'Deep Space';
   if (id === 'users-admin') return 'Teacher System';
   if (id === 'announcements' || id === 'news' || findPage(id)?.group === 'about') return 'Community Network';
+  if (id === 'khmer-history' || id === 'khmer-time-archive' || id === 'khmer-origins-lab' || id === 'angkor-wat-3d' || id === 'phnom-penh-3d' || id === 'cambodia-flag-3d') return 'Khmer History Archive';
 }
 
 
