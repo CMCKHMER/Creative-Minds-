@@ -116,6 +116,17 @@
             color: var(--arch-gold-bright);
             background: var(--arch-gold-soft);
         }
+        .sun-range-slider {
+            width: 128px;
+            accent-color: #D7AA52;
+            cursor: pointer;
+        }
+        @media (min-width: 640px) {
+            .sun-range-slider { width: 156px; }
+        }
+        .solar-readout {
+            font-variant-numeric: tabular-nums;
+        }
         .heritage-num-marker {
             background: var(--arch-tab-active-bg);
             color: var(--arch-tab-active-fg);
@@ -443,7 +454,7 @@
                         <span>•</span>
                         <span>SCROLL ZOOM</span>
                         <span>•</span>
-                        <span>HOVER RELIEFS &amp; DEVATAS</span>
+                        <span>KEYS: 1–6 VIEWS · L SUN · ←/→ TOUR</span>
                     </div>
                 </div>
 
@@ -466,6 +477,83 @@
                             DETAIL
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Interactive Sun-Cycle & Camera Presets Studio Bar -->
+            <div id="angkorAtmosphereBar" class="border rounded-2xl px-4 py-3 space-y-2.5"
+                 style="background: var(--arch-surface-alt); border-color: var(--arch-border);">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Angkor Wat Solar Lighting Presets">
+                        <span class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-gold); margin-right: 0.25rem;">
+                            SUN CYCLE
+                        </span>
+                        <button type="button" data-sun-preset="dawn" aria-pressed="false"
+                                class="angkor-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            🌅 DAWN EQUINOX
+                        </button>
+                        <button type="button" data-sun-preset="midday" aria-pressed="false"
+                                class="angkor-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            ☀ MIDDAY
+                        </button>
+                        <button type="button" data-sun-preset="golden" aria-pressed="false"
+                                class="angkor-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            🌇 GOLDEN HOUR
+                        </button>
+                        <button type="button" data-sun-preset="night" aria-pressed="true"
+                                class="angkor-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            ☾ NIGHT FLOOD
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="angkorSunSlider" class="sr-only">Sun angle hour of day</label>
+                        <input id="angkorSunSlider" type="range" min="5.5" max="21.5" step="0.05" value="20.75"
+                               aria-label="Solar time of day for Angkor Wat lighting"
+                               class="sun-range-slider" />
+                        <span id="angkorSunReadout" class="solar-readout text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap"
+                              style="color: var(--arch-cyan);">
+                            20:45 • NIGHT FLOOD
+                        </span>
+                        <button id="angkorSunCycleBtn" type="button" aria-pressed="false"
+                                class="archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap"
+                                title="Animate sun across the sky">
+                            ▶ AUTO
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color: var(--arch-border);">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Angkor Wat Camera Presets">
+                        <span class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan); margin-right: 0.25rem;">
+                            CAMERA PRESETS
+                        </span>
+                        <button type="button" data-angkor-preset="hero" aria-pressed="true"
+                                class="angkor-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            1 · HERO 3/4
+                        </button>
+                        <button type="button" data-angkor-preset="equinox" aria-pressed="false"
+                                class="angkor-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            2 · EQUINOX AXIS
+                        </button>
+                        <button type="button" data-angkor-preset="aerial" aria-pressed="false"
+                                class="angkor-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            3 · AERIAL PLAN
+                        </button>
+                        <button type="button" data-angkor-preset="bakan" aria-pressed="false"
+                                class="angkor-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            4 · BAKAN TOWERS
+                        </button>
+                        <button type="button" data-angkor-preset="causeway" aria-pressed="false"
+                                class="angkor-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            5 · WEST CAUSEWAY
+                        </button>
+                        <button type="button" data-angkor-preset="relief" aria-pressed="false"
+                                class="angkor-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            6 · RELIEF DETAIL
+                        </button>
+                    </div>
+                    <p id="angkorSolarNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);">
+                        Night archive floodlighting highlights the 5 quincunx towers along the West-facing axis.
+                    </p>
                 </div>
             </div>
 

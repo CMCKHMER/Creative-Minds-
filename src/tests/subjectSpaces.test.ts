@@ -375,8 +375,90 @@ describe('Starship Bridge subject spaces', () => {
     // Opt-in National Symbol drawer toggles open and closes with Escape
     page.querySelector<HTMLButtonElement>('#infoBtn')?.click();
     expect(page.querySelector('#flagInfoDrawer')?.classList.contains('is-open')).toBe(true);
-    keyListeners.forEach(fn => fn({ key: 'Escape' }));
+    // Opening camera & lighting preset drawer closes info drawer and supports preset/mood pills + Escape
+    page.querySelector<HTMLButtonElement>('#presetBtn')?.click();
+    expect(page.querySelector('#flagPresetDrawer')?.classList.contains('is-open')).toBe(true);
     expect(page.querySelector('#flagInfoDrawer')?.classList.contains('is-open')).toBe(false);
+    page.querySelector<HTMLButtonElement>('[data-flag-cam="emblem"]')?.click();
+    expect(page.querySelector('[data-flag-cam="emblem"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('[data-flag-cam="auto"]')?.getAttribute('aria-pressed')).toBe('false');
+    page.querySelector<HTMLButtonElement>('[data-flag-mood="dawn"]')?.click();
+    expect(page.querySelector('[data-flag-mood="dawn"]')?.getAttribute('aria-pressed')).toBe('true');
+    keyListeners.forEach(fn => fn({ key: 'Escape' }));
+    expect(page.querySelector('#flagPresetDrawer')?.classList.contains('is-open')).toBe(false);
+    expect(page.querySelector('#flagInfoDrawer')?.classList.contains('is-open')).toBe(false);
+  });
+
+  it('provides interactive Sun-Cycle controls, camera presets, and keyboard shortcuts on Angkor Wat 3D and Phnom Penh 3D', () => {
+    // Angkor Wat 3D solar cycle + 6 camera presets work cleanly even in 2D fallback mode
+    const angkorHtml = readFileSync(resolve(root, 'public/subjects/angkor-wat-3d.html'), 'utf8');
+    const angkorJs = readFileSync(resolve(root, 'public/subjects/angkor-wat-3d-engine.js'), 'utf8');
+    const angkorDoc = new DOMParser().parseFromString(angkorHtml, 'text/html');
+    const angkorErrors: unknown[] = [];
+    runInNewContext(angkorJs, {
+      window: {
+        innerWidth: 1280,
+        location: { hash: '' },
+        matchMedia: () => ({ matches: false }),
+        addEventListener: () => {},
+      },
+      document: angkorDoc,
+      localStorage: { getItem: () => null, setItem: () => {} },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      console: { warn: () => {}, error: (...args: unknown[]) => angkorErrors.push(args) },
+    });
+    expect(angkorErrors).toEqual([]);
+    expect(angkorDoc.querySelectorAll('.angkor-sun-btn').length).toBe(4);
+    expect(angkorDoc.querySelectorAll('.angkor-preset-btn').length).toBe(6);
+    angkorDoc.querySelector<HTMLButtonElement>('[data-sun-preset="dawn"]')?.click();
+    expect(angkorDoc.querySelector('#angkorSunReadout')?.textContent).toContain('06:12');
+    expect(angkorDoc.querySelector('#angkorSunReadout')?.textContent).toContain('DAWN EQUINOX');
+    expect(angkorDoc.querySelector('[data-sun-preset="dawn"]')?.getAttribute('aria-pressed')).toBe('true');
+    const angkorSlider = angkorDoc.querySelector<HTMLInputElement>('#angkorSunSlider');
+    expect(angkorSlider).not.toBeNull();
+    if (angkorSlider) {
+      angkorSlider.value = '12';
+      angkorSlider.dispatchEvent(new Event('input'));
+    }
+    expect(angkorDoc.querySelector('#angkorSunReadout')?.textContent).toContain('12:00');
+    expect(angkorDoc.querySelector('[data-sun-preset="midday"]')?.getAttribute('aria-pressed')).toBe('true');
+    angkorDoc.querySelector<HTMLButtonElement>('[data-angkor-preset="equinox"]')?.click();
+    expect(angkorDoc.querySelector('[data-angkor-preset="equinox"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(angkorDoc.querySelector('#angkorSunCycleBtn')?.getAttribute('aria-pressed')).toBe('false');
+    angkorDoc.querySelector<HTMLButtonElement>('#angkorSunCycleBtn')?.click();
+    expect(angkorDoc.querySelector('#angkorSunCycleBtn')?.getAttribute('aria-pressed')).toBe('true');
+    expect(angkorJs).toContain("event.key === 'ArrowRight' && tourActive");
+    expect(angkorJs).toContain("event.key === 'ArrowLeft' && tourActive");
+
+    // Phnom Penh 3D Mekong sun-cycle + 5 camera presets work cleanly even without WebGL
+    const ppHtml = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
+    const ppDoc = new DOMParser().parseFromString(ppHtml, 'text/html');
+    const ppRuntime = [...ppDoc.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const ppErrors: unknown[] = [];
+    runInNewContext(ppRuntime, {
+      window: {
+        innerWidth: 1280,
+        location: { hash: '' },
+        matchMedia: () => ({ matches: false }),
+        addEventListener: () => {},
+      },
+      document: ppDoc,
+      localStorage: { getItem: () => null, setItem: () => {} },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      console: { warn: () => {}, error: (...args: unknown[]) => ppErrors.push(args) },
+    });
+    expect(ppErrors).toEqual([]);
+    expect(ppDoc.querySelectorAll('.pp-sun-btn').length).toBe(4);
+    expect(ppDoc.querySelectorAll('.pp-preset-btn').length).toBe(5);
+    ppDoc.querySelector<HTMLButtonElement>('[data-pp-sun="golden"]')?.click();
+    expect(ppDoc.querySelector('#ppSunReadout')?.textContent).toContain('17:21');
+    expect(ppDoc.querySelector('#ppSunReadout')?.textContent).toContain('GOLDEN HOUR');
+    ppDoc.querySelector<HTMLButtonElement>('[data-pp-preset="confluence"]')?.click();
+    expect(ppDoc.querySelector('[data-pp-preset="confluence"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(ppHtml).toContain("event.key === 'ArrowRight' && tourOpen");
+    expect(ppHtml).toContain("event.key === 'ArrowLeft' && tourOpen");
   });
 
   it('keeps Khmer archive utility CSS, dark defaults, lazy WebGL lifecycle, hidden-tab pause, and keyboard a11y intact', () => {
