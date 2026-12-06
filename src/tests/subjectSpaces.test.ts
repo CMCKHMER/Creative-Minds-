@@ -127,4 +127,181 @@ describe('Starship Bridge subject spaces', () => {
     expect(settings.get('cmc-theme')).toBe('light');
   });
 
+  it('cross-links all three companion explorer modules with zero broken local assets', () => {
+    const pages = [
+      'public/subjects/cambodia-history.html',
+      'public/subjects/khmer-time-archive.html',
+      'public/subjects/origins-data-lab.html',
+      'public/subjects/angkor-wat-3d.html',
+      'public/subjects/phnom-penh-3d.html',
+    ];
+    for (const rel of pages) {
+      const fullPath = resolve(root, rel);
+      expect(existsSync(fullPath)).toBe(true);
+      const html = readFileSync(fullPath, 'utf8');
+      expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/);
+      for (const match of html.matchAll(/(?:href|src)=["'](\.[^"'#?]+)(?:[?#][^"']*)?["']/g)) {
+        expect(existsSync(resolve(fullPath, '..', match[1]))).toBe(true);
+      }
+    }
+
+    const landing = new DOMParser().parseFromString(readFileSync(resolve(root, 'public/subjects/cambodia-history.html'), 'utf8'), 'text/html');
+    expect(landing.querySelector('#exploreAngkorBtn')?.getAttribute('href')).toBe('./angkor-wat-3d.html');
+    expect(landing.querySelector('#subject-content a[href="./origins-data-lab.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./angkor-wat-3d.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./phnom-penh-3d.html"]')).not.toBeNull();
+
+    const archive = new DOMParser().parseFromString(readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8'), 'text/html');
+    expect(archive.querySelector('#chamber-origins a[href="./origins-data-lab.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-angkor a[href="./angkor-wat-3d.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-middle a[href="./phnom-penh-3d.html#chaktomuk-confluence"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-modern a[href="./phnom-penh-3d.html"]')).not.toBeNull();
+  });
+
+  it('initializes Origins Data Lab with 10 prehistoric sites, notice, and theme sync', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/origins-data-lab.html'), 'utf8');
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    expect(page.querySelector('link[href="./khmer-explorers-utilities.css?v=1"]')).not.toBeNull();
+    expect(page.querySelector('script[src="../assets/vendor/chart-4.4.8.umd.js"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Content review notice"]')).not.toBeNull();
+    expect(html).toContain('Krek 52 / 62');
+    expect(html).toContain('Phum Snay');
+    expect(html).toContain('Prohear');
+    const settings = new Map<string, string>();
+    const listeners = new Map<string, () => void>();
+    const fakeWindow = {
+      location: { hash: '' },
+      matchMedia: () => ({ matches: false }),
+      addEventListener: (event: string, fn: () => void) => listeners.set(event, fn),
+      scrollTo: () => {},
+    };
+    const errors: unknown[] = [];
+    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    runInNewContext(runtime, {
+      window: fakeWindow,
+      document: page,
+      localStorage: {
+        getItem: (key: string) => settings.get(key) ?? null,
+        setItem: (key: string, value: string) => settings.set(key, value),
+      },
+      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) },
+    });
+    page.dispatchEvent(new Event('DOMContentLoaded'));
+    listeners.get('load')?.();
+    expect(errors).toEqual([]);
+    expect(page.querySelectorAll('#sitesCardGrid .site-card-btn')).toHaveLength(10);
+    page.querySelector<HTMLButtonElement>('#themeToggleBtn')?.click();
+    expect(settings.get('cmc-theme')).toBeDefined();
+  });
+
+  it('initializes Angkor Wat 3D heritage reconstruction cleanly without WebGL', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/angkor-wat-3d.html'), 'utf8');
+    const engine = readFileSync(resolve(root, 'public/subjects/angkor-wat-3d-engine.js'), 'utf8');
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    expect(page.querySelector('link[href="./khmer-explorers-utilities.css?v=1"]')).not.toBeNull();
+    expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(page.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Content review notice"]')).not.toBeNull();
+    expect(page.querySelector('#whyAngkorMattersBtn')).not.toBeNull();
+    expect(page.querySelector('#angkorLodReadout')).not.toBeNull();
+    expect([...page.querySelectorAll('[data-scale]')].map(el => el.getAttribute('data-scale'))).toEqual([
+      'distant',
+      'architectural',
+      'detail',
+    ]);
+
+    const settings = new Map<string, string>();
+    const fakeWindow: {
+      location: { hash: string };
+      history: { replaceState: () => void };
+      matchMedia: () => { matches: boolean };
+      addEventListener: () => void;
+      innerWidth: number;
+      innerHeight: number;
+      devicePixelRatio: number;
+      ANGKOR_ARCHIVE_DATA?: {
+        hotspots: unknown[];
+        reliefs: unknown[];
+        carvings: unknown[];
+        heritageMarkers: { num: string }[];
+      };
+    } = {
+      location: { hash: '' },
+      history: { replaceState: () => {} },
+      matchMedia: () => ({ matches: false }),
+      addEventListener: () => {},
+      innerWidth: 1280,
+      innerHeight: 720,
+      devicePixelRatio: 1,
+    };
+    const errors: unknown[] = [];
+    runInNewContext(engine, {
+      window: fakeWindow,
+      document: page,
+      localStorage: {
+        getItem: (key: string) => settings.get(key) ?? null,
+        setItem: (key: string, value: string) => settings.set(key, value),
+      },
+      requestAnimationFrame: () => 0,
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      performance: { now: () => 0 },
+      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) },
+    });
+    expect(errors).toEqual([]);
+    const data = fakeWindow.ANGKOR_ARCHIVE_DATA!;
+    expect(data.hotspots).toHaveLength(6);
+    expect(data.reliefs).toHaveLength(5);
+    expect(data.carvings).toHaveLength(4);
+    expect(data.heritageMarkers).toHaveLength(8);
+    expect(data.heritageMarkers.map((m: { num: string }) => m.num)).toEqual([
+      '01', '02', '03', '04', '05', '06', '07', '08',
+    ]);
+    expect(page.querySelector('#angkorFallbackPanel')?.classList.contains('hidden')).toBe(false);
+    expect(page.querySelectorAll('#fallbackHotspotButtons button').length).toBeGreaterThanOrEqual(6);
+    page.querySelector<HTMLButtonElement>('#angkorThemeToggleBtn')?.click();
+    expect(settings.get('cmc-theme')).toBeDefined();
+  });
+
+  it('initializes Phnom Penh 3D explorer cleanly without WebGL and uses RIVERFRONT & CIVIC', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    expect(page.querySelector('link[href="./khmer-explorers-utilities.css?v=1"]')).not.toBeNull();
+    expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(page.querySelector('[aria-label="Content review notice"]')).not.toBeNull();
+    expect(html).toContain('RIVERFRONT & CIVIC');
+    expect(page.querySelector('#ppTimeLayerSlider')).not.toBeNull();
+    expect(page.querySelector('#ppSearchInput')).not.toBeNull();
+    const settings = new Map<string, string>();
+    const fakeWindow = {
+      location: { hash: '' },
+      history: { replaceState: () => {} },
+      matchMedia: () => ({ matches: false }),
+      addEventListener: () => {},
+      innerWidth: 1280,
+      innerHeight: 720,
+      devicePixelRatio: 1,
+    };
+    const errors: unknown[] = [];
+    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    runInNewContext(runtime, {
+      window: fakeWindow,
+      document: page,
+      localStorage: {
+        getItem: (key: string) => settings.get(key) ?? null,
+        setItem: (key: string, value: string) => settings.set(key, value),
+      },
+      requestAnimationFrame: () => 0,
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      performance: { now: () => 0 },
+      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) },
+    });
+    page.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(errors).toEqual([]);
+    expect(page.querySelectorAll('#ppFallbackBtns button')).toHaveLength(7);
+    page.querySelector<HTMLButtonElement>('#ppLightingModeBtn')?.click();
+    expect(settings.get('cmc-theme')).toBeDefined();
+  });
+
 });

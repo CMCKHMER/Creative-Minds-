@@ -9,8 +9,14 @@ const root = resolve(process.cwd(), 'public');
 const gate = readFileSync(resolve(root, 'assets/js/cmc-auth-gate.js'), 'utf8');
 
 describe('public Khmer Time Archive access', () => {
-  it('does not require sign-in to view either archive page', () => {
-    for (const path of ['subjects/cambodia-history.html', 'subjects/khmer-time-archive.html']) {
+  it('does not require sign-in to view any Khmer archive page', () => {
+    for (const path of [
+      'subjects/cambodia-history.html',
+      'subjects/khmer-time-archive.html',
+      'subjects/origins-data-lab.html',
+      'subjects/angkor-wat-3d.html',
+      'subjects/phnom-penh-3d.html',
+    ]) {
       const html = readFileSync(resolve(root, path), 'utf8');
       expect(html).not.toMatch(/CMC_GATE\.guard\s*\(/);
     }
@@ -32,9 +38,13 @@ describe('public Khmer Time Archive access', () => {
     }
     expect(blocked(base + 'subjects/cambodia-history.html')).toBe(false);
     expect(blocked(base + 'subjects/khmer-time-archive.html#modern')).toBe(false);
+    expect(blocked(base + 'subjects/origins-data-lab.html')).toBe(false);
+    expect(blocked(base + 'subjects/angkor-wat-3d.html#why-angkor-matters')).toBe(false);
+    expect(blocked(base + 'subjects/phnom-penh-3d.html#chaktomuk-confluence')).toBe(false);
     expect(blocked(base + 'subjects/science.html')).toBe(false);
     expect(blocked(base + 'subjects/science.html', true)).toBe(true);
     expect(blocked(base + 'subjects/khmer-time-archive.html', true)).toBe(true);
+    expect(blocked(base + 'subjects/angkor-wat-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/math.html')).toBe(true);
     expect(blocked('https://other.example/subjects/cambodia-history.html')).toBe(true);
     dom.window.close();

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khmer Time Archive — Angkor Wat 3D Exterior &amp; Heritage Reconstruction</title>
+    <link rel="stylesheet" href="./khmer-explorers-utilities.css?v=1" />
+    <script src="../assets/js/cmc-auth-gate.js"></script>
+    <script>
+        try {
+            var savedTheme = localStorage.getItem('cmc-theme');
+            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+        } catch (_) {
+            document.documentElement.dataset.theme = 'light';
+        }
+    </script>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        :root,
+        [data-theme="light"],
+        [data-archive-theme="light"] {
+            --arch-bg-0: #F7F3EB;
+            --arch-bg-1: #F2EBDD;
+            --arch-surface: #FFFDF8;
+            --arch-surface-alt: #EFE8DA;
+            --arch-ink: #1F1B16;
+            --arch-ink-muted: #4A4035;
+            --arch-ink-subtle: #6E6254;
+            --arch-border: #DCD1BE;
+            --arch-gold: #9E6E16;
+            --arch-gold-bright: #B8872B;
+            --arch-gold-soft: rgba(158, 110, 22, 0.14);
+            --arch-cyan: #1D6E73;
+            --arch-cyan-soft: rgba(29, 110, 115, 0.10);
+            --arch-glass-bg: rgba(255, 253, 248, 0.90);
+            --arch-glass-border: rgba(158, 110, 22, 0.34);
+            --arch-grid-line: rgba(41, 35, 28, 0.04);
+            --arch-shadow: 0 14px 34px -12px rgba(41, 35, 28, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            --arch-tab-active-bg: #29231C;
+            --arch-tab-active-fg: #FAF6EE;
+        }
+        [data-theme="dark"],
+        [data-archive-theme="dark"] {
+            --arch-bg-0: #081012;
+            --arch-bg-1: #0D181A;
+            --arch-surface: #142124;
+            --arch-surface-alt: #0E1B1E;
+            --arch-ink: #ECE5D6;
+            --arch-ink-muted: #AAB8B6;
+            --arch-ink-subtle: #7E9290;
+            --arch-border: rgba(49, 192, 197, 0.26);
+            --arch-gold: #D7AA52;
+            --arch-gold-bright: #E5C274;
+            --arch-gold-soft: rgba(215, 170, 82, 0.16);
+            --arch-cyan: #48C3C5;
+            --arch-cyan-soft: rgba(72, 195, 197, 0.14);
+            --arch-glass-bg: rgba(10, 21, 23, 0.90);
+            --arch-glass-border: rgba(72, 195, 197, 0.34);
+            --arch-grid-line: rgba(49, 192, 197, 0.07);
+            --arch-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(72, 195, 197, 0.14);
+            --arch-tab-active-bg: #D7AA52;
+            --arch-tab-active-fg: #081012;
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans Khmer', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--arch-bg-0);
+            color: var(--arch-ink);
+            overflow-x: hidden;
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+        .font-serif-editorial { font-family: 'Newsreader', Georgia, serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .tab-active {
+            background-color: var(--arch-tab-active-bg);
+            color: var(--arch-tab-active-fg);
+            border-color: var(--arch-tab-active-bg);
+        }
+        .tab-inactive {
+            background-color: var(--arch-surface-alt);
+            color: var(--arch-ink-muted);
+            border-color: var(--arch-border);
+        }
+        .tab-inactive:hover { color: var(--arch-ink); border-color: var(--arch-gold); }
+        .archive-drafting-grid {
+            background-color: var(--arch-bg-1);
+            background-image:
+                radial-gradient(circle at 22% 18%, rgba(184, 135, 43, 0.08) 0%, transparent 48%),
+                radial-gradient(circle at 80% 78%, rgba(44, 152, 160, 0.08) 0%, transparent 52%),
+                linear-gradient(to right, var(--arch-grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--arch-grid-line) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            transition: background-color 0.55s ease, border-color 0.35s ease;
+        }
+        .archive-glass-card {
+            background: var(--arch-glass-bg);
+            color: var(--arch-ink);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--arch-glass-border);
+            box-shadow: var(--arch-shadow);
+            transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+        }
+        .archive-instrument-btn {
+            background: var(--arch-glass-bg);
+            color: var(--arch-ink);
+            border: 1px solid var(--arch-glass-border);
+            transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        }
+        .archive-instrument-btn:hover { border-color: var(--arch-cyan); }
+        .archive-instrument-btn[aria-pressed="true"] {
+            border-color: var(--arch-gold);
+            color: var(--arch-gold-bright);
+            background: var(--arch-gold-soft);
+        }
+        .heritage-num-marker {
+            background: var(--arch-tab-active-bg);
+            color: var(--arch-tab-active-fg);
+            border: 1.5px solid var(--arch-cyan);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+        }
+        .cert-verified {
+            color: var(--arch-cyan);
+            border-color: var(--arch-cyan);
+            background: var(--arch-cyan-soft);
+        }
+        .cert-debated {
+            color: var(--arch-gold);
+            border-color: var(--arch-gold);
+            background: var(--arch-gold-soft);
+        }
+        @keyframes hotspotPulse {
+            0%, 100% { transform: scale(0.92); opacity: 0.45; }
+            50% { transform: scale(1.30); opacity: 0.88; }
+        }
+        .hotspot-ring-pulse { animation: hotspotPulse 2.8s ease-in-out infinite; }
+        .angkor-stage-expanded { min-height: 82vh !important; height: 82vh !important; }
+        @media (max-width: 767px) {
+            .angkor-stage-expanded { min-height: 68vh !important; height: 68vh !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hotspot-ring-pulse { animation: none !important; opacity: 0.72 !important; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: var(--arch-glass-bg); border-color: var(--arch-border);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg font-bold text-xs tracking-wider shrink-0"
+                      style="background: #29231C; color: #E6B85C;">03</span>
+                <div>
+                    <div class="text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-gold);">
+                        Khmer Time Archive • Spatial Reconstruction
+                    </div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight" style="color: var(--arch-ink);">
+                        ANGKOR WAT — Exterior Detail &amp; Heritage Explorer
+                    </h1>
+                </div>
+            </div>
+            <nav aria-label="Companion Archive Explorers" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+                <a href="./cambodia-history.html#angkor" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">Archive Hub</a>
+                <a href="./origins-data-lab.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">Origins Lab</a>
+                <a href="./phnom-penh-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">Phnom Penh 3D</a>
+                <button id="angkorThemeToggleBtn" type="button" aria-pressed="false"
+                        class="archive-instrument-btn px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase whitespace-nowrap"
+                        style="color: var(--arch-gold);">
+                    ☀ DAYLIGHT ARCHIVE
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <aside aria-label="Content review notice" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 text-xs" style="color: var(--arch-ink-subtle);">
+        Historical content has not yet been independently verified. 3D architectural geometry, bas-relief textures, and carved Devata reliefs are educational reconstructions referencing UNESCO (#668), APSARA National Authority, EFEO, WMF, and GACP surveys.
+    </aside>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+
+        <!-- Section Heading & Primary Actions -->
+        <section id="section-angkor-3d" aria-labelledby="angkor3d-heading" class="space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div class="max-w-3xl space-y-1.5">
+                    <div class="text-[11px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-cyan);">
+                        Living Architectural Reconstruction • c. 1113–1150 CE • Suryavarman II
+                    </div>
+                    <h2 id="angkor3d-heading" class="font-serif-editorial text-2xl sm:text-4xl font-semibold tracking-tight" style="color: var(--arch-ink);">
+                        Angkor Wat Interactive 3D Historical Explorer
+                    </h2>
+                    <p class="text-sm leading-relaxed" style="color: var(--arch-ink-muted);">
+                        Stepped redented sandstone <em>prasat</em> towers, concentric corbel-vaulted galleries, Preah Poan cloister, twelve Bakan stairways, four varied Devata relief niches, and five narrative bas-relief panels—progressive 3-tier LOD reveals finer stonework as you approach.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="exploreAngkorModeBtn" type="button"
+                            class="px-4 py-2.5 rounded-xl text-xs font-bold tracking-[0.14em] uppercase transition shadow-sm"
+                            style="background: var(--arch-tab-active-bg); color: var(--arch-tab-active-fg);">
+                        EXPLORE ANGKOR →
+                    </button>
+                    <button id="startGuidedTourBtn" type="button"
+                            class="archive-instrument-btn px-4 py-2.5 rounded-xl text-xs font-bold tracking-[0.14em] uppercase"
+                            style="color: var(--arch-cyan);">
+                        START GUIDED TOUR
+                    </button>
+                    <button id="whyAngkorMattersBtn" type="button" aria-pressed="false"
+                            class="archive-instrument-btn px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-[0.12em] uppercase"
+                            style="color: var(--arch-gold);">
+                        WHY ANGKOR MATTERS (01–08)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Synced 5-Era Archive Timeline Connection Bar -->
+            <div id="angkorTimelineBar" class="border rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+                 style="background: var(--arch-surface-alt); border-color: var(--arch-border);">
+                <div class="text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-ink-subtle);">
+                    Archive Timeline Sync
+                </div>
+                <nav aria-label="Khmer Time Archive Eras" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <a href="./khmer-time-archive.html#origins" data-archive-era="ORIGINS" class="archive-era-btn tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">ORIGINS</a>
+                    <a href="./khmer-time-archive.html#early" data-archive-era="EARLY KINGDOMS" class="archive-era-btn tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">EARLY KINGDOMS</a>
+                    <a href="./khmer-time-archive.html#angkor" data-archive-era="ANGKOR" aria-current="page" class="archive-era-btn tab-active px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">◆ ANGKOR</a>
+                    <a href="./khmer-time-archive.html#middle" data-archive-era="MIDDLE PERIOD" class="archive-era-btn tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">MIDDLE PERIOD</a>
+                    <a href="./khmer-time-archive.html#modern" data-archive-era="MODERN CAMBODIA" class="archive-era-btn tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">MODERN CAMBODIA</a>
+                </nav>
+                <a href="./khmer-time-archive.html#angkor" id="angkorEraStatusNote" class="text-[11px] font-semibold hover:underline whitespace-nowrap" style="color: var(--arch-cyan);">
+                    Open Angkor Era Chamber →
+                </a>
+            </div>
+
+            <!-- Optional Heritage Discovery Context Banner (visible when WHY ANGKOR MATTERS is active) -->
+            <div id="whyAngkorBanner" class="hidden archive-glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                    <span class="font-extrabold tracking-[0.14em] uppercase" style="color: var(--arch-gold);">◆ WHY ANGKOR MATTERS • UNESCO WORLD HERITAGE #668 (1992):</span>
+                    <span style="color: var(--arch-ink-muted);"> No single carving explains World Heritage status—Angkor Wat stands within the <strong>400 km² Angkor Archaeological Park</strong> (Criteria i–iv). Click markers <strong>01–08</strong> to inspect verified architectural, sculptural, hydraulic, conservation &amp; living-heritage dimensions.</span>
+                </div>
+            </div>
+
+            <!-- Interactive 3D Viewport Container -->
+            <div id="angkor3dViewportShell"
+                 class="relative w-full h-[580px] sm:h-[640px] lg:h-[680px] rounded-3xl border archive-drafting-grid overflow-hidden shadow-md transition-all duration-500"
+                 style="border-color: var(--arch-border);">
+
+                <!-- Minimal Explorer Header -->
+                <div id="angkorMinimalHeader"
+                     class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                    <div class="pointer-events-auto archive-glass-card rounded-xl px-3.5 py-2 flex items-center gap-3">
+                        <a href="./cambodia-history.html#angkor" id="exitExploreModeBtn"
+                           class="text-[10px] sm:text-[11px] font-bold tracking-[0.14em] uppercase transition hover:underline"
+                           style="color: var(--arch-gold);">
+                            ← KHMER TIME ARCHIVE
+                        </a>
+                        <span class="h-3.5 w-[1px]" style="background: var(--arch-border);" aria-hidden="true"></span>
+                        <div class="leading-tight">
+                            <div class="text-xs font-extrabold tracking-[0.12em] uppercase" style="color: var(--arch-ink);">
+                                ANGKOR WAT
+                            </div>
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">
+                                EDUCATIONAL HERITAGE RECONSTRUCTION
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preserved Minimal Controls: RESET VIEW | HOTSPOTS | ARCHITECTURAL VIEW | INFO -->
+                    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+                        <button id="resetViewBtn" type="button"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.14em] uppercase">
+                            RESET VIEW
+                        </button>
+                        <button id="toggleHotspotsBtn" type="button" aria-pressed="true"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.14em] uppercase">
+                            HOTSPOTS
+                        </button>
+                        <button id="architecturalViewBtn" type="button" aria-pressed="false"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.14em] uppercase">
+                            ARCHITECTURAL VIEW
+                        </button>
+                        <button id="toggleInfoDrawerBtn" type="button" aria-pressed="false"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.14em] uppercase">
+                            INFO
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Three.js WebGL Canvas -->
+                <canvas id="angkorWatCanvas" class="block w-full h-full touch-none cursor-grab active:cursor-grabbing"></canvas>
+
+                <!-- 2D Interactive Architectural Plan Fallback (when WebGL is unavailable) -->
+                <div id="angkorFallbackPanel"
+                     class="hidden absolute inset-0 z-20 p-5 sm:p-8 flex flex-col justify-center items-center text-center archive-drafting-grid overflow-y-auto">
+                    <div class="max-w-2xl archive-glass-card rounded-2xl p-5 sm:p-7 space-y-4">
+                        <div class="text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-cyan);">
+                            ARCHIVE RECONSTRUCTION FALLBACK • 2D CONCENTRIC PLAN
+                        </div>
+                        <h3 class="font-serif-editorial text-2xl font-semibold" style="color: var(--arch-ink);">
+                            Angkor Wat West-Facing Spatial Plan
+                        </h3>
+                        <svg viewBox="0 0 360 220" class="w-full max-w-md mx-auto rounded-xl border" style="border-color: var(--arch-border); background: var(--arch-surface-alt);" role="img" aria-label="Interactive 2D schematic plan of Angkor Wat concentric enclosures">
+                            <!-- Moat -->
+                            <rect data-fallback-hotspot="surrounding-moat" x="14" y="14" width="332" height="192" rx="6" fill="rgba(29,110,115,0.22)" stroke="#1D6E73" stroke-width="2" class="cursor-pointer" />
+                            <!-- Causeway (West left -> East right) -->
+                            <rect data-fallback-hotspot="causeway-naga" x="14" y="102" width="110" height="16" fill="#C7B08F" stroke="#9E6E16" stroke-width="1.5" class="cursor-pointer" />
+                            <!-- 3rd Enclosure (Bas-reliefs) -->
+                            <rect data-fallback-hotspot="concentric-galleries" x="118" y="42" width="186" height="136" fill="rgba(199,176,143,0.35)" stroke="#9E6E16" stroke-width="2.5" class="cursor-pointer" />
+                            <!-- Western Gopura -->
+                            <rect data-fallback-hotspot="western-gopura" x="112" y="92" width="16" height="36" fill="#9E6E16" class="cursor-pointer" />
+                            <!-- Preah Poan & Libraries -->
+                            <rect data-fallback-hotspot="courtyards-libraries" x="132" y="88" width="34" height="44" fill="rgba(158,110,22,0.35)" stroke="#9E6E16" stroke-width="1.2" class="cursor-pointer" />
+                            <!-- 2nd Enclosure -->
+                            <rect data-fallback-hotspot="concentric-galleries" x="166" y="64" width="114" height="92" fill="rgba(199,176,143,0.5)" stroke="#6E573E" stroke-width="2" class="cursor-pointer" />
+                            <!-- Bakan + 5 Quincunx Towers -->
+                            <g data-fallback-hotspot="central-sanctuary" class="cursor-pointer">
+                                <rect x="194" y="82" width="60" height="56" fill="#B3946B" stroke="#1D6E73" stroke-width="2" />
+                                <circle cx="224" cy="110" r="8" fill="#9E6E16" stroke="#FFFDF8" stroke-width="1.5" />
+                                <circle cx="200" cy="88" r="5" fill="#9E6E16" />
+                                <circle cx="248" cy="88" r="5" fill="#9E6E16" />
+                                <circle cx="200" cy="132" r="5" fill="#9E6E16" />
+                                <circle cx="248" cy="132" r="5" fill="#9E6E16" />
+                            </g>
+                            <text x="24" y="100" font-size="9" font-weight="700" fill="#1D6E73">WEST</text>
+                            <text x="314" y="113" font-size="9" font-weight="700" fill="#1D6E73">EAST</text>
+                            <text x="224" y="150" text-anchor="middle" font-size="8" font-weight="700" fill="#4A4035">BAKAN • 5 TOWERS</text>
+                        </svg>
+                        <p class="text-xs leading-relaxed" style="color: var(--arch-ink-muted);">
+                            WebGL acceleration is unavailable in this context. Click any zone on the schematic or select a sector below to inspect cited historical notes.
+                        </p>
+                        <div id="fallbackHotspotButtons" class="flex flex-wrap justify-center gap-2 pt-1"></div>
+                    </div>
+                </div>
+
+                <!-- Projected 3D Marker Layers -->
+                <div id="angkorHotspotMarkersLayer" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+                <div id="angkorReliefMarkersLayer" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+                <div id="angkorHeritageMarkersLayer" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
+                <!-- Thin Connecting Line Between Hotspot & Floating Card -->
+                <svg id="hotspotConnectorSvg" class="hidden md:block absolute inset-0 w-full h-full z-10 pointer-events-none" aria-hidden="true">
+                    <line id="hotspotConnectorLine" x1="0" y1="0" x2="0" y2="0" stroke="#1D6E73" stroke-width="1.1" stroke-dasharray="3 3" opacity="0" />
+                    <circle id="hotspotConnectorDot" cx="0" cy="0" r="3" fill="#D7A84A" opacity="0" />
+                </svg>
+
+                <!-- Floating / Bottom-Sheet Historical & Relief Discovery Card -->
+                <div id="angkorHotspotCard"
+                     role="region"
+                     aria-label="Selected Architectural or Relief Hotspot Details"
+                     class="hidden z-30 archive-glass-card rounded-2xl p-4 sm:p-5 w-[calc(100%-1.5rem)] max-w-sm md:w-80 transition-all duration-200
+                            fixed bottom-3 left-1/2 -translate-x-1/2 md:absolute md:bottom-auto md:left-auto md:translate-x-0">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div id="hcCategory" class="text-[10px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">
+                                ARCHITECTURE • ANGKOR WAT
+                            </div>
+                            <h3 id="hcTitle" class="text-sm sm:text-base font-extrabold mt-0.5 leading-snug" style="color: var(--arch-ink);">
+                                CENTRAL SANCTUARY
+                            </h3>
+                            <div id="hcKhmerTitle" class="text-[11px] font-semibold" style="color: var(--arch-gold);"></div>
+                            <span id="hcCertaintyBadge" class="inline-block text-[9px] font-bold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full mt-1 border cert-verified">
+                                Verified Record
+                            </span>
+                        </div>
+                        <button id="closeHotspotCardBtn" type="button" aria-label="Close hotspot card"
+                                class="text-xs font-bold px-1.5 py-0.5 rounded" style="color: var(--arch-ink-subtle);">
+                            ✕
+                        </button>
+                    </div>
+
+                    <p id="hcShortDesc" class="mt-2 text-xs leading-relaxed" style="color: var(--arch-ink-muted);"></p>
+
+                    <div class="mt-3 pt-2.5 border-t space-y-2 text-xs" style="border-color: var(--arch-border);">
+                        <div>
+                            <div id="hcSigLabel" class="text-[10px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-gold);">
+                                Historical Significance
+                            </div>
+                            <p id="hcSignificance" class="leading-snug mt-0.5" style="color: var(--arch-ink);"></p>
+                        </div>
+                        <div>
+                            <div id="hcSymLabel" class="text-[10px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-cyan);">
+                                Symbolism
+                            </div>
+                            <p id="hcSymbolism" class="leading-snug mt-0.5" style="color: var(--arch-ink);"></p>
+                        </div>
+                    </div>
+
+                    <div class="mt-3.5 pt-2.5 border-t flex items-center justify-between gap-2" style="border-color: var(--arch-border);">
+                        <span id="hcPeriod" class="text-[10px] font-semibold tracking-wider uppercase" style="color: var(--arch-ink-subtle);"></span>
+                        <button id="exploreAreaBtn" type="button"
+                                class="text-[11px] font-bold tracking-[0.12em] uppercase transition hover:underline"
+                                style="color: var(--arch-gold);">
+                            EXPLORE THIS AREA →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Deeper Educational Dossier Side Panel -->
+                <aside id="angkorSideDrawer"
+                       aria-label="Architectural Dossier Side Panel"
+                       class="hidden absolute top-16 right-3 bottom-14 z-30 w-[calc(100%-1.5rem)] sm:w-96 archive-glass-card rounded-2xl p-5 overflow-y-auto space-y-4">
+                    <div class="flex items-start justify-between gap-2 border-b pb-3" style="border-color: var(--arch-border);">
+                        <div>
+                            <div id="drawerCategory" class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan);">
+                                ARCHIVE DOSSIER
+                            </div>
+                            <h3 id="drawerTitle" class="text-base sm:text-lg font-extrabold mt-0.5 leading-snug" style="color: var(--arch-ink);">
+                                Angkor Wat Overview
+                            </h3>
+                        </div>
+                        <button id="closeSideDrawerBtn" type="button" aria-label="Close side dossier panel"
+                                class="px-2 py-1 rounded-lg text-xs font-bold border" style="border-color: var(--arch-border); color: var(--arch-ink-muted);">
+                            ✕
+                        </button>
+                    </div>
+                    <div id="drawerBody" class="space-y-3 text-xs leading-relaxed" style="color: var(--arch-ink-muted);"></div>
+                </aside>
+
+                <!-- Non-Trapping Guided Tour Bar -->
+                <div id="guidedTourBar"
+                     role="region"
+                     aria-label="Guided Tour Controls"
+                     class="hidden absolute bottom-12 sm:bottom-3 left-1/2 -translate-x-1/2 z-30 archive-glass-card rounded-2xl px-3.5 py-2 flex items-center gap-2 sm:gap-3 max-w-[95vw]">
+                    <button id="tourPrevBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase">← PREV</button>
+                    <span id="tourCounter" class="text-[11px] font-extrabold tracking-[0.16em] uppercase px-1" style="color: var(--arch-gold);">01 / 08</span>
+                    <button id="tourNextBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-cyan);">NEXT →</button>
+                    <span class="h-4 w-[1px]" style="background: var(--arch-border);" aria-hidden="true"></span>
+                    <button id="tourExitBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-gold);">EXIT</button>
+                </div>
+
+                <!-- Bottom Left: Subtle Fading UX Micro-Labels + Compass -->
+                <div class="absolute bottom-3 left-3 z-10 flex items-center gap-2.5 pointer-events-none">
+                    <div class="archive-glass-card rounded-full w-8 h-8 flex items-center justify-center text-[8px] font-extrabold" title="Orientation: Angkor Wat faces West (+Z)">
+                        <span id="angkorCompassNeedle" class="inline-block transition-transform duration-150" style="color: var(--arch-gold);">W↑</span>
+                    </div>
+                    <div id="angkorUxHints"
+                         class="hidden lg:flex items-center gap-2 text-[9px] font-bold tracking-[0.18em] uppercase transition-opacity duration-1000"
+                         style="color: var(--arch-ink-subtle);">
+                        <span>DRAG ROTATE</span>
+                        <span>•</span>
+                        <span>SCROLL ZOOM</span>
+                        <span>•</span>
+                        <span>HOVER RELIEFS &amp; DEVATAS</span>
+                    </div>
+                </div>
+
+                <!-- Bottom Right: Smooth 3-Scale Viewpoint Controls + Live LOD Indicator -->
+                <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
+                    <span id="angkorLodReadout" class="hidden sm:inline-block archive-glass-card px-2.5 py-1.5 rounded-xl text-[9px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-cyan);">
+                        LOD 0 • SILHOUETTE
+                    </span>
+                    <div class="archive-glass-card rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Camera Exploration Scale">
+                        <button type="button" data-scale="distant" aria-pressed="true"
+                                class="scale-view-btn archive-instrument-btn px-2 py-1 rounded-lg text-[9px] font-bold tracking-[0.12em] uppercase">
+                            DISTANT
+                        </button>
+                        <button type="button" data-scale="architectural" aria-pressed="false"
+                                class="scale-view-btn archive-instrument-btn px-2 py-1 rounded-lg text-[9px] font-bold tracking-[0.12em] uppercase">
+                            TOWERS
+                        </button>
+                        <button type="button" data-scale="detail" aria-pressed="false"
+                                class="scale-view-btn archive-instrument-btn px-2 py-1 rounded-lg text-[9px] font-bold tracking-[0.12em] uppercase">
+                            DETAIL
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compact Verified Architecture & Source Strip -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div class="archive-glass-card rounded-2xl p-4 space-y-1">
+                    <div class="text-[10px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">Verified Dimensions</div>
+                    <p class="text-xs leading-relaxed" style="color: var(--arch-ink-muted);">
+                        Outer moat ~190 m wide (5.5 km perimeter); 3rd Enclosure 187 × 215 m; 2nd Enclosure 100 × 115 m; Bakan 60 × 60 m; central tower ~65 m above ground.
+                    </p>
+                </div>
+                <div class="archive-glass-card rounded-2xl p-4 space-y-1">
+                    <div class="text-[10px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">Relief &amp; Sculpture Coverage</div>
+                    <p class="text-xs leading-relaxed" style="color: var(--arch-ink-muted);">
+                        5 interactive 3rd-enclosure bas-relief panels &amp; 4 distinct Devata carving niches (tri-crest, braided loops, five-lobed crown, weathered/unfinished). Hover or zoom to LOD 2.
+                    </p>
+                </div>
+                <div class="archive-glass-card rounded-2xl p-4 space-y-1">
+                    <div class="text-[10px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">Authoritative References</div>
+                    <p class="text-xs leading-relaxed" style="color: var(--arch-ink-muted);">
+                        UNESCO World Heritage Centre (#668), APSARA National Authority, Maurice Glaize (EFEO), World Monuments Fund (2006–2013), GACP, &amp; LiDAR surveys (Fletcher et al., 2015).
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t py-6 px-4 sm:px-8 mt-8" style="border-color: var(--arch-border); background: var(--arch-surface-alt);">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style="color: var(--arch-ink-muted);">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background: var(--arch-gold);" aria-hidden="true"></span>
+                <span class="font-bold tracking-[0.14em] uppercase" style="color: var(--arch-ink);">KHMER TIME ARCHIVE</span>
+                <span>• Angkor Wat 3D Heritage Reconstruction</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="./cambodia-history.html#angkor" class="hover:underline">Archive Hub</a>
+                <a href="./khmer-time-archive.html#angkor" class="hover:underline">Angkor Era Chamber</a>
+                <a href="./origins-data-lab.html" class="hover:underline">Origins Data Lab</a>
+                <a href="./phnom-penh-3d.html" class="hover:underline">Phnom Penh 3D</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="./angkor-wat-3d-engine.js?v=1"></script>
+</body>
+</html>

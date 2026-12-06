@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khmer Time Archive — Phnom Penh 3D Historical City Explorer</title>
+    <link rel="stylesheet" href="./khmer-explorers-utilities.css?v=1" />
+    <script src="../assets/js/cmc-auth-gate.js"></script>
+    <script>
+        try {
+            var savedTheme = localStorage.getItem('cmc-theme');
+            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+        } catch (_) {
+            document.documentElement.dataset.theme = 'light';
+        }
+    </script>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        :root,
+        [data-theme="light"],
+        [data-archive-theme="light"] {
+            --arch-bg-0: #F0E8D7;
+            --arch-bg-1: #F6F0E4;
+            --arch-surface: #FFFDF8;
+            --arch-surface-alt: #EFE8DA;
+            --arch-ink: #1F1B16;
+            --arch-ink-muted: #4A4035;
+            --arch-ink-subtle: #6E6254;
+            --arch-border: #DCD1BE;
+            --arch-gold: #9E6E16;
+            --arch-gold-bright: #B8872B;
+            --arch-cyan: #1D6E73;
+            --arch-wire: #2C98A0;
+            --arch-glass-bg: rgba(246, 240, 228, 0.90);
+            --arch-glass-border: rgba(158, 110, 22, 0.34);
+            --arch-grid-line: rgba(44, 152, 160, 0.14);
+            --arch-grid-major: rgba(29, 110, 115, 0.22);
+            --arch-shadow: 0 14px 34px -12px rgba(31, 27, 22, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+            --arch-tab-active-bg: #29231C;
+            --arch-tab-active-fg: #FAF6EE;
+            --arch-ui-speed: 380ms;
+        }
+        [data-theme="dark"],
+        [data-archive-theme="dark"] {
+            --arch-bg-0: #081012;
+            --arch-bg-1: #0D181A;
+            --arch-surface: #142124;
+            --arch-surface-alt: #0D181A;
+            --arch-ink: #ECE5D6;
+            --arch-ink-muted: #AAB8B6;
+            --arch-ink-subtle: #7E9290;
+            --arch-border: rgba(49, 192, 197, 0.26);
+            --arch-gold: #D3AA55;
+            --arch-gold-bright: #E3C276;
+            --arch-cyan: #48C3C5;
+            --arch-wire: #31C0C5;
+            --arch-glass-bg: rgba(10, 21, 23, 0.90);
+            --arch-glass-border: rgba(72, 195, 197, 0.34);
+            --arch-grid-line: rgba(28, 109, 114, 0.16);
+            --arch-grid-major: rgba(49, 192, 197, 0.26);
+            --arch-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(72, 195, 197, 0.14);
+            --arch-tab-active-bg: #D3AA55;
+            --arch-tab-active-fg: #081012;
+            --arch-ui-speed: 420ms;
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans Khmer', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--arch-bg-0);
+            color: var(--arch-ink);
+            overflow-x: hidden;
+        }
+        .tab-active {
+            background-color: var(--arch-tab-active-bg);
+            color: var(--arch-tab-active-fg);
+            border-color: var(--arch-tab-active-bg);
+        }
+        .tab-inactive {
+            background-color: var(--arch-surface-alt);
+            color: var(--arch-ink-muted);
+            border-color: var(--arch-border);
+        }
+        .tab-inactive:hover { color: var(--arch-ink); border-color: var(--arch-gold); }
+        .archive-ui-transition {
+            transition: background-color var(--arch-ui-speed) ease, color var(--arch-ui-speed) ease, border-color var(--arch-ui-speed) ease;
+        }
+        .archive-drafting-grid {
+            background-color: var(--arch-bg-0);
+            background-image:
+                radial-gradient(circle at 22% 18%, rgba(184, 135, 43, 0.09) 0%, transparent 48%),
+                radial-gradient(circle at 80% 78%, rgba(44, 152, 160, 0.09) 0%, transparent 52%),
+                linear-gradient(to right, var(--arch-grid-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--arch-grid-line) 1px, transparent 1px),
+                linear-gradient(to right, var(--arch-grid-major) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--arch-grid-major) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px, 96px 96px, 96px 96px;
+            transition: background-color 0.75s ease, border-color 0.4s ease;
+        }
+        .archive-glass-card {
+            background: var(--arch-glass-bg);
+            color: var(--arch-ink);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--arch-glass-border);
+            box-shadow: var(--arch-shadow);
+            transition: background var(--arch-ui-speed) ease, color var(--arch-ui-speed) ease, border-color var(--arch-ui-speed) ease;
+        }
+        .archive-instrument-btn {
+            background: var(--arch-glass-bg);
+            color: var(--arch-ink);
+            border: 1px solid var(--arch-glass-border);
+            box-shadow: 0 4px 14px -6px rgba(8, 16, 18, 0.16);
+            transition: background var(--arch-ui-speed) ease, color var(--arch-ui-speed) ease, border-color var(--arch-ui-speed) ease;
+        }
+        .archive-instrument-btn:hover { border-color: var(--arch-cyan); }
+        .archive-instrument-btn[aria-pressed="true"],
+        .archive-instrument-btn[aria-expanded="true"] {
+            border-color: var(--arch-gold);
+            color: var(--arch-gold-bright);
+        }
+        @keyframes hotspotPulse {
+            0%, 100% { transform: scale(0.92); opacity: 0.45; }
+            50% { transform: scale(1.30); opacity: 0.88; }
+        }
+        .hotspot-ring-pulse { animation: hotspotPulse 2.8s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+            .hotspot-ring-pulse { animation: none !important; opacity: 0.7 !important; }
+            .archive-ui-transition, .archive-drafting-grid, .archive-glass-card, .archive-instrument-btn { transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body class="antialiased archive-ui-transition">
+
+    <!-- Top Sticky Archive Bar -->
+    <header class="sticky top-0 z-40 border-b backdrop-blur-md archive-ui-transition"
+            style="border-color: var(--arch-border); background: var(--arch-glass-bg);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full" style="background: var(--arch-gold);" aria-hidden="true"></span>
+                <div class="leading-tight">
+                    <div class="text-xs font-extrabold tracking-[0.18em] uppercase" style="color: var(--arch-ink);">
+                        KHMER TIME ARCHIVE
+                    </div>
+                    <div class="text-[10px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">
+                        CHAKTOMUK • 3D PHNOM PENH CITY ARCHIVE
+                    </div>
+                </div>
+            </div>
+
+            <nav aria-label="Archive Modules" class="flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase overflow-x-auto no-scrollbar">
+                <a href="./cambodia-history.html#modern" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Archive Hub</a>
+                <a href="./origins-data-lab.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Origins Lab</a>
+                <a href="./angkor-wat-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Angkor Wat 3D</a>
+            </nav>
+        </div>
+    </header>
+
+    <aside aria-label="Content review notice" class="max-w-7xl mx-auto px-4 sm:px-8 pt-3 text-xs" style="color: var(--arch-ink-subtle);">
+        Historical content has not yet been independently verified. Urban massing, rivers, and landmark models are illustrative spatial reconstructions.
+    </aside>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-5">
+
+        <!-- Synced 5-Era Archive Timeline Bar -->
+        <div class="border rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+             style="background: var(--arch-surface-alt); border-color: var(--arch-border);">
+            <div class="text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-ink-subtle);">
+                Archive Timeline Sync
+            </div>
+            <nav aria-label="Khmer Time Archive Eras" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <a href="./khmer-time-archive.html#origins" class="tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">ORIGINS</a>
+                <a href="./khmer-time-archive.html#early" class="tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">EARLY KINGDOMS</a>
+                <a href="./khmer-time-archive.html#angkor" class="tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">ANGKOR</a>
+                <a href="./khmer-time-archive.html#middle" class="tab-inactive px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">MIDDLE PERIOD</a>
+                <a href="./khmer-time-archive.html#modern" aria-current="page" class="tab-active px-3 py-1 rounded-lg text-[11px] font-bold tracking-[0.12em] uppercase border transition whitespace-nowrap">◆ MODERN CAMBODIA</a>
+            </nav>
+            <a href="./khmer-time-archive.html#modern" class="text-[11px] font-semibold hover:underline whitespace-nowrap" style="color: var(--arch-cyan);">
+                Open Modern Era Chamber →
+            </a>
+        </div>
+
+        <!-- SECTION: 3D PHNOM PENH HISTORICAL CITY EXPLORER -->
+        <section id="section-phnom-penh-3d" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-cyan);">
+                        CHAKTOMUK CONFLUENCE • URBAN ARCHIVE RECONSTRUCTION
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold" style="color: var(--arch-ink);">
+                        3D Phnom Penh Historical City Explorer
+                    </h1>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="ppConnectionsBtn" type="button" aria-pressed="false"
+                            class="archive-instrument-btn px-3.5 py-2 rounded-xl text-[10px] font-bold tracking-[0.15em] uppercase"
+                            style="color: var(--arch-cyan);">
+                        HISTORICAL CONNECTIONS
+                    </button>
+                    <button id="ppLightingModeBtn" type="button" aria-pressed="false"
+                            class="archive-instrument-btn px-3.5 py-2 rounded-xl text-[10px] font-bold tracking-[0.15em] uppercase"
+                            style="color: var(--arch-gold);">
+                        ☀ DAYLIGHT ARCHIVE
+                    </button>
+                    <button id="explorePhnomPenhBtn" type="button"
+                            class="archive-instrument-btn px-4 py-2 rounded-xl text-[10px] font-bold tracking-[0.16em] uppercase"
+                            style="color: var(--arch-gold);">
+                        EXPLORE PHNOM PENH →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Archive Companion Prompt Strip -->
+            <div class="archive-glass-card rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rotate-45 shrink-0" style="background: var(--arch-gold);" aria-hidden="true"></span>
+                    <span class="text-[10px] font-bold tracking-[0.18em] uppercase shrink-0" style="color: var(--arch-cyan);">
+                        ARCHIVE COMPANION:
+                    </span>
+                    <span id="ppCompanionPrompt" class="text-xs truncate" style="color: var(--arch-ink);">
+                        “Select a highlighted landmark to explore Phnom Penh.”
+                    </span>
+                </div>
+                <span class="hidden sm:inline text-[9px] font-bold tracking-[0.16em] uppercase shrink-0" style="color: var(--arch-ink-muted);">
+                    CHAKTOMUK • 4 RIVERS
+                </span>
+            </div>
+
+            <!-- Connection Legend (visible when Historical Connections active) -->
+            <div id="ppConnectionsLegend" class="hidden archive-glass-card rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-2 text-[10px]">
+                <span class="font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">ACTIVE LINKS:</span>
+                <span class="px-2 py-0.5 rounded border" style="border-color: var(--arch-border);">Wat Phnom ↔ Royal Palace (History)</span>
+                <span class="px-2 py-0.5 rounded border" style="border-color: var(--arch-border);">Royal Palace ↔ National Museum (Architecture)</span>
+                <span class="px-2 py-0.5 rounded border" style="border-color: var(--arch-border);">Royal Palace ↔ Chaktomuk (Urban Development)</span>
+                <span class="px-2 py-0.5 rounded border" style="border-color: var(--arch-border);">National Museum ↔ Independence Mon. (Culture)</span>
+                <span class="px-2 py-0.5 rounded border" style="border-color: var(--arch-border);">Independence Mon. ↔ Central Market (Urban Dev.)</span>
+                <span class="px-2 py-0.5 rounded border" style="border-color: var(--arch-border);">Royal Palace ↔ Sisowath Quay (Riverfront &amp; Civic)</span>
+            </div>
+
+            <!-- Interactive 3D Central Phnom Penh Viewport Shell -->
+            <div id="ppViewportShell"
+                 class="relative w-full h-[580px] sm:h-[650px] lg:h-[690px] rounded-3xl border archive-drafting-grid overflow-hidden shadow-md transition-all duration-500"
+                 style="border-color: var(--arch-border);">
+
+                <!-- Cinematic Transition Overlay -->
+                <div id="ppTransitionBanner"
+                     class="hidden pointer-events-none absolute inset-0 z-40 flex items-center justify-center backdrop-blur-sm transition-opacity duration-500"
+                     style="background: var(--arch-glass-bg);">
+                    <div class="archive-glass-card rounded-2xl px-7 py-5 text-center space-y-1">
+                        <div class="text-[10px] font-bold tracking-[0.24em] uppercase" style="color: var(--arch-gold);">KHMER TIME ARCHIVE</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold tracking-[0.14em] uppercase" style="color: var(--arch-ink);">PHNOM PENH</div>
+                        <div class="text-[10px] font-bold tracking-[0.22em] uppercase" style="color: var(--arch-cyan);">INTERACTIVE CITY ARCHIVE</div>
+                    </div>
+                </div>
+
+                <!-- Minimal Explorer Header -->
+                <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                    <div class="pointer-events-auto archive-glass-card rounded-xl px-3.5 py-2 flex items-center gap-3">
+                        <a href="./cambodia-history.html#modern" id="ppBackToArchiveLink"
+                           class="text-[10px] sm:text-[11px] font-bold tracking-[0.14em] uppercase transition hover:underline"
+                           style="color: var(--arch-gold);">
+                            ← KHMER TIME ARCHIVE
+                        </a>
+                        <span class="h-3.5 w-[1px]" style="background: var(--arch-border);" aria-hidden="true"></span>
+                        <div class="leading-tight">
+                            <div class="text-xs font-extrabold tracking-[0.12em] uppercase" style="color: var(--arch-ink);">PHNOM PENH</div>
+                            <div class="text-[9px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan);">LIVING CITY ARCHIVE</div>
+                        </div>
+                    </div>
+
+                    <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+                        <button id="ppSearchToggleBtn" type="button" aria-expanded="false"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.15em] uppercase">
+                            SEARCH
+                        </button>
+                        <button id="ppLandmarksToggleBtn" type="button" aria-pressed="true"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.15em] uppercase"
+                                style="color: var(--arch-cyan);">
+                            LANDMARKS
+                        </button>
+                        <button id="ppTimeLayersBtn" type="button" aria-expanded="false"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.15em] uppercase"
+                                style="color: var(--arch-gold);">
+                            TIME LAYERS
+                        </button>
+                        <button id="ppResetViewBtn" type="button"
+                                class="archive-instrument-btn px-3 py-2 rounded-xl text-[10px] font-bold tracking-[0.15em] uppercase">
+                            RESET VIEW
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search Overlay Box -->
+                <div id="ppSearchPanel"
+                     class="hidden absolute top-16 right-3 z-30 w-72 sm:w-80 archive-glass-card rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan);">SEARCH PHNOM PENH</span>
+                        <button id="ppSearchCloseBtn" type="button" aria-label="Close landmark search" class="text-xs" style="color: var(--arch-ink-muted);">✕</button>
+                    </div>
+                    <input id="ppSearchInput" type="search" placeholder="Filter Phnom Penh landmarks..."
+                           class="w-full px-3 py-2 rounded-xl text-xs border focus:outline-none"
+                           style="background: var(--arch-surface); color: var(--arch-ink); border-color: var(--arch-border);" />
+                    <div id="ppSearchResults" class="max-h-48 overflow-y-auto space-y-1"></div>
+                </div>
+
+                <!-- Time Layers Slider Panel -->
+                <div id="ppTimeLayersPanel"
+                     class="hidden absolute top-16 right-3 z-30 w-72 sm:w-80 archive-glass-card rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-gold);">TIME LAYERS</span>
+                        <button id="ppTimeLayersCloseBtn" type="button" aria-label="Close time layers" class="text-xs" style="color: var(--arch-ink-muted);">✕</button>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-ink-muted);">
+                        <span>PAST</span>
+                        <span id="ppTimeLayerReadout" style="color: var(--arch-cyan);">PRESENT ARCHIVE</span>
+                        <span>PRESENT</span>
+                    </div>
+                    <input id="ppTimeLayerSlider" type="range" min="0" max="100" value="100"
+                           aria-label="Historical time layer position from past to present"
+                           class="w-full cursor-pointer" style="accent-color: #1D6E73;" />
+                    <p id="ppTimeLayerNote" class="text-[11px] leading-relaxed" style="color: var(--arch-ink-muted);">
+                        Current central Phnom Penh urban massing aligned with heritage landmarks along the Chaktomuk riverfront.
+                    </p>
+                </div>
+
+                <!-- 3D Canvas Host & Connector SVG -->
+                <div id="ppCanvasHost" class="w-full h-full relative"></div>
+                <svg id="ppConnectorSvg" class="pointer-events-none absolute inset-0 w-full h-full z-20" aria-hidden="true">
+                    <line id="ppConnectorLine" x1="0" y1="0" x2="0" y2="0" stroke="#9E6E16" stroke-width="1.2" stroke-dasharray="3 3" opacity="0" />
+                </svg>
+
+                <!-- Hover / Active Landmark Card -->
+                <div id="ppLandmarkCard"
+                     class="hidden z-30 archive-glass-card rounded-2xl p-4 w-full sm:w-80 max-w-[calc(100vw-2rem)] bottom-3 left-3 right-3 sm:bottom-auto sm:left-auto sm:right-auto fixed sm:absolute space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div id="ppCardCategory" class="text-[9px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-cyan);">CULTURAL LANDMARK</div>
+                            <div id="ppCardTitle" class="text-sm font-extrabold leading-snug" style="color: var(--arch-ink);">LANDMARK NAME</div>
+                            <div id="ppCardSub" class="text-[10px] font-semibold tracking-[0.14em] uppercase" style="color: var(--arch-gold);">PHNOM PENH • CAMBODIA</div>
+                        </div>
+                        <button id="ppCardCloseBtn" type="button" aria-label="Close landmark card" class="text-xs px-1.5 py-0.5 rounded" style="color: var(--arch-ink-muted);">✕</button>
+                    </div>
+                    <div id="ppCardBadge" class="hidden text-[9px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan);">LANDMARK IDENTIFIED</div>
+                    <p id="ppCardDesc" class="text-xs leading-relaxed" style="color: var(--arch-ink-muted);"></p>
+                    <div class="pt-1 border-t" style="border-color: var(--arch-border);">
+                        <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">HISTORICAL SIGNIFICANCE</div>
+                        <p id="ppCardSig" class="text-[11px] leading-snug mt-0.5" style="color: var(--arch-ink);"></p>
+                    </div>
+                    <div class="pt-1 flex items-center justify-between gap-2">
+                        <button id="ppExploreLandmarkBtn" type="button" class="text-[10px] font-bold tracking-[0.16em] uppercase transition hover:underline" style="color: var(--arch-gold);">
+                            EXPLORE LANDMARK →
+                        </button>
+                        <span id="ppCardPeriod" class="text-[10px]" style="color: var(--arch-ink-muted);"></span>
+                    </div>
+                </div>
+
+                <!-- Deeper Historical Side Panel -->
+                <aside id="ppDetailDrawer"
+                       aria-label="Phnom Penh Landmark Historical Dossier"
+                       class="hidden absolute top-16 bottom-12 right-3 z-30 w-[calc(100%-1.5rem)] sm:w-96 archive-glass-card rounded-2xl p-4 sm:p-5 overflow-y-auto space-y-3">
+                    <div class="flex items-start justify-between gap-2 border-b pb-2.5" style="border-color: var(--arch-border);">
+                        <div>
+                            <div id="ppDrawerCategory" class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan);"></div>
+                            <h2 id="ppDrawerTitle" class="text-base font-extrabold" style="color: var(--arch-ink);"></h2>
+                            <div id="ppDrawerKhmer" class="text-xs font-semibold" style="color: var(--arch-gold);"></div>
+                        </div>
+                        <button id="ppDrawerCloseBtn" type="button" aria-label="Close landmark dossier" class="px-2 py-1 rounded-lg text-xs border" style="border-color: var(--arch-border); color: var(--arch-ink-muted);">✕</button>
+                    </div>
+                    <div class="space-y-2.5 text-xs leading-relaxed">
+                        <div>
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">HISTORICAL OVERVIEW</div>
+                            <p id="ppDrawerOverview" class="mt-0.5" style="color: var(--arch-ink-muted);"></p>
+                        </div>
+                        <div>
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">CULTURAL SIGNIFICANCE</div>
+                            <p id="ppDrawerCultural" class="mt-0.5" style="color: var(--arch-ink-muted);"></p>
+                        </div>
+                        <div>
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">ARCHITECTURAL NOTES</div>
+                            <p id="ppDrawerArch" class="mt-0.5" style="color: var(--arch-ink-muted);"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <div class="p-2 rounded-xl border" style="background: var(--arch-surface); border-color: var(--arch-border);">
+                                <div class="text-[9px] font-bold tracking-[0.15em] uppercase" style="color: var(--arch-cyan);">HISTORICAL PERIOD</div>
+                                <div id="ppDrawerPeriod" class="text-[11px] font-semibold mt-0.5" style="color: var(--arch-ink);"></div>
+                            </div>
+                            <div class="p-2 rounded-xl border" style="background: var(--arch-surface); border-color: var(--arch-border);">
+                                <div class="text-[9px] font-bold tracking-[0.15em] uppercase" style="color: var(--arch-cyan);">THEN &amp; NOW</div>
+                                <div id="ppDrawerThenNow" class="text-[11px] mt-0.5" style="color: var(--arch-ink-muted);"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-gold);">RELATED PLACES</div>
+                            <div id="ppDrawerRelated" class="flex flex-wrap gap-1.5 mt-1"></div>
+                        </div>
+                        <div class="pt-1 border-t" style="border-color: var(--arch-border);">
+                            <div class="text-[9px] font-bold tracking-[0.16em] uppercase" style="color: var(--arch-cyan);">SOURCES</div>
+                            <p id="ppDrawerSources" class="text-[11px] mt-0.5" style="color: var(--arch-ink-muted);"></p>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Bottom Micro-Instruction Label -->
+                <div class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap text-[9px] sm:text-[10px] font-bold tracking-[0.18em] uppercase px-3 py-1 rounded-full border backdrop-blur-sm"
+                     style="color: var(--arch-ink-muted); background: var(--arch-glass-bg); border-color: var(--arch-glass-border);">
+                    DRAG TO ROTATE • SCROLL TO ZOOM • SELECT LANDMARKS
+                </div>
+            </div>
+
+            <!-- Guided City Tour Bar -->
+            <div class="border rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 archive-ui-transition"
+                 style="background: var(--arch-surface-alt); border-color: var(--arch-border);">
+                <div class="flex items-center gap-2.5">
+                    <button id="ppStartTourBtn" type="button"
+                            class="archive-instrument-btn px-3.5 py-2 rounded-xl text-[10px] font-bold tracking-[0.16em] uppercase"
+                            style="color: var(--arch-gold);">
+                        START CITY TOUR
+                    </button>
+                    <span id="ppTourStatusLabel" class="text-xs" style="color: var(--arch-ink-muted);">
+                        Free 3D city exploration active.
+                    </span>
+                </div>
+                <div id="ppTourControls" class="hidden flex items-center gap-2">
+                    <button id="ppTourPrevBtn" type="button" class="archive-instrument-btn px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase">← PREVIOUS</button>
+                    <span id="ppTourCounter" class="text-[11px] font-bold tracking-[0.16em] uppercase px-1" style="color: var(--arch-cyan);">STOP 01 / 07</span>
+                    <button id="ppTourNextBtn" type="button" class="archive-instrument-btn px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase">NEXT →</button>
+                    <button id="ppTourExitBtn" type="button" class="archive-instrument-btn px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-gold);">EXIT TOUR</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t py-6 px-4 sm:px-8 mt-8 archive-ui-transition"
+            style="border-color: var(--arch-border); background: var(--arch-surface-alt);">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs" style="color: var(--arch-ink-muted);">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background: var(--arch-gold);" aria-hidden="true"></span>
+                <span class="font-bold tracking-[0.14em] uppercase" style="color: var(--arch-ink);">KHMER TIME ARCHIVE</span>
+                <span>• Phnom Penh Historical City Explorer</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="./cambodia-history.html#modern" class="hover:underline">Archive Hub</a>
+                <a href="./khmer-time-archive.html#middle" class="hover:underline">Middle Period</a>
+                <a href="./khmer-time-archive.html#modern" class="hover:underline">Modern Cambodia</a>
+                <a href="./origins-data-lab.html" class="hover:underline">Origins Data Lab</a>
+                <a href="./angkor-wat-3d.html" class="hover:underline">Angkor Wat 3D</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* =========================================================================
+         * 1. SHARED ARCHIVE THEME STATE (SYNCED WITH GLOBAL cmc-theme)
+         * ========================================================================= */
+        const ARCHIVE_THEMES = {
+            light: {
+                key: 'light',
+                label: '☀ DAYLIGHT ARCHIVE',
+                bgHex: 0xF2EBDD, groundHex: 0xECE2CE, parkHex: 0xB8CBB2,
+                roadHex: 0xFAF6EE, roadEdgeHex: 0x9E6E16, blockHex: 0xD5C39F,
+                blockWireHex: 0x2C98A0, landmarkStoneHex: 0xC89B43, landmarkGoldHex: 0xB8872B,
+                terracottaHex: 0xA64B38, waterHex: 0x73B8BB, waterEdgeHex: 0x2C98A0,
+                wireHex: 0x2C98A0, gridOpacity: 0.16,
+                hemiSkyHex: 0xFFFBF2, hemiGroundHex: 0x8D673B, hemiIntensity: 1.15,
+                sunColorHex: 0xFFE8BF, sunIntensity: 1.75, fillColorHex: 0x2C98A0, fillIntensity: 0.34
+            },
+            dark: {
+                key: 'dark',
+                label: '☾ NIGHT ARCHIVE',
+                bgHex: 0x081012, groundHex: 0x0D181A, parkHex: 0x122628,
+                roadHex: 0x182A2E, roadEdgeHex: 0xD3AA55, blockHex: 0x1E2B2E,
+                blockWireHex: 0x31C0C5, landmarkStoneHex: 0xC79536, landmarkGoldHex: 0xE3C276,
+                terracottaHex: 0x9C4434, waterHex: 0x092C30, waterEdgeHex: 0x237F86,
+                wireHex: 0x31C0C5, gridOpacity: 0.19,
+                hemiSkyHex: 0x22464B, hemiGroundHex: 0x081012, hemiIntensity: 0.72,
+                sunColorHex: 0xE3C276, sunIntensity: 1.35, fillColorHex: 0x31C0C5, fillIntensity: 0.78
+            }
+        };
+
+        let activeTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        let sceneThemeCallback = null;
+
+        function applyArchiveTheme(theme) {
+            activeTheme = theme === 'dark' ? 'dark' : 'light';
+            const cfg = ARCHIVE_THEMES[activeTheme];
+            document.documentElement.dataset.theme = activeTheme;
+            document.body.setAttribute('data-archive-theme', activeTheme);
+            const btn = document.getElementById('ppLightingModeBtn');
+            if (btn) {
+                btn.setAttribute('aria-pressed', String(activeTheme === 'dark'));
+                btn.textContent = cfg.label;
+            }
+            try { localStorage.setItem('cmc-theme', activeTheme); } catch (_) {}
+            if (typeof sceneThemeCallback === 'function') sceneThemeCallback(activeTheme);
+        }
+
+        /* =========================================================================
+         * 2. PHNOM PENH LANDMARK DATASET & HISTORICAL CONNECTIONS
+         * ========================================================================= */
+        const PHNOM_PENH_LANDMARKS = [
+            {
+                id: 'wat-phnom',
+                name: 'Wat Phnom',
+                khmerName: 'វត្តភ្នំ • Wat Phnom Daun Penh',
+                category: 'RELIGIOUS / HISTORICAL ORIGIN',
+                tier: 'city',
+                pos: [-2.4, 0.05, -3.4],
+                camPos: [-6.8, 5.2, 2.2],
+                target: [-2.4, 0.7, -3.4],
+                shortDesc: 'Hilltop pagoda sanctuary crowning the small rise that gave Phnom Penh its name.',
+                significance: 'Marks the founding sacred hill associated with Lady Penh and early Chaktomuk urban settlement.',
+                culturalSignificance: 'Enduring spiritual landmark and public hilltop sanctuary in northern central Phnom Penh.',
+                architecturalNotes: 'Elevated laterite/masonry hill terrace topped by a banded bell stupa (chedei), sanctuary vihara, and grand eastern staircase.',
+                period: '14th Century origins; rebuilt across later centuries',
+                thenNow: 'From sacred hilltop origin to a leafy urban sanctuary surrounded by central avenues.',
+                related: ['chaktomuk-confluence', 'royal-palace'],
+                sources: 'Khmer Time Archive Urban Gazetteer'
+            },
+            {
+                id: 'royal-palace',
+                name: 'Royal Palace & Silver Pagoda',
+                khmerName: 'ព្រះបរមរាជវាំង • Preah Barom Reacheaveang Chaktomuk',
+                category: 'ROYAL / CIVIC',
+                tier: 'city',
+                pos: [1.6, 0.05, 1.4],
+                camPos: [6.8, 4.8, 6.6],
+                target: [1.6, 0.55, 1.4],
+                shortDesc: 'Royal compound and Silver Pagoda precinct overlooking the Chaktomuk riverfront.',
+                significance: 'Seat of the Cambodian monarchy and ceremonial court architecture since the mid-19th century.',
+                culturalSignificance: 'Preserves royal regalia, Reamker murals, and classical Khmer court roofs along the riverfront.',
+                architecturalNotes: 'Walled enclosure featuring upturned tiered Khmer roof ridges, cruciform Throne Hall spire, and adjacent Silver Pagoda compound.',
+                period: 'Established 1860s (King Norodom era)',
+                thenNow: 'Active royal residence and ceremonial complex beside the Sisowath riverfront.',
+                related: ['chaktomuk-confluence', 'national-museum', 'sisowath-quay'],
+                sources: 'Khmer Time Archive Royal Precinct Notes'
+            },
+            {
+                id: 'national-museum',
+                name: 'National Museum of Cambodia',
+                khmerName: 'សារមន្ទីរជាតិ • Preah Reach Troap',
+                category: 'MUSEUM / CULTURAL',
+                tier: 'district',
+                pos: [0.4, 0.05, 0.1],
+                camPos: [4.6, 4.1, 4.8],
+                target: [0.4, 0.4, 0.1],
+                shortDesc: 'Terracotta-toned museum housing pre-Angkorian, Angkorian, and post-Angkorian Khmer sculpture.',
+                significance: 'Primary national repository of Khmer stone and bronze heritage immediately north of the Royal Palace.',
+                culturalSignificance: 'Connects prehistoric and Angkorian archaeological discoveries with public study and conservation.',
+                architecturalNotes: 'Traditional open-courtyard quadrangle with warm terracotta-red walls and sweeping Khmer-inspired pavilion rooflines.',
+                period: 'Opened 1920',
+                thenNow: 'National archaeological and sculptural collection in central Phnom Penh.',
+                related: ['royal-palace', 'independence-monument'],
+                sources: 'Khmer Time Archive Heritage Index'
+            },
+            {
+                id: 'chaktomuk-confluence',
+                name: 'Chaktomuk Four-Faces Confluence',
+                khmerName: 'ចតុមុខ • Four Rivers Confluence',
+                category: 'RIVERFRONT / WATERWAYS',
+                tier: 'city',
+                pos: [4.6, 0.05, 0.6],
+                camPos: [9.8, 6.2, 6.2],
+                target: [4.2, 0.15, 0.6],
+                shortDesc: 'Strategic junction where the Upper Mekong, Lower Mekong, Tonlé Sap, and Bassac rivers meet.',
+                significance: 'Geographic reason for Phnom Penh’s rise as a riverine crossroads and seasonal flood reversal gateway.',
+                culturalSignificance: 'Central stage for Bon Om Touk (Water Festival) and seasonal Tonlé Sap hydrological reversal.',
+                architecturalNotes: 'Defined by four intersecting fluvial branches, river embankments, and waterfront promenades.',
+                period: 'Geological & Historical River System',
+                thenNow: 'Dynamic four-branch river confluence framing eastern Phnom Penh.',
+                related: ['wat-phnom', 'royal-palace', 'sisowath-quay'],
+                sources: 'Mekong & Tonlé Sap Hydrological Archive'
+            },
+            {
+                id: 'independence-monument',
+                name: 'Independence Monument',
+                khmerName: 'វិមានឯករាជ្យ • Vimean Ekareach',
+                category: 'MONUMENTS / MEMORIALS',
+                tier: 'district',
+                pos: [-0.9, 0.05, 3.6],
+                camPos: [3.8, 4.2, 8.2],
+                target: [-0.9, 0.55, 3.6],
+                shortDesc: 'Lotus-form monument at the intersection of Norodom and Sihanouk boulevards.',
+                significance: 'Commemorates Cambodia’s independence from French protectorate rule in 1953.',
+                culturalSignificance: 'Focal civic landmark for national commemorations and ceremonial boulevard axes.',
+                architecturalNotes: 'Designed by Vann Molyvann with five tiered lotus-petal concrete bands inspired by classical Angkorian prasat towers.',
+                period: 'Dedicated 1958',
+                thenNow: 'Civic boulevard roundabout and national independence memorial.',
+                related: ['national-museum', 'central-market'],
+                sources: 'Modern Khmer Architecture Archive'
+            },
+            {
+                id: 'central-market',
+                name: 'Central Market (Phsar Thmei)',
+                khmerName: 'ផ្សារថ្មី • Phsar Thmei',
+                category: 'MARKETS / URBAN LANDMARK',
+                tier: 'district',
+                pos: [-3.3, 0.05, 0.4],
+                camPos: [-7.6, 4.6, 5.2],
+                target: [-3.3, 0.4, 0.4],
+                shortDesc: 'Distinctive Art Deco domed market hall with four radiating wings in downtown Phnom Penh.',
+                significance: 'Landmark of 1930s urban commercial planning and tropical civic engineering.',
+                culturalSignificance: 'Longstanding hub of daily commerce, textiles, craft goods, and city life.',
+                architecturalNotes: 'Central ribbed octagonal dome with four symmetrical barrel-vaulted radiating wings engineered for natural cross-ventilation.',
+                period: 'Completed 1937',
+                thenNow: 'Restored Art Deco market landmark at the heart of central Phnom Penh.',
+                related: ['independence-monument', 'wat-phnom'],
+                sources: 'Phnom Penh Urban Heritage Survey'
+            },
+            {
+                id: 'sisowath-quay',
+                name: 'Sisowath Quay Riverfront',
+                khmerName: 'មាត់ទន្លេ • Sisowath Quay',
+                category: 'PARKS / PUBLIC SPACES',
+                tier: 'street',
+                pos: [2.8, 0.05, 2.5],
+                camPos: [7.4, 3.5, 7.6],
+                target: [2.8, 0.2, 2.5],
+                shortDesc: 'Tree-lined riverfront promenade running along the western bank of the Tonlé Sap and Mekong.',
+                significance: 'Links royal, civic, and commercial quarters along a continuous public waterfront.',
+                culturalSignificance: 'Everyday gathering promenade for residents, walkers, and river observers.',
+                architecturalNotes: 'Linear waterfront esplanade pairing shaded walkways with historic shophouse facades.',
+                period: '19th – 20th Century Riverfront Development',
+                thenNow: 'Active pedestrian riverfront corridor along central Phnom Penh.',
+                related: ['royal-palace', 'chaktomuk-confluence'],
+                sources: 'Khmer Time Archive Urban Gazetteer'
+            }
+        ];
+
+        const PP_CONNECTIONS = [
+            { from: 'wat-phnom', to: 'royal-palace', rel: 'HISTORY' },
+            { from: 'royal-palace', to: 'national-museum', rel: 'ARCHITECTURE' },
+            { from: 'royal-palace', to: 'chaktomuk-confluence', rel: 'URBAN DEVELOPMENT' },
+            { from: 'national-museum', to: 'independence-monument', rel: 'CULTURE' },
+            { from: 'independence-monument', to: 'central-market', rel: 'URBAN DEVELOPMENT' },
+            { from: 'royal-palace', to: 'sisowath-quay', rel: 'RIVERFRONT & CIVIC' }
+        ];
+
+        function initPhnomPenhCityExplorer() {
+            const host = document.getElementById('ppCanvasHost');
+            if (!host) return;
+
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const isMobileDevice = (window.innerWidth || 1024) < 768;
+
+            const cardEl = document.getElementById('ppLandmarkCard');
+            const drawerEl = document.getElementById('ppDetailDrawer');
+            const companionPromptEl = document.getElementById('ppCompanionPrompt');
+            const searchPanel = document.getElementById('ppSearchPanel');
+            const searchToggleBtn = document.getElementById('ppSearchToggleBtn');
+            const searchCloseBtn = document.getElementById('ppSearchCloseBtn');
+            const searchInput = document.getElementById('ppSearchInput');
+            const searchResults = document.getElementById('ppSearchResults');
+            const timePanel = document.getElementById('ppTimeLayersPanel');
+            const timeBtn = document.getElementById('ppTimeLayersBtn');
+            const timeCloseBtn = document.getElementById('ppTimeLayersCloseBtn');
+            const timeSlider = document.getElementById('ppTimeLayerSlider');
+            const timeReadout = document.getElementById('ppTimeLayerReadout');
+            const timeNote = document.getElementById('ppTimeLayerNote');
+            const connBtn = document.getElementById('ppConnectionsBtn');
+            const connLegend = document.getElementById('ppConnectionsLegend');
+            const lightBtn = document.getElementById('ppLightingModeBtn');
+
+            let selectedLandmark = null;
+            let hoveredLandmark = null;
+            let cityTourIdx = 0;
+
+            function updateCompanionPrompt(text) {
+                if (companionPromptEl) companionPromptEl.textContent = '“' + text + '”';
+            }
+
+            let selectLandmarkDeeper = function (lm) {
+                selectedLandmark = lm;
+                openLandmarkDrawer(lm);
+                updateCompanionPrompt('Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
+            };
+
+            function openLandmarkDrawer(lm) {
+                if (!lm || !drawerEl) return;
+                document.getElementById('ppDrawerCategory').textContent = lm.category;
+                document.getElementById('ppDrawerTitle').textContent = lm.name;
+                document.getElementById('ppDrawerKhmer').textContent = lm.khmerName;
+                document.getElementById('ppDrawerOverview').textContent = lm.shortDesc;
+                document.getElementById('ppDrawerCultural').textContent = lm.culturalSignificance;
+                document.getElementById('ppDrawerArch').textContent = lm.architecturalNotes;
+                document.getElementById('ppDrawerPeriod').textContent = lm.period;
+                document.getElementById('ppDrawerThenNow').textContent = lm.thenNow;
+                document.getElementById('ppDrawerSources').textContent = lm.sources;
+                const relWrap = document.getElementById('ppDrawerRelated');
+                relWrap.innerHTML = (lm.related || []).map(rid => {
+                    const t = PHNOM_PENH_LANDMARKS.find(x => x.id === rid);
+                    return t ? '<button type="button" data-jump-id="' + t.id + '" class="pp-rel-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider" style="color: var(--arch-cyan);">' + t.name + '</button>' : '';
+                }).join('');
+                relWrap.querySelectorAll('.pp-rel-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const dest = PHNOM_PENH_LANDMARKS.find(x => x.id === btn.getAttribute('data-jump-id'));
+                        if (dest) selectLandmarkDeeper(dest);
+                    });
+                });
+                drawerEl.classList.remove('hidden');
+            }
+
+            // Theme toggle always active even without WebGL
+            if (lightBtn) {
+                lightBtn.addEventListener('click', () => applyArchiveTheme(activeTheme === 'dark' ? 'light' : 'dark'));
+            }
+            window.addEventListener('storage', (e) => {
+                if (e && e.key === 'cmc-theme' && (e.newValue === 'dark' || e.newValue === 'light')) applyArchiveTheme(e.newValue);
+            });
+            applyArchiveTheme(activeTheme);
+
+            // Search drawer always active even without WebGL
+            function renderSearchResults(q) {
+                if (!searchResults) return;
+                const term = (q || '').trim().toLowerCase();
+                const matches = PHNOM_PENH_LANDMARKS.filter(lm => !term || lm.name.toLowerCase().includes(term) || lm.category.toLowerCase().includes(term));
+                searchResults.innerHTML = matches.map(lm => (
+                    '<button type="button" data-search-id="' + lm.id + '" class="w-full text-left px-2.5 py-2 rounded-xl border border-transparent hover:border-[var(--arch-border)] transition">' +
+                        '<div class="text-xs font-bold" style="color: var(--arch-ink);">' + lm.name + '</div>' +
+                        '<div class="text-[9px] font-bold tracking-[0.14em] uppercase" style="color: var(--arch-cyan);">' + lm.category + '</div>' +
+                    '</button>'
+                )).join('');
+                searchResults.querySelectorAll('[data-search-id]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const found = PHNOM_PENH_LANDMARKS.find(x => x.id === btn.getAttribute('data-search-id'));
+                        if (found) {
+                            selectLandmarkDeeper(found);
+                            searchPanel.classList.add('hidden');
+                            searchToggleBtn.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                });
+            }
+            if (searchToggleBtn && searchPanel) {
+                searchToggleBtn.addEventListener('click', () => {
+                    const open = !searchPanel.classList.contains('hidden');
+                    searchPanel.classList.toggle('hidden', open);
+                    searchToggleBtn.setAttribute('aria-expanded', String(!open));
+                    if (!open) { renderSearchResults(searchInput ? searchInput.value : ''); if (searchInput) searchInput.focus(); }
+                });
+            }
+            if (searchCloseBtn && searchPanel) searchCloseBtn.addEventListener('click', () => { searchPanel.classList.add('hidden'); searchToggleBtn.setAttribute('aria-expanded', 'false'); });
+            if (searchInput) searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
+            if (document.getElementById('ppDrawerCloseBtn')) document.getElementById('ppDrawerCloseBtn').addEventListener('click', () => drawerEl.classList.add('hidden'));
+
+            let renderer = null;
+            try {
+                if (typeof THREE === 'undefined') throw new Error('Three.js not loaded');
+                renderer = new THREE.WebGLRenderer({ antialias: !isMobileDevice, alpha: true, powerPreference: 'high-performance' });
+            } catch (err) {
+                host.innerHTML =
+                    '<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-4">' +
+                        '<div class="archive-glass-card rounded-2xl p-6 max-w-xl space-y-3">' +
+                            '<div class="text-[10px] font-bold tracking-[0.2em] uppercase" style="color: var(--arch-gold);">3D CITY FALLBACK VIEW • CHAKTOMUK</div>' +
+                            '<h2 class="text-lg font-extrabold" style="color: var(--arch-ink);">Central Phnom Penh Spatial Archive</h2>' +
+                            '<p class="text-xs" style="color: var(--arch-ink-muted);">WebGL rendering is unavailable in this browser context. Select any landmark below or use Search to open its historical dossier.</p>' +
+                            '<div id="ppFallbackBtns" class="flex flex-wrap justify-center gap-2 pt-1"></div>' +
+                        '</div>' +
+                    '</div>';
+                const fb = document.getElementById('ppFallbackBtns');
+                if (fb) {
+                    PHNOM_PENH_LANDMARKS.forEach(lm => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'archive-instrument-btn px-3 py-1.5 rounded-lg text-[11px] font-bold';
+                        b.textContent = lm.name;
+                        b.addEventListener('click', () => openLandmarkDrawer(lm));
+                        fb.appendChild(b);
+                    });
+                }
+                return;
+            }
+
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(ARCHIVE_THEMES[activeTheme].bgHex, 0.011);
+            const camera = new THREE.PerspectiveCamera(40, Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight), 0.2, 140);
+            camera.position.set(0.5, 11.8, 14.5);
+
+            renderer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2));
+            renderer.shadowMap.enabled = !isMobileDevice;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            host.innerHTML = '';
+            host.appendChild(renderer.domElement);
+
+            const cfg0 = ARCHIVE_THEMES[activeTheme];
+            const hemi = new THREE.HemisphereLight(cfg0.hemiSkyHex, cfg0.hemiGroundHex, cfg0.hemiIntensity);
+            scene.add(hemi);
+            const sun = new THREE.DirectionalLight(cfg0.sunColorHex, cfg0.sunIntensity);
+            sun.position.set(12, 18, 10);
+            sun.castShadow = !isMobileDevice;
+            sun.shadow.mapSize.set(1024, 1024);
+            scene.add(sun);
+            const cyanFill = new THREE.DirectionalLight(cfg0.fillColorHex, cfg0.fillIntensity);
+            cyanFill.position.set(-10, 9, -9);
+            scene.add(cyanFill);
+
+            let ppNightMode = activeTheme === 'dark';
+            let ppThemeBlend = ppNightMode ? 1.0 : 0.0;
+            let showLandmarks = true;
+            let showConnections = false;
+            let hoverCloseTimer = null;
+            const scannedOnceIds = new Set();
+
+            const groundMat = new THREE.MeshStandardMaterial({ color: cfg0.groundHex, roughness: 0.9, metalness: 0.04 });
+            const parkMat = new THREE.MeshStandardMaterial({ color: cfg0.parkHex, roughness: 0.85, metalness: 0.04 });
+            const roadCreamMat = new THREE.MeshStandardMaterial({ color: cfg0.roadHex, roughness: 0.7, metalness: 0.05 });
+            const goldRouteMat = new THREE.LineBasicMaterial({ color: cfg0.roadEdgeHex, transparent: true, opacity: 0.55 });
+            const cityBlockMat = new THREE.MeshStandardMaterial({ color: cfg0.blockHex, roughness: 0.78, metalness: 0.08, transparent: true, opacity: 0.96 });
+            const cityWireMat = new THREE.LineBasicMaterial({ color: cfg0.blockWireHex, transparent: true, opacity: 0.28 });
+            const landmarkStoneMat = new THREE.MeshStandardMaterial({ color: cfg0.landmarkStoneHex, roughness: 0.62, metalness: 0.16 });
+            const landmarkGoldMat = new THREE.MeshStandardMaterial({ color: cfg0.landmarkGoldHex, roughness: 0.38, metalness: 0.52 });
+            const terracottaMat = new THREE.MeshStandardMaterial({ color: cfg0.terracottaHex, roughness: 0.72, metalness: 0.08 });
+            const riverWaterMat = new THREE.MeshStandardMaterial({ color: cfg0.waterHex, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.82 });
+            const riverEdgeMat = new THREE.LineBasicMaterial({ color: cfg0.waterEdgeHex, transparent: true, opacity: 0.65 });
+            const highlightOutlineMat = new THREE.LineBasicMaterial({ color: cfg0.wireHex, transparent: true, opacity: 0.95 });
+            const highlightGoldOutlineMat = new THREE.LineBasicMaterial({ color: cfg0.landmarkGoldHex, transparent: true, opacity: 0.95 });
+
+            const cityRoot = new THREE.Group();
+            scene.add(cityRoot);
+
+            const baseTerrain = new THREE.Mesh(new THREE.PlaneGeometry(24, 20), groundMat);
+            baseTerrain.rotation.x = -Math.PI * 0.5;
+            baseTerrain.position.y = -0.02;
+            baseTerrain.receiveShadow = !isMobileDevice;
+            cityRoot.add(baseTerrain);
+
+            const hazeMat = new THREE.MeshBasicMaterial({ color: cfg0.bgHex, transparent: true, opacity: 0.24, depthWrite: false });
+            const hazeRing = new THREE.Mesh(new THREE.RingGeometry(7.2, 13.5, 48), hazeMat);
+            hazeRing.rotation.x = -Math.PI * 0.5;
+            hazeRing.position.y = 0.003;
+            cityRoot.add(hazeRing);
+
+            const gridHelper = new THREE.GridHelper(22, 22, 0x2C98A0, 0x8BA9A8);
+            gridHelper.position.y = 0.005; gridHelper.material.transparent = true; gridHelper.material.opacity = cfg0.gridOpacity;
+            cityRoot.add(gridHelper);
+            const majorGridHelper = new THREE.GridHelper(22, 5.5, 0x9E6E16, 0x2C98A0);
+            majorGridHelper.position.y = 0.007; majorGridHelper.material.transparent = true; majorGridHelper.material.opacity = 0.22;
+            cityRoot.add(majorGridHelper);
+
+            // Four-river Chaktomuk waterways (Upper Mekong, Tonlé Sap, Lower Mekong, Bassac)
+            function addRiverChannel(x, z, w, d, rotY) {
+                const rMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), riverWaterMat);
+                rMesh.position.set(x, 0.01, z); rMesh.rotation.y = rotY || 0;
+                rMesh.receiveShadow = !isMobileDevice;
+                cityRoot.add(rMesh);
+                const edge = new THREE.LineSegments(new THREE.EdgesGeometry(rMesh.geometry), riverEdgeMat);
+                edge.position.copy(rMesh.position); edge.rotation.copy(rMesh.rotation);
+                cityRoot.add(edge);
+            }
+            addRiverChannel(6.8, -3.6, 3.2, 9.0, -0.25);
+            addRiverChannel(7.2, 2.2, 3.6, 11.5, 0.12);
+            addRiverChannel(4.8, 6.6, 2.4, 6.8, 0.52);
+
+            // Parks & gardens
+            [[-2.4, -3.4, 2.3, 2.1], [1.6, 1.4, 2.7, 2.3], [-0.9, 3.6, 1.9, 1.9], [2.8, 2.5, 0.65, 6.4]].forEach(([px, pz, pw, pd]) => {
+                const pMesh = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.05, pd), parkMat);
+                pMesh.position.set(px, 0.02, pz); pMesh.receiveShadow = !isMobileDevice;
+                cityRoot.add(pMesh);
+            });
+
+            // Boulevards (Norodom, Sihanouk, Monivong, Sisowath Quay, Kampuchea Krom)
+            [[0.2, 0.5, 0.36, 13.5], [-0.8, 0.4, 11.5, 0.32], [3.4, 1.2, 0.28, 11.0], [-3.3, 0.4, 0.3, 10.5], [-0.5, 3.6, 10.2, 0.28]].forEach(([rx, rz, rw, rd]) => {
+                const rMesh = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.03, rd), roadCreamMat);
+                rMesh.position.set(rx, 0.015, rz);
+                cityRoot.add(rMesh);
+                const pts = [
+                    new THREE.Vector3(rx - (rw > rd ? rw * 0.45 : 0), 0.035, rz - (rd >= rw ? rd * 0.45 : 0)),
+                    new THREE.Vector3(rx + (rw > rd ? rw * 0.45 : 0), 0.035, rz + (rd >= rw ? rd * 0.45 : 0))
+                ];
+                cityRoot.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), goldRouteMat));
+            });
+
+            // Context city blocks (faded smoothly via Time Layers slider)
+            const blockCoords = [
+                [-4.6, -2.2, 1.3, 0.7, 1.3], [-1.6, -1.8, 1.4, 0.55, 1.2], [1.4, -2.0, 1.5, 0.6, 1.3],
+                [-4.8, 0.5, 1.2, 0.65, 1.4], [-1.9, 0.3, 1.3, 0.5, 1.1], [-4.5, 2.8, 1.4, 0.6, 1.3],
+                [1.5, 3.5, 1.4, 0.55, 1.2], [-2.5, 5.2, 1.5, 0.5, 1.1], [1.2, 5.4, 1.4, 0.6, 1.1]
+            ];
+            const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+            const instancedBlocks = new THREE.InstancedMesh(unitBoxGeo, cityBlockMat, blockCoords.length);
+            const dummy = new THREE.Object3D();
+            blockCoords.forEach(([bx, bz, bw, bh, bd], i) => {
+                dummy.position.set(bx, bh * 0.5 + 0.02, bz);
+                dummy.scale.set(bw, bh, bd);
+                dummy.updateMatrix();
+                instancedBlocks.setMatrixAt(i, dummy.matrix);
+                const wire = new THREE.LineSegments(new THREE.EdgesGeometry(unitBoxGeo), cityWireMat);
+                wire.position.copy(dummy.position); wire.scale.copy(dummy.scale);
+                cityRoot.add(wire);
+            });
+            cityRoot.add(instancedBlocks);
+
+            // Upgraded recognizable architectural silhouettes for all 7 Phnom Penh landmarks
+            const landmarkVisuals = new Map();
+            const raycastMeshes = [];
+            const confluenceRings = [];
+
+            PHNOM_PENH_LANDMARKS.forEach(lm => {
+                const g = new THREE.Group();
+                g.position.set(lm.pos[0], lm.pos[1], lm.pos[2]);
+                let mainMesh;
+
+                if (lm.id === 'wat-phnom') {
+                    // Stepped leafy hill + octagonal chedei bell stupa + eastern stair + vihara
+                    const h1 = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 1.15, 0.28, 16), parkMat); h1.position.y = 0.14;
+                    const h2 = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.85, 0.28, 16), landmarkStoneMat); h2.position.y = 0.42;
+                    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.40, 0.22, 8), landmarkStoneMat); base.position.y = 0.67;
+                    const stupa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.28, 0.88, 8), landmarkGoldMat); stupa.position.y = 1.22;
+                    const vihara = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.30), landmarkStoneMat); vihara.position.set(0.32, 0.66, 0);
+                    const stair = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.24), landmarkStoneMat); stair.position.set(0.75, 0.28, 0); stair.rotation.z = -0.52;
+                    g.add(h1, h2, base, stupa, vihara, stair);
+                    mainMesh = stupa;
+                } else if (lm.id === 'royal-palace') {
+                    // Walled court + cruciform Throne Hall with slender central spire + Silver Pagoda
+                    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 1.6), landmarkStoneMat); wall.position.y = 0.07;
+                    const hall = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.40, 0.48), landmarkStoneMat); hall.position.set(0, 0.34, -0.25);
+                    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.32, 4), landmarkGoldMat); roof.position.set(0, 0.68, -0.25); roof.rotation.y = Math.PI * 0.25; roof.scale.set(1.35, 1, 0.72);
+                    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.14, 0.68, 8), landmarkGoldMat); spire.position.set(0, 1.08, -0.25);
+                    const silver = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.32, 0.42), landmarkStoneMat); silver.position.set(0.15, 0.30, 0.42);
+                    const sRoof = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.24, 4), landmarkGoldMat); sRoof.position.set(0.15, 0.56, 0.42); sRoof.rotation.y = Math.PI * 0.25; sRoof.scale.set(1.3, 1, 0.7);
+                    g.add(wall, hall, roof, spire, silver, sRoof);
+                    mainMesh = spire;
+                } else if (lm.id === 'national-museum') {
+                    // Distinctive terracotta-red quadrangle surrounding an open courtyard
+                    const mW = 1.28, mD = 1.02;
+                    [
+                        [0, 0.24, -mD * 0.42, mW, 0.42, 0.22], [0, 0.24, mD * 0.42, mW, 0.42, 0.22],
+                        [-mW * 0.42, 0.24, 0, 0.22, 0.42, mD], [mW * 0.42, 0.24, 0, 0.22, 0.42, mD]
+                    ].forEach(([x, y, z, w, h, d]) => {
+                        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), terracottaMat);
+                        b.position.set(x, y, z); g.add(b);
+                    });
+                    const gable = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.36, 4), landmarkGoldMat);
+                    gable.position.set(mW * 0.42, 0.62, 0); gable.rotation.y = Math.PI * 0.25;
+                    g.add(gable);
+                    mainMesh = gable;
+                } else if (lm.id === 'independence-monument') {
+                    // Multi-tiered Vann Molyvann redented lotus-petal monument + circular plaza
+                    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.80, 0.08, 24), roadCreamMat); plaza.position.y = 0.04;
+                    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.24, 8), landmarkStoneMat); plinth.position.y = 0.20;
+                    g.add(plaza, plinth);
+                    let topTier;
+                    for (let i = 0; i < 5; i++) {
+                        const r = 0.40 - i * 0.055;
+                        const tier = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 1.06, 0.16, 4), terracottaMat);
+                        tier.position.y = 0.40 + i * 0.16; tier.rotation.y = Math.PI * 0.25;
+                        g.add(tier);
+                        topTier = tier;
+                    }
+                    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.24, 4), landmarkGoldMat);
+                    cap.position.y = 1.24; cap.rotation.y = Math.PI * 0.25;
+                    g.add(cap);
+                    mainMesh = topTier;
+                } else if (lm.id === 'central-market') {
+                    // Iconic Art Deco ribbed octagonal dome + 4 radiating cross wings!
+                    const w1 = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.30, 0.36), landmarkStoneMat); w1.position.y = 0.15;
+                    const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 1.48), landmarkStoneMat); w2.position.y = 0.15;
+                    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.52, 0.28, 8), landmarkStoneMat); drum.position.y = 0.28;
+                    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 8, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), landmarkGoldMat); dome.position.y = 0.40;
+                    g.add(w1, w2, drum, dome);
+                    mainMesh = dome;
+                } else if (lm.id === 'chaktomuk-confluence') {
+                    // Concentric animated hydraulic rings marking the 4-river junction
+                    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.12, 16), landmarkGoldMat); core.position.y = 0.06;
+                    g.add(core);
+                    [0.45, 0.80].forEach(rad => {
+                        const ring = new THREE.Mesh(new THREE.RingGeometry(rad, rad + 0.06, 32), new THREE.MeshBasicMaterial({ color: 0x48C3C5, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+                        ring.rotation.x = -Math.PI * 0.5; ring.position.y = 0.08;
+                        g.add(ring); confluenceRings.push(ring);
+                    });
+                    mainMesh = core;
+                } else {
+                    // Sisowath Quay shaded riverfront promenade
+                    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 2.2), landmarkStoneMat); deck.position.y = 0.07;
+                    g.add(deck);
+                    [-0.8, 0, 0.8].forEach(tz => {
+                        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), parkMat);
+                        canopy.position.set(0, 0.28, tz); g.add(canopy);
+                    });
+                    mainMesh = deck;
+                }
+
+                const hitBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
+                hitBox.position.y = 0.65; hitBox.userData.landmarkId = lm.id;
+                g.add(hitBox); raycastMeshes.push(hitBox);
+
+                const cyanEdges = new THREE.LineSegments(new THREE.EdgesGeometry(mainMesh.geometry), highlightOutlineMat);
+                cyanEdges.position.copy(mainMesh.position); cyanEdges.rotation.copy(mainMesh.rotation); cyanEdges.scale.copy(mainMesh.scale).multiplyScalar(1.04); cyanEdges.visible = false;
+                const goldEdges = new THREE.LineSegments(new THREE.EdgesGeometry(mainMesh.geometry), highlightGoldOutlineMat);
+                goldEdges.position.copy(mainMesh.position); goldEdges.rotation.copy(mainMesh.rotation); goldEdges.scale.copy(mainMesh.scale).multiplyScalar(1.018); goldEdges.visible = false;
+                g.add(cyanEdges, goldEdges);
+
+                cityRoot.add(g);
+                landmarkVisuals.set(lm.id, { group: g, cyanEdges, goldEdges, anchorWorld: new THREE.Vector3(lm.pos[0], 1.25, lm.pos[2]) });
+            });
+
+            // Connection arcs
+            const connectionsGroup = new THREE.Group();
+            connectionsGroup.visible = false;
+            const connectionLineMat = new THREE.LineBasicMaterial({ color: cfg0.wireHex, transparent: true, opacity: 0.78 });
+            PP_CONNECTIONS.forEach(conn => {
+                const a = PHNOM_PENH_LANDMARKS.find(x => x.id === conn.from);
+                const b = PHNOM_PENH_LANDMARKS.find(x => x.id === conn.to);
+                if (!a || !b) return;
+                const mid = new THREE.Vector3((a.pos[0] + b.pos[0]) * 0.5, 1.45, (a.pos[2] + b.pos[2]) * 0.5);
+                const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.pos[0], 0.5, a.pos[2]), mid, new THREE.Vector3(b.pos[0], 0.5, b.pos[2]));
+                connectionsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(22)), connectionLineMat));
+            });
+            cityRoot.add(connectionsGroup);
+
+            // Projected markers
+            const ppMarkersLayer = document.createElement('div');
+            ppMarkersLayer.className = 'pointer-events-none absolute inset-0 z-10 overflow-hidden';
+            host.appendChild(ppMarkersLayer);
+
+            const ppMarkerItems = PHNOM_PENH_LANDMARKS.map(lm => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('aria-label', lm.name + ' — ' + lm.category);
+                btn.className = 'pointer-events-auto hidden absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center focus:outline-none group';
+                btn.innerHTML =
+                    '<span class="hotspot-ring-pulse absolute inset-0 rounded-full border" style="border-color: var(--arch-cyan);"></span>' +
+                    '<span class="relative w-2.5 h-2.5 rounded-full transition-transform group-hover:scale-125" style="background: var(--arch-gold); border: 1px solid #FFFDF8;"></span>';
+                ppMarkersLayer.appendChild(btn);
+                btn.addEventListener('pointerenter', () => { clearTimeout(hoverCloseTimer); showHoverCard(lm); });
+                btn.addEventListener('pointerleave', () => { hoverCloseTimer = setTimeout(() => { if (!selectedLandmark) hideHoverCard(); }, 180); });
+                btn.addEventListener('click', (e) => { e.stopPropagation(); selectLandmarkDeeper(lm); });
+                return { lm, el: btn };
+            });
+
+            const connectorLine = document.getElementById('ppConnectorLine');
+            function applyLandmarkHighlight(lm) {
+                const activeId = lm ? lm.id : null;
+                landmarkVisuals.forEach((vis, id) => {
+                    const match = id === activeId;
+                    vis.cyanEdges.visible = match;
+                    vis.goldEdges.visible = match;
+                });
+                cityBlockMat.opacity = activeId ? 0.72 : 0.96;
+                cityWireMat.opacity = activeId ? 0.42 : (ppNightMode ? 0.22 : 0.28);
+            }
+
+            function positionPpCard(lm) {
+                if (!cardEl || !lm || cardEl.classList.contains('hidden')) return;
+                const vis = landmarkVisuals.get(lm.id);
+                if (!vis) return;
+                const proj = vis.anchorWorld.clone().project(camera);
+                const sx = (proj.x * 0.5 + 0.5) * host.clientWidth;
+                const sy = (-proj.y * 0.5 + 0.5) * host.clientHeight;
+                if ((window.innerWidth || 1024) >= 640) {
+                    const cw = 320, ch = 195;
+                    let left = sx + 20;
+                    if (left + cw > host.clientWidth - 12) left = Math.max(12, sx - cw - 20);
+                    let top = Math.max(64, Math.min(host.clientHeight - ch - 44, sy - 30));
+                    cardEl.style.left = left + 'px'; cardEl.style.top = top + 'px';
+                    if (connectorLine) {
+                        connectorLine.setAttribute('x1', sx.toFixed(1)); connectorLine.setAttribute('y1', sy.toFixed(1));
+                        connectorLine.setAttribute('x2', (left < sx ? left + cw : left).toFixed(1)); connectorLine.setAttribute('y2', (top + 24).toFixed(1));
+                        connectorLine.setAttribute('stroke', ppNightMode ? '#48C3C5' : '#9E6E16');
+                        connectorLine.setAttribute('opacity', '0.78');
+                    }
+                } else if (connectorLine) { connectorLine.setAttribute('opacity', '0'); }
+            }
+
+            function showHoverCard(lm) {
+                if (!lm || !cardEl) return;
+                hoveredLandmark = lm;
+                document.getElementById('ppCardCategory').textContent = lm.category;
+                document.getElementById('ppCardTitle').textContent = lm.name;
+                document.getElementById('ppCardDesc').textContent = lm.shortDesc;
+                document.getElementById('ppCardSig').textContent = lm.significance;
+                document.getElementById('ppCardPeriod').textContent = lm.period;
+                document.getElementById('ppCardBadge').classList.remove('hidden');
+                scannedOnceIds.add(lm.id);
+                cardEl.classList.remove('hidden');
+                applyLandmarkHighlight(selectedLandmark || lm);
+                positionPpCard(lm);
+            }
+
+            function hideHoverCard() {
+                if (cardEl) cardEl.classList.add('hidden');
+                hoveredLandmark = null;
+                if (connectorLine) connectorLine.setAttribute('opacity', '0');
+                if (!selectedLandmark) applyLandmarkHighlight(null);
+            }
+
+            const ppOrbit = {
+                theta: 0.03, phi: 0.68, radius: 18.2,
+                targetTheta: 0.03, targetPhi: 0.68, targetRadius: 18.2,
+                pan: new THREE.Vector3(0.4, 0.2, 0.4), targetPan: new THREE.Vector3(0.4, 0.2, 0.4)
+            };
+
+            function focusCameraOnLandmark(lm) {
+                const camV = new THREE.Vector3(...lm.camPos);
+                const tgtV = new THREE.Vector3(...lm.target);
+                const d = camV.clone().sub(tgtV);
+                const r = THREE.MathUtils.clamp(d.length(), 5.2, 28.0);
+                ppOrbit.targetRadius = r;
+                ppOrbit.targetPhi = THREE.MathUtils.clamp(Math.acos(THREE.MathUtils.clamp(d.y / r, -1, 1)), 0.35, 1.32);
+                ppOrbit.targetTheta = Math.atan2(d.x, d.z);
+                ppOrbit.targetPan.copy(tgtV);
+            }
+
+            selectLandmarkDeeper = function (lm) {
+                selectedLandmark = lm;
+                showHoverCard(lm);
+                focusCameraOnLandmark(lm);
+                openLandmarkDrawer(lm);
+                updateCompanionPrompt('Inspecting ' + lm.name + '. Continue exploring nearby historical sites.');
+            };
+
+            document.getElementById('ppExploreLandmarkBtn').addEventListener('click', () => {
+                const t = selectedLandmark || hoveredLandmark;
+                if (t) selectLandmarkDeeper(t);
+            });
+            document.getElementById('ppCardCloseBtn').addEventListener('click', (e) => {
+                e.stopPropagation(); selectedLandmark = null; hideHoverCard(); drawerEl.classList.add('hidden');
+            });
+
+            // Pointer controls
+            const raycaster = new THREE.Raycaster();
+            const ptrNdc = new THREE.Vector2();
+            const dom = renderer.domElement;
+            dom.addEventListener('contextmenu', e => e.preventDefault());
+            let dragMode = null, lastPtr = { x: 0, y: 0 }, pinch0 = null;
+
+            dom.addEventListener('pointerdown', (e) => {
+                lastPtr = { x: e.clientX, y: e.clientY };
+                dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rotate';
+                try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+            });
+            dom.addEventListener('pointermove', (e) => {
+                const rect = dom.getBoundingClientRect();
+                ptrNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                ptrNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                if (dragMode) {
+                    const dx = e.clientX - lastPtr.x, dy = e.clientY - lastPtr.y;
+                    lastPtr = { x: e.clientX, y: e.clientY };
+                    if (dragMode === 'rotate') {
+                        ppOrbit.targetTheta -= dx * 0.006;
+                        ppOrbit.targetPhi = THREE.MathUtils.clamp(ppOrbit.targetPhi - dy * 0.005, 0.35, 1.32);
+                    } else if (dragMode === 'pan') {
+                        const rv = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+                        ppOrbit.targetPan.addScaledVector(rv, -dx * 0.022);
+                        ppOrbit.targetPan.x = THREE.MathUtils.clamp(ppOrbit.targetPan.x, -6.5, 6.5);
+                        ppOrbit.targetPan.z = THREE.MathUtils.clamp(ppOrbit.targetPan.z, -6.5, 6.5);
+                    }
+                    return;
+                }
+                raycaster.setFromCamera(ptrNdc, camera);
+                const hits = raycaster.intersectObjects(raycastMeshes, false);
+                if (hits.length > 0 && showLandmarks) {
+                    const found = PHNOM_PENH_LANDMARKS.find(x => x.id === hits[0].object.userData.landmarkId);
+                    if (found) { clearTimeout(hoverCloseTimer); dom.style.cursor = 'pointer'; if (!hoveredLandmark || hoveredLandmark.id !== found.id) showHoverCard(found); return; }
+                }
+                dom.style.cursor = 'grab';
+            });
+            dom.addEventListener('pointerup', () => { dragMode = null; });
+            dom.addEventListener('pointercancel', () => { dragMode = null; });
+            dom.addEventListener('wheel', (e) => { e.preventDefault(); ppOrbit.targetRadius = THREE.MathUtils.clamp(ppOrbit.targetRadius + e.deltaY * 0.012, 5.2, 28.0); }, { passive: false });
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) { dragMode = 'pinch'; pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+            }, { passive: true });
+            dom.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && dragMode === 'pinch') {
+                    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    if (pinch0) { ppOrbit.targetRadius = THREE.MathUtils.clamp(ppOrbit.targetRadius + (pinch0 - dist) * 0.03, 5.2, 28.0); pinch0 = dist; }
+                }
+            }, { passive: true });
+            dom.addEventListener('touchend', () => { pinch0 = null; dragMode = null; });
+            dom.addEventListener('dblclick', () => { selectLandmarkDeeper(hoveredLandmark || selectedLandmark || PHNOM_PENH_LANDMARKS[0]); });
+
+            // Toolbar actions
+            document.getElementById('ppLandmarksToggleBtn').addEventListener('click', (e) => {
+                showLandmarks = !showLandmarks;
+                e.currentTarget.setAttribute('aria-pressed', String(showLandmarks));
+                if (!showLandmarks) { ppMarkerItems.forEach(m => m.el.classList.add('hidden')); hideHoverCard(); }
+            });
+            if (timeBtn && timePanel) timeBtn.addEventListener('click', () => { const open = !timePanel.classList.contains('hidden'); timePanel.classList.toggle('hidden', open); timeBtn.setAttribute('aria-expanded', String(!open)); });
+            if (timeCloseBtn && timePanel) timeCloseBtn.addEventListener('click', () => { timePanel.classList.add('hidden'); timeBtn.setAttribute('aria-expanded', 'false'); });
+            if (timeSlider) {
+                timeSlider.addEventListener('input', () => {
+                    const val = Number(timeSlider.value);
+                    instancedBlocks.visible = val > 22;
+                    cityBlockMat.opacity = 0.25 + (val / 100) * 0.71;
+                    if (val < 30) {
+                        timeReadout.textContent = 'EARLY RIVERFRONT BASE';
+                        timeNote.textContent = 'Focusing on Chaktomuk river confluences, Wat Phnom rise, and early settlement corridors prior to dense urban massing.';
+                    } else if (val < 75) {
+                        timeReadout.textContent = 'HISTORIC CIVIC TRANSITION';
+                        timeNote.textContent = 'Viewing historic royal, religious, and boulevard structures alongside intermediate urban block massing.';
+                    } else {
+                        timeReadout.textContent = 'PRESENT ARCHIVE';
+                        timeNote.textContent = 'Current central Phnom Penh urban massing aligned with heritage landmarks along the Chaktomuk riverfront.';
+                    }
+                });
+            }
+            document.getElementById('ppResetViewBtn').addEventListener('click', () => {
+                selectedLandmark = null; hideHoverCard(); drawerEl.classList.add('hidden');
+                ppOrbit.targetTheta = 0.03; ppOrbit.targetPhi = 0.68; ppOrbit.targetRadius = 18.2; ppOrbit.targetPan.set(0.4, 0.2, 0.4);
+                updateCompanionPrompt('Select a highlighted landmark to explore Phnom Penh.');
+            });
+            if (connBtn) {
+                connBtn.addEventListener('click', () => {
+                    showConnections = !showConnections;
+                    connBtn.setAttribute('aria-pressed', String(showConnections));
+                    connectionsGroup.visible = showConnections;
+                    if (connLegend) connLegend.classList.toggle('hidden', !showConnections);
+                    updateCompanionPrompt(showConnections ? 'Historical connections active across civic, royal, and riverfront sites.' : 'Select a highlighted landmark to explore Phnom Penh.');
+                });
+            }
+
+            sceneThemeCallback = function (theme) {
+                ppNightMode = theme === 'dark';
+                const c = ARCHIVE_THEMES[theme];
+                scene.fog.color.setHex(c.bgHex);
+                groundMat.color.setHex(c.groundHex); parkMat.color.setHex(c.parkHex);
+                roadCreamMat.color.setHex(c.roadHex); goldRouteMat.color.setHex(c.roadEdgeHex);
+                cityBlockMat.color.setHex(c.blockHex); cityWireMat.color.setHex(c.blockWireHex);
+                landmarkStoneMat.color.setHex(c.landmarkStoneHex); landmarkGoldMat.color.setHex(c.landmarkGoldHex);
+                terracottaMat.color.setHex(c.terracottaHex); riverWaterMat.color.setHex(c.waterHex);
+                riverEdgeMat.color.setHex(c.waterEdgeHex); highlightOutlineMat.color.setHex(c.wireHex);
+                highlightGoldOutlineMat.color.setHex(c.landmarkGoldHex); connectionLineMat.color.setHex(c.wireHex);
+                hazeMat.color.setHex(c.bgHex); gridHelper.material.opacity = c.gridOpacity;
+                hemi.color.setHex(c.hemiSkyHex); hemi.groundColor.setHex(c.hemiGroundHex);
+                sun.color.setHex(c.sunColorHex); cyanFill.color.setHex(c.fillColorHex);
+            };
+
+            const transitionBanner = document.getElementById('ppTransitionBanner');
+            const ppShell = document.getElementById('ppViewportShell');
+            document.getElementById('explorePhnomPenhBtn').addEventListener('click', () => {
+                ppShell.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+                if (transitionBanner && !reducedMotion) {
+                    transitionBanner.classList.remove('hidden'); transitionBanner.style.opacity = '1';
+                    setTimeout(() => { transitionBanner.style.opacity = '0'; setTimeout(() => transitionBanner.classList.add('hidden'), 420); }, 850);
+                }
+                updateCompanionPrompt('Would you like to explore the Chaktomuk riverfront?');
+            });
+
+            // Guided City Tour
+            const tourControls = document.getElementById('ppTourControls');
+            const tourCounter = document.getElementById('ppTourCounter');
+            const tourStatus = document.getElementById('ppTourStatusLabel');
+            function goCityTourStop(idx) {
+                cityTourIdx = (idx + PHNOM_PENH_LANDMARKS.length) % PHNOM_PENH_LANDMARKS.length;
+                const lm = PHNOM_PENH_LANDMARKS[cityTourIdx];
+                tourCounter.textContent = 'STOP ' + String(cityTourIdx + 1).padStart(2, '0') + ' / ' + String(PHNOM_PENH_LANDMARKS.length).padStart(2, '0');
+                tourStatus.textContent = 'Guided stop: ' + lm.name;
+                selectedLandmark = lm; showHoverCard(lm); focusCameraOnLandmark(lm);
+            }
+            document.getElementById('ppStartTourBtn').addEventListener('click', () => { tourControls.classList.remove('hidden'); goCityTourStop(0); });
+            document.getElementById('ppTourPrevBtn').addEventListener('click', () => goCityTourStop(cityTourIdx - 1));
+            document.getElementById('ppTourNextBtn').addEventListener('click', () => goCityTourStop(cityTourIdx + 1));
+            document.getElementById('ppTourExitBtn').addEventListener('click', () => { selectedLandmark = null; tourControls.classList.add('hidden'); hideHoverCard(); tourStatus.textContent = 'Free 3D city exploration active.'; });
+
+            // Deep-link hash support (e.g. #chaktomuk-confluence from Middle Period chamber)
+            const initialHash = (window.location && window.location.hash ? window.location.hash.slice(1) : '').toLowerCase();
+            if (initialHash) {
+                const match = PHNOM_PENH_LANDMARKS.find(x => x.id === initialHash);
+                if (match) setTimeout(() => selectLandmarkDeeper(match), 160);
+            }
+
+            window.addEventListener('resize', () => {
+                const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+                camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+            });
+
+            function animatePhnomPenh() {
+                requestAnimationFrame(animatePhnomPenh);
+                const t = performance.now() * 0.001;
+                ppThemeBlend += ((activeTheme === 'dark' ? 1 : 0) - ppThemeBlend) * (reducedMotion ? 1 : 0.04);
+                hemi.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.hemiIntensity, ARCHIVE_THEMES.dark.hemiIntensity, ppThemeBlend);
+                sun.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.sunIntensity, ARCHIVE_THEMES.dark.sunIntensity, ppThemeBlend);
+                cyanFill.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.fillIntensity, ARCHIVE_THEMES.dark.fillIntensity, ppThemeBlend);
+
+                const damp = reducedMotion ? 1.0 : 0.075;
+                ppOrbit.theta += (ppOrbit.targetTheta - ppOrbit.theta) * damp;
+                ppOrbit.phi += (ppOrbit.targetPhi - ppOrbit.phi) * damp;
+                ppOrbit.radius += (ppOrbit.targetRadius - ppOrbit.radius) * damp;
+                ppOrbit.pan.lerp(ppOrbit.targetPan, damp);
+
+                const sinPhi = Math.sin(ppOrbit.phi);
+                camera.position.set(
+                    ppOrbit.pan.x + ppOrbit.radius * sinPhi * Math.sin(ppOrbit.theta),
+                    Math.max(1.2, ppOrbit.pan.y + ppOrbit.radius * Math.cos(ppOrbit.phi)),
+                    ppOrbit.pan.z + ppOrbit.radius * sinPhi * Math.cos(ppOrbit.theta)
+                );
+                camera.lookAt(ppOrbit.pan);
+
+                if (!reducedMotion) {
+                    riverWaterMat.opacity = (ppNightMode ? 0.86 : 0.80) + Math.sin(t * 1.1) * 0.03;
+                    confluenceRings.forEach((rg, i) => {
+                        const s = 1 + 0.08 * Math.sin(t * 1.8 + i * 1.5);
+                        rg.scale.set(s, s, 1);
+                    });
+                }
+
+                const w = host.clientWidth, h = host.clientHeight;
+                ppMarkerItems.forEach(({ lm, el }) => {
+                    if (!showLandmarks) { el.classList.add('hidden'); return; }
+                    const proj = new THREE.Vector3(lm.pos[0], 1.1, lm.pos[2]).project(camera);
+                    const x = (proj.x * 0.5 + 0.5) * w, y = (-proj.y * 0.5 + 0.5) * h;
+                    const vis = proj.z < 1.0 && x >= 12 && x <= w - 12 && y >= 56 && y <= h - 36;
+                    el.classList.toggle('hidden', !vis);
+                    if (vis) { el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px'; }
+                });
+                const active = hoveredLandmark || selectedLandmark;
+                if (active && !cardEl.classList.contains('hidden')) positionPpCard(active);
+                renderer.render(scene, camera);
+            }
+            animatePhnomPenh();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initPhnomPenhCityExplorer);
+        } else {
+            initPhnomPenhCityExplorer();
+        }
+    </script>
+</body>
+</html>
