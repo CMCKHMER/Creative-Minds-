@@ -602,12 +602,12 @@
                                 <span aria-hidden="true" class="text-base leading-none">→</span>
                             </a>
 
-                            <button id="exploreAngkorBtn"
-                                    type="button"
-                                    class="btn-explore-angkor inline-flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-semibold tracking-[0.1em] uppercase">
+                            <a href="./angkor-wat-3d.html"
+                               id="exploreAngkorBtn"
+                               class="btn-explore-angkor inline-flex items-center justify-center gap-2.5 px-5 sm:px-6 py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-semibold tracking-[0.1em] uppercase">
                                 <span class="w-2 h-2 rounded-full" style="background-color: var(--archive-cyan);" aria-hidden="true"></span>
-                                <span>EXPLORE ANGKOR</span>
-                            </button>
+                                <span>EXPLORE ANGKOR 3D</span>
+                            </a>
                         </div>
 
                         <!-- Subtle Inline Command Center Feedback Whisper (Replaces any intrusive popups) -->
@@ -790,9 +790,39 @@
             <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">Explore the five eras, from Origins and Early Kingdoms through Angkor, the Middle Period and Modern Cambodia.</p>
             <a href="./khmer-time-archive.html#origins" class="btn-enter-timeline inline-flex items-center gap-3 px-6 py-3 rounded-xl text-sm font-bold mt-6">EXPLORE ORIGINS <span aria-hidden="true">→</span></a>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
-                <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Lessons</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Lesson materials will be added here.</p></article>
-                <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Resources</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Subject resources will be added here.</p></article>
-                <article class="archive-glass rounded-xl p-6"><h3 class="font-bold" style="color:var(--text-primary)">Activities</h3><p class="mt-2 text-sm" style="color:var(--text-secondary)">Learning activities will be added here.</p></article>
+                <article class="archive-glass rounded-xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <span class="font-bold uppercase" style="font-size:10px;letter-spacing:0.18em;color:var(--archive-cyan)">COORDINATE 01 • LESSONS &amp; DATA LAB</span>
+                        <h3 class="font-bold text-lg mt-2" style="color:var(--text-primary)">Lessons — Origins Data Lab</h3>
+                        <p class="mt-2 text-sm leading-relaxed" style="color:var(--text-secondary)">Explore the Tonlé Sap seasonal monsoon flood pulse, five prehistoric horizons, a 10-site archaeological atlas (Laang Spean, Memot, Krek 52/62, Koh Ta Meas, Prohear), and the Prehistoric-to-Angkor continuity matrix.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-2 border-t" style="border-color:var(--surface-border)">
+                        <a href="./origins-data-lab.html" class="text-xs font-bold uppercase" style="letter-spacing:0.1em;color:var(--ancient-gold)">OPEN DATA LAB →</a>
+                        <a href="./khmer-time-archive.html#origins" class="text-xs font-semibold" style="color:var(--archive-cyan)">Origins Chamber</a>
+                    </div>
+                </article>
+                <article class="archive-glass rounded-xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <span class="font-bold uppercase" style="font-size:10px;letter-spacing:0.18em;color:var(--ancient-gold)">COORDINATE 03 • 3D RECONSTRUCTION</span>
+                        <h3 class="font-bold text-lg mt-2" style="color:var(--text-primary)">Resources — Angkor Wat 3D</h3>
+                        <p class="mt-2 text-sm leading-relaxed" style="color:var(--text-secondary)">Inspect stepped redented sandstone prasat towers, Preah Poan cloister, 12 Bakan stairways, four varied Devata reliefs, five narrative bas-relief panels, Architectural Scan mode, and UNESCO/APSARA-cited heritage markers.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-2 border-t" style="border-color:var(--surface-border)">
+                        <a href="./angkor-wat-3d.html" class="text-xs font-bold uppercase" style="letter-spacing:0.1em;color:var(--ancient-gold)">LAUNCH ANGKOR 3D →</a>
+                        <a href="./angkor-wat-3d.html#why-angkor-matters" class="text-xs font-semibold" style="color:var(--archive-cyan)">Why It Matters</a>
+                    </div>
+                </article>
+                <article class="archive-glass rounded-xl p-6 flex flex-col justify-between gap-4">
+                    <div>
+                        <span class="font-bold uppercase" style="font-size:10px;letter-spacing:0.18em;color:var(--archive-cyan)">COORDINATE 04–05 • URBAN ARCHIVE</span>
+                        <h3 class="font-bold text-lg mt-2" style="color:var(--text-primary)">Activities — Phnom Penh 3D</h3>
+                        <p class="mt-2 text-sm leading-relaxed" style="color:var(--text-secondary)">Navigate the Chaktomuk four-river confluence across seven historic landmarks (Wat Phnom, Royal Palace, National Museum, Independence Monument, Central Market) with Time Layers, search, and guided city tour.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-2 border-t" style="border-color:var(--surface-border)">
+                        <a href="./phnom-penh-3d.html" class="text-xs font-bold uppercase" style="letter-spacing:0.1em;color:var(--ancient-gold)">LAUNCH CITY TOUR →</a>
+                        <a href="./khmer-time-archive.html#modern" class="text-xs font-semibold" style="color:var(--archive-cyan)">Modern Chamber</a>
+                    </div>
+                </article>
             </div>
         </section>
     </main>
@@ -2069,21 +2099,43 @@
         }
 
         function setupInterfaceEvents() {
-            // 1. Time Portal Era Coordinate Nodes
+            // 1. Time Portal Era Coordinate Nodes + hover preview + hash sync
+            const hashToEra = {
+                origins: 'ORIGINS',
+                early: 'EARLY KINGDOMS',
+                angkor: 'ANGKOR',
+                middle: 'MIDDLE PERIOD',
+                modern: 'MODERN CAMBODIA'
+            };
             document.querySelectorAll('.era-node-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     selectEraNode(btn);
                 });
+                btn.addEventListener('mouseenter', () => {
+                    selectEraNode(btn);
+                });
             });
+            const initialHash = window.location && typeof window.location.hash === 'string'
+                ? window.location.hash.replace(/^#/, '').toLowerCase()
+                : '';
+            if (initialHash && hashToEra[initialHash]) {
+                const matchedNode = document.querySelector(`.era-node-btn[data-era="${hashToEra[initialHash]}"]`);
+                if (matchedNode) selectEraNode(matchedNode);
+            }
 
-            // 2. Secondary CTA: EXPLORE ANGKOR focuses the Angkor coordinate & architectural scan
+            // 2. Secondary CTA: EXPLORE ANGKOR focuses Angkor on hover & opens Angkor Wat 3D Explorer
             const exploreAngkorBtn = document.getElementById('exploreAngkorBtn');
             if (exploreAngkorBtn) {
+                exploreAngkorBtn.addEventListener('mouseenter', () => {
+                    const angkorBtn = document.querySelector('.era-node-btn[data-era="ANGKOR"]');
+                    if (angkorBtn) selectEraNode(angkorBtn);
+                    reconSplitTarget = 0.22;
+                });
                 exploreAngkorBtn.addEventListener('click', () => {
                     const angkorBtn = document.querySelector('.era-node-btn[data-era="ANGKOR"]');
                     if (angkorBtn) selectEraNode(angkorBtn);
                     reconSplitTarget = 0.22;
-                    showSystemWhisper('ANGKOR COORDINATE LOCKED • Architectural Sanctuary Reconstruction Active.');
+                    showSystemWhisper('ANGKOR COORDINATE LOCKED • Launching 3D Heritage Reconstruction.');
                 });
             }
 
@@ -2098,11 +2150,11 @@
             // 5. Intelligent Archive Guide Pathway Pills (Navigation Placeholders)
             const guideGreeting = document.getElementById('guideGreetingText');
             const pathwayResponses = {
-                'Timeline': '“The Time Portal below is aligned to Angkor. Select any era coordinate to preview its historical horizon.”',
-                'Places': '“Monumental sites and sacred landscapes module will unlock inside the Places archive sector.”',
-                'People': '“Builders, thinkers, sovereigns, and everyday voices of Cambodia are indexed for upcoming exploration.”',
-                'Artifacts': '“Inscriptions, stone reliefs, bronzes, and ceramics are queued for 3D Archive Reconstruction.”',
-                'History Missions': '“Interactive History Missions will connect Command Center learners directly with primary discoveries.”'
+                'Timeline': '“The Time Portal below connects all five eras from <a href="./khmer-time-archive.html#origins" style="color:var(--archive-cyan);text-decoration:underline;">Origins</a> through <a href="./khmer-time-archive.html#modern" style="color:var(--archive-cyan);text-decoration:underline;">Modern Cambodia</a>.”',
+                'Places': '“Explore monumental Places directly in 3D: <a href="./angkor-wat-3d.html" style="color:var(--ancient-gold);text-decoration:underline;">Angkor Wat 3D</a> &amp; <a href="./phnom-penh-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">Phnom Penh City Archive</a>.”',
+                'People': '“Trace builders, sovereigns, and everyday voices across the <a href="./khmer-time-archive.html#angkor" style="color:var(--archive-cyan);text-decoration:underline;">Angkor Chamber</a> and <a href="./angkor-wat-3d.html#relief-suryavarman" style="color:var(--ancient-gold);text-decoration:underline;">Suryavarman II relief</a>.”',
+                'Artifacts': '“Inspect 10 prehistoric excavations inside the <a href="./origins-data-lab.html#section-atlas" style="color:var(--ancient-gold);text-decoration:underline;">Origins Site Atlas</a> and <a href="./angkor-wat-3d.html#devata-tri-crest" style="color:var(--archive-cyan);text-decoration:underline;">carved Devata reliefs</a>.”',
+                'History Missions': '“Launch the guided <a href="./angkor-wat-3d.html#why-angkor-matters" style="color:var(--ancient-gold);text-decoration:underline;">Why Angkor Matters</a> (01–08) or the <a href="./phnom-penh-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">7-stop Phnom Penh Tour</a>.”'
             };
 
             document.querySelectorAll('.guide-pill').forEach(pill => {
@@ -2118,7 +2170,7 @@
                     pill.style.color = 'var(--text-primary)';
 
                     if (guideGreeting && pathwayResponses[pathway]) {
-                        guideGreeting.textContent = pathwayResponses[pathway];
+                        guideGreeting.innerHTML = pathwayResponses[pathway];
                     }
                 });
             });
