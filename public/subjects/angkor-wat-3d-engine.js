@@ -1717,7 +1717,7 @@
         const isMobile = (window.innerWidth || 1024) < 768;
 
         // Shared theme key (cmc-theme)
-        let currentTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        let currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 
         // Populate 2D SVG schematic fallback buttons (always works without WebGL!)
         const fallbackBtns = document.getElementById('fallbackHotspotButtons');
@@ -2025,6 +2025,10 @@
                 160
             );
             webglAvailable = true;
+            canvas.addEventListener('webglcontextlost', (event) => {
+                event.preventDefault();
+                if (fallbackPanel) fallbackPanel.classList.remove('hidden');
+            });
         } catch (err) {
             webglAvailable = false;
         }
@@ -3691,17 +3695,36 @@
         }
 
         // Support deep-link URL hashes (#why-angkor-matters, #relief-milk-ocean, #devata-tri-crest, etc.)
-        const hash = (window.location && window.location.hash ? window.location.hash.slice(1) : '').toLowerCase();
-        if (hash === 'why-angkor-matters' && heritageBtn) {
-            heritageBtn.click();
-        } else if (hash) {
-            const match = [...ANGKOR_HOTSPOTS, ...ANGKOR_RELIEFS, ...ANGKOR_CARVINGS, ...HERITAGE_MARKERS]
-                .find(x => x.id === hash);
-            if (match) {
-                if (match.num && heritageBtn) heritageBtn.click();
-                setTimeout(() => focusOnItem(match, false), 150);
+        function applyAngkorHash() {
+            const hash = (window.location && window.location.hash ? window.location.hash.slice(1) : '').toLowerCase();
+            if (hash === 'why-angkor-matters' && heritageBtn) {
+                if (heritageBtn.getAttribute('aria-pressed') !== 'true') heritageBtn.click();
+            } else if (hash) {
+                const match = [...ANGKOR_HOTSPOTS, ...ANGKOR_RELIEFS, ...ANGKOR_CARVINGS, ...HERITAGE_MARKERS]
+                    .find(x => x.id === hash);
+                if (match) {
+                    if (match.num && heritageBtn && heritageBtn.getAttribute('aria-pressed') !== 'true') heritageBtn.click();
+                    setTimeout(() => focusOnItem(match, false), 150);
+                }
             }
         }
+        applyAngkorHash();
+        window.addEventListener('hashchange', applyAngkorHash);
+
+        window.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if (sideDrawer && !sideDrawer.classList.contains('hidden')) {
+                sideDrawer.classList.add('hidden');
+                if (infoDrawerBtn) infoDrawerBtn.setAttribute('aria-pressed', 'false');
+            }
+            if (tourActive) {
+                tourActive = false;
+                if (tourBar) tourBar.classList.add('hidden');
+            }
+            lockedItem = null;
+            hideCard();
+            clearHighlight();
+        });
 
         if (uxHints) {
             setTimeout(() => { uxHints.style.opacity = '0.32'; }, 7500);
@@ -3716,6 +3739,7 @@
 
         function animate() {
             requestAnimationFrame(animate);
+            if (document.hidden) return;
             const t = performance.now() * 0.001;
             const damp = reducedMotion ? 1.0 : 0.078;
 

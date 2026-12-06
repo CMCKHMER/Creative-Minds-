@@ -9,9 +9,9 @@
     <script>
         try {
             var savedTheme = localStorage.getItem('cmc-theme');
-            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
         } catch (_) {
-            document.documentElement.dataset.theme = 'light';
+            document.documentElement.dataset.theme = 'dark';
         }
     </script>
     <script src="../assets/vendor/chart-4.4.8.umd.js"></script>
@@ -159,6 +159,12 @@
     <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background: var(--orig-header-bg); border-color: var(--orig-border);">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
+                <a href="../"
+                   class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold tracking-[0.12em] uppercase transition hover:opacity-90"
+                   style="border-color: var(--orig-border); color: var(--orig-ink-muted); background: var(--orig-surface);"
+                   aria-label="Return to Creative Minds home">
+                    ← HOME
+                </a>
                 <a href="./cambodia-history.html#origins"
                    id="backToArchiveHub"
                    class="px-2.5 py-1.5 rounded-lg border text-[11px] font-bold tracking-[0.12em] uppercase transition hover:opacity-90"
@@ -200,6 +206,9 @@
                     <a href="./phnom-penh-3d.html" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap border"
                        style="color: var(--orig-gold); background: var(--orig-gold-soft); border-color: var(--orig-gold);">
                         Phnom Penh 3D →
+                    </a>
+                    <a href="./cambodia-flag-3d.html" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap border tab-inactive">
+                        3D Flag →
                     </a>
                 </nav>
                 <button id="themeToggleBtn" type="button" aria-pressed="false"
@@ -629,6 +638,7 @@
                 <a href="./khmer-time-archive.html#origins" class="hover:underline">5-Era Timeline</a>
                 <a href="./angkor-wat-3d.html" class="hover:underline">Angkor Wat 3D</a>
                 <a href="./phnom-penh-3d.html" class="hover:underline">Phnom Penh 3D</a>
+                <a href="./cambodia-flag-3d.html" class="hover:underline">3D Flag</a>
             </div>
         </div>
     </footer>
@@ -940,7 +950,7 @@
         /* =========================================================================
          * 2. THEME SYNC (GLOBAL cmc-theme)
          * ========================================================================= */
-        let currentTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        let currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
         let tonleSapChartInstance = null;
         let eraCapabilityChartInstance = null;
 
