@@ -67,7 +67,14 @@ export function parseAuthSearch(search: string): AuthLinkRequest {
   const authRaw = (params.get('auth') || '').trim().toLowerCase();
   const next = safeReturnUrl(params.get('next'));
   const context = params.get('context');
-  const contextPrompt = context ? decodeURIComponent(context).slice(0, 180) : null;
+  let contextPrompt: string | null = null;
+  if (context) {
+    try {
+      contextPrompt = decodeURIComponent(context).slice(0, 180);
+    } catch {
+      contextPrompt = context.slice(0, 180);
+    }
+  }
 
   switch (authRaw) {
     case 'signup':
@@ -118,6 +125,33 @@ export function buildAuthUrl(opts: {
   if (next) params.set('next', next);
   if (opts.context) params.set('context', encodeURIComponent(opts.context.slice(0, 180)));
   return `${base}?${params.toString()}`;
+}
+
+export interface AuthSessionCandidate {
+  emailVerified?: boolean | null;
+  isExpired?: boolean | null;
+  role?: 'teacher' | 'student' | null;
+  isAdmin?: boolean | null;
+  isPendingTeacher?: boolean | null;
+  teacherVerified?: boolean | null;
+}
+
+/**
+ * True only when the restored session can actually open the page requested by
+ * `?auth=…&next=…`. An expired 1-hour ID token must NEVER trigger an automatic
+ * redirect back to a static page guarded by `cmc-auth-gate.js` — otherwise the
+ * browser loops endlessly between the gate overlay and the homepage.
+ */
+export function sessionSatisfiesAuthRequest(
+  session: AuthSessionCandidate | null | undefined,
+  request: Pick<AuthLinkRequest, 'accountType'>,
+): boolean {
+  if (!session || !session.emailVerified || session.isExpired) return false;
+  if (session.isPendingTeacher && !session.teacherVerified && !session.isAdmin) return false;
+  if (request.accountType === 'teacher') {
+    return Boolean(session.isAdmin || session.role === 'teacher' || session.teacherVerified);
+  }
+  return true;
 }
 
 /**

@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v151';  // v151: Teacher Command Center navigation guard.
+const CACHE_VERSION = 'cmc-v152';  // v152: Refresh expired homework/worksheet sessions in place and fix auth redirect loop.
+// v151: Teacher Command Center navigation guard.
 // v150: public Science and Khmer History navigation.
 // v149: public archive navigation and Core microphone feedback.
 // v148: replace archive with five-era experience.

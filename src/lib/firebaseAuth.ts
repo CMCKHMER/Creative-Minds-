@@ -102,6 +102,7 @@ export type FirebaseAuthErrorCode =
   | 'EMAIL_EXISTS'
   | 'EMAIL_NOT_FOUND'
   | 'INVALID_PASSWORD'
+  | 'INVALID_LOGIN_CREDENTIALS'
   | 'WEAK_PASSWORD'
   | 'TOO_MANY_ATTEMPTS_TRY_LATER'
   | 'OPERATION_NOT_ALLOWED'
@@ -138,7 +139,7 @@ function toAuthError(e: unknown): FirebaseAuthError {
   const detailRaw = colonIdx > 0 && colonIdx < 40 ? raw.slice(colonIdx + 1).trim() : '';
 
   const KNOWN_CODES: readonly string[] = [
-    'EMAIL_EXISTS', 'EMAIL_NOT_FOUND', 'INVALID_PASSWORD', 'WEAK_PASSWORD',
+    'EMAIL_EXISTS', 'EMAIL_NOT_FOUND', 'INVALID_PASSWORD', 'INVALID_LOGIN_CREDENTIALS', 'WEAK_PASSWORD',
     'TOO_MANY_ATTEMPTS_TRY_LATER', 'OPERATION_NOT_ALLOWED', 'INVALID_EMAIL',
     'USER_DISABLED', 'USER_NOT_FOUND', 'EXPIRED_ID_TOKEN', 'INVALID_ID_TOKEN',
     'EMAIL_NOT_VERIFIED',
@@ -151,6 +152,7 @@ function toAuthError(e: unknown): FirebaseAuthError {
     EMAIL_EXISTS: 'An account with this email already exists. Try signing in instead, or use "Forgot password?" to reset.',
     EMAIL_NOT_FOUND: 'No account exists with this email. Try creating a new account instead.',
     INVALID_PASSWORD: 'Wrong password. Double-check it, or use "Forgot password?" to reset.',
+    INVALID_LOGIN_CREDENTIALS: 'Wrong email or password. Double-check both, or use "Forgot password?" to reset.',
     WEAK_PASSWORD: 'Password must be at least 8 characters and not commonly used. Try a longer, more unique password.',
     TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many attempts. Wait a minute or two and try again. (This protects against automated attacks.)',
     OPERATION_NOT_ALLOWED: 'Email/Password sign-in is not enabled for this Firebase project. Contact the site administrator.',
@@ -425,7 +427,7 @@ function googleAuthError(e: unknown): Error {
     'auth/unauthorized-domain':
       `This domain (${typeof location !== 'undefined' ? location.host : 'this page'}) is not authorized for Google sign-in. In Firebase Console → Authentication → Settings → Authorized domains, add cmckhmer.github.io (plus localhost for testing).`,
     'auth/popup-blocked':
-      'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',
+      'The browser blocked the Google sign-in window. Allow pop-ups for this site, open this link in Chrome or Safari (if inside Telegram/Messenger), or sign in with email and password instead.',
     'auth/popup-closed-by-user':
       'Google sign-in was cancelled — the window closed before it finished.',
     'auth/cancelled-popup-request':
@@ -764,11 +766,14 @@ function storedValue(key: string): string | null {
 export async function refreshIdToken(): Promise<string | null> {
   const refreshToken = storedValue('cmc-student-refresh-token');
   if (!refreshToken || !API_KEY) return null;
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
   try {
     const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+      ...(ctrl ? { signal: ctrl.signal } : {}),
     });
     if (!res.ok) return null;
     const data = await res.json().catch(() => null);
@@ -779,11 +784,17 @@ export async function refreshIdToken(): Promise<string | null> {
       // Mark expiry 1 minute early so getValidIdToken refreshes preemptively.
       localStorage.setItem('cmc-student-token-expires', String(Date.now() + expiresInMs - 60_000));
       if (data.refresh_token) localStorage.setItem('cmc-student-refresh-token', data.refresh_token);
+      const verifiedClaim = tokenEmailVerified(data.id_token as string);
+      if (typeof verifiedClaim === 'boolean') {
+        localStorage.setItem('cmc-student-verified', verifiedClaim ? '1' : '0');
+      }
     } catch { /* best-effort */ }
     try { window.dispatchEvent(new CustomEvent('cmc-auth-changed')); } catch { /* non-DOM */ }
     return data.id_token as string;
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -833,7 +844,16 @@ async function sdkFallbackIdToken(): Promise<string | null> {
   try {
     const { getFirebaseAuth } = await import('./firebase');
     const auth = await getFirebaseAuth();
-    const user = auth?.currentUser;
+    if (!auth) return null;
+    // On a fresh page load (e.g. bouncing from a static homework gate),
+    // auth.currentUser stays null until IndexedDB persistence hydrates.
+    if (!auth.currentUser && typeof auth.authStateReady === 'function') {
+      await Promise.race([
+        auth.authStateReady(),
+        new Promise<void>((resolve) => setTimeout(resolve, 3500)),
+      ]);
+    }
+    const user = auth.currentUser;
     if (!user) return null;
     const idToken = await user.getIdToken(true);
     if (!idToken) return null;
@@ -846,6 +866,7 @@ async function sdkFallbackIdToken(): Promise<string | null> {
       localStorage.setItem('cmc-student-token', idToken);
       localStorage.setItem('cmc-student-token-expires', String(expSec * 1000 - 60_000));
       localStorage.setItem('cmc-student-verified', claims.email_verified ? '1' : '0');
+      if (user.refreshToken) localStorage.setItem('cmc-student-refresh-token', user.refreshToken);
       if (!localStorage.getItem('cmc-student-uid') && user.uid) localStorage.setItem('cmc-student-uid', user.uid);
       if (!localStorage.getItem('cmc-student-email') && user.email) localStorage.setItem('cmc-student-email', user.email);
       if (!localStorage.getItem('cmc-student-name')) localStorage.setItem('cmc-student-name', user.displayName || user.email || '');
@@ -869,7 +890,10 @@ export async function ensureFreshSession(): Promise<RestoredSession | null> {
   const session = restoreSession();
   if (!session) return null;
   const expiresAt = Number(storedValue('cmc-student-token-expires') || '0');
-  if (expiresAt <= Date.now() + 5 * 60_000) await refreshIdToken();
+  if (expiresAt <= Date.now() + 5 * 60_000) {
+    const refreshed = await refreshIdToken();
+    if (!refreshed) await sdkFallbackIdToken();
+  }
   const current = restoreSession() ?? session;
   if (!current.emailVerified) {
     clearPersistedSession();

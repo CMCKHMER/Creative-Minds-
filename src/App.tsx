@@ -24,9 +24,17 @@ import { retryImport } from './lib/lazyRetry';
 import { Sparkles, ArrowUp } from 'lucide-react';
 import { useMemberAuth } from './hooks/useMemberAuth';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
-import { restoreSession } from './lib/firebaseAuth';
+import { ensureFreshSession, restoreSession } from './lib/firebaseAuth';
 import { AUTH_PROMPT_EVENT, type AuthPromptRequest } from './lib/authPrompt';
-import { currentRelativeUrl, parseAuthSearch, safeReturnUrl, stripAuthParams } from './lib/authLinks';
+import {
+  currentRelativeUrl,
+  navigateToReturnUrl,
+  parseAuthSearch,
+  safeReturnUrl,
+  sessionSatisfiesAuthRequest,
+  stripAuthParams,
+  type AuthLinkRequest,
+} from './lib/authLinks';
 import type { AccountType } from './lib/userProfile';
 import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
@@ -499,47 +507,78 @@ function AppBody() {
       : page ? `${page.title} · CMC NEXUS` : HOME_TITLE;
   }, [isTeacherCommandCenter, page]);
 
+  const pendingAuthRequestRef = useRef<AuthLinkRequest | null>(null);
+
   // Deep-link support for every locked surface: `?auth=signup|signin|student|
   // teacher|user` opens the account dialog in the right mode, and a validated
   // relative `next=` target is remembered so the visitor lands where they were
   // headed (a hash route inside the SPA, or a static page path). The params are
   // stripped after handling so a refresh does not re-pop the dialog. Visitors
-  // who are ALREADY signed in skip straight to the target.
+  // who ALREADY hold a fresh, verified session skip straight to the target;
+  // an expired 1-hour ID token is refreshed first so we never bounce in a loop
+  // between `cmc-auth-gate.js` and the homepage.
   useEffect(() => {
+    let cancelled = false;
     try {
-      const request = parseAuthSearch(window.location.search);
-      const cleaned = stripAuthParams(window.location.search);
-      if (cleaned !== window.location.search.replace(/^\?/, '')) {
-        window.history.replaceState(
-          null,
-          '',
-          window.location.pathname + (cleaned ? `?${cleaned}` : '') + window.location.hash,
-        );
+      let request = pendingAuthRequestRef.current;
+      if (!request) {
+        request = parseAuthSearch(window.location.search);
+        pendingAuthRequestRef.current = request;
+        const cleaned = stripAuthParams(window.location.search);
+        if (cleaned !== window.location.search.replace(/^\?/, '')) {
+          window.history.replaceState(
+            null,
+            '',
+            window.location.pathname + (cleaned ? `?${cleaned}` : '') + window.location.hash,
+          );
+        }
       }
       if (!request.mode && !request.returnUrl) return;
 
+      const openDialogFor = (req: AuthLinkRequest, fallbackMode?: 'sign-up' | 'sign-in', fallbackContext?: string) => {
+        if (req.accountType === 'teacher') {
+          setAuthInitialMode('sign-in');
+        } else if (fallbackMode) {
+          setAuthInitialMode(fallbackMode);
+        } else if (req.mode) {
+          setAuthInitialMode(req.mode);
+        }
+        setAuthAccountType(req.accountType ?? null);
+        setAuthContext(req.contextPrompt ?? fallbackContext ?? null);
+        setAuthReturnUrl(safeReturnUrl(req.returnUrl));
+        setTeacherPassModalOpen(true);
+      };
+
       const existing = restoreSession();
-      if (existing?.emailVerified) {
-        // Already signed in — honour the destination and never re-open auth.
-        if (request.returnUrl?.startsWith('#')) window.location.hash = request.returnUrl.slice(1);
-        else if (request.returnUrl) window.location.assign(request.returnUrl);
+      if (sessionSatisfiesAuthRequest(existing, request)) {
+        if (request.returnUrl) navigateToReturnUrl(request.returnUrl);
         return;
       }
-      if (request.accountType === 'teacher') {
-        // Teacher links only make sense on the teacher sign-in screen.
-        setAuthInitialMode('sign-in');
-      } else if (request.mode) {
-        setAuthInitialMode(request.mode);
+
+      if (existing?.emailVerified && existing.isExpired) {
+        const activeRequest = request;
+        void ensureFreshSession()
+          .then((fresh) => {
+            if (cancelled) return;
+            if (sessionSatisfiesAuthRequest(fresh, activeRequest)) {
+              if (activeRequest.returnUrl) navigateToReturnUrl(activeRequest.returnUrl);
+              return;
+            }
+            openDialogFor(activeRequest, 'sign-in', 'Your session expired. Sign in again to open your link.');
+          })
+          .catch(() => {
+            if (cancelled) return;
+            openDialogFor(activeRequest, 'sign-in', 'Your session expired. Sign in again to open your link.');
+          });
+        return () => { cancelled = true; };
       }
-      setAuthAccountType(request.accountType ?? null);
-      setAuthContext(request.contextPrompt ?? null);
-      setAuthReturnUrl(safeReturnUrl(request.returnUrl));
-      setTeacherPassModalOpen(true);
+
+      openDialogFor(request);
     } catch {
       /* noop */
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openMemberAuth]);
+    return () => { cancelled = true; };
+  }, []);
 
   // Global "open the account dialog" channel — locked cards, download buttons
   // and games call requestAuth()/requestSignUp() instead of prop-drilling a
