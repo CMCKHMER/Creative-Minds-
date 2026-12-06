@@ -657,7 +657,7 @@
                                 </div>
                             </div>
 
-                            <!-- Navigation Placeholder Pathways -->
+                            <!-- Archive Guide Quick Pathways -->
                             <nav aria-label="Archive Guide Pathways" class="mt-4 pt-3.5 border-t flex flex-wrap gap-1.5"
                                  style="border-color: var(--surface-border);">
                                 <button type="button" data-pathway="Timeline"
@@ -776,7 +776,7 @@
                     </span>
                 </a>
 
-                <!-- Subtle Foundation Anchor Placeholder (Marks Where Phase 2 Interactive Timeline Begins) -->
+                <!-- Interactive Timeline Threshold Anchor -->
                 <p id="phaseFoundationStatus"
                    class="mt-5 text-xs tracking-[0.14em] uppercase max-w-md"
                    style="color: var(--text-muted);">
@@ -2132,13 +2132,17 @@
                     selectEraNode(btn);
                 });
             });
-            const initialHash = window.location && typeof window.location.hash === 'string'
-                ? window.location.hash.replace(/^#/, '').toLowerCase()
-                : '';
-            if (initialHash && hashToEra[initialHash]) {
-                const matchedNode = document.querySelector(`.era-node-btn[data-era="${hashToEra[initialHash]}"]`);
-                if (matchedNode) selectEraNode(matchedNode);
-            }
+            const syncEraFromHash = () => {
+                const currentHash = window.location && typeof window.location.hash === 'string'
+                    ? window.location.hash.replace(/^#/, '').toLowerCase()
+                    : '';
+                if (currentHash && hashToEra[currentHash]) {
+                    const matchedNode = document.querySelector(`.era-node-btn[data-era="${hashToEra[currentHash]}"]`);
+                    if (matchedNode) selectEraNode(matchedNode);
+                }
+            };
+            syncEraFromHash();
+            window.addEventListener('hashchange', syncEraFromHash);
 
             // 2. Secondary CTA: EXPLORE ANGKOR focuses Angkor on hover & opens Angkor Wat 3D Explorer
             const exploreAngkorBtn = document.getElementById('exploreAngkorBtn');
@@ -2164,7 +2168,7 @@
                 });
             }
 
-            // 5. Intelligent Archive Guide Pathway Pills (Navigation Placeholders)
+            // 5. Intelligent Archive Guide Pathway Pills
             const guideGreeting = document.getElementById('guideGreetingText');
             const pathwayResponses = {
                 'Timeline': '“The Time Portal below connects all five eras from <a href="./khmer-time-archive.html#origins" style="color:var(--archive-cyan);text-decoration:underline;">Origins</a> through <a href="./khmer-time-archive.html#modern" style="color:var(--archive-cyan);text-decoration:underline;">Modern Cambodia</a>.”',
@@ -2244,6 +2248,10 @@
                 antialias: true,
                 powerPreference: 'high-performance'
             });
+            canvas.addEventListener('webglcontextlost', (event) => {
+                event.preventDefault();
+                showSystemWhisper('3D monument display paused — reload to restore WebGL.');
+            });
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.shadowMap.enabled = true;
@@ -2260,6 +2268,7 @@
 
         function animate() {
             requestAnimationFrame(animate);
+            if (document.hidden) return;
 
             const elapsed = (performance.now() - clockStart) * 0.001;
             const reduced = prefersReducedMotion.matches;

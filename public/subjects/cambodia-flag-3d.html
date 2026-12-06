@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cambodia 3D Flag Showcase — Khmer History Archive | Creative Minds Cambodia</title>
+    <script src="../assets/js/cmc-auth-gate.js"></script>
     <script src="../assets/vendor/three-r128.min.js"></script>
     <style>
         /* Reset and full-bleed obsidian viewport */
@@ -48,12 +49,18 @@
             position: fixed;
             top: 18px;
             left: 18px;
+            right: 18px;
             z-index: 12;
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 8px;
+            pointer-events: none;
             opacity: 0.42;
             transition: opacity 0.35s ease, transform 0.25s ease;
+        }
+        .archive-nav .archive-link {
+            pointer-events: auto;
         }
         body:hover .archive-nav {
             opacity: 0.72;
@@ -170,6 +177,92 @@
             line-height: 1.6;
             color: rgba(226, 232, 240, 0.78);
         }
+        /* Opt-in National Symbol info sheet (hidden by default for pure cinematic viewing) */
+        .flag-info-drawer {
+            position: fixed;
+            bottom: 74px;
+            right: 20px;
+            z-index: 14;
+            width: min(340px, calc(100vw - 40px));
+            padding: 18px 20px;
+            border-radius: 16px;
+            background: rgba(6, 8, 18, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(252, 211, 77, 0.32);
+            color: #eef2ff;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            display: none;
+            gap: 10px;
+            flex-direction: column;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .flag-info-drawer.is-open {
+            display: flex;
+        }
+        .flag-info-drawer__head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .flag-info-drawer__eyebrow {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #fcd34d;
+        }
+        .flag-info-drawer h2 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fef3c7;
+        }
+        .flag-info-drawer ul {
+            list-style: none;
+            display: grid;
+            gap: 8px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: rgba(226, 232, 240, 0.88);
+        }
+        .flag-info-drawer li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .flag-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            margin-top: 4px;
+            flex: 0 0 10px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+        .flag-info-drawer__close {
+            background: transparent;
+            border: 1px solid rgba(252, 211, 77, 0.28);
+            color: #fef3c7;
+            border-radius: 9999px;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 13px;
+            line-height: 1;
+        }
+        .flag-info-drawer__hint {
+            font-size: 11px;
+            color: rgba(203, 213, 225, 0.72);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 8px;
+        }
+        .flag-stage {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
         @media (hover: none) {
             .archive-nav,
             .icon-controls {
@@ -182,8 +275,9 @@
     <!-- Filmic dark vignette -->
     <div class="cinematic-vignette" aria-hidden="true"></div>
 
-    <!-- Minimal back navigation to Khmer History Archive -->
+    <!-- Minimal back navigation to Khmer History Archive & Home -->
     <nav class="archive-nav" aria-label="Exhibit navigation">
+        <a class="archive-link" href="../" aria-label="Return to Creative Minds home">Home</a>
         <a id="backToArchiveBtn" class="archive-link" href="./cambodia-history.html">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -192,8 +286,12 @@
             <span>Archive</span>
         </a>
         <a class="archive-link" href="./khmer-time-archive.html#modern">Modern Era</a>
+        <a class="archive-link" href="./origins-data-lab.html">Origins Lab</a>
+        <a class="archive-link" href="./angkor-wat-3d.html">Angkor 3D</a>
+        <a class="archive-link" href="./phnom-penh-3d.html">Phnom Penh 3D</a>
     </nav>
 
+    <main id="flagStage" class="flag-stage" aria-label="Cambodia 3D Flag Showcase">
     <!-- Accessible static fallback shown only when WebGL / Three.js is unavailable -->
     <section id="flagFallback" class="flag-fallback" aria-label="National Flag of Cambodia">
         <svg class="flag-fallback__svg" viewBox="0 0 360 240" role="img" aria-label="National Flag of Cambodia featuring Royal Blue and Deep Crimson bands with a white three-tower Angkor Wat silhouette">
@@ -207,9 +305,33 @@
         <h1>Creative Minds Cambodia</h1>
         <p id="flagFallbackNote">Interactive 3D cloth rendering requires WebGL. You can still return to explore the Khmer History Archive and companion timelines.</p>
     </section>
+    </main>
+
+    <!-- Opt-in National Symbol classroom info sheet -->
+    <aside id="flagInfoDrawer" class="flag-info-drawer" aria-label="About the National Flag of Cambodia" aria-hidden="true">
+        <div class="flag-info-drawer__head">
+            <span class="flag-info-drawer__eyebrow">National Symbol • 2:3 Ratio</span>
+            <button id="closeInfoBtn" class="flag-info-drawer__close" type="button" aria-label="Close flag information">✕</button>
+        </div>
+        <h2>Flag of the Kingdom of Cambodia</h2>
+        <ul>
+            <li><span class="flag-swatch" style="background:#032EA1"></span><span><strong>Royal Blue (top &amp; bottom quarters):</strong> Liberty, cooperation, brotherhood, and the monarchy.</span></li>
+            <li><span class="flag-swatch" style="background:#D80024"></span><span><strong>Crimson Red (center half):</strong> The nation, bravery, and resilience of the Cambodian people.</span></li>
+            <li><span class="flag-swatch" style="background:#FFFFFF"></span><span><strong>White Angkor Wat:</strong> Heritage, peace, religion, justice, and architectural continuity.</span></li>
+        </ul>
+        <p class="flag-info-drawer__hint">Drag to orbit · Scroll/pinch to zoom · Keys: <strong>S</strong> reveal, <strong>Space</strong> pause, <strong>R</strong> replay, <strong>I</strong> info, <strong>F</strong> fullscreen.</p>
+    </aside>
 
     <!-- Minimal icon-only controls -->
     <div class="icon-controls" role="group" aria-label="Showcase playback controls">
+        <button id="infoBtn" class="ctrl-btn" type="button" aria-label="About the Cambodian flag" aria-expanded="false" aria-controls="flagInfoDrawer" title="Flag info (I)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+        </button>
         <button id="skipRevealBtn" class="ctrl-btn" type="button" aria-label="Skip to Full Reveal" title="Full reveal (S)">
             <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -954,7 +1076,8 @@
                 event.preventDefault();
                 showFallback('WebGL graphics context paused. Reload the page or return to the Khmer History Archive.');
             });
-            document.body.appendChild(renderer.domElement);
+            const stage = document.getElementById('flagStage') || document.body;
+            stage.appendChild(renderer.domElement);
 
             setupCinematicLighting();
             createFlagAndDarkMetallicPole();
@@ -984,11 +1107,10 @@
             scene.add(sweepSpotLight);
 
             // Hero Front-Key Light (gradually builds to keep Royal Blue, Crimson Red & White Angkor Wat rich & true)
+            // Primary shadow map is driven by sweepSpotLight to avoid redundant dual 2048px shadow passes.
             heroKeyLight = new THREE.DirectionalLight(0xfff1dc, 0.0);
             heroKeyLight.position.set(2.8, FLAG_CENTER_Y + 2.6, 8.5);
-            heroKeyLight.castShadow = true;
-            heroKeyLight.shadow.mapSize.width = SHADOW_SIZE;
-            heroKeyLight.shadow.mapSize.height = SHADOW_SIZE;
+            heroKeyLight.castShadow = false;
             heroKeyLight.shadow.camera.left = -6;
             heroKeyLight.shadow.camera.right = 6;
             heroKeyLight.shadow.camera.top = 6;
@@ -1651,6 +1773,11 @@
                     0.65,
                     Math.PI * 0.56
                 );
+                if (isPaused) {
+                    userOrbit.theta = userOrbit.targetTheta;
+                    userOrbit.phi = userOrbit.targetPhi;
+                    renderSingleFrame();
+                }
             });
 
             window.addEventListener('mouseup', () => {
@@ -1665,6 +1792,10 @@
                     3.2,
                     16.5
                 );
+                if (isPaused) {
+                    userOrbit.radius = userOrbit.targetRadius;
+                    renderSingleFrame();
+                }
             }, { passive: false });
 
             // Touch support for mobile & tablet
@@ -1697,6 +1828,11 @@
                         0.65,
                         Math.PI * 0.56
                     );
+                    if (isPaused) {
+                        userOrbit.theta = userOrbit.targetTheta;
+                        userOrbit.phi = userOrbit.targetPhi;
+                        renderSingleFrame();
+                    }
                 } else if (e.touches.length === 2 && pinchStart) {
                     const dist = Math.hypot(
                         e.touches[0].clientX - e.touches[1].clientX,
@@ -1709,6 +1845,10 @@
                         3.2,
                         16.5
                     );
+                    if (isPaused) {
+                        userOrbit.radius = userOrbit.targetRadius;
+                        renderSingleFrame();
+                    }
                 }
             }, { passive: true });
 
@@ -1798,11 +1938,30 @@
             }
         }
 
+        function setInfoDrawerOpen(open) {
+            const drawer = document.getElementById('flagInfoDrawer');
+            const btn = document.getElementById('infoBtn');
+            if (!drawer) return;
+            drawer.classList.toggle('is-open', Boolean(open));
+            drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
         function bindControlButtons() {
+            const infoBtn = document.getElementById('infoBtn');
+            const closeInfoBtn = document.getElementById('closeInfoBtn');
             const replayBtn = document.getElementById('replayBtn');
             const skipBtn = document.getElementById('skipRevealBtn');
             const pauseBtn = document.getElementById('pauseBtn');
             const fsBtn = document.getElementById('fullscreenBtn');
+            if (infoBtn) {
+                infoBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const drawer = document.getElementById('flagInfoDrawer');
+                    setInfoDrawerOpen(!(drawer && drawer.classList.contains('is-open')));
+                });
+            }
+            if (closeInfoBtn) closeInfoBtn.addEventListener('click', () => setInfoDrawerOpen(false));
             if (replayBtn) replayBtn.addEventListener('click', (e) => { e.stopPropagation(); replayCinematicIntro(); });
             if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); skipToFullReveal(); });
             if (pauseBtn) pauseBtn.addEventListener('click', (e) => { e.stopPropagation(); setPaused(!isPaused); });
@@ -1812,6 +1971,10 @@
             }
             window.addEventListener('keydown', (e) => {
                 if (e.metaKey || e.ctrlKey || e.altKey) return;
+                if (e.key === 'Escape') {
+                    setInfoDrawerOpen(false);
+                    return;
+                }
                 const tag = (e.target && e.target.tagName) || '';
                 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
                 if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') {
@@ -1821,6 +1984,9 @@
                     replayCinematicIntro();
                 } else if (e.key === 's' || e.key === 'S') {
                     skipToFullReveal();
+                } else if (e.key === 'i' || e.key === 'I') {
+                    const drawer = document.getElementById('flagInfoDrawer');
+                    setInfoDrawerOpen(!(drawer && drawer.classList.contains('is-open')));
                 } else if (e.key === 'f' || e.key === 'F') {
                     toggleFullscreen();
                 }
@@ -1863,9 +2029,17 @@
 
         function bootShowcase() {
             bindControlButtons();
-            prefersReducedMotion = Boolean(
-                window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            );
+            const reducedMedia = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+            prefersReducedMotion = Boolean(reducedMedia && reducedMedia.matches);
+            if (reducedMedia && typeof reducedMedia.addEventListener === 'function') {
+                reducedMedia.addEventListener('change', (ev) => {
+                    prefersReducedMotion = Boolean(ev.matches);
+                    if (prefersReducedMotion && renderer) {
+                        introTime = Math.max(introTime, FULL_REVEAL_TIME);
+                        setPaused(true);
+                    }
+                });
+            }
             if (typeof THREE === 'undefined') {
                 showFallback();
                 return;

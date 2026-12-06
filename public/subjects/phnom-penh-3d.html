@@ -9,9 +9,9 @@
     <script>
         try {
             var savedTheme = localStorage.getItem('cmc-theme');
-            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
         } catch (_) {
-            document.documentElement.dataset.theme = 'light';
+            document.documentElement.dataset.theme = 'dark';
         }
     </script>
     <script src="../assets/vendor/three-r128.min.js"></script>
@@ -152,9 +152,11 @@
             </div>
 
             <nav aria-label="Archive Modules" class="flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase overflow-x-auto no-scrollbar">
+                <a href="../" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap" aria-label="Return to Creative Minds home">← Home</a>
                 <a href="./cambodia-history.html#modern" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Archive Hub</a>
                 <a href="./origins-data-lab.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Origins Lab</a>
                 <a href="./angkor-wat-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">Angkor Wat 3D</a>
+                <a href="./cambodia-flag-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg whitespace-nowrap">3D Flag</a>
             </nav>
         </div>
     </header>
@@ -448,6 +450,7 @@
                 <a href="./khmer-time-archive.html#modern" class="hover:underline">Modern Cambodia</a>
                 <a href="./origins-data-lab.html" class="hover:underline">Origins Data Lab</a>
                 <a href="./angkor-wat-3d.html" class="hover:underline">Angkor Wat 3D</a>
+                <a href="./cambodia-flag-3d.html" class="hover:underline">3D Flag</a>
             </div>
         </div>
     </footer>
@@ -481,7 +484,7 @@
             }
         };
 
-        let activeTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        let activeTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
         let sceneThemeCallback = null;
 
         function applyArchiveTheme(theme) {
@@ -717,6 +720,10 @@
                 if (!searchResults) return;
                 const term = (q || '').trim().toLowerCase();
                 const matches = PHNOM_PENH_LANDMARKS.filter(lm => !term || lm.name.toLowerCase().includes(term) || lm.category.toLowerCase().includes(term));
+                if (matches.length === 0) {
+                    searchResults.innerHTML = '<div class="px-2.5 py-3 text-xs rounded-xl text-center" style="color: var(--arch-ink-muted);">No landmarks matched. Try Wat Phnom, Royal Palace, or Chaktomuk.</div>';
+                    return;
+                }
                 searchResults.innerHTML = matches.map(lm => (
                     '<button type="button" data-search-id="' + lm.id + '" class="w-full text-left px-2.5 py-2 rounded-xl border border-transparent hover:border-[var(--arch-border)] transition">' +
                         '<div class="text-xs font-bold" style="color: var(--arch-ink);">' + lm.name + '</div>' +
@@ -784,6 +791,10 @@
             renderer.shadowMap.enabled = !isMobileDevice;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             host.innerHTML = '';
+            renderer.domElement.addEventListener('webglcontextlost', (event) => {
+                event.preventDefault();
+                if (tourStatus) tourStatus.textContent = '3D city view paused — reload to restore WebGL.';
+            });
             host.appendChild(renderer.domElement);
 
             const cfg0 = ARCHIVE_THEMES[activeTheme];
@@ -1258,11 +1269,28 @@
             document.getElementById('ppTourExitBtn').addEventListener('click', () => { selectedLandmark = null; tourControls.classList.add('hidden'); hideHoverCard(); tourStatus.textContent = 'Free 3D city exploration active.'; });
 
             // Deep-link hash support (e.g. #chaktomuk-confluence from Middle Period chamber)
-            const initialHash = (window.location && window.location.hash ? window.location.hash.slice(1) : '').toLowerCase();
-            if (initialHash) {
-                const match = PHNOM_PENH_LANDMARKS.find(x => x.id === initialHash);
+            function applyPhnomPenhHash() {
+                const currentHash = (window.location && window.location.hash ? window.location.hash.slice(1) : '').toLowerCase();
+                if (!currentHash) return;
+                const match = PHNOM_PENH_LANDMARKS.find(x => x.id === currentHash);
                 if (match) setTimeout(() => selectLandmarkDeeper(match), 160);
             }
+            applyPhnomPenhHash();
+            window.addEventListener('hashchange', applyPhnomPenhHash);
+
+            window.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape') return;
+                if (searchPanel && !searchPanel.classList.contains('hidden')) {
+                    searchPanel.classList.add('hidden');
+                    if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'false');
+                }
+                if (tourControls && !tourControls.classList.contains('hidden')) {
+                    tourControls.classList.add('hidden');
+                    tourStatus.textContent = 'Free 3D city exploration active.';
+                }
+                selectedLandmark = null;
+                hideHoverCard();
+            });
 
             window.addEventListener('resize', () => {
                 const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -1271,6 +1299,7 @@
 
             function animatePhnomPenh() {
                 requestAnimationFrame(animatePhnomPenh);
+                if (document.hidden) return;
                 const t = performance.now() * 0.001;
                 ppThemeBlend += ((activeTheme === 'dark' ? 1 : 0) - ppThemeBlend) * (reducedMotion ? 1 : 0.04);
                 hemi.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.hemiIntensity, ARCHIVE_THEMES.dark.hemiIntensity, ppThemeBlend);
