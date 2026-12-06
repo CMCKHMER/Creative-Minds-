@@ -135,6 +135,7 @@ describe('Starship Bridge subject spaces', () => {
       'public/subjects/angkor-wat-3d.html',
       'public/subjects/phnom-penh-3d.html',
       'public/subjects/cambodia-flag-3d.html',
+      'public/subjects/cambodia-map-3d.html',
     ];
     for (const rel of pages) {
       const fullPath = resolve(root, rel);
@@ -152,6 +153,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(landing.querySelector('#subject-content a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./phnom-penh-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./cambodia-map-3d.html"]')).not.toBeNull();
 
     const archive = new DOMParser().parseFromString(readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8'), 'text/html');
     expect(archive.querySelector('#chamber-origins a[href="./origins-data-lab.html"]')).not.toBeNull();
@@ -479,19 +481,20 @@ describe('Starship Bridge subject spaces', () => {
       expect(src, rel).toContain("savedTheme === 'light' ? 'light' : 'dark'".replace('savedTheme', rel.includes('cambodia-history') || rel.includes('khmer-time-archive') ? "localStorage.getItem('cmc-theme')" : 'savedTheme'));
     }
 
-    // Complete 6-page cross-navigation + direct home link on every page
-    const allSix = [
+    // Complete 7-page cross-navigation + direct home link on every page
+    const allSeven = [
       'cambodia-history.html',
       'khmer-time-archive.html',
       'origins-data-lab.html',
       'angkor-wat-3d.html',
       'phnom-penh-3d.html',
       'cambodia-flag-3d.html',
+      'cambodia-map-3d.html',
     ];
-    for (const file of allSix) {
+    for (const file of allSeven) {
       const src = readFileSync(resolve(root, 'public/subjects', file), 'utf8');
       expect(src, `${file} home link`).toContain('href="../"');
-      for (const peer of allSix) {
+      for (const peer of allSeven) {
         if (peer !== file) expect(src, `${file} -> ${peer}`).toContain(peer);
       }
     }
@@ -503,6 +506,7 @@ describe('Starship Bridge subject spaces', () => {
       'public/subjects/angkor-wat-3d-engine.js',
       'public/subjects/phnom-penh-3d.html',
       'public/subjects/cambodia-flag-3d.html',
+      'public/subjects/cambodia-spatial-map.js',
     ]) {
       const src = readFileSync(resolve(root, rel), 'utf8');
       expect(src, `${rel} document.hidden`).toContain('if (document.hidden) return');
@@ -544,6 +548,97 @@ describe('Starship Bridge subject spaces', () => {
     // phnom-penh-3d shows an honest empty search state
     const ppHtml = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
     expect(ppHtml).toContain('No landmarks matched.');
+  });
+
+  it('replaces all 5 flat SVG maps with the offline 3D Cambodia Spatial Archive and wires Origins Lab + standalone 3D map', () => {
+    const geoSrc = readFileSync(resolve(root, 'public/assets/data/cambodia-geo-pack.js'), 'utf8');
+    const engineSrc = readFileSync(resolve(root, 'public/subjects/cambodia-spatial-map.js'), 'utf8');
+    const mapHtml = readFileSync(resolve(root, 'public/subjects/cambodia-map-3d.html'), 'utf8');
+    const ktaHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
+    const originsHtml = readFileSync(resolve(root, 'public/subjects/origins-data-lab.html'), 'utf8');
+
+    expect(engineSrc).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/);
+    expect(mapHtml).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/);
+    expect(mapHtml).toContain("savedTheme === 'light' ? 'light' : 'dark'");
+    expect(mapHtml).toContain('No archive locations matched.');
+
+    const ktaDoc = new DOMParser().parseFromString(ktaHtml, 'text/html');
+    for (const era of ['origins', 'early', 'angkor', 'middle', 'modern']) {
+      const section = ktaDoc.getElementById(`${era}-map`);
+      expect(section, `#${era}-map`).not.toBeNull();
+      expect(section?.querySelector('svg'), `#${era}-map replaces static SVG`).toBeNull();
+      expect(section?.querySelector(`#${era}-3d-map`), `#${era}-3d-map stage`).not.toBeNull();
+      expect(section?.querySelectorAll(`[data-era-date="${era}"]`).length).toBeGreaterThanOrEqual(4);
+      expect(section?.querySelector(`a[href="./cambodia-map-3d.html?era=${era}"]`)).not.toBeNull();
+    }
+
+    const originsDoc = new DOMParser().parseFromString(originsHtml, 'text/html');
+    expect(originsDoc.querySelector('#section-atlas #originsAtlas3DMap')).not.toBeNull();
+
+    // Runtime check: Natural Earth geo pack + spatial map engine render 2D SVG fallback cleanly without WebGL
+    const sandboxWin: Record<string, unknown> = {
+      document,
+      matchMedia: () => ({ matches: false }),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      devicePixelRatio: 1,
+      console,
+    };
+    sandboxWin.window = sandboxWin;
+    runInNewContext(geoSrc, sandboxWin);
+    runInNewContext(engineSrc, sandboxWin);
+
+    const geo = sandboxWin.CMC_CAMBODIA_GEO as { country: number[][][]; tonleSap: number[][]; rivers: { pts: number[][] }[]; provinces: number[][][] };
+    expect(geo.country.length).toBeGreaterThanOrEqual(3);
+    expect(geo.tonleSap.length).toBeGreaterThanOrEqual(30);
+    expect(geo.rivers.length).toBeGreaterThanOrEqual(15);
+    expect(geo.provinces.length).toBeGreaterThanOrEqual(100);
+
+    const spatial = sandboxWin.CambodiaSpatialMap as {
+      SITES: { id: string; originsId?: string; startYear: number; endYear: number }[];
+      STANDALONE_DATE_STOPS: { year: number | null; era: string }[];
+      siteActiveAtYear: (s: { startYear: number; endYear: number }, y: number | null) => boolean;
+      create: (el: HTMLElement, opts: Record<string, unknown>) => {
+        isWebGL: boolean;
+        setYear: (y: number | null) => void;
+        setLayer: (k: string, v: boolean) => void;
+        setExternalFilter: (ids: string[] | Set<string> | null) => void;
+        selectSite: (id: string, silent?: boolean) => { id: string } | null;
+        getSites: () => { id: string }[];
+        dispose: () => void;
+      };
+    };
+    expect(spatial.SITES.length).toBeGreaterThanOrEqual(30);
+    expect(spatial.STANDALONE_DATE_STOPS.length).toBeGreaterThanOrEqual(18);
+
+    // Every true historical site key in khmer-time-archive + origins-data-lab exists
+    const ids = new Set(spatial.SITES.map(s => s.id));
+    for (const key of ['laangSpean', 'phumSnay', 'samrongSen', 'krek', 'prohear', 'angkorBorei', 'ocEo', 'samborPreiKuk', 'watPhu', 'kulen', 'banteaySrei', 'angkorThom', 'angkorWat', 'westBaray', 'roluos', 'angkorLiving', 'lovek', 'oudong', 'chaktomuk', 'sreiSanthor', 'kampot', 'phnomPenh', 'siemReap', 'preahVihear', 'kohKer', 'battambang', 'sihanoukville']) {
+      expect(ids.has(key), `missing site ${key}`).toBe(true);
+    }
+    const originsIds = new Set(spatial.SITES.map(s => s.originsId).filter(Boolean));
+    for (const oid of ['laang-spean', 'mekong-terraces', 'samrong-sen', 'memot-earthworks', 'krek-52-62', 'koh-ta-meas', 'mlu-prei', 'lovea-prei-khmeng', 'phum-snay', 'prohear']) {
+      expect(originsIds.has(oid), `missing originsId ${oid}`).toBe(true);
+    }
+
+    // Mount non-WebGL SVG fallback in JSDOM, filter by true date, toggle layers, filter externally, and dispose
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    let pickedId = '';
+    const inst = spatial.create(host, {
+      era: 'angkor',
+      onSelect: (s: { id: string }) => { pickedId = s.id; },
+    });
+    expect(inst.isWebGL).toBe(false);
+    expect(host.querySelector('svg')).not.toBeNull();
+    inst.setYear(802);
+    inst.setLayer('provinces', true);
+    inst.setExternalFilter(['kulen', 'angkorWat']);
+    inst.selectSite('angkorWat', false);
+    expect(pickedId).toBe('angkorWat');
+    inst.dispose();
+    expect(host.children.length).toBe(0);
+    host.remove();
   });
 
 });

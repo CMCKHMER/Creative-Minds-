@@ -15,6 +15,9 @@
         }
     </script>
     <script src="../assets/vendor/chart-4.4.8.umd.js"></script>
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="../assets/data/cambodia-geo-pack.js"></script>
+    <script src="./cambodia-spatial-map.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -206,6 +209,9 @@
                     <a href="./phnom-penh-3d.html" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap border"
                        style="color: var(--orig-gold); background: var(--orig-gold-soft); border-color: var(--orig-gold);">
                         Phnom Penh 3D →
+                    </a>
+                    <a href="./cambodia-map-3d.html?era=origins" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap border tab-inactive">
+                        3D Map →
                     </a>
                     <a href="./cambodia-flag-3d.html" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap border tab-inactive">
                         3D Flag →
@@ -492,6 +498,34 @@
                 <button type="button" data-filter="Iron Age" class="site-filter-btn tab-inactive px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">
                     Iron Age Chiefdoms
                 </button>
+            </div>
+
+            <!-- Interactive 3D Prehistoric Topographic Relief Map (Synced with Filter & Cards) -->
+            <div class="orig-surface border rounded-3xl p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-[11px] font-bold uppercase tracking-widest" style="color: var(--orig-teal);">
+                        3D Cambodia Relief • All 10 Excavation Coordinates (<span id="originsMapCount">10</span> shown)
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="originsLayerZonesBtn" aria-pressed="true"
+                                class="tab-active px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition">
+                            Red-Soil Belt
+                        </button>
+                        <button type="button" id="originsLayerRoutesBtn" aria-pressed="true"
+                                class="tab-active px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition">
+                            Exchange Routes
+                        </button>
+                        <a href="./cambodia-map-3d.html?era=origins"
+                           class="tab-inactive px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition"
+                           style="color: var(--orig-gold); text-decoration: none;">
+                            Fullscreen 3D →
+                        </a>
+                    </div>
+                </div>
+                <div id="originsAtlas3DMap"
+                     role="region"
+                     aria-label="Interactive 3D topographic relief map of Cambodia's 10 prehistoric archaeological sites"
+                     style="position: relative; width: 100%; height: 390px; border-radius: 1rem; overflow: hidden; border: 1px solid var(--orig-border);"></div>
             </div>
 
             <!-- Atlas Grid + Live Detail Drawer -->
@@ -979,6 +1013,9 @@
                 btn.setAttribute('aria-pressed', String(dark));
                 btn.textContent = dark ? '☾ NIGHT' : '☀ DAYLIGHT';
             }
+            if (originsSpatialMap && typeof originsSpatialMap.setTheme === 'function') {
+                originsSpatialMap.setTheme(currentTheme);
+            }
             refreshChartThemes();
         }
 
@@ -1269,8 +1306,76 @@
         let currentSiteFilter = 'ALL';
         let currentSiteQuery = '';
         let selectedSiteId = 'laang-spean';
+        let originsSpatialMap = null;
+        let originsLayerZones = true;
+        let originsLayerRoutes = true;
 
-        function renderSitesGrid() {
+        function resolveSpatialIdForOrigins(originsId) {
+            if (!window.CambodiaSpatialMap) return originsId;
+            const rec = window.CambodiaSpatialMap.SITES.find(s => s.originsId === originsId || s.id === originsId);
+            return rec ? rec.id : originsId;
+        }
+
+        function initOriginsSpatialMap() {
+            const stage = document.getElementById('originsAtlas3DMap');
+            if (!stage || !window.CambodiaSpatialMap) return;
+            try {
+                originsSpatialMap = window.CambodiaSpatialMap.create(stage, {
+                    era: 'origins',
+                    originsLabMode: true,
+                    theme: currentTheme === 'light' ? 'light' : 'dark',
+                    initialSiteId: resolveSpatialIdForOrigins(selectedSiteId),
+                    compactHud: true,
+                    fullscreenHref: './cambodia-map-3d.html?era=origins',
+                    layers: {
+                        terrain: true,
+                        water: true,
+                        cities: false,
+                        history: true,
+                        nature: true,
+                        provinces: false,
+                        connections: originsLayerRoutes,
+                        zones: originsLayerZones
+                    },
+                    onSelect: function (site) {
+                        if (!site) return;
+                        const oid = site.originsId || site.id;
+                        if (SITES_DATA.some(s => s.id === oid)) {
+                            selectedSiteId = oid;
+                            renderSitesGrid(true);
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('3D origins atlas unavailable:', err);
+            }
+
+            const zBtn = document.getElementById('originsLayerZonesBtn');
+            if (zBtn) {
+                zBtn.addEventListener('click', () => {
+                    originsLayerZones = !originsLayerZones;
+                    zBtn.setAttribute('aria-pressed', String(originsLayerZones));
+                    zBtn.classList.toggle('tab-active', originsLayerZones);
+                    zBtn.classList.toggle('tab-inactive', !originsLayerZones);
+                    if (originsSpatialMap) originsSpatialMap.setLayer('zones', originsLayerZones);
+                });
+            }
+            const rBtn = document.getElementById('originsLayerRoutesBtn');
+            if (rBtn) {
+                rBtn.addEventListener('click', () => {
+                    originsLayerRoutes = !originsLayerRoutes;
+                    rBtn.setAttribute('aria-pressed', String(originsLayerRoutes));
+                    rBtn.classList.toggle('tab-active', originsLayerRoutes);
+                    rBtn.classList.toggle('tab-inactive', !originsLayerRoutes);
+                    if (originsSpatialMap) originsSpatialMap.setLayer('connections', originsLayerRoutes);
+                });
+            }
+            window.addEventListener('resize', () => {
+                if (originsSpatialMap) originsSpatialMap.resize();
+            });
+        }
+
+        function renderSitesGrid(skipMapSync) {
             const grid = document.getElementById('sitesCardGrid');
             const filtered = SITES_DATA.filter(site => {
                 const matchesPeriod = currentSiteFilter === 'ALL' || site.period === currentSiteFilter;
@@ -1282,6 +1387,16 @@
                     site.artifacts.some(a => a.toLowerCase().includes(q));
                 return matchesPeriod && matchesQuery;
             });
+
+            const countEl = document.getElementById('originsMapCount');
+            if (countEl) countEl.textContent = String(filtered.length);
+            if (originsSpatialMap) {
+                if (currentSiteFilter === 'ALL' && !currentSiteQuery.trim()) {
+                    originsSpatialMap.setExternalFilter(null);
+                } else {
+                    originsSpatialMap.setExternalFilter(filtered.map(s => s.id));
+                }
+            }
 
             if (filtered.length === 0) {
                 grid.innerHTML =
@@ -1320,12 +1435,14 @@
             grid.querySelectorAll('.site-card-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     selectedSiteId = btn.getAttribute('data-site-id');
-                    renderSitesGrid();
-                    updateSiteInspector(selectedSiteId);
+                    renderSitesGrid(false);
                 });
             });
 
             updateSiteInspector(selectedSiteId);
+            if (!skipMapSync && originsSpatialMap) {
+                originsSpatialMap.selectSite(resolveSpatialIdForOrigins(selectedSiteId), true);
+            }
         }
 
         function updateSiteInspector(siteId) {
@@ -1402,8 +1519,9 @@
             try { initEraCapabilityChart(); } catch (_) {}
             setupSeasonControls();
             renderEraSelector();
+            initOriginsSpatialMap();
             setupSiteFilters();
-            renderSitesGrid();
+            renderSitesGrid(true);
             renderContinuityMatrix();
         }
 
