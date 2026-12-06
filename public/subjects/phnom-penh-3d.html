@@ -121,7 +121,17 @@
         .archive-instrument-btn[aria-expanded="true"] {
             border-color: var(--arch-gold);
             color: var(--arch-gold-bright);
+            background: var(--arch-gold-soft);
         }
+        .sun-range-slider {
+            width: 128px;
+            accent-color: #D7AA52;
+            cursor: pointer;
+        }
+        @media (min-width: 640px) {
+            .sun-range-slider { width: 156px; }
+        }
+        .solar-readout { font-variant-numeric: tabular-nums; }
         @keyframes hotspotPulse {
             0%, 100% { transform: scale(0.92); opacity: 0.45; }
             50% { transform: scale(1.30); opacity: 0.88; }
@@ -409,7 +419,80 @@
                 <!-- Bottom Micro-Instruction Label -->
                 <div class="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap text-[9px] sm:text-[10px] font-bold tracking-[0.18em] uppercase px-3 py-1 rounded-full border backdrop-blur-sm"
                      style="color: var(--arch-ink-muted); background: var(--arch-glass-bg); border-color: var(--arch-glass-border);">
-                    DRAG TO ROTATE • SCROLL TO ZOOM • SELECT LANDMARKS
+                    DRAG TO ROTATE • SCROLL TO ZOOM • KEYS: 1–5 VIEWS · L SUN · ←/→ TOUR
+                </div>
+            </div>
+
+            <!-- Interactive Mekong Sun-Cycle & Camera Presets Bar -->
+            <div id="ppAtmosphereBar" class="border rounded-2xl px-4 py-3 space-y-2.5 archive-ui-transition"
+                 style="background: var(--arch-surface-alt); border-color: var(--arch-border);">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Phnom Penh Solar Lighting Presets">
+                        <span class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-gold); margin-right: 0.25rem;">
+                            SUN CYCLE
+                        </span>
+                        <button type="button" data-pp-sun="dawn" aria-pressed="false"
+                                class="pp-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            🌅 MEKONG DAWN
+                        </button>
+                        <button type="button" data-pp-sun="midday" aria-pressed="false"
+                                class="pp-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            ☀ MIDDAY
+                        </button>
+                        <button type="button" data-pp-sun="golden" aria-pressed="false"
+                                class="pp-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            🌇 GOLDEN HOUR
+                        </button>
+                        <button type="button" data-pp-sun="night" aria-pressed="true"
+                                class="pp-sun-btn archive-instrument-btn px-2.5 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            ☾ NIGHT LIGHTS
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="ppSunSlider" class="sr-only">Sun angle hour of day</label>
+                        <input id="ppSunSlider" type="range" min="5.5" max="21.5" step="0.05" value="20.75"
+                               aria-label="Solar time of day for Phnom Penh lighting"
+                               class="sun-range-slider" />
+                        <span id="ppSunReadout" class="solar-readout text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap"
+                              style="color: var(--arch-cyan);">
+                            20:45 • NIGHT LIGHTS
+                        </span>
+                        <button id="ppSunCycleBtn" type="button" aria-pressed="false"
+                                class="archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap"
+                                title="Animate sun across the Mekong horizon">
+                            ▶ AUTO
+                        </button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color: var(--arch-border);">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Phnom Penh Camera Presets">
+                        <span class="text-[10px] font-bold tracking-[0.18em] uppercase" style="color: var(--arch-cyan); margin-right: 0.25rem;">
+                            CAMERA PRESETS
+                        </span>
+                        <button type="button" data-pp-preset="overview" aria-pressed="true"
+                                class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            1 · CITY OVERVIEW
+                        </button>
+                        <button type="button" data-pp-preset="confluence" aria-pressed="false"
+                                class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            2 · CHAKTOMUK
+                        </button>
+                        <button type="button" data-pp-preset="royal" aria-pressed="false"
+                                class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            3 · ROYAL AXIS
+                        </button>
+                        <button type="button" data-pp-preset="aerial" aria-pressed="false"
+                                class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            4 · AERIAL GRID
+                        </button>
+                        <button type="button" data-pp-preset="independence" aria-pressed="false"
+                                class="pp-preset-btn archive-instrument-btn px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-[0.12em] uppercase whitespace-nowrap">
+                            5 · INDEPENDENCE
+                        </button>
+                    </div>
+                    <p id="ppSolarNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);">
+                        Night archive highlights the Chaktomuk riverfront and 7 illuminated heritage beacons.
+                    </p>
                 </div>
             </div>
 
@@ -487,6 +570,102 @@
         let activeTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
         let sceneThemeCallback = null;
 
+        // Mekong Sun-Cycle & Camera Preset Controls (wired before WebGL init so fallback mode stays interactive)
+        const PP_SUN_PRESETS = {
+            dawn:   { hour: 6.15,  label: 'MEKONG DAWN',  note: 'Sunrise over the eastern Chaktomuk 4-river confluence illuminating Sisowath Quay & Royal Palace roofs.' },
+            midday: { hour: 12.25, label: 'MIDDAY',       note: 'High midday daylight across central Phnom Penh urban blocks, rivers, and civic axes.' },
+            golden: { hour: 17.35, label: 'GOLDEN HOUR',  note: 'Late-afternoon amber glow from the west reflecting off Tonlé Sap and Mekong river channels.' },
+            night:  { hour: 20.75, label: 'NIGHT LIGHTS', note: 'Night archive highlights the Chaktomuk riverfront and 7 illuminated heritage beacons.' }
+        };
+        const PP_SUN_ORDER = ['dawn', 'midday', 'golden', 'night'];
+        const PP_PRESET_ORDER = ['overview', 'confluence', 'royal', 'aerial', 'independence'];
+        let ppSunHourTarget = activeTheme === 'dark' ? PP_SUN_PRESETS.night.hour : PP_SUN_PRESETS.midday.hour;
+        let ppSunHourCurrent = ppSunHourTarget;
+        let ppActiveSunPreset = activeTheme === 'dark' ? 'night' : 'midday';
+        let ppActiveCamPreset = 'overview';
+        let ppSunAutoCycle = false;
+        let ppPresetApplier = null;
+
+        function formatPpHour(h) {
+            const clamped = Math.max(5.5, Math.min(21.5, Number(h) || 12));
+            const hh = Math.floor(clamped);
+            const mm = Math.round((clamped - hh) * 60);
+            const fh = mm === 60 ? hh + 1 : hh;
+            const fm = mm === 60 ? 0 : mm;
+            return String(fh).padStart(2, '0') + ':' + String(fm).padStart(2, '0');
+        }
+        function nearestPpPhase(h) {
+            if (h < 8.4) return 'dawn';
+            if (h < 15.2) return 'midday';
+            if (h < 18.8) return 'golden';
+            return 'night';
+        }
+        function updatePpViewportBackdrop(h) {
+            const vp = document.getElementById('ppViewportShell');
+            if (!vp) return;
+            if (h < 8.4) {
+                vp.style.backgroundImage = 'radial-gradient(ellipse 88% 55% at 74% 38%, rgba(255, 170, 108, 0.34) 0%, rgba(140, 96, 128, 0.22) 48%, rgba(16, 26, 38, 0.90) 100%)';
+            } else if (h < 15.2) {
+                vp.style.backgroundImage = activeTheme === 'dark'
+                    ? 'radial-gradient(ellipse 92% 60% at 50% 24%, rgba(130, 188, 206, 0.24) 0%, rgba(24, 58, 72, 0.36) 55%, rgba(9, 18, 22, 0.92) 100%)'
+                    : 'radial-gradient(ellipse 92% 60% at 50% 24%, rgba(255, 252, 244, 0.85) 0%, rgba(224, 232, 228, 0.56) 55%, rgba(236, 226, 206, 0.94) 100%)';
+            } else if (h < 18.8) {
+                vp.style.backgroundImage = activeTheme === 'dark'
+                    ? 'radial-gradient(ellipse 90% 58% at 26% 42%, rgba(244, 152, 72, 0.30) 0%, rgba(110, 74, 62, 0.24) 50%, rgba(10, 18, 24, 0.94) 100%)'
+                    : 'radial-gradient(ellipse 90% 58% at 26% 42%, rgba(255, 210, 146, 0.62) 0%, rgba(236, 198, 154, 0.44) 55%, rgba(226, 210, 184, 0.94) 100%)';
+            } else {
+                vp.style.backgroundImage = 'radial-gradient(ellipse 84% 58% at 62% 30%, rgba(44, 146, 156, 0.16) 0%, rgba(9, 19, 25, 0.84) 55%, rgba(5, 10, 14, 0.98) 100%)';
+            }
+        }
+        function setPpSunHour(hour, explicitKey, snapImmediate) {
+            ppSunHourTarget = Math.max(5.5, Math.min(21.5, Number(hour)));
+            if (snapImmediate) ppSunHourCurrent = ppSunHourTarget;
+            const phase = explicitKey && PP_SUN_PRESETS[explicitKey] ? explicitKey : nearestPpPhase(ppSunHourTarget);
+            ppActiveSunPreset = phase;
+            const meta = PP_SUN_PRESETS[phase];
+            const sl = document.getElementById('ppSunSlider');
+            const ro = document.getElementById('ppSunReadout');
+            const nt = document.getElementById('ppSolarNote');
+            if (sl) sl.value = String(Number(ppSunHourTarget.toFixed(2)));
+            if (ro) ro.textContent = formatPpHour(ppSunHourTarget) + ' • ' + meta.label;
+            if (nt) nt.textContent = meta.note;
+            document.querySelectorAll('.pp-sun-btn').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-pp-sun') === phase)));
+            updatePpViewportBackdrop(ppSunHourTarget);
+        }
+        function setPpSunAutoCycle(on) {
+            ppSunAutoCycle = Boolean(on);
+            const btn = document.getElementById('ppSunCycleBtn');
+            if (btn) {
+                btn.setAttribute('aria-pressed', String(ppSunAutoCycle));
+                btn.textContent = ppSunAutoCycle ? '⏸ PAUSE' : '▶ AUTO';
+            }
+        }
+        function selectPpCameraPreset(key) {
+            if (!PP_PRESET_ORDER.includes(key)) return;
+            ppActiveCamPreset = key;
+            document.querySelectorAll('.pp-preset-btn').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-pp-preset') === key)));
+            if (typeof ppPresetApplier === 'function') ppPresetApplier(key);
+        }
+        document.querySelectorAll('.pp-sun-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setPpSunAutoCycle(false);
+                const k = btn.getAttribute('data-pp-sun');
+                if (PP_SUN_PRESETS[k]) setPpSunHour(PP_SUN_PRESETS[k].hour, k, false);
+            });
+        });
+        const ppSunSliderInit = document.getElementById('ppSunSlider');
+        if (ppSunSliderInit) {
+            ppSunSliderInit.addEventListener('input', () => {
+                setPpSunAutoCycle(false);
+                setPpSunHour(parseFloat(ppSunSliderInit.value), null, true);
+            });
+        }
+        const ppSunCycleBtnInit = document.getElementById('ppSunCycleBtn');
+        if (ppSunCycleBtnInit) ppSunCycleBtnInit.addEventListener('click', () => setPpSunAutoCycle(!ppSunAutoCycle));
+        document.querySelectorAll('.pp-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => selectPpCameraPreset(btn.getAttribute('data-pp-preset')));
+        });
+
         function applyArchiveTheme(theme) {
             activeTheme = theme === 'dark' ? 'dark' : 'light';
             const cfg = ARCHIVE_THEMES[activeTheme];
@@ -498,6 +677,9 @@
                 btn.textContent = cfg.label;
             }
             try { localStorage.setItem('cmc-theme', activeTheme); } catch (_) {}
+            setPpSunAutoCycle(false);
+            const linked = activeTheme === 'dark' ? 'night' : 'midday';
+            setPpSunHour(PP_SUN_PRESETS[linked].hour, linked, false);
             if (typeof sceneThemeCallback === 'function') sceneThemeCallback(activeTheme);
         }
 
@@ -809,8 +991,22 @@
             cyanFill.position.set(-10, 9, -9);
             scene.add(cyanFill);
 
+            // Visible 3D Mekong Solar Disc & warm night landmark beacons
+            const ppSunOrbMat = new THREE.MeshBasicMaterial({ color: 0xFFE3A8, transparent: true, opacity: 0.0, fog: false });
+            const ppSunOrb = new THREE.Mesh(new THREE.SphereGeometry(1.1, 18, 14), ppSunOrbMat);
+            ppSunOrb.visible = false;
+            scene.add(ppSunOrb);
+
+            const nightBeaconMeshes = [];
+            const nightBeaconMat = new THREE.MeshBasicMaterial({ color: 0xFFD980, transparent: true, opacity: 0.0 });
+            PHNOM_PENH_LANDMARKS.forEach(lm => {
+                const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), nightBeaconMat);
+                orb.position.set(lm.pos[0], lm.pos[1] + 1.45, lm.pos[2]);
+                scene.add(orb);
+                nightBeaconMeshes.push(orb);
+            });
+
             let ppNightMode = activeTheme === 'dark';
-            let ppThemeBlend = ppNightMode ? 1.0 : 0.0;
             let showLandmarks = true;
             let showConnections = false;
             let hoverCloseTimer = null;
@@ -1212,9 +1408,22 @@
             }
             document.getElementById('ppResetViewBtn').addEventListener('click', () => {
                 selectedLandmark = null; hideHoverCard(); drawerEl.classList.add('hidden');
-                ppOrbit.targetTheta = 0.03; ppOrbit.targetPhi = 0.68; ppOrbit.targetRadius = 18.2; ppOrbit.targetPan.set(0.4, 0.2, 0.4);
+                selectPpCameraPreset('overview');
                 updateCompanionPrompt('Select a highlighted landmark to explore Phnom Penh.');
             });
+            ppPresetApplier = function (key) {
+                if (key === 'overview') {
+                    ppOrbit.targetTheta = 0.03; ppOrbit.targetPhi = 0.68; ppOrbit.targetRadius = 18.2; ppOrbit.targetPan.set(0.4, 0.2, 0.4);
+                } else if (key === 'confluence') {
+                    ppOrbit.targetTheta = -0.82; ppOrbit.targetPhi = 1.04; ppOrbit.targetRadius = 12.6; ppOrbit.targetPan.set(3.4, 0.2, 0.8);
+                } else if (key === 'royal') {
+                    ppOrbit.targetTheta = 0.54; ppOrbit.targetPhi = 0.94; ppOrbit.targetRadius = 10.2; ppOrbit.targetPan.set(1.4, 0.3, 1.1);
+                } else if (key === 'aerial') {
+                    ppOrbit.targetTheta = 0.0; ppOrbit.targetPhi = 0.36; ppOrbit.targetRadius = 22.8; ppOrbit.targetPan.set(0.4, 0.0, 0.4);
+                } else if (key === 'independence') {
+                    ppOrbit.targetTheta = -0.34; ppOrbit.targetPhi = 1.06; ppOrbit.targetRadius = 10.6; ppOrbit.targetPan.set(-1.3, 0.3, 2.4);
+                }
+            };
             if (connBtn) {
                 connBtn.addEventListener('click', () => {
                     showConnections = !showConnections;
@@ -1278,18 +1487,95 @@
             applyPhnomPenhHash();
             window.addEventListener('hashchange', applyPhnomPenhHash);
 
+            const PP_SOLAR_STOPS = [
+                { h: 5.5,  sunCol: 0xFF8C60, sunInt: 0.95, hemiSky: 0x7A5E82, hemiGnd: 0x1E1B24, hemiInt: 0.50, fillCol: 0x7E98B8, fillInt: 0.38, waterCol: 0x3D5F70, orbCol: 0xFF9C66, orbOp: 0.72, beacon: 0.55 },
+                { h: 6.15, sunCol: 0xFFB470, sunInt: 1.52, hemiSky: 0xFFD2B4, hemiGnd: 0x4E4039, hemiInt: 0.74, fillCol: 0x52B0B8, fillInt: 0.40, waterCol: 0x5E9CA4, orbCol: 0xFFC27A, orbOp: 0.94, beacon: 0.24 },
+                { h: 12.25,sunCol: 0xFFF4DC, sunInt: 1.78, hemiSky: 0xFFFFFF, hemiGnd: 0x8F826E, hemiInt: 0.96, fillCol: 0x2C98A0, fillInt: 0.34, waterCol: 0x73B8BB, orbCol: 0xFFFDF0, orbOp: 0.62, beacon: 0.0 },
+                { h: 17.35,sunCol: 0xFFAC5E, sunInt: 1.70, hemiSky: 0xFFCE9A, hemiGnd: 0x564130, hemiInt: 0.76, fillCol: 0x30C2C8, fillInt: 0.46, waterCol: 0x50848D, orbCol: 0xFFB260, orbOp: 0.94, beacon: 0.28 },
+                { h: 18.8, sunCol: 0xCE8E6E, sunInt: 1.02, hemiSky: 0x354B60, hemiGnd: 0x142026, hemiInt: 0.56, fillCol: 0x31C0C5, fillInt: 0.68, waterCol: 0x205A64, orbCol: 0xFF8C54, orbOp: 0.18, beacon: 0.68 },
+                { h: 20.75,sunCol: 0xE3C276, sunInt: 1.35, hemiSky: 0x22464D, hemiGnd: 0x0C1519, hemiInt: 0.62, fillCol: 0x31C0C5, fillInt: 0.80, waterCol: 0x164E56, orbCol: 0xE3C276, orbOp: 0.0,  beacon: 0.88 },
+                { h: 21.5, sunCol: 0xD2B87A, sunInt: 1.25, hemiSky: 0x1A3840, hemiGnd: 0x0A1216, hemiInt: 0.56, fillCol: 0x31C0C5, fillInt: 0.86, waterCol: 0x114149, orbCol: 0xD2B87A, orbOp: 0.0,  beacon: 0.94 }
+            ];
+            const _ppColA = new THREE.Color(), _ppColB = new THREE.Color();
+            function lerpPpColor(out, hA, hB, f) { _ppColA.setHex(hA); _ppColB.setHex(hB); out.copy(_ppColA).lerp(_ppColB, f); }
+            function applyPpSolarLighting(hour, t) {
+                const h = THREE.MathUtils.clamp(hour, 5.5, 21.5);
+                let a = PP_SOLAR_STOPS[0], b = PP_SOLAR_STOPS[PP_SOLAR_STOPS.length - 1];
+                for (let i = 0; i < PP_SOLAR_STOPS.length - 1; i++) {
+                    if (h >= PP_SOLAR_STOPS[i].h && h <= PP_SOLAR_STOPS[i + 1].h) { a = PP_SOLAR_STOPS[i]; b = PP_SOLAR_STOPS[i + 1]; break; }
+                }
+                const f = THREE.MathUtils.clamp((h - a.h) / Math.max(0.001, b.h - a.h), 0, 1);
+                lerpPpColor(sun.color, a.sunCol, b.sunCol, f);
+                sun.intensity = THREE.MathUtils.lerp(a.sunInt, b.sunInt, f);
+                lerpPpColor(hemi.color, a.hemiSky, b.hemiSky, f);
+                lerpPpColor(hemi.groundColor, a.hemiGnd, b.hemiGnd, f);
+                hemi.intensity = THREE.MathUtils.lerp(a.hemiInt, b.hemiInt, f);
+                lerpPpColor(cyanFill.color, a.fillCol, b.fillCol, f);
+                cyanFill.intensity = THREE.MathUtils.lerp(a.fillInt, b.fillInt, f);
+                lerpPpColor(riverWaterMat.color, a.waterCol, b.waterCol, f);
+                const bOp = THREE.MathUtils.lerp(a.beacon, b.beacon, f);
+                nightBeaconMat.opacity = bOp * (reducedMotion ? 1 : (0.82 + 0.18 * Math.sin(t * 2.2)));
+                nightBeaconMeshes.forEach(m => { m.visible = bOp > 0.04; });
+
+                // East (+X Mekong confluence) -> Zenith -> West (-X) solar arc
+                if (h <= 18.6) {
+                    const dayT = THREE.MathUtils.clamp((h - 5.7) / 12.6, 0, 1);
+                    const ang = dayT * Math.PI;
+                    const sx = Math.cos(ang) * 24;
+                    const sy = Math.max(3.8, Math.sin(ang) * 21.5 + 1.8);
+                    const sz = Math.sin(ang) * 7.5 + 3.0;
+                    sun.position.set(sx, sy, sz);
+                    const op = THREE.MathUtils.lerp(a.orbOp, b.orbOp, f);
+                    ppSunOrb.position.set(Math.cos(ang) * 34, Math.max(2.6, Math.sin(ang) * 26 + 2.2), -8 + Math.sin(ang) * 4);
+                    ppSunOrb.visible = op > 0.04;
+                    lerpPpColor(ppSunOrbMat.color, a.orbCol, b.orbCol, f);
+                    ppSunOrbMat.opacity = op;
+                } else {
+                    sun.position.set(12, 18, 10);
+                    ppSunOrb.visible = false;
+                }
+            }
+            applyPpSolarLighting(ppSunHourCurrent, 0);
+
             window.addEventListener('keydown', (event) => {
-                if (event.key !== 'Escape') return;
-                if (searchPanel && !searchPanel.classList.contains('hidden')) {
-                    searchPanel.classList.add('hidden');
-                    if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'false');
+                if (event.metaKey || event.ctrlKey || event.altKey) return;
+                if (event.key === 'Escape') {
+                    if (searchPanel && !searchPanel.classList.contains('hidden')) {
+                        searchPanel.classList.add('hidden');
+                        if (searchToggleBtn) searchToggleBtn.setAttribute('aria-expanded', 'false');
+                    }
+                    if (timePanel && !timePanel.classList.contains('hidden')) {
+                        timePanel.classList.add('hidden');
+                        if (timeBtn) timeBtn.setAttribute('aria-expanded', 'false');
+                    }
+                    if (tourControls && !tourControls.classList.contains('hidden')) {
+                        tourControls.classList.add('hidden');
+                        tourStatus.textContent = 'Free 3D city exploration active.';
+                    }
+                    selectedLandmark = null;
+                    hideHoverCard();
+                    return;
                 }
-                if (tourControls && !tourControls.classList.contains('hidden')) {
-                    tourControls.classList.add('hidden');
-                    tourStatus.textContent = 'Free 3D city exploration active.';
+                const tag = (event.target && event.target.tagName) || '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                const tourOpen = tourControls && !tourControls.classList.contains('hidden');
+                if (event.key === 'ArrowRight' && tourOpen) {
+                    event.preventDefault();
+                    goCityTourStop(cityTourIdx + 1);
+                } else if (event.key === 'ArrowLeft' && tourOpen) {
+                    event.preventDefault();
+                    goCityTourStop(cityTourIdx - 1);
+                } else if (event.key === 'l' || event.key === 'L') {
+                    setPpSunAutoCycle(false);
+                    const nextKey = PP_SUN_ORDER[(PP_SUN_ORDER.indexOf(ppActiveSunPreset) + 1) % PP_SUN_ORDER.length];
+                    setPpSunHour(PP_SUN_PRESETS[nextKey].hour, nextKey, false);
+                } else if (event.key === 'r' || event.key === 'R') {
+                    selectedLandmark = null; hideHoverCard();
+                    selectPpCameraPreset('overview');
+                } else if (event.key >= '1' && event.key <= '5') {
+                    const pKey = PP_PRESET_ORDER[Number(event.key) - 1];
+                    if (pKey) selectPpCameraPreset(pKey);
                 }
-                selectedLandmark = null;
-                hideHoverCard();
             });
 
             window.addEventListener('resize', () => {
@@ -1301,10 +1587,12 @@
                 requestAnimationFrame(animatePhnomPenh);
                 if (document.hidden) return;
                 const t = performance.now() * 0.001;
-                ppThemeBlend += ((activeTheme === 'dark' ? 1 : 0) - ppThemeBlend) * (reducedMotion ? 1 : 0.04);
-                hemi.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.hemiIntensity, ARCHIVE_THEMES.dark.hemiIntensity, ppThemeBlend);
-                sun.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.sunIntensity, ARCHIVE_THEMES.dark.sunIntensity, ppThemeBlend);
-                cyanFill.intensity = THREE.MathUtils.lerp(ARCHIVE_THEMES.light.fillIntensity, ARCHIVE_THEMES.dark.fillIntensity, ppThemeBlend);
+                if (ppSunAutoCycle && !reducedMotion) {
+                    const nextH = ppSunHourTarget + 0.018;
+                    setPpSunHour(nextH > 21.5 ? 5.5 : nextH, null, true);
+                }
+                ppSunHourCurrent += (ppSunHourTarget - ppSunHourCurrent) * (reducedMotion ? 1.0 : 0.075);
+                applyPpSolarLighting(ppSunHourCurrent, t);
 
                 const damp = reducedMotion ? 1.0 : 0.075;
                 ppOrbit.theta += (ppOrbit.targetTheta - ppOrbit.theta) * damp;
