@@ -1,3 +1,4 @@
+import { connectCoreKnowledge } from './lib/coreKnowledge';
 import { decideCore, readCoreSurvey, type CoreAccess, type DecisionContext, type SurveyBearing } from './lib/coreDecision';
 import { readUniverseMemory } from './lib/coreMemoryCatalog';
 import { connectCoreMemory, coreMemory, importStandaloneMemory, memoryOwner } from './lib/coreMemory';
@@ -376,9 +377,14 @@ function AppBody() {
     if (next?.ring === ring && next.signal === signal) setCoreSurvey({ ring, signal });
   }, [route, flight, coreDialogueReady]);
   const markCoreDialogueReady = useCallback(() => setCoreDialogueReady(true), []);
+  useEffect(() => connectCoreKnowledge(), []);
   useEffect(() => { if (route !== 'home') { setCoreDestination(null); setCoreSurvey(null); } }, [route]);
   const chooseCoreDestination = useCallback((id: string) => {
-    // Keep ordinary app navigation usable without WebGL or from standalone panels.
+    // Keep ordinary app navigation usable without WebGL, from standalone panels, or for Khmer 3D archive exhibits.
+    if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)) {
+      if (!flight) flyToPage(id);
+      return;
+    }
     if (route !== 'home' || !coreDialogueReady) { flyToPage(id); return; }
     if (!universeRoute(id) || flight) return;
     const title = findPage(id)?.title ?? (id === SPEAKING_PRACTICE.id ? SPEAKING_PRACTICE.title : 'Teacher System');
