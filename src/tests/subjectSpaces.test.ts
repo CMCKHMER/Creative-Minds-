@@ -134,6 +134,7 @@ describe('Starship Bridge subject spaces', () => {
       'public/subjects/origins-data-lab.html',
       'public/subjects/angkor-wat-3d.html',
       'public/subjects/phnom-penh-3d.html',
+      'public/subjects/cambodia-flag-3d.html',
     ];
     for (const rel of pages) {
       const fullPath = resolve(root, rel);
@@ -150,12 +151,14 @@ describe('Starship Bridge subject spaces', () => {
     expect(landing.querySelector('#subject-content a[href="./origins-data-lab.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./phnom-penh-3d.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
 
     const archive = new DOMParser().parseFromString(readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8'), 'text/html');
     expect(archive.querySelector('#chamber-origins a[href="./origins-data-lab.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-angkor a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-middle a[href="./phnom-penh-3d.html#chaktomuk-confluence"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-modern a[href="./phnom-penh-3d.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-modern a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
   });
 
   it('initializes Origins Data Lab with 10 prehistoric sites, notice, and theme sync', () => {
@@ -314,6 +317,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(sphere).toContain("new URL('subjects/origins-data-lab.html', window.location.href).href");
     expect(sphere).toContain("new URL('subjects/angkor-wat-3d.html', window.location.href).href");
     expect(sphere).toContain("new URL('subjects/phnom-penh-3d.html', window.location.href).href");
+    expect(sphere).toContain("new URL('subjects/cambodia-flag-3d.html', window.location.href).href");
     // Authentic Cambodian flag bands (#032EA1 blue, #E00025 red, #FFFFFF Angkor Wat silhouette) + float motion & reduced-motion stop
     expect(sphere).toContain('fill="#032EA1"');
     expect(sphere).toContain('fill="#E00025"');
@@ -330,6 +334,40 @@ describe('Starship Bridge subject spaces', () => {
     expect(directory).toContain("if (message.type === 'cmc-holo-open-subject')");
     expect(directory).toContain('Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, message.route)');
     expect(app).toContain('Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)');
+  });
+
+  it('serves the Cambodia 3D Flag Showcase with local Three.js, brand spelling, controls, and non-WebGL fallback', () => {
+    const html = readFileSync(resolve(root, 'public/subjects/cambodia-flag-3d.html'), 'utf8');
+    const page = new DOMParser().parseFromString(html, 'text/html');
+    expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(page.querySelector('#backToArchiveBtn')?.getAttribute('href')).toBe('./cambodia-history.html');
+    expect(page.querySelector('#replayBtn')).not.toBeNull();
+    expect(page.querySelector('#pauseBtn')).not.toBeNull();
+    expect(page.querySelector('#skipRevealBtn')).not.toBeNull();
+    expect(page.querySelector('#fullscreenBtn')).not.toBeNull();
+    expect(page.querySelector('meta[name="viewport"]')?.getAttribute('content')).not.toContain('user-scalable=no');
+    expect(html).toContain("drawCurvedText('CREATIVE MINDS'");
+    expect(html).not.toContain('CREATED MINDS');
+    expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com/);
+    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const errors: unknown[] = [];
+    const fakeWindow = {
+      innerWidth: 1280,
+      innerHeight: 720,
+      devicePixelRatio: 1,
+      matchMedia: () => ({ matches: false }),
+      addEventListener: () => {},
+    };
+    runInNewContext(runtime, {
+      window: fakeWindow,
+      document: page,
+      performance: { now: () => 0 },
+      requestAnimationFrame: () => 1,
+      console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) },
+    });
+    page.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(errors).toEqual([]);
+    expect(page.querySelector('#flagFallback')?.classList.contains('is-visible')).toBe(true);
   });
 
 });
