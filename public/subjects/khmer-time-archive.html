@@ -190,7 +190,10 @@
        ========================================================================= -->
   <header class="sticky top-0 z-40 archive-glass border-b" style="border-color: var(--border-subtle);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="./cambodia-history.html#eraNodeList" class="px-2 py-2 rounded-xl border font-mono text-xs whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">← Archive</a>
+      <div class="flex items-center gap-1.5">
+        <a href="../" class="px-2 py-2 rounded-xl border font-mono text-xs whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);" aria-label="Return to Creative Minds home">← Home</a>
+        <a href="./cambodia-history.html#eraNodeList" class="px-2 py-2 rounded-xl border font-mono text-xs whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">← Archive</a>
+      </div>
       <!-- Brand Identity -->
       <button onclick="switchChamber('portal')" type="button" class="flex items-center gap-3 text-left group">
         <div class="w-9 h-9 rounded-xl border flex items-center justify-center relative" style="border-color: var(--accent-gold); background: var(--accent-gold-soft);">
@@ -2369,12 +2372,18 @@
 
     function toggleReadingFocus() { document.body.classList.toggle('reading-focus'); }
 
+    let activeChamber = 'origins';
+
     function switchChamber(target, fromLocation) {
       if (!['portal', 'origins', 'early', 'angkor', 'middle', 'modern'].includes(target)) target = 'origins';
+      activeChamber = target;
       if (!fromLocation && window.location.hash !== '#' + target) history.pushState(null, '', '#' + target);
       ['portal', 'origins', 'early', 'angkor', 'middle', 'modern'].forEach(id => {
         const el = document.getElementById(`chamber-${id}`);
-        if (el) el.classList.toggle('hidden', id !== target);
+        if (el) {
+          el.classList.toggle('hidden', id !== target);
+          el.setAttribute('aria-hidden', id === target ? 'false' : 'true');
+        }
         [document.getElementById(`nav-${id}`), document.getElementById(`mnav-${id}`)].forEach(nav => {
           if (!nav) return;
           const active = id === target;
@@ -2388,6 +2397,7 @@
       if (target === 'angkor') setEraEnvironment('angkor');
       if (target === 'middle') setEraEnvironment('middle');
       if (target === 'modern') setEraEnvironment('modern');
+      if (typeof syncChamber3D === 'function') syncChamber3D(target);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(resizeAll3DCanvases, 60);
     }
@@ -2706,9 +2716,11 @@
     }
 
     /* ESL Glossary, Audio Guide & Archive Guide */
-    function renderVocabList() {
-      document.getElementById('vocab-list').innerHTML = Object.values(VOCAB_BANK).map(v => `
-        <div class="p-4 rounded-2xl border space-y-1.5" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+    function renderVocabList(highlightKey) {
+      document.getElementById('vocab-list').innerHTML = Object.entries(VOCAB_BANK).map(([key, v]) => {
+        const focused = highlightKey && key === highlightKey;
+        return `
+        <div data-vocab-key="${key}" class="p-4 rounded-2xl border space-y-1.5" style="border-color: ${focused ? 'var(--accent-gold)' : 'var(--border-subtle)'}; background: var(--bg-elevated);">
           <div class="flex items-center justify-between gap-2">
             <strong class="font-display text-sm" style="color: var(--accent-gold);">${v.en}</strong>
             ${eslLang === 'bilingual' ? `<span class="font-khmer text-xs" style="color: var(--accent-cyan);">${v.kh}</span>` : ''}
@@ -2716,12 +2728,21 @@
           <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">${v.defEn}</p>
           ${eslLang === 'bilingual' ? `<p class="font-khmer text-xs leading-relaxed pt-1 border-t" style="border-color: var(--border-subtle); color: var(--text-primary);">${v.defKh}</p>` : ''}
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
-    function openVocabDrawer() { renderVocabList(); const d = document.getElementById('vocab-drawer'); d.classList.remove('hidden'); d.classList.add('flex'); }
+    function openVocabDrawer(highlightKey) {
+      renderVocabList(highlightKey);
+      const d = document.getElementById('vocab-drawer');
+      d.classList.remove('hidden'); d.classList.add('flex');
+      if (highlightKey) {
+        const card = d.querySelector(`[data-vocab-key="${highlightKey}"]`);
+        if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
     function closeVocabDrawer() { const d = document.getElementById('vocab-drawer'); d.classList.add('hidden'); d.classList.remove('flex'); }
-    function showVocab() { openVocabDrawer(); }
+    function showVocab(key) { openVocabDrawer(key); }
     function toggleEslLang() {
       eslLang = eslLang === 'bilingual' ? 'en' : 'bilingual';
       document.querySelectorAll('.esl-lang-label').forEach(el => el.textContent = eslLang === 'bilingual' ? 'EN + ខ្មែរ' : 'EN ONLY');
@@ -2796,12 +2817,16 @@
     }
 
     function attachOrbitControls(container, state) {
+      container._orbitState = state;
+      if (container._orbitBound) return;
+      container._orbitBound = true;
       let dragging = false, px = 0, py = 0;
       const down = (x, y) => { dragging = true; px = x; py = y; };
       const move = (x, y) => {
-        if (!dragging) return;
-        state.targetTheta -= (x - px) * 0.008;
-        state.targetPhi = Math.max(0.18, Math.min(1.25, state.targetPhi + (y - py) * 0.006));
+        if (!dragging || !container._orbitState) return;
+        const st = container._orbitState;
+        st.targetTheta -= (x - px) * 0.008;
+        st.targetPhi = Math.max(0.18, Math.min(1.25, st.targetPhi + (y - py) * 0.006));
         px = x; py = y;
       };
       const up = () => { dragging = false; };
@@ -2820,14 +2845,36 @@
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h);
+      renderer.domElement.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+      });
       container.appendChild(renderer.domElement);
       scene.add(new THREE.AmbientLight(0x9fb2cc, 0.85));
       const sun = new THREE.DirectionalLight(0xffd796, 1.45); sun.position.set(8, 13, 7);
       const rim = new THREE.PointLight(0x22d3ee, 1.2, 26); rim.position.set(-7, 6, -6);
       scene.add(sun, rim);
       return { scene, camera, renderer };
+    }
+
+    function disposeScene3D(ctx) {
+      if (!ctx) return;
+      try {
+        ctx.scene.traverse(obj => {
+          if (obj.geometry && typeof obj.geometry.dispose === 'function') obj.geometry.dispose();
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(m => { if (m && typeof m.dispose === 'function') m.dispose(); });
+          }
+        });
+        if (ctx.renderer) {
+          if (ctx.renderer.domElement && ctx.renderer.domElement.parentNode) {
+            ctx.renderer.domElement.parentNode.removeChild(ctx.renderer.domElement);
+          }
+          if (typeof ctx.renderer.dispose === 'function') ctx.renderer.dispose();
+        }
+      } catch (_) { /* ignore WebGL teardown errors */ }
     }
 
     function initOriginsHero3D() {
@@ -3122,8 +3169,50 @@
     }
     function updateVannWireframe(v) { if (vannLab3D) vannLab3D.wireMat.opacity = (v / 100) * 0.85; }
 
+    let raf3DRunning = false;
+    let isReducedMotion = false;
+    let sharedLookTarget = null;
+
+    function getActive3DEntries(chamber) {
+      switch (chamber) {
+        case 'origins': return [[originsHero3D, 1.0], [earthwork3D, 0.4]];
+        case 'early': return [[earlyHero3D, 1.0], [prasat3D, 2.4]];
+        case 'angkor': return [[angkor3D, 2.0], [angkorLab3D, 0.8]];
+        case 'middle': return [[middleHero3D, 1.5], [oudongLab3D, 1.6]];
+        case 'modern': return [[modernHero3D, 1.5], [vannLab3D, 1.8]];
+        default: return [];
+      }
+    }
+
+    // Keep at most 2 active WebGL contexts alive at once (prevents iOS/iPadOS Safari's 8-context drop).
+    function syncChamber3D(target) {
+      if (typeof THREE === 'undefined') return;
+      if (target !== 'origins') { disposeScene3D(originsHero3D); originsHero3D = null; disposeScene3D(earthwork3D); earthwork3D = null; }
+      if (target !== 'early') { disposeScene3D(earlyHero3D); earlyHero3D = null; disposeScene3D(prasat3D); prasat3D = null; }
+      if (target !== 'angkor') { disposeScene3D(angkor3D); angkor3D = null; disposeScene3D(angkorLab3D); angkorLab3D = null; }
+      if (target !== 'middle') { disposeScene3D(middleHero3D); middleHero3D = null; disposeScene3D(oudongLab3D); oudongLab3D = null; }
+      if (target !== 'modern') { disposeScene3D(modernHero3D); modernHero3D = null; disposeScene3D(vannLab3D); vannLab3D = null; }
+
+      const safeInit = (existing, fn) => {
+        if (existing) return;
+        try { fn(); } catch (err) { console.warn('3D reconstruction unavailable:', err); }
+      };
+      if (target === 'origins') { safeInit(originsHero3D, initOriginsHero3D); safeInit(earthwork3D, initEarthwork3D); }
+      if (target === 'early') { safeInit(earlyHero3D, initEarlyHero3D); safeInit(prasat3D, initPrasat3D); }
+      if (target === 'angkor') { safeInit(angkor3D, initAngkor3D); safeInit(angkorLab3D, initAngkorLab3D); }
+      if (target === 'middle') { safeInit(middleHero3D, initMiddleHero3D); safeInit(oudongLab3D, initOudongLab3D); }
+      if (target === 'modern') { safeInit(modernHero3D, initModernHero3D); safeInit(vannLab3D, initVannLab3D); }
+
+      const hasActiveRenderer = getActive3DEntries(target).some(([ctx]) => Boolean(ctx && ctx.renderer));
+      if (hasActiveRenderer && !raf3DRunning) {
+        if (!sharedLookTarget) sharedLookTarget = new THREE.Vector3();
+        raf3DRunning = true;
+        animate3D();
+      }
+    }
+
     function resizeAll3DCanvases() {
-      [originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D, middleHero3D, oudongLab3D, modernHero3D, vannLab3D].forEach(ctx => {
+      getActive3DEntries(activeChamber).forEach(([ctx]) => {
         if (!ctx || !ctx.container.clientWidth || !ctx.container.clientHeight) return;
         ctx.camera.aspect = ctx.container.clientWidth / ctx.container.clientHeight;
         ctx.camera.updateProjectionMatrix();
@@ -3133,19 +3222,35 @@
 
     let clockT = 0;
     function animate3D() {
+      const entries = getActive3DEntries(activeChamber);
+      if (!entries.some(([ctx]) => Boolean(ctx && ctx.renderer))) {
+        raf3DRunning = false;
+        return;
+      }
       requestAnimationFrame(animate3D);
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.hidden) return;
       clockT += 0.015;
 
-      const renderScene = (ctx, lookY = 1.2) => {
-        if (!ctx || ctx.container.clientWidth === 0) return;
+      if (activeChamber === 'early' && earlyHero3D && !isReducedMotion) {
+        earlyHero3D.boat.position.z = 1.2 + Math.sin(clockT) * 0.6;
+        earlyHero3D.sail.position.z = earlyHero3D.boat.position.z;
+      }
+      if (activeChamber === 'middle' && middleHero3D && !isReducedMotion) {
+        middleHero3D.junk.position.z = 2.0 + Math.sin(clockT * 0.85) * 0.7;
+        middleHero3D.junkSail.position.z = middleHero3D.junk.position.z;
+      }
+
+      for (let i = 0; i < entries.length; i++) {
+        const ctx = entries[i][0];
+        const lookY = entries[i][1];
+        if (!ctx) continue;
         const s = ctx.state;
-        if (!reduced) s.targetTheta += 0.0016;
+        if (!isReducedMotion) s.targetTheta += 0.0016;
         s.theta += (s.targetTheta - s.theta) * 0.08;
         s.phi += (s.targetPhi - s.phi) * 0.08;
         if (s.targetRadius) s.radius += (s.targetRadius - s.radius) * 0.08;
         if (s.lookAt && s.targetLookAt) s.lookAt.lerp(s.targetLookAt, 0.08);
-        const tgt = s.lookAt || new THREE.Vector3(0, lookY, 0);
+        const tgt = s.lookAt || sharedLookTarget.set(0, lookY, 0);
         ctx.camera.position.set(
           tgt.x + s.radius * Math.sin(s.theta) * Math.cos(s.phi),
           tgt.y + s.radius * Math.sin(s.phi),
@@ -3153,27 +3258,7 @@
         );
         ctx.camera.lookAt(tgt);
         ctx.renderer.render(ctx.scene, ctx.camera);
-      };
-
-      if (earlyHero3D && !reduced) {
-        earlyHero3D.boat.position.z = 1.2 + Math.sin(clockT) * 0.6;
-        earlyHero3D.sail.position.z = earlyHero3D.boat.position.z;
       }
-      if (middleHero3D && !reduced) {
-        middleHero3D.junk.position.z = 2.0 + Math.sin(clockT * 0.85) * 0.7;
-        middleHero3D.junkSail.position.z = middleHero3D.junk.position.z;
-      }
-
-      renderScene(originsHero3D, 1.0);
-      renderScene(earthwork3D, 0.4);
-      renderScene(earlyHero3D, 1.0);
-      renderScene(prasat3D, 2.4);
-      renderScene(angkor3D, 2.0);
-      renderScene(angkorLab3D, 0.8);
-      renderScene(middleHero3D, 1.5);
-      renderScene(oudongLab3D, 1.6);
-      renderScene(modernHero3D, 1.5);
-      renderScene(vannLab3D, 1.8);
     }
 
     /* 8. INITIALIZATION ON WINDOW LOAD */
@@ -3210,17 +3295,37 @@
         setModernShiftStep(0);
         renderVocabList();
 
+        const reducedMedia = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+        isReducedMotion = Boolean(reducedMedia && reducedMedia.matches);
+        if (reducedMedia && typeof reducedMedia.addEventListener === 'function') {
+          reducedMedia.addEventListener('change', (ev) => { isReducedMotion = Boolean(ev.matches); });
+        }
+
         const openLocationChamber = () => switchChamber(window.location.hash.slice(1) || 'origins', true);
         openLocationChamber();
         window.addEventListener('popstate', openLocationChamber);
         window.addEventListener('hashchange', openLocationChamber);
         document.getElementById('theme-toggle-btn').textContent = document.documentElement.dataset.theme === 'light' ? 'NIGHT' : 'DAYLIGHT';
-        // One failed WebGL scene must not disable the archive or other scenes.
-        let has3D = false;
-        [initOriginsHero3D, initEarthwork3D, initEarlyHero3D, initPrasat3D, initAngkor3D, initAngkorLab3D, initMiddleHero3D, initOudongLab3D, initModernHero3D, initVannLab3D].forEach(init => {
-          try { init(); has3D = true; } catch (err) { console.warn('3D reconstruction unavailable:', err); }
+
+        document.querySelectorAll('.vocab-term').forEach(term => {
+          term.setAttribute('role', 'button');
+          if (!term.hasAttribute('tabindex')) term.setAttribute('tabindex', '0');
+          term.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              term.click();
+            }
+          });
         });
-        if (has3D) animate3D();
+
+        window.addEventListener('keydown', event => {
+          if (event.key !== 'Escape') return;
+          closeEvidenceModal();
+          closeVocabDrawer();
+          const guide = document.getElementById('archive-guide-drawer');
+          if (guide && !guide.classList.contains('hidden')) guide.classList.add('hidden');
+        });
+
         document.querySelectorAll('.hotspot-btn').forEach(hotspot => {
           hotspot.setAttribute('role', 'button');
           hotspot.setAttribute('tabindex', '0');

@@ -176,7 +176,7 @@ function targetForHref(href: string): SpotlightTarget {
 function imageForHighlight(item: TickerHighlight): string {
   if (item.image) return item.image;
   const href = item.href.toLowerCase();
-  if (href.includes('cambodia-history') || href.includes('angkor') || href.includes('phnom-penh') || href.includes('origins') || href.includes('khmer')) {
+  if (href.includes('cambodia') || href.includes('angkor') || href.includes('phnom-penh') || href.includes('origins') || href.includes('khmer')) {
     return 'history-horizon.webp';
   }
   if (href.includes('science')) return 'science-observatory.jpg';

@@ -339,8 +339,11 @@ describe('Starship Bridge subject spaces', () => {
   it('serves the Cambodia 3D Flag Showcase with local Three.js, brand spelling, controls, and non-WebGL fallback', () => {
     const html = readFileSync(resolve(root, 'public/subjects/cambodia-flag-3d.html'), 'utf8');
     const page = new DOMParser().parseFromString(html, 'text/html');
+    expect(page.querySelector('script[src="../assets/js/cmc-auth-gate.js"]')).not.toBeNull();
     expect(page.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(page.querySelector('main#flagStage')).not.toBeNull();
     expect(page.querySelector('#backToArchiveBtn')?.getAttribute('href')).toBe('./cambodia-history.html');
+    expect(page.querySelector('#infoBtn')).not.toBeNull();
     expect(page.querySelector('#replayBtn')).not.toBeNull();
     expect(page.querySelector('#pauseBtn')).not.toBeNull();
     expect(page.querySelector('#skipRevealBtn')).not.toBeNull();
@@ -351,12 +354,13 @@ describe('Starship Bridge subject spaces', () => {
     expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com/);
     const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
     const errors: unknown[] = [];
+    const keyListeners: Array<(e: { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean }) => void> = [];
     const fakeWindow = {
       innerWidth: 1280,
       innerHeight: 720,
       devicePixelRatio: 1,
       matchMedia: () => ({ matches: false }),
-      addEventListener: () => {},
+      addEventListener: (ev: string, fn: (e: { key: string }) => void) => { if (ev === 'keydown') keyListeners.push(fn); },
     };
     runInNewContext(runtime, {
       window: fakeWindow,
@@ -368,6 +372,96 @@ describe('Starship Bridge subject spaces', () => {
     page.dispatchEvent(new Event('DOMContentLoaded'));
     expect(errors).toEqual([]);
     expect(page.querySelector('#flagFallback')?.classList.contains('is-visible')).toBe(true);
+    // Opt-in National Symbol drawer toggles open and closes with Escape
+    page.querySelector<HTMLButtonElement>('#infoBtn')?.click();
+    expect(page.querySelector('#flagInfoDrawer')?.classList.contains('is-open')).toBe(true);
+    keyListeners.forEach(fn => fn({ key: 'Escape' }));
+    expect(page.querySelector('#flagInfoDrawer')?.classList.contains('is-open')).toBe(false);
+  });
+
+  it('keeps Khmer archive utility CSS, dark defaults, lazy WebGL lifecycle, hidden-tab pause, and keyboard a11y intact', () => {
+    const hubCss = readFileSync(resolve(root, 'public/subjects/khmer-archive-utilities.css'), 'utf8');
+    for (const token of ['.sm\\:inline', '.md\\:flex-row', '.md\\:items-center', '.sm\\:items-center', '.gap-6', '.shrink-0', '.border-current\\/10']) {
+      expect(hubCss, token).toContain(token);
+    }
+
+    // Unified dark default across all 5 themed Khmer pages when cmc-theme is unset
+    for (const rel of [
+      'public/subjects/cambodia-history.html',
+      'public/subjects/khmer-time-archive.html',
+      'public/subjects/origins-data-lab.html',
+      'public/subjects/angkor-wat-3d.html',
+      'public/subjects/phnom-penh-3d.html',
+    ]) {
+      const src = readFileSync(resolve(root, rel), 'utf8');
+      expect(src, rel).toContain("savedTheme === 'light' ? 'light' : 'dark'".replace('savedTheme', rel.includes('cambodia-history') || rel.includes('khmer-time-archive') ? "localStorage.getItem('cmc-theme')" : 'savedTheme'));
+    }
+
+    // Complete 6-page cross-navigation + direct home link on every page
+    const allSix = [
+      'cambodia-history.html',
+      'khmer-time-archive.html',
+      'origins-data-lab.html',
+      'angkor-wat-3d.html',
+      'phnom-penh-3d.html',
+      'cambodia-flag-3d.html',
+    ];
+    for (const file of allSix) {
+      const src = readFileSync(resolve(root, 'public/subjects', file), 'utf8');
+      expect(src, `${file} home link`).toContain('href="../"');
+      for (const peer of allSix) {
+        if (peer !== file) expect(src, `${file} -> ${peer}`).toContain(peer);
+      }
+    }
+
+    // Background tab pause + webglcontextlost across all 3D scripts
+    for (const rel of [
+      'public/subjects/cambodia-history.html',
+      'public/subjects/khmer-time-archive.html',
+      'public/subjects/angkor-wat-3d-engine.js',
+      'public/subjects/phnom-penh-3d.html',
+      'public/subjects/cambodia-flag-3d.html',
+    ]) {
+      const src = readFileSync(resolve(root, rel), 'utf8');
+      expect(src, `${rel} document.hidden`).toContain('if (document.hidden) return');
+      expect(src, `${rel} webglcontextlost`).toContain('webglcontextlost');
+    }
+
+    // khmer-time-archive lazy-inits chamber WebGL (never spins empty rAF without THREE) and wires keyboard vocab terms
+    const ktaHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
+    const ktaDoc = new DOMParser().parseFromString(ktaHtml, 'text/html');
+    let rafCalls = 0;
+    const ktaRuntime = [...ktaDoc.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const ktaWin = {
+      location: { hash: '#modern' },
+      matchMedia: () => ({ matches: false }),
+      scrollTo: () => {},
+      addEventListener: () => {},
+      onload: () => {},
+    };
+    runInNewContext(ktaRuntime, {
+      window: ktaWin,
+      document: ktaDoc,
+      MouseEvent,
+      performance: { now: () => 0 },
+      history: { pushState: () => {} },
+      localStorage: { setItem: () => {} },
+      requestAnimationFrame: () => { rafCalls++; return rafCalls; },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      console: { warn: () => {}, error: () => {} },
+    });
+    ktaWin.onload();
+    expect(rafCalls).toBe(0);
+    const vocabTerms = [...ktaDoc.querySelectorAll('.vocab-term')];
+    expect(vocabTerms.length).toBeGreaterThanOrEqual(20);
+    expect(vocabTerms.every(el => el.getAttribute('role') === 'button')).toBe(true);
+    expect(ktaDoc.querySelector('#chamber-modern')?.getAttribute('aria-hidden')).toBe('false');
+    expect(ktaDoc.querySelector('#chamber-origins')?.getAttribute('aria-hidden')).toBe('true');
+
+    // phnom-penh-3d shows an honest empty search state
+    const ppHtml = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
+    expect(ppHtml).toContain('No landmarks matched.');
   });
 
 });

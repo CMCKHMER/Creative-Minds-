@@ -15,6 +15,11 @@ describe('CMC AI Core guide', () => {
     expect(searchCore('Find my class results')[0].page.id).toBe('live-results');
     expect(searchCore('Recommend a learning game')[0].page.id).toBe('games');
     expect(searchCore('Reading room')[0].page.id).toBe('library');
+    expect(searchCore('Open Angkor Wat 3D')[0].page.id).toBe('angkor-wat-3d');
+    expect(searchCore('Show Phnom Penh landmarks')[0].page.id).toBe('phnom-penh-3d');
+    expect(searchCore('Cambodian flag 3D')[0].page.id).toBe('cambodia-flag-3d');
+    expect(searchCore('Khmer history archive')[0].page.id).toBe('khmer-history');
+    expect(corePathLabel('angkor-wat-3d')).toBe('Khmer History Archive');
     expect(searchCore('Psychology of pulsars')).toEqual([]);
   });
 });

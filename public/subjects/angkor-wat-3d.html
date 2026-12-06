@@ -9,9 +9,9 @@
     <script>
         try {
             var savedTheme = localStorage.getItem('cmc-theme');
-            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
         } catch (_) {
-            document.documentElement.dataset.theme = 'light';
+            document.documentElement.dataset.theme = 'dark';
         }
     </script>
     <script src="../assets/vendor/three-r128.min.js"></script>
@@ -163,9 +163,11 @@
                 </div>
             </div>
             <nav aria-label="Companion Archive Explorers" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+                <a href="../" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap" aria-label="Return to Creative Minds home">← Home</a>
                 <a href="./cambodia-history.html#angkor" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">Archive Hub</a>
                 <a href="./origins-data-lab.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">Origins Lab</a>
                 <a href="./phnom-penh-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">Phnom Penh 3D</a>
+                <a href="./cambodia-flag-3d.html" class="tab-inactive border px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap">3D Flag</a>
                 <button id="angkorThemeToggleBtn" type="button" aria-pressed="false"
                         class="archive-instrument-btn px-3 py-1.5 rounded-lg text-[10px] font-bold tracking-[0.14em] uppercase whitespace-nowrap"
                         style="color: var(--arch-gold);">
@@ -503,6 +505,7 @@
                 <a href="./khmer-time-archive.html#angkor" class="hover:underline">Angkor Era Chamber</a>
                 <a href="./origins-data-lab.html" class="hover:underline">Origins Data Lab</a>
                 <a href="./phnom-penh-3d.html" class="hover:underline">Phnom Penh 3D</a>
+                <a href="./cambodia-flag-3d.html" class="hover:underline">3D Flag</a>
             </div>
         </div>
     </footer>
