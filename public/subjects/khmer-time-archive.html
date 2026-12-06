@@ -12,7 +12,7 @@
   <!-- Three.js (r128) for interactive 3D historical reconstructions -->
   <script src="../assets/vendor/three-r128.min.js"></script>
   <script src="./angkor-wat-3d-engine.js?v=1"></script>
-  <script src="./independence-monument-3d.js?v=2"></script>
+  <script src="./independence-monument-3d.js?v=3"></script>
   <script src="../assets/data/cambodia-geo-pack.js"></script>
   <script src="./cambodia-spatial-map.js"></script>
 
@@ -3479,11 +3479,11 @@
           name: 'IndependenceMonument',
           night: isNightMode,
           hotspots: false,
-          mediumDistance: 16,
-          distantDistance: 36
+          mediumDistance: 9.5,
+          distantDistance: 24
         });
         if (monument) {
-          monument.scale.setScalar(0.30);
+          monument.scale.setScalar(0.24);
           monument.position.set(-1.5, 0.14, 0.4);
           scene.add(monument);
         }
