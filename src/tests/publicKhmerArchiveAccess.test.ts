@@ -17,6 +17,7 @@ describe('public Khmer Time Archive access', () => {
       'subjects/angkor-wat-3d.html',
       'subjects/phnom-penh-3d.html',
       'subjects/cambodia-flag-3d.html',
+      'subjects/cambodia-map-3d.html',
     ]) {
       const html = readFileSync(resolve(root, path), 'utf8');
       expect(html).not.toMatch(/CMC_GATE\.guard\s*\(/);
@@ -43,11 +44,13 @@ describe('public Khmer Time Archive access', () => {
     expect(blocked(base + 'subjects/angkor-wat-3d.html#why-angkor-matters')).toBe(false);
     expect(blocked(base + 'subjects/phnom-penh-3d.html#chaktomuk-confluence')).toBe(false);
     expect(blocked(base + 'subjects/cambodia-flag-3d.html')).toBe(false);
+    expect(blocked(base + 'subjects/cambodia-map-3d.html?era=angkor')).toBe(false);
     expect(blocked(base + 'subjects/science.html')).toBe(false);
     expect(blocked(base + 'subjects/science.html', true)).toBe(true);
     expect(blocked(base + 'subjects/khmer-time-archive.html', true)).toBe(true);
     expect(blocked(base + 'subjects/angkor-wat-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/cambodia-flag-3d.html', true)).toBe(true);
+    expect(blocked(base + 'subjects/cambodia-map-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/math.html')).toBe(true);
     expect(blocked('https://other.example/subjects/cambodia-history.html')).toBe(true);
     dom.window.close();
