@@ -51,6 +51,9 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
     expect(html).toContain('<script src="../assets/vendor/three-r128.min.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="./royal-palace-utilities.css" />');
     expect(html).not.toMatch(/btn-open-export|export-modal|btn-download-html|btn-copy-html|buildCleanStandaloneHTML|Standalone HTML Source|Copy Full Standalone/i);
+    expect(html).toContain('#museum-label-card { width: min(24rem, calc(100vw - 1.5rem)); }');
+    expect(html).toContain('#research-drawer > div { width: min(100%, 36rem); }');
+    expect(html).toContain('#chapter-modal > div { width: min(100%, 42rem); }');
     expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|placehold\.co/);
     expect(html).toContain('The Royal Palace of Cambodia');
     expect(existsSync(resolve(root, 'public/subjects/royal-palace-utilities.css'))).toBe(true);
