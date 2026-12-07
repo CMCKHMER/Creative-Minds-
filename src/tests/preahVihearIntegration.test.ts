@@ -31,7 +31,7 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
 
   it('registers both destinations in the sphere catalog and natural-language search', () => {
     expect(KHMER_SUBJECT_PAGES['preah-vihear-3d'].href).toContain('subjects/preah-vihear-3d.html');
-    expect(KHMER_SUBJECT_PAGES['royal-palace'].href).toContain('subjects/phnom-penh-3d.html#royal-palace');
+    expect(KHMER_SUBJECT_PAGES['royal-palace'].href).toContain('subjects/royal-palace-3d.html');
     expect(findAnyCorePage('preah-vihear-3d')?.title).toContain('Preah Vihear');
     expect(findAnyCorePage('royal-palace')?.title).toContain('Royal Palace');
     expect(searchCore('Preah Vihear').some((hit) => hit.page.id === 'preah-vihear-3d' && hit.score === CORE_RECOMMENDATION_SCORE)).toBe(true);
@@ -39,6 +39,20 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
 
     const archive = readPublic('subjects/cambodia-history.html');
     expect(archive).toContain('href="./phnom-penh-3d.html#royal-palace"');
+  });
+
+  it('ships the standalone Royal Palace exhibit with local runtime and archive links', () => {
+    const html = readPublic('subjects/royal-palace-3d.html');
+    expect(html).toContain('<title>The Royal Palace of Cambodia — 3D Heritage Experience</title>');
+    expect(html).toContain('<script src="../assets/vendor/three-r128.min.js"></script>');
+    expect(html).toContain('<link rel="stylesheet" href="./royal-palace-utilities.css" />');
+    expect(html).toContain('src="./royal-palace-snapshot-placeholder.svg"');
+    expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|placehold\.co/);
+    expect(html).toContain('The Royal Palace of Cambodia');
+    expect(existsSync(resolve(root, 'public/subjects/royal-palace-utilities.css'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/subjects/royal-palace-snapshot-placeholder.svg'))).toBe(true);
+    expect(readPublic('subjects/cambodia-history.html')).toContain('href="./royal-palace-3d.html"');
+    expect(readPublic('subjects/khmer-time-archive.html')).toContain('href="./royal-palace-3d.html"');
   });
 
   it('preserves public-page access without adding a sign-in gate', () => {
