@@ -133,6 +133,7 @@ describe('Starship Bridge subject spaces', () => {
       'public/subjects/khmer-time-archive.html',
       'public/subjects/origins-data-lab.html',
       'public/subjects/preah-vihear-3d.html',
+      'public/subjects/royal-palace-3d.html',
       'public/subjects/angkor-wat-3d.html',
       'public/subjects/phnom-penh-3d.html',
       'public/subjects/cambodia-flag-3d.html',
@@ -153,6 +154,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(landing.querySelector('#subject-content a[href="./origins-data-lab.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./phnom-penh-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-map-3d.html"]')).not.toBeNull();
@@ -653,9 +655,10 @@ describe('Starship Bridge subject spaces', () => {
     expect(hubDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
     expect(hubHtml).toContain('createAngkorWatMonumentModel(');
     expect(hubHtml).not.toContain('buildLotusPrasat');
-    // Hero page holds 4 base cards + 3 standalone 3D features (Preah Vihear, Wat Phnom & Independence Monument), no extra 3D Map card
-    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(7);
+    // Hero page holds 4 base cards + 4 standalone 3D features (Preah Vihear, Royal Palace, Wat Phnom & Independence Monument), no extra 3D Map card
+    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(8);
     expect(hubDoc.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
+    expect(hubDoc.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./phnom-penh-3d.html#royal-palace"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./wat-phnom-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./independence-monument-3d.html"]')).not.toBeNull();

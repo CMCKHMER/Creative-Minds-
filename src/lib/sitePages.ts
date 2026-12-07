@@ -112,7 +112,7 @@ export const KHMER_SUBJECT_PAGES: Readonly<Record<string, { readonly title: stri
   'khmer-origins-lab': { title: 'Origins Data Lab', href: `${import.meta.env.BASE_URL}subjects/origins-data-lab.html` },
   'angkor-wat-3d': { title: 'Angkor Wat 3D', href: `${import.meta.env.BASE_URL}subjects/angkor-wat-3d.html` },
   'preah-vihear-3d': { title: 'Preah Vihear: Sacred Mountain Journey', href: `${import.meta.env.BASE_URL}subjects/preah-vihear-3d.html` },
-  'royal-palace': { title: 'Royal Palace & Silver Pagoda', href: `${import.meta.env.BASE_URL}subjects/phnom-penh-3d.html#royal-palace` },
+  'royal-palace': { title: 'Royal Palace & Silver Pagoda', href: `${import.meta.env.BASE_URL}subjects/royal-palace-3d.html` },
   'phnom-penh-3d': { title: 'Phnom Penh 3D', href: `${import.meta.env.BASE_URL}subjects/phnom-penh-3d.html` },
   'wat-phnom-3d': { title: 'Wat Phnom 3D', href: `${import.meta.env.BASE_URL}subjects/wat-phnom-3d.html` },
   'independence-monument-3d': { title: 'Independence Monument 3D', href: `${import.meta.env.BASE_URL}subjects/independence-monument-3d.html` },
