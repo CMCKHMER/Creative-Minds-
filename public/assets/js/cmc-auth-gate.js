@@ -441,6 +441,7 @@
              dest.pathname === base + 'subjects/origins-data-lab.html' ||
              dest.pathname === base + 'subjects/angkor-wat-3d.html' ||
              dest.pathname === base + 'subjects/preah-vihear-3d.html' ||
+             dest.pathname === base + 'subjects/royal-palace-3d.html' ||
              dest.pathname === base + 'subjects/phnom-penh-3d.html' ||
              dest.pathname === base + 'subjects/wat-phnom-3d.html' ||
              dest.pathname === base + 'subjects/independence-monument-3d.html' ||

@@ -51,7 +51,7 @@ const khmerArchivePages = {
   },
   royalPalace: {
     id: 'royal-palace', title: 'Royal Palace & Silver Pagoda',
-    blurb: 'Focus the Phnom Penh 3D City Explorer on the Royal Palace and Silver Pagoda precinct.',
+    blurb: 'Explore the Royal Throne Hall, Moonlight Pavilion, and Silver Pagoda precinct in a bilingual 3D heritage exhibit.',
     group: 'programs', icon: 'wand', kind: 'standalone',
   },
   angkor: {
