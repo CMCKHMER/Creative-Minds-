@@ -2824,7 +2824,15 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
 .cmc-app[data-route='home'] :is(.cmc-intelligence-node--learning, .cmc-intelligence-module--analytics) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step)); }
 .cmc-app[data-route='home'] :is(.cmc-intelligence-module--assessment, .cmc-intelligence-node--assessment) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step) * 2); }
 .cmc-intelligence-destinations { position: absolute; inset: 0; pointer-events: none; }
-.cmc-intelligence-destinations [data-pathway-destination] { transition: top .62s cubic-bezier(.2,.75,.2,1), left .62s cubic-bezier(.2,.75,.2,1), opacity .34s ease, scale .62s cubic-bezier(.2,.75,.2,1), visibility 0s linear .62s; }
+.cmc-intelligence-destinations [data-pathway-destination] {
+  --destination-delay: 0ms;
+  transition: top .88s cubic-bezier(.2,.75,.2,1), left .88s cubic-bezier(.2,.75,.2,1), opacity .4s ease, scale .88s cubic-bezier(.2,.75,.2,1), visibility 0s linear .88s;
+}
+.cmc-intelligence-destinations [data-pathway-destination]:nth-child(2) { --destination-delay: 150ms; }
+.cmc-intelligence-destinations [data-pathway-destination]:nth-child(3) { --destination-delay: 300ms; }
+.cmc-intelligence-destinations [data-pathway-destination]:nth-child(4) { --destination-delay: 450ms; }
+.cmc-intelligence-destinations [data-pathway-destination]:nth-child(5) { --destination-delay: 600ms; }
+.cmc-intelligence-destinations [data-pathway-destination]:nth-child(6) { --destination-delay: 750ms; }
 .cmc-intelligence-destinations [data-pathway-destination]:is(a,button) { pointer-events: auto; }
 .cmc-app[data-route='home'] .cmc-intelligence-node--ai { top: var(--cmc-ai-launcher-top, var(--cmc-rail-top)); left: 50%; transform: translateX(-50%); }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='false'] .cmc-intelligence-destinations [data-pathway-destination] {
@@ -2833,7 +2841,12 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
 }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destinations [data-pathway-destination] {
   opacity: 1; visibility: visible; pointer-events: auto; scale: 1;
-  transition-delay: 0s;
+  transition:
+    top 1.75s cubic-bezier(.16,.8,.24,1) var(--destination-delay),
+    left 1.75s cubic-bezier(.16,.8,.24,1) var(--destination-delay),
+    opacity .62s ease calc(var(--destination-delay) + 140ms),
+    scale 1.55s cubic-bezier(.16,.8,.24,1) var(--destination-delay),
+    visibility 0s;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--teacher { left: clamp(12px, 4.6vw, 70px); right: auto; }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--knowledge { left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size)); right: auto; }
@@ -2841,6 +2854,9 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-module--analytics { left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size)); right: auto; }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-module--assessment { left: clamp(12px, 4.6vw, 70px); right: auto; }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--assessment { left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size)); right: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .cmc-intelligence-destinations [data-pathway-destination] { transition: none !important; }
+}
 .cmc-app .cmc-studio-open {
   width: 96px; height: 96px; padding: 10px; border-radius: 50%;
   display: inline-flex; flex-direction: column; justify-content: center; text-align: center;

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 const theme = readFileSync('src/holographic-theme.css', 'utf8');
 const spotlight = readFileSync('src/components/spotlight-carousel.css', 'utf8');
 const homeLayout = readFileSync('src/components/home-news-layout.css', 'utf8');
+const motion = readFileSync('src/components/core-living-motion.css', 'utf8');
 const galaxy = readFileSync('public/assets/css/cmc-galaxy.css', 'utf8');
 const sphere = readFileSync('public/hologram-navigation.html', 'utf8');
 
@@ -28,6 +29,11 @@ describe('home control placement', () => {
     expect(theme).toContain('.cmc-app[data-route=\'home\'] .cmc-intelligence-node--ai { top: var(--cmc-ai-launcher-top, var(--cmc-rail-top));');
     expect(theme).toContain(".cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='false'] .cmc-intelligence-destinations");
     expect(theme).toContain(".cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destinations");
+    expect(theme).toContain('top 1.75s cubic-bezier(.16,.8,.24,1) var(--destination-delay)');
+    expect(theme).toContain('--destination-delay: 750ms');
+    expect(motion).toContain('@keyframes cmc-pathway-space-drift');
+    expect(motion).toContain('transform:translateX(-50%)!important');
+    expect(motion).toContain('translate:none!important');
     expect(theme).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 150px))');
     expect(theme).toContain('--cmc-rail-top: max(150px, 25vh, calc(var(--cmc-home-header-bottom, 128px) + 90px))');
     expect(homeLayout).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 112px))');
