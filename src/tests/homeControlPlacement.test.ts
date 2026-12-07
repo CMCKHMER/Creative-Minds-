@@ -25,7 +25,9 @@ describe('home control placement', () => {
     }
   });
   it('places the AI sphere node on the measured home shortcut rail, below the embedded flight controls', () => {
-    expect(theme).toContain('.cmc-intelligence-node--ai { top: var(--cmc-rail-top, max(26%, 190px));');
+    expect(theme).toContain('.cmc-app[data-route=\'home\'] .cmc-intelligence-node--ai { top: var(--cmc-rail-top);');
+    expect(theme).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 150px))');
+    expect(theme).toContain('--cmc-rail-top: max(150px, 25vh, calc(var(--cmc-home-header-bottom, 128px) + 90px))');
     expect(homeLayout).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 112px))');
     expect(galaxy).toContain('inset: var(--galaxy-controls-top) 0 auto');
     expect(galaxy).toContain('calc(var(--galaxy-header-clearance, 0px) + 12px)');

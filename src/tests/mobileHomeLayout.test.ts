@@ -6,12 +6,14 @@ const galaxy = readFileSync('public/assets/css/cmc-galaxy.css','utf8');
 const html = readFileSync('public/hologram-navigation.html','utf8');
 describe('mobile home layout', () => {
   it('separates identity, flight controls, and the side-rail rows', () => {
-    expect(css).toContain('--cmc-rail-top:calc(var(--cmc-home-header-bottom, 128px) + 180px)');
+    expect(css).toContain('--cmc-rail-top:max(170px, 26vh, calc(var(--cmc-home-header-bottom, 128px) + 90px))');
     expect(css).toContain('--cmc-rail-step:78px');
-    expect(galaxy).toContain('--galaxy-controls-top:calc(var(--galaxy-header-clearance, 128px) + 100px)');
+    expect(galaxy).toContain('--galaxy-controls-top:max(80px, 10vh, calc(var(--galaxy-header-clearance, 0px) + 12px))');
     expect(css).toContain('cmc-intelligence-node--ai');
     for (const header of [80,128,160]) {
-      expect(header + 100 + 44).toBeLessThan(header + 180);
+      const controlsBottom = Math.max(80, header + 12) + 44;
+      const nodeTop = Math.max(170, header + 90);
+      expect(nodeTop).toBeGreaterThan(controlsBottom);
       expect(78).toBeGreaterThan(70);
     }
   });
