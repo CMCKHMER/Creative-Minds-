@@ -184,21 +184,29 @@ describe('Wat Phnom canonical 3D builder (wat-phnom-3d.js)', () => {
 });
 
 describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
-  it('ships an offline zero-CDN, compact framed wat-phnom-3d.html exhibit with static shadows and no backdrop-filter', () => {
+  it('uses the uploaded immersive Wat Phnom design with local runtime, generated utilities, and accessible fallbacks', () => {
     const html = readFileSync(resolve(root, 'public/subjects/wat-phnom-3d.html'), 'utf8');
-    expect(html).not.toMatch(/https?:\/\/(cdn\.|cdnjs\.|unpkg\.|fonts\.googleapis\.com|fonts\.gstatic\.com)/i);
+    const utilities = readFileSync(resolve(root, 'public/subjects/wat-phnom-3d-utilities.css'), 'utf8');
+    expect(html).not.toMatch(/<script[^>]+src="https?:\/\/(cdn\.|cdnjs\.|unpkg\.)/i);
+    expect(html).toContain('src="../assets/js/cmc-auth-gate.js"');
+    expect(html).toContain('href="./wat-phnom-3d-utilities.css"');
     expect(html).toContain('src="../assets/vendor/three-r128.min.js"');
-    expect(html).toContain('src="./wat-phnom-3d.js?v=1"');
-    expect(html).toContain('clamp(340px, 58vh, 520px)');
-    expect(html).toContain('shadowMap.autoUpdate = false');
-    expect(html).toMatch(/maxDim\s*=\s*1280/);
-    expect(html).not.toMatch(/backdrop-filter\s*:/i);
-    expect(html).toContain('Daun Penh');
-    expect(html).toContain('1372');
-    expect(html).toContain('Ponhea Yat');
-    expect(html).toContain('./independence-monument-3d.html');
-    expect(html).toContain('./phnom-penh-3d.html#wat-phnom');
-    expect(html).toContain('./khmer-time-archive.html#middle');
+    expect(html).not.toContain('cdn.tailwindcss.com');
+    expect(html).not.toContain('cdnjs.cloudflare.com/ajax/libs/three');
+    expect(html).toContain('The Birth of Phnom Penh');
+    expect(html).toContain('Skip Ascent');
+    expect(html).toContain('Guided Story');
+    expect(html).toContain('data-env="morning"');
+    expect(html).toContain('data-env="golden"');
+    expect(html).toContain('data-env="night"');
+    expect(html).toContain('id="scene-fallback"');
+    expect(html).toContain('Return to Archive Hub');
+    expect(html).toContain('href="./cambodia-history.html#subject-content"');
+    expect(html).toContain('href="./khmer-time-archive.html#middle"');
+    expect(html).not.toMatch(/maximum-scale=|user-scalable=no/i);
+    expect(utilities).toContain('.font-serif');
+    expect(utilities).toContain('.bg-khmerRed');
+    expect(utilities).toContain('.text-khmerAmber');
 
     const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
     const lastInline = scripts.at(-1)?.[1] ?? '';

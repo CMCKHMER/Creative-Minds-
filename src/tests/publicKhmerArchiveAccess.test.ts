@@ -17,6 +17,7 @@ describe('public Khmer Time Archive access', () => {
       'subjects/angkor-wat-3d.html',
       'subjects/preah-vihear-3d.html',
       'subjects/royal-palace-3d.html',
+      'subjects/wat-phnom-3d.html',
       'subjects/phnom-penh-3d.html',
       'subjects/independence-monument-3d.html',
       'subjects/cambodia-flag-3d.html',
