@@ -157,6 +157,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(landing.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./national-museum-3d.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./memory-archive-1975-1979.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./phnom-penh-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-map-3d.html"]')).not.toBeNull();
@@ -666,8 +667,9 @@ describe('Starship Bridge subject spaces', () => {
     expect(hubDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
     expect(hubHtml).toContain('createAngkorWatMonumentModel(');
     expect(hubHtml).not.toContain('buildLotusPrasat');
-    // Hub collection contains four core cards plus five standalone heritage experiences.
-    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(9);
+    // Hub collection contains four core cards plus six standalone heritage experiences.
+    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(10);
+    expect(hubDoc.querySelector('#subject-content a[href="./memory-archive-1975-1979.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./national-museum-3d.html"]')).not.toBeNull();
