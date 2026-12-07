@@ -200,9 +200,16 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(html).toContain('data-env="golden"');
     expect(html).toContain('data-env="night"');
     expect(html).toContain('id="scene-fallback"');
+    expect(html).toContain('#ui-chrome {');
+    expect(html).toContain('position: fixed;\n            inset: 0;');
+    expect(html).toContain('padding: max(.5rem, env(safe-area-inset-top)) clamp(.5rem, 2vw, 2rem)');
+    expect(html).toContain('#info-card-region {');
+    expect(html).toContain('align-items: center;\n            justify-content: flex-end;');
     expect(html).toContain('#info-drawer {');
     expect(html).toContain('width: min(100%, 24.6875rem);');
-    expect(html).toContain('#panel-facts > div { min-width: 0; overflow-wrap: anywhere; }');
+    expect(html).toContain('max-width: 100%;');
+    expect(html).toContain('#panel-body, #panel-title, #panel-khmer { max-width: 100%; overflow-wrap: anywhere; }');
+    expect(html).toContain('#panel-facts > div { overflow-wrap: anywhere; }');
     expect(html).toContain('Return to Archive Hub');
     expect(html).toContain('href="./cambodia-history.html#subject-content"');
     expect(html).toContain('href="./khmer-time-archive.html#middle"');
