@@ -17,6 +17,7 @@ describe('public Khmer Time Archive access', () => {
       'subjects/angkor-wat-3d.html',
       'subjects/preah-vihear-3d.html',
       'subjects/royal-palace-3d.html',
+      'subjects/national-museum-3d.html',
       'subjects/wat-phnom-3d.html',
       'subjects/phnom-penh-3d.html',
       'subjects/independence-monument-3d.html',
@@ -48,6 +49,7 @@ describe('public Khmer Time Archive access', () => {
     expect(blocked(base + 'subjects/angkor-wat-3d.html#why-angkor-matters')).toBe(false);
     expect(blocked(base + 'subjects/preah-vihear-3d.html')).toBe(false);
     expect(blocked(base + 'subjects/royal-palace-3d.html')).toBe(false);
+    expect(blocked(base + 'subjects/national-museum-3d.html')).toBe(false);
     expect(blocked(base + 'subjects/phnom-penh-3d.html#chaktomuk-confluence')).toBe(false);
     expect(blocked(base + 'subjects/phnom-penh-3d.html#royal-palace')).toBe(false);
     expect(blocked(base + 'subjects/wat-phnom-3d.html')).toBe(false);
@@ -60,6 +62,7 @@ describe('public Khmer Time Archive access', () => {
     expect(blocked(base + 'subjects/angkor-wat-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/preah-vihear-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/royal-palace-3d.html', true)).toBe(true);
+    expect(blocked(base + 'subjects/national-museum-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/wat-phnom-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/independence-monument-3d.html', true)).toBe(true);
     expect(blocked(base + 'subjects/cambodia-flag-3d.html', true)).toBe(true);

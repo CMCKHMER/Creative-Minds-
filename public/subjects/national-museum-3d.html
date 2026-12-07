@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="description" content="Enter a living 3D reconstruction of the National Museum of Cambodia, explore its Khmer-inspired quadrangle, and step into the Arrival Hall." />
+  <title>National Museum of Cambodia — Living Digital Museum | Khmer History</title>
+
+  <script src="../assets/js/cmc-auth-gate.js"></script>
+  <link rel="stylesheet" href="./national-museum-utilities.css" />
+  <script src="../assets/vendor/three-r128.min.js"></script>
+
+  <!-- Typography: Cormorant Garamond (Monumental Display), Inter (Body), Kantumruy Pro & Noto Serif Khmer -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=Kantumruy+Pro:wght@300;400;500;600;700&family=Noto+Serif+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-charcoal: #120c0b;
+      --museum-red: #6e1e19;
+      --terracotta: #8f2d22;
+      --sandstone: #cbb595;
+      --antique-gold: #c9a15b;
+      --soft-ivory: #f5efe6;
+      --panel-bg: rgba(20, 13, 12, 0.84);
+      --panel-border: rgba(201, 161, 91, 0.28);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, h4, h5, h6, p { margin: 0; }
+    button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+    button { border: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+    a { touch-action: manipulation; }
+    :focus-visible { outline: 2px solid var(--antique-gold); outline-offset: 3px; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-charcoal);
+      color: var(--soft-ivory);
+      font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+      user-select: none;
+    }
+
+    .font-monumental {
+      font-family: 'Cormorant Garamond', 'Noto Serif Khmer', serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #scene-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 20%, #38221b, #120c0b 74%);
+      color: var(--soft-ivory);
+      text-align: center;
+    }
+
+    .archive-exhibit-nav {
+      position: fixed;
+      top: max(0.75rem, env(safe-area-inset-top));
+      left: max(0.75rem, env(safe-area-inset-left));
+      z-index: 40;
+      display: flex;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .archive-exhibit-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.55rem 0.9rem;
+      border-radius: 999px;
+      color: var(--soft-ivory);
+      background: rgba(22, 14, 13, 0.78);
+      border: 1px solid var(--panel-border);
+      text-decoration: none;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    .archive-exhibit-nav a:focus-visible { outline: 2px solid var(--antique-gold); outline-offset: 3px; }
+    @media (max-width: 767px) {
+      #mobile-hall-pad button { width: 44px; height: 44px; }
+      #enter-museum-btn, #skip-transition-btn, #exit-courtyard-btn { min-height: 48px; }
+    }
+    @media (max-width: 420px) {
+      .archive-exhibit-nav a { padding-inline: 0.65rem; font-size: 0.68rem; }
+    }
+
+    .museum-surface {
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+    }
+
+    .museum-glass-subtle {
+      background: rgba(22, 14, 13, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(201, 161, 91, 0.24);
+    }
+
+    .ui-fade {
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .portal-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 15;
+    }
+
+    .portal-tag.visible {
+      opacity: 1;
+      transform: translate(-50%, -115%);
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Fullscreen 3D Viewport -->
+  <div id="canvas-container" role="img" aria-label="Interactive 3D view of the National Museum of Cambodia"></div>
+  <nav class="archive-exhibit-nav" aria-label="Khmer archive navigation">
+    <a href="./cambodia-history.html#subject-content">← Archive Hub</a>
+    <a href="./khmer-time-archive.html#modern">Timeline</a>
+  </nav>
+  <div id="scene-fallback" role="alert" aria-live="assertive">
+    <div class="museum-surface rounded-3xl p-6 sm:p-8 max-w-xl">
+      <p class="font-monumental text-2xl mb-3">3D view unavailable</p>
+      <p class="text-sm leading-relaxed">This browser could not start the museum scene. You can still continue through the Khmer History Archive or its timeline.</p>
+      <div class="flex flex-wrap justify-center gap-3 mt-5">
+        <a href="./cambodia-history.html#subject-content" class="museum-glass-subtle min-h-11 inline-flex items-center px-5 py-2 rounded-full">Return to Archive Hub</a>
+        <a href="./khmer-time-archive.html#modern" class="museum-glass-subtle min-h-11 inline-flex items-center px-5 py-2 rounded-full">Open Timeline</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Portal Hover Indicator -->
+  <div id="entrance-hover-tag" class="portal-tag">
+    <div class="museum-surface px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-[#c9a15b]"></span>
+      <span class="text-[11px] uppercase tracking-[0.22em] text-[#f5efe6] font-medium">Enter Museum</span>
+    </div>
+  </div>
+
+  <!-- Brief Arrival Look Hint (Pass 7) -->
+  <div id="arrival-look-hint" class="fixed top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 transition-opacity duration-700">
+    <div class="museum-glass-subtle px-4 py-1.5 rounded-full text-[11px] tracking-[0.18em] uppercase text-[#e6d5bc] shadow-lg">
+      Arrival Hall • Drag to look • WASD to walk
+    </div>
+  </div>
+
+  <!-- Subtle Touch Walk Controls (Visible only on touch devices inside Arrival Hall) -->
+  <div id="mobile-hall-pad" class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 hidden items-center gap-2 pointer-events-none">
+    <button id="touch-step-left" type="button" aria-label="Step Left" class="pointer-events-auto museum-glass-subtle w-10 h-10 rounded-full flex items-center justify-center text-xs text-[#e6d5bc] active:border-[#c9a15b]">←</button>
+    <button id="touch-step-fwd" type="button" aria-label="Step Forward" class="pointer-events-auto museum-glass-subtle w-10 h-10 rounded-full flex items-center justify-center text-xs text-[#e6d5bc] active:border-[#c9a15b]">↑</button>
+    <button id="touch-step-back" type="button" aria-label="Step Backward" class="pointer-events-auto museum-glass-subtle w-10 h-10 rounded-full flex items-center justify-center text-xs text-[#e6d5bc] active:border-[#c9a15b]">↓</button>
+    <button id="touch-step-right" type="button" aria-label="Step Right" class="pointer-events-auto museum-glass-subtle w-10 h-10 rounded-full flex items-center justify-center text-xs text-[#e6d5bc] active:border-[#c9a15b]">→</button>
+  </div>
+
+  <!-- Bottom Center Entrance & Return Controls (Never covering the architecture) -->
+  <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] inset-x-0 z-20 flex items-center justify-center gap-3 px-4 pointer-events-none">
+    <!-- Primary Click-to-Enter Control (Visible in EXTERIOR state) -->
+    <button id="enter-museum-btn" type="button" class="pointer-events-auto museum-surface hover:border-[#c9a15b] px-6 py-3 rounded-full text-xs sm:text-sm uppercase tracking-[0.24em] text-[#f5efe6] hover:text-[#e6c484] shadow-2xl transition flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#c9a15b]">
+      <span class="w-2 h-2 rounded-full bg-[#c9a15b]"></span>
+      <span>Enter Museum</span>
+    </button>
+
+    <!-- Skip Control (Visible only during ENTERING transition) -->
+    <button id="skip-transition-btn" type="button" class="pointer-events-auto hidden museum-surface hover:border-[#c9a15b] px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.2em] text-[#e6d5bc] hover:text-white shadow-xl transition focus:outline-none focus:ring-2 focus:ring-[#c9a15b]">
+      Skip
+    </button>
+
+    <!-- Return Control (Visible inside THRESHOLD / Arrival Hall state) -->
+    <button id="exit-courtyard-btn" type="button" class="pointer-events-auto hidden museum-surface hover:border-[#c9a15b] px-6 py-3 rounded-full text-xs sm:text-sm uppercase tracking-[0.22em] text-[#f5efe6] hover:text-[#e6c484] shadow-2xl transition flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#c9a15b]">
+      <span>← Exit to Courtyard</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const showSceneFallback = () => {
+        const fallback = document.getElementById('scene-fallback');
+        if (fallback) fallback.style.display = 'flex';
+        const viewport = document.getElementById('canvas-container');
+        if (viewport) viewport.setAttribute('aria-hidden', 'true');
+        document.querySelectorAll('.archive-exhibit-nav, #enter-museum-btn, #exit-courtyard-btn, #skip-transition-btn')
+          .forEach((control) => { if (control) control.style.zIndex = '61'; });
+      };
+      if (typeof THREE === 'undefined') {
+        showSceneFallback();
+        return;
+      }
+
+      /* =====================================================================
+         1. EXPLICIT CAMERA & SCENE STATE MACHINE
+            States: 'EXTERIOR' | 'ENTERING' | 'THRESHOLD' | 'EXITING'
+         ===================================================================== */
+      const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+      const HERO_POS = new THREE.Vector3(0, 4.9, 36.5);
+      const HERO_TARGET = new THREE.Vector3(0, 6.2, 12.0);
+      const ARRIVAL_HALL_POS = new THREE.Vector3(0, 3.42, 9.15);
+      const ARRIVAL_HALL_LOOK = new THREE.Vector3(0, 3.48, 6.2);
+
+      const camState = {
+        mode: 'EXTERIOR',
+        pos: HERO_POS.clone(),
+        target: HERO_TARGET.clone(),
+        // Exterior manual orbit/zoom offsets
+        theta: 0,
+        targetTheta: 0,
+        phi: 1.46,
+        targetPhi: 1.46,
+        radius: 26.5,
+        targetRadius: 26.5,
+        // Interior Arrival Hall bounded look-around & safe step movement
+        hallPos: ARRIVAL_HALL_POS.clone(),
+        targetHallPos: ARRIVAL_HALL_POS.clone(),
+        hallYaw: 0,
+        targetHallYaw: 0,
+        hallPitch: 0.02,
+        targetHallPitch: 0.02,
+        hallFov: 48,
+        targetHallFov: 48,
+        // Multi-waypoint entrance sequence
+        seqProgress: 0,
+        seqStartPos: new THREE.Vector3(),
+        seqStartTarget: new THREE.Vector3(),
+        isDragging: false,
+        prevX: 0,
+        prevY: 0,
+        pinchDist: 0,
+        portalHovered: false
+      };
+
+      const ENTRANCE_WAYPOINTS = [
+        { pos: new THREE.Vector3(0, 3.4, 24.5), look: new THREE.Vector3(0, 4.6, 13.5), mix: 0.00 }, // Central sandstone walkway
+        { pos: new THREE.Vector3(0, 2.5, 19.6), look: new THREE.Vector3(0, 4.0, 13.5), mix: 0.05 }, // Base of entrance stairs
+        { pos: new THREE.Vector3(0, 3.38, 16.9), look: new THREE.Vector3(0, 3.7, 12.5), mix: 0.16 }, // Ascending steps
+        { pos: new THREE.Vector3(0, 3.38, 15.1), look: new THREE.Vector3(0, 3.55, 11.2), mix: 0.36 }, // Passing between central columns
+        { pos: new THREE.Vector3(0, 3.38, 13.9), look: new THREE.Vector3(0, 3.48, 9.2), mix: 0.62 }, // Covered shaded portico
+        { pos: new THREE.Vector3(0, 3.40, 12.35), look: new THREE.Vector3(0, 3.46, 6.2), mix: 0.85 }, // Crossing threshold into Arrival Hall
+        { pos: ARRIVAL_HALL_POS.clone(), look: ARRIVAL_HALL_LOOK.clone(), mix: 1.00 } // Centered open Arrival Hall view facing focal sculpture
+      ];
+
+      let scene, camera, renderer;
+      let sunLight, skyFillLight, hemiLight, ambientLight;
+      let portalHitMesh, portalWarmLight, thresholdChamberGroup;
+      let exteriorCentralCore = null;
+      let exteriorDoorVoid = null;
+      let hallMainSpot, hallSculptureSpot, hallDoorBackLight, hallCorridorLights = [];
+      let courtyardMainLight, courtyardFillLight, courtyardHemiLight, courtyardAmbientGlow;
+      let courtyardDoorWayVoid = null;
+      let arrivalHintTimer = null;
+      let cloudsGroup, birdsGroup;
+      const foliageMeshes = [];
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2(-99, -99);
+
+      /* =====================================================================
+         2. PROCEDURAL ARCHITECTURAL & LANDSCAPE MATERIALS
+         ===================================================================== */
+      function createMuseumMaterials() {
+        function makePlasterTexture(baseHex, grainAlpha) {
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(0, 0, 256, 256);
+
+          let s = 912;
+          const rnd = () => {
+            s = (s * 16807) % 2147483647;
+            return (s - 1) / 2147483646;
+          };
+          for (let i = 0; i < 3200; i++) {
+            const x = rnd() * 256;
+            const y = rnd() * 256;
+            const sz = 1 + rnd() * 3;
+            ctx.fillStyle = rnd() > 0.5
+              ? `rgba(255, 232, 210, ${grainAlpha})`
+              : `rgba(24, 10, 8, ${grainAlpha * 1.3})`;
+            ctx.fillRect(x, y, sz, sz);
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(3, 2);
+          return tex;
+        }
+
+        function makeTileTexture() {
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#4e1612';
+          ctx.fillRect(0, 0, 256, 256);
+
+          const tones = ['#7b241c', '#8a2b21', '#691c16', '#943226', '#722019'];
+          let s = 441;
+          const rnd = () => {
+            s = (s * 48271) % 2147483647;
+            return (s - 1) / 2147483646;
+          };
+          const cols = 16, rows = 12;
+          const cw = 256 / cols, rh = 256 / rows;
+          for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+              ctx.fillStyle = tones[Math.floor(rnd() * tones.length)];
+              ctx.fillRect(col * cw + 1, r * rh + 1, cw - 2, rh - 2);
+            }
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(6, 4);
+          return tex;
+        }
+
+        function makeSandstoneTexture() {
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 256;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#bfa684';
+          ctx.fillRect(0, 0, 256, 256);
+          let s = 773;
+          const rnd = () => {
+            s = (s * 16807) % 2147483647;
+            return (s - 1) / 2147483646;
+          };
+          for (let i = 0; i < 2800; i++) {
+            ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,246,232,0.08)' : 'rgba(65,52,38,0.1)';
+            ctx.fillRect(rnd() * 256, rnd() * 256, 2, 2);
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(2, 2);
+          return tex;
+        }
+
+        function makeGroundTexture() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#475c39';
+          ctx.fillRect(0, 0, 512, 512);
+          let s = 307;
+          const rnd = () => {
+            s = (s * 16807) % 2147483647;
+            return (s - 1) / 2147483646;
+          };
+          for (let i = 0; i < 6000; i++) {
+            const r = rnd();
+            ctx.fillStyle = r > 0.65 ? 'rgba(92,115,68,0.22)' : (r > 0.3 ? 'rgba(54,72,42,0.25)' : 'rgba(112,98,74,0.14)');
+            ctx.fillRect(rnd() * 512, rnd() * 512, 3 + rnd() * 5, 3 + rnd() * 5);
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(16, 16);
+          return tex;
+        }
+
+        const redTex = makePlasterTexture('#75211b', 0.05);
+        const terraTex = makePlasterTexture('#8b2d22', 0.06);
+        const tileTex = makeTileTexture();
+        const sandTex = makeSandstoneTexture();
+        const groundTex = makeGroundTexture();
+
+        return {
+          redPlaster: new THREE.MeshStandardMaterial({ map: redTex, color: 0x82251e, roughness: 0.86, metalness: 0.02 }),
+          terracotta: new THREE.MeshStandardMaterial({ map: terraTex, color: 0x993427, roughness: 0.82, metalness: 0.03 }),
+          roofTileMain: new THREE.MeshStandardMaterial({ map: tileTex, bumpMap: tileTex, bumpScale: 0.04, color: 0x8f2b21, roughness: 0.72, metalness: 0.04 }),
+          roofTileDeep: new THREE.MeshStandardMaterial({ map: tileTex, bumpMap: tileTex, bumpScale: 0.04, color: 0x6b1d16, roughness: 0.78, metalness: 0.04 }),
+          sandstone: new THREE.MeshStandardMaterial({ map: sandTex, bumpMap: sandTex, bumpScale: 0.03, color: 0xcbb696, roughness: 0.85, metalness: 0.02 }),
+          sandstoneDark: new THREE.MeshStandardMaterial({ map: sandTex, color: 0x9c886c, roughness: 0.90, metalness: 0.02 }),
+          antiqueGold: new THREE.MeshStandardMaterial({ color: 0xc29b54, roughness: 0.38, metalness: 0.68 }),
+          mutedBronze: new THREE.MeshStandardMaterial({ color: 0x5c4734, roughness: 0.52, metalness: 0.55 }),
+          darkWood: new THREE.MeshStandardMaterial({ color: 0x261612, roughness: 0.78, metalness: 0.05 }),
+          darkVoid: new THREE.MeshBasicMaterial({ color: 0x090505 }),
+          lawnGround: new THREE.MeshStandardMaterial({ map: groundTex, color: 0x576e46, roughness: 0.95, metalness: 0.0 }),
+          gardenTurf: new THREE.MeshStandardMaterial({ map: groundTex, color: 0x4c663b, roughness: 0.92, metalness: 0.0 }),
+          foliageRich: new THREE.MeshStandardMaterial({ color: 0x3b582e, roughness: 0.84, metalness: 0.0 }),
+          foliageWarm: new THREE.MeshStandardMaterial({ color: 0x4f6d37, roughness: 0.82, metalness: 0.0 }),
+          trunkBark: new THREE.MeshStandardMaterial({ color: 0x4e3e30, roughness: 0.94, metalness: 0.0 }),
+          hallWallRed: new THREE.MeshStandardMaterial({ map: redTex, color: 0x6b1c17, roughness: 0.84, metalness: 0.03 }),
+          hallPolishedFloor: new THREE.MeshStandardMaterial({ color: 0x1a1312, roughness: 0.24, metalness: 0.14 }),
+          hallTimberCeiling: new THREE.MeshStandardMaterial({ color: 0x1c100d, roughness: 0.76, metalness: 0.06 }),
+          hallPedestalBronze: new THREE.MeshStandardMaterial({ color: 0x3f3126, roughness: 0.48, metalness: 0.45 }),
+          hallPortalVoid: new THREE.MeshBasicMaterial({ color: 0x060303 }),
+          hallVelvetRope: new THREE.MeshStandardMaterial({ color: 0x7b1e19, roughness: 0.65, metalness: 0.1 })
+        };
+      }
+
+      /* =====================================================================
+         3. LOCKED NATIONAL MUSEUM EXTERIOR ARCHITECTURE
+         ===================================================================== */
+      function createConcaveRoofProfile(w, h, d) {
+        const segs = 14;
+        const hw = w * 0.5;
+        const hd = d * 0.5;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const curve = Math.pow(t, 1.38);
+          const y = h * (1 - curve);
+          const curW = 0.15 + (hw - 0.15) * t;
+          const curD = 0.15 + (hd - 0.15) * t;
+
+          positions.push(-curW, y, -curD); uvs.push(0, t);
+          positions.push(curW, y, -curD);  uvs.push(1, t);
+          positions.push(curW, y, curD);   uvs.push(0, t);
+          positions.push(-curW, y, curD);  uvs.push(1, t);
+        }
+
+        for (let i = 0; i < segs; i++) {
+          const row1 = i * 4;
+          const row2 = (i + 1) * 4;
+          for (let side = 0; side < 4; side++) {
+            const nextSide = (side + 1) % 4;
+            const a = row1 + side;
+            const b = row1 + nextSide;
+            const c = row2 + nextSide;
+            const dIdx = row2 + side;
+            indices.push(a, dIdx, c);
+            indices.push(a, c, b);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function createKhmerFinialMesh(scale, mat) {
+        const shape = new THREE.Shape();
+        shape.moveTo(-0.14 * scale, 0);
+        shape.quadraticCurveTo(-0.08 * scale, 0.55 * scale, 0.12 * scale, 1.25 * scale);
+        shape.quadraticCurveTo(0.04 * scale, 0.58 * scale, 0.14 * scale, 0);
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.08 * scale,
+          bevelEnabled: true,
+          bevelThickness: 0.02 * scale,
+          bevelSize: 0.02 * scale,
+          bevelSegments: 2
+        });
+        geo.center();
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        return mesh;
+      }
+
+      function buildTieredKhmerRoof(mats, width, depth, baseY, tiers, isCentral) {
+        const group = new THREE.Group();
+        let curY = 0;
+
+        for (let t = 0; t < tiers; t++) {
+          const scale = 1 - t * (isCentral ? 0.22 : 0.27);
+          const tw = width * scale;
+          const td = depth * scale;
+          const th = (isCentral ? 1.55 : 1.35) * (1 - t * 0.12);
+
+          if (t > 0) {
+            const neck = new THREE.Mesh(new THREE.BoxGeometry(tw * 0.86, 0.28, td * 0.86), mats.darkWood);
+            neck.position.y = curY - 0.08;
+            group.add(neck);
+          }
+
+          const eaveRim = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.14, 0.11, td + 0.14), mats.terracotta);
+          eaveRim.position.y = curY;
+          eaveRim.castShadow = true;
+          group.add(eaveRim);
+
+          const shellGeo = createConcaveRoofProfile(tw, th, td);
+          const shell = new THREE.Mesh(shellGeo, t % 2 === 0 ? mats.roofTileMain : mats.roofTileDeep);
+          shell.position.y = curY + 0.04;
+          shell.castShadow = true;
+          shell.receiveShadow = true;
+          group.add(shell);
+
+          [
+            [-tw * 0.5, -td * 0.5, -Math.PI * 0.25],
+            [tw * 0.5, -td * 0.5, Math.PI * 0.25],
+            [tw * 0.5, td * 0.5, Math.PI * 0.75],
+            [-tw * 0.5, td * 0.5, -Math.PI * 0.75]
+          ].forEach(([cx, cz, rotY]) => {
+            const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.18, 6), mats.terracotta);
+            socket.position.set(cx, curY + 0.08, cz);
+            group.add(socket);
+
+            const finial = createKhmerFinialMesh(isCentral ? 0.78 : 0.62, mats.antiqueGold);
+            finial.position.set(cx, curY + 0.48, cz);
+            finial.rotation.y = rotY;
+            group.add(finial);
+          });
+
+          curY += th * 0.76;
+        }
+
+        if (isCentral) {
+          const spireBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.68, 0.7, 8), mats.sandstone);
+          spireBase.position.y = curY + 0.25;
+          spireBase.castShadow = true;
+          group.add(spireBase);
+
+          const spireNeedle = new THREE.Mesh(new THREE.ConeGeometry(0.28, 2.35, 8), mats.antiqueGold);
+          spireNeedle.position.y = curY + 1.65;
+          spireNeedle.castShadow = true;
+          group.add(spireNeedle);
+        }
+
+        return group;
+      }
+
+      function buildDetailedFacadeWindow(mats, x, y, z) {
+        const wGroup = new THREE.Group();
+        wGroup.position.set(x, y, z);
+
+        const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.35, 0.28), mats.sandstone);
+        outerFrame.castShadow = true;
+        wGroup.add(outerFrame);
+
+        const recess = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.92, 0.22), mats.darkWood);
+        recess.position.z = 0.06;
+        wGroup.add(recess);
+
+        [-0.25, 0.25].forEach((sx) => {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.84, 0.08), mats.terracotta);
+          shutter.position.set(sx, 0, 0.09);
+          wGroup.add(shutter);
+        });
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.18, 0.42), mats.sandstone);
+        sill.position.set(0, -1.22, 0.08);
+        sill.castShadow = true;
+        wGroup.add(sill);
+
+        const hood = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.68, 4), mats.terracotta);
+        hood.rotation.y = Math.PI * 0.25;
+        hood.scale.set(1.1, 1.0, 0.35);
+        hood.position.set(0, 1.48, 0.08);
+        hood.castShadow = true;
+        wGroup.add(hood);
+
+        return wGroup;
+      }
+
+      function buildDetailedEntranceColumn(mats, x, y, z) {
+        const col = new THREE.Group();
+        col.position.set(x, y, z);
+
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.34, 0.86), mats.sandstone);
+        plinth.position.y = 0.17;
+        plinth.castShadow = true;
+        plinth.receiveShadow = true;
+        col.add(plinth);
+
+        const torus = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.40, 0.26, 8), mats.sandstoneDark);
+        torus.position.y = 0.46;
+        torus.castShadow = true;
+        col.add(torus);
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 3.85, 8), mats.terracotta);
+        shaft.position.y = 2.50;
+        shaft.castShadow = true;
+        shaft.receiveShadow = true;
+        col.add(shaft);
+
+        const neckRing = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.14, 8), mats.antiqueGold);
+        neckRing.position.y = 4.46;
+        col.add(neckRing);
+
+        const lotusBell = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.27, 0.36, 8), mats.sandstone);
+        lotusBell.position.y = 4.70;
+        lotusBell.castShadow = true;
+        col.add(lotusBell);
+
+        const abacus = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.92), mats.sandstone);
+        abacus.position.y = 4.98;
+        abacus.castShadow = true;
+        col.add(abacus);
+
+        return col;
+      }
+
+      function buildDetailedEntranceFronton(mats, baseY, frontZ) {
+        const fg = new THREE.Group();
+        fg.position.set(0, baseY, frontZ);
+
+        const architrave = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.38, 3.9), mats.sandstone);
+        architrave.position.set(0, 0.19, -1.65);
+        architrave.castShadow = true;
+        fg.add(architrave);
+
+        const coffer = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.16, 3.3), mats.darkWood);
+        coffer.position.set(0, -0.04, -1.65);
+        fg.add(coffer);
+
+        [
+          { w: 7.4, h: 3.35, d: 3.8, z: -1.6, y: 0.35, mat: mats.roofTileDeep },
+          { w: 6.85, h: 3.05, d: 0.45, z: 0.18, y: 0.32, mat: mats.roofTileMain }
+        ].forEach((tier, idx) => {
+          const shape = new THREE.Shape();
+          const hw = tier.w * 0.5;
+          shape.moveTo(-hw, 0);
+          shape.quadraticCurveTo(-hw * 0.45, tier.h * 0.42, 0, tier.h);
+          shape.quadraticCurveTo(hw * 0.45, tier.h * 0.42, hw, 0);
+          shape.closePath();
+
+          const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: tier.d,
+            bevelEnabled: true,
+            bevelThickness: 0.05,
+            bevelSize: 0.05,
+            bevelSegments: 2
+          });
+          const mesh = new THREE.Mesh(geo, tier.mat);
+          mesh.position.set(0, tier.y, tier.z - tier.d * 0.5);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          fg.add(mesh);
+
+          if (idx === 1) {
+            [-1, 1].forEach((side) => {
+              const eave = createKhmerFinialMesh(0.92, mats.antiqueGold);
+              eave.position.set(side * (hw + 0.12), tier.y + 0.32, 0.36);
+              eave.rotation.z = -side * 0.42;
+              fg.add(eave);
+            });
+            const apex = createKhmerFinialMesh(1.15, mats.antiqueGold);
+            apex.position.set(0, tier.y + tier.h + 0.45, 0.36);
+            fg.add(apex);
+          }
+        });
+
+        const tympFrame = new THREE.Mesh(new THREE.ConeGeometry(2.55, 2.35, 3), mats.sandstone);
+        tympFrame.rotation.z = 0;
+        tympFrame.scale.set(1.05, 1.0, 0.18);
+        tympFrame.position.set(0, 1.55, 0.42);
+        fg.add(tympFrame);
+
+        const tympRecess = new THREE.Mesh(new THREE.ConeGeometry(2.12, 1.95, 3), mats.darkWood);
+        tympRecess.scale.set(1.05, 1.0, 0.16);
+        tympRecess.position.set(0, 1.48, 0.47);
+        fg.add(tympRecess);
+
+        const reliefMedallion = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.14, 12), mats.antiqueGold);
+        reliefMedallion.rotation.x = Math.PI * 0.5;
+        reliefMedallion.position.set(0, 1.32, 0.53);
+        fg.add(reliefMedallion);
+
+        [-0.78, 0.78].forEach((sx) => {
+          const scroll = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.12), mats.sandstone);
+          scroll.position.set(sx, 1.05, 0.53);
+          scroll.rotation.z = sx < 0 ? 0.32 : -0.32;
+          fg.add(scroll);
+        });
+
+        return fg;
+      }
+
+      function buildLockedNationalMuseum(mats) {
+        const museum = new THREE.Group();
+
+        const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(36.4, 0.92, 16.4), mats.sandstoneDark);
+        plinthBase.position.set(0, 0.46, 7.5);
+        plinthBase.castShadow = true;
+        plinthBase.receiveShadow = true;
+        museum.add(plinthBase);
+
+        const plinthUpper = new THREE.Mesh(new THREE.BoxGeometry(35.6, 0.64, 15.6), mats.sandstone);
+        plinthUpper.position.set(0, 1.24, 7.5);
+        plinthUpper.castShadow = true;
+        plinthUpper.receiveShadow = true;
+        museum.add(plinthUpper);
+
+        [-11.4, 11.4].forEach((wx) => {
+          const wingWall = new THREE.Mesh(new THREE.BoxGeometry(11.3, 5.4, 12.8), mats.redPlaster);
+          wingWall.position.set(wx, 4.26, 7.5);
+          wingWall.castShadow = true;
+          wingWall.receiveShadow = true;
+          museum.add(wingWall);
+
+          const cornice = new THREE.Mesh(new THREE.BoxGeometry(11.7, 0.34, 13.2), mats.sandstone);
+          cornice.position.set(wx, 7.05, 7.5);
+          cornice.castShadow = true;
+          museum.add(cornice);
+
+          [-3.8, -0.9, 1.9, 4.7].forEach((px, idx) => {
+            const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.48, 5.3, 0.36), mats.terracotta);
+            pilaster.position.set(wx + px, 4.25, 14.02);
+            pilaster.castShadow = true;
+            museum.add(pilaster);
+
+            if (idx < 3) {
+              const win = buildDetailedFacadeWindow(mats, wx + px + 1.42, 4.2, 13.96);
+              museum.add(win);
+            }
+          });
+
+          const wingRoof = buildTieredKhmerRoof(mats, 14.4, 14.2, 7.18, 3, false);
+          wingRoof.position.set(wx < 0 ? -10.4 : 10.4, 7.18, 7.5);
+          museum.add(wingRoof);
+        });
+
+        exteriorCentralCore = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.8, 10.6), mats.redPlaster);
+        exteriorCentralCore.position.set(0, 4.46, 6.2);
+        exteriorCentralCore.castShadow = true;
+        exteriorCentralCore.receiveShadow = true;
+        museum.add(exteriorCentralCore);
+
+        const centralRoof = buildTieredKhmerRoof(mats, 11.8, 12.6, 7.36, 4, true);
+        centralRoof.position.set(0, 7.36, 6.5);
+        museum.add(centralRoof);
+
+        const porticoDeck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.36, 4.2), mats.sandstone);
+        porticoDeck.position.set(0, 1.56, 13.5);
+        porticoDeck.receiveShadow = true;
+        museum.add(porticoDeck);
+
+        [-2.75, -1.75, 1.75, 2.75].forEach((cx) => {
+          museum.add(buildDetailedEntranceColumn(mats, cx, 1.74, 15.1));
+        });
+
+        museum.add(buildDetailedEntranceFronton(mats, 6.82, 15.15));
+
+        const doorFrameOuter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.1, 0.45), mats.sandstone);
+        doorFrameOuter.position.set(0, 3.65, 11.78);
+        doorFrameOuter.castShadow = true;
+        museum.add(doorFrameOuter);
+
+        const doorLintel = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.42, 0.56), mats.terracotta);
+        doorLintel.position.set(0, 5.88, 11.82);
+        doorLintel.castShadow = true;
+        museum.add(doorLintel);
+
+        exteriorDoorVoid = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.55, 0.25), mats.darkVoid);
+        exteriorDoorVoid.position.set(0, 3.35, 11.72);
+        museum.add(exteriorDoorVoid);
+
+        const steps = 9;
+        for (let s = 0; s < steps; s++) {
+          const t = s / (steps - 1);
+          const sy = 0.18 + t * 1.42;
+          const sz = 18.8 - t * 3.1;
+          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(5.8 - t * 0.4, 0.22, 0.48), mats.sandstone);
+          stepMesh.position.set(0, sy, sz);
+          stepMesh.castShadow = true;
+          stepMesh.receiveShadow = true;
+          museum.add(stepMesh);
+        }
+
+        [-2.95, 2.95].forEach((bx) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.95, 3.5), mats.terracotta);
+          rail.position.set(bx, 1.15, 17.2);
+          rail.rotation.x = 0.38;
+          rail.castShadow = true;
+          museum.add(rail);
+
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.15, 0.64), mats.sandstone);
+          post.position.set(bx, 0.58, 18.9);
+          post.castShadow = true;
+          museum.add(post);
+        });
+
+        return museum;
+      }
+
+      /* =====================================================================
+         4. LOCKED LANDSCAPED GROUNDS & ATMOSPHERE
+         ===================================================================== */
+      function buildLockedGroundsAndSky(mats) {
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), mats.lawnGround);
+        ground.rotation.x = -Math.PI * 0.5;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        for (let i = 0; i < 6; i++) {
+          const z = 20.6 + i * 3.35;
+          const slab = new THREE.Mesh(
+            new THREE.BoxGeometry(6.4, 0.14, 3.22),
+            i % 2 === 0 ? mats.sandstone : mats.sandstoneDark
+          );
+          slab.position.set(0, 0.07, z);
+          slab.receiveShadow = true;
+          scene.add(slab);
+
+          [-3.42, 3.42].forEach((kx) => {
+            const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 3.32), mats.sandstoneDark);
+            kerb.position.set(kx, 0.12, z);
+            kerb.receiveShadow = true;
+            scene.add(kerb);
+          });
+        }
+
+        [-11.5, 11.5].forEach((bx) => {
+          const bedBorder = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.26, 9.6), mats.sandstoneDark);
+          bedBorder.position.set(bx, 0.13, 25.5);
+          bedBorder.receiveShadow = true;
+          scene.add(bedBorder);
+
+          const turf = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.3, 9.1), mats.gardenTurf);
+          turf.position.set(bx, 0.16, 25.5);
+          turf.receiveShadow = true;
+          scene.add(turf);
+        });
+
+        function addTree(x, z, scale, isPalm) {
+          const tg = new THREE.Group();
+          tg.position.set(x, 0, z);
+          if (isPalm) {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.32 * scale, 7.2 * scale, 7), mats.trunkBark);
+            trunk.position.y = 3.6 * scale;
+            trunk.castShadow = true;
+            tg.add(trunk);
+
+            const crown = new THREE.Group();
+            crown.position.y = 7.1 * scale;
+            for (let f = 0; f < 7; f++) {
+              const frond = new THREE.Mesh(new THREE.ConeGeometry(0.95 * scale, 3.1 * scale, 4), mats.foliageWarm);
+              frond.rotation.z = 1.05;
+              frond.rotation.y = (f / 7) * Math.PI * 2;
+              frond.position.y = -0.3 * scale;
+              frond.castShadow = true;
+              crown.add(frond);
+            }
+            tg.add(crown);
+            foliageMeshes.push(crown);
+          } else {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.52 * scale, 4.4 * scale, 7), mats.trunkBark);
+            trunk.position.y = 2.2 * scale;
+            trunk.castShadow = true;
+            tg.add(trunk);
+
+            const canopy = new THREE.Group();
+            canopy.position.y = 5.4 * scale;
+            [
+              [0, 0, 0, 2.7],
+              [-1.4, -0.4, 0.6, 2.0],
+              [1.4, -0.3, -0.5, 2.1]
+            ].forEach(([cx, cy, cz, r], idx) => {
+              const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), idx % 2 === 0 ? mats.foliageRich : mats.foliageWarm);
+              puff.position.set(cx * scale, cy * scale, cz * scale);
+              puff.castShadow = true;
+              canopy.add(puff);
+            });
+            tg.add(canopy);
+            foliageMeshes.push(canopy);
+          }
+          scene.add(tg);
+        }
+
+        [
+          [-16.5, 29.0, 0.95, true], [16.5, 29.0, 0.98, true],
+          [-23.5, 21.0, 1.12, false], [23.5, 21.5, 1.08, false],
+          [-26.0, 11.0, 1.24, false], [26.5, 10.5, 1.20, false],
+          [-21.5, -4.5, 1.32, false], [-9.5, -7.5, 1.28, true],
+          [9.5, -7.5, 1.26, true], [22.0, -4.0, 1.30, false],
+          [-34.0, 2.0, 1.35, false], [34.0, 3.0, 1.35, false]
+        ].forEach(([x, z, sc, palm]) => addTree(x, z, sc, palm));
+
+        const skyCanvas = document.createElement('canvas');
+        skyCanvas.width = 32;
+        skyCanvas.height = 256;
+        const sCtx = skyCanvas.getContext('2d');
+        const grad = sCtx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0.0, '#6a98bf');
+        grad.addColorStop(0.55, '#b6cde0');
+        grad.addColorStop(0.85, '#e8d7be');
+        grad.addColorStop(1.0, '#dcc6a8');
+        sCtx.fillStyle = grad;
+        sCtx.fillRect(0, 0, 32, 256);
+        const skyTex = new THREE.CanvasTexture(skyCanvas);
+        const skyDome = new THREE.Mesh(
+          new THREE.SphereGeometry(210, 24, 16),
+          new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false })
+        );
+        scene.add(skyDome);
+
+        cloudsGroup = new THREE.Group();
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfff7eb, transparent: true, opacity: 0.42 });
+        for (let i = 0; i < 8; i++) {
+          const c = new THREE.Mesh(new THREE.SphereGeometry(6.5, 10, 8), cloudMat);
+          c.scale.set(2.8, 0.45, 1.3);
+          c.position.set(-90 + i * 28, 44 + (i % 3) * 5, -75 - (i % 2) * 18);
+          cloudsGroup.add(c);
+        }
+        scene.add(cloudsGroup);
+
+        birdsGroup = new THREE.Group();
+        const birdMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2a, side: THREE.DoubleSide });
+        for (let b = 0; b < 5; b++) {
+          const bird = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.16), birdMat);
+          bird.position.set(-25 + b * 2.2, 26 + (b % 2) * 1.4, -22 - b * 1.5);
+          birdsGroup.add(bird);
+        }
+        scene.add(birdsGroup);
+      }
+
+      /* =====================================================================
+         5. PASS 6 & PASS 7: INTERACTIVE ENTRANCE & INTERIOR ARRIVAL HALL
+         ===================================================================== */
+      function buildEntrancePortalAndThreshold(mats) {
+        portalHitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 4.4, 2.2),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+        );
+        portalHitMesh.position.set(0, 3.6, 12.2);
+        scene.add(portalHitMesh);
+
+        portalWarmLight = new THREE.PointLight(0xf3c37a, 0.0, 9.5, 1.8);
+        portalWarmLight.position.set(0, 3.8, 12.6);
+        scene.add(portalWarmLight);
+        // Pass 7 Repair: Spacious, Open Museum Arrival Hall beyond the entrance doorway
+        thresholdChamberGroup = new THREE.Group();
+        thresholdChamberGroup.visible = false;
+
+        const hallW = 16.8;
+        const zNorth = 13.4;
+        const zSouth = 1.6;
+        const hallDepth = zNorth - zSouth;
+        const zCenter = 6.2; // Focal sculpture & side gallery cross-axis
+        const zMid = (zNorth + zSouth) * 0.5;
+        const floorY = 1.68;
+        const hallH = 6.6;
+
+        // 1. Dark Polished Stone Floor + Warm Sandstone Border Inlays
+        const floorMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(hallW, 0.16, hallDepth),
+          mats.hallPolishedFloor
+        );
+        floorMesh.position.set(0, floorY - 0.08, zMid);
+        floorMesh.receiveShadow = true;
+        thresholdChamberGroup.add(floorMesh);
+
+        [
+          { w: 4.2, d: hallDepth - 0.8, x: 0, z: zMid },
+          { w: hallW - 1.6, d: 3.4, x: 0, z: zCenter }
+        ].forEach((inlay) => {
+          const border = new THREE.Mesh(
+            new THREE.BoxGeometry(inlay.w, 0.014, inlay.d),
+            mats.sandstoneDark
+          );
+          border.position.set(inlay.x, floorY + 0.007, inlay.z);
+          border.receiveShadow = true;
+          thresholdChamberGroup.add(border);
+
+          const innerDark = new THREE.Mesh(
+            new THREE.BoxGeometry(inlay.w - 0.44, 0.018, inlay.d - 0.44),
+            mats.hallPolishedFloor
+          );
+          innerDark.position.set(inlay.x, floorY + 0.009, inlay.z);
+          innerDark.receiveShadow = true;
+          thresholdChamberGroup.add(innerDark);
+        });
+
+        // 2. High Dark Timber Coffered Ceiling & Heavy Crossbeams
+        const ceilingDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(hallW + 0.4, 0.25, hallDepth + 0.4),
+          mats.hallTimberCeiling
+        );
+        ceilingDeck.position.set(0, floorY + hallH + 0.12, zMid);
+        thresholdChamberGroup.add(ceilingDeck);
+
+        for (let bz = zSouth + 0.9; bz <= zNorth - 0.6; bz += 2.2) {
+          const beam = new THREE.Mesh(
+            new THREE.BoxGeometry(hallW - 0.2, 0.36, 0.34),
+            mats.hallTimberCeiling
+          );
+          beam.position.set(0, floorY + hallH - 0.18, bz);
+          thresholdChamberGroup.add(beam);
+        }
+        [-4.2, 4.2].forEach((bx) => {
+          const purlin = new THREE.Mesh(
+            new THREE.BoxGeometry(0.28, 0.26, hallDepth),
+            mats.hallTimberCeiling
+          );
+          purlin.position.set(bx, floorY + hallH - 0.26, zMid);
+          thresholdChamberGroup.add(purlin);
+        });
+
+        // Helper: Framed Khmer-inspired Transition Portal Opening
+        function addFutureRoutePortal(x, yBase, z, rotY, width, height, labelText) {
+          const pGroup = new THREE.Group();
+          pGroup.position.set(x, yBase, z);
+          pGroup.rotation.y = rotY;
+
+          const recessBox = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.2, height + 0.1, 1.55),
+            mats.hallPortalVoid
+          );
+          recessBox.position.set(0, height * 0.5, -0.82);
+          pGroup.add(recessBox);
+
+          [-1, 1].forEach((side) => {
+            const jamb = new THREE.Mesh(
+              new THREE.BoxGeometry(0.36, height, 0.44),
+              mats.sandstone
+            );
+            jamb.position.set(side * (width * 0.5 + 0.18), height * 0.5, 0.08);
+            pGroup.add(jamb);
+
+            const innerTrim = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, height - 0.1, 0.50),
+              mats.sandstoneDark
+            );
+            innerTrim.position.set(side * (width * 0.5 + 0.05), height * 0.5, 0.10);
+            pGroup.add(innerTrim);
+
+            const stanchion = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.045, 0.075, 0.82, 8),
+              mats.mutedBronze
+            );
+            stanchion.position.set(side * (width * 0.36), 0.41, 0.44);
+            pGroup.add(stanchion);
+          });
+
+          const rope = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.022, width * 0.72, 8),
+            mats.hallVelvetRope
+          );
+          rope.rotation.z = Math.PI * 0.5;
+          rope.position.set(0, 0.72, 0.44);
+          pGroup.add(rope);
+
+          const lintel = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.96, 0.38, 0.50),
+            mats.sandstone
+          );
+          lintel.position.set(0, height + 0.19, 0.10);
+          pGroup.add(lintel);
+
+          const pediment = new THREE.Mesh(
+            new THREE.ConeGeometry(width * 0.62, 0.95, 3),
+            mats.terracotta
+          );
+          pediment.scale.set(1.05, 1.0, 0.24);
+          pediment.position.set(0, height + 0.82, 0.14);
+          pGroup.add(pediment);
+
+          const crest = new THREE.Mesh(
+            new THREE.ConeGeometry(0.08, 0.36, 6),
+            mats.antiqueGold
+          );
+          crest.position.set(0, height + 1.38, 0.16);
+          pGroup.add(crest);
+
+          const signCanvas = document.createElement('canvas');
+          signCanvas.width = 512;
+          signCanvas.height = 96;
+          const sCtx = signCanvas.getContext('2d');
+          sCtx.fillStyle = '#1b1110';
+          sCtx.fillRect(0, 0, 512, 96);
+          sCtx.strokeStyle = 'rgba(201, 161, 91, 0.55)';
+          sCtx.lineWidth = 4;
+          sCtx.strokeRect(4, 4, 504, 88);
+          sCtx.fillStyle = '#e7d5b8';
+          sCtx.font = '600 26px Inter, sans-serif';
+          sCtx.textAlign = 'center';
+          sCtx.textBaseline = 'middle';
+          sCtx.fillText(labelText, 256, 49);
+
+          const signTex = new THREE.CanvasTexture(signCanvas);
+          const signMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.85, 0.35),
+            new THREE.MeshBasicMaterial({ map: signTex })
+          );
+          signMesh.position.set(0, height + 0.19, 0.37);
+          pGroup.add(signMesh);
+
+          thresholdChamberGroup.add(pGroup);
+        }
+
+        // 3. Deep Museum-Red Perimeter Walls with Wide Open Floor Space
+        const dadoH = 0.78;
+        const leftWallZ1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, hallH, 5.7), mats.hallWallRed);
+        leftWallZ1.position.set(-hallW * 0.5, floorY + hallH * 0.5, 10.55);
+        thresholdChamberGroup.add(leftWallZ1);
+
+        const leftWallZ2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, hallH, 3.1), mats.hallWallRed);
+        leftWallZ2.position.set(-hallW * 0.5, floorY + hallH * 0.5, 3.15);
+        thresholdChamberGroup.add(leftWallZ2);
+
+        const leftHeader = new THREE.Mesh(new THREE.BoxGeometry(0.32, hallH - 3.45, 3.0), mats.hallWallRed);
+        leftHeader.position.set(-hallW * 0.5, floorY + 3.45 + (hallH - 3.45) * 0.5, zCenter);
+        thresholdChamberGroup.add(leftHeader);
+
+        const rightWallZ1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, hallH, 5.7), mats.hallWallRed);
+        rightWallZ1.position.set(hallW * 0.5, floorY + hallH * 0.5, 10.55);
+        thresholdChamberGroup.add(rightWallZ1);
+
+        const rightWallZ2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, hallH, 3.1), mats.hallWallRed);
+        rightWallZ2.position.set(hallW * 0.5, floorY + hallH * 0.5, 3.15);
+        thresholdChamberGroup.add(rightWallZ2);
+
+        const rightHeader = new THREE.Mesh(new THREE.BoxGeometry(0.32, hallH - 3.45, 3.0), mats.hallWallRed);
+        rightHeader.position.set(hallW * 0.5, floorY + 3.45 + (hallH - 3.45) * 0.5, zCenter);
+        thresholdChamberGroup.add(rightHeader);
+
+        const southWallL = new THREE.Mesh(new THREE.BoxGeometry(6.8, hallH, 0.32), mats.hallWallRed);
+        southWallL.position.set(-5.0, floorY + hallH * 0.5, zSouth);
+        thresholdChamberGroup.add(southWallL);
+
+        const southWallR = new THREE.Mesh(new THREE.BoxGeometry(6.8, hallH, 0.32), mats.hallWallRed);
+        southWallR.position.set(5.0, floorY + hallH * 0.5, zSouth);
+        thresholdChamberGroup.add(southWallR);
+
+        const southHeader = new THREE.Mesh(new THREE.BoxGeometry(3.2, hallH - 3.6, 0.32), mats.hallWallRed);
+        southHeader.position.set(0, floorY + 3.6 + (hallH - 3.6) * 0.5, zSouth);
+        thresholdChamberGroup.add(southHeader);
+
+        const northWallL = new THREE.Mesh(new THREE.BoxGeometry(7.25, hallH, 0.32), mats.hallWallRed);
+        northWallL.position.set(-4.775, floorY + hallH * 0.5, zNorth);
+        thresholdChamberGroup.add(northWallL);
+
+        const northWallR = new THREE.Mesh(new THREE.BoxGeometry(7.25, hallH, 0.32), mats.hallWallRed);
+        northWallR.position.set(4.775, floorY + hallH * 0.5, zNorth);
+        thresholdChamberGroup.add(northWallR);
+
+        const northHeader = new THREE.Mesh(new THREE.BoxGeometry(2.3, hallH - 3.55, 0.32), mats.hallWallRed);
+        northHeader.position.set(0, floorY + 3.55 + (hallH - 3.55) * 0.5, zNorth);
+        thresholdChamberGroup.add(northHeader);
+
+        // Interior carved sandstone surround around the entrance doorway (visible when looking backward)
+        [-1, 1].forEach((side) => {
+          const innerJamb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.55, 0.38), mats.sandstone);
+          innerJamb.position.set(side * 1.28, floorY + 1.775, zNorth - 0.04);
+          thresholdChamberGroup.add(innerJamb);
+        });
+        const innerLintel = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.34, 0.42), mats.sandstone);
+        innerLintel.position.set(0, floorY + 3.72, zNorth - 0.04);
+        thresholdChamberGroup.add(innerLintel);
+
+        const innerPediment = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.85, 3), mats.terracotta);
+        innerPediment.scale.set(1.05, 1.0, 0.22);
+        innerPediment.position.set(0, floorY + 4.30, zNorth - 0.06);
+        thresholdChamberGroup.add(innerPediment);
+
+        // Subtle warm daylight glow plane positioned outside the portico columns for backward courtyard glimpse
+        const daylightBackdrop = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.7, 3.85),
+          new THREE.MeshBasicMaterial({ color: 0xf7e5ca, side: THREE.DoubleSide })
+        );
+        daylightBackdrop.position.set(0, floorY + 1.85, 16.4);
+        thresholdChamberGroup.add(daylightBackdrop);
+
+        [-7.4, -3.4, 3.4, 7.4].forEach((px) => {
+          [zSouth + 0.22, zNorth - 0.22].forEach((pz) => {
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.42, hallH - 0.3, 0.26), mats.sandstoneDark);
+            pil.position.set(px, floorY + (hallH - 0.3) * 0.5, pz);
+            thresholdChamberGroup.add(pil);
+
+            const pilCap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.22, 0.34), mats.sandstone);
+            pilCap.position.set(px, floorY + hallH - 0.42, pz);
+            thresholdChamberGroup.add(pilCap);
+          });
+        });
+
+        [-hallW * 0.5 + 0.14, hallW * 0.5 - 0.14].forEach((wx) => {
+          [zSouth + 0.65, zCenter - 1.95, zCenter + 1.95, 10.2, zNorth - 0.65].forEach((pz) => {
+            const sidePil = new THREE.Mesh(new THREE.BoxGeometry(0.26, hallH - 0.3, 0.42), mats.sandstoneDark);
+            sidePil.position.set(wx, floorY + (hallH - 0.3) * 0.5, pz);
+            thresholdChamberGroup.add(sidePil);
+          });
+        });
+
+        [
+          { w: hallW - 0.2, d: 0.22, x: 0, z: zSouth + 0.14 },
+          { w: 7.1, d: 0.22, x: -4.85, z: zNorth - 0.14 },
+          { w: 7.1, d: 0.22, x: 4.85, z: zNorth - 0.14 },
+          { w: 0.22, d: 5.6, x: -hallW * 0.5 + 0.14, z: 10.55 },
+          { w: 0.22, d: 3.0, x: -hallW * 0.5 + 0.14, z: 3.15 },
+          { w: 0.22, d: 5.6, x: hallW * 0.5 - 0.14, z: 10.55 },
+          { w: 0.22, d: 3.0, x: hallW * 0.5 - 0.14, z: 3.15 }
+        ].forEach((b) => {
+          const baseMolding = new THREE.Mesh(new THREE.BoxGeometry(b.w, dadoH, b.d), mats.sandstoneDark);
+          baseMolding.position.set(b.x, floorY + dadoH * 0.5, b.z);
+          thresholdChamberGroup.add(baseMolding);
+
+          const crownMolding = new THREE.Mesh(new THREE.BoxGeometry(b.w, 0.24, b.d), mats.sandstone);
+          crownMolding.position.set(b.x, floorY + hallH - 0.36, b.z);
+          thresholdChamberGroup.add(crownMolding);
+        });
+
+        // 4. Three Future Routes (Blocked Short Darkened Portals)
+        addFutureRoutePortal(-hallW * 0.5 + 0.16, floorY, zCenter, Math.PI * 0.5, 2.55, 3.4, 'LEFT GALLERY');
+        addFutureRoutePortal(hallW * 0.5 - 0.16, floorY, zCenter, -Math.PI * 0.5, 2.55, 3.4, 'RIGHT GALLERY');
+
+        // CENTRAL COURTYARD Doorway Frame at zSouth (Open functional passage into the Central Courtyard)
+        (function buildOpenCourtyardDoorway() {
+          const dGroup = new THREE.Group();
+          dGroup.position.set(0, floorY, zSouth);
+          const width = 2.85;
+          const height = 3.55;
+
+          [-1, 1].forEach((side) => {
+            const jamb = new THREE.Mesh(
+              new THREE.BoxGeometry(0.36, height, 0.52),
+              mats.sandstone
+            );
+            jamb.position.set(side * (width * 0.5 + 0.18), height * 0.5, 0);
+            dGroup.add(jamb);
+
+            const innerTrim = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, height - 0.1, 0.58),
+              mats.sandstoneDark
+            );
+            innerTrim.position.set(side * (width * 0.5 + 0.05), height * 0.5, 0);
+            dGroup.add(innerTrim);
+          });
+
+          const thresholdSill = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.6, 0.04, 0.65),
+            mats.sandstoneDark
+          );
+          thresholdSill.position.set(0, 0.02, 0);
+          thresholdSill.receiveShadow = true;
+          dGroup.add(thresholdSill);
+
+          const lintel = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.96, 0.38, 0.56),
+            mats.sandstone
+          );
+          lintel.position.set(0, height + 0.19, 0);
+          dGroup.add(lintel);
+
+          const pediment = new THREE.Mesh(
+            new THREE.ConeGeometry(width * 0.62, 0.95, 3),
+            mats.terracotta
+          );
+          pediment.scale.set(1.05, 1.0, 0.24);
+          pediment.position.set(0, height + 0.82, 0.12);
+          dGroup.add(pediment);
+
+          const crest = new THREE.Mesh(
+            new THREE.ConeGeometry(0.08, 0.36, 6),
+            mats.antiqueGold
+          );
+          crest.position.set(0, height + 1.38, 0.14);
+          dGroup.add(crest);
+
+          const signCanvas = document.createElement('canvas');
+          signCanvas.width = 512;
+          signCanvas.height = 96;
+          const sCtx = signCanvas.getContext('2d');
+          sCtx.fillStyle = '#1b1110';
+          sCtx.fillRect(0, 0, 512, 96);
+          sCtx.strokeStyle = 'rgba(201, 161, 91, 0.65)';
+          sCtx.lineWidth = 4;
+          sCtx.strokeRect(4, 4, 504, 88);
+          sCtx.fillStyle = '#f2dfc0';
+          sCtx.font = '600 26px Inter, sans-serif';
+          sCtx.textAlign = 'center';
+          sCtx.textBaseline = 'middle';
+          sCtx.fillText('CENTRAL COURTYARD', 256, 49);
+
+          const signTex = new THREE.CanvasTexture(signCanvas);
+          const signMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.85, 0.35),
+            new THREE.MeshBasicMaterial({ map: signTex })
+          );
+          signMesh.position.set(0, height + 0.19, 0.30);
+          dGroup.add(signMesh);
+
+          thresholdChamberGroup.add(dGroup);
+        })();
+
+        // 5. Restrained Central Focal Sculpture & Pedestal at (0, floorY, zCenter)
+        const focalGroup = new THREE.Group();
+        focalGroup.position.set(0, floorY, zCenter);
+
+        const pedBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 1.75), mats.sandstoneDark);
+        pedBase.position.y = 0.12;
+        pedBase.castShadow = true;
+        pedBase.receiveShadow = true;
+        focalGroup.add(pedBase);
+
+        const pedBody = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.88, 1.26), mats.terracotta);
+        pedBody.position.y = 0.68;
+        pedBody.castShadow = true;
+        pedBody.receiveShadow = true;
+        focalGroup.add(pedBody);
+
+        const pedCap = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.18, 1.44), mats.sandstone);
+        pedCap.position.y = 1.21;
+        pedCap.castShadow = true;
+        focalGroup.add(pedCap);
+
+        const lotusPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.16, 12), mats.sandstoneDark);
+        lotusPlinth.position.y = 1.38;
+        focalGroup.add(lotusPlinth);
+
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.88, 10), mats.sandstone);
+        torso.scale.set(1.18, 1.0, 0.72);
+        torso.position.y = 1.90;
+        torso.castShadow = true;
+        focalGroup.add(torso);
+
+        const sampot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.52, 10), mats.sandstoneDark);
+        sampot.scale.set(1.12, 1.0, 0.74);
+        sampot.position.y = 1.62;
+        focalGroup.add(sampot);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), mats.sandstone);
+        head.scale.set(0.92, 1.15, 0.95);
+        head.position.y = 2.54;
+        head.castShadow = true;
+        focalGroup.add(head);
+
+        const mukuta = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.24, 8), mats.sandstoneDark);
+        mukuta.position.y = 2.77;
+        focalGroup.add(mukuta);
+
+        const nimbus = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 16), mats.sandstoneDark);
+        nimbus.rotation.x = Math.PI * 0.5;
+        nimbus.position.set(0, 2.25, -0.22);
+        focalGroup.add(nimbus);
+
+        thresholdChamberGroup.add(focalGroup);
+
+        // 6. Controlled Warm Interior Museum Lighting
+        hallMainSpot = new THREE.SpotLight(0xffdfb0, 0, 20, Math.PI * 0.38, 0.65, 1.35);
+        hallMainSpot.position.set(0, floorY + hallH - 0.35, zCenter + 1.8);
+        hallMainSpot.target.position.set(0, floorY, zCenter);
+        thresholdChamberGroup.add(hallMainSpot);
+        thresholdChamberGroup.add(hallMainSpot.target);
+
+        hallSculptureSpot = new THREE.SpotLight(0xffe9c4, 0, 14, Math.PI * 0.22, 0.55, 1.15);
+        hallSculptureSpot.position.set(1.35, floorY + hallH - 0.4, zCenter + 2.1);
+        hallSculptureSpot.target.position.set(0, floorY + 1.85, zCenter);
+        thresholdChamberGroup.add(hallSculptureSpot);
+        thresholdChamberGroup.add(hallSculptureSpot.target);
+
+        hallDoorBackLight = new THREE.PointLight(0xffdfba, 0, 8.5, 1.5);
+        hallDoorBackLight.position.set(0, floorY + 2.2, zNorth - 0.5);
+        thresholdChamberGroup.add(hallDoorBackLight);
+
+        [
+          [-hallW * 0.5 + 1.1, floorY + 3.1, zCenter],
+          [hallW * 0.5 - 1.1, floorY + 3.1, zCenter]
+        ].forEach(([lx, ly, lz]) => {
+          const pLight = new THREE.PointLight(0xe8b97a, 0, 6.2, 1.9);
+          pLight.position.set(lx, ly, lz);
+          thresholdChamberGroup.add(pLight);
+          hallCorridorLights.push(pLight);
+        });
+
+        // =====================================================================
+        // PASS 8: OPEN-AIR CENTRAL COURTYARD BEYOND THE CENTRAL COURTYARD PORTAL
+        // Spatial Layout:
+        //   Short Architectural Transition Vestibule: z = 1.60 -> -1.40
+        //   Open-Air Central Courtyard: z = -1.40 -> -22.40, x = -11.8 -> +11.8
+        // =====================================================================
+        const cyGroup = new THREE.Group();
+
+        // A. Short Architectural Transition Vestibule (z = 1.60 to -1.40)
+        const vestZ1 = zSouth;
+        const vestZ2 = -1.4;
+        const vestDepth = vestZ1 - vestZ2;
+        const vestMidZ = (vestZ1 + vestZ2) * 0.5;
+        const vestW = 3.2;
+        const vestH = 3.7;
+
+        const vestFloor = new THREE.Mesh(
+          new THREE.BoxGeometry(vestW, 0.16, vestDepth + 0.2),
+          mats.sandstone
+        );
+        vestFloor.position.set(0, floorY - 0.08, vestMidZ);
+        vestFloor.receiveShadow = true;
+        cyGroup.add(vestFloor);
+
+        const vestCeil = new THREE.Mesh(
+          new THREE.BoxGeometry(vestW + 0.4, 0.24, vestDepth + 0.2),
+          mats.hallTimberCeiling
+        );
+        vestCeil.position.set(0, floorY + vestH + 0.12, vestMidZ);
+        cyGroup.add(vestCeil);
+
+        [-vestW * 0.5 - 0.15, vestW * 0.5 + 0.15].forEach((vx) => {
+          const vWall = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, vestH, vestDepth),
+            mats.hallWallRed
+          );
+          vWall.position.set(vx, floorY + vestH * 0.5, vestMidZ);
+          cyGroup.add(vWall);
+
+          const vDado = new THREE.Mesh(
+            new THREE.BoxGeometry(0.36, 0.78, vestDepth),
+            mats.sandstoneDark
+          );
+          vDado.position.set(vx, floorY + 0.39, vestMidZ);
+          cyGroup.add(vDado);
+        });
+
+        // Courtyard-side architectural frame looking back into the Arrival Hall (z = vestZ2)
+        [-1, 1].forEach((side) => {
+          const cyJamb = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 3.65, 0.54),
+            mats.sandstone
+          );
+          cyJamb.position.set(side * 1.62, floorY + 1.825, vestZ2);
+          cyJamb.castShadow = true;
+          cyJamb.receiveShadow = true;
+          cyGroup.add(cyJamb);
+        });
+        const cyBackLintel = new THREE.Mesh(
+          new THREE.BoxGeometry(4.1, 0.42, 0.62),
+          mats.sandstone
+        );
+        cyBackLintel.position.set(0, floorY + 3.84, vestZ2);
+        cyBackLintel.castShadow = true;
+        cyGroup.add(cyBackLintel);
+
+        const cyBackPediment = new THREE.Mesh(
+          new THREE.ConeGeometry(2.15, 1.15, 3),
+          mats.terracotta
+        );
+        cyBackPediment.scale.set(1.05, 1.0, 0.26);
+        cyBackPediment.position.set(0, floorY + 4.58, vestZ2 - 0.12);
+        cyBackPediment.castShadow = true;
+        cyGroup.add(cyBackPediment);
+
+        // Return signage facing visitors inside the courtyard
+        (function addArrivalReturnSign() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 96;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#241513';
+          ctx.fillRect(0, 0, 512, 96);
+          ctx.strokeStyle = 'rgba(201, 161, 91, 0.65)';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(4, 4, 504, 88);
+          ctx.fillStyle = '#f2dfc0';
+          ctx.font = '600 26px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('ARRIVAL HALL', 256, 49);
+          const tex = new THREE.CanvasTexture(c);
+          const mesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.75, 0.33),
+            new THREE.MeshBasicMaterial({ map: tex })
+          );
+          mesh.rotation.y = Math.PI;
+          mesh.position.set(0, floorY + 3.84, vestZ2 - 0.33);
+          cyGroup.add(mesh);
+        })();
+
+        // B. Open-Air Courtyard Aged Stone Paving & Shaded Cloister Walkway Transitions
+        const cyNorth = -1.4;
+        const cySouth = -22.4;
+        const cyDepth = cyNorth - cySouth; // 21.0m
+        const cyMidZ = (cyNorth + cySouth) * 0.5; // -11.9
+        const cyCenterZ = -11.9;
+        const cyW = 23.6; // x: -11.8 .. +11.8
+
+        // Procedural aged sandstone flagstone texture with subtle tonal variation and joints
+        const flagstoneMat = (function createAgedCourtyardStoneMat() {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 512;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#7c6b54';
+          ctx.fillRect(0, 0, 512, 512);
+
+          const tones = ['#a69276', '#9d896e', '#b09b7e', '#948066', '#a38e72'];
+          let s = 519;
+          const rnd = () => {
+            s = (s * 16807) % 2147483647;
+            return (s - 1) / 2147483646;
+          };
+
+          const rows = 8;
+          const rowH = 512 / rows;
+          for (let r = 0; r < rows; r++) {
+            const cols = 4;
+            const colW = 512 / cols;
+            const offset = (r % 2) * (colW * 0.5);
+            for (let col = -1; col <= cols; col++) {
+              const x = col * colW + offset;
+              const y = r * rowH;
+              ctx.fillStyle = tones[Math.floor(rnd() * tones.length)];
+              ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+              // Subtle wear & mineral grain
+              for (let g = 0; g < 65; g++) {
+                ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,245,230,0.06)' : 'rgba(42,33,24,0.08)';
+                ctx.fillRect(x + 3 + rnd() * (colW - 6), y + 3 + rnd() * (rowH - 6), 2 + rnd() * 3, 2 + rnd() * 3);
+              }
+            }
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(7, 6);
+          return new THREE.MeshStandardMaterial({
+            map: tex,
+            bumpMap: tex,
+            bumpScale: 0.025,
+            color: 0xb9a68a,
+            roughness: 0.91,
+            metalness: 0.01
+          });
+        })();
+
+        // Shaded cloister gallery floor (slightly deeper weathered stone tone under the colonnade)
+        const cyPaving = new THREE.Mesh(
+          new THREE.BoxGeometry(cyW, 0.18, cyDepth),
+          mats.sandstoneDark
+        );
+        cyPaving.position.set(0, floorY - 0.09, cyMidZ);
+        cyPaving.receiveShadow = true;
+        cyGroup.add(cyPaving);
+
+        // Open-air sunlit inner court paving slab with subtle kerb transition
+        const innerCourtPaving = new THREE.Mesh(
+          new THREE.BoxGeometry(cyW - 4.3, 0.024, cyDepth - 4.3),
+          flagstoneMat
+        );
+        innerCourtPaving.position.set(0, floorY + 0.012, cyMidZ);
+        innerCourtPaving.receiveShadow = true;
+        cyGroup.add(innerCourtPaving);
+
+        // Axial & cross stone runner borders framing the open court and central plinth
+        [
+          { w: 3.3, d: cyDepth - 0.4, x: 0, z: cyMidZ },
+          { w: cyW - 0.4, d: 3.3, x: 0, z: cyCenterZ },
+          { w: 6.4, d: 6.4, x: 0, z: cyCenterZ }
+        ].forEach((walk) => {
+          const border = new THREE.Mesh(
+            new THREE.BoxGeometry(walk.w + 0.24, 0.026, walk.d + 0.24),
+            mats.sandstoneDark
+          );
+          border.position.set(walk.x, floorY + 0.013, walk.z);
+          border.receiveShadow = true;
+          cyGroup.add(border);
+
+          const slab = new THREE.Mesh(
+            new THREE.BoxGeometry(walk.w, 0.032, walk.d),
+            flagstoneMat
+          );
+          slab.position.set(walk.x, floorY + 0.016, walk.z);
+          slab.receiveShadow = true;
+          cyGroup.add(slab);
+        });
+
+        // C. Surrounding Museum-Red Cloister Galleries, Detailed Columns & Tiered Khmer Roof Overhangs
+        const cloisterDepth = 2.25;
+        const cloisterH = 4.65;
+
+        // Multi-layered covered cloister roofs with exposed timber rafters, shadow gaps & antique-gold finials
+        [
+          { w: cyW + 0.8, d: cloisterDepth + 0.65, x: 0, z: cyNorth - cloisterDepth * 0.5, alongX: true },
+          { w: cyW + 0.8, d: cloisterDepth + 0.65, x: 0, z: cySouth + cloisterDepth * 0.5, alongX: true },
+          { w: cloisterDepth + 0.65, d: cyDepth - cloisterDepth * 1.4, x: -cyW * 0.5 + cloisterDepth * 0.5, z: cyMidZ, alongX: false },
+          { w: cloisterDepth + 0.65, d: cyDepth - cloisterDepth * 1.4, x: cyW * 0.5 - cloisterDepth * 0.5, z: cyMidZ, alongX: false }
+        ].forEach((eave) => {
+          // Sandstone architrave beam spanning across the colonnade capitals
+          const architrave = new THREE.Mesh(
+            new THREE.BoxGeometry(
+              eave.alongX ? eave.w - 0.5 : 0.42,
+              0.26,
+              eave.alongX ? 0.42 : eave.d - 0.5
+            ),
+            mats.sandstone
+          );
+          architrave.position.set(
+            eave.alongX ? eave.x : (eave.x < 0 ? -cyW * 0.5 + cloisterDepth - 0.15 : cyW * 0.5 - cloisterDepth + 0.15),
+            floorY + cloisterH - 0.05,
+            eave.alongX ? (eave.z > cyMidZ ? cyNorth - cloisterDepth + 0.15 : cySouth + cloisterDepth - 0.15) : eave.z
+          );
+          architrave.castShadow = true;
+          cyGroup.add(architrave);
+
+          // Dark recessed timber ceiling soffit & exposed rafter tails
+          const soffit = new THREE.Mesh(
+            new THREE.BoxGeometry(eave.w, 0.14, eave.d),
+            mats.darkWood
+          );
+          soffit.position.set(eave.x, floorY + cloisterH + 0.12, eave.z);
+          soffit.castShadow = true;
+          cyGroup.add(soffit);
+
+          // Shadow gap neck beneath main tile roof
+          const shadowGap = new THREE.Mesh(
+            new THREE.BoxGeometry(eave.w - 0.18, 0.12, eave.d - 0.18),
+            mats.darkVoid
+          );
+          shadowGap.position.set(eave.x, floorY + cloisterH + 0.23, eave.z);
+          cyGroup.add(shadowGap);
+
+          // Lower terracotta eave trim + sloped main tile roof
+          const eaveRim = new THREE.Mesh(
+            new THREE.BoxGeometry(eave.w + 0.42, 0.10, eave.d + 0.42),
+            mats.terracotta
+          );
+          eaveRim.position.set(eave.x, floorY + cloisterH + 0.30, eave.z);
+          eaveRim.castShadow = true;
+          cyGroup.add(eaveRim);
+
+          const roofSlope = new THREE.Mesh(
+            new THREE.BoxGeometry(eave.w + 0.24, 0.36, eave.d + 0.24),
+            mats.roofTileMain
+          );
+          roofSlope.position.set(eave.x, floorY + cloisterH + 0.48, eave.z);
+          roofSlope.castShadow = true;
+          roofSlope.receiveShadow = true;
+          cyGroup.add(roofSlope);
+
+          // Upper tiered ridge cap
+          const upperRidge = new THREE.Mesh(
+            new THREE.BoxGeometry(
+              eave.alongX ? eave.w - 0.3 : eave.w * 0.48,
+              0.30,
+              eave.alongX ? eave.d * 0.48 : eave.d - 0.3
+            ),
+            mats.roofTileDeep
+          );
+          upperRidge.position.set(eave.x, floorY + cloisterH + 0.78, eave.z);
+          upperRidge.castShadow = true;
+          cyGroup.add(upperRidge);
+        });
+
+        // Subtle antique-gold corner roof finials at the 4 inner cloister roof corners
+        [
+          [-cyW * 0.5 + cloisterDepth - 0.25, cyNorth - cloisterDepth + 0.25, -Math.PI * 0.25],
+          [cyW * 0.5 - cloisterDepth + 0.25, cyNorth - cloisterDepth + 0.25, Math.PI * 0.25],
+          [cyW * 0.5 - cloisterDepth + 0.25, cySouth + cloisterDepth - 0.25, Math.PI * 0.75],
+          [-cyW * 0.5 + cloisterDepth - 0.25, cySouth + cloisterDepth - 0.25, -Math.PI * 0.75]
+        ].forEach(([fx, fz, rotY]) => {
+          const finial = createKhmerFinialMesh(0.55, mats.antiqueGold);
+          finial.position.set(fx, floorY + cloisterH + 0.62, fz);
+          finial.rotation.y = rotY;
+          cyGroup.add(finial);
+        });
+
+        // Refined Cloister Sandstone Columns (stepped plinth, torus ring, octagonal shaft, lotus capital & abacus)
+        function addCloisterColumn(cx, cz) {
+          const colG = new THREE.Group();
+          colG.position.set(cx, floorY, cz);
+
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.62), mats.sandstoneDark);
+          base.position.y = 0.11;
+          base.castShadow = true;
+          base.receiveShadow = true;
+          colG.add(base);
+
+          const torus = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.16, 8), mats.sandstone);
+          torus.position.y = 0.30;
+          torus.castShadow = true;
+          colG.add(torus);
+
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.20, cloisterH - 0.86, 8), mats.sandstone);
+          shaft.position.y = 0.38 + (cloisterH - 0.86) * 0.5;
+          shaft.castShadow = true;
+          shaft.receiveShadow = true;
+          colG.add(shaft);
+
+          const neckBand = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.08, 8), mats.mutedBronze);
+          neckBand.position.y = cloisterH - 0.44;
+          colG.add(neckBand);
+
+          const lotusCap = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.19, 0.24, 8), mats.sandstone);
+          lotusCap.position.y = cloisterH - 0.28;
+          lotusCap.castShadow = true;
+          colG.add(lotusCap);
+
+          const abacus = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.16, 0.64), mats.sandstoneDark);
+          abacus.position.y = cloisterH - 0.08;
+          abacus.castShadow = true;
+          colG.add(abacus);
+
+          cyGroup.add(colG);
+        }
+
+        // North & South colonnade rows (keeping central doorways clear)
+        [-9.2, -5.8, -2.35, 2.35, 5.8, 9.2].forEach((cx) => {
+          addCloisterColumn(cx, cyNorth - cloisterDepth + 0.15);
+          addCloisterColumn(cx, cySouth + cloisterDepth - 0.15);
+        });
+
+        // West & East colonnade rows (keeping side gallery doorways clear)
+        [-4.2, -7.8, -16.0, -19.6].forEach((cz) => {
+          addCloisterColumn(-cyW * 0.5 + cloisterDepth - 0.15, cz);
+          addCloisterColumn(cyW * 0.5 - cloisterDepth + 0.15, cz);
+        });
+
+        // Perimeter Museum-Red Cloister Walls with Recessed Bays, Pilasters & Sandstone Moldings
+        const wallH = cloisterH + 0.15;
+        // North wall flanking the Arrival Hall passage
+        [-6.8, 6.8].forEach((wx) => {
+          const nw = new THREE.Mesh(new THREE.BoxGeometry(10.0, wallH, 0.36), mats.hallWallRed);
+          nw.position.set(wx, floorY + wallH * 0.5, cyNorth);
+          nw.receiveShadow = true;
+          cyGroup.add(nw);
+        });
+        const northUpper = new THREE.Mesh(new THREE.BoxGeometry(3.8, wallH - 3.65, 0.36), mats.hallWallRed);
+        northUpper.position.set(0, floorY + 3.65 + (wallH - 3.65) * 0.5, cyNorth);
+        cyGroup.add(northUpper);
+
+        // West wall (opening at z = cyCenterZ = -11.9)
+        [
+          { z: -4.85, d: 6.9 },
+          { z: -18.95, d: 6.9 }
+        ].forEach((seg) => {
+          const ww = new THREE.Mesh(new THREE.BoxGeometry(0.36, wallH, seg.d), mats.hallWallRed);
+          ww.position.set(-cyW * 0.5, floorY + wallH * 0.5, seg.z);
+          ww.receiveShadow = true;
+          cyGroup.add(ww);
+        });
+        const westHeader = new THREE.Mesh(new THREE.BoxGeometry(0.36, wallH - 3.45, 7.2), mats.hallWallRed);
+        westHeader.position.set(-cyW * 0.5, floorY + 3.45 + (wallH - 3.45) * 0.5, cyCenterZ);
+        cyGroup.add(westHeader);
+
+        // East wall (opening at z = cyCenterZ = -11.9)
+        [
+          { z: -4.85, d: 6.9 },
+          { z: -18.95, d: 6.9 }
+        ].forEach((seg) => {
+          const ew = new THREE.Mesh(new THREE.BoxGeometry(0.36, wallH, seg.d), mats.hallWallRed);
+          ew.position.set(cyW * 0.5, floorY + wallH * 0.5, seg.z);
+          ew.receiveShadow = true;
+          cyGroup.add(ew);
+        });
+        const eastHeader = new THREE.Mesh(new THREE.BoxGeometry(0.36, wallH - 3.45, 7.2), mats.hallWallRed);
+        eastHeader.position.set(cyW * 0.5, floorY + 3.45 + (wallH - 3.45) * 0.5, cyCenterZ);
+        cyGroup.add(eastHeader);
+
+        // South wall (opening at x = 0, z = cySouth = -22.4)
+        [-6.65, 6.65].forEach((sx) => {
+          const sw = new THREE.Mesh(new THREE.BoxGeometry(10.3, wallH, 0.36), mats.hallWallRed);
+          sw.position.set(sx, floorY + wallH * 0.5, cySouth);
+          sw.receiveShadow = true;
+          cyGroup.add(sw);
+        });
+        const cySouthHeader = new THREE.Mesh(new THREE.BoxGeometry(3.2, wallH - 3.55, 0.36), mats.hallWallRed);
+        cySouthHeader.position.set(0, floorY + 3.55 + (wallH - 3.55) * 0.5, cySouth);
+        cyGroup.add(cySouthHeader);
+
+        // Sandstone base dado, upper frieze bands, recessed wall panels & pilasters along cloister walls
+        [
+          { w: 9.8, d: 0.24, x: -6.8, z: cyNorth - 0.18, alongX: true },
+          { w: 9.8, d: 0.24, x: 6.8, z: cyNorth - 0.18, alongX: true },
+          { w: 10.1, d: 0.24, x: -6.65, z: cySouth + 0.18, alongX: true },
+          { w: 10.1, d: 0.24, x: 6.65, z: cySouth + 0.18, alongX: true },
+          { w: 0.24, d: 6.8, x: -cyW * 0.5 + 0.18, z: -4.85, alongX: false },
+          { w: 0.24, d: 6.8, x: -cyW * 0.5 + 0.18, z: -18.95, alongX: false },
+          { w: 0.24, d: 6.8, x: cyW * 0.5 - 0.18, z: -4.85, alongX: false },
+          { w: 0.24, d: 6.8, x: cyW * 0.5 - 0.18, z: -18.95, alongX: false }
+        ].forEach((m) => {
+          const dado = new THREE.Mesh(new THREE.BoxGeometry(m.w, 0.72, m.d), mats.sandstoneDark);
+          dado.position.set(m.x, floorY + 0.36, m.z);
+          cyGroup.add(dado);
+
+          const dadoCap = new THREE.Mesh(
+            new THREE.BoxGeometry(m.alongX ? m.w : m.d + 0.06, 0.12, m.alongX ? m.d + 0.06 : m.d),
+            mats.sandstone
+          );
+          dadoCap.position.set(m.x, floorY + 0.76, m.z);
+          cyGroup.add(dadoCap);
+
+          const frieze = new THREE.Mesh(new THREE.BoxGeometry(m.w, 0.22, m.d), mats.sandstone);
+          frieze.position.set(m.x, floorY + wallH - 0.28, m.z);
+          cyGroup.add(frieze);
+
+          // Recessed terracotta relief panel breaking up large flat red wall segments
+          const recessPanel = new THREE.Mesh(
+            new THREE.BoxGeometry(m.alongX ? m.w - 1.6 : 0.12, 2.35, m.alongX ? 0.12 : m.d - 1.4),
+            mats.terracotta
+          );
+          recessPanel.position.set(m.x, floorY + 2.35, m.z);
+          cyGroup.add(recessPanel);
+        });
+
+        // Vertical wall pilasters aligned with the colonnade rhythm
+        [-9.2, -5.8, -2.35, 2.35, 5.8, 9.2].forEach((px) => {
+          [cyNorth - 0.20, cySouth + 0.20].forEach((pz) => {
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.42, wallH - 0.4, 0.24), mats.sandstoneDark);
+            pil.position.set(px, floorY + wallH * 0.5, pz);
+            cyGroup.add(pil);
+          });
+        });
+        [-4.2, -7.8, -16.0, -19.6].forEach((pz) => {
+          [-cyW * 0.5 + 0.20, cyW * 0.5 - 0.20].forEach((px) => {
+            const pil = new THREE.Mesh(new THREE.BoxGeometry(0.24, wallH - 0.4, 0.42), mats.sandstoneDark);
+            pil.position.set(px, floorY + wallH * 0.5, pz);
+            cyGroup.add(pil);
+          });
+        });
+
+        // D. Three Blocked Future Gallery Entrances around the Central Courtyard (Refined Khmer Framing)
+        function addCourtyardFuturePortal(x, yBase, z, rotY, width, height, labelText) {
+          const pGroup = new THREE.Group();
+          pGroup.position.set(x, yBase, z);
+          pGroup.rotation.y = rotY;
+
+          // Deep darkened gallery vestibule beyond the portal
+          const recessBox = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 0.35, height + 0.15, 2.15),
+            mats.hallPortalVoid
+          );
+          recessBox.position.set(0, height * 0.5, -1.12);
+          pGroup.add(recessBox);
+
+          // Layered sandstone doorway jambs, colonnettes & stanchions
+          [-1, 1].forEach((side) => {
+            const outerPilaster = new THREE.Mesh(
+              new THREE.BoxGeometry(0.44, height + 0.15, 0.52),
+              mats.sandstone
+            );
+            outerPilaster.position.set(side * (width * 0.5 + 0.22), (height + 0.15) * 0.5, 0.10);
+            outerPilaster.castShadow = true;
+            pGroup.add(outerPilaster);
+
+            const innerJamb = new THREE.Mesh(
+              new THREE.BoxGeometry(0.18, height, 0.62),
+              mats.sandstoneDark
+            );
+            innerJamb.position.set(side * (width * 0.5 + 0.04), height * 0.5, 0.06);
+            pGroup.add(innerJamb);
+
+            const stanchion = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.045, 0.075, 0.82, 8),
+              mats.mutedBronze
+            );
+            stanchion.position.set(side * (width * 0.36), 0.41, 0.48);
+            pGroup.add(stanchion);
+          });
+
+          const rope = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.022, width * 0.72, 8),
+            mats.hallVelvetRope
+          );
+          rope.rotation.z = Math.PI * 0.5;
+          rope.position.set(0, 0.72, 0.48);
+          pGroup.add(rope);
+
+          // Tiered sandstone lintel & carved Khmer fronton pediment
+          const lintel = new THREE.Mesh(
+            new THREE.BoxGeometry(width + 1.12, 0.40, 0.56),
+            mats.sandstone
+          );
+          lintel.position.set(0, height + 0.20, 0.12);
+          lintel.castShadow = true;
+          pGroup.add(lintel);
+
+          const pedimentOuter = new THREE.Mesh(
+            new THREE.ConeGeometry(width * 0.66, 1.05, 3),
+            mats.terracotta
+          );
+          pedimentOuter.scale.set(1.05, 1.0, 0.26);
+          pedimentOuter.position.set(0, height + 0.88, 0.15);
+          pedimentOuter.castShadow = true;
+          pGroup.add(pedimentOuter);
+
+          const pedimentInner = new THREE.Mesh(
+            new THREE.ConeGeometry(width * 0.46, 0.74, 3),
+            mats.sandstoneDark
+          );
+          pedimentInner.scale.set(1.05, 1.0, 0.28);
+          pedimentInner.position.set(0, height + 0.76, 0.20);
+          pGroup.add(pedimentInner);
+
+          const crest = createKhmerFinialMesh(0.42, mats.antiqueGold);
+          crest.position.set(0, height + 1.48, 0.18);
+          pGroup.add(crest);
+
+          const signCanvas = document.createElement('canvas');
+          signCanvas.width = 512;
+          signCanvas.height = 96;
+          const sCtx = signCanvas.getContext('2d');
+          sCtx.fillStyle = '#1b1110';
+          sCtx.fillRect(0, 0, 512, 96);
+          sCtx.strokeStyle = 'rgba(201, 161, 91, 0.62)';
+          sCtx.lineWidth = 4;
+          sCtx.strokeRect(4, 4, 504, 88);
+          sCtx.fillStyle = '#eee0c9';
+          sCtx.font = '600 26px Inter, sans-serif';
+          sCtx.textAlign = 'center';
+          sCtx.textBaseline = 'middle';
+          sCtx.fillText(labelText, 256, 49);
+
+          const signTex = new THREE.CanvasTexture(signCanvas);
+          const signMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.85, 0.35),
+            new THREE.MeshBasicMaterial({ map: signTex })
+          );
+          signMesh.position.set(0, height + 0.20, 0.41);
+          pGroup.add(signMesh);
+
+          cyGroup.add(pGroup);
+        }
+
+        addCourtyardFuturePortal(-cyW * 0.5 + 0.16, floorY, cyCenterZ, Math.PI * 0.5, 2.55, 3.4, 'ANCIENT KHMER ART');
+        addCourtyardFuturePortal(0, floorY, cySouth + 0.16, 0, 2.85, 3.55, 'ANGKOR ERA');
+        addCourtyardFuturePortal(cyW * 0.5 - 0.16, floorY, cyCenterZ, -Math.PI * 0.5, 2.55, 3.4, 'KHMER HERITAGE');
+
+        // E. Restrained Tropical Planter Beds & Varied Natural Foliage (4 Quadrant Courtyards)
+        const foliageDeep = new THREE.MeshStandardMaterial({ color: 0x2f4925, roughness: 0.86, metalness: 0.0 });
+        [
+          [-5.4, -6.5],
+          [5.4, -6.5],
+          [-5.4, -17.3],
+          [5.4, -17.3]
+        ].forEach(([px, pz], idx) => {
+          const planter = new THREE.Group();
+          planter.position.set(px, floorY, pz);
+
+          // Stepped sandstone garden coping border
+          const outerPlinth = new THREE.Mesh(new THREE.BoxGeometry(4.56, 0.16, 4.56), mats.sandstoneDark);
+          outerPlinth.position.y = 0.08;
+          outerPlinth.receiveShadow = true;
+          planter.add(outerPlinth);
+
+          const border = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.34, 4.36), mats.sandstone);
+          border.position.y = 0.22;
+          border.castShadow = true;
+          border.receiveShadow = true;
+          planter.add(border);
+
+          const soil = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.36, 3.92), mats.gardenTurf);
+          soil.position.y = 0.24;
+          soil.receiveShadow = true;
+          planter.add(soil);
+
+          // Multi-stemmed tropical frangipani / ornamental tree with varied heights & canopy clusters
+          const treeX = (idx % 2 === 0 ? -0.45 : 0.45);
+          const treeZ = (idx < 2 ? -0.25 : 0.25);
+          const treeH = 1.95 + (idx % 3) * 0.35;
+
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.17, treeH, 7), mats.trunkBark);
+          trunk.position.set(treeX, 0.35 + treeH * 0.5, treeZ);
+          trunk.rotation.z = (idx % 2 === 0 ? 0.06 : -0.06);
+          trunk.castShadow = true;
+          planter.add(trunk);
+
+          const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.10, 1.1, 6), mats.trunkBark);
+          branch.position.set(treeX + (idx % 2 === 0 ? 0.35 : -0.35), 0.35 + treeH * 0.78, treeZ + 0.18);
+          branch.rotation.z = (idx % 2 === 0 ? -0.48 : 0.48);
+          branch.castShadow = true;
+          planter.add(branch);
+
+          const canopy = new THREE.Group();
+          canopy.position.set(treeX, 0.35 + treeH + 0.25, treeZ);
+          [
+            [0, 0.15, 0, 1.05, mats.foliageWarm],
+            [-0.68, -0.12, 0.32, 0.82, mats.foliageRich],
+            [0.65, -0.05, -0.28, 0.86, mats.foliageWarm],
+            [0.12, -0.18, 0.62, 0.72, foliageDeep]
+          ].forEach(([cx, cy, cz, r, fMat]) => {
+            const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), fMat);
+            puff.scale.set(1.15, 0.76, 1.12);
+            puff.position.set(cx, cy, cz);
+            puff.castShadow = true;
+            puff.receiveShadow = true;
+            canopy.add(puff);
+          });
+          planter.add(canopy);
+          foliageMeshes.push(canopy);
+
+          // Restrained tropical understory ferns & low shrubs around the planter corners
+          [
+            [-1.15, -1.15, 0.52, foliageDeep],
+            [1.12, 1.08, 0.46, mats.foliageRich],
+            [-1.05, 1.15, 0.38, mats.foliageWarm],
+            [1.18, -1.02, 0.42, foliageDeep]
+          ].forEach(([sx, sz, sr, sMat]) => {
+            const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(sr, 1), sMat);
+            shrub.scale.set(1.2, 0.78, 1.15);
+            shrub.position.set(sx, 0.48 + sr * 0.45, sz);
+            shrub.castShadow = true;
+            shrub.receiveShadow = true;
+            planter.add(shrub);
+          });
+
+          cyGroup.add(planter);
+        });
+
+        // F. Refined Central Courtyard Pedestal & Khmer-Inspired Sandstone Sculpture
+        //    (Positioned at exact (0, floorY, cyCenterZ); visual centerpiece only)
+        const cyFocal = new THREE.Group();
+        cyFocal.position.set(0, floorY, cyCenterZ);
+
+        // Stepped Khmer lotus-molded sandstone & terracotta pedestal
+        const cyPlinthBase = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.22, 2.18), mats.sandstoneDark);
+        cyPlinthBase.position.y = 0.11;
+        cyPlinthBase.castShadow = true;
+        cyPlinthBase.receiveShadow = true;
+        cyFocal.add(cyPlinthBase);
+
+        const cyPlinthStep = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.18, 1.86), mats.sandstone);
+        cyPlinthStep.position.y = 0.31;
+        cyPlinthStep.castShadow = true;
+        cyPlinthStep.receiveShadow = true;
+        cyFocal.add(cyPlinthStep);
+
+        const cyDadoBody = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.74, 1.42), mats.terracotta);
+        cyDadoBody.position.y = 0.77;
+        cyDadoBody.castShadow = true;
+        cyDadoBody.receiveShadow = true;
+        cyFocal.add(cyDadoBody);
+
+        // Recessed sandstone relief panels on all 4 sides of the pedestal dado
+        [0, Math.PI * 0.5, Math.PI, -Math.PI * 0.5].forEach((rot) => {
+          const panel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.48, 0.06), mats.sandstoneDark);
+          panel.position.set(Math.sin(rot) * 0.72, 0.77, Math.cos(rot) * 0.72);
+          panel.rotation.y = rot;
+          cyFocal.add(panel);
+        });
+
+        const cyCorniceCap = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.20, 1.74), mats.sandstone);
+        cyCorniceCap.position.y = 1.24;
+        cyCorniceCap.castShadow = true;
+        cyCorniceCap.receiveShadow = true;
+        cyFocal.add(cyCorniceCap);
+
+        // Sculpted Khmer-inspired standing sandstone figure on double-lotus socle
+        const socleBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.14, 0.96), mats.sandstoneDark);
+        socleBase.position.y = 1.41;
+        socleBase.castShadow = true;
+        cyFocal.add(socleBase);
+
+        const lotusPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.18, 16), mats.sandstone);
+        lotusPedestal.position.y = 1.57;
+        lotusPedestal.castShadow = true;
+        cyFocal.add(lotusPedestal);
+
+        // Lower pleated sampot drapery & columnar legs
+        const lowerLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.68, 12), mats.sandstoneDark);
+        lowerLegs.scale.set(1.18, 1.0, 0.76);
+        lowerLegs.position.y = 1.98;
+        lowerLegs.castShadow = true;
+        cyFocal.add(lowerLegs);
+
+        const sampotFold = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.46, 12), mats.sandstone);
+        sampotFold.scale.set(1.16, 1.0, 0.78);
+        sampotFold.position.y = 2.18;
+        sampotFold.castShadow = true;
+        cyFocal.add(sampotFold);
+
+        const waistSash = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.12, 12), mats.sandstoneDark);
+        waistSash.scale.set(1.16, 1.0, 0.78);
+        waistSash.position.y = 2.42;
+        cyFocal.add(waistSash);
+
+        // Sculpted torso & broad shoulders
+        const cyTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.22, 0.66, 12), mats.sandstone);
+        cyTorso.scale.set(1.22, 1.0, 0.72);
+        cyTorso.position.y = 2.78;
+        cyTorso.castShadow = true;
+        cyFocal.add(cyTorso);
+
+        // Symmetrical upper & forearm silhouettes + architectural support struts
+        [-1, 1].forEach((side) => {
+          const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mats.sandstone);
+          shoulder.position.set(side * 0.38, 3.02, 0);
+          shoulder.castShadow = true;
+          cyFocal.add(shoulder);
+
+          const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.42, 8), mats.sandstone);
+          upperArm.position.set(side * 0.43, 2.82, 0.02);
+          upperArm.rotation.z = side * 0.22;
+          upperArm.castShadow = true;
+          cyFocal.add(upperArm);
+
+          const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.36, 8), mats.sandstone);
+          forearm.position.set(side * 0.45, 2.58, 0.14);
+          forearm.rotation.x = -0.68;
+          forearm.castShadow = true;
+          cyFocal.add(forearm);
+
+          // Restrained stone support strut connecting hand to hip (authentic Khmer sandstone engineering)
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.46, 0.09), mats.sandstoneDark);
+          strut.position.set(side * 0.35, 2.34, 0.04);
+          cyFocal.add(strut);
+        });
+
+        // Serene Khmer-proportioned head & tiered conical mukuta crown
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.14, 10), mats.sandstone);
+        neck.position.y = 3.16;
+        cyFocal.add(neck);
+
+        const cyHead = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), mats.sandstone);
+        cyHead.scale.set(0.92, 1.16, 0.96);
+        cyHead.position.y = 3.36;
+        cyHead.castShadow = true;
+        cyFocal.add(cyHead);
+
+        const diadem = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.168, 0.06, 12), mats.sandstoneDark);
+        diadem.position.y = 3.45;
+        cyFocal.add(diadem);
+
+        const mukutaTier1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.16, 10), mats.sandstone);
+        mukutaTier1.position.y = 3.55;
+        mukutaTier1.castShadow = true;
+        cyFocal.add(mukutaTier1);
+
+        const mukutaTier2 = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.22, 10), mats.sandstoneDark);
+        mukutaTier2.position.y = 3.74;
+        mukutaTier2.castShadow = true;
+        cyFocal.add(mukutaTier2);
+
+        // Architectural back-stele / aureole arch framing the sculpture
+        const steleBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.68, 0.11), mats.sandstoneDark);
+        steleBase.position.set(0, 2.48, -0.26);
+        steleBase.castShadow = true;
+        cyFocal.add(steleBase);
+
+        const steleArch = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.11, 16), mats.sandstoneDark);
+        steleArch.rotation.x = Math.PI * 0.5;
+        steleArch.position.set(0, 3.32, -0.26);
+        steleArch.castShadow = true;
+        cyFocal.add(steleArch);
+
+        cyGroup.add(cyFocal);
+
+        // G. Natural Daylight vs Shaded Cloister Contrast Lighting for the Central Courtyard
+        courtyardMainLight = new THREE.DirectionalLight(0xfff1d6, 0);
+        courtyardMainLight.position.set(14, 24, -4);
+        courtyardMainLight.target.position.set(0, floorY, cyCenterZ);
+        cyGroup.add(courtyardMainLight);
+        cyGroup.add(courtyardMainLight.target);
+
+        courtyardHemiLight = new THREE.HemisphereLight(0xdcebff, 0x6f513d, 0);
+        courtyardHemiLight.position.set(0, 18, cyCenterZ);
+        cyGroup.add(courtyardHemiLight);
+
+        courtyardAmbientGlow = new THREE.PointLight(0xffe7c2, 0, 26, 1.35);
+        courtyardAmbientGlow.position.set(0, floorY + 6.8, cyCenterZ);
+        cyGroup.add(courtyardAmbientGlow);
+
+        thresholdChamberGroup.add(cyGroup);
+        scene.add(thresholdChamberGroup);
+      }
+
+      /* =====================================================================
+         6. SCENE INITIALIZATION & LIGHTING
+         ===================================================================== */
+      function initThreeScene() {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xc5d6e4);
+        scene.fog = new THREE.FogExp2(0xdcc6a8, 0.0042);
+
+        camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.25, 420);
+        camera.position.copy(HERO_POS);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.06;
+        container.appendChild(renderer.domElement);
+
+        hemiLight = new THREE.HemisphereLight(0xfff1dc, 0x5c4b3b, 0.58);
+        scene.add(hemiLight);
+
+        ambientLight = new THREE.AmbientLight(0x3a2620, 0.24);
+        scene.add(ambientLight);
+
+        sunLight = new THREE.DirectionalLight(0xffe1b8, 1.56);
+        sunLight.position.set(28, 34, 32);
+        sunLight.target.position.set(0, 4.5, 10);
+        scene.add(sunLight.target);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
+        sunLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
+        sunLight.shadow.bias = -0.0004;
+        sunLight.shadow.normalBias = 0.02;
+        sunLight.shadow.camera.near = 6;
+        sunLight.shadow.camera.far = 95;
+        const d = 28;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        skyFillLight = new THREE.DirectionalLight(0xc8dcf0, 0.34);
+        skyFillLight.position.set(-26, 22, 24);
+        scene.add(skyFillLight);
+
+        const mats = createMuseumMaterials();
+        scene.add(buildLockedNationalMuseum(mats));
+        buildLockedGroundsAndSky(mats);
+        buildEntrancePortalAndThreshold(mats);
+        setupControls(renderer.domElement);
+
+        window.addEventListener('resize', () => {
+          camera.aspect = container.clientWidth / container.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+      }
+
+      /* =====================================================================
+         7. STATE TRANSITIONS (EXTERIOR <-> ENTERING <-> THRESHOLD <-> EXITING)
+         ===================================================================== */
+      function showArrivalLookHint() {
+        const hint = document.getElementById('arrival-look-hint');
+        if (!hint) return;
+        hint.style.opacity = '1';
+        clearTimeout(arrivalHintTimer);
+        arrivalHintTimer = setTimeout(() => {
+          hint.style.opacity = '0';
+        }, 4200);
+      }
+
+      function hideArrivalLookHint() {
+        clearTimeout(arrivalHintTimer);
+        const hint = document.getElementById('arrival-look-hint');
+        if (hint) hint.style.opacity = '0';
+      }
+
+      function setArrivalLightingMix(mix) {
+        // Compute courtyard daylight factor based on visitor's Z position inside the museum
+        // Arrival Hall center z = 6.2 -> cyBlend = 0; Transition doorway z = 1.6 -> 0.45; Courtyard z <= -2.0 -> 1.0
+        const curZ = camState.pos ? camState.pos.z : ARRIVAL_HALL_POS.z;
+        const cyBlend = camState.mode === 'THRESHOLD'
+          ? Math.max(0, Math.min(1, (4.2 - curZ) / 6.2))
+          : 0;
+
+        const exteriorKeep = Math.max(1 - mix * 0.90, cyBlend * 0.72);
+        sunLight.intensity = 1.56 * exteriorKeep;
+        skyFillLight.intensity = 0.34 * Math.max(1 - mix * 0.88, cyBlend * 0.75);
+        hemiLight.intensity = 0.58 * Math.max(1 - mix * 0.65, cyBlend * 0.85);
+        ambientLight.intensity = 0.24 + mix * 0.14 + cyBlend * 0.16;
+        scene.fog.density = 0.0042 * (1 - mix * 0.72);
+
+        if (hallMainSpot) hallMainSpot.intensity = mix * (2.15 - cyBlend * 0.65);
+        if (hallSculptureSpot) hallSculptureSpot.intensity = mix * (2.65 - cyBlend * 0.75);
+        if (hallDoorBackLight) hallDoorBackLight.intensity = mix * (1.35 + cyBlend * 0.85);
+        hallCorridorLights.forEach((l) => {
+          l.intensity = mix * 0.48;
+        });
+
+        if (courtyardMainLight) courtyardMainLight.intensity = mix * (0.35 + cyBlend * 1.45);
+        if (courtyardHemiLight) courtyardHemiLight.intensity = mix * (0.25 + cyBlend * 0.85);
+        if (courtyardAmbientGlow) courtyardAmbientGlow.intensity = mix * (0.35 + cyBlend * 1.35);
+      }
+
+      function setUIForMode(mode) {
+        const enterBtn = document.getElementById('enter-museum-btn');
+        const skipBtn = document.getElementById('skip-transition-btn');
+        const exitBtn = document.getElementById('exit-courtyard-btn');
+        const mobilePad = document.getElementById('mobile-hall-pad');
+        const tag = document.getElementById('entrance-hover-tag');
+
+        enterBtn.classList.toggle('hidden', mode !== 'EXTERIOR');
+        skipBtn.classList.toggle('hidden', mode !== 'ENTERING');
+        exitBtn.classList.toggle('hidden', mode !== 'THRESHOLD');
+        if (mobilePad) {
+          const showTouchPad = mode === 'THRESHOLD' && isMobile;
+          mobilePad.classList.toggle('hidden', !showTouchPad);
+          mobilePad.classList.toggle('flex', showTouchPad);
+        }
+        if (mode !== 'EXTERIOR') {
+          tag.classList.remove('visible');
+          document.body.style.cursor = 'default';
+        }
+      }
+
+      function startEntranceSequence() {
+        if (camState.mode !== 'EXTERIOR') return;
+        try {
+          camState.mode = 'ENTERING';
+          camState.isDragging = false;
+          camState.seqProgress = 0;
+          camState.seqStartPos.copy(camState.pos);
+          camState.seqStartTarget.copy(camState.target);
+          thresholdChamberGroup.visible = true;
+          if (exteriorCentralCore) exteriorCentralCore.visible = false;
+          if (exteriorDoorVoid) exteriorDoorVoid.visible = false;
+          setUIForMode('ENTERING');
+        } catch (err) {
+          cancelEntranceAndReturnExterior();
+        }
+      }
+
+      function completeEntranceAtThreshold() {
+        thresholdChamberGroup.visible = true;
+        if (exteriorCentralCore) exteriorCentralCore.visible = false;
+        if (exteriorDoorVoid) exteriorDoorVoid.visible = false;
+        camState.seqProgress = 1;
+        camState.pos.copy(ARRIVAL_HALL_POS);
+        camState.target.copy(ARRIVAL_HALL_LOOK);
+        camState.hallPos.copy(ARRIVAL_HALL_POS);
+        camState.targetHallPos.copy(ARRIVAL_HALL_POS);
+        camState.hallYaw = 0;
+        camState.targetHallYaw = 0;
+        camState.hallPitch = 0.02;
+        camState.targetHallPitch = 0.02;
+        camState.hallFov = 48;
+        camState.targetHallFov = 48;
+        setArrivalLightingMix(1);
+        camState.mode = 'THRESHOLD';
+        setUIForMode('THRESHOLD');
+        showArrivalLookHint();
+      }
+
+      function cancelEntranceAndReturnExterior() {
+        hideArrivalLookHint();
+        setArrivalLightingMix(0);
+        thresholdChamberGroup.visible = false;
+        if (exteriorCentralCore) exteriorCentralCore.visible = true;
+        if (exteriorDoorVoid) exteriorDoorVoid.visible = true;
+        sunLight.intensity = 1.56;
+        skyFillLight.intensity = 0.34;
+        hemiLight.intensity = 0.58;
+        ambientLight.intensity = 0.24;
+        scene.background.setHex(0xc5d6e4);
+        scene.fog.color.setHex(0xdcc6a8);
+        scene.fog.density = 0.0042;
+        portalWarmLight.intensity = 0;
+
+        camState.theta = 0;
+        camState.targetTheta = 0;
+        camState.phi = 1.46;
+        camState.targetPhi = 1.46;
+        camState.radius = 26.5;
+        camState.targetRadius = 26.5;
+        camState.pos.copy(HERO_POS);
+        camState.target.copy(HERO_TARGET);
+        camState.hallPos.copy(ARRIVAL_HALL_POS);
+        camState.targetHallPos.copy(ARRIVAL_HALL_POS);
+        camState.hallFov = 44;
+        camState.targetHallFov = 44;
+        if (camera) {
+          camera.fov = 44;
+          camera.updateProjectionMatrix();
+        }
+        camState.mode = 'EXTERIOR';
+        setUIForMode('EXTERIOR');
+      }
+
+      function startExitToCourtyard() {
+        if (camState.mode !== 'THRESHOLD' && camState.mode !== 'ENTERING') return;
+        hideArrivalLookHint();
+        camState.mode = 'EXITING';
+        camState.isDragging = false;
+        setUIForMode('EXITING');
+      }
+
+      function sampleWaypointPath(t) {
+        const totalSegments = ENTRANCE_WAYPOINTS.length;
+        const scaled = Math.min(totalSegments - 0.0001, Math.max(0, t * totalSegments));
+        const segIdx = Math.floor(scaled);
+        const localT = scaled - segIdx;
+        const smoothT = localT * localT * (3 - 2 * localT);
+
+        const p0 = segIdx === 0 ? camState.seqStartPos : ENTRANCE_WAYPOINTS[segIdx - 1].pos;
+        const l0 = segIdx === 0 ? camState.seqStartTarget : ENTRANCE_WAYPOINTS[segIdx - 1].look;
+        const m0 = segIdx === 0 ? 0 : ENTRANCE_WAYPOINTS[segIdx - 1].mix;
+
+        const p1 = ENTRANCE_WAYPOINTS[segIdx].pos;
+        const l1 = ENTRANCE_WAYPOINTS[segIdx].look;
+        const m1 = ENTRANCE_WAYPOINTS[segIdx].mix;
+
+        return {
+          pos: new THREE.Vector3().lerpVectors(p0, p1, smoothT),
+          look: new THREE.Vector3().lerpVectors(l0, l1, smoothT),
+          mix: m0 + (m1 - m0) * smoothT
+        };
+      }
+
+      /* =====================================================================
+         8. BOUNDED EXTERIOR & INTERIOR VISITOR CONTROLS
+         ===================================================================== */
+      function setupControls(domEl) {
+        function updatePointerNDC(clientX, clientY) {
+          const rect = domEl.getBoundingClientRect();
+          pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        domEl.addEventListener('pointerdown', (e) => {
+          camState.isDragging = true;
+          camState.prevX = e.clientX;
+          camState.prevY = e.clientY;
+          updatePointerNDC(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          updatePointerNDC(e.clientX, e.clientY);
+          if (!camState.isDragging) return;
+
+          const dx = e.clientX - camState.prevX;
+          const dy = e.clientY - camState.prevY;
+          camState.prevX = e.clientX;
+          camState.prevY = e.clientY;
+
+          if (camState.mode === 'EXTERIOR') {
+            camState.targetTheta = Math.max(-0.55, Math.min(0.55, camState.targetTheta - dx * 0.0032));
+            camState.targetPhi = Math.max(1.18, Math.min(1.52, camState.targetPhi - dy * 0.0024));
+          } else if (camState.mode === 'THRESHOLD') {
+            camState.targetHallYaw -= dx * 0.0036;
+            camState.targetHallPitch = Math.max(-0.48, Math.min(0.52, camState.targetHallPitch - dy * 0.003));
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (camState.isDragging && camState.mode === 'EXTERIOR' && camState.portalHovered) {
+            const distMoved = Math.hypot(e.clientX - camState.prevX, e.clientY - camState.prevY);
+            if (distMoved < 6) {
+              startEntranceSequence();
+            }
+          }
+          camState.isDragging = false;
+        });
+
+        // Bounded first-person museum walking inside Arrival Hall & Open-Air Central Courtyard
+        // Keeps walls, columns, pedestals, planter beds, and unfinished gallery portals inaccessible
+        function walkInsideArrivalHall(forwardStep, strafeStep) {
+          const forwardX = -Math.sin(camState.hallYaw);
+          const forwardZ = -Math.cos(camState.hallYaw);
+          const rightX = Math.cos(camState.hallYaw);
+          const rightZ = -Math.sin(camState.hallYaw);
+
+          let nx = camState.targetHallPos.x + forwardX * forwardStep + rightX * strafeStep;
+          let nz = camState.targetHallPos.z + forwardZ * forwardStep + rightZ * strafeStep;
+
+          // Z bounds: from North Arrival Hall entrance (11.15) through open CENTRAL COURTYARD doorway (z = 1.6..-1.4)
+          // to South Courtyard cloister boundary (-19.4, blocking ANGKOR ERA portal at -22.4)
+          nz = Math.max(-19.4, Math.min(11.15, nz));
+
+          // Zone-based X bounds so the doorway narrows naturally to the 2.85m architectural passage
+          // while keeping LEFT GALLERY, RIGHT GALLERY, ANCIENT KHMER ART, and KHMER HERITAGE blocked
+          if (nz > 2.35) {
+            // Inside Arrival Hall (x: -5.5 .. +5.5)
+            nx = Math.max(-5.5, Math.min(5.5, nx));
+          } else if (nz >= -2.15) {
+            // Passing through CENTRAL COURTYARD doorway & transition vestibule (clear passage x: -0.95 .. +0.95)
+            nx = Math.max(-0.95, Math.min(0.95, nx));
+          } else {
+            // Inside Open-Air Central Courtyard (x: -8.6 .. +8.6; outer gallery portals at ±11.8 remain inaccessible)
+            nx = Math.max(-8.6, Math.min(8.6, nx));
+          }
+
+          // Helper: Radial circle collision push-out
+          function resolveCircleObstacle(cx, cz, minR) {
+            const dx = nx - cx;
+            const dz = nz - cz;
+            const dist = Math.hypot(dx, dz);
+            if (dist < minR) {
+              if (dist > 0.001) {
+                nx = cx + (dx / dist) * minR;
+                nz = cz + (dz / dist) * minR;
+              } else {
+                nz = cz + minR;
+              }
+            }
+          }
+
+          // Helper: Rounded AABB collision push-out for planter beds
+          function resolveBoxObstacle(bx, bz, halfW, halfD) {
+            const dx = nx - bx;
+            const dz = nz - bz;
+            if (Math.abs(dx) < halfW && Math.abs(dz) < halfD) {
+              const overlapX = halfW - Math.abs(dx);
+              const overlapZ = halfD - Math.abs(dz);
+              if (overlapX < overlapZ) {
+                nx = bx + (dx >= 0 ? halfW : -halfW);
+              } else {
+                nz = bz + (dz >= 0 ? halfD : -halfD);
+              }
+            }
+          }
+
+          // 1. Arrival Hall central sculpture pedestal at (0, 6.2)
+          resolveCircleObstacle(0, 6.2, 2.05);
+
+          // 2. Central Courtyard focal sculpture pedestal at (0, -11.9)
+          resolveCircleObstacle(0, -11.9, 2.25);
+
+          // 3. Four Courtyard Tropical Planter Beds (4.4m x 4.4m -> half-extent 2.75m with comfort buffer)
+          [
+            [-5.4, -6.5],
+            [5.4, -6.5],
+            [-5.4, -17.3],
+            [5.4, -17.3]
+          ].forEach(([px, pz]) => resolveBoxObstacle(px, pz, 2.75, 2.75));
+
+          // 4. Courtyard Cloister Columns
+          [-9.2, -5.8, -2.35, 2.35, 5.8, 9.2].forEach((cx) => {
+            resolveCircleObstacle(cx, -3.5, 0.72);
+            resolveCircleObstacle(cx, -20.3, 0.72);
+          });
+          [-4.2, -7.8, -16.0, -19.6].forEach((cz) => {
+            resolveCircleObstacle(-9.7, cz, 0.72);
+            resolveCircleObstacle(9.7, cz, 0.72);
+          });
+
+          camState.targetHallPos.set(nx, ARRIVAL_HALL_POS.y, nz);
+        }
+
+        domEl.addEventListener('wheel', (e) => {
+          if (camState.mode === 'EXTERIOR') {
+            e.preventDefault();
+            camState.targetRadius = Math.max(17.5, Math.min(34.0, camState.targetRadius + e.deltaY * 0.015));
+          } else if (camState.mode === 'THRESHOLD') {
+            e.preventDefault();
+            walkInsideArrivalHall(-e.deltaY * 0.003, 0);
+          }
+        }, { passive: false });
+
+        domEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            camState.pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2 && camState.pinchDist > 0) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            const delta = (camState.pinchDist - d) * 0.05;
+            if (camState.mode === 'EXTERIOR') {
+              camState.targetRadius = Math.max(17.5, Math.min(34.0, camState.targetRadius + delta));
+            } else if (camState.mode === 'THRESHOLD') {
+              walkInsideArrivalHall(-delta * 0.4, 0);
+            }
+            camState.pinchDist = d;
+          }
+        }, { passive: true });
+
+        document.getElementById('enter-museum-btn').addEventListener('click', startEntranceSequence);
+        document.getElementById('skip-transition-btn').addEventListener('click', completeEntranceAtThreshold);
+        document.getElementById('exit-courtyard-btn').addEventListener('click', startExitToCourtyard);
+
+        const touchFwd = document.getElementById('touch-step-fwd');
+        const touchBack = document.getElementById('touch-step-back');
+        const touchLeft = document.getElementById('touch-step-left');
+        const touchRight = document.getElementById('touch-step-right');
+        if (touchFwd) touchFwd.addEventListener('click', () => { if (camState.mode === 'THRESHOLD') walkInsideArrivalHall(0.55, 0); });
+        if (touchBack) touchBack.addEventListener('click', () => { if (camState.mode === 'THRESHOLD') walkInsideArrivalHall(-0.55, 0); });
+        if (touchLeft) touchLeft.addEventListener('click', () => { if (camState.mode === 'THRESHOLD') walkInsideArrivalHall(0, -0.55); });
+        if (touchRight) touchRight.addEventListener('click', () => { if (camState.mode === 'THRESHOLD') walkInsideArrivalHall(0, 0.55); });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (camState.mode === 'ENTERING') {
+              cancelEntranceAndReturnExterior();
+            } else if (camState.mode === 'THRESHOLD') {
+              startExitToCourtyard();
+            }
+          } else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === document.body) {
+            if (camState.mode === 'EXTERIOR') {
+              startEntranceSequence();
+            }
+          } else if (camState.mode === 'THRESHOLD') {
+            if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') {
+              walkInsideArrivalHall(0.45, 0);
+            } else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') {
+              walkInsideArrivalHall(-0.45, 0);
+            } else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+              walkInsideArrivalHall(0, -0.45);
+            } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+              walkInsideArrivalHall(0, 0.45);
+            }
+          }
+        });
+      }
+
+      /* =====================================================================
+         9. UNIFIED ANIMATION LOOP (SINGLE REQUESTANIMATIONFRAME LOOP)
+         ===================================================================== */
+      let prevTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - prevTime) * 0.001);
+        prevTime = now;
+        const elapsed = now * 0.001;
+
+        if (camState.mode === 'EXTERIOR') {
+          camState.theta += (camState.targetTheta - camState.theta) * 0.08;
+          camState.phi += (camState.targetPhi - camState.phi) * 0.08;
+          camState.radius += (camState.targetRadius - camState.radius) * 0.08;
+
+          const sinPhi = Math.sin(camState.phi);
+          const ox = HERO_TARGET.x + camState.radius * sinPhi * Math.sin(camState.theta);
+          const oy = Math.max(2.2, HERO_TARGET.y + camState.radius * Math.cos(camState.phi));
+          const oz = HERO_TARGET.z + camState.radius * sinPhi * Math.cos(camState.theta);
+
+          camState.pos.set(ox, oy, oz);
+          camState.target.copy(HERO_TARGET);
+          camera.position.copy(camState.pos);
+          camera.lookAt(camState.target);
+
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObject(portalHitMesh);
+          const hovering = hits.length > 0 && !camState.isDragging;
+          camState.portalHovered = hovering;
+          portalWarmLight.intensity += ((hovering ? 1.35 : 0.0) - portalWarmLight.intensity) * 0.1;
+
+          const tag = document.getElementById('entrance-hover-tag');
+          if (hovering) {
+            const p = new THREE.Vector3(0, 5.2, 13.5).project(camera);
+            tag.style.left = `${(p.x * 0.5 + 0.5) * window.innerWidth}px`;
+            tag.style.top = `${(-p.y * 0.5 + 0.5) * window.innerHeight}px`;
+            tag.classList.add('visible');
+            document.body.style.cursor = 'pointer';
+          } else {
+            tag.classList.remove('visible');
+            document.body.style.cursor = camState.isDragging ? 'grabbing' : 'grab';
+          }
+        } else if (camState.mode === 'ENTERING') {
+          camState.seqProgress = Math.min(1, camState.seqProgress + dt * 0.115);
+          const sample = sampleWaypointPath(camState.seqProgress);
+          camState.pos.copy(sample.pos);
+          camState.target.copy(sample.look);
+          camera.position.copy(camState.pos);
+          camera.lookAt(camState.target);
+
+          setArrivalLightingMix(sample.mix);
+          portalWarmLight.intensity = Math.max(0, 1.1 * (1 - sample.mix * 1.4));
+
+          if (camState.seqProgress >= 1) {
+            completeEntranceAtThreshold();
+          }
+        } else if (camState.mode === 'THRESHOLD') {
+          camState.hallPos.lerp(camState.targetHallPos, 0.1);
+          camState.hallYaw += (camState.targetHallYaw - camState.hallYaw) * 0.09;
+          camState.hallPitch += (camState.targetHallPitch - camState.hallPitch) * 0.09;
+          camState.hallFov += (camState.targetHallFov - camState.hallFov) * 0.1;
+
+          if (Math.abs(camera.fov - camState.hallFov) > 0.05) {
+            camera.fov = camState.hallFov;
+            camera.updateProjectionMatrix();
+          }
+
+          camState.pos.copy(camState.hallPos);
+          camera.position.copy(camState.pos);
+          const lx = camState.pos.x - Math.sin(camState.hallYaw) * Math.cos(camState.hallPitch) * 3.8;
+          const ly = camState.pos.y + Math.sin(camState.hallPitch) * 3.8;
+          const lz = camState.pos.z - Math.cos(camState.hallYaw) * Math.cos(camState.hallPitch) * 3.8;
+          camState.target.set(lx, ly, lz);
+          camera.lookAt(camState.target);
+          setArrivalLightingMix(1);
+          document.body.style.cursor = camState.isDragging ? 'grabbing' : 'grab';
+        } else if (camState.mode === 'EXITING') {
+          camState.pos.lerp(HERO_POS, 0.06);
+          camState.target.lerp(HERO_TARGET, 0.06);
+          camera.position.copy(camState.pos);
+          camera.lookAt(camState.target);
+
+          const distRatio = Math.min(1, Math.max(0, (camState.pos.z - ARRIVAL_HALL_POS.z) / (HERO_POS.z - ARRIVAL_HALL_POS.z)));
+          setArrivalLightingMix(1 - distRatio);
+
+          if (camState.pos.distanceTo(HERO_POS) < 0.25) {
+            cancelEntranceAndReturnExterior();
+          }
+        }
+
+        // Calm environmental motion outside & in the open-air Central Courtyard
+        if (camState.mode === 'EXTERIOR' || camState.mode === 'EXITING' || camState.mode === 'THRESHOLD') {
+          foliageMeshes.forEach((f, idx) => {
+            f.rotation.z = Math.sin(elapsed * 0.85 + idx) * 0.018;
+          });
+          if (cloudsGroup) {
+            cloudsGroup.children.forEach((c, idx) => {
+              c.position.x += 0.012 + (idx % 3) * 0.004;
+              if (c.position.x > 120) c.position.x = -120;
+            });
+          }
+          if (birdsGroup) {
+            birdsGroup.position.x += 0.035;
+            if (birdsGroup.position.x > 95) birdsGroup.position.x = -95;
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        try {
+          initThreeScene();
+          setUIForMode('EXTERIOR');
+          requestAnimationFrame(animate);
+        } catch (error) {
+          console.warn('National Museum 3D scene could not start; showing archive fallback.', error);
+          showSceneFallback();
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

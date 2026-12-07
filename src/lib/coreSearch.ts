@@ -54,6 +54,11 @@ const khmerArchivePages = {
     blurb: 'Explore the Royal Throne Hall, Moonlight Pavilion, and Silver Pagoda precinct in a bilingual 3D heritage exhibit.',
     group: 'programs', icon: 'wand', kind: 'standalone',
   },
+  nationalMuseum: {
+    id: 'national-museum-3d', title: 'National Museum of Cambodia — Living Digital Museum',
+    blurb: 'Enter a 3D reconstruction of the National Museum quadrangle and Arrival Hall, with touch-friendly movement and Khmer heritage context.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
   angkor: {
     id: 'angkor-wat-3d', title: 'Angkor Wat 3D Reconstruction',
     blurb: 'Inspect stepped sandstone prasat towers, bas-relief panels, devata carvings, and heritage markers in 3D.',
@@ -133,6 +138,7 @@ function highlightTargetRoute(href: string): string {
   if (href.includes('cambodia-flag-3d.html')) return 'cambodia-flag-3d';
   if (href.includes('preah-vihear-3d.html')) return 'preah-vihear-3d';
   if (href.includes('royal-palace')) return 'royal-palace';
+  if (href.includes('national-museum-3d.html')) return 'national-museum-3d';
   if (href.includes('angkor-wat-3d.html')) return 'angkor-wat-3d';
   if (href.includes('wat-phnom-3d.html')) return 'wat-phnom-3d';
   if (href.includes('independence-monument-3d.html')) return 'independence-monument-3d';
@@ -199,6 +205,8 @@ export function searchCore(query: string): SearchHit[] {
     curated.push(khmerArchivePages.independenceMonument, khmerArchivePages.phnomPenh, khmerArchivePages.timeline, khmerArchivePages.hub);
   } else if (has('royal') && has('palace', 'pagoda')) {
     curated.push(khmerArchivePages.royalPalace, khmerArchivePages.phnomPenh, khmerArchivePages.hub);
+  } else if (has('museum') || (has('national') && has('khmer', 'cambodia'))) {
+    curated.push(khmerArchivePages.nationalMuseum, khmerArchivePages.phnomPenh, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if (has('phnom', 'penh', 'chaktomuk') || (has('royal', 'central') && has('palace', 'market'))) {
     curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.watPhnom, khmerArchivePages.independenceMonument, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if (has('flag', 'emblem', 'banner', 'silk') && has('cambodia', 'cambodian', 'khmer', '3d', 'national', 'flag')) {

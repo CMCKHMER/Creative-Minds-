@@ -134,6 +134,7 @@ describe('Starship Bridge subject spaces', () => {
       'public/subjects/origins-data-lab.html',
       'public/subjects/preah-vihear-3d.html',
       'public/subjects/royal-palace-3d.html',
+      'public/subjects/national-museum-3d.html',
       'public/subjects/angkor-wat-3d.html',
       'public/subjects/phnom-penh-3d.html',
       'public/subjects/cambodia-flag-3d.html',
@@ -155,6 +156,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(landing.querySelector('#subject-content a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
+    expect(landing.querySelector('#subject-content a[href="./national-museum-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./phnom-penh-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
     expect(landing.querySelector('#subject-content a[href="./cambodia-map-3d.html"]')).not.toBeNull();
@@ -164,7 +166,16 @@ describe('Starship Bridge subject spaces', () => {
     expect(archive.querySelector('#chamber-angkor a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-middle a[href="./phnom-penh-3d.html#chaktomuk-confluence"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-modern a[href="./phnom-penh-3d.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-modern a[href="./royal-palace-3d.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-modern a[href="./national-museum-3d.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-modern a[href="./cambodia-flag-3d.html"]')).not.toBeNull();
+    expect(archive.querySelector('nav.mobile-era-nav[aria-label="Mobile historical timeline navigation"]')).not.toBeNull();
+    const archiveHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
+    expect(archiveHtml).toContain('.mobile-nav-btn, .spatial-chip-btn');
+    expect(archiveHtml).toContain("themeButton.setAttribute('aria-pressed'");
+    const landingHtml = readFileSync(resolve(root, 'public/subjects/cambodia-history.html'), 'utf8');
+    expect(landingHtml).toContain('syncThemeControl();');
+    expect(landingHtml).toContain("event.key !== 'cmc-theme'");
   });
 
   it('initializes Origins Data Lab with 10 prehistoric sites, notice, and theme sync', () => {
@@ -655,10 +666,11 @@ describe('Starship Bridge subject spaces', () => {
     expect(hubDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
     expect(hubHtml).toContain('createAngkorWatMonumentModel(');
     expect(hubHtml).not.toContain('buildLotusPrasat');
-    // Hero page holds 4 base cards + 4 standalone 3D features (Preah Vihear, Royal Palace, Wat Phnom & Independence Monument), no extra 3D Map card
-    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(8);
+    // Hub collection contains four core cards plus five standalone heritage experiences.
+    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(9);
     expect(hubDoc.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
+    expect(hubDoc.querySelector('#subject-content a[href="./national-museum-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./phnom-penh-3d.html#royal-palace"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./wat-phnom-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./independence-monument-3d.html"]')).not.toBeNull();

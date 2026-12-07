@@ -81,7 +81,7 @@ describe('coreKnowledge self-updating catalog index', () => {
   it('auto-indexes pages, Khmer 3D explorers, games, books, assessments, and never exposes unshared teacher items', () => {
     const counts = getKnowledgeCounts();
     expect(counts.pages).toBeGreaterThanOrEqual(25);
-    expect(counts.khmerExplorers).toBe(11);
+    expect(counts.khmerExplorers).toBe(12);
     expect(counts.learningGames).toBe(LEARNING_GAMES.length);
     expect(counts.arcadeGames).toBeGreaterThanOrEqual(1);
     expect(counts.books).toBeGreaterThanOrEqual(10);
