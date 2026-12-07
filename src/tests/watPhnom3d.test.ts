@@ -227,6 +227,8 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(ppHtml).toContain('data-pp-preset="wat-phnom"');
     expect(ppHtml).toContain('Open Full Wat Phnom 3D Exhibit');
     expect(ppHtml).toContain('Open Full Independence 3D Exhibit');
+    expect(ppHtml).toContain('Open National Museum 3D Exhibit');
+    expect(ppHtml).toContain("'national-museum': { href: './national-museum-3d.html'");
 
     const mapSrc = readFileSync(resolve(root, 'public/subjects/cambodia-spatial-map.js'), 'utf8');
     expect(mapSrc).toContain("id: 'watPhnom'");

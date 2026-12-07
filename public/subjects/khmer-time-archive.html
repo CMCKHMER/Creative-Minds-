@@ -193,6 +193,20 @@
     @media (max-width: 640px) {
       .spatial-map-stage { height: 350px; }
     }
+    /* Mobile-first navigation rails and 44px touch targets. */
+    :where(a, button, [role="button"]) { touch-action: manipulation; }
+    .global-nav-btn, .mobile-nav-btn, .spatial-chip-btn, .mid-stage-btn, .mod-stage-btn,
+    .early-stage-btn, .angkor-stage-btn, .origin-stage-btn, .btn-enter-timeline {
+      min-height: 44px;
+    }
+    .mobile-era-nav, nav[aria-label*="local timeline"], nav[aria-label="Historical Era Coordinates Preview"] {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      touch-action: pan-x;
+    }
+    .mobile-era-nav::-webkit-scrollbar, nav[aria-label*="local timeline"]::-webkit-scrollbar { display: none; }
+    .mobile-nav-btn { flex: 0 0 auto; padding-inline: 0.8rem !important; font-size: 10px !important; }
     .spatial-date-bar, .spatial-site-chips {
       display: flex;
       flex-wrap: wrap;
@@ -298,14 +312,14 @@
     </div>
 
     <!-- Mobile Era Strip -->
-    <div class="md:hidden px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+    <nav class="mobile-era-nav md:hidden px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto" aria-label="Mobile historical timeline navigation" tabindex="0">
       <button id="mnav-portal" onclick="switchChamber('portal')" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">PORTAL</button>
       <button id="mnav-origins" onclick="enterOrigins(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">01 ORIGINS</button>
       <button id="mnav-early" onclick="enterEarlyKingdoms(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">02 EARLY KINGDOMS</button>
       <button id="mnav-angkor" onclick="enterAngkor(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">03 ANGKOR</button>
       <button id="mnav-middle" onclick="enterMiddlePeriod(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--border-subtle); color: var(--text-secondary);">04 MIDDLE PERIOD</button>
       <button id="mnav-modern" onclick="enterModern(false)" type="button" class="mobile-nav-btn px-2.5 py-1 rounded-lg border font-mono text-[9px] uppercase whitespace-nowrap" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">05 MODERN</button>
-    </div>
+    </nav>
   </header>
 
   <aside aria-label="Content review notice" class="relative z-10 max-w-6xl mx-auto px-4 py-3 text-xs" style="color: var(--text-secondary);">Historical content has not yet been independently verified. Maps and 3D scenes are illustrative reconstructions.</aside>
@@ -1377,6 +1391,7 @@
             <button onclick="jumpToModernStage('modern-evidence')" type="button" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">INVESTIGATE EVIDENCE</button>
             <a href="./phnom-penh-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">PHNOM PENH 3D →</a>
             <a href="./royal-palace-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">ROYAL PALACE 3D →</a>
+            <a href="./national-museum-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">NATIONAL MUSEUM 3D →</a>
             <a href="./independence-monument-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">INDEPENDENCE 3D →</a>
             <a href="./cambodia-flag-3d.html" class="px-5 py-3 rounded-xl border font-mono text-xs uppercase tracking-wider" style="border-color: var(--border-cyan); color: var(--accent-cyan); background: var(--accent-cyan-soft);">3D FLAG SHOWCASE →</a>
           </div>
@@ -2467,7 +2482,9 @@
       const html = document.documentElement;
       const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       html.setAttribute('data-theme', next);
-      document.getElementById('theme-toggle-btn').textContent = next === 'dark' ? 'DAYLIGHT' : 'NIGHT';
+      const themeButton = document.getElementById('theme-toggle-btn');
+      themeButton.textContent = next === 'dark' ? 'DAYLIGHT' : 'NIGHT';
+      themeButton.setAttribute('aria-pressed', next === 'light' ? 'true' : 'false');
       try { localStorage.setItem('cmc-theme', next); } catch (_) {}
       if (activeSpatialMap && typeof activeSpatialMap.setTheme === 'function') {
         activeSpatialMap.setTheme(next);
@@ -3776,7 +3793,9 @@
         openLocationChamber();
         window.addEventListener('popstate', openLocationChamber);
         window.addEventListener('hashchange', openLocationChamber);
-        document.getElementById('theme-toggle-btn').textContent = document.documentElement.dataset.theme === 'light' ? 'NIGHT' : 'DAYLIGHT';
+        const themeButton = document.getElementById('theme-toggle-btn');
+        themeButton.textContent = document.documentElement.dataset.theme === 'light' ? 'NIGHT' : 'DAYLIGHT';
+        themeButton.setAttribute('aria-pressed', document.documentElement.dataset.theme === 'light' ? 'true' : 'false');
 
         document.querySelectorAll('.vocab-term').forEach(term => {
           term.setAttribute('role', 'button');

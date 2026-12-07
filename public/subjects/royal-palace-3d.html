@@ -5,27 +5,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Explore Phnom Penh’s Royal Palace in a bilingual 3D heritage exhibit featuring the Throne Hall, Moonlight Pavilion, royal courts, and Silver Pagoda.">
+  <meta name="description" content="Explore the Royal Palace of Cambodia through a bilingual interactive 3D exhibit, guided stories, architectural highlights, and historical notes." />
   <title>The Royal Palace of Cambodia — 3D Heritage Experience</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237A1C1C'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='%23F3DC8A'>☸</text></svg>" />
 
-  <script src="../assets/js/cmc-auth-gate.js"></script>
   <!-- Google Fonts: Classical Serif, Clean UI Sans, and Khmer Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=Kantumruy+Pro:wght@300;400;500;600&display=swap" rel="stylesheet" />
 
+  <script src="../assets/js/cmc-auth-gate.js"></script>
   <link rel="stylesheet" href="./royal-palace-utilities.css" />
-
-  <!-- Three.js r128 -->
   <script src="../assets/vendor/three-r128.min.js"></script>
 
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
-      user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
+    h1, h2, h3, h4, h5, h6, p { margin: 0; }
+    button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+    button { border: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+    a { touch-action: manipulation; }
+    :focus-visible { outline: 2px solid #F3DC8A; outline-offset: 3px; }
 
     html, body {
       margin: 0;
@@ -51,19 +53,6 @@
 
     #canvas-container:active {
       cursor: grabbing;
-    }
-
-    #scene-fallback {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 15;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: radial-gradient(circle at 50% 20%, #30231b, #0E0D0B 72%);
-      color: #F7F3E8;
-      text-align: center;
     }
 
     canvas {
@@ -158,19 +147,25 @@
       background: rgba(212, 175, 55, 0.4);
       border-radius: 9999px;
     }
+
+    @media (max-width: 767px) {
+      #main-ui-header { max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
+      #museum-label-card { top: auto; bottom: 5.25rem; max-height: 42vh; }
+      #procession-footer { bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+      .mode-btn, .light-btn, #btn-lang-toggle, #btn-audio-toggle, #btn-open-chapters,
+      #btn-open-export, #btn-open-a11y, #btn-story-prev, #btn-story-next,
+      #btn-vp-prev, #btn-vp-next, #viewpoint-pills button { min-height: 44px; }
+      .custom-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-khmer-gold selection:text-stone-950">
 
   <!-- 1. THREE.JS 3D VIEWPORT -->
   <div id="canvas-container" aria-label="Interactive 3D view of the Royal Palace of Cambodia"></div>
-  <div id="scene-fallback" role="alert" aria-live="assertive">
-    <div class="museum-glass max-w-xl rounded-3xl p-6 sm:p-8">
-      <p class="font-display text-xl sm:text-2xl text-khmer-goldLight">3D view unavailable</p>
-      <p id="scene-fallback-message" class="mt-3 text-sm text-stone-200 leading-relaxed">This browser could not start the interactive 3D scene. You can still return to the Khmer History Archive and its accessible historical resources.</p>
-      <a href="./cambodia-history.html#subject-content" class="inline-flex min-h-11 items-center mt-5 rounded-full bg-khmer-gold px-5 py-2 text-sm font-semibold text-stone-950">Return to Archive Hub</a>
-    </div>
-  </div>
 
   <!-- 2. PROJECTED 3D HOTSPOTS OVERLAY -->
   <div id="hotspots-layer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden"></div>
@@ -179,8 +174,8 @@
   <div id="cinematic-curtain" style="opacity: 0;" class="hidden fixed inset-0 z-30 bg-stone-950 pointer-events-none transition-opacity duration-700"></div>
 
   <section id="opening-overlay" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-between py-10 px-6 text-center pointer-events-none transition-opacity duration-700">
-    <div class="w-full flex justify-between max-w-6xl mx-auto">
-      <a href="./cambodia-history.html#subject-content" class="pointer-events-auto min-h-11 inline-flex items-center px-4 py-1.5 rounded-full museum-glass-subtle text-xs tracking-widest uppercase text-stone-300 hover:text-khmer-goldLight hover:border-khmer-gold transition" aria-label="Return to Khmer History Archive">← Archive Hub</a>
+    <div class="w-full flex items-center justify-between max-w-6xl mx-auto gap-3">
+      <a href="./cambodia-history.html#subject-content" class="pointer-events-auto min-h-11 inline-flex items-center px-4 py-2 rounded-full museum-glass-subtle text-xs tracking-widest uppercase text-stone-200 hover:text-khmer-goldLight" aria-label="Return to Khmer History Archive">← Archive Hub</a>
       <button id="btn-skip-intro" type="button" class="pointer-events-auto px-4 py-1.5 rounded-full museum-glass-subtle text-xs tracking-widest uppercase text-stone-300 hover:text-khmer-goldLight hover:border-khmer-gold transition">
         Skip Intro →
       </button>
@@ -1148,35 +1143,261 @@
         return tex;
       }
 
+      // World-scaled glazed ceramic roof tile texture & bump map for Throne Hall extruded roof shells
+      function createThroneGlazedTileTextures() {
+        const colorCanvas = document.createElement('canvas');
+        colorCanvas.width = 512;
+        colorCanvas.height = 512;
+        const cctx = colorCanvas.getContext('2d');
+
+        const bumpCanvas = document.createElement('canvas');
+        bumpCanvas.width = 512;
+        bumpCanvas.height = 512;
+        const bctx = bumpCanvas.getContext('2d');
+
+        cctx.fillStyle = '#C4811A';
+        cctx.fillRect(0, 0, 512, 512);
+        bctx.fillStyle = '#808080';
+        bctx.fillRect(0, 0, 512, 512);
+
+        const rows = 10;
+        const cols = 12;
+        const rowH = 512 / rows;
+        const colW = 512 / cols;
+
+        for (let r = 0; r < rows; r++) {
+          const y = r * rowH;
+          const offset = (r % 2) * (colW * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const x = c * colW + offset;
+            const shade = ((r * 3 + c * 7) % 5) * 3 - 6;
+            cctx.fillStyle = `rgb(${198 + shade}, ${131 + Math.floor(shade * 0.7)}, ${26 + Math.floor(shade * 0.3)})`;
+            cctx.beginPath();
+            cctx.rect(x + 1, y, colW - 2, rowH * 0.72);
+            cctx.fill();
+
+            // Overlapping fish-scale ceramic nose & shadow lap
+            cctx.fillStyle = 'rgba(255, 232, 168, 0.18)';
+            cctx.fillRect(x + 2, y + rowH * 0.52, colW - 4, 3);
+            cctx.fillStyle = 'rgba(72, 38, 6, 0.28)';
+            cctx.fillRect(x, y + rowH * 0.74, colW, 4);
+
+            // Bump map elevation per ceramic course
+            const bGrad = bctx.createLinearGradient(0, y, 0, y + rowH);
+            bGrad.addColorStop(0, '#585858');
+            bGrad.addColorStop(0.68, '#D8D8D8');
+            bGrad.addColorStop(0.82, '#343434');
+            bGrad.addColorStop(1, '#686868');
+            bctx.fillStyle = bGrad;
+            bctx.fillRect(x + 1, y, colW - 2, rowH);
+          }
+        }
+
+        const colorTex = new THREE.CanvasTexture(colorCanvas);
+        colorTex.wrapS = THREE.RepeatWrapping;
+        colorTex.wrapT = THREE.RepeatWrapping;
+        colorTex.repeat.set(0.42, 0.48);
+
+        const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+        bumpTex.wrapS = THREE.RepeatWrapping;
+        bumpTex.wrapT = THREE.RepeatWrapping;
+        bumpTex.repeat.set(0.42, 0.48);
+
+        return { colorTex, bumpTex };
+      }
+
+      // Subtle plastered masonry / limestone bump texture for architectural wall & gold surface depth
+      function createMasonryMicroBumpTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, 256, 256);
+
+        for (let y = 0; y < 256; y += 4) {
+          for (let x = 0; x < 256; x += 4) {
+            const v = 118 + ((x * 17 + y * 31 + ((x ^ y) * 13)) % 22);
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect(x, y, 4, 4);
+          }
+        }
+        // Subtle horizontal plaster trowel & ashlar courses
+        ctx.fillStyle = 'rgba(65, 65, 65, 0.16)';
+        for (let y = 0; y < 256; y += 32) {
+          ctx.fillRect(0, y, 256, 1);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 4);
+        return tex;
+      }
+
+      // Soft contact-shadow ambient occlusion decal texture to ground Throne Hall masonry onto paving
+      function createContactShadowTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.clearRect(0, 0, 256, 256);
+        const grad = ctx.createRadialGradient(128, 128, 36, 128, 128, 126);
+        grad.addColorStop(0, 'rgba(18, 14, 10, 0.62)');
+        grad.addColorStop(0.58, 'rgba(22, 17, 12, 0.34)');
+        grad.addColorStop(0.84, 'rgba(24, 19, 14, 0.11)');
+        grad.addColorStop(1, 'rgba(24, 19, 14, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
       function initMaterials() {
         const roofTex = createRoofTileTexture();
         const stoneTex = createCourtyardStoneTexture();
+        const throneTiles = createThroneGlazedTileTextures();
+        const masonryBump = createMasonryMicroBumpTexture();
+        const contactShadowTex = createContactShadowTexture();
 
         mats = {
-          whiteWall: new THREE.MeshStandardMaterial({ color: 0xFAF5EA, roughness: 0.55, metalness: 0.04 }),
-          creamWall: new THREE.MeshStandardMaterial({ color: 0xEFE3C8, roughness: 0.62, metalness: 0.05 }),
-          sandstone: new THREE.MeshStandardMaterial({ color: 0xC6B8A3, roughness: 0.78, metalness: 0.05 }),
-          marble: new THREE.MeshStandardMaterial({ color: 0xECE9E2, roughness: 0.32, metalness: 0.08 }),
+          whiteWall: new THREE.MeshStandardMaterial({
+            color: 0xF5EFE2,
+            bumpMap: masonryBump,
+            bumpScale: 0.018,
+            roughness: 0.64,
+            metalness: 0.02
+          }),
+          wallTrim: new THREE.MeshStandardMaterial({
+            color: 0xFDF9F0,
+            bumpMap: masonryBump,
+            bumpScale: 0.01,
+            roughness: 0.52,
+            metalness: 0.03
+          }),
+          wallRecess: new THREE.MeshStandardMaterial({
+            color: 0xCFC4B0,
+            bumpMap: masonryBump,
+            bumpScale: 0.022,
+            roughness: 0.78,
+            metalness: 0.02
+          }),
+          creamWall: new THREE.MeshStandardMaterial({
+            color: 0xEAE0C8,
+            bumpMap: masonryBump,
+            bumpScale: 0.016,
+            roughness: 0.66,
+            metalness: 0.03
+          }),
+          sandstone: new THREE.MeshStandardMaterial({
+            color: 0xBFB19B,
+            bumpMap: masonryBump,
+            bumpScale: 0.028,
+            roughness: 0.8,
+            metalness: 0.03
+          }),
+          sandstoneDark: new THREE.MeshStandardMaterial({
+            color: 0x9B8D78,
+            bumpMap: masonryBump,
+            bumpScale: 0.03,
+            roughness: 0.86,
+            metalness: 0.03
+          }),
+          marble: new THREE.MeshStandardMaterial({
+            color: 0xE9E4DA,
+            bumpMap: masonryBump,
+            bumpScale: 0.008,
+            roughness: 0.38,
+            metalness: 0.05
+          }),
+          // Realistic Satin Royal Gold Leaf: rich warm gold without flat radioactive glow
           goldLeaf: new THREE.MeshStandardMaterial({
-            color: 0xE5B93C,
-            roughness: 0.24,
-            metalness: 0.82,
-            emissive: new THREE.Color(0x3A2704),
-            emissiveIntensity: 0.18
+            color: 0xC89B36,
+            bumpMap: masonryBump,
+            bumpScale: 0.008,
+            roughness: 0.31,
+            metalness: 0.8,
+            emissive: new THREE.Color(0x211402),
+            emissiveIntensity: 0.06
+          }),
+          royalGoldAntique: new THREE.MeshStandardMaterial({
+            color: 0xAD8229,
+            bumpMap: masonryBump,
+            bumpScale: 0.012,
+            roughness: 0.39,
+            metalness: 0.74,
+            emissive: new THREE.Color(0x1B1002),
+            emissiveIntensity: 0.04
+          }),
+          royalGoldAntique: new THREE.MeshStandardMaterial({
+            color: 0xB5892E,
+            bumpMap: masonryBump,
+            bumpScale: 0.012,
+            roughness: 0.4,
+            metalness: 0.72,
+            emissive: new THREE.Color(0x1D1202),
+            emissiveIntensity: 0.05
           }),
           royalRoof: new THREE.MeshStandardMaterial({
             map: roofTex,
-            roughness: 0.32,
-            metalness: 0.22
+            roughness: 0.34,
+            metalness: 0.18
           }),
-          crimsonGable: new THREE.MeshStandardMaterial({ color: 0x6E1919, roughness: 0.5, metalness: 0.15 }),
-          teakDoor: new THREE.MeshStandardMaterial({ color: 0x4A2516, roughness: 0.6, metalness: 0.1 }),
+          throneRoofTile: new THREE.MeshStandardMaterial({
+            map: throneTiles.colorTex,
+            bumpMap: throneTiles.bumpTex,
+            bumpScale: 0.045,
+            roughness: 0.3,
+            metalness: 0.16
+          }),
+          emeraldEaveTile: new THREE.MeshStandardMaterial({
+            color: 0x1A5B3E,
+            bumpMap: throneTiles.bumpTex,
+            bumpScale: 0.03,
+            roughness: 0.32,
+            metalness: 0.15
+          }),
+          roofSoffit: new THREE.MeshStandardMaterial({
+            color: 0x2F1B14,
+            roughness: 0.82,
+            metalness: 0.04
+          }),
+          crimsonGable: new THREE.MeshStandardMaterial({
+            color: 0x561414,
+            bumpMap: masonryBump,
+            bumpScale: 0.015,
+            roughness: 0.58,
+            metalness: 0.08
+          }),
+          teakDoor: new THREE.MeshStandardMaterial({
+            color: 0x3B1D11,
+            bumpMap: masonryBump,
+            bumpScale: 0.015,
+            roughness: 0.62,
+            metalness: 0.06
+          }),
+          teakShutter: new THREE.MeshStandardMaterial({
+            color: 0x4B2B1B,
+            roughness: 0.68,
+            metalness: 0.04
+          }),
           palaceWindow: new THREE.MeshStandardMaterial({
-            color: 0x2C353D,
-            roughness: 0.25,
-            metalness: 0.4,
+            color: 0x222930,
+            roughness: 0.28,
+            metalness: 0.35,
             emissive: new THREE.Color(0xFFB74D),
-            emissiveIntensity: 0.08
+            emissiveIntensity: 0.06
+          }),
+          contactShadow: new THREE.MeshBasicMaterial({
+            map: contactShadowTex,
+            transparent: true,
+            opacity: 0.68,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1
           }),
           courtyardPaving: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.82, metalness: 0.04 }),
           outerGround: new THREE.MeshStandardMaterial({ color: 0x8F8A7E, roughness: 0.92 }),
@@ -1268,205 +1489,1208 @@
         return group;
       }
 
-      // Build Seven-Headed Naga Staircase Balustrade
-      function createNagaStaircase(width, height, depth) {
-        const group = new THREE.Group();
-        const steps = 7;
-        for (let i = 0; i < steps; i++) {
-          const frac = (i + 1) / steps;
-          const stepMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(depth * (1 - i * 0.11), height / steps, width),
-            mats.sandstone
+      /* --------------------------------------------------------------------
+         THRONE HALL HERO ARCHITECTURAL COMPONENTS
+         -------------------------------------------------------------------- */
+
+      // Concave Khmer roof slope curve: sweeping bell-cast eave rising to a steep classical ridge
+      function throneRoofCurveY(normT, height) {
+        const t = THREE.MathUtils.clamp(normT, 0, 1);
+        return height * (0.28 * Math.pow(t, 1.15) + 0.72 * Math.pow(t, 2.05));
+      }
+
+      // Sculpted multi-segment Khmer Chofah (ជហ្វា) sky finial—curved garuda-horn silhouette
+      function createThroneChofahFinial(scale = 1, axis = 'x', dir = 1) {
+        const grp = new THREE.Group();
+
+        const baseSocket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32 * scale, 0.26 * scale, 0.32 * scale),
+          mats.wallTrim
+        );
+        baseSocket.position.y = 0.08 * scale;
+        grp.add(registerHighlight('ornaments', baseSocket));
+
+        const chestScroll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11 * scale, 0.2 * scale, 0.42 * scale, 6),
+          mats.royalGoldAntique
+        );
+        chestScroll.position.y = 0.34 * scale;
+        grp.add(registerHighlight('ornaments', chestScroll));
+
+        const lowerBlade = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075 * scale, 0.14 * scale, 0.78 * scale, 6),
+          mats.goldLeaf
+        );
+        lowerBlade.position.y = 0.76 * scale;
+        const tilt = 0.28 * dir;
+        if (axis === 'x') lowerBlade.rotation.z = -tilt;
+        else lowerBlade.rotation.x = tilt;
+        grp.add(registerHighlight('ornaments', lowerBlade));
+
+        const upperHorn = new THREE.Mesh(
+          new THREE.ConeGeometry(0.078 * scale, 1.12 * scale, 6),
+          mats.goldLeaf
+        );
+        if (axis === 'x') {
+          upperHorn.position.set(dir * 0.16 * scale, 1.56 * scale, 0);
+          upperHorn.rotation.z = -0.06 * dir;
+        } else {
+          upperHorn.position.set(0, 1.56 * scale, dir * 0.16 * scale);
+          upperHorn.rotation.x = 0.06 * dir;
+        }
+        grp.add(registerHighlight('ornaments', upperHorn));
+
+        return grp;
+      }
+
+      // Deeply recessed multi-plane Khmer Hocheang (ហោជាង) pediment with bargeboard hood & bas-relief
+      function createThroneRecessedPediment(span, height, scaleRelief = 1) {
+        const pedGroup = new THREE.Group();
+        const halfSpan = span * 0.5;
+        const steps = 12;
+
+        // Helper to build a concave triangular shape matching the exact roof pitch
+        const buildConcaveTriShape = (halfW, h, yOffset = 0) => {
+          const s = new THREE.Shape();
+          s.moveTo(-halfW, yOffset);
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            const u = -halfW * (1 - t);
+            s.lineTo(u, yOffset + throneRoofCurveY(t, h));
+          }
+          for (let i = steps - 1; i >= 0; i--) {
+            const t = i / steps;
+            const u = halfW * (1 - t);
+            s.lineTo(u, yOffset + throneRoofCurveY(t, h));
+          }
+          s.closePath();
+          return s;
+        };
+
+        // 1. Outer Moulded Ivory Bargeboard Frame (ដងក្ដារ) with hollow recessed center
+        const outerFrameShape = buildConcaveTriShape(halfSpan * 0.96, height * 0.98, -0.04);
+        const innerHole = new THREE.Path();
+        const holeW = halfSpan * 0.78;
+        const holeH = height * 0.78;
+        innerHole.moveTo(-holeW, 0.12);
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          innerHole.lineTo(-holeW * (1 - t), 0.12 + throneRoofCurveY(t, holeH));
+        }
+        for (let i = steps - 1; i >= 0; i--) {
+          const t = i / steps;
+          innerHole.lineTo(holeW * (1 - t), 0.12 + throneRoofCurveY(t, holeH));
+        }
+        innerHole.closePath();
+        outerFrameShape.holes.push(innerHole);
+
+        const outerFrameGeo = new THREE.ExtrudeGeometry(outerFrameShape, {
+          steps: 1,
+          depth: 0.36,
+          bevelEnabled: false
+        });
+        const outerFrameMesh = new THREE.Mesh(outerFrameGeo, mats.wallTrim);
+        outerFrameMesh.position.z = -0.14;
+        outerFrameMesh.castShadow = true;
+        outerFrameMesh.receiveShadow = true;
+        pedGroup.add(outerFrameMesh);
+
+        // 2. Restrained Satin Gold Inner Fillet Rim framing the recessed tympanum
+        const goldRimShape = buildConcaveTriShape(halfSpan * 0.81, height * 0.81, 0.08);
+        const goldHole = new THREE.Path();
+        const gHoleW = halfSpan * 0.73;
+        const gHoleH = height * 0.71;
+        goldHole.moveTo(-gHoleW, 0.18);
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          goldHole.lineTo(-gHoleW * (1 - t), 0.18 + throneRoofCurveY(t, gHoleH));
+        }
+        for (let i = steps - 1; i >= 0; i--) {
+          const t = i / steps;
+          goldHole.lineTo(gHoleW * (1 - t), 0.18 + throneRoofCurveY(t, gHoleH));
+        }
+        goldHole.closePath();
+        goldRimShape.holes.push(goldHole);
+
+        const goldRimGeo = new THREE.ExtrudeGeometry(goldRimShape, {
+          steps: 1,
+          depth: 0.18,
+          bevelEnabled: false
+        });
+        const goldRimMesh = new THREE.Mesh(goldRimGeo, mats.royalGoldAntique);
+        goldRimMesh.position.z = -0.34;
+        goldRimMesh.castShadow = true;
+        pedGroup.add(registerHighlight('ornaments', goldRimMesh));
+
+        // 3. Deeply Recessed Dark-Crimson Carved Lacquer Tympanum Plane
+        const tympShape = buildConcaveTriShape(halfSpan * 0.76, height * 0.75, 0.12);
+        const tympGeo = new THREE.ExtrudeGeometry(tympShape, {
+          steps: 1,
+          depth: 0.16,
+          bevelEnabled: false
+        });
+        const tympMesh = new THREE.Mesh(tympGeo, mats.crimsonGable);
+        tympMesh.position.z = -0.54;
+        tympMesh.receiveShadow = true;
+        pedGroup.add(tympMesh);
+
+        // 4. Moulded Horizontal Base Tie-Beam Sill across bottom of pediment
+        const baseSill = new THREE.Mesh(
+          new THREE.BoxGeometry(span * 0.92, 0.24, 0.44),
+          mats.wallTrim
+        );
+        baseSill.position.set(0, 0.04, -0.18);
+        baseSill.castShadow = true;
+        baseSill.receiveShadow = true;
+        pedGroup.add(baseSill);
+
+        // 5. Restrained Carved Bas-Relief Centerpiece inside recessed tympanum (catches raking sun)
+        if (scaleRelief > 0.45) {
+          const reliefZ = -0.36;
+          const shrinePlinth = new THREE.Mesh(
+            new THREE.BoxGeometry(span * 0.24, height * 0.09, 0.14),
+            mats.royalGoldAntique
           );
-          stepMesh.position.set(
-            (depth * 0.5) - (depth * (1 - i * 0.11)) * 0.5,
-            (i + 0.5) * (height / steps),
-            0
+          shrinePlinth.position.set(0, height * 0.19, reliefZ);
+          pedGroup.add(registerHighlight('ornaments', shrinePlinth));
+
+          const shrineBody = new THREE.Mesh(
+            new THREE.BoxGeometry(span * 0.13, height * 0.24, 0.17),
+            mats.royalGoldAntique
           );
-          stepMesh.receiveShadow = true;
-          group.add(stepMesh);
+          shrineBody.position.set(0, height * 0.35, reliefZ + 0.02);
+          shrineBody.castShadow = true;
+          pedGroup.add(registerHighlight('ornaments', shrineBody));
+
+          const shrineCrown = new THREE.Mesh(
+            new THREE.ConeGeometry(span * 0.085, height * 0.26, 4),
+            mats.goldLeaf
+          );
+          shrineCrown.rotation.y = Math.PI * 0.25;
+          shrineCrown.scale.set(1, 1, 0.45);
+          shrineCrown.position.set(0, height * 0.57, reliefZ + 0.02);
+          pedGroup.add(registerHighlight('ornaments', shrineCrown));
+
+          // Symmetrical flanking low-relief Kranok scroll bars
+          [-1, 1].forEach((side) => {
+            const scroll = new THREE.Mesh(
+              new THREE.BoxGeometry(span * 0.17, height * 0.065, 0.1),
+              mats.royalGoldAntique
+            );
+            scroll.position.set(side * span * 0.19, height * 0.22, reliefZ - 0.01);
+            scroll.rotation.z = -side * 0.32;
+            pedGroup.add(registerHighlight('ornaments', scroll));
+          });
         }
 
-        // Flanking Naga Balustrades & Fan Hoods
-        [-width * 0.52, width * 0.52].forEach((zOff) => {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(depth * 1.05, 0.36, 0.32), mats.goldLeaf);
-          rail.position.set(depth * 0.45, height * 0.55, zOff);
-          rail.rotation.z = -Math.atan2(height, depth);
-          group.add(registerHighlight('ornaments', rail));
+        // 6. Restrained Bargeboard Edge Crochets (សន្លឹកដងក្ដារ) & Eave Corner Naga-Tail Upturns
+        [-1, 1].forEach((side) => {
+          [0.34, 0.68].forEach((tEdge) => {
+            const xEdge = side * halfSpan * (1 - tEdge) * 0.96;
+            const yEdge = throneRoofCurveY(tEdge, height * 0.98) + 0.06;
+            const crochet = new THREE.Mesh(
+              new THREE.ConeGeometry(0.065 * scaleRelief, 0.34 * scaleRelief, 4),
+              mats.royalGoldAntique
+            );
+            crochet.position.set(xEdge, yEdge, 0.06);
+            crochet.rotation.z = -side * 0.38;
+            pedGroup.add(registerHighlight('ornaments', crochet));
+          });
 
-          const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.28, 1.15, 7), mats.goldLeaf);
-          hood.scale.set(0.38, 1, 1);
-          hood.position.set(depth * 0.96, 0.85, zOff);
-          group.add(registerHighlight('ornaments', hood));
+          const tail = new THREE.Mesh(
+            new THREE.ConeGeometry(0.11 * scaleRelief, 0.62 * scaleRelief, 5),
+            mats.royalGoldAntique
+          );
+          tail.position.set(side * (halfSpan + 0.08), 0.24 * scaleRelief, 0.06);
+          tail.rotation.z = -side * 0.45;
+          pedGroup.add(registerHighlight('ornaments', tail));
+        });
+
+        return pedGroup;
+      }
+
+      // Hollow overhanging concave Khmer roof tier with dark recessed soffit, emerald eave band & deep pediments
+      function createThroneConcaveRoofTier(ridgeLen, span, height, axis = 'x', options = {}) {
+        const group = new THREE.Group();
+        const halfSpan = span * 0.5;
+        const shellThick = options.shellThick || 0.25;
+        const gableHoodDepth = options.gableHoodDepth !== undefined ? options.gableHoodDepth : 0.62;
+        const showPediments = options.showPediments !== false;
+        const finialScale = options.finialScale || 1.0;
+        const steps = 14;
+
+        // 1. Hollow Concave Glazed-Tile Roof Shell (eliminates solid triangle block)
+        const shellShape = new THREE.Shape();
+        shellShape.moveTo(-halfSpan, 0);
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          shellShape.lineTo(-halfSpan * (1 - t), throneRoofCurveY(t, height));
+        }
+        for (let i = steps - 1; i >= 0; i--) {
+          const t = i / steps;
+          shellShape.lineTo(halfSpan * (1 - t), throneRoofCurveY(t, height));
+        }
+        // Trace inner underside of shell to create true overhanging eave thickness
+        shellShape.lineTo(halfSpan - 0.12, -shellThick);
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          shellShape.lineTo(
+            (halfSpan - 0.16) * (1 - t),
+            throneRoofCurveY(t, height - shellThick * 1.15) - shellThick * 0.85
+          );
+        }
+        for (let i = steps - 1; i >= 0; i--) {
+          const t = i / steps;
+          shellShape.lineTo(
+            -(halfSpan - 0.16) * (1 - t),
+            throneRoofCurveY(t, height - shellThick * 1.15) - shellThick * 0.85
+          );
+        }
+        shellShape.lineTo(-halfSpan + 0.12, -shellThick);
+        shellShape.closePath();
+
+        const shellGeo = new THREE.ExtrudeGeometry(shellShape, {
+          steps: 1,
+          depth: ridgeLen,
+          bevelEnabled: false
+        });
+        shellGeo.translate(0, 0, -ridgeLen * 0.5);
+
+        const shellMesh = new THREE.Mesh(shellGeo, mats.throneRoofTile);
+        shellMesh.castShadow = true;
+        shellMesh.receiveShadow = true;
+        if (axis === 'x') shellMesh.rotation.y = Math.PI * 0.5;
+        group.add(registerHighlight('roofs', shellMesh));
+
+        // 2. Dark Recessed Timber Soffit Underside Ceiling (holds deep under-eave shadow)
+        const soffitLen = Math.max(0.6, ridgeLen - gableHoodDepth * 1.8);
+        const soffitGeo = axis === 'x'
+          ? new THREE.BoxGeometry(soffitLen, 0.15, span - 0.5)
+          : new THREE.BoxGeometry(span - 0.5, 0.15, soffitLen);
+        const soffitMesh = new THREE.Mesh(soffitGeo, mats.roofSoffit);
+        soffitMesh.position.y = -0.12;
+        soffitMesh.receiveShadow = true;
+        group.add(soffitMesh);
+
+        // 3. Glazed Emerald Ceramic Eave Border Course & Moulded Fascia Trim along both eave edges
+        [-1, 1].forEach((side) => {
+          const eaveBorderGeo = axis === 'x'
+            ? new THREE.BoxGeometry(ridgeLen + 0.08, 0.17, 0.48)
+            : new THREE.BoxGeometry(0.48, 0.17, ridgeLen + 0.08);
+          const eaveBorder = new THREE.Mesh(eaveBorderGeo, mats.emeraldEaveTile);
+          if (axis === 'x') {
+            eaveBorder.position.set(0, 0.03, side * (halfSpan - 0.21));
+            eaveBorder.rotation.x = side * 0.2;
+          } else {
+            eaveBorder.position.set(side * (halfSpan - 0.21), 0.03, 0);
+            eaveBorder.rotation.z = -side * 0.2;
+          }
+          eaveBorder.castShadow = true;
+          group.add(registerHighlight('roofs', eaveBorder));
+
+          // Crisp ivory eave fascia drip-edge beneath the emerald border
+          const fasciaGeo = axis === 'x'
+            ? new THREE.BoxGeometry(ridgeLen + 0.06, 0.11, 0.16)
+            : new THREE.BoxGeometry(0.16, 0.11, ridgeLen + 0.06);
+          const fascia = new THREE.Mesh(fasciaGeo, mats.wallTrim);
+          if (axis === 'x') {
+            fascia.position.set(0, -0.09, side * (halfSpan - 0.06));
+          } else {
+            fascia.position.set(side * (halfSpan - 0.06), -0.09, 0);
+          }
+          fascia.castShadow = true;
+          group.add(fascia);
+        });
+
+        // 4. Sculpted Ridge Moulding Spine (មេដំបូល) — warm ivory core with restrained gold crest
+        const ridgeCoreGeo = axis === 'x'
+          ? new THREE.BoxGeometry(ridgeLen + 0.18, 0.22, 0.3)
+          : new THREE.BoxGeometry(0.3, 0.22, ridgeLen + 0.18);
+        const ridgeCore = new THREE.Mesh(ridgeCoreGeo, mats.wallTrim);
+        ridgeCore.position.y = height - 0.02;
+        ridgeCore.castShadow = true;
+        group.add(ridgeCore);
+
+        const ridgeCrestGeo = axis === 'x'
+          ? new THREE.BoxGeometry(ridgeLen + 0.28, 0.12, 0.14)
+          : new THREE.BoxGeometry(0.14, 0.12, ridgeLen + 0.28);
+        const ridgeCrest = new THREE.Mesh(ridgeCrestGeo, mats.royalGoldAntique);
+        ridgeCrest.position.y = height + 0.13;
+        group.add(registerHighlight('ornaments', ridgeCrest));
+
+        // 5. Recessed Multi-Plane Pediments & Chofah Sky Finials at Gable Ends
+        const endDirs = options.ends || [-1, 1];
+        endDirs.forEach((dir) => {
+          if (showPediments) {
+            const ped = createThroneRecessedPediment(span - 0.32, height - 0.12, finialScale);
+            if (axis === 'x') {
+              ped.position.set(dir * (ridgeLen * 0.5 - gableHoodDepth * 0.38), -0.05, 0);
+              ped.rotation.y = dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+            } else {
+              ped.position.set(0, -0.05, dir * (ridgeLen * 0.5 - gableHoodDepth * 0.38));
+              ped.rotation.y = dir > 0 ? 0 : Math.PI;
+            }
+            group.add(ped);
+          }
+
+          const chofah = createThroneChofahFinial(finialScale, axis, dir);
+          if (axis === 'x') {
+            chofah.position.set(dir * (ridgeLen * 0.5 + 0.06), height + 0.04, 0);
+          } else {
+            chofah.position.set(0, height + 0.04, dir * (ridgeLen * 0.5 + 0.06));
+          }
+          group.add(chofah);
         });
 
         return group;
       }
 
-      // Build the Iconic 59m Four-Faced Brahma Spire of the Throne Hall
+      // Clerestory Riser Neck (កដំបូល) separating telescoping roof tiers with deep shadow reveals
+      function createRoofClerestoryNeck(len, span, neckHeight, axis = 'x') {
+        const neck = new THREE.Group();
+        const w = axis === 'x' ? len : span;
+        const d = axis === 'x' ? span : len;
+
+        const shadowBand = new THREE.Mesh(
+          new THREE.BoxGeometry(w - 0.24, neckHeight * 0.58, d - 0.24),
+          mats.wallRecess
+        );
+        shadowBand.position.y = neckHeight * 0.29;
+        shadowBand.castShadow = true;
+        shadowBand.receiveShadow = true;
+        neck.add(shadowBand);
+
+        const upperCornice = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.12, neckHeight * 0.42, d + 0.12),
+          mats.wallTrim
+        );
+        upperCornice.position.y = neckHeight * 0.79;
+        upperCornice.castShadow = true;
+        upperCornice.receiveShadow = true;
+        neck.add(upperCornice);
+
+        return neck;
+      }
+
+      // Classical Khmer Royal Portico Column with stepped plinth, chamfered shaft & flared lotus capital
+      function createThroneLotusColumn(totalHeight = 6.2) {
+        const col = new THREE.Group();
+
+        // Stepped Sandstone & Marble Pedestal
+        const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 0.92), mats.sandstone);
+        baseBlock.position.y = 0.21;
+        baseBlock.castShadow = true;
+        baseBlock.receiveShadow = true;
+        col.add(registerHighlight('columns', baseBlock));
+
+        const subPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.76), mats.marble);
+        subPlinth.position.y = 0.59;
+        subPlinth.castShadow = true;
+        col.add(registerHighlight('columns', subPlinth));
+
+        const torusBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.22, 8), mats.wallTrim);
+        torusBase.position.y = 0.87;
+        col.add(registerHighlight('columns', torusBase));
+
+        // Tapered Octagonal/Chamfered Royal Shaft
+        const shaftH = totalHeight - 1.92;
+        const shaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.285, 0.345, shaftH, 8),
+          mats.wallTrim
+        );
+        shaft.position.y = 0.98 + shaftH * 0.5;
+        shaft.castShadow = true;
+        shaft.receiveShadow = true;
+        col.add(registerHighlight('columns', shaft));
+
+        // Restrained Gold Necking Astragal Ring
+        const neckY = 0.98 + shaftH;
+        const neckRing = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.3, 0.14, 8),
+          mats.royalGoldAntique
+        );
+        neckRing.position.y = neckY + 0.07;
+        col.add(registerHighlight('columns', neckRing));
+
+        // Flared Multi-Tier Khmer Lotus Capital (ក្បាច់សសរត្របកឈូក)
+        const lotusLower = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.43, 0.31, 0.28, 8),
+          mats.goldLeaf
+        );
+        lotusLower.position.y = neckY + 0.28;
+        lotusLower.castShadow = true;
+        col.add(registerHighlight('columns', lotusLower));
+
+        const lotusUpper = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.54, 0.41, 0.24, 8),
+          mats.wallTrim
+        );
+        lotusUpper.position.y = neckY + 0.54;
+        lotusUpper.castShadow = true;
+        col.add(registerHighlight('columns', lotusUpper));
+
+        // Square Moulded Abacus Bearing Block
+        const abacus = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.22, 0.86), mats.wallTrim);
+        abacus.position.y = totalHeight - 0.11;
+        abacus.castShadow = true;
+        col.add(registerHighlight('columns', abacus));
+
+        return col;
+      }
+
+      // Deeply Recessed Pedimented Royal Window Assembly with Louvered Teak Shutters
+      function createThroneWindowAssembly() {
+        const win = new THREE.Group();
+
+        // Projecting Moulded Architrave Surround
+        const surround = new THREE.Mesh(new THREE.BoxGeometry(1.74, 3.68, 0.22), mats.wallTrim);
+        surround.castShadow = true;
+        surround.receiveShadow = true;
+        win.add(surround);
+
+        // Recessed Dark Jamb Pocket
+        const recess = new THREE.Mesh(new THREE.BoxGeometry(1.38, 3.3, 0.26), mats.wallRecess);
+        recess.position.z = 0.01;
+        win.add(recess);
+
+        // Deep Glazed Interior Pane & Central Mullion
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.12, 3.04, 0.28), mats.palaceWindow);
+        glass.position.z = 0.01;
+        win.add(glass);
+
+        const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 3.06, 0.3), mats.teakDoor);
+        mullionV.position.z = 0.02;
+        win.add(mullionV);
+
+        const transomH = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.09, 0.3), mats.teakDoor);
+        transomH.position.set(0, 0.72, 0.02);
+        win.add(transomH);
+
+        // Flanking Louvered Teak Shutters folded back against the masonry piers
+        [-0.78, 0.78].forEach((xOff) => {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.12, 0.12), mats.teakShutter);
+          shutter.position.set(xOff, -0.04, 0.12);
+          shutter.castShadow = true;
+          win.add(shutter);
+        });
+
+        // Projecting Window Sill & Corbels
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.18, 0.38), mats.wallTrim);
+        sill.position.set(0, -1.9, 0.08);
+        sill.castShadow = true;
+        win.add(sill);
+
+        // Khmer Triangular Window Pediment Hood (ក្បាច់ហោជាងបង្អួច) casting downward shadow
+        const hoodCornice = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.18, 0.42), mats.wallTrim);
+        hoodCornice.position.set(0, 1.92, 0.1);
+        hoodCornice.castShadow = true;
+        win.add(hoodCornice);
+
+        const hoodGable = new THREE.Mesh(new THREE.ConeGeometry(0.96, 0.78, 4), mats.wallTrim);
+        hoodGable.rotation.y = Math.PI * 0.25;
+        hoodGable.scale.set(1.32, 1, 0.34);
+        hoodGable.position.set(0, 2.38, 0.08);
+        hoodGable.castShadow = true;
+        win.add(hoodGable);
+
+        const hoodCrest = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.44, 5), mats.royalGoldAntique);
+        hoodCrest.position.set(0, 2.88, 0.1);
+        win.add(registerHighlight('ornaments', hoodCrest));
+
+        return win;
+      }
+
+      // Restrained Structural Corbel / Garuda Eave Bracket aligned to pilaster rhythm
+      function createThroneEaveBracket() {
+        const brk = new THREE.Group();
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.28, 0.24), mats.royalGoldAntique);
+        strut.rotation.x = 0.56;
+        strut.position.set(0, 0.48, 0.36);
+        strut.castShadow = true;
+        brk.add(registerHighlight('ornaments', strut));
+
+        const corbelHead = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.34), mats.wallTrim);
+        corbelHead.position.set(0, 0.96, 0.68);
+        brk.add(corbelHead);
+        return brk;
+      }
+
+      // Refined Ceremonial Seven-Headed Naga Staircase specifically for the Throne Hall Eastern Entrance
+      function createThroneCeremonialStaircase(width, height, depth) {
+        const group = new THREE.Group();
+        const steps = 9;
+        const stepH = height / steps;
+
+        // Ground contact shadow beneath stairs
+        const stairShadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(depth + 2.2, width + 3.0),
+          mats.contactShadow
+        );
+        stairShadow.rotation.x = -Math.PI * 0.5;
+        stairShadow.position.set(depth * 0.5, 0.025, 0);
+        group.add(stairShadow);
+
+        for (let i = 0; i < steps; i++) {
+          const runLen = depth * (1 - i * (0.86 / steps));
+          const tread = new THREE.Mesh(
+            new THREE.BoxGeometry(runLen, stepH * 0.92, width),
+            i % 2 === 0 ? mats.marble : mats.sandstone
+          );
+          tread.position.set(runLen * 0.5, (i + 0.5) * stepH, 0);
+          tread.castShadow = true;
+          tread.receiveShadow = true;
+          group.add(tread);
+        }
+
+        // Stepped Sandstone Cheek-Walls, Undulating Naga Body & Sculpted 7-Headed Naga Fan Hoods
+        [-1, 1].forEach((side) => {
+          const zOff = side * (width * 0.5 + 0.28);
+
+          const cheekWall = new THREE.Mesh(
+            new THREE.BoxGeometry(depth * 0.94, height * 0.68, 0.48),
+            mats.sandstone
+          );
+          cheekWall.position.set(depth * 0.46, height * 0.34, zOff);
+          cheekWall.castShadow = true;
+          cheekWall.receiveShadow = true;
+          group.add(cheekWall);
+
+          const slopeAngle = Math.atan2(height, depth);
+          const slopeLen = Math.hypot(depth, height);
+          const nagaBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.21, slopeLen, 8),
+            mats.sandstone
+          );
+          nagaBody.rotation.z = Math.PI * 0.5 - slopeAngle;
+          nagaBody.position.set(depth * 0.48, height * 0.56 + 0.24, zOff);
+          nagaBody.castShadow = true;
+          group.add(nagaBody);
+
+          const nagaSpine = new THREE.Mesh(
+            new THREE.BoxGeometry(slopeLen, 0.14, 0.12),
+            mats.royalGoldAntique
+          );
+          nagaSpine.rotation.z = -slopeAngle;
+          nagaSpine.position.set(depth * 0.48, height * 0.56 + 0.4, zOff);
+          group.add(registerHighlight('ornaments', nagaSpine));
+
+          // Stone Newel Pedestal & Layered 7-Headed Naga Fan Hood at Stair Foot
+          const newel = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.78, 0.78), mats.sandstone);
+          newel.position.set(depth + 0.15, 0.39, zOff);
+          newel.castShadow = true;
+          group.add(newel);
+
+          const hoodGroup = new THREE.Group();
+          hoodGroup.position.set(depth + 0.2, 1.24, zOff);
+
+          const outerFan = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.58, 0.24, 1.08, 7),
+            mats.royalGoldAntique
+          );
+          outerFan.scale.set(0.42, 1, 0.95);
+          outerFan.castShadow = true;
+          hoodGroup.add(registerHighlight('ornaments', outerFan));
+
+          const innerMedallion = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.36, 0.18, 0.76, 7),
+            mats.goldLeaf
+          );
+          innerMedallion.scale.set(0.48, 1, 0.72);
+          innerMedallion.position.set(0.05, -0.06, 0);
+          hoodGroup.add(registerHighlight('ornaments', innerMedallion));
+
+          const crestTip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 5), mats.goldLeaf);
+          crestTip.position.y = 0.72;
+          hoodGroup.add(registerHighlight('ornaments', crestTip));
+
+          group.add(hoodGroup);
+        });
+
+        return group;
+      }
+
+      // Compatibility alias used by the Silver Pagoda eastern steps
+      function createNagaStaircase(width, height, depth) {
+        return createThroneCeremonialStaircase(width, height, depth);
+      }
+
+      // Build the Iconic 59m Redented Four-Faced Brahma Spire (Bayon-Revival Prasat Tower)
       function createBrahmaSpire() {
         const spire = new THREE.Group();
 
-        // Stepped Square Prasat Pedestal
-        const base1 = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.2, 6.4), mats.creamWall);
-        base1.position.y = 1.1;
-        base1.castShadow = true;
-        spire.add(registerHighlight('spire', base1));
+        // 1. Redented (Indented-Corner) Khmer Sanctuary Drum emerging from the Cruciform Roof Crossing
+        const addRedentedTier = (w, h, yCenter, mat, hlKey = 'spire') => {
+          const coreA = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.76), mat);
+          coreA.position.y = yCenter;
+          coreA.castShadow = true;
+          coreA.receiveShadow = true;
+          spire.add(registerHighlight(hlKey, coreA));
 
-        const base2 = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.8, 5.0), mats.goldLeaf);
-        base2.position.y = 3.1;
-        base2.castShadow = true;
-        spire.add(registerHighlight('spire', base2));
+          const coreB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.76, h, w), mat);
+          coreB.position.y = yCenter;
+          coreB.castShadow = true;
+          coreB.receiveShadow = true;
+          spire.add(registerHighlight(hlKey, coreB));
+        };
 
-        // Four-Faced Brahma Sanctuary Block (North, South, East, West)
-        const faceBlock = new THREE.Mesh(new THREE.BoxGeometry(3.7, 3.4, 3.7), mats.goldLeaf);
-        faceBlock.position.y = 5.6;
-        faceBlock.castShadow = true;
-        spire.add(registerHighlight('spire', faceBlock));
+        // Lower Crossing Drum & Recessed Shadow Neck
+        addRedentedTier(6.6, 1.35, 0.68, mats.whiteWall);
+        addRedentedTier(6.95, 0.34, 1.52, mats.wallTrim);
+        addRedentedTier(5.85, 0.58, 1.98, mats.wallRecess);
+        addRedentedTier(6.2, 0.38, 2.46, mats.wallTrim);
 
-        // Sculpted Cardinal Relief Faces (forehead crown, brow, nose bridge, serene lips)
+        // Restrained Corner Miniature Prasat Antefixes (នាងច្រវា) framing the Sanctuary Base
+        [[-2.2, -2.2], [-2.2, 2.2], [2.2, -2.2], [2.2, 2.2]].forEach(([cx, cz]) => {
+          const anteBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.88, 0.62), mats.wallTrim);
+          anteBase.position.set(cx, 3.1, cz);
+          anteBase.castShadow = true;
+          spire.add(registerHighlight('spire', anteBase));
+
+          const anteTip = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.85, 4), mats.royalGoldAntique);
+          anteTip.rotation.y = Math.PI * 0.25;
+          anteTip.position.set(cx, 3.96, cz);
+          spire.add(registerHighlight('spire', anteTip));
+        });
+
+        // Molded Lotus Plinth beneath the Four Brahma Faces
+        addRedentedTier(5.15, 0.82, 3.06, mats.sandstone);
+        addRedentedTier(4.75, 0.44, 3.68, mats.royalGoldAntique);
+
+        // 2. Central Brahma Sanctuary Core & Four Sculpted Cardinal Visages
+        addRedentedTier(3.75, 3.1, 5.45, mats.creamWall);
+
         const dirs = [
-          { x: 1.9, z: 0, rot: Math.PI * 0.5 },
-          { x: -1.9, z: 0, rot: -Math.PI * 0.5 },
-          { x: 0, z: 1.9, rot: 0 },
-          { x: 0, z: -1.9, rot: Math.PI }
+          { x: 1, z: 0, rot: Math.PI * 0.5 },
+          { x: -1, z: 0, rot: -Math.PI * 0.5 },
+          { x: 0, z: 1, rot: 0 },
+          { x: 0, z: -1, rot: Math.PI }
         ];
         dirs.forEach((d) => {
           const faceGrp = new THREE.Group();
-          const visage = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.82, 2.2, 8), mats.creamWall);
+
+          // Carved Warm Ivory-Sandstone Face Planes (reads clearly in directional light & shadow)
+          const visage = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.88, 0.74, 2.05, 8),
+            mats.creamWall
+          );
+          visage.scale.set(1.0, 1.0, 0.72);
+          visage.castShadow = true;
+          visage.receiveShadow = true;
           faceGrp.add(registerHighlight('spire', visage));
 
-          const diadem = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.0, 0.45, 8), mats.goldLeaf);
-          diadem.position.y = 1.15;
-          faceGrp.add(registerHighlight('spire', diadem));
+          // Brow Ridge casting subtle eye shadow
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.16, 0.28), mats.creamWall);
+          brow.position.set(0, 0.42, 0.54);
+          brow.castShadow = true;
+          faceGrp.add(registerHighlight('spire', brow));
 
-          const nose = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.35), mats.creamWall);
-          nose.position.set(0, 0.05, 0.82);
+          // Sculpted Nose Bridge & Serene Khmer Lips
+          const nose = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.34), mats.wallTrim);
+          nose.position.set(0, 0.08, 0.6);
+          nose.castShadow = true;
           faceGrp.add(registerHighlight('spire', nose));
 
-          faceGrp.position.set(d.x * 0.72, 5.5, d.z * 0.72);
+          const lips = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.22), mats.creamWall);
+          lips.position.set(0, -0.38, 0.55);
+          faceGrp.add(registerHighlight('spire', lips));
+
+          // Flanking Elongated Earlobes & Royal Pendants
+          [-0.86, 0.86].forEach((ex) => {
+            const ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.25, 0.26), mats.sandstone);
+            ear.position.set(ex, -0.08, 0.18);
+            faceGrp.add(registerHighlight('spire', ear));
+          });
+
+          // Gilded Royal Mukuta Diadem Band & Forehead Crest
+          const diadem = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.98, 0.93, 0.42, 8),
+            mats.goldLeaf
+          );
+          diadem.scale.set(1.02, 1, 0.76);
+          diadem.position.y = 0.96;
+          diadem.castShadow = true;
+          faceGrp.add(registerHighlight('spire', diadem));
+
+          const diademGable = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.65, 4), mats.goldLeaf);
+          diademGable.rotation.y = Math.PI * 0.25;
+          diademGable.position.set(0, 1.38, 0.36);
+          faceGrp.add(registerHighlight('spire', diademGable));
+
+          faceGrp.position.set(d.x * 1.54, 5.38, d.z * 1.54);
           faceGrp.rotation.y = d.rot;
           spire.add(faceGrp);
         });
 
-        // Telescoping Lotus Crown Tiers (កំពូលប្រាសាទ)
-        for (let i = 0; i < 6; i++) {
-          const rBottom = 2.2 - i * 0.28;
-          const rTop = 1.85 - i * 0.27;
-          const tier = new THREE.Mesh(
-            new THREE.CylinderGeometry(Math.max(0.2, rTop), Math.max(0.3, rBottom), 1.05, 8),
-            mats.goldLeaf
+        // 3. Seven-Tier Redented Lotus Prasat Crown (កំពូលប្រាសាទ) with Alternating Shadow Necks
+        const crownBase = addRedentedTier(4.25, 0.48, 7.22, mats.royalGoldAntique);
+        void crownBase;
+
+        for (let i = 0; i < 7; i++) {
+          const t = i / 7;
+          const yTier = 7.72 + i * 0.96;
+          const rOuter = THREE.MathUtils.lerp(2.05, 0.58, t);
+
+          // Recessed dark shadow neck beneath each lotus tier
+          const shadowNeck = new THREE.Mesh(
+            new THREE.CylinderGeometry(rOuter * 0.74, rOuter * 0.78, 0.28, 8),
+            mats.sandstoneDark
           );
-          tier.position.y = 7.8 + i * 1.0;
-          tier.castShadow = true;
-          spire.add(registerHighlight('spire', tier));
+          shadowNeck.position.y = yTier - 0.22;
+          spire.add(registerHighlight('spire', shadowNeck));
+
+          // Fluted 8-sided gilded lotus-petal crown tier
+          const lotusTier = new THREE.Mesh(
+            new THREE.CylinderGeometry(rOuter * 0.84, rOuter, 0.64, 8),
+            i < 3 ? mats.royalGoldAntique : mats.goldLeaf
+          );
+          lotusTier.position.y = yTier + 0.16;
+          lotusTier.castShadow = true;
+          spire.add(registerHighlight('spire', lotusTier));
         }
 
-        // Golden Celestial Needle Finial reaching ~29.5 scene units (~59m scaled)
-        const needle = new THREE.Mesh(new THREE.ConeGeometry(0.38, 4.8, 8), mats.goldLeaf);
-        needle.position.y = 15.8;
+        // 4. Lotus Bud (ក្រពុំឈូក) & Slender Celestial Spire Needle reaching ~28.8 units (~59m scaled)
+        const lotusBud = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.48, 1.15, 8),
+          mats.goldLeaf
+        );
+        lotusBud.position.y = 14.7;
+        spire.add(registerHighlight('spire', lotusBud));
+
+        const needle = new THREE.Mesh(new THREE.ConeGeometry(0.24, 3.85, 8), mats.goldLeaf);
+        needle.position.y = 17.1;
+        needle.castShadow = true;
         spire.add(registerHighlight('spire', needle));
 
         return spire;
       }
 
-      // Build Preah Tineang Tevea Vinichhay (The Throne Hall)
+      // Build Preah Tineang Tevea Vinichhay (The Throne Hall — Hero Architectural Monument)
       function buildThroneHall() {
         const hall = new THREE.Group();
         hall.position.set(-13, 0, 0);
 
-        // Two-tiered Sandstone Plinth
-        const plinthLow = new THREE.Mesh(new THREE.BoxGeometry(27, 1.3, 34), mats.sandstone);
-        plinthLow.position.y = 0.65;
-        plinthLow.receiveShadow = true;
-        plinthLow.castShadow = true;
-        hall.add(plinthLow);
+        // 0. Ground Contact-Shadow Decals anchoring the Cruciform Plinth & Eastern Portico
+        const addContactShadow = (w, d, x, z) => {
+          const sh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mats.contactShadow);
+          sh.rotation.x = -Math.PI * 0.5;
+          sh.position.set(x, 0.02, z);
+          hall.add(sh);
+        };
+        addContactShadow(29.5, 19.5, 0.5, 0);
+        addContactShadow(19.5, 34.5, 0, 0);
+        addContactShadow(10.5, 14.2, 13.0, 0);
 
-        const plinthHigh = new THREE.Mesh(new THREE.BoxGeometry(24, 1.1, 30), mats.marble);
-        plinthHigh.position.y = 1.85;
-        plinthHigh.receiveShadow = true;
-        plinthHigh.castShadow = true;
-        hall.add(plinthHigh);
+        // 1. Stepped Cruciform Sandstone & Marble Plinth (ខឿនព្រះទីនាំង) with Shadow Reveals
+        const buildCruciformCourse = (ewW, ewD, nsW, nsD, h, yBottom, mat) => {
+          const ew = new THREE.Mesh(new THREE.BoxGeometry(ewW, h, ewD), mat);
+          ew.position.y = yBottom + h * 0.5;
+          ew.castShadow = true;
+          ew.receiveShadow = true;
+          hall.add(ew);
 
-        // Cruciform Main Nave (East-West) & Transept (North-South)
-        const ewBody = new THREE.Mesh(new THREE.BoxGeometry(21.5, 6.6, 11.2), mats.whiteWall);
-        ewBody.position.y = 5.7;
-        ewBody.castShadow = true;
-        ewBody.receiveShadow = true;
-        hall.add(ewBody);
+          const ns = new THREE.Mesh(new THREE.BoxGeometry(nsW, h, nsD), mat);
+          ns.position.y = yBottom + h * 0.5;
+          ns.castShadow = true;
+          ns.receiveShadow = true;
+          hall.add(ns);
+        };
 
-        const nsBody = new THREE.Mesh(new THREE.BoxGeometry(11.2, 6.6, 25.5), mats.whiteWall);
-        nsBody.position.y = 5.7;
-        nsBody.castShadow = true;
-        nsBody.receiveShadow = true;
-        hall.add(nsBody);
+        // Lower Sandstone Sub-Plinth with recessed dado shadow band
+        buildCruciformCourse(25.6, 15.6, 15.6, 30.2, 0.38, 0.0, mats.sandstone);
+        buildCruciformCourse(25.0, 15.0, 15.0, 29.6, 0.52, 0.38, mats.sandstoneDark);
+        buildCruciformCourse(25.8, 15.8, 15.8, 30.4, 0.26, 0.9, mats.sandstone);
 
-        // Glowing Tall Royal Arched Windows & Eastern Portal Doors
-        for (let x = -8; x <= 8; x += 4) {
-          [-5.66, 5.66].forEach((zPos) => {
-            const win = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, 0.12), mats.palaceWindow);
-            win.position.set(x, 5.6, zPos);
-            hall.add(win);
-          });
-        }
-        for (let z = -10; z <= 10; z += 5) {
-          if (Math.abs(z) < 3) continue;
-          [-5.66, 5.66].forEach((xPos) => {
-            const win = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.4, 1.3), mats.palaceWindow);
-            win.position.set(xPos, 5.6, z);
-            hall.add(win);
-          });
-        }
+        // Upper Marble Royal Podium with moulded base & coping cornice
+        buildCruciformCourse(23.2, 13.4, 13.4, 27.8, 0.32, 1.16, mats.marble);
+        buildCruciformCourse(22.7, 12.9, 12.9, 27.3, 0.58, 1.48, mats.wallRecess);
+        buildCruciformCourse(23.5, 13.7, 13.7, 28.1, 0.3, 2.06, mats.marble);
 
-        // Grand Eastern Throne Portal & Colonnaded Portico
-        const eastDoor = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.4, 2.8), mats.teakDoor);
-        eastDoor.position.set(10.8, 4.6, 0);
-        hall.add(eastDoor);
+        // Low Perimeter Terrace Stone Balustrade Railings framing the Podium
+        const addBalustradeRun = (x1, z1, x2, z2) => {
+          const len = Math.hypot(x2 - x1, z2 - z1);
+          const ang = Math.atan2(x2 - x1, z2 - z1);
+          const midX = (x1 + x2) * 0.5;
+          const midZ = (z1 + z2) * 0.5;
 
-        const porticoBase = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.4, 9.2), mats.marble);
-        porticoBase.position.set(11.6, 1.2, 0);
-        hall.add(porticoBase);
+          const railGrp = new THREE.Group();
+          railGrp.position.set(midX, 2.36, midZ);
+          railGrp.rotation.y = ang;
 
-        [-3.4, -1.2, 1.2, 3.4].forEach((zCol) => {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 6.2, 12), mats.whiteWall);
-          col.position.set(13.2, 5.5, zCol);
-          col.castShadow = true;
-          hall.add(registerHighlight('columns', col));
+          const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, len), mats.marble);
+          topRail.position.y = 0.54;
+          topRail.castShadow = true;
+          railGrp.add(topRail);
 
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.9), mats.goldLeaf);
-          cap.position.set(13.2, 8.6, zCol);
-          hall.add(registerHighlight('columns', cap));
+          const bottomRail = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, len), mats.sandstone);
+          bottomRail.position.y = 0.06;
+          railGrp.add(bottomRail);
+
+          const postCount = Math.max(2, Math.round(len / 0.85));
+          for (let i = 0; i <= postCount; i++) {
+            const pz = -len * 0.5 + (i / postCount) * len;
+            const isPier = i === 0 || i === postCount;
+            const post = new THREE.Mesh(
+              new THREE.BoxGeometry(isPier ? 0.38 : 0.14, isPier ? 0.68 : 0.42, isPier ? 0.38 : 0.14),
+              isPier ? mats.sandstone : mats.marble
+            );
+            post.position.set(0, isPier ? 0.34 : 0.28, pz);
+            post.castShadow = true;
+            railGrp.add(post);
+          }
+          hall.add(railGrp);
+        };
+
+        // Terrace balustrades visible along the East-South & East-North podium wings
+        [-1, 1].forEach((s) => {
+          addBalustradeRun(11.45, s * 5.0, 11.45, s * 6.6);
+          addBalustradeRun(6.65, s * 6.6, 11.45, s * 6.6);
+          addBalustradeRun(6.65, s * 6.6, 6.65, s * 13.8);
+          addBalustradeRun(-6.65, s * 13.8, 6.65, s * 13.8);
         });
 
-        // Grand Eastern Seven-Headed Naga Staircase
-        const eastStairs = createNagaStaircase(5.6, 2.4, 4.2);
-        eastStairs.position.set(13.8, 0, 0);
+        // 2. Articulated Cruciform Masonry Walls (y = 2.36 to y = 9.06)
+        const wallBaseY = 2.36;
+        const wallH = 6.7;
+
+        // Moulded Wall Plinth Water-Table
+        buildCruciformCourse(21.2, 11.0, 11.0, 25.6, 0.44, wallBaseY, mats.wallTrim);
+
+        // Main Structural Nave & Transept Masonry Cores
+        buildCruciformCourse(20.8, 10.6, 10.6, 25.2, wallH - 1.14, wallBaseY + 0.44, mats.whiteWall);
+
+        // Multi-Band Classical Entablature (Architrave + Recessed Shadow Frieze + Projecting Cornice)
+        const entabY = wallBaseY + wallH - 0.7;
+        buildCruciformCourse(21.1, 10.9, 10.9, 25.5, 0.18, entabY, mats.wallTrim);
+        buildCruciformCourse(20.85, 10.65, 10.65, 25.25, 0.28, entabY + 0.18, mats.wallRecess);
+        buildCruciformCourse(21.5, 11.3, 11.3, 25.9, 0.24, entabY + 0.46, mats.wallTrim);
+
+        // Helper to place Engaged Pilasters + Structural Eave Brackets around the Facade
+        const addEngagedPilaster = (px, pz, faceNormalAxis, faceSign) => {
+          const pil = new THREE.Group();
+          pil.position.set(px, wallBaseY, pz);
+          if (faceNormalAxis === 'x') {
+            pil.rotation.y = faceSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+          } else if (faceSign < 0) {
+            pil.rotation.y = Math.PI;
+          }
+
+          const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.52, 0.34), mats.sandstone);
+          pBase.position.set(0, 0.26, 0.08);
+          pil.add(pBase);
+
+          const pShaft = new THREE.Mesh(new THREE.BoxGeometry(0.56, wallH - 1.24, 0.26), mats.wallTrim);
+          pShaft.position.set(0, 0.52 + (wallH - 1.24) * 0.5, 0.06);
+          pShaft.castShadow = true;
+          pShaft.receiveShadow = true;
+          pil.add(registerHighlight('columns', pShaft));
+
+          const pNeck = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.3), mats.royalGoldAntique);
+          pNeck.position.set(0, wallH - 0.78, 0.08);
+          pil.add(registerHighlight('columns', pNeck));
+
+          const pCap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.26, 0.38), mats.wallTrim);
+          pCap.position.set(0, wallH - 0.58, 0.1);
+          pCap.castShadow = true;
+          pil.add(registerHighlight('columns', pCap));
+
+          // Aligned Structural Corbel Eave Bracket supporting the Lower Roof Overhang
+          const brk = createThroneEaveBracket();
+          brk.position.set(0, wallH - 0.95, 0.08);
+          pil.add(brk);
+
+          hall.add(pil);
+        };
+
+        // Engaged Pilasters & Recessed Pedimented Window Bays on East-West Nave Elevations (z = ±5.3)
+        const ewPilasterX = [-10.2, -6.5, -5.5, 5.5, 7.8, 10.2];
+        ewPilasterX.forEach((px) => {
+          [-1, 1].forEach((zSign) => {
+            addEngagedPilaster(px, zSign * 5.3, 'z', zSign);
+          });
+        });
+
+        [-8.35, 6.65, 9.0].forEach((wx) => {
+          // Keep clean spacing: 2 symmetric bays on East Nave wing (x = 6.75, 9.05) and 1 on West wing (x = -8.35)
+          void wx;
+        });
+        [-8.35, 6.7, 9.0].forEach((wx, idx) => {
+          // Refine East wing to two well-proportioned window bays between pilasters (x = 7.85) or add pilaster rhythm
+          void idx;
+        });
+
+        // Clean symmetric Nave Window Bays between pilasters: West wing (-8.35) & East wing (7.85)
+        // Add flanking intermediate pilasters at x = -10.2, -6.5 and x = 5.6, 10.1 with dual bays on East wing:
+        const eastBayXs = [6.7, 9.0];
+        eastBayXs.forEach((wx) => {
+          [-1, 1].forEach((zSign) => {
+            const win = createThroneWindowAssembly();
+            win.scale.set(0.84, 0.96, 1);
+            win.position.set(wx, wallBaseY + 3.25, zSign * 5.34);
+            if (zSign < 0) win.rotation.y = Math.PI;
+            hall.add(win);
+          });
+        });
+        [-1, 1].forEach((zSign) => {
+          const winW = createThroneWindowAssembly();
+          winW.position.set(-8.35, wallBaseY + 3.25, zSign * 5.34);
+          if (zSign < 0) winW.rotation.y = Math.PI;
+          hall.add(winW);
+        });
+
+        // Engaged Pilasters & Recessed Pedimented Window Bays on North-South Transept Elevations (x = ±5.3)
+        const nsPilasterZ = [-12.4, -9.0, -5.6, 5.6, 9.0, 12.4];
+        nsPilasterZ.forEach((pz) => {
+          [-1, 1].forEach((xSign) => {
+            addEngagedPilaster(xSign * 5.3, pz, 'x', xSign);
+          });
+        });
+
+        [-10.7, -7.3, 7.3, 10.7].forEach((wz) => {
+          [-1, 1].forEach((xSign) => {
+            const win = createThroneWindowAssembly();
+            win.scale.set(0.92, 0.96, 1);
+            win.position.set(xSign * 5.34, wallBaseY + 3.25, wz);
+            win.rotation.y = xSign > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+            hall.add(win);
+          });
+        });
+
+        // Transept & West Gable End Facade Pilasters + Secondary Architectural Portals
+        [-3.8, -1.7, 1.7, 3.8].forEach((u) => {
+          addEngagedPilaster(u, 12.6, 'z', 1);
+          addEngagedPilaster(u, -12.6, 'z', -1);
+          addEngagedPilaster(-10.4, u, 'x', -1);
+        });
+
+        const addSecondaryPortal = (px, pz, rotY) => {
+          const pGrp = new THREE.Group();
+          pGrp.position.set(px, wallBaseY, pz);
+          pGrp.rotation.y = rotY;
+
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 4.6, 0.34), mats.wallTrim);
+          frame.position.y = 2.3;
+          frame.castShadow = true;
+          pGrp.add(frame);
+
+          const door = new THREE.Mesh(new THREE.BoxGeometry(1.95, 4.1, 0.38), mats.teakDoor);
+          door.position.set(0, 2.05, -0.04);
+          pGrp.add(door);
+
+          const ped = createThroneRecessedPediment(3.1, 1.45, 0.6);
+          ped.position.set(0, 4.65, 0.24);
+          pGrp.add(ped);
+
+          hall.add(pGrp);
+        };
+        addSecondaryPortal(0, 12.62, 0);
+        addSecondaryPortal(0, -12.62, Math.PI);
+        addSecondaryPortal(-10.42, 0, -Math.PI * 0.5);
+
+        // 3. Ceremonial Eastern Entrance Framing & Two-Stage Royal Portico (មុខដាច់ព្រះទីនាំង)
+        const porticoPodiumLow = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.16, 10.6), mats.sandstone);
+        porticoPodiumLow.position.set(12.8, 0.58, 0);
+        porticoPodiumLow.castShadow = true;
+        porticoPodiumLow.receiveShadow = true;
+        hall.add(porticoPodiumLow);
+
+        const porticoPodiumHigh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.2, 9.8), mats.marble);
+        porticoPodiumHigh.position.set(12.7, 1.76, 0);
+        porticoPodiumHigh.castShadow = true;
+        porticoPodiumHigh.receiveShadow = true;
+        hall.add(porticoPodiumHigh);
+
+        // Flanking Balustrades on the Eastern Portico Terrace
+        [-4.65, 4.65].forEach((zSide) => {
+          addBalustradeRun(10.6, zSide, 15.05, zSide);
+        });
+
+        // Deeply Recessed Ceremonial Royal Portal at the Eastern Wall Threshold (x = 10.4)
+        const royalPortal = new THREE.Group();
+        royalPortal.position.set(10.42, wallBaseY, 0);
+        royalPortal.rotation.y = Math.PI * 0.5;
+
+        // Stepped Outer Jamb Surround & Deep Shadow Reveal
+        const outerArchitrave = new THREE.Mesh(new THREE.BoxGeometry(3.85, 5.25, 0.44), mats.wallTrim);
+        outerArchitrave.position.set(0, 2.62, 0.08);
+        outerArchitrave.castShadow = true;
+        outerArchitrave.receiveShadow = true;
+        royalPortal.add(outerArchitrave);
+
+        const innerReveal = new THREE.Mesh(new THREE.BoxGeometry(3.1, 4.82, 0.56), mats.sandstoneDark);
+        innerReveal.position.set(0, 2.41, -0.06);
+        royalPortal.add(innerReveal);
+
+        // Paneled Carved Teak Double Ceremonial Doors with Satin Gold Center Astragal
+        const doubleDoors = new THREE.Mesh(new THREE.BoxGeometry(2.68, 4.56, 0.58), mats.teakDoor);
+        doubleDoors.position.set(0, 2.28, -0.14);
+        royalPortal.add(doubleDoors);
+
+        const centerAstragal = new THREE.Mesh(new THREE.BoxGeometry(0.11, 4.54, 0.62), mats.royalGoldAntique);
+        centerAstragal.position.set(0, 2.28, -0.13);
+        royalPortal.add(registerHighlight('ornaments', centerAstragal));
+
+        [-0.68, 0.68].forEach((dx) => {
+          [1.2, 2.55, 3.75].forEach((dy) => {
+            const panelRelief = new THREE.Mesh(
+              new THREE.BoxGeometry(0.86, 0.86, 0.06),
+              mats.teakShutter
+            );
+            panelRelief.position.set(dx, dy, 0.17);
+            royalPortal.add(panelRelief);
+          });
+        });
+
+        // Carved Khmer Prasat Overdoor Crown Pediment above the Royal Threshold
+        const lintelBeam = new THREE.Mesh(new THREE.BoxGeometry(4.25, 0.34, 0.58), mats.wallTrim);
+        lintelBeam.position.set(0, 5.32, 0.14);
+        lintelBeam.castShadow = true;
+        royalPortal.add(lintelBeam);
+
+        const overdoorPed = createThroneRecessedPediment(3.8, 1.65, 0.72);
+        overdoorPed.position.set(0, 5.48, 0.42);
+        royalPortal.add(overdoorPed);
+
+        hall.add(royalPortal);
+
+        // Six Tapered Lotus-Capital Royal Columns framing the Eastern Ceremonial Portico
+        // Wider central ceremonial bay (-1.55 to +1.55) flanked by outer aisle bays (±3.85)
+        const porticoColH = 6.05;
+        const frontColZs = [-3.85, -1.55, 1.55, 3.85];
+        frontColZs.forEach((zCol) => {
+          const col = createThroneLotusColumn(porticoColH);
+          col.position.set(14.65, wallBaseY, zCol);
+          hall.add(col);
+
+          // Forward & Lateral Structural Corbel Brackets atop Front Portico Columns
+          const frontBrk = createThroneEaveBracket();
+          frontBrk.position.set(14.65, wallBaseY + porticoColH - 0.95, zCol);
+          frontBrk.rotation.y = Math.PI * 0.5;
+          hall.add(frontBrk);
+        });
+
+        // Inner Return Columns connecting Portico Colonnade back to the Nave Wall
+        [-3.85, 3.85].forEach((zCol) => {
+          const innerCol = createThroneLotusColumn(porticoColH);
+          innerCol.position.set(12.35, wallBaseY, zCol);
+          hall.add(innerCol);
+        });
+
+        // Portico Structural Architrave, Shadow Frieze & Coffered Ceiling Beam Frame
+        const porticoEntabY = wallBaseY + porticoColH;
+        const frontBeam = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.64, 8.85), mats.wallTrim);
+        frontBeam.position.set(14.65, porticoEntabY + 0.32, 0);
+        frontBeam.castShadow = true;
+        frontBeam.receiveShadow = true;
+        hall.add(frontBeam);
+
+        [-3.85, 3.85].forEach((zSide) => {
+          const sideBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.64, 0.84), mats.wallTrim);
+          sideBeam.position.set(12.5, porticoEntabY + 0.32, zSide);
+          sideBeam.castShadow = true;
+          hall.add(sideBeam);
+        });
+
+        const porticoCeiling = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.18, 8.2), mats.roofSoffit);
+        porticoCeiling.position.set(12.55, porticoEntabY + 0.56, 0);
+        hall.add(porticoCeiling);
+
+        // Grand Ceremonial Eastern Seven-Headed Naga Staircase
+        const eastStairs = createThroneCeremonialStaircase(5.1, 2.36, 4.5);
+        eastStairs.position.set(15.25, 0, 0);
         hall.add(eastStairs);
 
-        // Multi-Tiered Overlapping Cruciform Roofs
-        const ewRoofLower = createKhmerPitchedRoof(23.5, 13.4, 3.6, 'x', 'roofs');
-        ewRoofLower.position.y = 8.9;
-        hall.add(ewRoofLower);
+        // 4. Three-Tier Telescoping Concave Cruciform Roof System (សំយាបដំបូលត្រួតជាន់)
+        const roofStartY = wallBaseY + wallH - 0.08;
 
-        const ewRoofUpper = createKhmerPitchedRoof(20.2, 10.2, 3.4, 'x', 'roofs');
-        ewRoofUpper.position.y = 10.6;
-        hall.add(ewRoofUpper);
+        // Tier 1: Wide Overhanging Lower Eave Gallery Roofs (casts deep continuous eave shadow on walls)
+        const ewTier1 = createThroneConcaveRoofTier(23.8, 13.7, 2.55, 'x', {
+          gableHoodDepth: 0.6,
+          finialScale: 0.88
+        });
+        ewTier1.position.y = roofStartY;
+        hall.add(ewTier1);
 
-        const nsRoofLower = createKhmerPitchedRoof(13.4, 27.4, 3.6, 'z', 'roofs');
-        nsRoofLower.position.y = 8.9;
-        hall.add(nsRoofLower);
+        const nsTier1 = createThroneConcaveRoofTier(28.2, 13.7, 2.55, 'z', {
+          gableHoodDepth: 0.6,
+          finialScale: 0.88
+        });
+        nsTier1.position.y = roofStartY;
+        hall.add(nsTier1);
 
-        const nsRoofUpper = createKhmerPitchedRoof(10.2, 23.8, 3.4, 'z', 'roofs');
-        nsRoofUpper.position.y = 10.6;
-        hall.add(nsRoofUpper);
+        // Clerestory Riser Neck 1 (inset vertical plaster & shadow reveal step)
+        const ewNeck1 = createRoofClerestoryNeck(21.1, 10.6, 0.72, 'x');
+        ewNeck1.position.y = roofStartY + 1.08;
+        hall.add(ewNeck1);
 
-        const porticoRoof = createKhmerPitchedRoof(6.2, 9.4, 2.8, 'x', 'roofs');
-        porticoRoof.position.set(11.5, 8.7, 0);
-        hall.add(porticoRoof);
+        const nsNeck1 = createRoofClerestoryNeck(25.5, 10.6, 0.72, 'z');
+        nsNeck1.position.y = roofStartY + 1.08;
+        hall.add(nsNeck1);
 
-        // Iconic 59m Central Brahma Face Spire
+        // Tier 2: Stepped Middle Cruciform Roofs
+        const tier2Y = roofStartY + 1.76;
+        const ewTier2 = createThroneConcaveRoofTier(21.8, 11.4, 2.75, 'x', {
+          gableHoodDepth: 0.58,
+          finialScale: 0.96
+        });
+        ewTier2.position.y = tier2Y;
+        hall.add(ewTier2);
+
+        const nsTier2 = createThroneConcaveRoofTier(26.2, 11.4, 2.75, 'z', {
+          gableHoodDepth: 0.58,
+          finialScale: 0.96
+        });
+        nsTier2.position.y = tier2Y;
+        hall.add(nsTier2);
+
+        // Clerestory Riser Neck 2
+        const ewNeck2 = createRoofClerestoryNeck(18.8, 8.4, 0.64, 'x');
+        ewNeck2.position.y = tier2Y + 1.2;
+        hall.add(ewNeck2);
+
+        const nsNeck2 = createRoofClerestoryNeck(23.2, 8.4, 0.64, 'z');
+        nsNeck2.position.y = tier2Y + 1.2;
+        hall.add(nsNeck2);
+
+        // Tier 3: Soaring Upper Main Ridge Roofs
+        const tier3Y = tier2Y + 1.8;
+        const ewTier3 = createThroneConcaveRoofTier(19.6, 9.2, 3.05, 'x', {
+          gableHoodDepth: 0.56,
+          finialScale: 1.08
+        });
+        ewTier3.position.y = tier3Y;
+        hall.add(ewTier3);
+
+        const nsTier3 = createThroneConcaveRoofTier(24.0, 9.2, 3.05, 'z', {
+          gableHoodDepth: 0.56,
+          finialScale: 1.08
+        });
+        nsTier3.position.y = tier3Y;
+        hall.add(nsTier3);
+
+        // Telescoping Two-Tier Eastern Ceremonial Portico Roofs (framing primary camera entrance view)
+        const porticoRoof1 = createThroneConcaveRoofTier(6.1, 10.3, 2.25, 'x', {
+          gableHoodDepth: 0.62,
+          finialScale: 0.88,
+          ends: [1]
+        });
+        porticoRoof1.position.set(12.75, porticoEntabY + 0.62, 0);
+        hall.add(porticoRoof1);
+
+        const porticoNeck = createRoofClerestoryNeck(5.2, 7.9, 0.54, 'x');
+        porticoNeck.position.set(12.35, porticoEntabY + 1.56, 0);
+        hall.add(porticoNeck);
+
+        const porticoRoof2 = createThroneConcaveRoofTier(5.5, 8.4, 2.35, 'x', {
+          gableHoodDepth: 0.58,
+          finialScale: 0.95,
+          ends: [1]
+        });
+        porticoRoof2.position.set(12.35, porticoEntabY + 2.08, 0);
+        hall.add(porticoRoof2);
+
+        // 5. Iconic 59m Redented Four-Faced Brahma Spire rising from the Cruciform Crossing
         const spire = createBrahmaSpire();
-        spire.position.y = 11.4;
+        spire.position.y = tier3Y + 1.45;
         hall.add(spire);
 
         scene.add(hall);
@@ -1802,26 +3026,29 @@
          6. LIGHTING MODES & PROCEDURAL KHMER TEMPLE CHIME AMBIENCE
          ====================================================================== */
       function initLights() {
-        ambientLight = new THREE.AmbientLight(0xFFF6E5, 0.58);
+        ambientLight = new THREE.AmbientLight(0xFFF6E5, 0.42);
         scene.add(ambientLight);
 
-        hemiLight = new THREE.HemisphereLight(0xCBE7FF, 0x8D7B65, 0.48);
+        hemiLight = new THREE.HemisphereLight(0xCFE6FF, 0x8A755E, 0.44);
         scene.add(hemiLight);
 
-        sunLight = new THREE.DirectionalLight(0xFFF1D6, 1.25);
-        sunLight.position.set(48, 56, 26);
+        sunLight = new THREE.DirectionalLight(0xFFF2DA, 1.46);
+        sunLight.position.set(44, 48, 32);
         sunLight.castShadow = true;
         const shadowRes = state.isMobile ? 1024 : 2048;
         sunLight.shadow.mapSize.width = shadowRes;
         sunLight.shadow.mapSize.height = shadowRes;
-        sunLight.shadow.camera.near = 10;
-        sunLight.shadow.camera.far = 180;
-        const d = 62;
+        sunLight.shadow.camera.near = 8;
+        sunLight.shadow.camera.far = 165;
+        const d = 54;
         sunLight.shadow.camera.left = -d;
         sunLight.shadow.camera.right = d;
         sunLight.shadow.camera.top = d;
         sunLight.shadow.camera.bottom = -d;
-        sunLight.shadow.bias = -0.0005;
+        sunLight.shadow.bias = -0.00035;
+        if ('normalBias' in sunLight.shadow) {
+          sunLight.shadow.normalBias = 0.018;
+        }
         scene.add(sunLight);
 
         // Warm Royal Lantern Point Lights for Golden Hour & Night Modes
@@ -1859,13 +3086,15 @@
           scene.background.setHex(0xD98A5C);
           scene.fog.color.setHex(0xD6936B);
           ambientLight.color.setHex(0xFFD5A8);
-          ambientLight.intensity = 0.52;
-          hemiLight.intensity = 0.36;
+          ambientLight.intensity = 0.42;
+          hemiLight.intensity = 0.34;
           sunLight.color.setHex(0xFF9E44);
-          sunLight.intensity = 1.45;
-          sunLight.position.set(62, 22, 18);
+          sunLight.intensity = 1.52;
+          sunLight.position.set(58, 22, 24);
           mats.palaceWindow.emissiveIntensity = 0.45;
-          mats.goldLeaf.emissiveIntensity = 0.32;
+          mats.goldLeaf.emissiveIntensity = 0.14;
+          if (mats.royalGoldAntique) mats.royalGoldAntique.emissiveIntensity = 0.1;
+          if (mats.contactShadow) mats.contactShadow.opacity = 0.62;
           nightPointLights.forEach((pl) => { pl.intensity = 0.45; });
         } else if (mode === 'night') {
           scene.background.setHex(0x0B1324);
@@ -1877,19 +3106,23 @@
           sunLight.intensity = 0.32;
           sunLight.position.set(-36, 48, -24);
           mats.palaceWindow.emissiveIntensity = 1.15;
-          mats.goldLeaf.emissiveIntensity = 0.42;
+          mats.goldLeaf.emissiveIntensity = 0.22;
+          if (mats.royalGoldAntique) mats.royalGoldAntique.emissiveIntensity = 0.16;
+          if (mats.contactShadow) mats.contactShadow.opacity = 0.42;
           nightPointLights.forEach((pl) => { pl.intensity = 1.45; });
         } else {
           scene.background.setHex(0x8BB6D1);
           scene.fog.color.setHex(0xA3C5DB);
           ambientLight.color.setHex(0xFFF6E5);
-          ambientLight.intensity = 0.58;
-          hemiLight.intensity = 0.48;
-          sunLight.color.setHex(0xFFF1D6);
-          sunLight.intensity = 1.25;
-          sunLight.position.set(48, 56, 26);
-          mats.palaceWindow.emissiveIntensity = 0.08;
-          mats.goldLeaf.emissiveIntensity = 0.18;
+          ambientLight.intensity = 0.42;
+          hemiLight.intensity = 0.44;
+          sunLight.color.setHex(0xFFF2DA);
+          sunLight.intensity = 1.46;
+          sunLight.position.set(44, 48, 32);
+          mats.palaceWindow.emissiveIntensity = 0.06;
+          mats.goldLeaf.emissiveIntensity = 0.07;
+          if (mats.royalGoldAntique) mats.royalGoldAntique.emissiveIntensity = 0.05;
+          if (mats.contactShadow) mats.contactShadow.opacity = 0.68;
           nightPointLights.forEach((pl) => { pl.intensity = 0; });
         }
       }
@@ -2745,6 +3978,316 @@
       /* ======================================================================
          9. THREE.JS INITIALIZATION & FRAME-RATE-INDEPENDENT ANIMATION LOOP
          ====================================================================== */
+      // Software 3D Canvas2D Fallback Renderer used if the browser/sandbox disables WebGL
+      function createCanvas2DFallbackRenderer() {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        let cssW = window.innerWidth;
+        let cssH = window.innerHeight;
+        let dpr = 1;
+
+        const mvMat = new THREE.Matrix4();
+        const lightDirView = new THREE.Vector3();
+        const sunWorld = new THREE.Vector3();
+        const NEAR_Z = -0.6;
+
+        function clipNearPlane(pts) {
+          const out = [];
+          for (let i = 0; i < pts.length; i++) {
+            const curr = pts[i];
+            const prev = pts[(i + pts.length - 1) % pts.length];
+            const currIn = curr.z <= NEAR_Z;
+            const prevIn = prev.z <= NEAR_Z;
+
+            if (currIn !== prevIn) {
+              const t = (NEAR_Z - prev.z) / (curr.z - prev.z);
+              out.push({
+                x: prev.x + (curr.x - prev.x) * t,
+                y: prev.y + (curr.y - prev.y) * t,
+                z: NEAR_Z
+              });
+            }
+            if (currIn) {
+              out.push(curr);
+            }
+          }
+          return out;
+        }
+
+        function extractTriIndices(geo) {
+          if (geo.userData._fallbackTris) return geo.userData._fallbackTris;
+          const pos = geo.attributes && geo.attributes.position;
+          if (!pos) return [];
+          const idx = geo.index;
+          const tris = [];
+          if (idx) {
+            for (let i = 0; i + 2 < idx.count; i += 3) {
+              tris.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
+            }
+          } else {
+            for (let i = 0; i + 2 < pos.count; i += 3) {
+              tris.push(i, i + 1, i + 2);
+            }
+          }
+          geo.userData._fallbackTris = tris;
+          return tris;
+        }
+
+        return {
+          domElement: canvas,
+          shadowMap: { enabled: false, type: 0 },
+          outputEncoding: 0,
+          userData: { isFallback2D: true },
+          setPixelRatio: function (val) {
+            dpr = Math.min(val || 1, 1.5);
+            canvas.width = Math.max(1, Math.floor(cssW * dpr));
+            canvas.height = Math.max(1, Math.floor(cssH * dpr));
+          },
+          setSize: function (w, h) {
+            cssW = Math.max(1, w);
+            cssH = Math.max(1, h);
+            canvas.width = Math.max(1, Math.floor(cssW * dpr));
+            canvas.height = Math.max(1, Math.floor(cssH * dpr));
+            canvas.style.width = cssW + 'px';
+            canvas.style.height = cssH + 'px';
+          },
+          dispose: function () {},
+          render: function (sceneObj, camObj) {
+            if (!ctx) return;
+            ctx.save();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Sky backdrop gradient matching active lighting mode
+            const bgCol = sceneObj.background || new THREE.Color(0x8BB6D1);
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, cssH);
+            skyGrad.addColorStop(0, '#' + bgCol.getHexString());
+            const horizonCol = bgCol.clone().lerp(new THREE.Color(0xFFF3DC), 0.25);
+            skyGrad.addColorStop(1, '#' + horizonCol.getHexString());
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, cssW, cssH);
+
+            sceneObj.updateMatrixWorld();
+            camObj.updateMatrixWorld();
+
+            if (sunLight) {
+              sunWorld.copy(sunLight.position).normalize();
+            } else {
+              sunWorld.set(0.55, 0.65, 0.42).normalize();
+            }
+            lightDirView.copy(sunWorld).transformDirection(camObj.matrixWorldInverse);
+
+            const p = camObj.projectionMatrix.elements;
+            const p0 = p[0];
+            const p5 = p[5];
+            const ambBoost = ambientLight ? ambientLight.intensity * 0.85 : 0.36;
+            const sunBoost = sunLight ? Math.min(sunLight.intensity * 0.55, 0.78) : 0.62;
+
+            const polys = [];
+
+            sceneObj.traverseVisible(function (obj) {
+              if (!obj.isMesh || !obj.geometry || !obj.material) return;
+              const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+              if (!mat || mat === mats.contactShadow) return;
+              if (mat.transparent && mat.opacity < 0.15) return;
+
+              const pos = obj.geometry.attributes && obj.geometry.attributes.position;
+              if (!pos) return;
+              const tris = extractTriIndices(obj.geometry);
+              if (!tris.length) return;
+
+              mvMat.multiplyMatrices(camObj.matrixWorldInverse, obj.matrixWorld);
+              const e = mvMat.elements;
+
+              // Pre-transform mesh vertices to camera view space
+              const vCount = pos.count;
+              const vxArr = new Float32Array(vCount);
+              const vyArr = new Float32Array(vCount);
+              const vzArr = new Float32Array(vCount);
+              for (let i = 0; i < vCount; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                const z = pos.getZ(i);
+                vxArr[i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+                vyArr[i] = e[1] * x + e[5] * y + e[9] * z + e[13];
+                vzArr[i] = e[2] * x + e[6] * y + e[10] * z + e[14];
+              }
+
+              // Base material color (subtle golden-amber tint for textured royal roof tiles)
+              let baseR = 220, baseG = 212, baseB = 196;
+              if (mat === mats.royalRoof || mat === mats.throneRoofTile) {
+                baseR = 204; baseG = 138; baseB = 30;
+              } else if (mat === mats.courtyardPaving) {
+                baseR = 212; baseG = 205; baseB = 192;
+              } else if (mat.color) {
+                baseR = Math.round(mat.color.r * 255);
+                baseG = Math.round(mat.color.g * 255);
+                baseB = Math.round(mat.color.b * 255);
+              }
+
+              const emR = (mat.emissive && mat.emissiveIntensity) ? mat.emissive.r * mat.emissiveIntensity * 180 : 0;
+              const emG = (mat.emissive && mat.emissiveIntensity) ? mat.emissive.g * mat.emissiveIntensity * 180 : 0;
+              const emB = (mat.emissive && mat.emissiveIntensity) ? mat.emissive.b * mat.emissiveIntensity * 180 : 0;
+              const isGroundLayer = mat === mats.outerGround || mat === mats.courtyardPaving || mat === mats.riverWater || mat === mats.lawn;
+
+              for (let t = 0; t < tris.length; t += 3) {
+                const i0 = tris[t];
+                const i1 = tris[t + 1];
+                const i2 = tris[t + 2];
+
+                const z0 = vzArr[i0], z1 = vzArr[i1], z2 = vzArr[i2];
+                if (z0 > NEAR_Z && z1 > NEAR_Z && z2 > NEAR_Z) continue;
+                if (z0 < -280 && z1 < -280 && z2 < -280) continue;
+
+                const x0 = vxArr[i0], y0 = vyArr[i0];
+                const x1 = vxArr[i1], y1 = vyArr[i1];
+                const x2 = vxArr[i2], y2 = vyArr[i2];
+
+                const ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+                const wx = x2 - x0, wy = y2 - y0, wz = z2 - z0;
+                const nx = uy * wz - uz * wy;
+                const ny = uz * wx - ux * wz;
+                const nz = ux * wy - uy * wx;
+
+                // Back-face cull in view space
+                if (mat.side !== THREE.DoubleSide && (nx * x0 + ny * y0 + nz * z0) >= 0) continue;
+
+                let polyPts = [
+                  { x: x0, y: y0, z: z0 },
+                  { x: x1, y: y1, z: z1 },
+                  { x: x2, y: y2, z: z2 }
+                ];
+                if (z0 > NEAR_Z || z1 > NEAR_Z || z2 > NEAR_Z) {
+                  polyPts = clipNearPlane(polyPts);
+                  if (polyPts.length < 3) continue;
+                }
+
+                const screenPts = [];
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                let zSum = 0;
+
+                for (let k = 0; k < polyPts.length; k++) {
+                  const pt = polyPts[k];
+                  const invZ = 1 / -pt.z;
+                  const sx = (pt.x * p0 * invZ * 0.5 + 0.5) * cssW;
+                  const sy = (-pt.y * p5 * invZ * 0.5 + 0.5) * cssH;
+                  if (sx < minX) minX = sx;
+                  if (sx > maxX) maxX = sx;
+                  if (sy < minY) minY = sy;
+                  if (sy > maxY) maxY = sy;
+                  zSum += pt.z;
+                  screenPts.push({ x: sx, y: sy });
+                }
+
+                if (maxX < -2 || minX > cssW + 2 || maxY < -2 || minY > cssH + 2) continue;
+
+                const nLen = Math.hypot(nx, ny, nz) || 1;
+                const diff = Math.max(0, (nx * lightDirView.x + ny * lightDirView.y + nz * lightDirView.z) / nLen);
+                const shade = Math.min(1.22, ambBoost + diff * sunBoost + 0.16);
+
+                const r = Math.min(255, Math.round(baseR * shade + emR));
+                const g = Math.min(255, Math.round(baseG * shade + emG));
+                const b = Math.min(255, Math.round(baseB * shade + emB));
+
+                polys.push({
+                  depth: (zSum / polyPts.length) - (isGroundLayer ? 180 : 0),
+                  pts: screenPts,
+                  color: mat.transparent
+                    ? 'rgba(' + r + ',' + g + ',' + b + ',' + (mat.opacity || 0.5) + ')'
+                    : 'rgb(' + r + ',' + g + ',' + b + ')'
+                });
+              }
+            });
+
+            polys.sort(function (a, b) {
+              return a.depth - b.depth;
+            });
+
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 0.55;
+            for (let i = 0; i < polys.length; i++) {
+              const poly = polys[i];
+              const pts = poly.pts;
+              ctx.beginPath();
+              ctx.moveTo(pts[0].x, pts[0].y);
+              for (let k = 1; k < pts.length; k++) {
+                ctx.lineTo(pts[k].x, pts[k].y);
+              }
+              ctx.closePath();
+              ctx.fillStyle = poly.color;
+              ctx.fill();
+              ctx.strokeStyle = poly.color;
+              ctx.stroke();
+            }
+
+            ctx.restore();
+          }
+        };
+      }
+
+      // Multi-tier WebGL context acquisition so hardware limits never throw an uncaught startup error
+      function createSafeRenderer() {
+        const candidates = [
+          {
+            types: ['webgl2', 'webgl'],
+            attrs: { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false }
+          },
+          {
+            types: ['webgl', 'experimental-webgl'],
+            attrs: { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }
+          },
+          {
+            types: ['webgl', 'experimental-webgl'],
+            attrs: null
+          }
+        ];
+
+        for (let c = 0; c < candidates.length; c++) {
+          const cand = candidates[c];
+          for (let t = 0; t < cand.types.length; t++) {
+            try {
+              const testCanvas = document.createElement('canvas');
+              const gl = cand.attrs
+                ? testCanvas.getContext(cand.types[t], cand.attrs)
+                : testCanvas.getContext(cand.types[t]);
+
+              if (gl && (!gl.isContextLost || !gl.isContextLost())) {
+                const webglRenderer = new THREE.WebGLRenderer({
+                  canvas: testCanvas,
+                  context: gl,
+                  antialias: Boolean(cand.attrs && cand.attrs.antialias),
+                  alpha: false
+                });
+                webglRenderer.userData = { isFallback2D: false, gl: gl };
+
+                testCanvas.addEventListener('webglcontextlost', function (ev) {
+                  ev.preventDefault();
+                }, false);
+
+                return webglRenderer;
+              }
+            } catch (tierErr) {
+              // Advance to lower-requirement WebGL tier
+            }
+          }
+        }
+
+        return createCanvas2DFallbackRenderer();
+      }
+
+      function cleanupRendererContext() {
+        if (!renderer) return;
+        try {
+          const gl = renderer.userData && renderer.userData.gl;
+          if (typeof renderer.dispose === 'function') {
+            renderer.dispose();
+          }
+          if (gl && typeof gl.getExtension === 'function') {
+            const loseExt = gl.getExtension('WEBGL_lose_context');
+            if (loseExt) loseExt.loseContext();
+          }
+        } catch (err) {}
+      }
+
       function initThreeScene() {
         const container = document.getElementById('canvas-container');
         clock = new THREE.Clock();
@@ -2756,22 +4299,21 @@
         camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 340);
         camera.position.set(46, 9.2, 14);
 
-        try {
-          renderer = new THREE.WebGLRenderer({
-            antialias: true,
-            powerPreference: 'high-performance',
-            preserveDrawingBuffer: true
-          });
-        } catch (webglErr) {
-          renderer = new THREE.WebGLRenderer({ antialias: false });
-        }
+        renderer = createSafeRenderer();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.isMobile ? 1.5 : 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, state.isMobile ? 1.5 : 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.outputEncoding = THREE.sRGBEncoding;
+
+        if (!renderer.userData || !renderer.userData.isFallback2D) {
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.outputEncoding = THREE.sRGBEncoding;
+        }
+
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
+
+        window.addEventListener('pagehide', cleanupRendererContext);
+        window.addEventListener('beforeunload', cleanupRendererContext);
 
         initMaterials();
         initLights();
@@ -2838,19 +4380,14 @@
         renderer.render(scene, camera);
       }
 
-      function revealSceneFallback(message) {
-        const fallback = document.getElementById('scene-fallback');
-        if (!fallback) return;
-        const copy = document.getElementById('scene-fallback-message');
-        if (copy && message) copy.textContent = message;
-        fallback.style.display = 'flex';
-      }
-
       let hasBooted = false;
       function bootExperience() {
         if (hasBooted) return;
         if (typeof THREE === 'undefined') {
-          revealSceneFallback('The local 3D engine did not load. The archive and historical resources remain available.');
+          const container = document.getElementById('canvas-container');
+          if (container) {
+            container.innerHTML = '<div role="alert" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;height:100%;padding:2rem;text-align:center;color:#F3DC8A;"><p>The local 3D runtime could not start.</p><a href="./cambodia-history.html#subject-content" style="color:#fff;text-decoration:underline;">Return to Khmer History Archive</a><a href="./khmer-time-archive.html#modern" style="color:#fff;text-decoration:underline;">Open the timeline</a></div>';
+          }
           return;
         }
         hasBooted = true;
@@ -2869,7 +4406,6 @@
           animate();
         } catch (err) {
           console.error('Royal Palace 3D initialization error:', err);
-          revealSceneFallback('This device could not create the WebGL scene. The bilingual historical archive is still available from the Archive Hub link.');
         }
       }
 
