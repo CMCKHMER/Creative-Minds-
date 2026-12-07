@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<!-- The Royal Palace of Cambodia — Standalone 3D Heritage Experience -->
+<html lang="en" class="h-full">
+<!-- Royal Palace of Cambodia — 3D Heritage Experience -->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Explore Phnom Penh’s Royal Palace in a bilingual 3D heritage exhibit featuring the Throne Hall, Moonlight Pavilion, royal courts, and Silver Pagoda.">
+  <title>The Royal Palace of Cambodia — 3D Heritage Experience</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237A1C1C'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='%23F3DC8A'>☸</text></svg>" />
+
+  <script src="../assets/js/cmc-auth-gate.js"></script>
+  <!-- Google Fonts: Classical Serif, Clean UI Sans, and Khmer Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&family=Kantumruy+Pro:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./royal-palace-utilities.css" />
+
+  <!-- Three.js r128 -->
+  <script src="../assets/vendor/three-r128.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0E0D0B;
+      color: #F7F3E8;
+      font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+    }
+
+    /* Fullscreen Interactive WebGL Container */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    #scene-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 20%, #30231b, #0E0D0B 72%);
+      color: #F7F3E8;
+      text-align: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Essential utility fallbacks before Tailwind JIT finishes */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Lock hidden UI containers so they cannot intercept 3D camera gestures */
+    .ui-locked,
+    .ui-locked * {
+      pointer-events: none !important;
+    }
+
+    /* Museum Frosted Glass Surfaces */
+    .museum-glass {
+      background: rgba(16, 14, 12, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .museum-glass-subtle {
+      background: rgba(26, 23, 19, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(212, 175, 55, 0.18);
+    }
+
+    /* Accessibility Modes */
+    body.high-contrast .museum-glass,
+    body.high-contrast .museum-glass-subtle {
+      background: rgba(5, 5, 5, 0.96) !important;
+      border-color: #F3DC8A !important;
+    }
+
+    body.large-text {
+      font-size: 112%;
+    }
+    body.large-text #card-summary,
+    body.large-text #drawer-body {
+      font-size: 1.02rem;
+      line-height: 1.7;
+    }
+
+    body.reduced-motion *,
+    body.reduced-motion *::before,
+    body.reduced-motion *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+
+    /* 3D Projected Hotspot Markers */
+    .palace-hotspot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 12;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+
+    .palace-hotspot:hover {
+      transform: translate(-50%, -50%) scale(1.1);
+      z-index: 16;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+
+    .hotspot-ring {
+      animation: pulseRing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    /* Custom Scrollbars */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-khmer-gold selection:text-stone-950">
+
+  <!-- 1. THREE.JS 3D VIEWPORT -->
+  <div id="canvas-container" aria-label="Interactive 3D view of the Royal Palace of Cambodia"></div>
+  <div id="scene-fallback" role="alert" aria-live="assertive">
+    <div class="museum-glass max-w-xl rounded-3xl p-6 sm:p-8">
+      <p class="font-display text-xl sm:text-2xl text-khmer-goldLight">3D view unavailable</p>
+      <p id="scene-fallback-message" class="mt-3 text-sm text-stone-200 leading-relaxed">This browser could not start the interactive 3D scene. You can still return to the Khmer History Archive and its accessible historical resources.</p>
+      <a href="./cambodia-history.html#subject-content" class="inline-flex min-h-11 items-center mt-5 rounded-full bg-khmer-gold px-5 py-2 text-sm font-semibold text-stone-950">Return to Archive Hub</a>
+    </div>
+  </div>
+
+  <!-- 2. PROJECTED 3D HOTSPOTS OVERLAY -->
+  <div id="hotspots-layer" class="fixed inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
+  <!-- 3. OPENING CINEMATIC CURTAIN & TITLE CARD -->
+  <div id="cinematic-curtain" style="opacity: 0;" class="hidden fixed inset-0 z-30 bg-stone-950 pointer-events-none transition-opacity duration-700"></div>
+
+  <section id="opening-overlay" class="hidden fixed inset-0 z-40 flex flex-col items-center justify-between py-10 px-6 text-center pointer-events-none transition-opacity duration-700">
+    <div class="w-full flex justify-between max-w-6xl mx-auto">
+      <a href="./cambodia-history.html#subject-content" class="pointer-events-auto min-h-11 inline-flex items-center px-4 py-1.5 rounded-full museum-glass-subtle text-xs tracking-widest uppercase text-stone-300 hover:text-khmer-goldLight hover:border-khmer-gold transition" aria-label="Return to Khmer History Archive">← Archive Hub</a>
+      <button id="btn-skip-intro" type="button" class="pointer-events-auto px-4 py-1.5 rounded-full museum-glass-subtle text-xs tracking-widest uppercase text-stone-300 hover:text-khmer-goldLight hover:border-khmer-gold transition">
+        Skip Intro →
+      </button>
+    </div>
+
+    <div id="opening-title-group" class="max-w-2xl mx-auto opacity-0 translate-y-3 transition-all duration-1000 space-y-3">
+      <p class="text-xs sm:text-sm tracking-[0.32em] uppercase text-khmer-goldLight/90 font-medium">
+        Phnom Penh • Kingdom of Cambodia • Est. 1866
+      </p>
+      <h1 class="font-display text-3xl sm:text-5xl md:text-6xl font-semibold text-khmer-ivory drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
+        The Royal Palace
+      </h1>
+      <p class="font-khmer text-lg sm:text-2xl text-khmer-goldLight/95 drop-shadow">
+        ព្រះបរមរាជវាំងនៃព្រះរាជាណាចក្រកម្ពុជា
+      </p>
+      <p class="text-xs sm:text-sm text-stone-200/90 max-w-lg mx-auto leading-relaxed drop-shadow">
+        Step through Victory Gate into the sacred gilded courts of the Throne Hall, Moonlight Pavilion, and Silver Pagoda.
+      </p>
+    </div>
+
+    <div id="explore-cta-wrap" class="opacity-0 translate-y-2 pointer-events-none transition-all duration-700 pb-4">
+      <button id="btn-enter-experience" type="button" class="pointer-events-auto px-7 py-3 rounded-full bg-gradient-to-r from-khmer-goldDeep via-khmer-gold to-khmer-goldLight text-stone-950 font-semibold text-xs sm:text-sm tracking-widest uppercase shadow-[0_0_32px_rgba(212,175,55,0.55)] hover:scale-105 active:scale-95 transition-transform">
+        Enter the Royal Compound
+      </button>
+    </div>
+  </section>
+
+  <!-- 4. TOP NAVIGATION HEADER -->
+  <header id="main-ui-header" class="ui-locked fixed top-0 inset-x-0 z-20 p-3 sm:p-4 opacity-0 transition-opacity duration-700 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand / Monument Title -->
+        <div class="pointer-events-auto museum-glass px-3.5 py-2 rounded-2xl flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-khmer-gold to-khmer-red flex items-center justify-center text-stone-950 font-display font-bold text-sm shadow">
+            ព្រះ
+          </div>
+          <div>
+            <h2 id="ui-brand-title" class="font-display text-xs sm:text-sm font-semibold text-khmer-ivory tracking-wide leading-tight">
+              Royal Palace of Cambodia
+            </h2>
+            <p id="ui-brand-sub" class="font-khmer text-[11px] text-khmer-goldLight/85 leading-tight">
+              ព្រះបរមរាជវាំងភ្នំពេញ • 1866
+            </p>
+          </div>
+        </div>
+
+        <!-- Experience Mode Tabs -->
+        <nav aria-label="Experience Modes" class="pointer-events-auto museum-glass p-1 rounded-full flex items-center gap-1">
+          <button type="button" data-mode="explore" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium bg-khmer-gold text-stone-950 transition">
+            Explore
+          </button>
+          <button type="button" data-mode="story" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition">
+            Guided Tour
+          </button>
+          <button type="button" data-mode="architecture" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition">
+            Architecture
+          </button>
+        </nav>
+
+        <!-- Environment, Language, Audio & Accessibility Controls -->
+        <div class="pointer-events-auto museum-glass p-1 rounded-full flex items-center gap-1">
+          <button type="button" data-light="day" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-khmer-gold/25 text-khmer-goldLight border border-khmer-gold/40 transition" title="Daylight">
+            ☀ Day
+          </button>
+          <button type="button" data-light="golden" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition" title="Golden Hour">
+            🌅 Golden
+          </button>
+          <button type="button" data-light="night" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition" title="Lantern Night">
+            🌙 Night
+          </button>
+
+          <span class="w-px h-4 bg-stone-700 mx-0.5"></span>
+
+          <button id="btn-lang-toggle" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-khmer font-medium museum-glass-subtle text-khmer-goldLight hover:border-khmer-gold transition" title="Switch Language (English / Khmer)">
+            ខ្មែរ
+          </button>
+
+          <button id="btn-audio-toggle" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center gap-1.5 transition" title="Toggle Temple Chime Ambience">
+            <span id="audio-status-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+            <span>Chimes</span>
+          </button>
+
+          <button id="btn-open-chapters" type="button" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight transition" title="Monument Index">
+            Index
+          </button>
+
+          <button id="btn-open-export" type="button" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-khmer-goldLight hover:border-khmer-gold transition" title="Download HTML or Capture 3D Snapshot">
+            ⬇ Export
+          </button>
+
+          <button id="btn-open-a11y" type="button" class="w-7 h-7 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center text-xs transition" title="Accessibility & Display Options" aria-label="Display Options">
+            ⚙
+          </button>
+        </div>
+      </div>
+
+      <!-- Contextual Sub-bar: Architecture Study Mode -->
+      <div id="architecture-subbar" class="hidden pointer-events-auto museum-glass px-3 py-2 rounded-2xl max-w-3xl mx-auto w-full">
+        <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-0.5">
+          <span class="text-[10px] uppercase tracking-widest text-khmer-goldLight shrink-0 font-semibold">Highlight Element:</span>
+          <div id="arch-feature-buttons" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Contextual Sub-bar: Guided Curatorial Story Mode -->
+      <div id="story-subbar" class="hidden pointer-events-auto museum-glass px-3.5 py-2 rounded-2xl max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
+        <button id="btn-story-prev" type="button" class="px-3 py-1 rounded-full museum-glass-subtle text-xs text-stone-200 hover:text-khmer-goldLight transition">
+          ← Prev
+        </button>
+        <div class="text-center min-w-0">
+          <p id="story-step-indicator" class="text-[10px] uppercase tracking-widest text-khmer-gold">Chapter 1 of 6</p>
+          <p id="story-step-title" class="text-xs sm:text-sm font-medium text-khmer-ivory truncate">1866: Relocation to the Four Rivers</p>
+        </div>
+        <button id="btn-story-next" type="button" class="px-3 py-1 rounded-full bg-khmer-gold text-stone-950 font-semibold text-xs hover:bg-khmer-goldLight transition">
+          Next →
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5. CURATORIAL MUSEUM LABEL CARD (RIGHT FLOATING PANEL) -->
+  <aside id="museum-label-card" class="fixed right-3 sm:right-5 top-28 sm:top-24 z-20 w-[calc(100vw-1.5rem)] sm:w-96 max-h-[60vh] sm:max-h-[68vh] museum-glass rounded-2xl p-4 sm:p-5 flex flex-col gap-3 opacity-0 translate-x-4 pointer-events-none transition-all duration-500 overflow-y-auto custom-scroll">
+    <div class="flex items-center justify-between gap-2">
+      <span id="card-category" class="text-[10px] uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full bg-khmer-gold/20 text-khmer-goldLight border border-khmer-gold/30 font-medium">
+        Sacred Architecture
+      </span>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-recenter-cam" type="button" class="px-2.5 py-1 rounded-full museum-glass-subtle text-[11px] text-stone-300 hover:text-khmer-goldLight transition" title="Reset Camera Orbit (R)">
+          ⟲ Recenter
+        </button>
+        <button id="btn-close-card" type="button" aria-label="Minimize Card" class="w-7 h-7 rounded-full museum-glass-subtle text-stone-300 hover:text-white flex items-center justify-center text-xs">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <h3 id="card-title" class="font-display text-lg sm:text-xl font-semibold text-khmer-ivory leading-snug">
+        Throne Hall
+      </h3>
+      <p id="card-khmer-subtitle" class="font-khmer text-sm text-khmer-goldLight mt-0.5">
+        ព្រះទីនាំងទេវាវិនិច្ឆ័យ
+      </p>
+      <p id="card-era" class="text-[11px] text-stone-400 mt-1">
+        Inaugurated 1919 • Architect Neak Oknha Tep Nimit Mak tradition
+      </p>
+    </div>
+
+    <p id="card-summary" class="text-xs sm:text-sm text-stone-200/95 leading-relaxed select-text">
+      The sovereign seat of coronations and royal audiences, crowned by a 59-meter golden spire bearing the four serene faces of Brahma.
+    </p>
+
+    <div id="card-facts-grid" class="grid grid-cols-2 gap-2 pt-1"></div>
+
+    <div class="pt-1 flex items-center justify-between gap-2 border-t border-khmer-gold/20">
+      <button id="btn-dig-deeper" type="button" class="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-khmer-gold/25 to-khmer-gold/10 hover:from-khmer-gold hover:to-khmer-goldLight text-khmer-goldLight hover:text-stone-950 border border-khmer-gold/40 text-xs font-semibold tracking-wider uppercase transition-all">
+        Read Historical Archive →
+      </button>
+    </div>
+  </aside>
+
+  <!-- 6. CULTURAL GUIDE COMPANION ORB (BOTTOM-LEFT) -->
+  <aside id="sphere-guide-widget" class="ui-locked fixed left-3 sm:left-5 bottom-20 z-20 opacity-0 transition-opacity duration-700 pointer-events-none flex items-end gap-2.5 max-w-xs sm:max-w-sm">
+    <button id="btn-sphere-orb" type="button" title="Toggle Royal Etiquette & Cultural Note" class="pointer-events-auto w-11 h-11 rounded-full bg-gradient-to-br from-khmer-goldLight via-khmer-gold to-khmer-red p-0.5 shadow-[0_0_24px_rgba(212,175,55,0.5)] shrink-0 hover:scale-105 transition-transform">
+      <span class="w-full h-full rounded-full bg-stone-950/80 flex items-center justify-center text-base">☸</span>
+    </button>
+    <div id="sphere-speech-bubble" class="pointer-events-auto museum-glass rounded-2xl rounded-bl-sm p-3 text-xs text-stone-200 leading-relaxed relative">
+      <button id="btn-sphere-dismiss" type="button" aria-label="Hide Tip" class="absolute top-1.5 right-2 text-stone-400 hover:text-white text-[11px]">✕</button>
+      <p class="text-[10px] uppercase tracking-widest text-khmer-gold font-semibold mb-1">Curator’s Note</p>
+      <p id="sphere-guide-text" class="pr-3">
+        Notice how all principal halls face East toward the rising sun and the confluence of the four rivers (Chaktomuk).
+      </p>
+    </div>
+  </aside>
+
+  <!-- 7. BOTTOM CEREMONIAL PROCESSION VIEWPOINT BAR -->
+  <footer id="procession-footer" class="ui-locked fixed bottom-3 inset-x-0 z-20 px-3 opacity-0 transition-opacity duration-700 pointer-events-none">
+    <div class="max-w-3xl mx-auto flex flex-col items-center gap-1.5">
+      <p id="ui-camera-hint" class="hidden sm:block text-[10px] tracking-widest uppercase text-stone-300/80 drop-shadow">
+        Drag to Orbit • Scroll / Pinch to Zoom • Shift-Drag or Right-Drag to Pan • Press R to Recenter
+      </p>
+      <div class="pointer-events-auto museum-glass p-1.5 rounded-full flex items-center gap-1.5 max-w-full overflow-x-auto custom-scroll">
+        <button id="btn-vp-prev" type="button" aria-label="Previous Viewpoint" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center shrink-0">
+          ←
+        </button>
+        <div id="viewpoint-pills" class="flex items-center gap-1"></div>
+        <button id="btn-vp-next" type="button" aria-label="Next Viewpoint" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center shrink-0">
+          →
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 8. DEEP-DIVE ARCHIVAL RESEARCH DRAWER -->
+  <div id="research-drawer" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-end">
+    <div class="w-full max-w-xl h-full museum-glass border-l border-khmer-gold/30 p-6 sm:p-8 overflow-y-auto custom-scroll flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-khmer-gold/20 pb-4">
+        <span id="drawer-category" class="text-xs uppercase tracking-[0.22em] text-khmer-gold font-semibold">Archival Dossier</span>
+        <button id="btn-close-drawer" type="button" class="px-3 py-1 rounded-full museum-glass-subtle text-xs text-stone-200 hover:text-white">
+          Close ✕
+        </button>
+      </div>
+      <div>
+        <h2 id="drawer-title" class="font-display text-2xl sm:text-3xl font-semibold text-khmer-ivory"></h2>
+        <p id="drawer-khmer" class="font-khmer text-base text-khmer-goldLight mt-1"></p>
+      </div>
+      <div id="drawer-body" class="space-y-3 text-sm text-stone-200 leading-relaxed select-text"></div>
+
+      <div class="museum-glass-subtle rounded-2xl p-4 space-y-2.5">
+        <h4 class="text-xs uppercase tracking-widest text-khmer-gold font-semibold">Architectural & Symbolic Elements</h4>
+        <ul id="drawer-architecture-notes" class="space-y-1.5 text-xs text-stone-200 list-disc list-inside"></ul>
+      </div>
+
+      <div class="museum-glass-subtle rounded-2xl p-4 space-y-2.5">
+        <h4 class="text-xs uppercase tracking-widest text-khmer-gold font-semibold">Chronology</h4>
+        <div id="drawer-timeline" class="space-y-2 text-xs text-stone-300"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. MONUMENT DIRECTORY MODAL -->
+  <div id="chapter-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-2xl museum-glass rounded-3xl p-6 max-h-[82vh] overflow-y-auto custom-scroll space-y-4">
+      <div class="flex items-center justify-between border-b border-khmer-gold/20 pb-3">
+        <div>
+          <h3 class="font-display text-lg font-semibold text-khmer-ivory">Royal Compound Directory</h3>
+          <p class="text-xs text-stone-400">Jump directly to any pavilion or sacred precinct</p>
+        </div>
+        <button id="btn-close-chapters" type="button" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-white">✕</button>
+      </div>
+      <div id="accessible-directory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- 10. ACCESSIBILITY & DISPLAY SETTINGS MODAL -->
+  <div id="a11y-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-md museum-glass rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-khmer-gold/20 pb-3">
+        <h3 class="font-display text-lg font-semibold text-khmer-ivory">Display & Accessibility</h3>
+        <button id="btn-close-a11y" type="button" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-2.5 text-sm">
+        <button id="btn-toggle-contrast" type="button" class="w-full p-3 rounded-xl museum-glass-subtle flex items-center justify-between hover:border-khmer-gold transition">
+          <span>High-Contrast Panels</span>
+          <span id="status-high-contrast" class="text-xs text-khmer-gold font-semibold">Off</span>
+        </button>
+        <button id="btn-toggle-textsize" type="button" class="w-full p-3 rounded-xl museum-glass-subtle flex items-center justify-between hover:border-khmer-gold transition">
+          <span>Larger Reading Text</span>
+          <span id="status-large-text" class="text-xs text-khmer-gold font-semibold">Off</span>
+        </button>
+        <button id="btn-toggle-motion" type="button" class="w-full p-3 rounded-xl museum-glass-subtle flex items-center justify-between hover:border-khmer-gold transition">
+          <span>Reduced Camera Motion</span>
+          <span id="status-reduced-motion" class="text-xs text-khmer-gold font-semibold">Off</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. EXPORT & DOWNLOAD MODAL -->
+  <div id="export-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg museum-glass rounded-3xl p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between border-b border-khmer-gold/20 pb-3">
+        <div>
+          <h3 class="font-display text-lg font-semibold text-khmer-ivory">Export & Save</h3>
+          <p class="text-xs text-stone-400">Sandbox-safe HTML export & 3D frame capture</p>
+        </div>
+        <button id="btn-close-export" type="button" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-white">✕</button>
+      </div>
+
+      <!-- Snapshot Preview -->
+      <div class="museum-glass-subtle rounded-2xl p-3 space-y-2">
+        <div class="aspect-video w-full rounded-xl overflow-hidden bg-stone-950 border border-khmer-gold/20 flex items-center justify-center">
+          <img id="export-snapshot-preview" alt="3D Viewpoint Snapshot Preview" class="w-full h-full object-cover select-auto" src="./royal-palace-snapshot-placeholder.svg" />
+        </div>
+        <p class="text-[11px] text-stone-300 text-center">
+          To save the image: <strong class="text-khmer-goldLight">Right-click the snapshot above → "Save Image As…"</strong>
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btn-copy-html" type="button" class="p-3 rounded-xl bg-khmer-gold text-stone-950 hover:bg-khmer-goldLight text-xs font-semibold transition text-center">
+          📋 Copy Full Standalone .HTML
+        </button>
+        <button id="btn-download-html" type="button" class="p-3 rounded-xl museum-glass-subtle hover:border-khmer-gold text-xs font-semibold text-khmer-goldLight transition text-center">
+          ⬇ Try Direct .HTML Download
+        </button>
+      </div>
+
+      <!-- Sandbox-Proof Selectable HTML Code Box -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-stone-300 font-medium">Standalone HTML Source (if browser blocks preview downloads):</span>
+          <button id="btn-select-export-code" type="button" class="text-khmer-goldLight hover:underline">Select All</button>
+        </div>
+        <textarea id="export-html-textarea" readonly rows="4" class="select-text w-full rounded-xl bg-stone-950/90 border border-khmer-gold/25 p-2.5 text-[11px] font-mono text-stone-300 focus:outline-none focus:border-khmer-gold custom-scroll" aria-label="Standalone HTML source code"></textarea>
+      </div>
+
+      <p id="export-status-msg" class="text-xs text-center text-khmer-goldLight min-h-[1.25rem]"></p>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       APPLICATION & 3D PROCEDURAL HERITAGE ENGINE
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. CURATORIAL ARCHIVE & BILINGUAL CONTENT (ENGLISH / KHMER)
+         ====================================================================== */
+      const UI_STRINGS = {
+        en: {
+          brandTitle: 'Royal Palace of Cambodia',
+          brandSub: 'ព្រះបរមរាជវាំងភ្នំពេញ • Est. 1866',
+          modes: { explore: 'Explore', story: 'Guided Tour', architecture: 'Architecture' },
+          digDeeper: 'Read Historical Archive →',
+          recenter: '⟲ Recenter',
+          cameraHint: 'Drag to Orbit • Scroll / Pinch to Zoom • Shift-Drag or Right-Drag to Pan • Press R to Recenter'
+        },
+        km: {
+          brandTitle: 'ព្រះបរមរាជវាំងនៃព្រះរាជាណាចក្រកម្ពុជា',
+          brandSub: 'រាជធានីភ្នំពេញ • គ.ស. ១៨៦៦',
+          modes: { explore: 'ទស្សនាដោយសេរី', story: 'ដំណើររឿងប្រវត្តិសាស្ត្រ', architecture: 'ស្ថាបត្យកម្ម' },
+          digDeeper: 'អានឯកសារប្រវត្តិសាស្ត្រលម្អិត →',
+          recenter: '⟲ កំណត់កាមេរ៉ាឡើងវិញ',
+          cameraHint: 'អូសដើម្បីបង្វិល • រំកិលដើម្បីពង្រីក • ចុច Shift ឬម៉ៅស៍ស្ដាំអូសដើម្បីរំកិលប្លង់'
+        }
+      };
+
+      const MUSEUM_RECORDS = {
+        victoryGate: {
+          category: { en: 'Ceremonial Threshold', km: 'ទ្វារជ័យព្រះបរមរាជវាំង' },
+          title: { en: 'Victory Gate (Teaksen)', km: 'ទ្វារជ័យ' },
+          khmer: 'ទ្វារជ័យ • Eastern Ceremonial Portal',
+          era: { en: 'Eastern Wall Axis • Facing Chaktomuk River Confluence', km: 'កំពែងខាងកើត • បែរមុខទៅទន្លេចតុមុខ' },
+          summary: {
+            en: 'Positioned directly along the sacred East–West axis of the Throne Hall, Victory Gate is reserved for the Sovereign, visiting heads of state, and solemn royal processions.',
+            km: 'ស្ថិតនៅចំអ័ក្សខាងកើតឈមនឹងព្រះទីនាំងទេវាវិនិច្ឆ័យ ទ្វារជ័យគឺជាច្រកទ្វារដ៏ពិសិដ្ឋសម្រាប់តែព្រះមហាក្សត្រ និងប្រមុខរដ្ឋបរទេសក្នុងពិធីផ្លូវការប៉ុណ្ណោះ។'
+          },
+          guideTip: {
+            en: 'In Khmer cosmology, East symbolizes rebirth and auspicious royal power—connecting the palace directly to the Chaktomuk river junction.',
+            km: 'តាមទស្សនៈខ្មែរ ទិសខាងកើតតំណាងឱ្យការចាប់កំណើត និងសិរីសួស្ដី ដោយភ្ជាប់ព្រះរាជវាំងទៅកាន់ទន្លេចតុមុខ។'
+          },
+          facts: [
+            { label: { en: 'Orientation', km: 'ទិសដៅ' }, value: { en: 'True East', km: 'ទិសខាងកើត' } },
+            { label: { en: 'Protocol', km: 'ពិធីការ' }, value: { en: 'Sovereign & State', km: 'ព្រះមហាក្សត្រ' } }
+          ],
+          deepDive: {
+            en: [
+              'The outer crenellated walls (កំពែងព្រះបរមរាជវាំង) demarcate the sacred royal microcosm from the bustling riverfront boulevard of Sisowath Quay.',
+              'Five primary gates pierce the compound walls, each assigned a traditional ceremonial role—from auspicious state arrivals at Victory Gate to funerary rites on the southern perimeter.'
+            ],
+            km: [
+              'កំពែងព័ទ្ធជុំវិញព្រះបរមរាជវាំងបែងចែកដែនពិសិដ្ឋនៃរាជបល្ល័ង្កពីតំបន់មាត់ទន្លេចតុមុខ។',
+              'ទ្វារជ័យត្រូវបានបើកតែក្នុងព្រះរាជពិធីសំខាន់ៗដូចជា ពិធីរាជាភិសេក និងការទទួលបដិសណ្ឋារកិច្ចប្រមុខរដ្ឋជាន់ខ្ពស់។'
+            ]
+          },
+          archNotes: [
+            'Crowned with stepped lotus-bud finials (សីមា) along the ochre-cream perimeter wall',
+            'Direct visual alignment with the eastern Naga staircase of the Throne Hall'
+          ],
+          timeline: [
+            { year: '1866', event: 'Initial timber and masonry compound walls laid out by Neak Oknha Tep Nimit Mak' },
+            { year: '1910s', event: 'Reinforced masonry gates harmonized with the rebuilt Throne Hall axis' }
+          ]
+        },
+
+        courtyard: {
+          category: { en: 'Sacred Royal Precinct', km: 'ព្រះធ្លាព្រះបរមរាជវាំង' },
+          title: { en: 'Grand Eastern Courtyard', km: 'ព្រះធ្លាខាងកើត' },
+          khmer: 'ព្រះធ្លាព្រះទីនាំងទេវាវិនិច្ឆ័យ',
+          era: { en: 'Established 1866–1870 • Reign of King Norodom', km: 'កសាងឆ្នាំ ១៨៦៦–១៨៧០ • រជ្ជកាលព្រះបាទនរោត្តម' },
+          summary: {
+            en: 'Framed by manicured topiary lawns, paved processional avenues, and gilded pavilions, the central courtyard unites classical Khmer temple symmetry with subtle 19th-century Franco-Khmer court planning.',
+            km: 'ហ៊ុមព័ទ្ធដោយសួនច្បារដ៏ស្អាតបាត និងផ្លូវក្រាលថ្ម ព្រះធ្លាកណ្ដាលនេះបង្ហាញពីសុខដុមរមនារវាងស្ថាបត្យកម្មប្រពៃណីខ្មែរ និងការរៀបចំប្លង់សម័យទំនើបនាសតវត្សរ៍ទី១៩។'
+          },
+          guideTip: {
+            en: 'Look North and South of the Throne Hall: Hor Samran Phirun once sheltered the King as he mounted royal elephants, while Hor Preah Khan guards the sacred regalia.',
+            km: 'នៅអមសងខាងព្រះទីនាំងទេវាវិនិច្ឆ័យ គឺជាហោសំរាន្តភិរម្យ និងហោព្រះខ័ន ដែលរក្សាទុកគ្រឿងបញ្ចកកុធភណ្ឌ។'
+          },
+          facts: [
+            { label: { en: 'Founder', km: 'ស្ថាបនិក' }, value: { en: 'King Norodom', km: 'ព្រះបាទនរោត្តម' } },
+            { label: { en: 'Chief Architect', km: 'ស្ថាបត្យករឯក' }, value: { en: 'Tep Nimit Mak', km: 'ទេពនិម្មិត ម៉ក់' } }
+          ],
+          deepDive: {
+            en: [
+              'Following the relocation of the royal capital from Oudong to Phnom Penh in 1866, King Norodom commissioned master architect Neak Oknha Tep Nimit Mak to lay out a permanent riverside citadel.',
+              'The compound is subdivided into distinct walled quarters: the public ceremonial court of the Throne Hall, the southern monastic precinct of the Silver Pagoda, and the private Khemarin Palace residence to the north-west.'
+            ],
+            km: [
+              'ក្រោយពីការផ្លាស់ប្ដូររាជធានីពីឧត្តុង្គមកភ្នំពេញនៅឆ្នាំ១៨៦៦ ព្រះបាទនរោត្តមបានត្រាស់បង្គាប់ឱ្យឧកញ៉ាទេពនិម្មិត ម៉ក់ រៀបចំប្លង់ស្ថាបនាព្រះបរមរាជវាំង។',
+              'បរិវេណទាំងមូលត្រូវបានបែងចែកជាតំបន់ពិធីការ តំបន់វត្តព្រះកែវមរកត និងព្រះរាជដំណាក់ខេមរិន្ទ។'
+            ]
+          },
+          archNotes: [
+            'Orthogonal stone walkways trace cardinal directions around symmetric lawns',
+            'Color symbolism: yellow/gold Tiles evoke Buddhism, while white walls honor Brahmanic royal rites'
+          ],
+          timeline: [
+            { year: '1863–1866', event: 'Decision to move the royal court from Oudong to Chaktomuk (Phnom Penh)' },
+            { year: '1870', event: 'Official installation of the Royal Court inside the newly completed compound' }
+          ]
+        },
+
+        chanchhaya: {
+          category: { en: 'Royal Balcony & Dance Hall', km: 'ព្រះទីនាំងច័ន្ទឆាយា' },
+          title: { en: 'Chanchhaya Pavilion (Moonlight Pavilion)', km: 'ព្រះទីនាំងច័ន្ទឆាយា' },
+          khmer: 'ព្រះទីនាំងច័ន្ទឆាយា • Moonlight Pavilion',
+          era: { en: 'Rebuilt 1913–1914 • Reign of King Sisowath', km: 'ស្ថាបនាឡើងវិញឆ្នាំ ១៩១៣–១៩១៤ • រជ្ជកាលព្រះបាទស៊ីសុវត្ថិ' },
+          summary: {
+            en: 'Rising gracefully atop the eastern compound wall, this open-air colonnaded pavilion catches the moonlight and river breeze—serving as a stage for Royal Ballet performances and state addresses to the nation.',
+            km: 'ស្ថិតនៅលើកំពែងខាងកើត ព្រះទីនាំងច័ន្ទឆាយាគឺជាសាលលំហអាកាសសម្រាប់សម្ដែងរបាំព្រះរាជទ្រព្យ និងជាវេទិកាដែលព្រះមហាក្សត្រទ្រង់ថ្លែងទៅកាន់ប្រជារាស្ត្រ។'
+          },
+          guideTip: {
+            en: '“Chanchhaya” translates to “Moonbeam” or “Shadow of the Moon,” named for its open walls that let silver moonlight flood the classical dance floor.',
+            km: 'ពាក្យ «ច័ន្ទឆាយា» មានន័យថា ពន្លឺឬស្រមោលព្រះច័ន្ទ ដែលចាំងចូលតាមសសរលំហនៃព្រះទីនាំង។'
+          },
+          facts: [
+            { label: { en: 'Structure', km: 'ទម្រង់' }, value: { en: 'Open Colonnade', km: 'សាលសសរលំហ' } },
+            { label: { en: 'Function', km: 'តួនាទី' }, value: { en: 'Royal Ballet & Tribune', km: 'របាំព្រះរាជទ្រព្យ' } }
+          ],
+          deepDive: {
+            en: [
+              'Originally constructed in timber under King Norodom, Chanchhaya Pavilion was rebuilt in reinforced concrete between 1913 and 1914 under King Sisowath with soaring gilded Khmer roofs and an ornate eastern tribune.',
+              'From its elevated river-facing balcony, Cambodian monarchs greet citizens gathered along Sisowath Quay during Independence Day, Water Festival (Bon Om Touk), and coronation festivities.'
+            ],
+            km: [
+              'ដំបូងឡើយសាងសង់អំពីឈើក្នុងរជ្ជកាលព្រះបាទនរោត្តម ហើយត្រូវបានកសាងឡើងវិញអំពីបេតុងក្នុងឆ្នាំ១៩១៣–១៩១៤ ក្នុងរជ្ជកាលព្រះបាទស៊ីសុវត្ថិ។',
+              'ព្រះមហាក្សត្រតែងយាងចេញតាមយ៉ខាងកើតដើម្បីសំណេះសំណាលជាមួយប្រជារាស្ត្រក្នុងពិធីបុណ្យអុំទូក និងបុណ្យឯករាជ្យជាតិ។'
+            ]
+          },
+          archNotes: [
+            'Wall-less upper gallery supported by slender Corinthian-Khmer hybrid pillars for natural river ventilation',
+            'Three-tiered golden roof crowned by a slender central spire and upturned Chofah sky-tassels'
+          ],
+          timeline: [
+            { year: '1866', event: 'First wooden Moonlight Pavilion erected along the eastern rampart' },
+            { year: '1914', event: 'Current masonry and gilded tile pavilion completed under King Sisowath' }
+          ]
+        },
+
+        throneHall: {
+          category: { en: 'Sovereign Seat of the Kingdom', km: 'ព្រះទីនាំងទេវាវិនិច្ឆ័យ' },
+          title: { en: 'Throne Hall (Preah Tineang Tevea Vinichhay)', km: 'ព្រះទីនាំងទេវាវិនិច្ឆ័យ' },
+          khmer: 'ព្រះទីនាំងទេវាវិនិច្ឆ័យ • “Sacred Seat of Judgement”',
+          era: { en: 'Built 1917 • Inaugurated 1919 by King Sisowath', km: 'សាងសង់ ១៩១៧ • សម្ពោធ ១៩១៩ ដោយព្រះបាទស៊ីសុវត្ថិ' },
+          summary: {
+            en: 'Built on a cruciform plan measuring 30 by 60 meters, the Throne Hall houses the gilded Royal Throne (Preah Tineang Bossabok) beneath a nine-tiered umbrella where Cambodian kings are crowned.',
+            km: 'សាងសង់លើប្លង់រាងកាកបាទទំហំ ៣០ x ៦០ ម៉ែត្រ ព្រះទីនាំងនេះតម្កល់ព្រះទីនាំងបុស្បុក និងព្រះមហាស្វេតច្ឆត្រ ៩ ជាន់ សម្រាប់ពិធីរាជាភិសេកព្រះមហាក្សត្រ។'
+          },
+          guideTip: {
+            en: 'Seven-headed Naga balustrades guard the eastern steps—bridging the human realm of the courtyard to the celestial abode of the Throne.',
+            km: 'បង្កាន់ដៃនាគក្បាលប្រាំពីរនៅជណ្ដើរខាងកើត តំណាងឱ្យស្ពានឥន្ទធនូភ្ជាប់ឋានមនុស្សទៅកាន់ឋានទេវតា។'
+          },
+          facts: [
+            { label: { en: 'Footprint', km: 'ទំហំប្លង់' }, value: { en: '30m × 60m Cross', km: '៣០ម × ៦០ម' } },
+            { label: { en: 'Spire Height', km: 'កម្ពស់កំពូល' }, value: { en: '59 Meters', km: '៥៩ ម៉ែត្រ' } }
+          ],
+          deepDive: {
+            en: [
+              '“Tevea Vinichhay” means the Sacred Seat of Judgement. An earlier wooden hall built in 1869–1870 was dismantled in 1915, and the present reinforced-concrete monument was erected in 1917 and consecrated by King Sisowath in 1919.',
+              'Inside the vaulted hall stand the Preah Tineang Bossabok throne for the King, the Preah Tineang Nearyrath Sophea for the Queen, and ceiling frescoes painted by master artist Tep Nimit Thmak depicting the Reamker epic.'
+            ],
+            km: [
+              'ឈ្មោះ «ទេវាវិនិច្ឆ័យ» មានន័យថា ទីកន្លែងកាត់ក្ដីឬសម្រេចព្រះរាជកិច្ចដ៏ពិសិដ្ឋ។ អគារបច្ចុប្បន្នត្រូវបានសាងសង់នៅឆ្នាំ១៩១៧ និងសម្ពោធនៅឆ្នាំ១៩១៩។',
+              'នៅខាងក្នុងមានតម្កល់ព្រះទីនាំងបុស្បុក ព្រះទីនាំងនារីរ័ត្នសោភា និងគំនូររឿងរាមកេរ្តិ៍នៅលើពិដានដ៏វិចិត្រ។'
+            ]
+          },
+          archNotes: [
+            'Cruciform nave intersecting beneath a soaring 59-meter Bayon-inspired Brahma tower',
+            'Garuda Atlas caryatids (គ្រុឌទ្រ) sculpted at the roof eaves symbolizing divine royal protection'
+          ],
+          timeline: [
+            { year: '1870', event: 'First wooden Throne Hall completed under King Norodom' },
+            { year: '1917–1919', event: 'Current concrete and glazed-tile Throne Hall constructed and inaugurated' },
+            { year: '2004', event: 'Coronation of His Majesty King Norodom Sihamoni inside the Throne Hall' }
+          ]
+        },
+
+        architecture: {
+          category: { en: 'Iconography & Cosmology', km: 'និមិត្តរូបស្ថាបត្យកម្មខ្មែរ' },
+          title: { en: 'The 59-Meter Four-Faced Brahma Spire', km: 'កំពូលប្រាសាទមុខបួន កម្ពស់ ៥៩ ម៉ែត្រ' },
+          khmer: 'កំពូលប្រាសាទព្រហ្មមុខបួន',
+          era: { en: 'Angkorian Bayon Revival • Classical Khmer Ornament', km: 'រចនាបថបាយ័ន និងក្បាច់បុរាណខ្មែរ' },
+          summary: {
+            en: 'Rising above the crossing of the Throne Hall, the golden spire echoes the 12th-century Bayon temple at Angkor Thom—projecting the four compassionate virtues across the four cardinal directions of the Kingdom.',
+            km: 'កំពូលប្រាសាទមាសនៅចំកណ្ដាលព្រះទីនាំង បានយកលំនាំតាមប្រាសាទបាយ័ន ដោយបែរព្រះភ័ក្ត្រទាំងបួនទៅកាន់ទិសធំៗទាំងបួននៃព្រះរាជាណាចក្រ។'
+          },
+          guideTip: {
+            en: 'Switch to Architecture mode in the top bar to isolate the spire, tiered roofs, Naga balustrades, and carved pediments in golden light.',
+            km: 'សូមជ្រើសរើសមុខងារ «ស្ថាបត្យកម្ម» នៅរបារខាងលើ ដើម្បីបំភ្លឺមើលផ្នែកនីមួយៗនៃដំបូល និងកំពូលប្រាសាទ។'
+          },
+          facts: [
+            { label: { en: 'Inspiration', km: 'លំនាំដើម' }, value: { en: 'Bayon Temple', km: 'ប្រាសាទបាយ័ន' } },
+            { label: { en: 'Four Virtues', km: 'ព្រហ្មវិហារធម៌ ៤' }, value: { en: 'Metta, Karuna, Mudita, Upekkha', km: 'មេត្តា ករុណា មុទិតា ឧបេក្ខា' } }
+          ],
+          deepDive: {
+            en: [
+              'Every roof plane and sculptural flourish encodes Hindu-Buddhist cosmology: the central Prasat tower represents Mount Meru, axis of the universe.',
+              'Along the gable ridges, undulating Naga serpents terminate in horn-like Chofah (ជហ្វា) sky finials, while winged Garudas brace the eaves—reconciling water and sky.'
+            ],
+            km: [
+              'កំពូលប្រាសាទកណ្ដាលតំណាងឱ្យភ្នំព្រះសុមេរុ ដែលជាចំណុចកណ្ដាលនៃចក្រវាលតាមទស្សនៈព្រហ្មញ្ញសាសនា និងព្រះពុទ្ធសាសនា។',
+              'ព្រះភ័ក្ត្រទាំងបួនតំណាងឱ្យព្រហ្មវិហារធម៌ទាំងបួនរបស់ព្រះមហាក្សត្រចំពោះប្រជារាស្ត្រ។'
+            ]
+          },
+          archNotes: [
+            'Four cardinal faces embody Metta (loving-kindness), Karuna (compassion), Mudita (sympathetic joy), and Upekkha (equanimity)',
+            'Nine-tiered golden crown needle (កំពូលមាស) rises to the compound’s highest point at 59 meters'
+          ],
+          timeline: [
+            { year: '12th Century', event: 'Face-tower iconography perfected at Angkor Thom’s Bayon temple' },
+            { year: '1919', event: 'Revived in gilded stucco and concrete atop the Phnom Penh Throne Hall' }
+          ]
+        },
+
+        silverPagoda: {
+          category: { en: 'Royal Monastic Sanctuary', km: 'វត្តព្រះកែវមរកត' },
+          title: { en: 'Silver Pagoda (Wat Preah Keo Morokat)', km: 'វត្តព្រះកែវមរកត (វត្តប្រាក់)' },
+          khmer: 'វត្តព្រះកែវមរកត • Temple of the Emerald Buddha',
+          era: { en: 'Founded 1892–1902 • Renovated 1962 under King Sihanouk', km: 'កសាង ១៨៩២–១៩០២ • ជួសជុលធំ ១៩៦២' },
+          summary: {
+            en: 'Set within a tranquil southern cloister lined with Reamker murals, the royal temple’s floor is inlaid with 5,329 solid handcrafted silver tiles and enshrines Cambodia’s sacred Emerald-Crystal Buddha.',
+            km: 'ស្ថិតក្នុងកំពែងថែវខាងត្បូងដែលមានគំនូររឿងរាមកេរ្តិ៍ ព្រះវិហារនេះក្រាលដោយការ៉ូប្រាក់សុទ្ធចំនួន ៥.៣២៩ សន្លឹក និងតម្កល់ព្រះកែវមរកតដ៏ពិសិដ្ឋ។'
+          },
+          guideTip: {
+            en: 'Before the Emerald Buddha stands a life-sized 90-kilogram solid gold Maitreya Buddha encrusted with 2,086 diamonds, commissioned in 1904.',
+            km: 'នៅខាងមុខព្រះកែវមរកត មានព្រះពុទ្ធរូបព្រះសិអារ្យមេត្រីធ្វើអំពីមាសសុទ្ធទម្ងន់ ៩០ គីឡូក្រាម ដាំពេជ្រ ២.០៨៦ គ្រាប់។'
+          },
+          facts: [
+            { label: { en: 'Silver Floor', km: 'ការ៉ូប្រាក់' }, value: { en: '5,329 Silver Tiles', km: '៥.៣២៩ សន្លឹក' } },
+            { label: { en: 'Gold Maitreya', km: 'ព្រះមាសទម្ងន់' }, value: { en: '90 kg / 2,086 Diamonds', km: '៩០ គ.ក្រ' } }
+          ],
+          deepDive: {
+            en: [
+              'Each handcrafted silver floor tile weighs approximately 1.125 kilograms—amounting to more than six metric tons of gleaming silver underfoot.',
+              'Surrounding the vihara, the covered cloister galleries preserve early 20th-century mural paintings chronicling the Khmer Ramayana (Reamker), painted between 1903 and 1904 under Oknha Tep Nimit Thmak.'
+            ],
+            km: [
+              'ការ៉ូប្រាក់នីមួយៗមានទម្ងន់ប្រមាណ ១,១២៥ គីឡូក្រាម សរុបជាប្រាក់ជាង ៦ តោននៅលើកម្រាលព្រះវិហារ។',
+              'នៅតាមថែវព័ទ្ធជុំវិញ មានគំនូរបុរាណរឿងរាមកេរ្តិ៍ដែលគូរឡើងនៅឆ្នាំ ១៩០៣–១៩០៤។'
+            ]
+          },
+          archNotes: [
+            'Elevated on a high Italian-marble and carved sandstone podium with three-tiered roofs',
+            'Enclosed by a continuous pillared cloister gallery protecting historic Reamker frescoes'
+          ],
+          timeline: [
+            { year: '1892–1902', event: 'Original brick and timber Silver Pagoda built under King Norodom' },
+            { year: '1962', event: 'Structurally reconstructed in concrete and marble under Prince Norodom Sihanouk' }
+          ]
+        },
+
+        stupas: {
+          category: { en: 'Royal Memorial Reliquaries', km: 'ព្រះចេតិយព្រះមហាក្សត្រ' },
+          title: { en: 'Eastern Royal Stupas (Chedey)', km: 'ព្រះចេតិយព្រះបាទអង្គឌួង និងព្រះបាទនរោត្តម' },
+          khmer: 'ព្រះចេតិយព្រះមហាក្សត្រ • 1908',
+          era: { en: 'Consecrated March 1908 • Silver Pagoda Forecourt', km: 'សម្ពោធខែមីនា ឆ្នាំ១៩០៨' },
+          summary: {
+            en: 'Flanking the eastern axis of the Silver Pagoda stand two tall bell-shaped Khmer stupas enshrining the royal ashes of King Ang Duong (1796–1860) and his son, palace founder King Norodom (1834–1904).',
+            km: 'ឈរអមសងខាងខាងមុខព្រះវិហារព្រះកែវមរកត គឺជាព្រះចេតិយដ៏ខ្ពស់ត្រដែតទាំងពីរ ដែលតម្កល់ព្រះបរមអដ្ឋិព្រះបាទអង្គឌួង និងព្រះបាទនរោត្តម។'
+          },
+          guideTip: {
+            en: 'Notice the concentric rings tapering above the bell dome—representing the Buddhist umbrellas of enlightenment ascending into emptiness.',
+            km: 'កងរង្វង់ជាច្រើនជាន់នៅផ្នែកខាងលើនៃព្រះចេតិយ តំណាងឱ្យឆ័ត្ររួតនៃការត្រាស់ដឹងក្នុងព្រះពុទ្ធសាសនា។'
+          },
+          facts: [
+            { label: { en: 'Consecrated', km: 'សម្ពោធ' }, value: { en: '1908', km: 'គ.ស. ១៩០៨' } },
+            { label: { en: 'Monarchs', km: 'ព្រះមហាក្សត្រ' }, value: { en: 'Ang Duong & Norodom', km: 'ព្រះបាទអង្គឌួង និងនរោត្តម' } }
+          ],
+          deepDive: {
+            en: [
+              'King Sisowath commissioned the twin eastern stupas to honor both his father King Ang Duong and his brother King Norodom, uniting the lineage of modern Cambodia’s restoration within the Silver Pagoda precinct.',
+              'Their slender lotus bases, bell-shapedAnda domes, and ringed Chatravali spires exemplify classical post-Angkorian Khmer funerary design.'
+            ],
+            km: [
+              'ព្រះបាទស៊ីសុវត្ថិបានត្រាស់បង្គាប់ឱ្យសាងសង់ព្រះចេតិយទាំងពីរនេះ ដើម្បីឧទ្ទិសដល់ព្រះបិតាគឺព្រះបាទអង្គឌួង និងព្រះរាមគឺព្រះបាទនរោត្តម។',
+              'រចនាបថរាងជួង និងកំពូលរួតឆ្លុះបញ្ចាំងពីសិល្បៈចេតិយខ្មែរសម័យក្រោយអង្គរយ៉ាងល្អឯក។'
+            ]
+          },
+          archNotes: [
+            'Square stepped pedestal (បល្ល័ង្ក) supporting a lotus molding and bell-shaped reliquary chamber',
+            'Slender ringed pinnacle (ឆត្រាវលី) crowned with a gilded dewdrop finial'
+          ],
+          timeline: [
+            { year: '1904', event: 'Passing of King Norodom in Phnom Penh' },
+            { year: '1908', event: 'Solemn enshrining of royal relics in the twin eastern stupas' }
+          ]
+        }
+      };
+
+      /* ======================================================================
+         2. CURATED VIEWPOINTS, HOTSPOTS, ARCHITECTURE & STORY DATA
+         ====================================================================== */
+      const VIEWPOINTS = [
+        {
+          code: '01',
+          recordKey: 'victoryGate',
+          camPos: { x: 52, y: 8.2, z: 7.5 },
+          lookAt: { x: 20, y: 7.5, z: 0 },
+          label: { en: 'Victory Gate', km: 'ទ្វារជ័យ' }
+        },
+        {
+          code: '02',
+          recordKey: 'courtyard',
+          camPos: { x: 20, y: 7.2, z: 13.5 },
+          lookAt: { x: -10, y: 10.2, z: 0 },
+          label: { en: 'Grand Courtyard', km: 'ព្រះធ្លាធំ' }
+        },
+        {
+          code: '03',
+          recordKey: 'chanchhaya',
+          camPos: { x: 47, y: 11.5, z: -3.5 },
+          lookAt: { x: 25, y: 11.2, z: -21 },
+          label: { en: 'Moonlight Pavilion', km: 'ច័ន្ទឆាយា' }
+        },
+        {
+          code: '04',
+          recordKey: 'throneHall',
+          camPos: { x: 11.5, y: 6.2, z: 9.5 },
+          lookAt: { x: -12.5, y: 11.5, z: 0 },
+          label: { en: 'Throne Hall', km: 'ទេវាវិនិច្ឆ័យ' }
+        },
+        {
+          code: '05',
+          recordKey: 'architecture',
+          camPos: { x: 4.5, y: 16.5, z: -14.5 },
+          lookAt: { x: -13, y: 20.5, z: 0 },
+          label: { en: '59m Brahma Spire', km: 'កំពូលមុខបួន' }
+        },
+        {
+          code: '06',
+          recordKey: 'silverPagoda',
+          camPos: { x: 8.5, y: 7.5, z: 29.5 },
+          lookAt: { x: -11.5, y: 7.5, z: 38 },
+          label: { en: 'Silver Pagoda', km: 'វត្តព្រះកែវមរកត' }
+        },
+        {
+          code: '07',
+          recordKey: 'stupas',
+          camPos: { x: 15.5, y: 7.2, z: 36.5 },
+          lookAt: { x: 1.5, y: 6.5, z: 38 },
+          label: { en: 'Royal Stupas', km: 'ព្រះចេតិយ' }
+        }
+      ];
+
+      const HOTSPOTS = [
+        { vpIndex: 0, recordKey: 'victoryGate', pos: { x: 25.5, y: 8.5, z: 0 }, label: { en: 'Victory Gate', km: 'ទ្វារជ័យ' } },
+        { vpIndex: 2, recordKey: 'chanchhaya', pos: { x: 25.0, y: 15.2, z: -21 }, label: { en: 'Chanchhaya Pavilion', km: 'ព្រះទីនាំងច័ន្ទឆាយា' } },
+        { vpIndex: 3, recordKey: 'throneHall', pos: { x: -3.5, y: 10.0, z: 0 }, label: { en: 'Throne Hall Portico', km: 'ព្រះទីនាំងទេវាវិនិច្ឆ័យ' } },
+        { vpIndex: 4, recordKey: 'architecture', pos: { x: -13.0, y: 26.8, z: 0 }, label: { en: 'Four-Faced Brahma Spire', km: 'កំពូលព្រហ្មមុខបួន' } },
+        { vpIndex: 5, recordKey: 'silverPagoda', pos: { x: -11.5, y: 12.2, z: 38 }, label: { en: 'Silver Pagoda', km: 'វត្តព្រះកែវមរកត' } },
+        { vpIndex: 6, recordKey: 'stupas', pos: { x: 2.0, y: 10.5, z: 33.5 }, label: { en: '1908 Royal Stupas', km: 'ព្រះចេតិយព្រះមហាក្សត្រ' } }
+      ];
+
+      const ARCH_FEATURES = [
+        {
+          highlightGroup: 'spire',
+          recordKey: 'architecture',
+          camPos: { x: 3.5, y: 18.0, z: -13.5 },
+          lookAt: { x: -13, y: 21.5, z: 0 },
+          name: { en: 'Four-Faced Spire', km: 'កំពូលមុខបួន' },
+          title: { en: 'Bayon-Style Brahma Face Tower', km: 'កំពូលប្រាសាទព្រហ្មមុខបួន' },
+          desc: {
+            en: 'Crowning the cruciform crossing at a scaled 59 meters, four serene gilded faces gaze toward North, South, East, and West.',
+            km: 'ស្ថិតនៅចំចំណុចប្រសព្វនៃដំបូលកាកបាទ ព្រះភ័ក្ត្រទាំងបួនបែរទៅកាន់ទិសធំៗទាំងបួននៃព្រះរាជាណាចក្រ។'
+          }
+        },
+        {
+          highlightGroup: 'roofs',
+          recordKey: 'throneHall',
+          camPos: { x: 8.5, y: 15.0, z: 16.5 },
+          lookAt: { x: -12.5, y: 12.5, z: 0 },
+          name: { en: 'Tiered Gilded Roofs', km: 'ដំបូលត្រួតជាន់' },
+          title: { en: 'Telescoping Multi-Tiered Khmer Roofs', km: 'ដំបូលក្បឿងស្រកាលេញត្រួតជាន់' },
+          desc: {
+            en: 'Clad in saffron-gold and emerald glazed ceramic tiles, the overlapping roof tiers visually lighten the hall and channel monsoon rains.',
+            km: 'ប្រក់ដោយក្បឿងរលោងពណ៌មាស និងបៃតង ដំបូលត្រួតជាន់ជួយរំដោះទឹកភ្លៀង និងលើកសម្រស់ព្រះទីនាំងឱ្យខ្ពស់ត្រដែត។'
+          }
+        },
+        {
+          highlightGroup: 'ornaments',
+          recordKey: 'throneHall',
+          camPos: { x: 7.5, y: 5.5, z: 6.2 },
+          lookAt: { x: -2.0, y: 6.2, z: 0 },
+          name: { en: 'Nagas & Chofah Finials', km: 'នាគ និងជហ្វា' },
+          title: { en: 'Seven-Headed Naga Balustrades & Sky Finials', km: 'បង្កាន់ដៃនាគក្បាលប្រាំពីរ និងជហ្វា' },
+          desc: {
+            en: 'Multi-headed Nagas guard the ceremonial eastern steps while horn-shaped Chofah finials crown every gable apex.',
+            km: 'នាគក្បាលប្រាំពីរយាមជណ្ដើរខាងកើត ចំណែកឯជហ្វាលោតឡើងលើចុងដំបូលតំណាងឱ្យគ្រុឌ និងអំណាចសួគ៌ា។'
+          }
+        },
+        {
+          highlightGroup: 'columns',
+          recordKey: 'chanchhaya',
+          camPos: { x: 42, y: 11.5, z: -9 },
+          lookAt: { x: 25, y: 11.0, z: -21 },
+          name: { en: 'Open Colonnades', km: 'សសរលំហ' },
+          title: { en: 'Tropical Royal Colonnades', km: 'ជួរសសរលំហត្រូពិច' },
+          desc: {
+            en: 'Slender whitewashed pillars with gilded capitals allow river breezes and natural light to permeate Chanchhaya and the Throne Hall portico.',
+            km: 'ជួរសសរពណ៌សលម្អដោយក្បាច់មាស អនុញ្ញាតឱ្យខ្យល់ទន្លេបក់ចេញចូលប្រកបដោយផាសុកភាព។'
+          }
+        },
+        {
+          highlightGroup: 'pagoda',
+          recordKey: 'silverPagoda',
+          camPos: { x: 8.5, y: 8.5, z: 28.5 },
+          lookAt: { x: -11.5, y: 7.5, z: 38 },
+          name: { en: 'Silver Pagoda Sanctuary', km: 'ព្រះវិហារប្រាក់' },
+          title: { en: 'Elevated Marble Terrace & Cloister', km: 'ខឿនថ្មម៉ាប និងថែវវត្តព្រះកែវមរកត' },
+          desc: {
+            en: 'Set apart inside a tranquil walled cloister, the three-tiered vihara rises on a high stone terrace enshrining the Emerald Buddha.',
+            km: 'ហ៊ុមព័ទ្ធដោយថែវគំនូររាមកេរ្តិ៍ ព្រះវិហារខ្ពស់ត្រដែតលើខឿនថ្មម៉ាប តម្កល់ព្រះកែវមរកត។'
+          }
+        },
+        {
+          highlightGroup: 'stupas',
+          recordKey: 'stupas',
+          camPos: { x: 14.5, y: 7.0, z: 36.5 },
+          lookAt: { x: 1.5, y: 6.8, z: 38 },
+          name: { en: 'Bell-Dome Stupas', km: 'ព្រះចេតិយរាងជួង' },
+          title: { en: 'Post-Angkorian Reliquary Chedey', km: 'ស្ថាបត្យកម្មព្រះចេតិយខ្មែរ' },
+          desc: {
+            en: 'Stepped square pedestals transition into lotus moldings, smooth bell domes, and concentric enlightenment rings.',
+            km: 'ពីបល្ល័ង្ករាងការ៉េ ឡើងទៅត្របកឈូក តួចេតិយរាងជួង និងកំពូលកងរួតដ៏ស្រួចល្វតល្វន់។'
+          }
+        }
+      ];
+
+      const STORY_STEPS = [
+        {
+          vpIndex: 0,
+          recordKey: 'victoryGate',
+          light: 'day',
+          title: { en: '1866: Capital at the Four Rivers', km: '១៨៦៦៖ ការកសាងរាជធានីនៅចតុមុខ' }
+        },
+        {
+          vpIndex: 1,
+          recordKey: 'courtyard',
+          light: 'day',
+          title: { en: 'Master Architect Tep Nimit Mak', km: 'ស្នាដៃស្ថាបត្យករ ទេពនិម្មិត ម៉ក់' }
+        },
+        {
+          vpIndex: 2,
+          recordKey: 'chanchhaya',
+          light: 'golden',
+          title: { en: '1914: Moonlight & Classical Royal Ballet', km: '១៩១៤៖ ព្រះទីនាំងច័ន្ទឆាយា និងរបាំព្រះរាជទ្រព្យ' }
+        },
+        {
+          vpIndex: 3,
+          recordKey: 'throneHall',
+          light: 'golden',
+          title: { en: '1919: The Sacred Seat of Coronations', km: '១៩១៩៖ ព្រះទីនាំងទេវាវិនិច្ឆ័យ និងរាជបល្ល័ង្ក' }
+        },
+        {
+          vpIndex: 4,
+          recordKey: 'architecture',
+          light: 'golden',
+          title: { en: 'Four Faces of Royal Compassion', km: 'ព្រហ្មវិហារធម៌ទាំង ៤ លើកំពូលមុខបួន' }
+        },
+        {
+          vpIndex: 5,
+          recordKey: 'silverPagoda',
+          light: 'night',
+          title: { en: '5,329 Silver Tiles & The Emerald Buddha', km: 'វត្តព្រះកែវមរកត និងការ៉ូប្រាក់ ៥.៣២៩ សន្លឹក' }
+        }
+      ];
+
+      /* ======================================================================
+         3. APPLICATION STATE & SPHERICAL ORBIT CAMERA SYSTEM
+         ====================================================================== */
+      const state = {
+        lang: 'en',
+        mode: 'explore',
+        lighting: 'day',
+        currentVpIndex: 1,
+        activeRecordKey: 'courtyard',
+        highlightedGroupKey: null,
+        storyIndex: 0,
+        inOpeningCinematic: false,
+        uiRevealed: true,
+        audioActive: false,
+        isMobile: window.innerWidth < 768,
+        reducedMotion: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        highContrast: false,
+        largeText: false,
+        elapsedTime: 0,
+
+        // Spherical Camera Orbit State (around camLookCurrent + panOffsetCurrent)
+        camLookCurrent: new THREE.Vector3(20, 8.5, 0),
+        camLookTarget: new THREE.Vector3(20, 7.5, 0),
+        camRadiusCurrent: 38,
+        camRadiusTarget: 32,
+        camPhiCurrent: 1.38,
+        camPhiTarget: 1.38,
+        camThetaCurrent: 1.32,
+        camThetaTarget: 1.32,
+
+        // Damped User Interactive Offsets
+        userThetaCurrent: 0,
+        userThetaTarget: 0,
+        userPhiCurrent: 0,
+        userPhiTarget: 0,
+        userZoomScaleCurrent: 1,
+        userZoomScaleTarget: 1,
+        panOffsetCurrent: new THREE.Vector3(0, 0, 0),
+        panOffsetTarget: new THREE.Vector3(0, 0, 0)
+      };
+
+      let scene, camera, renderer, clock;
+      let ambientLight, hemiLight, sunLight;
+      let mats = {};
+      let audioCtx = null;
+      let chimeTimer = null;
+
+      const nightPointLights = [];
+      const treeCrowns = [];
+      const hotspotElements = [];
+      const tempProjVec = new THREE.Vector3();
+      const tempViewVec = new THREE.Vector3();
+      const effectiveLookAt = new THREE.Vector3();
+
+      const highlightRegistry = {
+        spire: [],
+        roofs: [],
+        ornaments: [],
+        columns: [],
+        pagoda: [],
+        stupas: []
+      };
+
+      // Shortest-angle azimuth interpolation so camera never spins 300+ degrees the wrong way
+      function lerpAngle(current, target, alpha) {
+        const diff = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+        return current + diff * alpha;
+      }
+
+      // Convert target world camera + lookAt coordinates into smooth spherical orbit parameters
+      function setCameraDestination(camPos, lookAt, immediate = false) {
+        const dx = camPos.x - lookAt.x;
+        const dy = camPos.y - lookAt.y;
+        const dz = camPos.z - lookAt.z;
+
+        const radius = THREE.MathUtils.clamp(Math.hypot(dx, dy, dz), 6.0, 96);
+        const phi = THREE.MathUtils.clamp(
+          Math.acos(THREE.MathUtils.clamp(dy / radius, -0.99, 0.99)),
+          0.22,
+          Math.PI * 0.475
+        );
+        const theta = Math.atan2(dx, dz);
+
+        // Bake active user orbit/zoom/pan smoothly into current camera state before resetting user deltas
+        if (!immediate) {
+          state.camLookCurrent.add(state.panOffsetCurrent);
+          state.camRadiusCurrent = THREE.MathUtils.clamp(
+            state.camRadiusCurrent * state.userZoomScaleCurrent,
+            6.0,
+            96
+          );
+          state.camPhiCurrent = THREE.MathUtils.clamp(
+            state.camPhiCurrent + state.userPhiCurrent,
+            0.22,
+            Math.PI * 0.475
+          );
+          state.camThetaCurrent = state.camThetaCurrent + state.userThetaCurrent;
+        }
+
+        state.userThetaCurrent = 0;
+        state.userThetaTarget = 0;
+        state.userPhiCurrent = 0;
+        state.userPhiTarget = 0;
+        state.userZoomScaleCurrent = 1;
+        state.userZoomScaleTarget = 1;
+        state.panOffsetCurrent.set(0, 0, 0);
+        state.panOffsetTarget.set(0, 0, 0);
+
+        state.camLookTarget.set(lookAt.x, lookAt.y, lookAt.z);
+        state.camRadiusTarget = radius;
+        state.camPhiTarget = phi;
+        state.camThetaTarget = theta;
+
+        if (immediate || state.reducedMotion) {
+          state.camLookCurrent.copy(state.camLookTarget);
+          state.camRadiusCurrent = radius;
+          state.camPhiCurrent = phi;
+          state.camThetaCurrent = theta;
+        }
+      }
+
+      function recenterCurrentView() {
+        state.userThetaCurrent = Math.atan2(
+          Math.sin(state.userThetaCurrent),
+          Math.cos(state.userThetaCurrent)
+        );
+        state.userThetaTarget = 0;
+        state.userPhiTarget = 0;
+        state.userZoomScaleTarget = 1;
+        state.panOffsetTarget.set(0, 0, 0);
+      }
+
+      /* ======================================================================
+         4. PROCEDURAL TEXTURES & ARCHITECTURAL MATERIALS
+         ====================================================================== */
+      function createRoofTileTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        // Rich Khmer royal saffron-amber ceramic base with emerald border band
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#D99B26');
+        grad.addColorStop(0.78, '#C88419');
+        grad.addColorStop(0.84, '#1D6B48');
+        grad.addColorStop(1, '#145236');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Subtle overlapping fish-scale ceramic tile ridges
+        ctx.strokeStyle = 'rgba(255, 242, 190, 0.25)';
+        ctx.lineWidth = 1.5;
+        for (let y = 0; y < 256; y += 16) {
+          ctx.beginPath();
+          for (let x = 0; x <= 256; x += 16) {
+            ctx.arc(x + (y % 32 === 0 ? 0 : 8), y, 8, 0, Math.PI, false);
+          }
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 2);
+        return tex;
+      }
+
+      function createCourtyardStoneTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#D9D2C5';
+        ctx.fillRect(0, 0, 256, 256);
+
+        ctx.strokeStyle = 'rgba(120, 110, 96, 0.28)';
+        ctx.lineWidth = 2;
+        const step = 32;
+        for (let y = 0; y < 256; y += step) {
+          const shift = (y / step) % 2 === 0 ? 0 : step / 2;
+          for (let x = -step; x < 256; x += step) {
+            ctx.fillStyle = ((x + y) % 64 === 0) ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.03)';
+            ctx.fillRect(x + shift, y, step, step);
+            ctx.strokeRect(x + shift, y, step, step);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(22, 22);
+        return tex;
+      }
+
+      function initMaterials() {
+        const roofTex = createRoofTileTexture();
+        const stoneTex = createCourtyardStoneTexture();
+
+        mats = {
+          whiteWall: new THREE.MeshStandardMaterial({ color: 0xFAF5EA, roughness: 0.55, metalness: 0.04 }),
+          creamWall: new THREE.MeshStandardMaterial({ color: 0xEFE3C8, roughness: 0.62, metalness: 0.05 }),
+          sandstone: new THREE.MeshStandardMaterial({ color: 0xC6B8A3, roughness: 0.78, metalness: 0.05 }),
+          marble: new THREE.MeshStandardMaterial({ color: 0xECE9E2, roughness: 0.32, metalness: 0.08 }),
+          goldLeaf: new THREE.MeshStandardMaterial({
+            color: 0xE5B93C,
+            roughness: 0.24,
+            metalness: 0.82,
+            emissive: new THREE.Color(0x3A2704),
+            emissiveIntensity: 0.18
+          }),
+          royalRoof: new THREE.MeshStandardMaterial({
+            map: roofTex,
+            roughness: 0.32,
+            metalness: 0.22
+          }),
+          crimsonGable: new THREE.MeshStandardMaterial({ color: 0x6E1919, roughness: 0.5, metalness: 0.15 }),
+          teakDoor: new THREE.MeshStandardMaterial({ color: 0x4A2516, roughness: 0.6, metalness: 0.1 }),
+          palaceWindow: new THREE.MeshStandardMaterial({
+            color: 0x2C353D,
+            roughness: 0.25,
+            metalness: 0.4,
+            emissive: new THREE.Color(0xFFB74D),
+            emissiveIntensity: 0.08
+          }),
+          courtyardPaving: new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.82, metalness: 0.04 }),
+          outerGround: new THREE.MeshStandardMaterial({ color: 0x8F8A7E, roughness: 0.92 }),
+          lawn: new THREE.MeshStandardMaterial({ color: 0x3E703C, roughness: 0.88 }),
+          foliageRich: new THREE.MeshStandardMaterial({ color: 0x2E5E2E, roughness: 0.82 }),
+          foliageLight: new THREE.MeshStandardMaterial({ color: 0x467B3B, roughness: 0.8 }),
+          trunk: new THREE.MeshStandardMaterial({ color: 0x5A4634, roughness: 0.9 }),
+          riverWater: new THREE.MeshStandardMaterial({ color: 0x3B6E8C, roughness: 0.22, metalness: 0.35 }),
+          stupaStone: new THREE.MeshStandardMaterial({ color: 0xDDD4C4, roughness: 0.5, metalness: 0.12 }),
+          distantSilhouette: new THREE.MeshBasicMaterial({ color: 0x7393A7, transparent: true, opacity: 0.45 })
+        };
+      }
+
+      /* ======================================================================
+         5. PROCEDURAL KHMER ARCHITECTURAL BUILDERS
+         ====================================================================== */
+      function registerHighlight(groupKey, mesh) {
+        if (groupKey && highlightRegistry[groupKey]) {
+          highlightRegistry[groupKey].push(mesh);
+        }
+        return mesh;
+      }
+
+      // Build a classical pitched Khmer tiered roof with crimson carved pediments & gilded Chofah finials
+      function createKhmerPitchedRoof(width, length, height, axis = 'x', highlightKey = 'roofs') {
+        const group = new THREE.Group();
+
+        // Extrude triangular gable profile along roof ridge
+        const shape = new THREE.Shape();
+        const halfSpan = (axis === 'x' ? length : width) * 0.5;
+        const ridgeLen = axis === 'x' ? width : length;
+
+        shape.moveTo(-halfSpan, 0);
+        shape.quadraticCurveTo(-halfSpan * 0.42, height * 0.42, 0, height);
+        shape.quadraticCurveTo(halfSpan * 0.42, height * 0.42, halfSpan, 0);
+        shape.closePath();
+
+        const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+          steps: 1,
+          depth: ridgeLen,
+          bevelEnabled: false
+        });
+        extrudeGeo.translate(0, 0, -ridgeLen * 0.5);
+
+        const roofMesh = new THREE.Mesh(extrudeGeo, mats.royalRoof);
+        roofMesh.castShadow = true;
+        roofMesh.receiveShadow = true;
+        if (axis === 'x') {
+          roofMesh.rotation.y = Math.PI * 0.5;
+        }
+        group.add(registerHighlight(highlightKey, roofMesh));
+
+        // Recessed Crimson Pediment Boards (Hocheang / ហោជាង)
+        const pedGeo = new THREE.ConeGeometry(halfSpan * 0.72, height * 0.78, 3);
+        [-1, 1].forEach((dir) => {
+          const ped = new THREE.Mesh(pedGeo, mats.crimsonGable);
+          if (axis === 'x') {
+            ped.position.set(dir * (ridgeLen * 0.48), height * 0.38, 0);
+            ped.rotation.y = dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+          } else {
+            ped.position.set(0, height * 0.38, dir * (ridgeLen * 0.48));
+            ped.rotation.y = dir > 0 ? 0 : Math.PI;
+          }
+          ped.scale.set(1, 1, 0.14);
+          group.add(ped);
+        });
+
+        // Golden Ridge Spine & Upturned Horn Chofah Finials (ជហ្វា)
+        const ridgeBarGeo = axis === 'x'
+          ? new THREE.BoxGeometry(ridgeLen + 0.4, 0.24, 0.26)
+          : new THREE.BoxGeometry(0.26, 0.24, ridgeLen + 0.4);
+        const ridgeBar = new THREE.Mesh(ridgeBarGeo, mats.goldLeaf);
+        ridgeBar.position.y = height + 0.08;
+        group.add(registerHighlight('ornaments', ridgeBar));
+
+        const chofahGeo = new THREE.ConeGeometry(0.22, 1.55, 6);
+        [-1, 1].forEach((dir) => {
+          const chofah = new THREE.Mesh(chofahGeo, mats.goldLeaf);
+          if (axis === 'x') {
+            chofah.position.set(dir * (ridgeLen * 0.5 + 0.22), height + 0.72, 0);
+            chofah.rotation.z = -dir * 0.26;
+          } else {
+            chofah.position.set(0, height + 0.72, dir * (ridgeLen * 0.5 + 0.22));
+            chofah.rotation.x = dir * 0.26;
+          }
+          group.add(registerHighlight('ornaments', chofah));
+        });
+
+        return group;
+      }
+
+      // Build Seven-Headed Naga Staircase Balustrade
+      function createNagaStaircase(width, height, depth) {
+        const group = new THREE.Group();
+        const steps = 7;
+        for (let i = 0; i < steps; i++) {
+          const frac = (i + 1) / steps;
+          const stepMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(depth * (1 - i * 0.11), height / steps, width),
+            mats.sandstone
+          );
+          stepMesh.position.set(
+            (depth * 0.5) - (depth * (1 - i * 0.11)) * 0.5,
+            (i + 0.5) * (height / steps),
+            0
+          );
+          stepMesh.receiveShadow = true;
+          group.add(stepMesh);
+        }
+
+        // Flanking Naga Balustrades & Fan Hoods
+        [-width * 0.52, width * 0.52].forEach((zOff) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(depth * 1.05, 0.36, 0.32), mats.goldLeaf);
+          rail.position.set(depth * 0.45, height * 0.55, zOff);
+          rail.rotation.z = -Math.atan2(height, depth);
+          group.add(registerHighlight('ornaments', rail));
+
+          const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.28, 1.15, 7), mats.goldLeaf);
+          hood.scale.set(0.38, 1, 1);
+          hood.position.set(depth * 0.96, 0.85, zOff);
+          group.add(registerHighlight('ornaments', hood));
+        });
+
+        return group;
+      }
+
+      // Build the Iconic 59m Four-Faced Brahma Spire of the Throne Hall
+      function createBrahmaSpire() {
+        const spire = new THREE.Group();
+
+        // Stepped Square Prasat Pedestal
+        const base1 = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.2, 6.4), mats.creamWall);
+        base1.position.y = 1.1;
+        base1.castShadow = true;
+        spire.add(registerHighlight('spire', base1));
+
+        const base2 = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.8, 5.0), mats.goldLeaf);
+        base2.position.y = 3.1;
+        base2.castShadow = true;
+        spire.add(registerHighlight('spire', base2));
+
+        // Four-Faced Brahma Sanctuary Block (North, South, East, West)
+        const faceBlock = new THREE.Mesh(new THREE.BoxGeometry(3.7, 3.4, 3.7), mats.goldLeaf);
+        faceBlock.position.y = 5.6;
+        faceBlock.castShadow = true;
+        spire.add(registerHighlight('spire', faceBlock));
+
+        // Sculpted Cardinal Relief Faces (forehead crown, brow, nose bridge, serene lips)
+        const dirs = [
+          { x: 1.9, z: 0, rot: Math.PI * 0.5 },
+          { x: -1.9, z: 0, rot: -Math.PI * 0.5 },
+          { x: 0, z: 1.9, rot: 0 },
+          { x: 0, z: -1.9, rot: Math.PI }
+        ];
+        dirs.forEach((d) => {
+          const faceGrp = new THREE.Group();
+          const visage = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.82, 2.2, 8), mats.creamWall);
+          faceGrp.add(registerHighlight('spire', visage));
+
+          const diadem = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.0, 0.45, 8), mats.goldLeaf);
+          diadem.position.y = 1.15;
+          faceGrp.add(registerHighlight('spire', diadem));
+
+          const nose = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.35), mats.creamWall);
+          nose.position.set(0, 0.05, 0.82);
+          faceGrp.add(registerHighlight('spire', nose));
+
+          faceGrp.position.set(d.x * 0.72, 5.5, d.z * 0.72);
+          faceGrp.rotation.y = d.rot;
+          spire.add(faceGrp);
+        });
+
+        // Telescoping Lotus Crown Tiers (កំពូលប្រាសាទ)
+        for (let i = 0; i < 6; i++) {
+          const rBottom = 2.2 - i * 0.28;
+          const rTop = 1.85 - i * 0.27;
+          const tier = new THREE.Mesh(
+            new THREE.CylinderGeometry(Math.max(0.2, rTop), Math.max(0.3, rBottom), 1.05, 8),
+            mats.goldLeaf
+          );
+          tier.position.y = 7.8 + i * 1.0;
+          tier.castShadow = true;
+          spire.add(registerHighlight('spire', tier));
+        }
+
+        // Golden Celestial Needle Finial reaching ~29.5 scene units (~59m scaled)
+        const needle = new THREE.Mesh(new THREE.ConeGeometry(0.38, 4.8, 8), mats.goldLeaf);
+        needle.position.y = 15.8;
+        spire.add(registerHighlight('spire', needle));
+
+        return spire;
+      }
+
+      // Build Preah Tineang Tevea Vinichhay (The Throne Hall)
+      function buildThroneHall() {
+        const hall = new THREE.Group();
+        hall.position.set(-13, 0, 0);
+
+        // Two-tiered Sandstone Plinth
+        const plinthLow = new THREE.Mesh(new THREE.BoxGeometry(27, 1.3, 34), mats.sandstone);
+        plinthLow.position.y = 0.65;
+        plinthLow.receiveShadow = true;
+        plinthLow.castShadow = true;
+        hall.add(plinthLow);
+
+        const plinthHigh = new THREE.Mesh(new THREE.BoxGeometry(24, 1.1, 30), mats.marble);
+        plinthHigh.position.y = 1.85;
+        plinthHigh.receiveShadow = true;
+        plinthHigh.castShadow = true;
+        hall.add(plinthHigh);
+
+        // Cruciform Main Nave (East-West) & Transept (North-South)
+        const ewBody = new THREE.Mesh(new THREE.BoxGeometry(21.5, 6.6, 11.2), mats.whiteWall);
+        ewBody.position.y = 5.7;
+        ewBody.castShadow = true;
+        ewBody.receiveShadow = true;
+        hall.add(ewBody);
+
+        const nsBody = new THREE.Mesh(new THREE.BoxGeometry(11.2, 6.6, 25.5), mats.whiteWall);
+        nsBody.position.y = 5.7;
+        nsBody.castShadow = true;
+        nsBody.receiveShadow = true;
+        hall.add(nsBody);
+
+        // Glowing Tall Royal Arched Windows & Eastern Portal Doors
+        for (let x = -8; x <= 8; x += 4) {
+          [-5.66, 5.66].forEach((zPos) => {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.4, 0.12), mats.palaceWindow);
+            win.position.set(x, 5.6, zPos);
+            hall.add(win);
+          });
+        }
+        for (let z = -10; z <= 10; z += 5) {
+          if (Math.abs(z) < 3) continue;
+          [-5.66, 5.66].forEach((xPos) => {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.4, 1.3), mats.palaceWindow);
+            win.position.set(xPos, 5.6, z);
+            hall.add(win);
+          });
+        }
+
+        // Grand Eastern Throne Portal & Colonnaded Portico
+        const eastDoor = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.4, 2.8), mats.teakDoor);
+        eastDoor.position.set(10.8, 4.6, 0);
+        hall.add(eastDoor);
+
+        const porticoBase = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.4, 9.2), mats.marble);
+        porticoBase.position.set(11.6, 1.2, 0);
+        hall.add(porticoBase);
+
+        [-3.4, -1.2, 1.2, 3.4].forEach((zCol) => {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 6.2, 12), mats.whiteWall);
+          col.position.set(13.2, 5.5, zCol);
+          col.castShadow = true;
+          hall.add(registerHighlight('columns', col));
+
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.9), mats.goldLeaf);
+          cap.position.set(13.2, 8.6, zCol);
+          hall.add(registerHighlight('columns', cap));
+        });
+
+        // Grand Eastern Seven-Headed Naga Staircase
+        const eastStairs = createNagaStaircase(5.6, 2.4, 4.2);
+        eastStairs.position.set(13.8, 0, 0);
+        hall.add(eastStairs);
+
+        // Multi-Tiered Overlapping Cruciform Roofs
+        const ewRoofLower = createKhmerPitchedRoof(23.5, 13.4, 3.6, 'x', 'roofs');
+        ewRoofLower.position.y = 8.9;
+        hall.add(ewRoofLower);
+
+        const ewRoofUpper = createKhmerPitchedRoof(20.2, 10.2, 3.4, 'x', 'roofs');
+        ewRoofUpper.position.y = 10.6;
+        hall.add(ewRoofUpper);
+
+        const nsRoofLower = createKhmerPitchedRoof(13.4, 27.4, 3.6, 'z', 'roofs');
+        nsRoofLower.position.y = 8.9;
+        hall.add(nsRoofLower);
+
+        const nsRoofUpper = createKhmerPitchedRoof(10.2, 23.8, 3.4, 'z', 'roofs');
+        nsRoofUpper.position.y = 10.6;
+        hall.add(nsRoofUpper);
+
+        const porticoRoof = createKhmerPitchedRoof(6.2, 9.4, 2.8, 'x', 'roofs');
+        porticoRoof.position.set(11.5, 8.7, 0);
+        hall.add(porticoRoof);
+
+        // Iconic 59m Central Brahma Face Spire
+        const spire = createBrahmaSpire();
+        spire.position.y = 11.4;
+        hall.add(spire);
+
+        scene.add(hall);
+      }
+
+      // Build Chanchhaya Pavilion (Moonlight Pavilion) on the Eastern Compound Wall
+      function buildChanchhayaPavilion() {
+        const pav = new THREE.Group();
+        pav.position.set(25, 0, -21);
+
+        // Monumental Vaulted Masonry Base integrated into the Eastern Wall
+        const lowerWallBase = new THREE.Mesh(new THREE.BoxGeometry(7.2, 6.2, 22.0), mats.creamWall);
+        lowerWallBase.position.y = 3.1;
+        lowerWallBase.castShadow = true;
+        lowerWallBase.receiveShadow = true;
+        pav.add(lowerWallBase);
+
+        // Eastern River-Facing Royal Tribune Balcony
+        const balcony = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 9.6), mats.marble);
+        balcony.position.set(4.2, 6.2, 0);
+        balcony.castShadow = true;
+        pav.add(balcony);
+
+        // Open-Air Royal Ballet Colonnade Gallery
+        for (let x = -2.6; x <= 2.6; x += 2.6) {
+          for (let z = -9.0; z <= 9.0; z += 3.0) {
+            // Perimeter colonnade only
+            if (Math.abs(x) < 2.0 && Math.abs(z) < 8.5) continue;
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.8, 10), mats.whiteWall);
+            pillar.position.set(x, 8.6, z);
+            pillar.castShadow = true;
+            pav.add(registerHighlight('columns', pillar));
+
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.3, 0.66), mats.goldLeaf);
+            cap.position.set(x, 11.0, z);
+            pav.add(registerHighlight('columns', cap));
+          }
+        }
+
+        // Golden Balustrade Rail around Dance Floor
+        const railFrame = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.85, 19.6), mats.goldLeaf);
+        railFrame.position.y = 6.6;
+        pav.add(railFrame);
+
+        // Three-Tiered Gilded Roof & Slender Central Spire
+        const r1 = createKhmerPitchedRoof(8.6, 23.2, 2.7, 'z', 'roofs');
+        r1.position.y = 11.1;
+        pav.add(r1);
+
+        const r2 = createKhmerPitchedRoof(6.6, 19.2, 2.5, 'z', 'roofs');
+        r2.position.y = 12.6;
+        pav.add(r2);
+
+        const tribuneRoof = createKhmerPitchedRoof(5.2, 8.4, 2.2, 'x', 'roofs');
+        tribuneRoof.position.set(3.2, 11.1, 0);
+        pav.add(tribuneRoof);
+
+        const spireCone = new THREE.Mesh(new THREE.ConeGeometry(0.75, 5.2, 8), mats.goldLeaf);
+        spireCone.position.y = 17.2;
+        pav.add(registerHighlight('ornaments', spireCone));
+
+        scene.add(pav);
+      }
+
+      // Build Flanking Royal Pavilions (Hor Samran Phirun, Hor Preah Khan & Phochani Hall)
+      function buildAncillaryPavilion(x, z, w, l, axis = 'x') {
+        const grp = new THREE.Group();
+        grp.position.set(x, 0, z);
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(w + 1.6, 1.4, l + 1.6), mats.sandstone);
+        base.position.y = 0.7;
+        base.receiveShadow = true;
+        grp.add(base);
+
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, 4.4, l), mats.whiteWall);
+        body.position.y = 3.6;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        grp.add(body);
+
+        const win = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 1.8, l * 0.55), mats.palaceWindow);
+        win.position.y = 3.7;
+        grp.add(win);
+
+        const roof1 = createKhmerPitchedRoof(w + 2.0, l + 2.0, 2.5, axis, 'roofs');
+        roof1.position.y = 5.8;
+        grp.add(roof1);
+
+        const roof2 = createKhmerPitchedRoof(w * 0.76, l * 0.76, 2.1, axis, 'roofs');
+        roof2.position.y = 7.1;
+        grp.add(roof2);
+
+        scene.add(grp);
+      }
+
+      // Build Wat Preah Keo Morokat (The Silver Pagoda) & Twin 1908 Royal Stupas
+      function buildSilverPagodaPrecinct() {
+        const precinctZ = 38;
+        const vihara = new THREE.Group();
+        vihara.position.set(-11.5, 0, precinctZ);
+
+        // High Carved Marble & Sandstone Podium
+        const podium1 = new THREE.Mesh(new THREE.BoxGeometry(24, 1.6, 15.5), mats.sandstone);
+        podium1.position.y = 0.8;
+        podium1.receiveShadow = true;
+        podium1.castShadow = true;
+        vihara.add(registerHighlight('pagoda', podium1));
+
+        const podium2 = new THREE.Mesh(new THREE.BoxGeometry(21, 1.4, 12.8), mats.marble);
+        podium2.position.y = 2.3;
+        podium2.receiveShadow = true;
+        podium2.castShadow = true;
+        vihara.add(registerHighlight('pagoda', podium2));
+
+        // Sanctuary Hall & Peristyle Marble Columns
+        const sanctuary = new THREE.Mesh(new THREE.BoxGeometry(16.2, 5.6, 8.6), mats.whiteWall);
+        sanctuary.position.y = 5.8;
+        sanctuary.castShadow = true;
+        sanctuary.receiveShadow = true;
+        vihara.add(registerHighlight('pagoda', sanctuary));
+
+        for (let x = -9.2; x <= 9.2; x += 3.05) {
+          [-5.4, 5.4].forEach((zSide) => {
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 5.6, 10), mats.marble);
+            col.position.set(x, 5.8, zSide);
+            col.castShadow = true;
+            vihara.add(registerHighlight('pagoda', col));
+          });
+        }
+
+        // Glowing Sanctuary Windows
+        for (let x = -6; x <= 6; x += 3) {
+          [-4.36, 4.36].forEach((zPos) => {
+            const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.8, 0.1), mats.palaceWindow);
+            win.position.set(x, 5.8, zPos);
+            vihara.add(win);
+          });
+        }
+
+        // Eastern Naga Steps
+        const pagodaStairs = createNagaStaircase(4.4, 3.0, 4.0);
+        pagodaStairs.position.set(10.5, 0, 0);
+        vihara.add(pagodaStairs);
+
+        // Three-Tiered Telescoping Pagoda Roofs
+        const pr1 = createKhmerPitchedRoof(21.8, 13.0, 3.0, 'x', 'pagoda');
+        pr1.position.y = 8.6;
+        vihara.add(pr1);
+
+        const pr2 = createKhmerPitchedRoof(18.6, 10.0, 2.8, 'x', 'pagoda');
+        pr2.position.y = 10.1;
+        vihara.add(pr2);
+
+        const pr3 = createKhmerPitchedRoof(15.2, 7.2, 2.5, 'x', 'pagoda');
+        pr3.position.y = 11.5;
+        vihara.add(pr3);
+
+        scene.add(vihara);
+
+        // Twin 1908 Eastern Royal Stupas (King Ang Duong & King Norodom)
+        [precinctZ - 4.8, precinctZ + 4.8].forEach((stupaZ) => {
+          const stupa = new THREE.Group();
+          stupa.position.set(2.2, 0, stupaZ);
+
+          const ped1 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 4.4), mats.sandstone);
+          ped1.position.y = 0.55;
+          ped1.castShadow = true;
+          stupa.add(registerHighlight('stupas', ped1));
+
+          const ped2 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 3.2), mats.stupaStone);
+          ped2.position.y = 1.65;
+          ped2.castShadow = true;
+          stupa.add(registerHighlight('stupas', ped2));
+
+          const lotus = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, 0.9, 16), mats.goldLeaf);
+          lotus.position.y = 2.65;
+          stupa.add(registerHighlight('stupas', lotus));
+
+          const bellDome = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.42, 2.8, 18), mats.stupaStone);
+          bellDome.position.y = 4.5;
+          bellDome.castShadow = true;
+          stupa.add(registerHighlight('stupas', bellDome));
+
+          const harmika = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1.1), mats.goldLeaf);
+          harmika.position.y = 6.2;
+          stupa.add(registerHighlight('stupas', harmika));
+
+          const ringedSpire = new THREE.Mesh(new THREE.ConeGeometry(0.55, 4.4, 14), mats.goldLeaf);
+          ringedSpire.position.y = 8.7;
+          ringedSpire.castShadow = true;
+          stupa.add(registerHighlight('stupas', ringedSpire));
+
+          scene.add(stupa);
+        });
+
+        // Reamker Mural Cloister Walls enclosing the Silver Pagoda Precinct
+        const cloisterMat = mats.creamWall;
+        const northCloister = new THREE.Mesh(new THREE.BoxGeometry(52, 3.6, 1.2), cloisterMat);
+        northCloister.position.set(-4, 1.8, 22.5);
+        northCloister.castShadow = true;
+        scene.add(northCloister);
+
+        const southCloister = new THREE.Mesh(new THREE.BoxGeometry(52, 3.6, 1.2), cloisterMat);
+        southCloister.position.set(-4, 1.8, 53.5);
+        southCloister.castShadow = true;
+        scene.add(southCloister);
+
+        const westCloister = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.6, 31), cloisterMat);
+        westCloister.position.set(-30, 1.8, 38);
+        westCloister.castShadow = true;
+        scene.add(westCloister);
+      }
+
+      // Build Outer Crenellated Royal Compound Walls, Victory Gate & Riverfront Context
+      function buildCompoundWallsAndGrounds() {
+        // Expansive Phnom Penh Ground & Courtyard Stone Paving
+        const outerPlane = new THREE.Mesh(new THREE.PlaneGeometry(360, 360), mats.outerGround);
+        outerPlane.rotation.x = -Math.PI * 0.5;
+        outerPlane.position.y = -0.08;
+        outerPlane.receiveShadow = true;
+        scene.add(outerPlane);
+
+        const compoundPaving = new THREE.Mesh(new THREE.PlaneGeometry(72, 108), mats.courtyardPaving);
+        compoundPaving.rotation.x = -Math.PI * 0.5;
+        compoundPaving.position.set(-4, 0, 12);
+        compoundPaving.receiveShadow = true;
+        scene.add(compoundPaving);
+
+        // Chaktomuk / Tonle Sap River Esplanade along the East
+        const river = new THREE.Mesh(new THREE.PlaneGeometry(95, 360), mats.riverWater);
+        river.rotation.x = -Math.PI * 0.5;
+        river.position.set(92, -0.03, 0);
+        scene.add(river);
+
+        // Symmetric Manicured Royal Lawns
+        const lawnConfigs = [
+          { x: 9, z: -12, w: 18, l: 14 },
+          { x: 9, z: 12, w: 18, l: 14 },
+          { x: -13, z: -23, w: 22, l: 10 },
+          { x: 33, z: -15, w: 8, l: 24 },
+          { x: 33, z: 18, w: 8, l: 28 }
+        ];
+        lawnConfigs.forEach((cfg) => {
+          const lawn = new THREE.Mesh(new THREE.BoxGeometry(cfg.w, 0.14, cfg.l), mats.lawn);
+          lawn.position.set(cfg.x, 0.07, cfg.z);
+          lawn.receiveShadow = true;
+          scene.add(lawn);
+        });
+
+        // Eastern Compound Wall Segments flanking Victory Gate (X = 25)
+        const wallSegments = [
+          { x: 25, z: -36, w: 1.3, l: 12 },
+          { x: 25, z: -7.5, w: 1.3, l: 8.5 },
+          { x: 25, z: 28.5, w: 1.3, l: 50 },
+          { x: -4, z: -42, w: 58, l: 1.3 },
+          { x: -33, z: 6, w: 1.3, l: 96 }
+        ];
+        wallSegments.forEach((seg) => {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(seg.w, 3.8, seg.l), mats.creamWall);
+          wall.position.set(seg.x, 1.9, seg.z);
+          wall.castShadow = true;
+          wall.receiveShadow = true;
+          scene.add(wall);
+        });
+
+        // Victory Gate (Teaksen) at (X = 25, Z = 0)
+        const gate = new THREE.Group();
+        gate.position.set(25, 0, 0);
+
+        [-2.8, 2.8].forEach((zPillar) => {
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 5.4, 1.8), mats.creamWall);
+          pier.position.set(0, 2.7, zPillar);
+          pier.castShadow = true;
+          gate.add(pier);
+        });
+
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 7.6), mats.creamWall);
+        lintel.position.y = 5.6;
+        gate.add(lintel);
+
+        const gateRoof = createKhmerPitchedRoof(3.4, 8.6, 2.2, 'z', 'roofs');
+        gateRoof.position.y = 6.2;
+        gate.add(gateRoof);
+
+        const gateSpire = new THREE.Mesh(new THREE.ConeGeometry(0.65, 3.8, 8), mats.goldLeaf);
+        gateSpire.position.y = 9.8;
+        gate.add(registerHighlight('ornaments', gateSpire));
+
+        scene.add(gate);
+
+        // Tropical Topiary & Frangipani / Sugar Palm Trees
+        const treeCoords = [
+          [16, -9], [16, 9], [3, -9], [3, 9],
+          [18, -28], [6, -28], [-25, -18], [-25, 16],
+          [16, 27], [16, 48], [-24, 28], [-24, 48],
+          [32, -8], [32, 9], [32, 26]
+        ];
+        treeCoords.forEach((coord) => {
+          const tx = coord[0];
+          const tz = coord[1];
+          const tree = new THREE.Group();
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.8, 7), mats.trunk);
+          trunk.position.y = 1.4;
+          trunk.castShadow = true;
+          tree.add(trunk);
+
+          const crown = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(1.55, 1),
+            (tx + tz) % 2 === 0 ? mats.foliageRich : mats.foliageLight
+          );
+          crown.position.y = 3.3;
+          crown.scale.set(1.1, 0.88, 1.1);
+          crown.castShadow = true;
+          tree.add(crown);
+          treeCrowns.push(crown);
+
+          tree.position.set(tx, 0, tz);
+          scene.add(tree);
+        });
+
+        // Distant Phnom Penh Riverbank Silhouette
+        for (let i = -5; i <= 5; i++) {
+          const distBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(10, 8 + Math.abs(i % 3) * 5, 18),
+            mats.distantSilhouette
+          );
+          distBlock.position.set(-68, 4, i * 24);
+          scene.add(distBlock);
+        }
+      }
+
+      /* ======================================================================
+         6. LIGHTING MODES & PROCEDURAL KHMER TEMPLE CHIME AMBIENCE
+         ====================================================================== */
+      function initLights() {
+        ambientLight = new THREE.AmbientLight(0xFFF6E5, 0.58);
+        scene.add(ambientLight);
+
+        hemiLight = new THREE.HemisphereLight(0xCBE7FF, 0x8D7B65, 0.48);
+        scene.add(hemiLight);
+
+        sunLight = new THREE.DirectionalLight(0xFFF1D6, 1.25);
+        sunLight.position.set(48, 56, 26);
+        sunLight.castShadow = true;
+        const shadowRes = state.isMobile ? 1024 : 2048;
+        sunLight.shadow.mapSize.width = shadowRes;
+        sunLight.shadow.mapSize.height = shadowRes;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 180;
+        const d = 62;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        // Warm Royal Lantern Point Lights for Golden Hour & Night Modes
+        const lanternCoords = [
+          [24, 5.5, 0],
+          [25, 9.5, -21],
+          [1, 6.8, 0],
+          [-13, 21, 0],
+          [-1, 6.5, 38],
+          [-11.5, 8.0, 38]
+        ];
+        nightPointLights.length = 0;
+        lanternCoords.forEach((coord) => {
+          const lx = coord[0];
+          const ly = coord[1];
+          const lz = coord[2];
+          const pl = new THREE.PointLight(0xFFB347, 0, 34, 1.6);
+          pl.position.set(lx, ly, lz);
+          scene.add(pl);
+          nightPointLights.push(pl);
+        });
+      }
+
+      function applyLightingMode(mode) {
+        state.lighting = mode;
+
+        document.querySelectorAll('.light-btn').forEach((btn) => {
+          const active = btn.dataset.light === mode;
+          btn.className = active
+            ? 'light-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-khmer-gold/25 text-khmer-goldLight border border-khmer-gold/40 transition'
+            : 'light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition';
+        });
+
+        if (mode === 'golden') {
+          scene.background.setHex(0xD98A5C);
+          scene.fog.color.setHex(0xD6936B);
+          ambientLight.color.setHex(0xFFD5A8);
+          ambientLight.intensity = 0.52;
+          hemiLight.intensity = 0.36;
+          sunLight.color.setHex(0xFF9E44);
+          sunLight.intensity = 1.45;
+          sunLight.position.set(62, 22, 18);
+          mats.palaceWindow.emissiveIntensity = 0.45;
+          mats.goldLeaf.emissiveIntensity = 0.32;
+          nightPointLights.forEach((pl) => { pl.intensity = 0.45; });
+        } else if (mode === 'night') {
+          scene.background.setHex(0x0B1324);
+          scene.fog.color.setHex(0x0E182E);
+          ambientLight.color.setHex(0x3A4F7A);
+          ambientLight.intensity = 0.34;
+          hemiLight.intensity = 0.22;
+          sunLight.color.setHex(0x8CA8D8);
+          sunLight.intensity = 0.32;
+          sunLight.position.set(-36, 48, -24);
+          mats.palaceWindow.emissiveIntensity = 1.15;
+          mats.goldLeaf.emissiveIntensity = 0.42;
+          nightPointLights.forEach((pl) => { pl.intensity = 1.45; });
+        } else {
+          scene.background.setHex(0x8BB6D1);
+          scene.fog.color.setHex(0xA3C5DB);
+          ambientLight.color.setHex(0xFFF6E5);
+          ambientLight.intensity = 0.58;
+          hemiLight.intensity = 0.48;
+          sunLight.color.setHex(0xFFF1D6);
+          sunLight.intensity = 1.25;
+          sunLight.position.set(48, 56, 26);
+          mats.palaceWindow.emissiveIntensity = 0.08;
+          mats.goldLeaf.emissiveIntensity = 0.18;
+          nightPointLights.forEach((pl) => { pl.intensity = 0; });
+        }
+      }
+
+      function playKhmerChimeNote() {
+        if (!audioCtx || !state.audioActive) return;
+        // Khmer pentatonic scale frequencies (C5, D5, E5, G5, A5, C6)
+        const freqs = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        const freq = freqs[Math.floor(Math.random() * freqs.length)];
+        const now = audioCtx.currentTime;
+
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        overtone.type = 'sine';
+        overtone.frequency.setValueAtTime(freq * 2.756, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+
+        const overtoneGain = audioCtx.createGain();
+        overtoneGain.gain.setValueAtTime(0.012, now);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+        osc.connect(gain);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 2.9);
+        overtone.stop(now + 1.0);
+      }
+
+      async function toggleAmbience() {
+        const btn = document.getElementById('btn-audio-toggle');
+        const dot = document.getElementById('audio-status-dot');
+
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+
+          if (!state.audioActive) {
+            if (!audioCtx) {
+              audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+              await audioCtx.resume();
+            }
+            state.audioActive = true;
+            playKhmerChimeNote();
+            chimeTimer = setInterval(() => {
+              if (Math.random() > 0.25) playKhmerChimeNote();
+            }, 2300);
+            btn.setAttribute('aria-pressed', 'true');
+            dot.classList.remove('bg-stone-500');
+            dot.classList.add('bg-khmer-gold');
+          } else {
+            state.audioActive = false;
+            if (chimeTimer) {
+              clearInterval(chimeTimer);
+              chimeTimer = null;
+            }
+            btn.setAttribute('aria-pressed', 'false');
+            dot.classList.remove('bg-khmer-gold');
+            dot.classList.add('bg-stone-500');
+          }
+        } catch (err) {
+          console.warn('Web Audio chime synthesis unavailable:', err);
+        }
+      }
+
+      /* ======================================================================
+         6B. STANDALONE EXPORT & SNAPSHOT UTILITIES
+         ====================================================================== */
+      function captureSnapshotDataURL() {
+        if (!renderer || !scene || !camera) return '';
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL('image/png');
+      }
+
+      function buildCleanStandaloneHTML() {
+        const clone = document.documentElement.cloneNode(true);
+
+        // Remove dynamically generated WebGL canvas and projected DOM markers so it boots fresh
+        const cloneCanvasWrap = clone.querySelector('#canvas-container');
+        if (cloneCanvasWrap) cloneCanvasWrap.innerHTML = '';
+        const cloneHotspots = clone.querySelector('#hotspots-layer');
+        if (cloneHotspots) cloneHotspots.innerHTML = '';
+
+        // Reset modals & intro state on the exported copy
+        ['#export-modal', '#chapter-modal', '#a11y-modal', '#research-drawer'].forEach((sel) => {
+          const el = clone.querySelector(sel);
+          if (el) {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+
+        const curtain = clone.querySelector('#cinematic-curtain');
+        if (curtain) {
+          curtain.className = 'fixed inset-0 z-30 bg-stone-950 opacity-100 pointer-events-none transition-opacity duration-1000';
+        }
+        const opening = clone.querySelector('#opening-overlay');
+        if (opening) {
+          opening.className = 'fixed inset-0 z-40 flex flex-col items-center justify-between py-10 px-6 text-center pointer-events-none transition-opacity duration-700';
+        }
+        ['#main-ui-header', '#procession-footer', '#sphere-guide-widget'].forEach((sel) => {
+          const el = clone.querySelector(sel);
+          if (el) el.classList.add('opacity-0', 'ui-locked');
+        });
+
+        return '<!DOCTYPE html>\n' + clone.outerHTML;
+      }
+
+      function setExportStatus(msg) {
+        const el = document.getElementById('export-status-msg');
+        if (el) el.textContent = msg;
+      }
+
+      /* ======================================================================
+         7. ARCHITECTURAL HIGHLIGHTING & UI CONTROLLERS
+         ====================================================================== */
+      function setArchitecturalHighlight(groupKey) {
+        Object.keys(highlightRegistry).forEach((key) => {
+          highlightRegistry[key].forEach((mesh) => {
+            if (mesh.userData.origMaterial) {
+              mesh.material = mesh.userData.origMaterial;
+              delete mesh.userData.origMaterial;
+            }
+          });
+        });
+
+        state.highlightedGroupKey = groupKey;
+        if (!groupKey || !highlightRegistry[groupKey]) return;
+
+        highlightRegistry[groupKey].forEach((mesh) => {
+          const baseMat = mesh.material;
+          mesh.userData.origMaterial = baseMat;
+          if (!baseMat.userData.highlightClone) {
+            const hlMat = baseMat.clone();
+            if (hlMat.emissive) {
+              hlMat.emissive = new THREE.Color(0x9A6F18);
+              hlMat.emissiveIntensity = 0.62;
+            }
+            baseMat.userData.highlightClone = hlMat;
+          }
+          mesh.material = baseMat.userData.highlightClone;
+        });
+      }
+
+      function showMuseumRecord(recordKey, revealCard = true) {
+        const rec = MUSEUM_RECORDS[recordKey];
+        if (!rec) return;
+        state.activeRecordKey = recordKey;
+        const lang = state.lang;
+
+        document.getElementById('card-category').textContent = rec.category[lang];
+        document.getElementById('card-title').textContent = rec.title[lang];
+        document.getElementById('card-khmer-subtitle').textContent = rec.khmer;
+        document.getElementById('card-era').textContent = rec.era[lang];
+        document.getElementById('card-summary').textContent = rec.summary[lang];
+        document.getElementById('sphere-guide-text').textContent = rec.guideTip[lang];
+
+        const factsGrid = document.getElementById('card-facts-grid');
+        factsGrid.innerHTML = '';
+        rec.facts.forEach((f) => {
+          const box = document.createElement('div');
+          box.className = 'museum-glass-subtle rounded-xl p-2.5';
+          box.innerHTML = `
+            <p class="text-[10px] uppercase tracking-wider text-stone-400">${f.label[lang]}</p>
+            <p class="text-xs font-semibold text-khmer-goldLight mt-0.5">${f.value[lang]}</p>
+          `;
+          factsGrid.appendChild(box);
+        });
+
+        if (revealCard && state.uiRevealed) {
+          const card = document.getElementById('museum-label-card');
+          card.classList.remove('opacity-0', 'translate-x-4', 'pointer-events-none');
+        }
+      }
+
+      function openResearchDrawer() {
+        const rec = MUSEUM_RECORDS[state.activeRecordKey];
+        if (!rec) return;
+        const lang = state.lang;
+
+        document.getElementById('drawer-category').textContent = rec.category[lang];
+        document.getElementById('drawer-title').textContent = rec.title[lang];
+        document.getElementById('drawer-khmer').textContent = rec.khmer;
+
+        const bodyEl = document.getElementById('drawer-body');
+        bodyEl.innerHTML = '';
+        rec.deepDive[lang].forEach((para) => {
+          const p = document.createElement('p');
+          p.textContent = para;
+          bodyEl.appendChild(p);
+        });
+
+        const notesEl = document.getElementById('drawer-architecture-notes');
+        notesEl.innerHTML = '';
+        rec.archNotes.forEach((note) => {
+          const li = document.createElement('li');
+          li.textContent = note;
+          notesEl.appendChild(li);
+        });
+
+        const timeEl = document.getElementById('drawer-timeline');
+        timeEl.innerHTML = '';
+        rec.timeline.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-3';
+          row.innerHTML = `
+            <span class="text-khmer-gold font-semibold shrink-0 w-20">${item.year}</span>
+            <span class="text-stone-200">${item.event}</span>
+          `;
+          timeEl.appendChild(row);
+        });
+
+        const drawer = document.getElementById('research-drawer');
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+      }
+
+      function closeResearchDrawer() {
+        const drawer = document.getElementById('research-drawer');
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+      }
+
+      function renderViewpointPills() {
+        const wrap = document.getElementById('viewpoint-pills');
+        wrap.innerHTML = '';
+        VIEWPOINTS.forEach((vp, idx) => {
+          const active = idx === state.currentVpIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-khmer-gold text-stone-950 whitespace-nowrap transition'
+            : 'px-3 py-1.5 rounded-full text-xs text-stone-200 hover:text-khmer-goldLight whitespace-nowrap transition';
+          btn.textContent = `${vp.code} ${vp.label[state.lang]}`;
+          btn.addEventListener('click', () => goToViewpoint(idx));
+          wrap.appendChild(btn);
+        });
+      }
+
+      function goToViewpoint(vpIndex, customRecordKey = null) {
+        const clamped = ((vpIndex % VIEWPOINTS.length) + VIEWPOINTS.length) % VIEWPOINTS.length;
+        state.currentVpIndex = clamped;
+        const vp = VIEWPOINTS[clamped];
+
+        setCameraDestination(vp.camPos, vp.lookAt, false);
+
+        if (state.mode !== 'architecture') {
+          setArchitecturalHighlight(null);
+        }
+
+        renderViewpointPills();
+        showMuseumRecord(customRecordKey || vp.recordKey, true);
+      }
+
+      function buildHotspotsDOM() {
+        const layer = document.getElementById('hotspots-layer');
+        layer.innerHTML = '';
+        hotspotElements.length = 0;
+
+        HOTSPOTS.forEach((hs) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'palace-hotspot group flex items-center gap-1.5 opacity-0 pointer-events-none';
+          el.innerHTML = `
+            <span class="relative flex items-center justify-center w-6 h-6">
+              <span class="hotspot-ring absolute inset-0 rounded-full bg-khmer-gold/60"></span>
+              <span class="relative w-3 h-3 rounded-full bg-khmer-goldLight border-2 border-stone-950 shadow"></span>
+            </span>
+            <span class="hotspot-label px-2.5 py-0.5 rounded-full museum-glass text-[11px] font-medium text-khmer-ivory whitespace-nowrap opacity-90 group-hover:opacity-100 group-hover:text-khmer-goldLight transition">
+              ${hs.label[state.lang]}
+            </span>
+          `;
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            goToViewpoint(hs.vpIndex, hs.recordKey);
+          });
+          layer.appendChild(el);
+          hotspotElements.push({
+            el,
+            data: hs,
+            vec: new THREE.Vector3(hs.pos.x, hs.pos.y, hs.pos.z)
+          });
+        });
+      }
+
+      function updateHotspotsProjection() {
+        const visible = state.uiRevealed && !state.inOpeningCinematic;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        hotspotElements.forEach((item) => {
+          const el = item.el;
+          const vec = item.vec;
+          if (!visible) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            return;
+          }
+
+          // Cull markers behind or too close to camera lens plane
+          tempViewVec.copy(vec).applyMatrix4(camera.matrixWorldInverse);
+          const dist = -tempViewVec.z;
+          if (tempViewVec.z > -1.5 || dist > 95) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            return;
+          }
+
+          tempProjVec.copy(vec).project(camera);
+          if (Math.abs(tempProjVec.x) > 1.08 || Math.abs(tempProjVec.y) > 1.08) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+            return;
+          }
+
+          const x = (tempProjVec.x * 0.5 + 0.5) * w;
+          const y = (-tempProjVec.y * 0.5 + 0.5) * h;
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.opacity = dist > 72 ? '0.45' : '1';
+          el.style.pointerEvents = 'auto';
+        });
+      }
+
+      function renderArchitectureBar() {
+        const wrap = document.getElementById('arch-feature-buttons');
+        wrap.innerHTML = '';
+        ARCH_FEATURES.forEach((feat) => {
+          const active = state.highlightedGroupKey === feat.highlightGroup;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'px-3 py-1 rounded-full text-[11px] bg-khmer-gold text-stone-950 font-semibold whitespace-nowrap transition'
+            : 'px-3 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight whitespace-nowrap transition';
+          btn.textContent = feat.name[state.lang];
+          btn.addEventListener('click', () => {
+            setCameraDestination(feat.camPos, feat.lookAt, false);
+            setArchitecturalHighlight(feat.highlightGroup);
+            showMuseumRecord(feat.recordKey, true);
+            document.getElementById('card-title').textContent = feat.title[state.lang];
+            document.getElementById('card-summary').textContent = feat.desc[state.lang];
+            renderArchitectureBar();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function updateStoryStep(index) {
+        const clamped = ((index % STORY_STEPS.length) + STORY_STEPS.length) % STORY_STEPS.length;
+        state.storyIndex = clamped;
+        const step = STORY_STEPS[clamped];
+
+        document.getElementById('story-step-indicator').textContent =
+          state.lang === 'en'
+            ? `Chapter ${clamped + 1} of ${STORY_STEPS.length}`
+            : `ជំពូកទី ${clamped + 1} នៃ ${STORY_STEPS.length}`;
+        document.getElementById('story-step-title').textContent = step.title[state.lang];
+
+        applyLightingMode(step.light);
+        goToViewpoint(step.vpIndex, step.recordKey);
+      }
+
+      function setExperienceMode(mode) {
+        state.mode = mode;
+
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === mode;
+          btn.className = active
+            ? 'mode-btn px-3 py-1.5 rounded-full text-xs font-medium bg-khmer-gold text-stone-950 transition'
+            : 'mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition';
+        });
+
+        const archBar = document.getElementById('architecture-subbar');
+        const storyBar = document.getElementById('story-subbar');
+
+        if (mode === 'architecture') {
+          archBar.classList.remove('hidden');
+          storyBar.classList.add('hidden');
+          const first = ARCH_FEATURES[0];
+          setArchitecturalHighlight(first.highlightGroup);
+          setCameraDestination(first.camPos, first.lookAt, false);
+          showMuseumRecord(first.recordKey, true);
+          renderArchitectureBar();
+        } else if (mode === 'story') {
+          storyBar.classList.remove('hidden');
+          archBar.classList.add('hidden');
+          setArchitecturalHighlight(null);
+          updateStoryStep(state.storyIndex);
+        } else {
+          archBar.classList.add('hidden');
+          storyBar.classList.add('hidden');
+          setArchitecturalHighlight(null);
+          goToViewpoint(state.currentVpIndex);
+        }
+      }
+
+      function populateAccessibleDirectory() {
+        const list = document.getElementById('accessible-directory-list');
+        list.innerHTML = '';
+        VIEWPOINTS.forEach((vp, idx) => {
+          const rec = MUSEUM_RECORDS[vp.recordKey];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'p-3.5 rounded-2xl museum-glass-subtle text-left hover:border-khmer-gold transition flex flex-col gap-1';
+          btn.innerHTML = `
+            <span class="text-[10px] uppercase tracking-widest text-khmer-gold font-semibold">Stop ${vp.code}</span>
+            <span class="font-display text-sm font-semibold text-khmer-ivory">${rec.title[state.lang]}</span>
+            <span class="font-khmer text-xs text-khmer-goldLight/90">${rec.khmer}</span>
+          `;
+          btn.addEventListener('click', () => {
+            document.getElementById('chapter-modal').classList.add('hidden');
+            document.getElementById('chapter-modal').classList.remove('flex');
+            goToViewpoint(idx, vp.recordKey);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function applyLanguage(lang) {
+        state.lang = lang;
+        const t = UI_STRINGS[lang];
+
+        document.getElementById('ui-brand-title').textContent = t.brandTitle;
+        document.getElementById('ui-brand-sub').textContent = t.brandSub;
+        document.getElementById('btn-lang-toggle').textContent = lang === 'en' ? 'ខ្មែរ' : 'EN';
+        document.getElementById('btn-dig-deeper').textContent = t.digDeeper;
+        document.getElementById('btn-recenter-cam').textContent = t.recenter;
+        document.getElementById('ui-camera-hint').textContent = t.cameraHint;
+
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.textContent = t.modes[btn.dataset.mode];
+        });
+
+        hotspotElements.forEach((item) => {
+          const labelSpan = item.el.querySelector('.hotspot-label');
+          if (labelSpan) labelSpan.textContent = item.data.label[lang];
+        });
+
+        renderViewpointPills();
+        renderArchitectureBar();
+        populateAccessibleDirectory();
+        showMuseumRecord(state.activeRecordKey, false);
+        if (state.mode === 'story') {
+          const step = STORY_STEPS[state.storyIndex];
+          document.getElementById('story-step-title').textContent = step.title[lang];
+        }
+      }
+
+      /* ======================================================================
+         8. OPENING CINEMATIC & MULTI-DEVICE POINTER / TOUCH GESTURES
+         ====================================================================== */
+      const introTimers = [];
+
+      function finishOpeningAndRevealUI() {
+        introTimers.forEach((id) => clearTimeout(id));
+        introTimers.length = 0;
+        state.inOpeningCinematic = false;
+        state.uiRevealed = true;
+
+        const curtain = document.getElementById('cinematic-curtain');
+        const overlay = document.getElementById('opening-overlay');
+        curtain.classList.add('opacity-0');
+        overlay.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          curtain.classList.add('hidden');
+          overlay.classList.add('hidden');
+        }, 900);
+
+        document.getElementById('main-ui-header').classList.remove('opacity-0', 'ui-locked');
+        document.getElementById('procession-footer').classList.remove('opacity-0', 'ui-locked');
+        document.getElementById('sphere-guide-widget').classList.remove('opacity-0', 'ui-locked');
+
+        goToViewpoint(1, 'courtyard');
+      }
+
+      function startOpeningSequence() {
+        state.inOpeningCinematic = false;
+        state.uiRevealed = true;
+
+        const curtain = document.getElementById('cinematic-curtain');
+        const overlay = document.getElementById('opening-overlay');
+        if (curtain) curtain.classList.add('hidden');
+        if (overlay) overlay.classList.add('hidden');
+
+        document.getElementById('main-ui-header').classList.remove('opacity-0', 'ui-locked');
+        document.getElementById('procession-footer').classList.remove('opacity-0', 'ui-locked');
+        document.getElementById('sphere-guide-widget').classList.remove('opacity-0', 'ui-locked');
+
+        if (state.reducedMotion) {
+          setCameraDestination(VIEWPOINTS[1].camPos, VIEWPOINTS[1].lookAt, true);
+        } else {
+          setCameraDestination({ x: 46, y: 9.2, z: 14 }, { x: 8, y: 9.5, z: 0 }, true);
+        }
+        goToViewpoint(1, 'courtyard');
+      }
+
+      function applyPanDelta(dx, dy) {
+        const effectiveTheta = state.camThetaCurrent + state.userThetaCurrent;
+        const effectiveRadius = state.camRadiusCurrent * state.userZoomScaleCurrent;
+        const panSpeed = Math.max(0.008, effectiveRadius * 0.0012);
+
+        const rightX = Math.cos(effectiveTheta);
+        const rightZ = -Math.sin(effectiveTheta);
+
+        state.panOffsetTarget.x = THREE.MathUtils.clamp(
+          state.panOffsetTarget.x - dx * rightX * panSpeed,
+          -24,
+          24
+        );
+        state.panOffsetTarget.z = THREE.MathUtils.clamp(
+          state.panOffsetTarget.z - dx * rightZ * panSpeed,
+          -24,
+          24
+        );
+        state.panOffsetTarget.y = THREE.MathUtils.clamp(
+          state.panOffsetTarget.y + dy * panSpeed,
+          -4,
+          15
+        );
+      }
+
+      function bindEvents() {
+        const container = document.getElementById('canvas-container');
+        const activePointers = new Map();
+        let lastPinchDist = 0;
+        let lastMidX = 0;
+        let lastMidY = 0;
+
+        container.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        container.addEventListener('pointerdown', (e) => {
+          if (state.inOpeningCinematic) return;
+          try {
+            container.setPointerCapture(e.pointerId);
+          } catch (err) {}
+
+          activePointers.set(e.pointerId, {
+            x: e.clientX,
+            y: e.clientY,
+            button: e.button
+          });
+
+          if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            lastMidX = (pts[0].x + pts[1].x) * 0.5;
+            lastMidY = (pts[0].y + pts[1].y) * 0.5;
+          }
+        });
+
+        container.addEventListener('pointermove', (e) => {
+          if (!activePointers.has(e.pointerId) || state.inOpeningCinematic) return;
+
+          const prev = activePointers.get(e.pointerId);
+          const dx = e.clientX - prev.x;
+          const dy = e.clientY - prev.y;
+          prev.x = e.clientX;
+          prev.y = e.clientY;
+
+          if (activePointers.size === 1) {
+            if (Math.abs(dx) > 150 || Math.abs(dy) > 150) return;
+
+            const isPan = prev.button === 2 || e.buttons === 2 || e.shiftKey;
+            if (isPan) {
+              applyPanDelta(dx, dy);
+            } else {
+              state.userThetaTarget -= dx * 0.0046;
+              const minPhiDelta = 0.22 - state.camPhiTarget;
+              const maxPhiDelta = Math.PI * 0.475 - state.camPhiTarget;
+              state.userPhiTarget = THREE.MathUtils.clamp(
+                state.userPhiTarget - dy * 0.0038,
+                minPhiDelta,
+                maxPhiDelta
+              );
+            }
+          } else if (activePointers.size === 2) {
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const midX = (pts[0].x + pts[1].x) * 0.5;
+            const midY = (pts[0].y + pts[1].y) * 0.5;
+
+            if (lastPinchDist > 8 && dist > 8) {
+              const pinchRatio = lastPinchDist / dist;
+              state.userZoomScaleTarget = THREE.MathUtils.clamp(
+                state.userZoomScaleTarget * pinchRatio,
+                0.42,
+                2.25
+              );
+            }
+            applyPanDelta(midX - lastMidX, midY - lastMidY);
+
+            lastPinchDist = dist;
+            lastMidX = midX;
+            lastMidY = midY;
+          }
+        });
+
+        const releasePointer = (e) => {
+          if (!activePointers.has(e.pointerId)) return;
+          activePointers.delete(e.pointerId);
+          try {
+            if (container.hasPointerCapture(e.pointerId)) {
+              container.releasePointerCapture(e.pointerId);
+            }
+          } catch (err) {}
+          if (activePointers.size < 2) lastPinchDist = 0;
+        };
+
+        container.addEventListener('pointerup', releasePointer);
+        container.addEventListener('pointercancel', releasePointer);
+        container.addEventListener('lostpointercapture', releasePointer);
+        window.addEventListener('blur', () => {
+          activePointers.clear();
+          lastPinchDist = 0;
+        });
+
+        container.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          if (state.inOpeningCinematic) return;
+          const zoomFactor = Math.exp(e.deltaY * 0.0011);
+          state.userZoomScaleTarget = THREE.MathUtils.clamp(
+            state.userZoomScaleTarget * zoomFactor,
+            0.42,
+            2.25
+          );
+        }, { passive: false });
+
+        // Swipe support on museum card for mobile navigation
+        const cardEl = document.getElementById('museum-label-card');
+        let cardTouchX = 0;
+        cardEl.addEventListener('touchstart', (e) => {
+          cardTouchX = e.touches[0].clientX;
+        }, { passive: true });
+        cardEl.addEventListener('touchend', (e) => {
+          const diff = e.changedTouches[0].clientX - cardTouchX;
+          if (Math.abs(diff) > 52) {
+            goToViewpoint(state.currentVpIndex + (diff < 0 ? 1 : -1));
+          }
+        }, { passive: true });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeResearchDrawer();
+            document.getElementById('chapter-modal').classList.add('hidden');
+            document.getElementById('chapter-modal').classList.remove('flex');
+            document.getElementById('a11y-modal').classList.add('hidden');
+            document.getElementById('a11y-modal').classList.remove('flex');
+            document.getElementById('export-modal').classList.add('hidden');
+            document.getElementById('export-modal').classList.remove('flex');
+          } else if (state.uiRevealed && e.key === 'ArrowRight') {
+            if (state.mode === 'story') updateStoryStep(state.storyIndex + 1);
+            else goToViewpoint(state.currentVpIndex + 1);
+          } else if (state.uiRevealed && e.key === 'ArrowLeft') {
+            if (state.mode === 'story') updateStoryStep(state.storyIndex - 1);
+            else goToViewpoint(state.currentVpIndex - 1);
+          } else if (state.uiRevealed && (e.key === 'r' || e.key === 'R')) {
+            recenterCurrentView();
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          state.isMobile = window.innerWidth < 768;
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, state.isMobile ? 1.5 : 2));
+        });
+
+        // UI Button Listeners
+        document.getElementById('btn-enter-experience').addEventListener('click', finishOpeningAndRevealUI);
+        document.getElementById('btn-skip-intro').addEventListener('click', finishOpeningAndRevealUI);
+
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setExperienceMode(btn.dataset.mode));
+        });
+        document.querySelectorAll('.light-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyLightingMode(btn.dataset.light));
+        });
+
+        document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+          applyLanguage(state.lang === 'en' ? 'km' : 'en');
+        });
+        document.getElementById('btn-audio-toggle').addEventListener('click', toggleAmbience);
+
+        document.getElementById('btn-vp-prev').addEventListener('click', () => goToViewpoint(state.currentVpIndex - 1));
+        document.getElementById('btn-vp-next').addEventListener('click', () => goToViewpoint(state.currentVpIndex + 1));
+
+        document.getElementById('btn-story-prev').addEventListener('click', () => updateStoryStep(state.storyIndex - 1));
+        document.getElementById('btn-story-next').addEventListener('click', () => updateStoryStep(state.storyIndex + 1));
+
+        document.getElementById('btn-sphere-orb').addEventListener('click', () => {
+          document.getElementById('sphere-speech-bubble').classList.toggle('hidden');
+        });
+        document.getElementById('btn-sphere-dismiss').addEventListener('click', () => {
+          document.getElementById('sphere-speech-bubble').classList.add('hidden');
+        });
+
+        document.getElementById('btn-close-card').addEventListener('click', () => {
+          document.getElementById('museum-label-card').classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+        });
+        document.getElementById('btn-recenter-cam').addEventListener('click', recenterCurrentView);
+        document.getElementById('btn-dig-deeper').addEventListener('click', openResearchDrawer);
+        document.getElementById('btn-close-drawer').addEventListener('click', closeResearchDrawer);
+        document.getElementById('research-drawer').addEventListener('click', (e) => {
+          if (e.target.id === 'research-drawer') closeResearchDrawer();
+        });
+
+        // Chapters Directory Modal
+        const chapterModal = document.getElementById('chapter-modal');
+        document.getElementById('btn-open-chapters').addEventListener('click', () => {
+          chapterModal.classList.remove('hidden');
+          chapterModal.classList.add('flex');
+        });
+        document.getElementById('btn-close-chapters').addEventListener('click', () => {
+          chapterModal.classList.add('hidden');
+          chapterModal.classList.remove('flex');
+        });
+
+        // Accessibility Settings Modal
+        const a11yModal = document.getElementById('a11y-modal');
+        document.getElementById('btn-open-a11y').addEventListener('click', () => {
+          a11yModal.classList.remove('hidden');
+          a11yModal.classList.add('flex');
+        });
+        document.getElementById('btn-close-a11y').addEventListener('click', () => {
+          a11yModal.classList.add('hidden');
+          a11yModal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-toggle-contrast').addEventListener('click', () => {
+          state.highContrast = !state.highContrast;
+          document.body.classList.toggle('high-contrast', state.highContrast);
+          document.getElementById('status-high-contrast').textContent = state.highContrast ? 'On' : 'Off';
+        });
+
+        document.getElementById('btn-toggle-textsize').addEventListener('click', () => {
+          state.largeText = !state.largeText;
+          document.body.classList.toggle('large-text', state.largeText);
+          document.getElementById('status-large-text').textContent = state.largeText ? 'On' : 'Off';
+        });
+
+        document.getElementById('btn-toggle-motion').addEventListener('click', () => {
+          state.reducedMotion = !state.reducedMotion;
+          document.body.classList.toggle('reduced-motion', state.reducedMotion);
+          document.getElementById('status-reduced-motion').textContent = state.reducedMotion ? 'On' : 'Off';
+        });
+
+        // Export & Download Modal Controls
+        const exportModal = document.getElementById('export-modal');
+        const exportTextarea = document.getElementById('export-html-textarea');
+
+        document.getElementById('btn-open-export').addEventListener('click', () => {
+          const snapUrl = captureSnapshotDataURL();
+          if (snapUrl) {
+            document.getElementById('export-snapshot-preview').src = snapUrl;
+          }
+          if (exportTextarea) {
+            exportTextarea.value = buildCleanStandaloneHTML();
+          }
+          setExportStatus('Click "Copy Full Standalone .HTML", then paste into Notepad/VS Code and save as royal-palace.html.');
+          exportModal.classList.remove('hidden');
+          exportModal.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-export').addEventListener('click', () => {
+          exportModal.classList.add('hidden');
+          exportModal.classList.remove('flex');
+        });
+
+        exportModal.addEventListener('click', (e) => {
+          if (e.target.id === 'export-modal') {
+            exportModal.classList.add('hidden');
+            exportModal.classList.remove('flex');
+          }
+        });
+
+        document.getElementById('btn-select-export-code').addEventListener('click', () => {
+          if (!exportTextarea) return;
+          exportTextarea.focus();
+          exportTextarea.select();
+          setExportStatus('All HTML selected — press Ctrl+C (or Cmd+C on Mac) to copy.');
+        });
+
+        document.getElementById('btn-download-html').addEventListener('click', async () => {
+          const htmlSource = buildCleanStandaloneHTML();
+          try {
+            if (window.showSaveFilePicker) {
+              const handle = await window.showSaveFilePicker({
+                suggestedName: 'royal-palace-cambodia-3d.html',
+                types: [{ description: 'HTML Document', accept: { 'text/html': ['.html'] } }]
+              });
+              const writable = await handle.createWritable();
+              await writable.write(htmlSource);
+              await writable.close();
+              setExportStatus('Saved royal-palace-cambodia-3d.html!');
+              return;
+            }
+          } catch (pickerErr) {
+            // Fall through to anchor / copy fallback if blocked by cross-origin iframe
+          }
+
+          try {
+            const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = 'royal-palace-cambodia-3d.html';
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            setExportStatus('Download requested. Note: If nothing downloaded, the Preview sandbox blocked file downloads—use "Copy Full Standalone .HTML" above!');
+          } catch (err) {
+            setExportStatus('Preview sandbox blocked direct download—use "Copy Full Standalone .HTML" above.');
+          }
+        });
+
+        document.getElementById('btn-copy-html').addEventListener('click', () => {
+          const htmlSource = buildCleanStandaloneHTML();
+          if (exportTextarea) {
+            exportTextarea.value = htmlSource;
+            exportTextarea.focus();
+            exportTextarea.select();
+          }
+          let ok = false;
+          try {
+            ok = document.execCommand('copy');
+          } catch (err) {
+            ok = false;
+          }
+          setExportStatus(
+            ok
+              ? 'Copied! Paste into any text editor and save as royal-palace.html to open in your browser.'
+              : 'Code selected in the box above — press Ctrl+C (or Cmd+C) to copy!'
+          );
+        });
+      }
+
+      /* ======================================================================
+         9. THREE.JS INITIALIZATION & FRAME-RATE-INDEPENDENT ANIMATION LOOP
+         ====================================================================== */
+      function initThreeScene() {
+        const container = document.getElementById('canvas-container');
+        clock = new THREE.Clock();
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x8BB6D1);
+        scene.fog = new THREE.FogExp2(0xA3C5DB, 0.004);
+
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 340);
+        camera.position.set(46, 9.2, 14);
+
+        try {
+          renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: 'high-performance',
+            preserveDrawingBuffer: true
+          });
+        } catch (webglErr) {
+          renderer = new THREE.WebGLRenderer({ antialias: false });
+        }
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, state.isMobile ? 1.5 : 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        initMaterials();
+        initLights();
+
+        // Assemble Royal Compound Monuments
+        buildCompoundWallsAndGrounds();
+        buildThroneHall();
+        buildChanchhayaPavilion();
+        buildAncillaryPavilion(-3, -18, 8.5, 11.5, 'z');  // Hor Samran Phirun (North-East)
+        buildAncillaryPavilion(-3, 15, 8.5, 10.5, 'z');   // Hor Preah Khan (South-East)
+        buildAncillaryPavilion(9, -28, 12.5, 8.0, 'x');   // Phochani Banquet Pavilion
+        buildSilverPagodaPrecinct();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(clock.getDelta(), 0.05);
+        state.elapsedTime += dt;
+
+        const navAlpha = state.reducedMotion ? 1.0 : 1 - Math.exp(-2.8 * dt);
+        const inputAlpha = state.reducedMotion ? 1.0 : 1 - Math.exp(-11.0 * dt);
+
+        state.camLookCurrent.lerp(state.camLookTarget, navAlpha);
+        state.camRadiusCurrent = THREE.MathUtils.lerp(state.camRadiusCurrent, state.camRadiusTarget, navAlpha);
+        state.camPhiCurrent = THREE.MathUtils.lerp(state.camPhiCurrent, state.camPhiTarget, navAlpha);
+        state.camThetaCurrent = lerpAngle(state.camThetaCurrent, state.camThetaTarget, navAlpha);
+
+        state.userThetaCurrent = THREE.MathUtils.lerp(state.userThetaCurrent, state.userThetaTarget, inputAlpha);
+        state.userPhiCurrent = THREE.MathUtils.lerp(state.userPhiCurrent, state.userPhiTarget, inputAlpha);
+        state.userZoomScaleCurrent = THREE.MathUtils.lerp(state.userZoomScaleCurrent, state.userZoomScaleTarget, inputAlpha);
+        state.panOffsetCurrent.lerp(state.panOffsetTarget, inputAlpha);
+
+        const finalRadius = THREE.MathUtils.clamp(
+          state.camRadiusCurrent * state.userZoomScaleCurrent,
+          6.0,
+          96
+        );
+        const finalPhi = THREE.MathUtils.clamp(
+          state.camPhiCurrent + state.userPhiCurrent,
+          0.22,
+          Math.PI * 0.475
+        );
+        const finalTheta = state.camThetaCurrent + state.userThetaCurrent;
+
+        effectiveLookAt.copy(state.camLookCurrent).add(state.panOffsetCurrent);
+
+        const sinPhi = Math.sin(finalPhi);
+        const camX = effectiveLookAt.x + finalRadius * sinPhi * Math.sin(finalTheta);
+        const camY = Math.max(1.8, effectiveLookAt.y + finalRadius * Math.cos(finalPhi));
+        const camZ = effectiveLookAt.z + finalRadius * sinPhi * Math.cos(finalTheta);
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(effectiveLookAt);
+        camera.updateMatrixWorld();
+
+        if (!state.reducedMotion) {
+          for (let i = 0; i < treeCrowns.length; i++) {
+            treeCrowns[i].rotation.y = Math.sin(state.elapsedTime * 0.5 + i) * 0.03;
+          }
+        }
+
+        updateHotspotsProjection();
+        renderer.render(scene, camera);
+      }
+
+      function revealSceneFallback(message) {
+        const fallback = document.getElementById('scene-fallback');
+        if (!fallback) return;
+        const copy = document.getElementById('scene-fallback-message');
+        if (copy && message) copy.textContent = message;
+        fallback.style.display = 'flex';
+      }
+
+      let hasBooted = false;
+      function bootExperience() {
+        if (hasBooted) return;
+        if (typeof THREE === 'undefined') {
+          revealSceneFallback('The local 3D engine did not load. The archive and historical resources remain available.');
+          return;
+        }
+        hasBooted = true;
+        try {
+          if (state.reducedMotion) {
+            document.body.classList.add('reduced-motion');
+            document.getElementById('status-reduced-motion').textContent = 'On';
+          }
+          initThreeScene();
+          applyLightingMode('day');
+          renderViewpointPills();
+          buildHotspotsDOM();
+          populateAccessibleDirectory();
+          bindEvents();
+          startOpeningSequence();
+          animate();
+        } catch (err) {
+          console.error('Royal Palace 3D initialization error:', err);
+          revealSceneFallback('This device could not create the WebGL scene. The bilingual historical archive is still available from the Archive Hub link.');
+        }
+      }
+
+      window.onload = function () {
+        bootExperience();
+      };
+
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(bootExperience, 60);
+      }
+    })();
+  </script>
+  <!-- End of Royal Palace 3D Heritage Experience -->
+</body>
+</html>
