@@ -150,28 +150,85 @@
     #chapter-modal > div { width: min(100%, 42rem); }
     #a11y-modal > div { width: min(100%, 28rem); }
 
-    /* Custom Scrollbars */
-    .custom-scroll::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(255, 255, 255, 0.04);
-      border-radius: 9999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(212, 175, 55, 0.4);
-      border-radius: 9999px;
-    }
+    /* Royal Palace UI layer stack: WebGL < hotspots < label < nav < dialogs. */
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    #hotspots-layer { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+    #main-ui-header { position: fixed; inset: 0 0 auto; z-index: 40; width: 100%; padding: max(.5rem, env(safe-area-inset-top)) clamp(.5rem, 1.4vw, 1.25rem) 0; pointer-events: none; }
+    #main-ui-header > .max-w-7xl { width: 100%; max-width: 100%; margin: 0 auto; }
+    #museum-label-card { position: fixed; z-index: 30; top: 7.25rem; left: clamp(.5rem, 2vw, 1.5rem); right: auto; width: min(30rem, calc(100vw - 1rem)); max-height: calc(100dvh - 8rem); min-width: 0; overflow-wrap: anywhere; }
+    #museum-label-card > *, #card-facts-grid > * { min-width: 0; }
+    #museum-label-card #card-summary, #museum-label-card #card-era, #museum-label-card #card-title { overflow-wrap: anywhere; }
+    #card-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #card-facts-grid > * { overflow-wrap: anywhere; }
+    #btn-dig-deeper { display: block; width: 100%; min-height: 44px; white-space: normal; }
+    #sphere-guide-widget { position: fixed; z-index: 25; left: clamp(.5rem, 2vw, 1.5rem); right: auto; bottom: max(5rem, env(safe-area-inset-bottom)); width: min(28rem, calc(100vw - 1rem)); max-width: calc(100vw - 1rem); }
+    #sphere-speech-bubble { min-width: 0; overflow-wrap: anywhere; }
+    #procession-footer { position: fixed; z-index: 15; inset: auto 0 max(.5rem, env(safe-area-inset-bottom)); pointer-events: none; }
+    #research-drawer, #chapter-modal, #a11y-modal { position: fixed; inset: 0; z-index: 60; }
+    #cinematic-curtain { position: fixed; inset: 0; z-index: 70; }
+    #opening-overlay { position: fixed; inset: 0; z-index: 80; }
 
-    @media (max-width: 767px) {
-      #main-ui-header { max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
-      #museum-label-card { top: auto; bottom: 5.25rem; max-height: 42vh; }
-      #procession-footer { bottom: max(0.5rem, env(safe-area-inset-bottom)); }
-      .mode-btn, .light-btn, #btn-lang-toggle, #btn-audio-toggle, #btn-open-chapters,
-      #btn-open-a11y, #btn-story-prev, #btn-story-next,
-      #btn-vp-prev, #btn-vp-next, #viewpoint-pills button { min-height: 44px; }
+    #palace-primary-nav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(.35rem, 1vw, .8rem); width: 100%; }
+    #palace-primary-nav > *, #palace-primary-nav button, #palace-primary-nav a { pointer-events: auto; }
+    #palace-back-link, #palace-nav-actions > button { min-height: 42px; white-space: nowrap; }
+    #btn-open-a11y .settings-label { font-size: .72rem; margin-left: .15rem; }
+    #palace-location-controls { display: flex; align-items: center; justify-content: center; gap: .35rem; min-width: 0; }
+    #viewpoint-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(212,175,55,.6) transparent; -webkit-overflow-scrolling: touch; }
+    #viewpoint-pills { display: flex; align-items: center; justify-content: center; gap: .35rem; width: max-content; min-width: 100%; }
+    #viewpoint-pills button { flex: 0 0 auto; min-height: 42px; padding: .55rem .8rem; white-space: nowrap; border: 1px solid transparent; }
+    #viewpoint-pills button[aria-pressed="true"] { color: #1c1608; background: #d4af37; border-color: rgba(255,235,165,.8); box-shadow: 0 0 18px rgba(212,175,55,.3); }
+    #viewpoint-pills button[aria-pressed="false"] { color: #e7e0d0; background: rgba(18,16,13,.72); border-color: rgba(212,175,55,.18); }
+    #palace-nav-actions { display: flex; align-items: center; justify-content: flex-end; gap: .35rem; }
+    #palace-nav-actions > button { min-width: 44px; padding: .5rem .75rem; }
+    #current-location-label { display: none; }
+    #palace-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin: .45rem auto 0; max-width: 100%; pointer-events: none; }
+    #palace-toolbar > * { pointer-events: auto; min-width: 0; }
+    #palace-brand { max-width: min(100%, 19rem); }
+    #palace-mode-tabs, #palace-environment-tools { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+    #palace-environment-tools { flex-wrap: nowrap; }
+    #architecture-subbar, #story-subbar { position: relative; z-index: 41; width: min(100%, 48rem); max-width: 100%; margin: .4rem auto 0; pointer-events: auto; }
+    #btn-vp-prev, #btn-vp-next { min-width: 40px; min-height: 42px; }
+
+    /* Custom Scrollbars */
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,.04); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(212,175,55,.4); border-radius: 9999px; }
+
+    @media (max-width: 1100px) {
+      #palace-primary-nav { gap: .35rem; }
+      #viewpoint-pills { justify-content: flex-start; }
+      #viewpoint-pills button { padding-inline: .65rem; }
+      #palace-toolbar { justify-content: center; }
+      #palace-brand { display: none; }
+      #museum-label-card { width: min(28rem, calc(100vw - 1rem)); }
+    }
+    @media (max-width: 700px) {
+      #main-ui-header { padding: max(.35rem, env(safe-area-inset-top)) .5rem 0; }
+      #palace-primary-nav { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "back actions" "locations locations"; gap: .35rem; }
+      #palace-back-link { grid-area: back; width: max-content; min-width: 56px; padding: 0 .55rem; justify-content: center; font-size: .72rem; }
+      #palace-location-controls { grid-area: locations; width: 100%; }
+      #palace-nav-actions { grid-area: actions; gap: .25rem; }
+      #palace-back-link, #palace-nav-actions > button, #btn-vp-prev, #btn-vp-next { min-height: 44px; }
+      #palace-nav-actions > button { padding-inline: .55rem; }
+      #palace-location-controls { gap: .2rem; }
+      #viewpoint-pills { justify-content: flex-start; gap: .25rem; }
+      #viewpoint-pills button { min-height: 44px; padding: .5rem .65rem; }
+      #current-location-label { display: block; position: static; transform: none; max-width: calc(100vw - 1rem); margin: .15rem auto 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .2rem .65rem; border-radius: 999px; color: #f3dc8a; background: rgba(16,14,12,.78); font-size: .76rem; font-weight: 600; pointer-events: none; }
+      #palace-toolbar { margin-top: .65rem; justify-content: center; }
+      #palace-mode-tabs, #palace-environment-tools { max-width: calc(100vw - 1rem); min-height: 44px; }
+      .mode-btn, .light-btn, #btn-lang-toggle, #btn-audio-toggle { min-height: 44px; }
+      #museum-label-card { top: 15rem; right: .5rem; bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4rem)); left: .5rem; width: auto; max-height: none; padding: .85rem; }
+      #sphere-guide-widget { left: .5rem; right: .5rem; bottom: max(4.75rem, env(safe-area-inset-bottom)); width: auto; max-width: none; }
+      #procession-footer { bottom: max(.4rem, env(safe-area-inset-bottom)); }
+      #btn-story-prev, #btn-story-next { min-height: 44px; }
       .custom-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    }
+    @media (max-width: 420px) {
+      #palace-nav-actions > button { padding-inline: .4rem; font-size: .68rem; }
+      #palace-location-controls { gap: .1rem; }
+      #btn-vp-prev, #btn-vp-next { min-width: 44px; width: 44px; }
+      #palace-toolbar { margin-top: .85rem; }
+      #palace-environment-tools .light-btn { padding-inline: .45rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; }
@@ -222,68 +279,44 @@
   <!-- 4. TOP NAVIGATION HEADER -->
   <header id="main-ui-header" class="ui-locked fixed top-0 inset-x-0 z-20 p-3 sm:p-4 opacity-0 transition-opacity duration-700 pointer-events-none">
     <div class="max-w-7xl mx-auto flex flex-col gap-2">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Brand / Monument Title -->
-        <div class="pointer-events-auto museum-glass px-3.5 py-2 rounded-2xl flex items-center gap-3">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-khmer-gold to-khmer-red flex items-center justify-center text-stone-950 font-display font-bold text-sm shadow">
-            ព្រះ
-          </div>
-          <div>
-            <h2 id="ui-brand-title" class="font-display text-xs sm:text-sm font-semibold text-khmer-ivory tracking-wide leading-tight">
-              Royal Palace of Cambodia
-            </h2>
-            <p id="ui-brand-sub" class="font-khmer text-[11px] text-khmer-goldLight/85 leading-tight">
-              ព្រះបរមរាជវាំងភ្នំពេញ • 1866
-            </p>
-          </div>
+      <div id="palace-primary-nav" aria-label="Royal Palace navigation">
+        <a id="palace-back-link" href="./cambodia-history.html#subject-content" class="museum-glass-subtle inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full text-xs text-stone-200 hover:text-khmer-goldLight" aria-label="Back to Khmer History Archive" title="Back to Khmer History Archive">← <span>Back</span></a>
+        <div id="palace-location-controls" class="museum-glass p-1 rounded-full">
+          <button id="btn-vp-prev" type="button" aria-label="Previous Viewpoint" title="Previous viewpoint" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 flex items-center justify-center shrink-0">←</button>
+          <nav id="viewpoint-scroll" aria-label="Royal Palace locations" tabindex="0">
+            <div id="viewpoint-pills"></div>
+          </nav>
+          <button id="btn-vp-next" type="button" aria-label="Next Viewpoint" title="Next viewpoint" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 flex items-center justify-center shrink-0">→</button>
         </div>
-
-        <!-- Experience Mode Tabs -->
-        <nav aria-label="Experience Modes" class="pointer-events-auto museum-glass p-1 rounded-full flex items-center gap-1">
-          <button type="button" data-mode="explore" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium bg-khmer-gold text-stone-950 transition">
-            Explore
-          </button>
-          <button type="button" data-mode="story" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition">
-            Guided Tour
-          </button>
-          <button type="button" data-mode="architecture" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition">
-            Architecture
-          </button>
-        </nav>
-
-        <!-- Environment, Language, Audio & Accessibility Controls -->
-        <div class="pointer-events-auto museum-glass p-1 rounded-full flex items-center gap-1">
-          <button type="button" data-light="day" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-khmer-gold/25 text-khmer-goldLight border border-khmer-gold/40 transition" title="Daylight">
-            ☀ Day
-          </button>
-          <button type="button" data-light="golden" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition" title="Golden Hour">
-            🌅 Golden
-          </button>
-          <button type="button" data-light="night" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition" title="Lantern Night">
-            🌙 Night
-          </button>
-
-          <span class="w-px h-4 bg-stone-700 mx-0.5"></span>
-
-          <button id="btn-lang-toggle" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-khmer font-medium museum-glass-subtle text-khmer-goldLight hover:border-khmer-gold transition" title="Switch Language (English / Khmer)">
-            ខ្មែរ
-          </button>
-
-          <button id="btn-audio-toggle" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center gap-1.5 transition" title="Toggle Temple Chime Ambience">
-            <span id="audio-status-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
-            <span>Chimes</span>
-          </button>
-
-          <button id="btn-open-chapters" type="button" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight transition" title="Monument Index">
-            Index
-          </button>
-
-          <button id="btn-open-a11y" type="button" class="w-7 h-7 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center text-xs transition" title="Accessibility & Display Options" aria-label="Display Options">
-            ⚙
-          </button>
+        <div id="palace-nav-actions" class="museum-glass p-1 rounded-full">
+          <button id="btn-open-chapters" type="button" class="rounded-full museum-glass-subtle text-[11px] text-stone-200 hover:text-khmer-goldLight transition" title="Monument Index">Index</button>
+          <button id="btn-open-a11y" type="button" class="rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight transition" title="Settings: Accessibility & Display Options" aria-label="Settings">⚙ <span class="settings-label">Settings</span></button>
         </div>
       </div>
-
+      <output id="current-location-label" aria-live="polite"></output>
+      <div id="palace-toolbar">
+        <!-- Brand / Monument Title -->
+        <div id="palace-brand" class="museum-glass px-3.5 py-2 rounded-2xl flex items-center gap-3">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-khmer-gold to-khmer-red flex items-center justify-center text-stone-950 font-display font-bold text-sm shadow">ព្រះ</div>
+          <div>
+            <h2 id="ui-brand-title" class="font-display text-xs sm:text-sm font-semibold text-khmer-ivory tracking-wide leading-tight">Royal Palace of Cambodia</h2>
+            <p id="ui-brand-sub" class="font-khmer text-[11px] text-khmer-goldLight/85 leading-tight">ព្រះបរមរាជវាំងភ្នំពេញ • 1866</p>
+          </div>
+        </div>
+        <nav id="palace-mode-tabs" aria-label="Experience Modes" class="museum-glass p-1 rounded-full flex items-center gap-1">
+          <button type="button" data-mode="explore" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium bg-khmer-gold text-stone-950 transition">Explore</button>
+          <button type="button" data-mode="story" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition">Guided Tour</button>
+          <button type="button" data-mode="architecture" class="mode-btn px-3 py-1.5 rounded-full text-xs font-medium text-stone-200 hover:text-khmer-goldLight transition">Architecture</button>
+        </nav>
+        <div id="palace-environment-tools" class="museum-glass p-1 rounded-full flex items-center gap-1">
+          <button type="button" data-light="day" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium bg-khmer-gold/25 text-khmer-goldLight border border-khmer-gold/40 transition" title="Daylight">☀ Day</button>
+          <button type="button" data-light="golden" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition" title="Golden Hour">🌅 Golden</button>
+          <button type="button" data-light="night" class="light-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-stone-300 hover:text-khmer-goldLight transition" title="Lantern Night">🌙 Night</button>
+          <span class="w-px h-4 bg-stone-700 mx-0.5"></span>
+          <button id="btn-lang-toggle" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-khmer font-medium museum-glass-subtle text-khmer-goldLight hover:border-khmer-gold transition" title="Switch Language (English / Khmer)">ខ្មែរ</button>
+          <button id="btn-audio-toggle" type="button" aria-pressed="false" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center gap-1.5 transition" title="Toggle Temple Chime Ambience"><span id="audio-status-dot" class="w-2 h-2 rounded-full bg-stone-500"></span><span>Chimes</span></button>
+        </div>
+      </div>
       <!-- Contextual Sub-bar: Architecture Study Mode -->
       <div id="architecture-subbar" class="hidden pointer-events-auto museum-glass px-3 py-2 rounded-2xl max-w-3xl mx-auto w-full">
         <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-0.5">
@@ -363,21 +396,12 @@
     </div>
   </aside>
 
-  <!-- 7. BOTTOM CEREMONIAL PROCESSION VIEWPOINT BAR -->
-  <footer id="procession-footer" class="ui-locked fixed bottom-3 inset-x-0 z-20 px-3 opacity-0 transition-opacity duration-700 pointer-events-none">
-    <div class="max-w-3xl mx-auto flex flex-col items-center gap-1.5">
-      <p id="ui-camera-hint" class="hidden sm:block text-[10px] tracking-widest uppercase text-stone-300/80 drop-shadow">
+  <!-- 7. CAMERA NAVIGATION HINT -->
+  <footer id="procession-footer" class="fixed bottom-3 inset-x-0 z-15 px-3 pointer-events-none">
+    <div class="max-w-3xl mx-auto flex justify-center">
+      <p id="ui-camera-hint" class="hidden sm:block text-[10px] tracking-widest uppercase text-stone-300/80 drop-shadow museum-glass-subtle px-3 py-1 rounded-full">
         Drag to Orbit • Scroll / Pinch to Zoom • Shift-Drag or Right-Drag to Pan • Press R to Recenter
       </p>
-      <div class="pointer-events-auto museum-glass p-1.5 rounded-full flex items-center gap-1.5 max-w-full overflow-x-auto custom-scroll">
-        <button id="btn-vp-prev" type="button" aria-label="Previous Viewpoint" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center shrink-0">
-          ←
-        </button>
-        <div id="viewpoint-pills" class="flex items-center gap-1"></div>
-        <button id="btn-vp-next" type="button" aria-label="Next Viewpoint" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center shrink-0">
-          →
-        </button>
-      </div>
     </div>
   </footer>
 
@@ -770,14 +794,14 @@
           label: { en: 'Throne Hall', km: 'ទេវាវិនិច្ឆ័យ' }
         },
         {
-          code: '05',
+          code: '06',
           recordKey: 'architecture',
           camPos: { x: 4.5, y: 16.5, z: -14.5 },
           lookAt: { x: -13, y: 20.5, z: 0 },
           label: { en: '59m Brahma Spire', km: 'កំពូលមុខបួន' }
         },
         {
-          code: '06',
+          code: '05',
           recordKey: 'silverPagoda',
           camPos: { x: 8.5, y: 7.5, z: 29.5 },
           lookAt: { x: -11.5, y: 7.5, z: 38 },
@@ -3282,23 +3306,37 @@
       function renderViewpointPills() {
         const wrap = document.getElementById('viewpoint-pills');
         wrap.innerHTML = '';
-        VIEWPOINTS.forEach((vp, idx) => {
+        const current = VIEWPOINTS[state.currentVpIndex];
+        const currentLabel = document.getElementById('current-location-label');
+        if (current && currentLabel) currentLabel.textContent = `${current.code} ${current.label[state.lang]}`;
+        // Keep the requested five main destinations in sequence, then retain the
+        // existing Brahma Spire and Royal Stupas viewpoints as additional stops.
+        [0, 1, 2, 3, 5, 4, 6].forEach((idx) => {
+          const vp = VIEWPOINTS[idx];
           const active = idx === state.currentVpIndex;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = active
-            ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-khmer-gold text-stone-950 whitespace-nowrap transition'
-            : 'px-3 py-1.5 rounded-full text-xs text-stone-200 hover:text-khmer-goldLight whitespace-nowrap transition';
+          btn.className = 'rounded-full text-xs font-semibold whitespace-nowrap transition';
+          btn.setAttribute('aria-pressed', String(active));
+          btn.title = vp.label[state.lang];
           btn.textContent = `${vp.code} ${vp.label[state.lang]}`;
           btn.addEventListener('click', () => goToViewpoint(idx));
           wrap.appendChild(btn);
         });
+        const selected = wrap.querySelector('[aria-pressed="true"]');
+        const scroller = document.getElementById('viewpoint-scroll');
+        if (selected && scroller) {
+          const left = selected.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
+          scroller.scrollLeft += left - (scroller.clientWidth - selected.offsetWidth) / 2;
+        }
       }
 
       function goToViewpoint(vpIndex, customRecordKey = null) {
         const clamped = ((vpIndex % VIEWPOINTS.length) + VIEWPOINTS.length) % VIEWPOINTS.length;
         state.currentVpIndex = clamped;
         const vp = VIEWPOINTS[clamped];
+        const currentLocation = document.getElementById('current-location-label');
+        if (currentLocation) currentLocation.textContent = `${vp.code} ${vp.label[state.lang]}`;
 
         setCameraDestination(vp.camPos, vp.lookAt, false);
 
