@@ -34,6 +34,10 @@ describe('living education network shell', () => {
     expect(markup).toContain('cmc-intelligence-orbit--violet');
     expect(markup).toContain('ASSESSMENT MODULE');
     expect(markup).toContain('CLASS ANALYTICS');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toContain('aria-controls="cmc-intelligence-destinations"');
+    expect(markup.match(/data-pathway-destination=/g)).toHaveLength(6);
+    expect(markup).toContain('href="#features"');
     expect(markup).toContain(`${SITE_PAGES.length}</strong> linked destinations`);
     const hrefs = [...markup.matchAll(/href="#([a-z0-9-]+)"/g)].map((match) => match[1]);
     expect(hrefs.length).toBeGreaterThanOrEqual(5);
