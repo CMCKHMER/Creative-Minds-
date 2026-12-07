@@ -3559,13 +3559,23 @@ function resetView() {
 
 /* --------------------------------------------------------------- input */
 function updateNdc(e) { mouse.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouse.px = e.clientX; mouse.py = e.clientY; mouse.active = true; }
+function touchStartsOnOrb(e) {
+  camera.updateMatrixWorld();
+  var center = new THREE.Vector3(0, 0, 0).project(camera);
+  var edge = new THREE.Vector3(R, 0, 0).project(camera);
+  var cx = (center.x + 1) * innerWidth / 2, cy = (1 - center.y) * innerHeight / 2;
+  var radius = Math.abs(edge.x - center.x) * innerWidth / 2;
+  return Math.hypot(e.clientX - cx, e.clientY - cy) <= radius * 1.08;
+}
 canvas.addEventListener('pointerdown', function (e) {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 2) {
     var p = Array.from(pointers.values()); pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
     touchMode = 'pinch';
   } else {
-    touchMode = e.pointerType === 'touch' && document.documentElement.classList.contains('embedded') ? 'pending' : 'rotate';
+    touchMode = e.pointerType === 'touch' && document.documentElement.classList.contains('embedded')
+      ? (touchStartsOnOrb(e) ? 'rotate' : 'pending')
+      : 'rotate';
   }
   view.dragging = true; view.lastX = e.clientX; view.lastY = e.clientY; view.lastT = performance.now();
   view.downX = e.clientX; view.downY = e.clientY; view.moved = false; view.yawVel = view.pitchVel = 0;

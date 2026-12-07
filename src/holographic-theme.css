@@ -2823,13 +2823,37 @@ html.light .cmc-app footer.cmc-network-footer .cmc-footer-link-card button {
 .cmc-app[data-route='home'] :is(.cmc-intelligence-node--teacher, .cmc-intelligence-node--knowledge) { top: var(--cmc-rail-top); }
 .cmc-app[data-route='home'] :is(.cmc-intelligence-node--learning, .cmc-intelligence-module--analytics) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step)); }
 .cmc-app[data-route='home'] :is(.cmc-intelligence-module--assessment, .cmc-intelligence-node--assessment) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step) * 2); }
-.cmc-app[data-route='home'] .cmc-intelligence-node--ai { top: var(--cmc-rail-top); left: calc(50% - var(--cmc-rail-size) / 2); transform: none; }
+.cmc-intelligence-destinations { position: absolute; inset: 0; pointer-events: none; }
+.cmc-intelligence-destinations [data-pathway-destination] { transition: top .62s cubic-bezier(.2,.75,.2,1), left .62s cubic-bezier(.2,.75,.2,1), opacity .34s ease, scale .62s cubic-bezier(.2,.75,.2,1), visibility 0s linear .62s; }
+.cmc-intelligence-destinations [data-pathway-destination]:is(a,button) { pointer-events: auto; }
+.cmc-app[data-route='home'] .cmc-intelligence-node--ai { top: var(--cmc-ai-launcher-top, var(--cmc-rail-top)); left: 50%; transform: translateX(-50%); }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='false'] .cmc-intelligence-destinations [data-pathway-destination] {
+  top: var(--cmc-ai-launcher-top, var(--cmc-rail-top)); left: 50%; right: auto; bottom: auto;
+  opacity: 0; visibility: hidden; pointer-events: none; scale: .28;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destinations [data-pathway-destination] {
+  opacity: 1; visibility: visible; pointer-events: auto; scale: 1;
+  transition-delay: 0s;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--teacher { left: clamp(12px, 4.6vw, 70px); right: auto; }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--knowledge { left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size)); right: auto; }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--learning { left: clamp(12px, 4.6vw, 70px); right: auto; }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-module--analytics { left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size)); right: auto; }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-module--assessment { left: clamp(12px, 4.6vw, 70px); right: auto; }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-node--assessment { left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size)); right: auto; }
 .cmc-app .cmc-studio-open {
   width: 96px; height: 96px; padding: 10px; border-radius: 50%;
   display: inline-flex; flex-direction: column; justify-content: center; text-align: center;
 }
 @media (max-width: 900px) {
   .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) { padding: 7px; transform: none; }
+  .cmc-app[data-route='home'] .cmc-intelligence-destinations { display: none; }
+  .cmc-app[data-route='home'] .cmc-intelligence-node--ai {
+    top: var(--cmc-ai-launcher-top, var(--cmc-rail-top)); left: 50%; transform: translateX(-50%);
+    width: 56px; height: 56px; min-height: 56px; padding: 3px; gap: 0;
+  }
+  .cmc-app[data-route='home'] .cmc-intelligence-node--ai .cmc-intelligence-node__icon { width: 29px; height: 29px; flex-basis: 29px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-node--ai .cmc-intelligence-node__copy { display: none; }
 }
 @media (max-width: 620px) {
   .cmc-app[data-route='home'] { --cmc-rail-size: 76px; --cmc-rail-step: 84px; --cmc-rail-top: max(170px, 26vh, calc(var(--cmc-home-header-bottom, 128px) + 90px)); }
