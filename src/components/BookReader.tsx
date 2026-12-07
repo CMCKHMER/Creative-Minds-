@@ -310,7 +310,7 @@ export function BookReader({
             <button type="button" onClick={() => setPaper(PAPERS[(PAPERS.indexOf(paper) + 1) % PAPERS.length] ?? 'white')} className={tool} aria-label={`Paper: ${paper}. Change`} title={`Paper: ${paper}`} data-paper={paper}>
               {paper === 'night' ? <Moon className="h-5 w-5" aria-hidden="true" /> : <Sun className={`h-5 w-5 ${paper === 'sepia' ? 'text-amber-200' : ''}`} aria-hidden="true" />}
             </button>
-            <button type="button" onClick={() => zoomBy(-1)} disabled={zoom === 0} className={`${tool} hidden sm:grid`} aria-label="Zoom out" title="Zoom out (-)">
+            <button type="button" onClick={() => zoomBy(-1)} disabled={zoom === 0} className={tool} aria-label="Zoom out" title="Zoom out (-)">
               <Minus className="h-5 w-5" aria-hidden="true" />
             </button>
             <button type="button" onClick={() => zoomBy(1)} disabled={zoom === ZOOMS[ZOOMS.length - 1]} className={tool} aria-label="Zoom in" title="Zoom in (+)">

@@ -204,9 +204,9 @@ html.light .cmc-galaxy-controls {
   border: 1px solid var(--gal-line);
   background: var(--gal-sky);
   box-shadow: inset 0 1px 0 rgba(190, 220, 255, 0.1), var(--gal-shadow);
-  /* Pan-y: a vertical swipe still scrolls the page (a phone is the main
-     audience); a horizontal drag travels, two fingers pinch the map itself. */
-  touch-action: pan-y pinch-zoom;
+  /* Keep vertical swipes available to page scrolling; reserve multi-touch
+     pinch for the map so browser page-zoom cannot steal its pointer stream. */
+  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
   cursor: grab;
   user-select: none;
