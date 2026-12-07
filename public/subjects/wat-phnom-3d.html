@@ -103,17 +103,54 @@
             color: #F2C166;
         }
 
-        /* Keep the information drawer a readable card on desktop; generated
-           utility CSS does not include the source page's arbitrary w-[...] classes. */
+        /* These standalone pages use a pruned utility sheet without inset/padding
+           rules. Explicitly size the overlay so its cards keep a viewport gutter. */
+        #ui-chrome {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            padding: max(.5rem, env(safe-area-inset-top)) clamp(.5rem, 2vw, 2rem) max(.5rem, env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+        #ui-chrome > header { width: 100%; flex: 0 0 auto; min-width: 0; }
+        #ui-chrome > header > * { min-width: 0; }
+        #info-card-region {
+            display: flex;
+            flex: 1 1 auto;
+            align-items: center;
+            justify-content: flex-end;
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            margin-block: .625rem;
+            pointer-events: none;
+        }
         #info-drawer {
+            position: relative;
+            inset: auto;
+            box-sizing: border-box;
             width: min(100%, 24.6875rem);
             max-width: 100%;
-            max-height: min(66vh, 42rem);
+            max-height: min(66dvh, 42rem);
+            min-width: 0;
             flex: 0 1 auto;
+            margin-left: auto;
+            pointer-events: auto;
         }
-        #panel-facts > div { min-width: 0; overflow-wrap: anywhere; }
+        #info-drawer > *, #panel-facts > div { min-width: 0; }
+        #panel-body, #panel-title, #panel-khmer { max-width: 100%; overflow-wrap: anywhere; }
+        #panel-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #panel-facts > div { overflow-wrap: anywhere; }
         @media (max-width: 639px) {
-            #info-drawer { width: 100%; max-height: min(52vh, 28rem); }
+            #ui-chrome { padding-inline: .5rem; }
+            #info-card-region { align-items: flex-end; margin-block: .35rem; }
+            #info-drawer { width: min(100%, 24.6875rem); max-height: min(52dvh, calc(100dvh - 12rem)); }
         }
 
         /* Subtle Integrated 3D Points of Light Hotspots */
@@ -444,7 +481,7 @@
         </header>
 
         <!-- MIDDLE SECTION: COMPACT CHAPTER / HOTSPOT PANEL (Never covering the hero temple) -->
-        <div class="relative flex-1 flex items-end sm:items-center justify-end my-2.5 pointer-events-none">
+        <div id="info-card-region" class="relative flex-1 flex items-end sm:items-center justify-end my-2.5 pointer-events-none">
             <aside id="info-drawer" class="glass-panel rounded-2xl w-full sm:w-[365px] md:w-[395px] max-h-[50vh] sm:max-h-[66vh] flex flex-col overflow-hidden pointer-events-auto opacity-0 translate-y-6 sm:translate-y-0 sm:translate-x-8 pointer-events-none transition-all duration-500 ease-out hidden">
                 <!-- Story Mode Auto-Advance Progress Line -->
                 <div class="h-1 w-full bg-white/10 relative overflow-hidden">
