@@ -406,6 +406,7 @@
                             <p id="ppDrawerHotspotNote" class="text-[11px] leading-snug" style="color: var(--arch-ink-muted);"></p>
                             <a id="ppDrawerExhibitLink" href="./independence-monument-3d.html" class="archive-instrument-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border" style="color: var(--arch-gold); border-color: var(--arch-gold);">Open Full 3D Exhibit →</a>
                         </div>
+                        <a id="ppDrawerPlaceExhibitLink" href="./national-museum-3d.html" class="hidden archive-instrument-btn min-h-11 inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider border" style="color: var(--arch-gold); border-color: var(--arch-gold);" aria-label="Open standalone heritage exhibit">Open Full Exhibit →</a>
                         <div class="grid grid-cols-2 gap-2 pt-1">
                             <div class="p-2 rounded-xl border" style="background: var(--arch-surface); border-color: var(--arch-border);">
                                 <div class="text-[9px] font-bold tracking-[0.15em] uppercase" style="color: var(--arch-cyan);">HISTORICAL PERIOD</div>
@@ -931,6 +932,19 @@
                 const hsWrap = document.getElementById('ppDrawerHotspotsWrap');
                 const hsList = document.getElementById('ppDrawerHotspots');
                 const hsLink = document.getElementById('ppDrawerExhibitLink');
+                const placeLink = document.getElementById('ppDrawerPlaceExhibitLink');
+                const placeExhibits = {
+                    'royal-palace': { href: './royal-palace-3d.html', label: 'Open Full Royal Palace 3D Exhibit →' },
+                    'national-museum': { href: './national-museum-3d.html', label: 'Open National Museum 3D Exhibit →' }
+                };
+                const placeExhibit = placeExhibits[lm.id];
+                if (placeLink) {
+                    placeLink.classList.toggle('hidden', !placeExhibit);
+                    if (placeExhibit) {
+                        placeLink.href = placeExhibit.href;
+                        placeLink.textContent = placeExhibit.label;
+                    }
+                }
                 const cfg = getMonumentHotspotConfig(lm.id);
                 if (hsWrap && hsList) {
                     if (cfg && cfg.items.length) {

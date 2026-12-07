@@ -350,6 +350,27 @@
             50% { transform: scale(1.18); opacity: 1; }
         }
 
+        /* Mobile and touch navigation: keep horizontal rails swipeable and controls reachable. */
+        :where(a, button, [role="button"]) { touch-action: manipulation; }
+        .era-node-btn, .guide-pill, .btn-enter-timeline, .btn-explore-angkor {
+            min-height: 44px;
+        }
+        .era-node-btn, .guide-pill { display: inline-flex; align-items: center; justify-content: center; }
+        .archive-horizontal-rail {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            touch-action: pan-x;
+            scrollbar-width: none;
+        }
+        .archive-horizontal-rail::-webkit-scrollbar { display: none; }
+        #subject-content a { min-height: 44px; display: inline-flex; align-items: center; }
+        @media (max-width: 640px) {
+            .archive-horizontal-rail { scroll-snap-type: x proximity; }
+            .archive-horizontal-rail > * { scroll-snap-align: start; }
+            #subject-content article { padding: 1rem; }
+        }
+
         /* STRICT REDUCED MOTION RESPECT */
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
@@ -626,6 +647,12 @@
                                 <span>Independence Monument (1958)</span>
                                 <span aria-hidden="true">→</span>
                             </a>
+                            <a href="./national-museum-3d.html"
+                               class="archive-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold transition hover:border-[#29DDE3]"
+                               style="color: var(--ancient-gold);">
+                                <span>National Museum (1920)</span>
+                                <span aria-hidden="true">→</span>
+                            </a>
                         </div>
 
                         <!-- Subtle Inline Command Center Feedback Whisper (Replaces any intrusive popups) -->
@@ -731,7 +758,7 @@
                     </div>
 
                     <!-- Luminous Horizontal Line + Historical Chapter Nodes -->
-                    <nav aria-label="Historical Era Coordinates Preview" class="relative overflow-x-auto no-scrollbar py-2">
+                    <nav aria-label="Historical Era Coordinates Preview" class="archive-horizontal-rail relative overflow-x-auto no-scrollbar py-2" tabindex="0">
                         <div class="relative min-w-[680px] sm:min-w-full">
                             <!-- Luminous Coordinate Track -->
                             <div class="timeline-rail absolute left-4 right-4 top-[17px] h-[1.5px] overflow-hidden rounded-full" aria-hidden="true">
@@ -864,6 +891,17 @@
                 <div class="flex flex-wrap items-center gap-3 shrink-0">
                     <a href="./royal-palace-3d.html" class="btn-enter-timeline inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase" style="letter-spacing:0.1em">ENTER ROYAL PALACE 3D <span aria-hidden="true">→</span></a>
                     <a href="./phnom-penh-3d.html#royal-palace" class="text-xs font-semibold" style="color:var(--archive-cyan)">View in Phnom Penh map</a>
+                </div>
+            </article>
+            <article class="archive-glass rounded-xl p-6 mt-4 flex flex-col md:flex-row md:items-center justify-between gap-6" data-heritage="national-museum">
+                <div>
+                    <span class="font-bold uppercase" style="font-size:10px;letter-spacing:0.18em;color:var(--ancient-gold)">1920 • NATIONAL COLLECTION &amp; LIVING MUSEUM</span>
+                    <h3 class="font-bold text-lg mt-1" style="color:var(--text-primary)">National Museum of Cambodia — Living Digital Museum</h3>
+                    <p class="mt-1 text-sm leading-relaxed max-w-3xl" style="color:var(--text-secondary)">Approach the terracotta Khmer-inspired quadrangle, pass through the monumental entrance, and explore the Arrival Hall in a touch-friendly 3D experience. Includes keyboard movement, responsive touch controls, and a direct route back to the archive.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <a href="./national-museum-3d.html" class="btn-enter-timeline inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase min-h-11" style="letter-spacing:0.1em">ENTER NATIONAL MUSEUM 3D <span aria-hidden="true">→</span></a>
+                    <a href="./phnom-penh-3d.html#national-museum" class="text-xs font-semibold min-h-11 inline-flex items-center" style="color:var(--archive-cyan)">View in Phnom Penh map</a>
                 </div>
             </article>
             <article class="archive-glass rounded-xl p-6 mt-4 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1376,7 +1414,7 @@
             const guideGreeting = document.getElementById('guideGreetingText');
             const pathwayResponses = {
                 'Timeline': '“The Time Portal below connects all five eras from <a href="./khmer-time-archive.html#origins" style="color:var(--archive-cyan);text-decoration:underline;">Origins</a> through <a href="./khmer-time-archive.html#modern" style="color:var(--archive-cyan);text-decoration:underline;">Modern Cambodia</a>.”',
-                'Places': '“Explore monumental Places directly in 3D: <a href="./angkor-wat-3d.html" style="color:var(--ancient-gold);text-decoration:underline;">Angkor Wat 3D</a>, <a href="./wat-phnom-3d.html" style="color:var(--ancient-gold);text-decoration:underline;">Wat Phnom 3D</a>, <a href="./independence-monument-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">Independence Monument 3D</a> &amp; <a href="./phnom-penh-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">Phnom Penh City Map</a>.”',
+                'Places': '“Explore monumental Places directly in 3D: <a href="./angkor-wat-3d.html" style="color:var(--ancient-gold);text-decoration:underline;">Angkor Wat 3D</a>, <a href="./wat-phnom-3d.html" style="color:var(--ancient-gold);text-decoration:underline;">Wat Phnom 3D</a>, <a href="./royal-palace-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">Royal Palace 3D</a>, <a href="./national-museum-3d.html" style="color:var(--ancient-gold);text-decoration:underline;">National Museum 3D</a>, <a href="./independence-monument-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">Independence Monument 3D</a> &amp; <a href="./phnom-penh-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">Phnom Penh City Map</a>.”',
                 'People': '“Trace builders, sovereigns, and everyday voices across the <a href="./khmer-time-archive.html#angkor" style="color:var(--archive-cyan);text-decoration:underline;">Angkor Chamber</a> and <a href="./angkor-wat-3d.html#relief-suryavarman" style="color:var(--ancient-gold);text-decoration:underline;">Suryavarman II relief</a>.”',
                 'Artifacts': '“Inspect 10 prehistoric excavations inside the <a href="./origins-data-lab.html#section-atlas" style="color:var(--ancient-gold);text-decoration:underline;">Origins Site Atlas</a> and <a href="./angkor-wat-3d.html#devata-tri-crest" style="color:var(--archive-cyan);text-decoration:underline;">carved Devata reliefs</a>.”',
                 'History Missions': '“Launch the guided <a href="./angkor-wat-3d.html#why-angkor-matters" style="color:var(--ancient-gold);text-decoration:underline;">Why Angkor Matters</a> (01–08) or the <a href="./phnom-penh-3d.html" style="color:var(--archive-cyan);text-decoration:underline;">7-stop Phnom Penh Tour</a>.”'
@@ -1405,6 +1443,14 @@
             const iconMoon = document.getElementById('themeIconMoon');
             const iconSun = document.getElementById('themeIconSun');
             const themeLabel = document.getElementById('themeLabel');
+            const syncThemeControl = () => {
+                if (!themeBtn) return;
+                themeBtn.setAttribute('aria-pressed', currentTheme === 'light' ? 'true' : 'false');
+                iconMoon.classList.toggle('hidden', currentTheme === 'light');
+                iconSun.classList.toggle('hidden', currentTheme !== 'light');
+                if (themeLabel) themeLabel.textContent = currentTheme === 'light' ? 'Daylight Site' : 'Night Archive';
+            };
+            syncThemeControl();
 
             if (themeBtn) {
                 themeBtn.addEventListener('click', () => {
@@ -1426,6 +1472,13 @@
                     applySceneTheme(currentTheme);
                 });
             }
+            window.addEventListener('storage', (event) => {
+                if (!event || event.key !== 'cmc-theme' || !['dark', 'light'].includes(event.newValue)) return;
+                currentTheme = event.newValue;
+                document.documentElement.setAttribute('data-theme', currentTheme);
+                syncThemeControl();
+                applySceneTheme(currentTheme);
+            });
 
             // 7. Gentle Damped Pointer Parallax (Disabled automatically if prefers-reduced-motion)
             window.addEventListener('mousemove', (e) => {
