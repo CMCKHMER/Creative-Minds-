@@ -153,7 +153,7 @@
       #museum-label-card { top: auto; bottom: 5.25rem; max-height: 42vh; }
       #procession-footer { bottom: max(0.5rem, env(safe-area-inset-bottom)); }
       .mode-btn, .light-btn, #btn-lang-toggle, #btn-audio-toggle, #btn-open-chapters,
-      #btn-open-export, #btn-open-a11y, #btn-story-prev, #btn-story-next,
+      #btn-open-a11y, #btn-story-prev, #btn-story-next,
       #btn-vp-prev, #btn-vp-next, #viewpoint-pills button { min-height: 44px; }
       .custom-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
     }
@@ -260,10 +260,6 @@
 
           <button id="btn-open-chapters" type="button" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-stone-200 hover:text-khmer-goldLight transition" title="Monument Index">
             Index
-          </button>
-
-          <button id="btn-open-export" type="button" class="px-2.5 py-1 rounded-full text-[11px] museum-glass-subtle text-khmer-goldLight hover:border-khmer-gold transition" title="Download HTML or Capture 3D Snapshot">
-            ⬇ Export
           </button>
 
           <button id="btn-open-a11y" type="button" class="w-7 h-7 rounded-full museum-glass-subtle text-stone-200 hover:text-khmer-goldLight flex items-center justify-center text-xs transition" title="Accessibility & Display Options" aria-label="Display Options">
@@ -431,50 +427,6 @@
           <span id="status-reduced-motion" class="text-xs text-khmer-gold font-semibold">Off</span>
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- 11. EXPORT & DOWNLOAD MODAL -->
-  <div id="export-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="w-full max-w-lg museum-glass rounded-3xl p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto custom-scroll">
-      <div class="flex items-center justify-between border-b border-khmer-gold/20 pb-3">
-        <div>
-          <h3 class="font-display text-lg font-semibold text-khmer-ivory">Export & Save</h3>
-          <p class="text-xs text-stone-400">Sandbox-safe HTML export & 3D frame capture</p>
-        </div>
-        <button id="btn-close-export" type="button" class="w-8 h-8 rounded-full museum-glass-subtle text-stone-200 hover:text-white">✕</button>
-      </div>
-
-      <!-- Snapshot Preview -->
-      <div class="museum-glass-subtle rounded-2xl p-3 space-y-2">
-        <div class="aspect-video w-full rounded-xl overflow-hidden bg-stone-950 border border-khmer-gold/20 flex items-center justify-center">
-          <img id="export-snapshot-preview" alt="3D Viewpoint Snapshot Preview" class="w-full h-full object-cover select-auto" src="./royal-palace-snapshot-placeholder.svg" />
-        </div>
-        <p class="text-[11px] text-stone-300 text-center">
-          To save the image: <strong class="text-khmer-goldLight">Right-click the snapshot above → "Save Image As…"</strong>
-        </p>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <button id="btn-copy-html" type="button" class="p-3 rounded-xl bg-khmer-gold text-stone-950 hover:bg-khmer-goldLight text-xs font-semibold transition text-center">
-          📋 Copy Full Standalone .HTML
-        </button>
-        <button id="btn-download-html" type="button" class="p-3 rounded-xl museum-glass-subtle hover:border-khmer-gold text-xs font-semibold text-khmer-goldLight transition text-center">
-          ⬇ Try Direct .HTML Download
-        </button>
-      </div>
-
-      <!-- Sandbox-Proof Selectable HTML Code Box -->
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="text-stone-300 font-medium">Standalone HTML Source (if browser blocks preview downloads):</span>
-          <button id="btn-select-export-code" type="button" class="text-khmer-goldLight hover:underline">Select All</button>
-        </div>
-        <textarea id="export-html-textarea" readonly rows="4" class="select-text w-full rounded-xl bg-stone-950/90 border border-khmer-gold/25 p-2.5 text-[11px] font-mono text-stone-300 focus:outline-none focus:border-khmer-gold custom-scroll" aria-label="Standalone HTML source code"></textarea>
-      </div>
-
-      <p id="export-status-msg" class="text-xs text-center text-khmer-goldLight min-h-[1.25rem]"></p>
     </div>
   </div>
 
@@ -3202,54 +3154,6 @@
       }
 
       /* ======================================================================
-         6B. STANDALONE EXPORT & SNAPSHOT UTILITIES
-         ====================================================================== */
-      function captureSnapshotDataURL() {
-        if (!renderer || !scene || !camera) return '';
-        renderer.render(scene, camera);
-        return renderer.domElement.toDataURL('image/png');
-      }
-
-      function buildCleanStandaloneHTML() {
-        const clone = document.documentElement.cloneNode(true);
-
-        // Remove dynamically generated WebGL canvas and projected DOM markers so it boots fresh
-        const cloneCanvasWrap = clone.querySelector('#canvas-container');
-        if (cloneCanvasWrap) cloneCanvasWrap.innerHTML = '';
-        const cloneHotspots = clone.querySelector('#hotspots-layer');
-        if (cloneHotspots) cloneHotspots.innerHTML = '';
-
-        // Reset modals & intro state on the exported copy
-        ['#export-modal', '#chapter-modal', '#a11y-modal', '#research-drawer'].forEach((sel) => {
-          const el = clone.querySelector(sel);
-          if (el) {
-            el.classList.add('hidden');
-            el.classList.remove('flex');
-          }
-        });
-
-        const curtain = clone.querySelector('#cinematic-curtain');
-        if (curtain) {
-          curtain.className = 'fixed inset-0 z-30 bg-stone-950 opacity-100 pointer-events-none transition-opacity duration-1000';
-        }
-        const opening = clone.querySelector('#opening-overlay');
-        if (opening) {
-          opening.className = 'fixed inset-0 z-40 flex flex-col items-center justify-between py-10 px-6 text-center pointer-events-none transition-opacity duration-700';
-        }
-        ['#main-ui-header', '#procession-footer', '#sphere-guide-widget'].forEach((sel) => {
-          const el = clone.querySelector(sel);
-          if (el) el.classList.add('opacity-0', 'ui-locked');
-        });
-
-        return '<!DOCTYPE html>\n' + clone.outerHTML;
-      }
-
-      function setExportStatus(msg) {
-        const el = document.getElementById('export-status-msg');
-        if (el) el.textContent = msg;
-      }
-
-      /* ======================================================================
          7. ARCHITECTURAL HIGHLIGHTING & UI CONTROLLERS
          ====================================================================== */
       function setArchitecturalHighlight(groupKey) {
@@ -3784,8 +3688,6 @@
             document.getElementById('chapter-modal').classList.remove('flex');
             document.getElementById('a11y-modal').classList.add('hidden');
             document.getElementById('a11y-modal').classList.remove('flex');
-            document.getElementById('export-modal').classList.add('hidden');
-            document.getElementById('export-modal').classList.remove('flex');
           } else if (state.uiRevealed && e.key === 'ArrowRight') {
             if (state.mode === 'story') updateStoryStep(state.storyIndex + 1);
             else goToViewpoint(state.currentVpIndex + 1);
@@ -3884,95 +3786,7 @@
           document.getElementById('status-reduced-motion').textContent = state.reducedMotion ? 'On' : 'Off';
         });
 
-        // Export & Download Modal Controls
-        const exportModal = document.getElementById('export-modal');
-        const exportTextarea = document.getElementById('export-html-textarea');
 
-        document.getElementById('btn-open-export').addEventListener('click', () => {
-          const snapUrl = captureSnapshotDataURL();
-          if (snapUrl) {
-            document.getElementById('export-snapshot-preview').src = snapUrl;
-          }
-          if (exportTextarea) {
-            exportTextarea.value = buildCleanStandaloneHTML();
-          }
-          setExportStatus('Click "Copy Full Standalone .HTML", then paste into Notepad/VS Code and save as royal-palace.html.');
-          exportModal.classList.remove('hidden');
-          exportModal.classList.add('flex');
-        });
-
-        document.getElementById('btn-close-export').addEventListener('click', () => {
-          exportModal.classList.add('hidden');
-          exportModal.classList.remove('flex');
-        });
-
-        exportModal.addEventListener('click', (e) => {
-          if (e.target.id === 'export-modal') {
-            exportModal.classList.add('hidden');
-            exportModal.classList.remove('flex');
-          }
-        });
-
-        document.getElementById('btn-select-export-code').addEventListener('click', () => {
-          if (!exportTextarea) return;
-          exportTextarea.focus();
-          exportTextarea.select();
-          setExportStatus('All HTML selected — press Ctrl+C (or Cmd+C on Mac) to copy.');
-        });
-
-        document.getElementById('btn-download-html').addEventListener('click', async () => {
-          const htmlSource = buildCleanStandaloneHTML();
-          try {
-            if (window.showSaveFilePicker) {
-              const handle = await window.showSaveFilePicker({
-                suggestedName: 'royal-palace-cambodia-3d.html',
-                types: [{ description: 'HTML Document', accept: { 'text/html': ['.html'] } }]
-              });
-              const writable = await handle.createWritable();
-              await writable.write(htmlSource);
-              await writable.close();
-              setExportStatus('Saved royal-palace-cambodia-3d.html!');
-              return;
-            }
-          } catch (pickerErr) {
-            // Fall through to anchor / copy fallback if blocked by cross-origin iframe
-          }
-
-          try {
-            const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.download = 'royal-palace-cambodia-3d.html';
-            link.href = url;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => URL.revokeObjectURL(url), 4000);
-            setExportStatus('Download requested. Note: If nothing downloaded, the Preview sandbox blocked file downloads—use "Copy Full Standalone .HTML" above!');
-          } catch (err) {
-            setExportStatus('Preview sandbox blocked direct download—use "Copy Full Standalone .HTML" above.');
-          }
-        });
-
-        document.getElementById('btn-copy-html').addEventListener('click', () => {
-          const htmlSource = buildCleanStandaloneHTML();
-          if (exportTextarea) {
-            exportTextarea.value = htmlSource;
-            exportTextarea.focus();
-            exportTextarea.select();
-          }
-          let ok = false;
-          try {
-            ok = document.execCommand('copy');
-          } catch (err) {
-            ok = false;
-          }
-          setExportStatus(
-            ok
-              ? 'Copied! Paste into any text editor and save as royal-palace.html to open in your browser.'
-              : 'Code selected in the box above — press Ctrl+C (or Cmd+C) to copy!'
-          );
-        });
       }
 
       /* ======================================================================
