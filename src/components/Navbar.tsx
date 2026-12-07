@@ -361,7 +361,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="xl:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
-                aria-label="Toggle Mobile Menu"
+                aria-label={mobileMenuOpen ? 'Close mobile navigation menu' : 'Open mobile navigation menu'}
+                aria-controls="cmc-mobile-navigation"
                 aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -372,7 +373,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Mobile Dropdown Menu — bounded to viewport height so all links & sign-out remain scrollable on small phones */}
         {mobileMenuOpen && (
-          <div className="xl:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-xl px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3 animate-in slide-in-from-top-2 duration-200">
+          <div id="cmc-mobile-navigation" className="cmc-mobile-menu xl:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-xl px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3 animate-in slide-in-from-top-2 duration-200">
             <div className="grid grid-cols-2 gap-2 pb-2">
               <button
                 onClick={() => {
