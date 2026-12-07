@@ -7,7 +7,6 @@ const pathways = [
   { id: 'kid-grades', label: 'Learner pathways', layer: 'learning', Icon: Activity },
   { id: 'resources', label: 'Knowledge library', layer: 'knowledge', Icon: BookOpen },
   { id: 'toefl-junior-assessments', label: 'Assessment lab', layer: 'assessment', Icon: ClipboardCheck },
-  { id: 'features', label: 'Intelligence systems', layer: 'ai', Icon: Layers3 },
 ] as const;
 
 /** A quiet systems overlay that frames the full-screen sphere without blocking its gestures. */
@@ -15,8 +14,49 @@ export function IntelligenceOverlay() {
   const [hovered, setHovered] = useState<HTMLAnchorElement | null>(null);
   const [focused, setFocused] = useState<HTMLAnchorElement | null>(null);
   const [link, setLink] = useState<{ path: string; x: number; y: number; captionX: number; captionY: number; label: string } | null>(null);
+  const [pathwaysOpen, setPathwaysOpen] = useState(false);
+  const [launcherTop, setLauncherTop] = useState<number | null>(null);
   const active = focused ?? hovered;
   const overlay = useRef<HTMLElement>(null);
+  const launcher = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    const measure = () => {
+      const frame = document.querySelector<HTMLIFrameElement>('.cmc-sphere-frame--immersive');
+      const engine = (frame?.contentWindow as (Window & { __aether?: { camera: { updateMatrixWorld: () => void }; THREE: { Vector3: new (x: number, y: number, z: number) => { project: (camera: unknown) => { x: number; y: number } } } } }) | null)?.__aether;
+      const root = overlay.current;
+      if (!frame || !engine || !root) return;
+      const rootRect = root.getBoundingClientRect(), frameRect = frame.getBoundingClientRect();
+      engine.camera.updateMatrixWorld();
+      const center = new engine.THREE.Vector3(0, 0, 0).project(engine.camera);
+      const edge = new engine.THREE.Vector3(1, 0, 0).project(engine.camera);
+      const centerY = frameRect.top - rootRect.top + (1 - center.y) * frameRect.height / 2;
+      const radius = Math.abs(edge.x - center.x) * frameRect.width / 2;
+      const mobile = window.matchMedia('(max-width: 900px)').matches;
+      const buttonSize = mobile ? 56 : 88;
+      const tickerTop = document.querySelector<HTMLElement>("[aria-label='Live activity ticker']")?.getBoundingClientRect().top ?? rootRect.height;
+      const bottomLimit = Math.min(rootRect.height - buttonSize - 18, tickerTop - buttonSize - 16);
+      const headerBottom = frame.closest('.cmc-app')?.querySelector<HTMLElement>('header.cmc-nav')?.getBoundingClientRect().bottom ?? 0;
+      const top = Math.max(headerBottom + 24, Math.min(bottomLimit, centerY + radius + 18));
+      setLauncherTop((previous) => previous !== null && Math.abs(previous - top) < 2 ? previous : top);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !pathwaysOpen) return;
+      setPathwaysOpen(false);
+      launcher.current?.focus();
+    };
+    measure();
+    const timer = window.setInterval(measure, 250);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [pathwaysOpen]);
 
   useEffect(() => {
     if (!active) return;
@@ -66,7 +106,13 @@ export function IntelligenceOverlay() {
     onBlur: () => setFocused(null),
   });
   return (
-    <aside ref={overlay} className="cmc-intelligence-overlay" aria-label="Creative Minds Network intelligence layer">
+    <aside
+      ref={overlay}
+      className="cmc-intelligence-overlay"
+      aria-label="Creative Minds Network intelligence layer"
+      data-pathways-open={pathwaysOpen}
+      style={{ '--cmc-ai-launcher-top': `${launcherTop ?? 280}px` } as React.CSSProperties}
+    >
       <div className="cmc-intelligence-identity">
         <span className="cmc-intelligence-kicker"><i aria-hidden="true" /> CMC · KNOWLEDGE NETWORK</span>
         <h1 className="cmc-intelligence-title"><span className="cmc-intelligence-brand-small">CMC</span><span className="cmc-intelligence-brand-name">NEXUS</span></h1>
@@ -101,26 +147,54 @@ export function IntelligenceOverlay() {
         </g>}
       </svg>
 
-      {pathways.map(({ id, label, layer, Icon }) => (
-        <a key={id} className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`} {...connectionHandlers(label)}>
-          <span className="cmc-intelligence-node__icon"><Icon aria-hidden="true" /></span>
-          <span className="cmc-intelligence-node__copy">
-            <span className="cmc-intelligence-node__layer">{layer}</span>
-            <span className="cmc-intelligence-node__label">{label}</span>
-          </span>
-          <ArrowUpRight className="cmc-intelligence-node__arrow" aria-hidden="true" />
-        </a>
-      ))}
+      <div id="cmc-intelligence-destinations" className="cmc-intelligence-destinations" role="group" aria-label="Six destination shortcuts" aria-hidden={!pathwaysOpen}>
+        {pathways.map(({ id, label, layer, Icon }) => (
+          <a key={id} data-pathway-destination="" className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`} {...connectionHandlers(label)} onClick={() => setPathwaysOpen(false)}>
+            <span className="cmc-intelligence-node__icon"><Icon aria-hidden="true" /></span>
+            <span className="cmc-intelligence-node__copy">
+              <span className="cmc-intelligence-node__layer">{layer}</span>
+              <span className="cmc-intelligence-node__label">{label}</span>
+            </span>
+            <ArrowUpRight className="cmc-intelligence-node__arrow" aria-hidden="true" />
+          </a>
+        ))}
 
-      <a className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock" {...connectionHandlers("TOEFL iBT")}>
-        <span className="cmc-intelligence-module__icon"><ClipboardCheck aria-hidden="true" /></span>
-        <span className="cmc-intelligence-module__copy"><small>ASSESSMENT MODULE</small><strong>TOEFL iBT · 4 skills</strong></span>
-        <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
-      </a>
-      <a className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results" {...connectionHandlers("Live results")}>
-        <span className="cmc-intelligence-module__icon"><Activity aria-hidden="true" /></span>
-        <span className="cmc-intelligence-module__copy"><small>CLASS ANALYTICS</small><strong>Live results</strong></span>
-        <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
+        <a data-pathway-destination="" className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock" {...connectionHandlers("TOEFL iBT")} onClick={() => setPathwaysOpen(false)}>
+          <span className="cmc-intelligence-module__icon"><ClipboardCheck aria-hidden="true" /></span>
+          <span className="cmc-intelligence-module__copy"><small>ASSESSMENT MODULE</small><strong>TOEFL iBT · 4 skills</strong></span>
+          <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
+        </a>
+        <a data-pathway-destination="" className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results" {...connectionHandlers("Live results")} onClick={() => setPathwaysOpen(false)}>
+          <span className="cmc-intelligence-module__icon"><Activity aria-hidden="true" /></span>
+          <span className="cmc-intelligence-module__copy"><small>CLASS ANALYTICS</small><strong>Live results</strong></span>
+          <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
+        </a>
+      </div>
+
+      <a
+        ref={launcher}
+        className="cmc-intelligence-node cmc-intelligence-node--ai"
+        href="#features"
+        aria-expanded={pathwaysOpen}
+        aria-controls="cmc-intelligence-destinations"
+        aria-label={pathwaysOpen ? 'Open Intelligence systems' : 'Show six destination shortcuts'}
+        aria-describedby="cmc-ai-launcher-help"
+        {...connectionHandlers("Intelligence systems")}
+        onClick={(event) => {
+          if (window.matchMedia('(max-width: 900px)').matches || pathwaysOpen) {
+            setPathwaysOpen(false);
+            return;
+          }
+          event.preventDefault();
+          setPathwaysOpen(true);
+        }}
+      >
+        <span className="cmc-intelligence-node__icon"><Layers3 aria-hidden="true" /></span>
+        <span className="cmc-intelligence-node__copy">
+          <span className="cmc-intelligence-node__layer">AI · 6 PATHWAYS</span>
+          <span className="cmc-intelligence-node__label">Intelligence systems</span>
+        </span>
+        <span className="sr-only" id="cmc-ai-launcher-help">On desktop, activate to unfold six destination shortcuts. Activate again to open Intelligence systems. On phones and tablets the six shortcuts are hidden so the sphere stays clear and touchable.</span>
       </a>
       <div className="cmc-intelligence-telemetry" aria-label="Network map coverage">
         <span><strong>{SITE_PAGES.length}</strong> linked destinations</span>
