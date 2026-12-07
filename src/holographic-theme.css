@@ -3034,7 +3034,10 @@ html.light .cmc-app .cmc-page-body #daily-assessment .cmc-daily-assessment__note
   overflow-x: auto;
   overscroll-behavior-inline: contain;
 }
-.cmc-nav-primary .cmc-nav-link { flex: 0 0 auto; padding-inline: .55rem; font-size: .72rem; letter-spacing: .11em; }
+.cmc-nav-primary .cmc-nav-link { display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 44px; padding-inline: .65rem; font-size: .72rem; letter-spacing: .11em; touch-action: manipulation; }
+.cmc-nav-primary { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cmc-nav-primary::-webkit-scrollbar { display: none; }
+.cmc-mobile-menu nav a { min-height: 44px; }
 @container cmc-header (min-width: 800px) {
   .cmc-nav-primary { justify-content: center; }
 }
