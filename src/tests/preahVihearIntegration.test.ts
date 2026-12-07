@@ -98,8 +98,8 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
     expect(doc.querySelector('#palace-nav-actions #btn-open-a11y')).not.toBeNull();
     expect(doc.querySelector('#museum-label-card #btn-dig-deeper')).not.toBeNull();
 
-    const renderPills = palaceInline.match(/function renderViewpointPills\(\) \{[\s\S]*?(?=\n      function goToViewpoint)/)?.[0];
-    const goTo = palaceInline.match(/function goToViewpoint\(vpIndex, customRecordKey = null\) \{[\s\S]*?(?=\n      function buildHotspotsDOM)/)?.[0];
+    const renderPills = palaceInline.match(/function renderViewpointPills\(\) \{[\s\S]*?(?=\n {6}function goToViewpoint)/)?.[0];
+    const goTo = palaceInline.match(/function goToViewpoint\(vpIndex, customRecordKey = null\) \{[\s\S]*?(?=\n {6}function buildHotspotsDOM)/)?.[0];
     expect(renderPills).toBeTruthy();
     expect(goTo).toBeTruthy();
     const locationButtons: Array<{ textContent: string; attrs: Record<string, string>; click: () => void; offsetWidth: number; getBoundingClientRect: () => { left: number } }> = [];
@@ -155,7 +155,7 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
     expect(cameraTransitions).toHaveLength(7);
     expect(shownRecords).toEqual(['victoryGate', 'courtyard', 'chanchhaya', 'throneHall', 'silverPagoda', 'architecture', 'stupas']);
 
-    const menuBindings = palaceInline.match(/\/\/ Chapters Directory Modal[\s\S]*?(?=\n        document\.getElementById\('btn-toggle-contrast'\))/)?.[0];
+    const menuBindings = palaceInline.match(/\/\/ Chapters Directory Modal[\s\S]*?(?=\n {8}document\.getElementById\('btn-toggle-contrast'\))/)?.[0];
     expect(menuBindings).toBeTruthy();
     const menuElements: Record<string, any> = {};
     const classList = () => {
