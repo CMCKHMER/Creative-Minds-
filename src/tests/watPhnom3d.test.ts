@@ -200,6 +200,9 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(html).toContain('data-env="golden"');
     expect(html).toContain('data-env="night"');
     expect(html).toContain('id="scene-fallback"');
+    expect(html).toContain('#info-drawer {');
+    expect(html).toContain('width: min(100%, 24.6875rem);');
+    expect(html).toContain('#panel-facts > div { min-width: 0; overflow-wrap: anywhere; }');
     expect(html).toContain('Return to Archive Hub');
     expect(html).toContain('href="./cambodia-history.html#subject-content"');
     expect(html).toContain('href="./khmer-time-archive.html#middle"');
@@ -248,6 +251,11 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(archiveHtml).toContain("data-mriver-tab=\"watphnom\"");
     expect(archiveHtml).toContain('four bronze Buddha statues');
     expect(archiveHtml).toContain('koki');
+    expect(archiveHtml).toContain('Daun Penh & the Sacred Statues');
+    expect(archiveHtml).toContain("label: 'Traditional date', value: '1372 CE'");
+    expect(archiveHtml).toContain("label: 'Discovery in the story', value: 'Four bronze Buddhas + one stone image'");
+    expect(archiveHtml).toContain('aria-label="Wat Phnom founding story facts"');
+    expect(archiveHtml).toContain('.archive-fact-card dd');
     expect(archiveHtml).toContain('mid-wat-phnom');
     expect(archiveHtml).toContain('% MIDDLE_SHIFT_STEPS.length');
     expect(archiveHtml).toContain('href="./wat-phnom-3d.html"');

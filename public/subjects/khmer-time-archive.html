@@ -137,6 +137,39 @@
     }
     .plate-3d-card:hover { border-color: var(--accent-cyan); }
 
+    /* Compact, theme-aware fact cards for chronicle-based history panels. */
+    .archive-fact-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-top: 0.25rem;
+    }
+    .archive-fact-card {
+      min-width: 0;
+      padding: 0.7rem 0.75rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.85rem;
+      background: var(--bg-elevated);
+      overflow-wrap: anywhere;
+    }
+    .archive-fact-card dt {
+      color: var(--text-muted);
+      font: 500 0.62rem/1.4 "JetBrains Mono", ui-monospace, monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .archive-fact-card dd {
+      margin: 0.28rem 0 0;
+      color: var(--accent-gold);
+      font-size: 0.78rem;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+    @media (max-width: 380px) {
+      .archive-fact-card { padding: 0.6rem; }
+      .archive-fact-card dd { font-size: 0.7rem; }
+    }
+
     /* Historical Uncertainty System Badges */
     .badge-record { background: rgba(34, 211, 238, 0.14); color: var(--accent-cyan); border: 1px solid rgba(34, 211, 238, 0.45); }
     .badge-reconstruction { background: rgba(223, 179, 92, 0.16); color: var(--accent-gold); border: 1px solid rgba(223, 179, 92, 0.45); }
@@ -2186,16 +2219,22 @@
     /* 5B. ERA 04: THE MIDDLE PERIOD VERIFIED DATA */
     const MIDDLE_RIVER_TABS = {
       watphnom: {
-        title: 'Wat Phnom — Daun Penh & The Birth of Phnom Penh (c. 1372 CE)',
+        title: 'Daun Penh & the Sacred Statues — Wat Phnom (traditional date c. 1372 CE)',
         badge: 'legend',
-        photoMeta: 'PLATE 040 • PHNOM DAUN PENH • TRADITION c. 1372 CE &amp; 1926 VIHEAR',
+        photoMeta: 'WAT PHNOM • FOUNDING TRADITION c. 1372 CE • 1926 VIHEAR',
         summary: 'According to Cambodian Royal Chronicles, in <strong>1372 CE</strong> a wealthy widow named <strong>Daun Penh (Lady Penh)</strong> retrieved a great hollow <em>koki</em> tree floating down the flooded Mekong after monsoon rains. Inside lay <strong>four bronze Buddha statues</strong> and one stone statue.',
         bullets: [
-          'Daun Penh and her neighbors raised an artificial earthen hill roughly <strong>27 meters</strong> high above the flat Chaktomuk floodplain, sheltering the sacred statues in a hilltop wooden shrine.',
-          'The site became known as <strong>Phnom Daun Penh</strong> (“Hill of Lady Penh”)—the namesake of Cambodia’s capital, <strong>Phnom Penh</strong>. When <strong>King Ponhea Yat</strong> moved the royal court south in the 1430s, he enlarged the sanctuary and built the great western bell stupa (<em>chedei</em>).',
-          '<strong>Chronicle Note:</strong> The 1372 date comes from later palm-leaf Royal Chronicles rather than a surviving 14th-century stone inscription. Today’s three-tiered <strong>Preah Vihear</strong> reflects a major reconstruction completed in <strong>1926</strong>. <a href="./wat-phnom-3d.html" style="color:var(--accent-gold);text-decoration:underline;">Launch interactive Wat Phnom 3D →</a>'
+          'Daun Penh and her neighbors are said to have raised an earthen hill above the Chaktomuk floodplain and built a summit shrine for the sacred images.',
+          'The name <strong>Phnom Daun Penh</strong> (“Hill of Lady Penh”) is remembered as the origin of <strong>Phnom Penh</strong>. Later chronicles connect King Ponhea Yat’s 15th-century southern court with the sanctuary’s expansion and the western royal stupa (<em>chedei</em>).',
+          '<strong>Chronicle note:</strong> 1372 CE is a traditional date preserved in later Royal Chronicles, not a date confirmed by a surviving contemporary inscription. The current Preah Vihear reflects successive rebuilding, including a major 1926 reconstruction. <a href="./wat-phnom-3d.html" style="color:var(--accent-gold);text-decoration:underline;">Explore the Wat Phnom 3D exhibit →</a>'
         ],
-        deeper: 'Wat Phnom weaves sacred legend, Buddhist merit-making, and urban geography together: rising above annual Mekong floods, its Grand Eastern Naga Stairway still welcomes families with lotus offerings and candlelight every Khmer New Year.',
+        facts: [
+          { label: 'Founder in the tradition', value: 'Daun Penh (Lady Penh)' },
+          { label: 'Traditional date', value: '1372 CE' },
+          { label: 'Discovery in the story', value: 'Four bronze Buddhas + one stone image' },
+          { label: 'Place of veneration', value: 'Summit shrine at Wat Phnom' }
+        ],
+        deeper: 'Wat Phnom connects a royal founding tradition, Buddhist devotion, and Phnom Penh’s urban geography. The hill remains a living place of worship; distinguish the Chronicle story from independently dated archaeological evidence.',
         source: 'Cambodian Royal Chronicles (Preah Reach Pongsavadar); Chandler (2008); Ministry of Culture &amp; Fine Arts.',
         plateSvg: `<svg viewBox="0 0 460 270" class="w-full h-auto block"><rect width="460" height="270" fill="#0d1814"/><path d="M26 236 Q230 92 434 236 Z" fill="#1e3c26" stroke="#8b4338" stroke-width="2.5"/><path d="M88 202 Q230 132 372 202" fill="none" stroke="#9e5a44" stroke-width="2" stroke-dasharray="5 3"/><polygon points="154,158 230,112 306,158" fill="#8b1e24" stroke="#dfb35c" stroke-width="1.8"/><polygon points="172,138 230,96 288,138" fill="#a82830" stroke="#dfb35c" stroke-width="1.6"/><polygon points="230,54 238,96 222,96" fill="#dfb35c"/><polygon points="118,162 134,82 150,162" fill="#e4d8c4" stroke="#dfb35c" stroke-width="1.5"/><rect x="206" y="162" width="48" height="74" fill="#9a8f82" opacity="0.88"/><line x1="206" y1="162" x2="206" y2="236" stroke="#dfb35c" stroke-width="2"/><line x1="254" y1="162" x2="254" y2="236" stroke="#dfb35c" stroke-width="2"/><circle cx="316" cy="176" r="10" fill="#ffb85c" fill-opacity="0.32"/><text x="48" y="256" fill="#dfb35c" font-family="JetBrains Mono" font-size="9">WAT PHNOM • DAUN PENH SHRINE, 1926 VIHEAR &amp; PONHEA YAT STUPA</text></svg>`
       },
@@ -2601,6 +2640,7 @@
           <ul class="space-y-2 text-xs sm:text-sm" style="color: var(--text-secondary);">
             ${data.bullets.map(b => `<li class="flex items-start gap-2"><span style="color: var(--accent-cyan);">▸</span><span>${b}</span></li>`).join('')}
           </ul>
+          ${data.facts?.length ? `<dl class="archive-fact-grid" aria-label="Wat Phnom founding story facts">${data.facts.map(f => `<div class="archive-fact-card"><dt>${f.label}</dt><dd>${f.value}</dd></div>`).join('')}</dl>` : ''}
           <details class="rounded-2xl border p-3.5 text-xs sm:text-sm" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
             <summary class="font-mono text-[10px] uppercase tracking-wider cursor-pointer" style="color: var(--accent-gold);">EXPAND DEEPER READING &amp; SOURCE</summary>
             <p class="mt-2 leading-relaxed" style="color: var(--text-secondary);">${data.deeper}</p>
