@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 const theme = readFileSync('src/holographic-theme.css', 'utf8');
 const spotlight = readFileSync('src/components/spotlight-carousel.css', 'utf8');
+const homeLayout = readFileSync('src/components/home-news-layout.css', 'utf8');
 const galaxy = readFileSync('public/assets/css/cmc-galaxy.css', 'utf8');
 const sphere = readFileSync('public/hologram-navigation.html', 'utf8');
 
@@ -22,6 +23,12 @@ describe('home control placement', () => {
       const panelHeight = Math.min(303, Math.max(44, height - 58 - railBottom - 12));
       expect(height - 58 - panelHeight).toBeGreaterThanOrEqual(railBottom + 12);
     }
+  });
+  it('places the AI sphere node on the measured home shortcut rail, below the embedded flight controls', () => {
+    expect(theme).toContain('.cmc-intelligence-node--ai { top: var(--cmc-rail-top, max(26%, 190px));');
+    expect(homeLayout).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 112px))');
+    expect(galaxy).toContain('inset: var(--galaxy-controls-top) 0 auto');
+    expect(galaxy).toContain('calc(var(--galaxy-header-clearance, 0px) + 12px)');
   });
   it('keeps embedded voice controls above the ticker and zoom rail', () => {
     expect(sphere).toContain('bottom:calc(72px + env(safe-area-inset-bottom))');

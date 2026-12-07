@@ -1043,7 +1043,7 @@ html:not(.light) body {
 .cmc-intelligence-node--learning { bottom: 23%; left: clamp(20px, 6vw, 96px); }
 .cmc-intelligence-node--knowledge { top: 35%; right: clamp(18px, 4.8vw, 82px); }
 .cmc-intelligence-node--assessment { top: 65%; right: clamp(20px, 5.8vw, 94px); }
-.cmc-intelligence-node--ai { top: max(26%, 190px); left: 50%; transform: translateX(-50%); }
+.cmc-intelligence-node--ai { top: var(--cmc-rail-top, max(26%, 190px)); left: 50%; transform: translateX(-50%); }
 .cmc-intelligence-node--ai:hover,
 .cmc-intelligence-node--ai:focus-visible { transform: translate(-50%, -2px); }
 .cmc-intelligence-node__icon {
