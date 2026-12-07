@@ -44,6 +44,16 @@ const khmerArchivePages = {
     blurb: 'Tonlé Sap monsoon flood charts and a 10-site prehistoric Cambodian archaeological atlas.',
     group: 'programs', icon: 'grid', kind: 'standalone',
   },
+  preahVihear: {
+    id: 'preah-vihear-3d', title: 'Preah Vihear: Sacred Mountain Journey',
+    blurb: 'Ascend the 800-meter temple axis through sandstone sanctuaries to the Dângrêk escarpment and Cambodian horizon.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
+  royalPalace: {
+    id: 'royal-palace', title: 'Royal Palace & Silver Pagoda',
+    blurb: 'Focus the Phnom Penh 3D City Explorer on the Royal Palace and Silver Pagoda precinct.',
+    group: 'programs', icon: 'wand', kind: 'standalone',
+  },
   angkor: {
     id: 'angkor-wat-3d', title: 'Angkor Wat 3D Reconstruction',
     blurb: 'Inspect stepped sandstone prasat towers, bas-relief panels, devata carvings, and heritage markers in 3D.',
@@ -121,6 +131,8 @@ function highlightTargetRoute(href: string): string {
   if (href.startsWith('#')) return href.slice(1).split('/')[0];
   if (href.includes('cambodia-map-3d.html')) return 'cambodia-map-3d';
   if (href.includes('cambodia-flag-3d.html')) return 'cambodia-flag-3d';
+  if (href.includes('preah-vihear-3d.html')) return 'preah-vihear-3d';
+  if (href.includes('royal-palace')) return 'royal-palace';
   if (href.includes('angkor-wat-3d.html')) return 'angkor-wat-3d';
   if (href.includes('wat-phnom-3d.html')) return 'wat-phnom-3d';
   if (href.includes('independence-monument-3d.html')) return 'independence-monument-3d';
@@ -177,12 +189,16 @@ export function searchCore(query: string): SearchHit[] {
   } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge', 'play', 'fun', 'vocabulary', 'grammar', 'reading', 'memory', 'logic', 'reflex', 'reflexes')) {
     recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'brain-lounge' : 'games');
     recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'games' : 'brain-lounge');
+  } else if (has('preah', 'vihear', 'sikharesvara', 'dangrek', 'escarpment')) {
+    curated.push(khmerArchivePages.preahVihear, khmerArchivePages.timeline, khmerArchivePages.hub);
   } else if (has('angkor', 'prasat', 'devata', 'bayon', 'apsara', 'quincunx', 'baray', 'laterite', 'lidar', 'suryavarman', 'jayavarman', 'moat')) {
     curated.push(khmerArchivePages.angkor, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if ((has('wat') && has('phnom')) || has('daun', 'koki', 'ponhea')) {
     curated.push(khmerArchivePages.watPhnom, khmerArchivePages.phnomPenh, khmerArchivePages.timeline, khmerArchivePages.hub);
   } else if (has('independence', 'ekareach', 'vimean', 'molyvann') || (has('vann') && has('molyvann', 'monument'))) {
     curated.push(khmerArchivePages.independenceMonument, khmerArchivePages.phnomPenh, khmerArchivePages.timeline, khmerArchivePages.hub);
+  } else if (has('royal') && has('palace', 'pagoda')) {
+    curated.push(khmerArchivePages.royalPalace, khmerArchivePages.phnomPenh, khmerArchivePages.hub);
   } else if (has('phnom', 'penh', 'chaktomuk') || (has('royal', 'central') && has('palace', 'market'))) {
     curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.watPhnom, khmerArchivePages.independenceMonument, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if (has('flag', 'emblem', 'banner', 'silk') && has('cambodia', 'cambodian', 'khmer', '3d', 'national', 'flag')) {
