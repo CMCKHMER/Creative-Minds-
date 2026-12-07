@@ -1,0 +1,3741 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="description" content="A bilingual, interactive 3D heritage journey through Preah Vihear temple, its sacred mountain axis, sandstone gateways, and northern Cambodian horizon.">
+  <title>Preah Vihear — The Sacred Mountain Journey | Khmer History</title>
+
+  <script src="../assets/js/cmc-auth-gate.js"></script>
+  <link rel="stylesheet" href="./preah-vihear-utilities.css" />
+
+  <!-- Three.js r128 -->
+  <script src="../assets/vendor/three-r128.min.js"></script>
+
+  <!-- Typography: Cormorant Garamond (Display), Inter (UI), Noto Sans Khmer & Kantumruy Pro (Khmer first-class support) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=Kantumruy+Pro:wght@300;400;500;600;700&family=Noto+Serif+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-obsidian: #08090c;
+      --stone-gold: #d6b482;
+      --stone-warm: #b99362;
+      --slate-glass: rgba(12, 15, 20, 0.76);
+      --slate-border: rgba(214, 180, 130, 0.24);
+      --font-scale: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: #f3efe6;
+      font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+      font-size: calc(16px * var(--font-scale));
+      user-select: none;
+    }
+
+    .font-serif-title {
+      font-family: 'Cormorant Garamond', 'Noto Serif Khmer', serif;
+    }
+
+    body.lang-km {
+      line-height: 1.75;
+    }
+
+    body.lang-km .font-serif-title {
+      font-family: 'Noto Serif Khmer', 'Cormorant Garamond', serif;
+      letter-spacing: 0.01em !important;
+    }
+
+    /* Fullscreen Responsive 3D Canvas */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Museum Glass Surfaces */
+    .museum-glass {
+      background: var(--slate-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--slate-border);
+    }
+
+    .museum-glass-subtle {
+      background: rgba(10, 13, 18, 0.58);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(214, 180, 130, 0.16);
+    }
+
+    /* Intelligent Companion Sphere Pulse */
+    @keyframes sphereBreathe {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 18px rgba(214, 180, 130, 0.45), inset 0 0 10px rgba(255, 240, 205, 0.5);
+      }
+      50% {
+        transform: scale(1.08);
+        box-shadow: 0 0 28px rgba(214, 180, 130, 0.75), inset 0 0 14px rgba(255, 240, 205, 0.8);
+      }
+    }
+
+    .companion-orb {
+      background: radial-gradient(circle at 32% 30%, #fff7e0 0%, #d6b482 45%, #6e522d 85%, #23190d 100%);
+      animation: sphereBreathe 4.5s ease-in-out infinite;
+    }
+
+    body.reduced-motion .companion-orb {
+      animation: none;
+    }
+
+    /* 3D Projected Hotspot Markers */
+    .hotspot-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      transition: opacity 0.35s ease, transform 0.25s ease;
+      z-index: 15;
+    }
+
+    .hotspot-marker:hover,
+    .hotspot-marker:focus-visible {
+      transform: translate(-50%, -50%) scale(1.12);
+      z-index: 20;
+    }
+
+    .hotspot-ring {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: rgba(12, 15, 20, 0.75);
+      border: 1.5px solid rgba(226, 194, 144, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .hotspot-core {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #ebd0a3;
+      transition: transform 0.25s ease, background-color 0.25s ease;
+    }
+
+    .hotspot-marker.carving-type .hotspot-ring {
+      border-color: #f59e0b;
+      background: rgba(35, 22, 8, 0.85);
+    }
+
+    .hotspot-marker.carving-type .hotspot-core {
+      background: #fbbf24;
+    }
+
+    /* Smooth UI Transitions */
+    .ui-fade {
+      transition: opacity 0.7s ease, transform 0.6s ease;
+    }
+
+    body.reduced-motion .ui-fade {
+      transition: opacity 0.2s linear !important;
+    }
+
+    /* Custom Scrollbars for Dig Deeper & Transcript Panels */
+    .custom-scroll {
+      user-select: text;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(214, 180, 130, 0.35) transparent;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(214, 180, 130, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Camera Crossfade Curtain for Reduced Motion */
+    #motion-curtain {
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-900/60 selection:text-amber-100">
+
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container" aria-label="Interactive 3D view of Preah Vihear Temple and sacred mountain axis"></div>
+
+  <!-- Reduced Motion Fade Curtain -->
+  <div id="motion-curtain" class="fixed inset-0 bg-[#08090c] opacity-0 z-10"></div>
+
+  <!-- Projected 3D Hotspots Layer -->
+  <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-15 overflow-hidden" aria-live="polite"></div>
+
+  <!-- =========================================================
+       OPENING DARKNESS & SACRED MOUNTAIN TITLE SEQUENCE
+       ========================================================= -->
+  <section id="opening-overlay" class="fixed inset-0 z-50 bg-[#060709] flex flex-col justify-between p-6 sm:p-10 transition-opacity duration-1000">
+    <!-- Top Universe Breadcrumb -->
+    <div class="flex flex-wrap items-center justify-between gap-3 text-xs tracking-widest uppercase text-stone-400">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-amber-400/80"></span>
+        <span data-i18n="universeTitle">KHMER HISTORY UNIVERSE • CHAPTER IV</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="./cambodia-history.html#subject-content" class="px-3 py-1.5 rounded-full border border-stone-700/80 hover:border-amber-300/60 text-stone-200 transition text-xs" aria-label="Return to Khmer History Archive">Archive Hub</a>
+        <button id="opening-lang-btn" type="button" class="px-3 py-1.5 rounded-full border border-stone-700/80 hover:border-amber-300/60 text-stone-200 transition text-xs">
+          ភាសាខ្មែរ / EN
+        </button>
+        <button id="opening-map-btn" type="button" class="px-3 py-1.5 rounded-full border border-stone-700/80 hover:border-amber-300/60 text-stone-300 transition text-xs" data-i18n="cambodiaMapBtn">
+          Cambodia Heritage Map
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Title Reveal -->
+    <div class="max-w-3xl mx-auto text-center my-auto py-8">
+      <p id="opening-pretitle" class="text-xs sm:text-sm uppercase tracking-[0.3em] text-amber-300/80 mb-4 opacity-90" data-i18n="mountainRangeLabel">
+        Dângrêk Mountains • Northern Cambodia
+      </p>
+      <h1 class="font-serif-title text-4xl sm:text-6xl md:text-7xl font-semibold tracking-wide text-stone-100 mb-4">
+        <span data-i18n="templeTitle">PREAH VIHEAR</span>
+      </h1>
+      <p class="font-serif-title italic text-xl sm:text-2xl md:text-3xl text-amber-200/90 mb-6" data-i18n="journeySubtitle">
+        The Sacred Mountain Journey
+      </p>
+      <p class="text-sm sm:text-base text-stone-300/85 max-w-xl mx-auto leading-relaxed mb-9" data-i18n="openingIntro">
+        Begin below on the forested mountain approach. Ascend ancient stone stairways, pass through shadowed sandstone gateways along the 800-meter sacred axis, and stand above the vast Cambodian plain.
+      </p>
+      <div id="webgl-fallback-note" hidden role="status" class="max-w-xl mx-auto mb-5 rounded-xl border border-amber-300/30 bg-amber-950/35 px-4 py-3 text-sm text-amber-100">
+        The 3D view is unavailable in this browser. The bilingual text and verified source guide are still available below.
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+        <button id="begin-journey-btn" type="button" class="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-amber-200 via-amber-300 to-amber-200 text-stone-950 font-medium tracking-wider uppercase text-xs sm:text-sm shadow-lg shadow-amber-900/30 hover:brightness-105 active:scale-[0.99] transition">
+          <span data-i18n="beginJourneyBtn">Begin Ascent (With Wind Ambience)</span>
+        </button>
+        <button id="begin-silent-btn" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-full border border-stone-700 hover:border-amber-300/50 text-stone-300 text-xs sm:text-sm tracking-wide transition">
+          <span data-i18n="beginSilentBtn">Enter Quietly</span>
+        </button>
+      </div>
+
+      <div class="mt-6 flex items-center justify-center gap-4 text-xs text-stone-400">
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input id="opening-reduced-motion" type="checkbox" class="rounded border-stone-600 bg-stone-900 text-amber-400 focus:ring-amber-400" />
+          <span data-i18n="reducedMotionLabel">Reduced Motion (Fade Transitions)</span>
+        </label>
+        <span>•</span>
+        <button id="opening-reader-btn" type="button" class="underline hover:text-amber-200 transition" data-i18n="accessibleReaderBtn">
+          Accessible Text &amp; Source Guide
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Heritage Chapter Strip -->
+    <div class="border-t border-stone-800/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+      <div class="flex flex-wrap items-center gap-3">
+        <span>Independence Monument <em class="text-stone-600">(Orbit)</em></span>
+        <span>•</span>
+        <span>Wat Phnom <em class="text-stone-600">(Ascend + Reveal)</em></span>
+        <span>•</span>
+        <span>Royal Palace <em class="text-stone-600">(Procession)</em></span>
+        <span>•</span>
+        <span class="text-amber-300/90 font-medium">Preah Vihear <em>(Journey + Pass Through + Horizon)</em></span>
+      </div>
+      <div data-i18n="verifiedNoticeShort">UNESCO World Heritage Verified Sources Only</div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MAIN HUD (TOP BAR, PROGRESS INDICATOR, BOTTOM CONTROLS)
+       ========================================================= -->
+  <!-- Top Bar -->
+  <header id="top-hud" class="fixed top-0 inset-x-0 z-30 p-3 sm:p-5 flex flex-wrap items-center justify-between gap-2 pointer-events-none opacity-0 ui-fade">
+    <!-- Left: Back / Map & Title -->
+    <div class="flex items-center gap-2.5 pointer-events-auto">
+      <button id="map-open-btn" type="button" class="museum-glass px-3.5 py-2 rounded-full text-xs text-stone-200 hover:border-amber-300/60 flex items-center gap-2 transition" title="Return to Khmer History Map">
+        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        <span class="hidden sm:inline" data-i18n="khmerHistoryMap">Khmer History Map</span>
+      </button>
+      <div class="museum-glass-subtle px-3.5 py-1.5 rounded-full">
+        <span class="font-serif-title text-sm sm:text-base font-semibold tracking-wider text-amber-100" data-i18n="templeTitle">PREAH VIHEAR</span>
+        <span id="elevation-readout" class="ml-2 text-[11px] text-amber-300/85 font-mono">+455m</span>
+      </div>
+    </div>
+
+    <!-- Center/Right Mode Switches & Utilities -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <!-- Carvings Explorer Toggle -->
+      <button id="mode-carvings-btn" type="button" class="museum-glass px-3 py-2 rounded-full text-xs text-stone-200 hover:border-amber-300/70 transition flex items-center gap-1.5" aria-pressed="false">
+        <span class="w-2 h-2 rounded-full bg-amber-400/70"></span>
+        <span data-i18n="carvingsModeBtn">Carvings</span>
+      </button>
+
+      <!-- Explore Architecture Toggle -->
+      <button id="mode-arch-btn" type="button" class="museum-glass px-3 py-2 rounded-full text-xs text-stone-200 hover:border-amber-300/70 transition" aria-pressed="false">
+        <span data-i18n="archModeBtn">Architecture</span>
+      </button>
+
+      <!-- Historical Archive & Verified Sources (Clear purpose in Top Bar) -->
+      <button id="dig-deeper-top-btn" type="button" class="museum-glass px-3 py-2 rounded-full text-xs text-amber-200 hover:border-amber-300/80 transition flex items-center gap-1.5" title="Open Verified Historical Archive, Timeline & UNESCO Sources">
+        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span data-i18n="archiveTopBtn">Historical Archive</span>
+      </button>
+
+      <!-- Daylight / Golden Hour / Weather quick cycle -->
+      <button id="env-cycle-btn" type="button" class="museum-glass px-3 py-2 rounded-full text-xs text-stone-200 hover:border-amber-300/70 transition" title="Toggle Daylight, Golden Hour, or Mountain Mist">
+        <span id="env-label" data-i18n="envDaylight">Daylight</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button id="audio-toggle-btn" type="button" class="museum-glass p-2 rounded-full text-stone-200 hover:border-amber-300/70 transition" aria-label="Toggle environmental wind sound">
+        <svg id="icon-sound-on" class="w-4 h-4 text-amber-300 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+        <svg id="icon-sound-off" class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
+      </button>
+
+      <!-- Language Switch (Khmer + English) -->
+      <button id="lang-toggle-btn" type="button" class="museum-glass px-3 py-2 rounded-full text-xs font-medium text-amber-200 hover:border-amber-300 transition">
+        ខ្មែរ / EN
+      </button>
+
+      <!-- Accessibility & Performance Settings -->
+      <button id="a11y-open-btn" type="button" class="museum-glass p-2 rounded-full text-stone-200 hover:border-amber-300/70 transition" aria-label="Accessibility, Transcript and Quality Settings" title="Accessibility & Quality">
+        <svg class="w-4 h-4 text-stone-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle Sound Caption Indicator (Accessibility) -->
+  <div id="audio-caption" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none opacity-0 transition-opacity duration-500">
+    <div class="museum-glass-subtle px-3 py-1 rounded-full text-[11px] text-stone-300 tracking-wide" id="audio-caption-text">
+      [Gentle mountain wind across sandstone]
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LEFT MUSEUM JOURNEY PROGRESS INDICATOR
+       ========================================================= -->
+  <nav id="progress-nav" aria-label="Sacred Mountain Journey Stages" class="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-25 hidden md:flex flex-col gap-3 pointer-events-auto opacity-0 ui-fade">
+    <div class="museum-glass-subtle px-3.5 py-4 rounded-2xl flex flex-col gap-2.5" id="progress-steps-list">
+      <!-- Dynamically populated museum journey steps -->
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       EXPLORE ARCHITECTURE DRAWER (VISUAL DEMONSTRATIONS)
+       ========================================================= -->
+  <aside id="architecture-drawer" class="fixed top-20 right-3 sm:right-6 z-30 w-72 sm:w-80 museum-glass rounded-2xl p-4 hidden pointer-events-auto shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="font-serif-title text-lg font-semibold text-amber-200" data-i18n="exploreArchTitle">Explore Architecture</h2>
+      <button id="close-arch-drawer" type="button" class="text-stone-400 hover:text-stone-100 p-1 text-xs">✕</button>
+    </div>
+    <p class="text-xs text-stone-300 mb-3 leading-relaxed" data-i18n="exploreArchHint">
+      Select an architectural principle to reposition the camera and visually demonstrate how Preah Vihear aligns structure with mountain terrain.
+    </p>
+    <div id="arch-topics-grid" class="grid grid-cols-2 gap-1.5 mb-3">
+      <!-- Topic buttons injected by JS -->
+    </div>
+
+    <!-- Before / Present Educational Reconstruction Toggle (Sanctuary Hypothesis) -->
+    <div class="border-t border-stone-700/70 pt-3 mt-2">
+      <div class="flex items-center justify-between text-xs mb-1.5">
+        <span class="text-amber-200/90 font-medium" data-i18n="reconToggleTitle">Structure Today / Reconstruction</span>
+        <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-amber-900/50 text-amber-200 border border-amber-500/30" data-i18n="eduReconBadge">Educational</span>
+      </div>
+      <input id="reconstruction-slider" type="range" min="0" max="100" value="0" class="w-full accent-amber-300 cursor-pointer" aria-label="Compare Structure Today with Educational Reconstruction" />
+      <div class="flex justify-between text-[10px] text-stone-400 mt-1">
+        <span data-i18n="structureToday">Structure Today</span>
+        <span data-i18n="eduReconstruction">Educational Reconstruction</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       CARVINGS MODE BANNER & ACTIVE FOCUS CARD
+       ========================================================= -->
+  <div id="carvings-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-25 hidden pointer-events-auto">
+    <div class="museum-glass px-4 py-2 rounded-full flex items-center gap-3 text-xs text-amber-100 shadow-lg">
+      <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+      <span data-i18n="carvingsBannerText">Carvings Explorer Active — Select a highlighted stone relief to inspect surface craftsmanship</span>
+      <button id="exit-carvings-btn" type="button" class="underline text-amber-300 hover:text-white ml-1" data-i18n="exitModeBtn">Exit</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       HOTSPOT / CARVING INSPECTION CARD
+       ========================================================= -->
+  <aside id="hotspot-card" class="fixed bottom-28 right-3 sm:right-6 left-3 sm:left-auto sm:w-96 z-30 museum-glass rounded-2xl p-5 hidden pointer-events-auto shadow-2xl">
+    <div class="flex items-start justify-between gap-2 mb-1.5">
+      <span id="hs-category" class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-300/25">
+        SACRED LANDSCAPE
+      </span>
+      <button id="hs-close-btn" type="button" class="text-stone-400 hover:text-white text-sm px-1.5" aria-label="Close explanation">✕</button>
+    </div>
+    <h3 id="hs-title" class="font-serif-title text-xl font-semibold text-stone-100 mb-2"></h3>
+    <p id="hs-body" class="text-xs sm:text-sm text-stone-200/90 leading-relaxed mb-3"></p>
+    <div id="hs-verification-note" class="text-[11px] text-stone-400 border-t border-stone-700/70 pt-2 mb-3"></div>
+    <div class="flex items-center justify-between gap-2">
+      <button id="hs-dig-deeper-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-amber-300/20 hover:bg-amber-300/30 border border-amber-300/40 text-amber-200 text-xs transition" data-i18n="digDeeperSourceBtn">
+        Dig Deeper &amp; Verified Source →
+      </button>
+      <button id="hs-reset-view-btn" type="button" class="text-xs text-stone-400 hover:text-stone-200 transition" data-i18n="stepBackBtn">
+        Step Back
+      </button>
+    </div>
+  </aside>
+
+  <!-- =========================================================
+       INTELLIGENT EXPLORATION COMPANION SPHERE
+       ========================================================= -->
+  <div id="companion-container" class="fixed bottom-24 sm:bottom-28 left-3 sm:left-6 z-25 max-w-xs sm:max-w-sm flex items-end gap-3 pointer-events-auto opacity-0 ui-fade">
+    <button id="companion-orb-btn" type="button" class="w-10 h-10 rounded-full companion-orb shrink-0 focus:outline-none focus:ring-2 focus:ring-amber-300" aria-label="Toggle Exploration Companion Guidance" title="Exploration Companion"></button>
+    <div id="companion-bubble" class="museum-glass rounded-2xl rounded-bl-sm px-4 py-3 text-xs text-stone-200 leading-relaxed shadow-xl">
+      <p id="companion-text"></p>
+      <div class="mt-1.5 flex items-center justify-between text-[10px] text-amber-300/80">
+        <span data-i18n="companionRole">Exploration Companion</span>
+        <button id="companion-dismiss" type="button" class="text-stone-400 hover:text-stone-200 ml-3" data-i18n="quietBtn">Quiet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       HORIZON REVEAL MINIMAL OVERLAY (SIGNATURE MOMENT)
+       ========================================================= -->
+  <div id="horizon-whisper" class="fixed inset-x-0 top-14 sm:top-20 z-20 pointer-events-none flex flex-col items-center text-center opacity-0 transition-opacity duration-1000 px-4">
+    <p class="font-serif-title text-2xl sm:text-4xl tracking-[0.22em] uppercase text-stone-100 drop-shadow-[0_2px_14px_rgba(0,0,0,0.85)]" data-i18n="lookAcrossCambodia">
+      LOOK ACROSS CAMBODIA
+    </p>
+    <p class="text-xs sm:text-sm text-amber-100/85 mt-1.5 tracking-wider drop-shadow-[0_1px_8px_rgba(0,0,0,0.9)]" data-i18n="horizonSubWhisper">
+      Pey Tadi Promontory • 525m above the northern Cambodian plain
+    </p>
+  </div>
+
+  <!-- Minimal Horizon Mode Bottom Pill (Appears quietly after silent contemplation) -->
+  <div id="horizon-minimal-bar" class="fixed bottom-6 inset-x-0 z-30 hidden justify-center items-center gap-3 px-4 pointer-events-none opacity-0 transition-opacity duration-1000">
+    <div class="museum-glass-subtle px-4 py-2 rounded-full flex items-center gap-3 pointer-events-auto">
+      <button id="horizon-back-btn" type="button" class="text-xs text-stone-300 hover:text-white transition" data-i18n="stepBackSanctuaryBtn">
+        ← Sanctuary
+      </button>
+      <span class="text-stone-600">|</span>
+      <span class="text-[11px] uppercase tracking-widest text-amber-200/90" data-i18n="horizonModeLabel">Horizon Mode</span>
+      <span class="text-stone-600">|</span>
+      <button id="horizon-dig-deeper-btn" type="button" class="text-xs font-medium text-amber-300 hover:text-amber-100 transition" data-i18n="horizonArchiveBtn">
+        Read Temple History &amp; Sources
+      </button>
+      <button id="horizon-restore-ui-btn" type="button" class="text-[11px] text-stone-400 hover:text-stone-200 ml-1" data-i18n="showControlsBtn">
+        Show Menu
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       BOTTOM JOURNEY NAVIGATION BAR
+       ========================================================= -->
+  <footer id="bottom-hud" class="fixed bottom-0 inset-x-0 z-25 p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 pointer-events-none opacity-0 ui-fade">
+    <!-- Current Stage Context + Clear Contextual Link to Historical Archive -->
+    <div class="museum-glass px-4 py-2.5 rounded-2xl pointer-events-auto w-full sm:w-auto max-w-lg">
+      <div class="flex items-center justify-between gap-3 text-[10px] uppercase tracking-widest text-amber-300/90">
+        <div class="flex items-center gap-2">
+          <span id="stage-step-badge">STAGE 1 / 7</span>
+          <span>•</span>
+          <span id="stage-zone-label">APPROACH</span>
+        </div>
+        <button id="stage-context-archive-btn" type="button" class="text-[11px] normal-case tracking-normal text-amber-200/90 hover:text-amber-100 underline underline-offset-2 transition" data-i18n="stageSourcesLink">
+          About this stage &amp; sources →
+        </button>
+      </div>
+      <div id="stage-title" class="font-serif-title text-base sm:text-lg font-semibold text-stone-100 truncate"></div>
+    </div>
+
+    <!-- Primary Journey Controls (Back / Ascend & Continue Journey) -->
+    <div class="flex items-center gap-2.5 pointer-events-auto w-full sm:w-auto justify-end">
+      <button id="prev-stage-btn" type="button" class="museum-glass px-4 py-3 rounded-full text-xs text-stone-300 hover:text-white hover:border-amber-300/50 disabled:opacity-35 transition">
+        <span data-i18n="prevStageBtn">← Descend</span>
+      </button>
+      <button id="next-stage-btn" type="button" class="flex-1 sm:flex-initial px-6 py-3 rounded-full bg-gradient-to-r from-amber-200 via-amber-300 to-amber-200 text-stone-950 font-semibold text-xs sm:text-sm tracking-wider uppercase shadow-lg shadow-black/50 hover:brightness-105 active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <span id="next-stage-label" data-i18n="continueJourneyBtn">Ascend Stairway</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       DIG DEEPER: VERIFIED HISTORY, SPIRITUAL CONTEXT,
+       THROUGH TIME, WORLD HERITAGE & LEGAL SEPARATION MODAL
+       ========================================================= -->
+  <div id="dig-deeper-modal" role="dialog" aria-modal="true" aria-labelledby="dd-modal-title" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-3 sm:p-6">
+    <div class="museum-glass w-full max-w-4xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+      <!-- Header -->
+      <div class="p-5 sm:p-6 border-b border-stone-800 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.25em] text-amber-300/90" data-i18n="researchArchiveLabel">Khmer History Verified Research Archive</p>
+          <h2 id="dd-modal-title" class="font-serif-title text-2xl sm:text-3xl font-semibold text-stone-100" data-i18n="digDeeperModalHeading">Preah Vihear — Historical &amp; Architectural Dossier</h2>
+        </div>
+        <button id="dd-close-btn" type="button" class="px-3.5 py-1.5 rounded-full border border-stone-700 hover:border-amber-300 text-xs text-stone-200 transition" data-i18n="closeBtn">
+          Close ✕
+        </button>
+      </div>
+
+      <!-- Section Tabs -->
+      <div class="px-5 sm:px-6 pt-3 border-b border-stone-800 flex flex-wrap gap-2 text-xs" id="dd-tabs">
+        <button type="button" data-tab="spiritual" class="dd-tab-btn px-3.5 py-2 rounded-t-xl border-b-2 border-amber-300 text-amber-200 font-medium" data-i18n="tabSpiritual">Spiritual Context (Shiva)</button>
+        <button type="button" data-tab="time" class="dd-tab-btn px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200" data-i18n="tabThroughTime">Through Time</button>
+        <button type="button" data-tab="unesco" class="dd-tab-btn px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200" data-i18n="tabWorldHeritage">World Heritage</button>
+        <button type="button" data-tab="modern" class="dd-tab-btn px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200" data-i18n="tabLegalHistory">Modern Legal &amp; Preservation</button>
+        <button type="button" data-tab="sources" class="dd-tab-btn px-3.5 py-2 rounded-t-xl border-b-2 border-transparent text-stone-400 hover:text-stone-200" data-i18n="tabSources">Sources &amp; Related Sites</button>
+      </div>
+
+      <!-- Content Body -->
+      <div id="dd-content" class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-5 text-sm text-stone-200 leading-relaxed">
+        <!-- Populated dynamically with bilingual verified historical records -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       KHMER HISTORY UNIVERSE MAP & RELATED SITES MODAL
+       ========================================================= -->
+  <div id="map-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="museum-glass w-full max-w-3xl rounded-3xl p-6 sm:p-8 shadow-2xl max-h-[88vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-widest text-amber-300" data-i18n="mapModalSub">Khmer History Universe Navigation</p>
+          <h2 class="font-serif-title text-2xl sm:text-3xl text-stone-100" data-i18n="mapModalTitle">Sacred Sites across Cambodia</h2>
+        </div>
+        <button id="map-close-btn" type="button" class="px-3 py-1.5 rounded-full border border-stone-700 text-xs text-stone-300 hover:border-amber-300" data-i18n="returnTempleBtn">Return to Preah Vihear</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+        <!-- Stylized SVG Regional Diagram of Cambodia Heritage Sites -->
+        <div class="rounded-2xl bg-stone-950/80 border border-stone-800 p-4 flex flex-col items-center">
+          <svg viewBox="0 0 320 260" class="w-full h-56">
+            <!-- Simplified Stylized Cambodia Boundary -->
+            <path d="M55,80 L115,42 L205,40 L265,75 L272,145 L220,205 L145,222 L82,195 L45,138 Z" fill="rgba(214,180,130,0.07)" stroke="rgba(214,180,130,0.35)" stroke-width="1.5"/>
+            <!-- Dângrêk Escarpment Ridge Line -->
+            <path d="M85,48 Q155,34 210,45" fill="none" stroke="#d6b482" stroke-width="2" stroke-dasharray="4 3"/>
+            <text x="155" y="28" text-anchor="middle" fill="#d6b482" font-size="9" letter-spacing="1.5">DÂNGRÊK ESCARPMENT</text>
+
+            <!-- Active Node: Preah Vihear (North) -->
+            <circle cx="162" cy="44" r="9" fill="rgba(245,158,11,0.28)" />
+            <circle cx="162" cy="44" r="4.5" fill="#fbbf24" />
+            <text x="162" y="64" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="600">PREAH VIHEAR (Active)</text>
+
+            <!-- Connected Node: Angkor -->
+            <line x1="162" y1="44" x2="112" y2="96" stroke="rgba(214,180,130,0.35)" stroke-dasharray="3 3"/>
+            <circle cx="112" cy="96" r="3.5" fill="#d6b482"/>
+            <text x="112" y="112" text-anchor="middle" fill="#cbd5e1" font-size="9">Angkor Complex</text>
+
+            <!-- Connected Node: Koh Ker / Sambor Prei Kuk -->
+            <line x1="162" y1="44" x2="170" y2="112" stroke="rgba(214,180,130,0.28)" stroke-dasharray="2 3"/>
+            <circle cx="170" cy="112" r="3" fill="#94a3b8"/>
+            <text x="182" y="125" text-anchor="middle" fill="#94a3b8" font-size="8.5">Koh Ker &amp; Sambor Prei Kuk</text>
+
+            <!-- Phnom Penh Chapters -->
+            <line x1="112" y1="96" x2="168" y2="178" stroke="rgba(214,180,130,0.25)" stroke-dasharray="2 3"/>
+            <circle cx="168" cy="178" r="4" fill="#94a3b8"/>
+            <text x="168" y="195" text-anchor="middle" fill="#cbd5e1" font-size="9">Phnom Penh Chapters</text>
+            <text x="168" y="207" text-anchor="middle" fill="#64748b" font-size="7.5">(Wat Phnom • Royal Palace • Independence Monument)</text>
+          </svg>
+          <p class="text-[11px] text-stone-400 text-center mt-2" data-i18n="mapOptimizationNote">
+            Each heritage site loads as an independently optimized 3D architectural environment connected through our shared historical archive.
+          </p>
+        </div>
+
+        <!-- Universe Connections List -->
+        <div class="space-y-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-amber-400/10 border border-amber-300/35">
+            <div class="font-semibold text-amber-200 mb-0.5">Preah Vihear • JOURNEY + PASS THROUGH + HORIZON</div>
+            <p class="text-stone-300" data-i18n="mapPVDesc">An 800-meter mountain sanctuary dedicated to Shiva perched high on the Dângrêk cliff edge overlooking the Cambodian plain.</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-stone-900/70 border border-stone-800">
+            <div class="font-medium text-stone-200">Angkor &amp; Mountain-Temple Tradition</div>
+            <p class="text-stone-400 mt-0.5" data-i18n="mapAngkorDesc">While Angkor's temple-mountains symbolize Mount Meru through stepped pyramids on flat plains, Preah Vihear unifies royal sandstone architecture with a real dramatic mountain cliff.</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-stone-900/70 border border-stone-800">
+            <div class="font-medium text-stone-200">Phnom Penh Heritage Chapters</div>
+            <p class="text-stone-400 mt-0.5" data-i18n="mapPPDesc">Connects conceptually with Wat Phnom (Ascend + Reveal), Royal Palace (Enter + Procession), Independence Monument (Orbit), and the Memory Archive.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ACCESSIBILITY, NON-3D TRANSCRIPT & PERFORMANCE MODAL
+       ========================================================= -->
+  <div id="a11y-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="museum-glass w-full max-w-2xl max-h-[86vh] rounded-3xl p-6 flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-4 mb-4">
+        <h2 class="font-serif-title text-2xl text-stone-100" data-i18n="a11yModalTitle">Accessibility, Performance &amp; Text Guide</h2>
+        <button id="a11y-close-btn" type="button" class="px-3 py-1 rounded-full border border-stone-700 text-xs text-stone-200">✕</button>
+      </div>
+
+      <div class="overflow-y-auto custom-scroll space-y-5 text-xs sm:text-sm pr-1">
+        <!-- Controls Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800 flex items-center justify-between cursor-pointer">
+            <span class="text-stone-200" data-i18n="reducedMotionLabel">Reduced Motion (Gentle Fades)</span>
+            <input id="a11y-reduced-motion" type="checkbox" class="rounded bg-stone-950 border-stone-600 text-amber-400" />
+          </label>
+
+          <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800 flex items-center justify-between">
+            <span class="text-stone-200" data-i18n="textSizeLabel">Text Scale</span>
+            <div class="flex gap-1.5">
+              <button type="button" data-scale="0.95" class="font-scale-btn px-2.5 py-1 rounded bg-stone-800 text-stone-300">A-</button>
+              <button type="button" data-scale="1" class="font-scale-btn px-2.5 py-1 rounded bg-amber-300/25 text-amber-200">A</button>
+              <button type="button" data-scale="1.14" class="font-scale-btn px-2.5 py-1 rounded bg-stone-800 text-stone-300">A+</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800 flex items-center justify-between sm:col-span-2">
+            <span class="text-stone-200" data-i18n="qualityPresetLabel">3D Rendering Quality Preset</span>
+            <div class="flex gap-2">
+              <button type="button" data-quality="low" class="quality-btn px-3 py-1 rounded-full border border-stone-700 text-xs text-stone-300">Mobile / Fast</button>
+              <button type="button" data-quality="medium" class="quality-btn px-3 py-1 rounded-full border border-amber-300/60 bg-amber-300/15 text-xs text-amber-200">Balanced</button>
+              <button type="button" data-quality="high" class="quality-btn px-3 py-1 rounded-full border border-stone-700 text-xs text-stone-300">High Detail</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts Guide -->
+        <div class="p-3.5 rounded-2xl bg-stone-900/50 border border-stone-800 text-xs text-stone-300">
+          <div class="font-semibold text-amber-200 mb-1" data-i18n="keyboardNavTitle">Keyboard &amp; Touch Navigation</div>
+          <p data-i18n="keyboardNavDesc">Press Right/Up Arrow or Enter to ascend to the next stage; Left/Down Arrow to descend; A/D/W/S or Drag to gently look around; Pinch or +/- to inspect stone detail.</p>
+        </div>
+
+        <!-- Non-3D Simplified Architectural Journey Transcript -->
+        <div>
+          <h3 class="font-serif-title text-lg text-amber-200 mb-2" data-i18n="transcriptHeading">Complete Non-3D Journey Transcript (Screen-Reader Friendly)</h3>
+          <div id="a11y-transcript-list" class="space-y-3 text-stone-300">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPLICATION LOGIC: VERIFIED DATA, AUDIO, THREE.JS & UI
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. BILINGUAL UI DICTIONARY (ENGLISH & KHMER FIRST-CLASS SUPPORT)
+         ===================================================================== */
+      const I18N = {
+        en: {
+          universeTitle: 'KHMER HISTORY UNIVERSE • CHAPTER IV',
+          cambodiaMapBtn: 'Cambodia Heritage Map',
+          mountainRangeLabel: 'Dângrêk Mountains • Preah Vihear Province, Cambodia',
+          templeTitle: 'PREAH VIHEAR',
+          journeySubtitle: 'The Sacred Mountain Journey',
+          openingIntro: 'Begin below on the forested mountain approach. Ascend ancient stone stairways, pass through shadowed sandstone gateways along the 800-meter sacred axis, and stand above the vast Cambodian plain.',
+          beginJourneyBtn: 'Begin Ascent (With Wind Ambience)',
+          beginSilentBtn: 'Enter Quietly',
+          reducedMotionLabel: 'Reduced Motion (Fade Transitions)',
+          accessibleReaderBtn: 'Accessible Text & Source Guide',
+          verifiedNoticeShort: 'UNESCO World Heritage Verified Sources Only',
+          khmerHistoryMap: 'Khmer History Map',
+          carvingsModeBtn: 'Carvings',
+          archModeBtn: 'Architecture',
+          archiveTopBtn: 'Historical Archive',
+          digDeeperBtn: 'Historical Sources',
+          horizonArchiveBtn: 'Read Temple History & Sources',
+          stageSourcesLink: 'About this stage & sources →',
+          envDaylight: 'Daylight',
+          envGolden: 'Golden Hour',
+          envMist: 'Mountain Mist',
+          exploreArchTitle: 'Explore Architecture',
+          exploreArchHint: 'Select an architectural principle to reposition the camera and visually demonstrate how Preah Vihear aligns structure with mountain terrain.',
+          reconToggleTitle: 'Structure Today / Reconstruction',
+          eduReconBadge: 'Educational',
+          structureToday: 'Structure Today',
+          eduReconstruction: 'Educational Reconstruction',
+          carvingsBannerText: 'Carvings Explorer Active — Select a highlighted stone relief to inspect surface craftsmanship',
+          exitModeBtn: 'Exit',
+          digDeeperSourceBtn: 'Read Full History & Verified Sources →',
+          stepBackBtn: 'Step Back',
+          companionRole: 'Exploration Companion',
+          quietBtn: 'Quiet',
+          lookAcrossCambodia: 'LOOK ACROSS CAMBODIA',
+          horizonSubWhisper: 'Pey Tadi Promontory • Perched high above the northern Cambodian plain',
+          stepBackSanctuaryBtn: '← Sanctuary',
+          horizonModeLabel: 'Horizon Mode',
+          showControlsBtn: 'Show Menu',
+          prevStageBtn: '← Descend',
+          continueJourneyBtn: 'Continue Journey',
+          researchArchiveLabel: 'Khmer History Verified Research Archive',
+          digDeeperModalHeading: 'Preah Vihear — Historical & Architectural Dossier',
+          closeBtn: 'Close ✕',
+          tabSpiritual: 'Spiritual Context (Shiva)',
+          tabThroughTime: 'Through Time',
+          tabWorldHeritage: 'World Heritage',
+          tabLegalHistory: 'Modern Legal & Preservation',
+          tabSources: 'Sources & Related Sites',
+          mapModalSub: 'Khmer History Universe Navigation',
+          mapModalTitle: 'Sacred Sites across Cambodia',
+          returnTempleBtn: 'Return to Preah Vihear',
+          mapOptimizationNote: 'Each heritage site loads as an independently optimized 3D architectural environment connected through our shared historical archive.',
+          mapPVDesc: 'An 800-meter mountain sanctuary complex dedicated to Shiva perched on a steep cliff promontory overlooking the Cambodian plain.',
+          mapAngkorDesc: 'While Angkor temples symbolize Mount Meru through stepped pyramids on flat plains, Preah Vihear unifies sandstone architecture directly with a dramatic natural mountain escarpment.',
+          mapPPDesc: 'Part of the same historical universe as Wat Phnom (Ascend + Reveal), Royal Palace (Procession), Independence Monument (Orbit), and the Memory Archive.',
+          a11yModalTitle: 'Accessibility, Performance & Text Guide',
+          textSizeLabel: 'Text Scale',
+          qualityPresetLabel: '3D Rendering Quality Preset',
+          keyboardNavTitle: 'Keyboard & Touch Navigation',
+          keyboardNavDesc: 'Use Right/Up Arrow to ascend to the next stage; Left/Down Arrow to descend; Drag or WASD to look gently around; Pinch or Mouse Wheel to zoom slightly.',
+          transcriptHeading: 'Complete Non-3D Journey Transcript'
+        },
+        km: {
+          universeTitle: 'ពិភពប្រវត្តិសាស្ត្រខ្មែរ • ជំពូកទី ៤',
+          cambodiaMapBtn: 'ផែនទីបេតិកភណ្ឌកម្ពុជា',
+          mountainRangeLabel: 'ជួរភ្នំដងរែក • ខេត្តព្រះវិហារ ប្រទេសកម្ពុជា',
+          templeTitle: 'ប្រាសាទព្រះវិហារ',
+          journeySubtitle: 'ដំណើរភ្នំដ៏ពិសិដ្ឋ',
+          openingIntro: 'ចាប់ផ្តើមពីផ្លូវឡើងភ្នំខាងក្រោម។ ឡើងតាមជណ្តើរថ្មបុរាណ ឆ្លងកាត់ខ្លោងទ្វារថ្មភក់តាមអ័ក្សពិសិដ្ឋប្រវែង ៨០០ ម៉ែត្រ រហូតដល់កំពូលភ្នំដែលមើលឃើញវាលទំនាបកម្ពុជាដ៏ធំល្វឹងល្វើយ។',
+          beginJourneyBtn: 'ចាប់ផ្តើមដំណើរឡើងភ្នំ (ជាមួយសំឡេងខ្យល់ធម្មជាតិ)',
+          beginSilentBtn: 'ចូលទស្សនាដោយស្ងប់ស្ងាត់',
+          reducedMotionLabel: 'កាត់បន្ថយចលនាកាមេរ៉ា',
+          accessibleReaderBtn: 'អត្ថបទពេញលេញ និងប្រភពឯកសារ',
+          verifiedNoticeShort: 'ផ្អែកលើប្រភពឯកសារបេតិកភណ្ឌពិភពលោក UNESCO ដែលបានផ្ទៀងផ្ទាត់ប៉ុណ្ណោះ',
+          khmerHistoryMap: 'ផែនទីប្រវត្តិសាស្ត្រខ្មែរ',
+          carvingsModeBtn: 'ក្បាច់ចម្លាក់ថ្ម',
+          archModeBtn: 'ស្ថាបត្យកម្ម',
+          archiveTopBtn: 'បណ្ណសារប្រវត្តិសាស្ត្រ',
+          digDeeperBtn: 'ឯកសារប្រវត្តិសាស្ត្រ',
+          horizonArchiveBtn: 'អានប្រវត្តិប្រាសាទ និងប្រភពឯកសារ',
+          stageSourcesLink: 'អានព័ត៌មានលម្អិត និងប្រភព →',
+          envDaylight: 'ពន្លឺថ្ងៃធម្មជាតិ',
+          envGolden: 'ពន្លឺថ្ងៃរសៀល',
+          envMist: 'អ័ព្ទលើកំពូលភ្នំ',
+          exploreArchTitle: 'ស្វែងយល់ពីស្ថាបត្យកម្ម',
+          exploreArchHint: 'ជ្រើសរើសប្រធានបទខាងក្រោម ដើម្បីមើលការបង្ហាញផ្ទាល់អំពីទំនាក់ទំនងរវាងប្រាសាទ និងជម្រាលភ្នំ។',
+          reconToggleTitle: 'សំណង់បច្ចុប្បន្ន / ការសិក្សាសន្មត់',
+          eduReconBadge: 'សម្រាប់ការសិក្សា',
+          structureToday: 'សំណង់បច្ចុប្បន្ន',
+          eduReconstruction: 'គំរូសិក្សាស្រាវជ្រាវ',
+          carvingsBannerText: 'របៀបពិនិត្យក្បាច់ចម្លាក់ — សូមជ្រើសរើសចំណុចពន្លឺលើផ្ទៃថ្ម ដើម្បីពិនិត្យក្បាច់លម្អជិតៗ',
+          exitModeBtn: 'ចាកចេញ',
+          digDeeperSourceBtn: 'អានប្រវត្តិលម្អិត និងប្រភពឯកសារ →',
+          stepBackBtn: 'ថយក្រោយបន្តិច',
+          companionRole: 'មគ្គុទ្ទេសក៍រួមដំណើរ',
+          quietBtn: 'បិទសារ',
+          lookAcrossCambodia: 'សម្លឹងមើលទូទាំងប្រទេសកម្ពុជា',
+          horizonSubWhisper: 'ច្រាំងថ្មពើយតាឌី • ខ្ពស់ត្រដែតពីលើវាលទំនាបភាគខាងជើងកម្ពុជា',
+          stepBackSanctuaryBtn: '← ត្រឡប់ទៅតួប៉មកណ្តាល',
+          horizonModeLabel: 'ទិដ្ឋភាពជើងមេឃ',
+          showControlsBtn: 'បង្ហាញម៉ឺនុយ',
+          prevStageBtn: '← ចុះក្រោម',
+          continueJourneyBtn: 'បន្តដំណើរឡើងភ្នំ',
+          researchArchiveLabel: 'បណ្ណសារស្រាវជ្រាវប្រវត្តិសាស្ត្រខ្មែរដែលបានផ្ទៀងផ្ទាត់',
+          digDeeperModalHeading: 'ប្រាសាទព្រះវិហារ — ឯកសារប្រវត្តិសាស្ត្រ និងស្ថាបត្យកម្ម',
+          closeBtn: 'បិទ ✕',
+          tabSpiritual: 'បរិបទសាសនា (ព្រះសិវៈ)',
+          tabThroughTime: 'ដំណើរឆ្លងកាត់ពេលវេលា',
+          tabWorldHeritage: 'បេតិកភណ្ឌពិភពលោក',
+          tabLegalHistory: 'ប្រវត្តិច្បាប់ទំនើប និងការអភិរក្ស',
+          tabSources: 'ប្រភពឯកសារ និងរមណីយដ្ឋានពាក់ព័ន្ធ',
+          mapModalSub: 'បណ្តាញរមណីយដ្ឋានប្រវត្តិសាស្ត្រខ្មែរ',
+          mapModalTitle: 'ទីតាំងបេតិកភណ្ឌពិសិដ្ឋក្នុងប្រទេសកម្ពុជា',
+          returnTempleBtn: 'ត្រឡប់ទៅប្រាសាទព្រះវិហារ',
+          mapOptimizationNote: 'រមណីយដ្ឋាននីមួយៗត្រូវបានរៀបចំជាបរិស្ថាន 3D ដាច់ដោយឡែកដើម្បីធានាល្បឿនដំណើរការល្អបំផុត ហើយភ្ជាប់គ្នាតាមប្រព័ន្ធចំណេះដឹងប្រវត្តិសាស្ត្រ។',
+          mapPVDesc: 'ក្រុមប្រាសាទភ្នំប្រវែង ៨០០ ម៉ែត្រ ឧទ្ទិសថ្វាយព្រះសិវៈ ស្ថិតនៅលើច្រាំងថ្មភ្នំដងរែក បែរមុខរំលងវាលទំនាបកម្ពុជា។',
+          mapAngkorDesc: 'ខណៈប្រាសាទនៅអង្គរតំណាងភ្នំព្រះសុមេរុលើដីរាបស្មើ ប្រាសាទព្រះវិហាររួមបញ្ចូលស្ថាបត្យកម្មថ្មភក់ផ្ទាល់ជាមួយភ្នំធម្មជាតិដ៏ខ្ពស់។',
+          mapPPDesc: 'ស្ថិតក្នុងពិភពប្រវត្តិសាស្ត្ររួមគ្នាជាមួយ វត្តភ្នំ ព្រះបរមរាជវាំង វិមានឯករាជ្យ និងបណ្ណសារចងចាំ។',
+          a11yModalTitle: 'មធ្យោបាយងាយស្រួល គុណភាពរូបភាព និងអត្ថបទណែនាំ',
+          textSizeLabel: 'ទំហំអក្សរ',
+          qualityPresetLabel: 'កម្រិតគុណភាពក្រាហ្វិក 3D',
+          keyboardNavTitle: 'ការបញ្ជាដោយក្តារចុច និងការប៉ះអេក្រង់',
+          keyboardNavDesc: 'ប្រើគ្រាប់ចុចព្រួញស្តាំ/លើ ដើម្បីឡើងទៅដំណាក់បន្ទាប់ ព្រួញឆ្វេង/ក្រោម ដើម្បីចុះក្រោម អូសអេក្រង់ដើម្បីមើលជុំវិញ និងបង្រួម/ពង្រីកដើម្បីពិនិត្យសាច់ថ្ម។',
+          transcriptHeading: 'អត្ថបទពិពណ៌នាដំណើរពេញលេញ (សម្រាប់អ្នកមិនប្រើ 3D)'
+        }
+      };
+
+      /* =====================================================================
+         2. SACRED MOUNTAIN JOURNEY STAGES (LANDSCAPE -> APPROACH -> HORIZON)
+         ===================================================================== */
+      // Axis coordinates: Z progresses from z = 18 (lower northern approach)
+      // to z = 285 (southern Pey Tadi cliff edge overlooking Cambodian plain).
+      // Elevation Y rises from y = 2.0 to y = 58.0 along the natural mountain ridge.
+      const JOURNEY_STAGES = [
+        {
+          id: 'approach',
+          shortEn: 'APPROACH',
+          shortKm: 'ផ្លូវចូលភ្នំ',
+          elevationMeters: '+455m',
+          titleEn: 'Lower Mountain Approach & Ancient Bedrock',
+          titleKm: 'ផ្លូវឡើងភ្នំខាងក្រោម និងកម្រាលថ្មបុរាណ',
+          nextBtnEn: 'Ascend Monumental Stairway',
+          nextBtnKm: 'ឡើងតាមជណ្តើរថ្មបុរាណ',
+          archiveTab: 'unesco',
+          camPos: { x: 0, y: 8.2, z: 18 },
+          lookAt: { x: 0, y: 17.5, z: 78 },
+          companionEn: '“Welcome to Preah Vihear. This journey is as much about the landscape as the temple. Let’s begin below and work our way upward.”',
+          companionKm: '«សូមស្វាគមន៍មកកាន់ប្រាសាទព្រះវិហារ។ ដំណើរនេះគឺជាការស្វែងយល់ទាំងទេសភាពភ្នំ និងស្ថាបត្យកម្ម។ សូមចាប់ផ្តើមពីខាងក្រោម ហើយធ្វើដំណើរឡើងទៅលើជាមួយគ្នា។»',
+          transcriptEn: 'Standing at the lower forested slope of the mountain spur, weathered sandstone blocks and natural bedrock steps rise steeply into morning haze toward a distant silhouette of the outer gateway.',
+          transcriptKm: 'ឈរនៅជើងជម្រាលភ្នំដែលហ៊ុមព័ទ្ធដោយព្រៃឈើ ជណ្តើរថ្មធម្មជាតិ និងថ្មភក់បុរាណលាតសន្ធឹងឡើងទៅលើឆ្ពោះទៅកាន់ស្រមោលខ្លោងទ្វារប្រាសាទពីចម្ងាយ។'
+        },
+        {
+          id: 'stairway',
+          shortEn: 'STAIRWAY',
+          shortKm: 'ជណ្តើរថ្ម',
+          elevationMeters: '+472m',
+          titleEn: 'The First Monumental Stairway & Naga Terrace',
+          titleKm: 'ជណ្តើរថ្មធំទី១ និងលាននាគ',
+          nextBtnEn: 'Pass Through Outer Gateway',
+          nextBtnKm: 'ឆ្លងកាត់ខ្លោងទ្វារទី៥',
+          archiveTab: 'unesco',
+          camPos: { x: -1.5, y: 15.8, z: 60 },
+          lookAt: { x: 0, y: 21.5, z: 92 },
+          companionEn: '“Notice how the ancient builders carved steps directly into the mountain rock alongside dressed sandstone blocks.”',
+          companionKm: '«សូមកត់សម្គាល់របៀបដែលស្ថាបត្យករបុរាណបានដាប់ថ្មភ្នំធម្មជាតិរួមបញ្ចូលជាមួយដុំថ្មភក់ធ្វើជាកាំជណ្តើរឡើង។»',
+          transcriptEn: 'Broad stone steps climb the incline, leading to a terrace guarded by weathered sandstone Naga balustrades framing the tall cruciform pavilion of Gopura V ahead.',
+          transcriptKm: 'កាំជណ្តើរថ្មធំៗលាតសន្ធឹងឡើងតាមជម្រាលភ្នំ ឆ្ពោះទៅកាន់លានបង្កាន់ដៃនាគថ្មភក់ និងខ្លោងទ្វារគោបុរៈទី៥ នៅខាងមុខ។'
+        },
+        {
+          id: 'gateway',
+          shortEn: 'GATEWAY',
+          shortKm: 'ខ្លោងទ្វារ',
+          elevationMeters: '+486m',
+          titleEn: 'Cruciform Gateway (Gopura V & IV Threshold)',
+          titleKm: 'ខ្លោងទ្វាររាងកាកបាទ (គោបុរៈទី៥ និងទី៤)',
+          nextBtnEn: 'Ascend Sacred Causeway',
+          nextBtnKm: 'បន្តឡើងតាមផ្លូវថ្មពិសិដ្ឋ',
+          archiveTab: 'time',
+          camPos: { x: 0, y: 19.8, z: 86 },
+          lookAt: { x: 0, y: 25.0, z: 126 },
+          isGatewayThreshold: true,
+          companionEn: '“Look through the gateway. Its shadowed interior frames the rising causeway in bright daylight beyond.”',
+          companionKm: '«សូមមើលតាមចន្លោះខ្លោងទ្វារ។ ម្លប់ខាងក្នុងជួយគូសរំលេចផ្លូវថ្មខាងមុខដែលភ្លឺដោយពន្លឺថ្ងៃ។»',
+          transcriptEn: 'Standing inside the cool architectural shadow of the sandstone gateway, tall pillars and carved pediments frame the sunlit stone pavement ascending deeper up the ridge.',
+          transcriptKm: 'ស្ថិតក្នុងម្លប់ដ៏ត្រជាក់នៃខ្លោងទ្វារថ្មភក់ សសរខ្ពស់ៗ និងហោជាងចម្លាក់បានស៊ុមពន្លឺថ្ងៃដែលចាំងលើផ្លូវថ្មបន្តឡើងទៅលើ។'
+        },
+        {
+          id: 'ascent',
+          shortEn: 'ASCENT',
+          shortKm: 'ផ្លូវឡើងកណ្តាល',
+          elevationMeters: '+502m',
+          titleEn: 'The Rising Causeway & Grand Pavilion (Gopura III)',
+          titleKm: 'ផ្លូវថ្មភក់ និងគោបុរៈទី៣ ដ៏ធំស្កឹមស្កៃ',
+          nextBtnEn: 'Enter Inner Sanctuary',
+          nextBtnKm: 'ចូលទៅកាន់ទីសក្ការៈកណ្តាល',
+          archiveTab: 'time',
+          camPos: { x: 1.8, y: 31.2, z: 145 },
+          lookAt: { x: 0, y: 36.2, z: 163 },
+          companionEn: '“Would you like to examine the carvings? Gopura III is the largest pavilion on the mountain slope, richly ornamented in sandstone.”',
+          companionKm: '«តើអ្នកចង់ពិនិត្យមើលក្បាច់ចម្លាក់ទេ? គោបុរៈទី៣ គឺជាសំណង់ធំទូលាយបំផុតនៅលើជម្រាលភ្នំ ដែលសម្បូរដោយក្បាច់ឆ្លាក់លើថ្មភក់។»',
+          transcriptEn: 'A long flagstone avenue lined with stone boundary pillars rises toward Gopura III, the broadest cruciform complex spanning the width of the mountain ridge.',
+          transcriptKm: 'ផ្លូវក្រាលថ្មភក់អមដោយបង្គោលថ្ម លាតសន្ធឹងឡើងទៅកាន់គោបុរៈទី៣ ដែលជាសំណង់ធំទូលាយលាតសន្ធឹងកាត់ទទឹងខ្នងភ្នំ។'
+        },
+        {
+          id: 'sanctuary',
+          shortEn: 'SANCTUARY',
+          shortKm: 'តួប៉មកណ្តាល',
+          elevationMeters: '+516m',
+          titleEn: 'Enclosed Galleries & Central Sanctuary of Shiva',
+          titleKm: 'ថែវព័ទ្ធជុំវិញ និងតួប៉មទីសក្ការៈព្រះសិវៈ',
+          nextBtnEn: 'Step Beyond to Summit',
+          nextBtnKm: 'បន្តទៅកាន់កំពូលច្រាំងថ្ម',
+          archiveTab: 'spiritual',
+          camPos: { x: -2.2, y: 42.4, z: 215 },
+          lookAt: { x: 0, y: 47.2, z: 234 },
+          companionEn: '“Here along the upper courtyard stood the principal shrine dedicated to Shiva. Notice how quiet and enclosed this ritual space feels before the cliff edge.”',
+          companionKm: '«នៅក្នុងទីធ្លាថែវខាងលើនេះ គឺជាតួប៉មសក្ការៈឧទ្ទិសថ្វាយព្រះសិវៈ។ សូមកត់សម្គាល់ភាពស្ងប់ស្ងាត់និងបិទជិតនៃទីសក្ការៈនេះ មុនពេលដល់មាត់ជ្រោះ។»',
+          transcriptEn: 'Passing Gopura II and I into an intimate sandstone courtyard enclosed by galleries, the central sanctuary sits near the highest point of the complex.',
+          transcriptKm: 'ឆ្លងផុតគោបុរៈទី២ និងទី១ ចូលមកដល់ទីធ្លាថ្មភក់ហ៊ុមព័ទ្ធដោយថែវ ដែលមានតួប៉មសក្ការៈកណ្តាលស្ថិតនៅជិតចំណុចខ្ពស់បំផុតនៃប្រាសាទ។'
+        },
+        {
+          id: 'summit',
+          shortEn: 'SUMMIT',
+          shortKm: 'កំពូលភ្នំ',
+          elevationMeters: '+522m',
+          titleEn: 'Beyond the Sanctuary — The Cliff Promontory',
+          titleKm: 'ផុតពីតួប៉ម — ឆ្ពោះទៅមាត់ច្រាំងថ្មខ្ពស់',
+          nextBtnEn: 'Approach the Horizon',
+          nextBtnKm: 'ឆ្ពោះទៅមើលជើងមេឃ',
+          archiveTab: 'modern',
+          camPos: { x: 3.2, y: 49.2, z: 256 },
+          lookAt: { x: 0, y: 51.8, z: 283 },
+          companionEn: '“Before we step to the cliff edge, remember how far we’ve climbed along the 800-meter stone axis.”',
+          companionKm: '«មុនពេលយើងឈានទៅដល់មាត់ច្រាំងថ្ម សូមរំលឹកពីចម្ងាយផ្លូវថ្ម ៨០០ ម៉ែត្រដែលយើងបានឡើងមកដល់ទីនេះ។»',
+          transcriptEn: 'Emerging behind the final stone wall onto weathered cliff bedrock, the enclosing architecture opens into bright sky and mountain wind.',
+          transcriptKm: 'ចេញផុតពីជញ្ជាំងថ្មចុងក្រោយមកលើផ្ទៃថ្មធម្មជាតិ ស្ថាបត្យកម្មបើកចំហទៅរកផ្ទៃមេឃភ្លឺថ្លា និងខ្យល់ភ្នំបក់រំភើយ។'
+        },
+        {
+          id: 'horizon',
+          shortEn: 'HORIZON',
+          shortKm: 'ជើងមេឃ',
+          elevationMeters: '+525m',
+          titleEn: 'Pey Tadi Escarpment — The Cambodian Horizon',
+          titleKm: 'ច្រាំងថ្មពើយតាឌី — ជើងមេឃនៃវាលទំនាបកម្ពុជា',
+          nextBtnEn: 'Horizon Reached',
+          nextBtnKm: 'ដល់ចំណុចជើងមេឃ',
+          archiveTab: 'unesco',
+          camPos: { x: 0, y: 54.4, z: 281 },
+          lookAt: { x: 0, y: 12.0, z: 540 },
+          isHorizon: true,
+          companionEn: '', // Companion strictly silent at Horizon Reveal
+          companionKm: '',
+          transcriptEn: 'At the edge of the sheer 525-meter cliff promontory, the temple lies behind you and the vast northern plain of Cambodia unfolds into blue atmospheric distance.',
+          transcriptKm: 'នៅមាត់ច្រាំងថ្មដ៏ចោតកម្ពស់ ៥២៥ ម៉ែត្រ ប្រាសាទស្ថិតនៅខាងក្រោយខ្នង ហើយវាលទំនាបភាគខាងជើងនៃប្រទេសកម្ពុជាលាតសន្ធឹងដាច់កន្ទុយភ្នែក។'
+        }
+      ];
+
+      /* =====================================================================
+         3. VERIFIED HISTORICAL HOTSPOTS & CARVED STONE EXPLORER DATA
+            (ZERO HALLUCINATIONS — STRICTLY VERIFIED UNESCO / ARCHAEOLOGICAL SOURCES)
+         ===================================================================== */
+      const HOTSPOTS = [
+        {
+          id: 'hs-landscape',
+          stageIndex: 0,
+          isCarving: false,
+          pos: { x: 5.2, y: 9.8, z: 36 },
+          focusCam: { x: 1.2, y: 9.6, z: 24 },
+          focusLook: { x: 4.8, y: 10.2, z: 38 },
+          catEn: 'SACRED LANDSCAPE',
+          catKm: 'ទេសភាពពិសិដ្ឋ',
+          titleEn: 'Mountain Spur & Natural Setting',
+          titleKm: 'ទីតាំងភ្នំធម្មជាតិ និងការរៀបចំប្រាសាទ',
+          bodyEn: 'Preah Vihear is situated on the edge of a plateau that dominates the plain of Cambodia in the Dângrêk Mountains. Unlike Khmer temple-mountains built as stepped pyramids on flat plains, Preah Vihear integrates its architecture directly into the natural rising slope of the mountain.',
+          bodyKm: 'ប្រាសាទព្រះវិហារស្ថិតនៅលើគែមខ្ពង់រាបនៃជួរភ្នំដងរែក ដែលមើលរំលងវាលទំនាបកម្ពុជា។ ខុសពីប្រាសាទភ្នំនៅតំបន់វាលរាបដែលសង់ជាពីរ៉ាមីតថ្នាក់ៗ ប្រាសាទព្រះវិហាររៀបចំស្ថាបត្យកម្មផ្ទាល់ទៅតាមជម្រាលភ្នំធម្មជាតិ។',
+          sourceNoteEn: 'Source: UNESCO World Heritage List, Ref. 1224rev (Inscribed 2008) • Last Reviewed: 2026',
+          sourceNoteKm: 'ប្រភព៖ បញ្ជីបេតិកភណ្ឌពិភពលោក UNESCO លេខយោង 1224rev (ចុះបញ្ជីឆ្នាំ ២០០៨) • ពិនិត្យចុងក្រោយ៖ ២០២៦',
+          digTab: 'unesco'
+        },
+        {
+          id: 'hs-axis',
+          stageIndex: 1,
+          isCarving: false,
+          pos: { x: -4.2, y: 17.0, z: 79 },
+          focusCam: { x: -1.6, y: 16.4, z: 68 },
+          focusLook: { x: -2.0, y: 18.5, z: 90 },
+          catEn: 'THE SACRED AXIS',
+          catKm: 'អ័ក្សពិសិដ្ឋ',
+          titleEn: 'An 800-Meter Processional Sequence',
+          titleKm: 'ផ្លូវដង្ហែពិសិដ្ឋប្រវែង ៨០០ ម៉ែត្រ',
+          bodyEn: 'Rather than concentric rectangular enclosures common at Angkor, Preah Vihear is composed of a series of sanctuaries linked by a system of pavements and staircases over an axis approximately 800 meters long, rising steadily toward the southern cliff sanctuary.',
+          bodyKm: 'ជំនួសឱ្យកំពែងព័ទ្ធជុំវិញជាថ្នាក់ៗដូចប្រាសាទនៅអង្គរ ប្រាសាទព្រះវិហារត្រូវបានរៀបចំជាសំណង់គោបុរៈ និងទីសក្ការៈតភ្ជាប់គ្នាដោយផ្លូវក្រាលថ្ម និងជណ្តើរតាមអ័ក្សបណ្តោយប្រវែងប្រមាណ ៨០០ ម៉ែត្រ ឡើងឆ្ពោះទៅកាន់ច្រាំងថ្មខាងត្បូង។',
+          sourceNoteEn: 'Source: UNESCO World Heritage Centre, Temple of Preah Vihear Description (Ref. 1224rev)',
+          sourceNoteKm: 'ប្រភព៖ មជ្ឈមណ្ឌលបេតិកភណ្ឌពិភពលោក UNESCO (លេខយោង 1224rev)',
+          digTab: 'unesco'
+        },
+        {
+          id: 'hs-gateway-frame',
+          stageIndex: 2,
+          isCarving: false,
+          pos: { x: 3.5, y: 21.2, z: 90 },
+          focusCam: { x: 0.4, y: 19.8, z: 83 },
+          focusLook: { x: 1.8, y: 21.5, z: 92 },
+          catEn: 'KHMER ARCHITECTURE',
+          catKm: 'ស្ថាបត្យកម្មខ្មែរ',
+          titleEn: 'Cruciform Gopuras as Thresholds',
+          titleKm: 'គោបុរៈរាងកាកបាទ ជាខ្លោងទ្វារឆ្លងកាត់',
+          bodyEn: 'Five monumental gopuras (entrance pavilions, numbered V at the lower approach to I near the sanctuary) punctuate the ascent. Each cruciform structure regulates sightlines, concealing the next terrace until the visitor passes through its threshold.',
+          bodyKm: 'គោបុរៈធំៗចំនួនប្រាំ (រាប់ពីគោបុរៈទី៥ នៅខាងក្រោម ដល់ទី១ ជិតតួប៉មកណ្តាល) ខណ្ឌចែកដំណាក់នៃការឡើងភ្នំ។ សំណង់រាងកាកបាទនីមួយៗគ្រប់គ្រងខ្សែភ្នែកអ្នកទស្សនា ដោយបង្ហាញផ្លូវបន្ទាប់តែនៅពេលឆ្លងផុតខ្លោងទ្វារប៉ុណ្ណោះ។',
+          sourceNoteEn: 'Source: ICOMOS Advisory Body Evaluation & UNESCO Dossier 1224rev',
+          sourceNoteKm: 'ប្រភព៖ របាយការណ៍វាយតម្លៃ ICOMOS និងសំណុំឯកសារ UNESCO 1224rev',
+          digTab: 'time'
+        },
+        {
+          id: 'hs-carving-gopura5',
+          stageIndex: 2,
+          isCarving: true,
+          pos: { x: 0.0, y: 22.55, z: 86.95 },
+          focusCam: { x: 0.55, y: 21.15, z: 81.4 },
+          focusLook: { x: 0.0, y: 22.45, z: 87.15 },
+          catEn: 'CARVINGS • DOORWAY LINTEL & COLONNETTES',
+          catKm: 'ក្បាច់ចម្លាក់ • ផ្តែរ និងសសរពេជ្រខ្លោងទ្វារ',
+          titleEn: 'Carved Doorway Lintel & Recessed Frame (Gopura V)',
+          titleKm: 'ក្បាច់ផ្តែរ និងស៊ុមទ្វារថ្មភក់លឹបជាថ្នាក់ (គោបុរៈទី៥)',
+          bodyEn: 'Khmer temple entrances layer structural and decorative sandstone: ringed colonnettes support a projecting carved lintel beneath a recessed tympanum pediment, using deep relief so angled sunlight separates raised foliate stone from dark recesses.',
+          bodyKm: 'ខ្លោងទ្វារប្រាសាទខ្មែររៀបចំថ្មភក់ជាថ្នាក់ៗ៖ សសរពេជ្រទ្រផ្ទាំងផ្តែរឆ្លាក់លៀនចេញមកក្រៅ ក្រោមហោជាងឆ្លាក់លឹប ដែលធ្វើឱ្យពន្លឺថ្ងៃជួយបំបែកសាច់ថ្មផុស និងម្លប់ជ្រៅបានយ៉ាងច្បាស់។',
+          sourceNoteEn: 'Source: UNESCO World Heritage Dossier Ref. 1224rev (Criterion i Architectural Ornamentation)',
+          sourceNoteKm: 'ប្រភព៖ សំណុំឯកសារបេតិកភណ្ឌពិភពលោក UNESCO លេខយោង 1224rev (លក្ខណៈវិនិច្ឆ័យទី i)',
+          digTab: 'unesco'
+        },
+        {
+          id: 'hs-carving-gopura',
+          stageIndex: 3,
+          isCarving: true,
+          pos: { x: 0.0, y: 39.2, z: 159.55 },
+          focusCam: { x: 0.6, y: 36.8, z: 152.2 },
+          focusLook: { x: 0.0, y: 39.0, z: 159.7 },
+          catEn: 'CARVINGS • SANDSTONE RELIEF',
+          catKm: 'ក្បាច់ចម្លាក់ • ហោជាងថ្មភក់',
+          titleEn: 'Carved Sandstone Pediments & Lintels (Gopura III)',
+          titleKm: 'ក្បាច់ចម្លាក់ហោជាង និងផ្តែរថ្មភក់ (គោបុរៈទី៣)',
+          bodyEn: 'UNESCO recognizes Preah Vihear for the exceptional quality of its carved stone ornamentation. Deeply recessed sandstone pediments and lintels across Gopura III frame architectural foliate scrolls and classical Khmer moldings carved directly into weathered mountain sandstone.',
+          bodyKm: 'អង្គការ UNESCO ទទួលស្គាល់ប្រាសាទព្រះវិហារចំពោះគុណភាពដ៏ល្អឯកនៃក្បាច់ចម្លាក់ថ្មភក់។ ហោជាង និងផ្តែរតាមគោបុរៈទី៣ បង្ហាញពីក្បាច់ភ្ញីទេស និងស៊ុមថ្មភក់ឆ្លាក់ផុសយ៉ាងជ្រៅប្រកបដោយទឹកដៃដ៏ផ្ចិតផ្ចង់។',
+          sourceNoteEn: 'Source: UNESCO Criterion (i) Statement of Outstanding Universal Value (Ref. 1224rev)',
+          sourceNoteKm: 'ប្រភព៖ សេចក្តីថ្លែងការណ៍តម្លៃលេចធ្លោជាសកល UNESCO លក្ខណៈវិនិច្ឆ័យ (i)',
+          digTab: 'unesco'
+        },
+        {
+          id: 'hs-carving-pilaster',
+          stageIndex: 3,
+          isCarving: true,
+          pos: { x: -2.85, y: 34.6, z: 159.65 },
+          focusCam: { x: -1.85, y: 34.4, z: 155.1 },
+          focusLook: { x: -2.85, y: 34.6, z: 159.8 },
+          catEn: 'CARVINGS • WEATHERED PANEL',
+          catKm: 'ក្បាច់ចម្លាក់ • ផ្ទៃថ្មសឹករិចរិល',
+          titleEn: 'Weathered Pilaster Ornamentation',
+          titleKm: 'ក្បាច់លម្អលើសសរផ្អោបដែលសឹកតាមកាលវេលា',
+          bodyEn: 'Centuries of monsoon rain, wind erosion, and mountain lichen have weathered many exterior sandstone surfaces. While vertical foliate scrollwork remains visible in raking light, specific iconographic identification for eroded panels requires additional verified archaeological documentation.',
+          bodyKm: 'ទឹកភ្លៀង ខ្យល់ភ្នំ និងស្លែរាប់សតវត្សរ៍បានធ្វើឱ្យផ្ទៃថ្មភក់ខាងក្រៅមួយចំនួនសឹករិចរិល។ ទោះបីគេអាចមើលឃើញក្បាច់ភ្ញីខ្លះក្រោមពន្លឺថ្ងៃបញ្ឆិតក៏ដោយ ការកំណត់អត្ថន័យលម្អិតលើផ្ទាំងដែលសឹកខ្លាំង ទាមទារឯកសារស្រាវជ្រាវបុរាណវិទ្យាដែលបានផ្ទៀងផ្ទាត់បន្ថែមទៀត។',
+          sourceNoteEn: 'Verification Status: Honest Archaeological Note — No speculative meaning assigned.',
+          sourceNoteKm: 'ស្ថានភាពផ្ទៀងផ្ទាត់៖ កំណត់សម្គាល់បុរាណវិទ្យា — មិនបង្កើតការបកស្រាយស្មានដោយគ្មានភស្តុតាងឡើយ។',
+          digTab: 'sources'
+        },
+        {
+          id: 'hs-shiva',
+          stageIndex: 4,
+          isCarving: false,
+          pos: { x: 0.0, y: 47.2, z: 234 },
+          focusCam: { x: -1.6, y: 43.2, z: 221 },
+          focusLook: { x: 0.0, y: 47.0, z: 234 },
+          catEn: 'SHIVA • SPIRITUAL CONTEXT',
+          catKm: 'ព្រះសិវៈ • បរិបទសាសនា',
+          titleEn: 'Sanctuary Dedicated to Shiva',
+          titleKm: 'ទីសក្ការៈឧទ្ទិសថ្វាយព្រះសិវៈ',
+          bodyEn: 'Preah Vihear is dedicated to Shiva. Historical inscriptions associate the sacred mountain sanctuary with the worship of Shiva as Sikharesvara ("Lord of the Summit") and Bhadresvara, making the mountain peak itself central to the site’s religious meaning.',
+          bodyKm: 'ប្រាសាទព្រះវិហារត្រូវបានកសាងឧទ្ទិសថ្វាយព្រះសិវៈ។ សិលាចារឹកបុរាណបានភ្ជាប់ទីសក្ការៈលើកំពូលភ្នំនេះទៅនឹងការគោរពបូជាព្រះសិវៈក្នុងព្រះនាម សិខរេស្វរៈ (ព្រះអម្ចាស់នៃកំពូលភ្នំ) និងភទ្រេស្វរៈ ដែលបង្ហាញពីចំណងរវាងភ្នំ និងជំនឿសាសនា។',
+          sourceNoteEn: 'Source: UNESCO World Heritage Dossier 1224rev & Khmer Epigraphic Corpus',
+          sourceNoteKm: 'ប្រភព៖ សំណុំឯកសារបេតិកភណ្ឌពិភពលោក UNESCO 1224rev និងសិលាចារឹកខ្មែរ',
+          digTab: 'spiritual'
+        },
+        {
+          id: 'hs-preservation',
+          stageIndex: 5,
+          isCarving: false,
+          pos: { x: -4.2, y: 46.8, z: 246.5 },
+          focusCam: { x: 1.4, y: 48.2, z: 254 },
+          focusLook: { x: -3.8, y: 46.8, z: 246.5 },
+          catEn: 'PRESERVATION & THROUGH TIME',
+          catKm: 'ការអភិរក្ស និងប្រវត្តិកាល',
+          titleEn: 'Preserving a Remote Cliffside Monument',
+          titleKm: 'ការអភិរក្សប្រាសាទនៅលើច្រាំងថ្មដាច់ស្រយាល',
+          bodyEn: 'Owing to its remote mountain location, Preah Vihear is remarkably well preserved in its architectural layout and environment. Modern conservation administered by Cambodia’s National Authority for Preah Vihear focuses on structural drainage, stone stabilization, and landscape integrity.',
+          bodyKm: 'ដោយសារទីតាំងស្ថិតនៅលើភ្នំដាច់ស្រយាល ប្រាសាទព្រះវិហាររក្សាបាននូវប្លង់ស្ថាបត្យកម្ម និងបរិស្ថានធម្មជាតិយ៉ាងល្អប្រសើរ។ កិច្ចការអភិរក្សបច្ចុប្បន្នផ្តោតលើប្រព័ន្ធរំដោះទឹកភ្លៀង ការពង្រឹងគ្រឹះថ្មភក់ និងការការពារទេសភាពវប្បធម៌។',
+          sourceNoteEn: 'Source: UNESCO World Heritage Integrity & Protection Report (Ref. 1224rev)',
+          sourceNoteKm: 'ប្រភព៖ របាយការណ៍បូរណភាព និងការការពារបេតិកភណ្ឌ UNESCO (1224rev)',
+          digTab: 'modern'
+        }
+      ];
+
+      /* =====================================================================
+         4. EXPLORE ARCHITECTURE VISUAL DEMONSTRATION TOPICS
+         ===================================================================== */
+      const ARCH_TOPICS = [
+        {
+          id: 'sacred_axis',
+          labelEn: 'Sacred Axis',
+          labelKm: 'អ័ក្សពិសិដ្ឋ',
+          camPos: { x: -55, y: 82, z: 135 },
+          lookAt: { x: 0, y: 30, z: 155 },
+          showAxisLine: true,
+          noteEn: 'Elevated view revealing the linear ~800m directional progression connecting stairways, gateways, and sanctuaries up toward the cliff promontory.',
+          noteKm: 'ទិដ្ឋភាពពីលើបង្ហាញពីខ្សែបន្ទាត់អ័ក្សប្រវែងប្រមាណ ៨០០ ម៉ែត្រ ដែលតភ្ជាប់ជណ្តើរ គោបុរៈ និងតួប៉មឡើងឆ្ពោះទៅកាន់មាត់ជ្រោះ។'
+        },
+        {
+          id: 'stairways',
+          labelEn: 'Stairways',
+          labelKm: 'ជណ្តើរថ្ម',
+          camPos: { x: 9, y: 15, z: 42 },
+          lookAt: { x: 0, y: 17, z: 82 },
+          showAxisLine: false,
+          noteEn: 'Monumental stone stairways transform physical effort into ritual ascent, marrying dressed sandstone with living mountain bedrock.',
+          noteKm: 'ជណ្តើរថ្មដ៏ធំបំប្លែងការខំប្រឹងឡើងភ្នំឱ្យក្លាយជាដំណើរធម្មយាត្រា ដោយរួមបញ្ចូលថ្មភក់ជាមួយថ្មភ្នំធម្មជាតិ។'
+        },
+        {
+          id: 'gateways',
+          labelEn: 'Gateways',
+          labelKm: 'ខ្លោងទ្វារគោបុរៈ',
+          camPos: { x: 0, y: 19.8, z: 84 },
+          lookAt: { x: 0, y: 24.5, z: 125 },
+          showAxisLine: false,
+          noteEn: 'Cruciform gopuras act as architectural apertures: darkness inside frames sunlit stone pavements beyond.',
+          noteKm: 'គោបុរៈរាងកាកបាទដើរតួជាស៊ុមស្ថាបត្យកម្ម៖ ម្លប់ខាងក្នុងបង្ហាញផ្លូវថ្មដែលភ្លឺដោយពន្លឺថ្ងៃនៅខាងមុខ។'
+        },
+        {
+          id: 'courtyards',
+          labelEn: 'Courtyards',
+          labelKm: 'ទីធ្លា និងថែវ',
+          camPos: { x: 16, y: 56, z: 208 },
+          lookAt: { x: 0, y: 43, z: 230 },
+          showAxisLine: false,
+          noteEn: 'Near the summit, open mountain avenues transition into enclosed sandstone galleries focusing attention inward toward the shrine.',
+          noteKm: 'ជិតដល់កំពូល ផ្លូវបើកចំហប្តូរទៅជាទីធ្លាហ៊ុមព័ទ្ធដោយថែវថ្មភក់ ដែលបង្វែរអារម្មណ៍ឱ្យស្ងប់ស្ងាត់ឆ្ពោះទៅរកតួប៉មសក្ការៈ។'
+        },
+        {
+          id: 'sanctuaries',
+          labelEn: 'Sanctuaries',
+          labelKm: 'តួប៉មសក្ការៈ',
+          camPos: { x: -6.5, y: 45, z: 218 },
+          lookAt: { x: 0, y: 48, z: 234 },
+          showAxisLine: false,
+          noteEn: 'Open the Architecture menu slider anytime to compare the surviving sanctuary ruins today with a labeled Educational Reconstruction.',
+          noteKm: 'អ្នកអាចបើកឧបករណ៍រំកិលក្នុងម៉ឺនុយស្ថាបត្យកម្ម ដើម្បីប្រៀបធៀបសំណង់បច្ចុប្បន្ន ជាមួយគំរូសិក្សាស្រាវជ្រាវនៃកំពូលតួប៉ម។'
+        },
+        {
+          id: 'landscape',
+          labelEn: 'Landscape',
+          labelKm: 'ទេសភាពភ្នំ',
+          camPos: { x: 32, y: 64, z: 266 },
+          lookAt: { x: -4, y: 14, z: 440 },
+          showAxisLine: false,
+          noteEn: 'The abrupt cliff drop of the Dângrêk escarpment gives Preah Vihear a commanding relationship with sky and plain unmatched in Khmer architecture.',
+          noteKm: 'ច្រាំងថ្មដ៏ចោតនៃជួរភ្នំដងរែក បង្កើតទំនាក់ទំនងដ៏អស្ចារ្យរវាងប្រាសាទ ផ្ទៃមេឃ និងវាលទំនាបខាងក្រោម។'
+        }
+      ];
+
+      /* =====================================================================
+         5. DIG DEEPER VERIFIED RESEARCH DOSSIER CONTENT
+         ===================================================================== */
+      const DIG_DEEPER_DATA = {
+        spiritual: {
+          en: `
+            <div class="space-y-4">
+              <div class="p-4 rounded-2xl bg-amber-400/10 border border-amber-300/30">
+                <h3 class="font-serif-title text-xl text-amber-200 mb-1">Dedicated to Shiva — Architecture &amp; Sacred Mountain</h3>
+                <p class="text-stone-200">Verified historical records and Khmer inscriptions establish that Preah Vihear was dedicated to the Hindu deity <strong>Shiva</strong>, venerated here as <em>Sikharesvara</em> ("Lord of the Summit") and <em>Bhadresvara</em>. Rather than representing a mythical mountain artificially on flat land, the builders consecrated an extraordinary natural cliff promontory.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-100 mb-1">Ritual Progression &amp; Space</h4>
+                  <p class="text-xs text-stone-300">Pilgrims and royal processions ascended from north to south. Each stairway and cruciform gateway marked a gradual transition from the outer forested slopes toward the enclosed inner courtyard housing the sacred shrine near the cliff summit.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-100 mb-1">Architecture &amp; Belief</h4>
+                  <p class="text-xs text-stone-300">The power of the site derives from real stone craftsmanship, dramatic elevation, axial alignment, and silence above the plain—requiring no mythical exaggeration to convey reverence.</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>Source:</strong> UNESCO World Heritage Centre, <em>Temple of Preah Vihear</em> (Ref. 1224rev) • <strong>Link:</strong> whc.unesco.org/en/list/1224 • <strong>Last Reviewed:</strong> 2026
+              </div>
+            </div>
+          `,
+          km: `
+            <div class="space-y-4">
+              <div class="p-4 rounded-2xl bg-amber-400/10 border border-amber-300/30">
+                <h3 class="font-serif-title text-xl text-amber-200 mb-1">ឧទ្ទិសថ្វាយព្រះសិវៈ — ស្ថាបត្យកម្ម និងភ្នំពិសិដ្ឋ</h3>
+                <p class="text-stone-200">ឯកសារប្រវត្តិសាស្ត្រ និងសិលាចារឹកខ្មែរដែលបានផ្ទៀងផ្ទាត់ បញ្ជាក់ថាប្រាសាទព្រះវិហារត្រូវបានកសាងឧទ្ទិសថ្វាយ<strong>ព្រះសិវៈ</strong> ក្នុងព្រះនាម <em>សិខរេស្វរៈ</em> (ព្រះអម្ចាស់នៃកំពូលភ្នំ) និង <em>ភទ្រេស្វរៈ</em>។ ស្ថាបត្យករខ្មែរបានជ្រើសរើសកំពូលភ្នំធម្មជាតិដ៏ខ្ពស់ត្រដែតធ្វើជាទីសក្ការៈផ្ទាល់តែម្តង។</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-100 mb-1">លំហពិធីកម្ម និងដំណើរឡើងភ្នំ</h4>
+                  <p class="text-xs text-stone-300">ដំណើរធម្មយាត្រាធ្វើឡើងពីទិសខាងជើងឡើងទៅទិសខាងត្បូង។ ជណ្តើរថ្ម និងគោបុរៈនីមួយៗគឺជាដំណាក់ផ្លាស់ប្តូរពីជម្រាលភ្នំខាងក្រៅ ចូលទៅកាន់ទីធ្លាខាងក្នុងដ៏ស្ងប់ស្ងាត់នៃតួប៉មសក្ការៈ។</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-100 mb-1">ស្ថាបត្យកម្ម និងជំនឿ</h4>
+                  <p class="text-xs text-stone-300">ភាពអស្ចារ្យនៃរមណីយដ្ឋាននេះកើតចេញពីទឹកដៃឆ្លាក់ថ្មភក់ កម្ពស់ភ្នំធម្មជាតិ និងការរៀបចំអ័ក្សស្ថាបត្យកម្មយ៉ាងត្រឹមត្រូវតាមប្រពៃណីខ្មែរ។</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>ប្រភព៖</strong> មជ្ឈមណ្ឌលបេតិកភណ្ឌពិភពលោក UNESCO (លេខយោង 1224rev) • <strong>តំណភ្ជាប់៖</strong> whc.unesco.org/en/list/1224 • <strong>ពិនិត្យចុងក្រោយ៖</strong> ២០២៦
+              </div>
+            </div>
+          `
+        },
+        time: {
+          en: `
+            <div class="space-y-4">
+              <p class="text-stone-300 text-xs sm:text-sm">Archaeological and epigraphic evidence shows that Preah Vihear developed across several centuries rather than a single construction campaign:</p>
+              <div class="space-y-3">
+                <div class="p-4 rounded-2xl bg-stone-900/75 border border-stone-800">
+                  <div class="text-xs uppercase tracking-wider text-amber-300">Early Foundations • 9th Century AD</div>
+                  <p class="text-xs sm:text-sm text-stone-200 mt-1">UNESCO documentation notes that the history of the religious foundation at the site can be traced to the 9th century, when an early hermitage and sacred shrine dedicated to Shiva were established on the mountain promontory.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/75 border border-stone-800">
+                  <div class="text-xs uppercase tracking-wider text-amber-300">Khmer Imperial Sandstone Complex • Principally 11th – 12th Centuries AD</div>
+                  <p class="text-xs sm:text-sm text-stone-200 mt-1">The surviving stone architecture—comprising the monumental staircases, long stone-paved avenues, five cruciform gopuras, flanking halls, and inner sanctuary galleries—largely dates from the 11th and first half of the 12th centuries during the height of the Khmer Empire (notably under rulers Suryavarman I and Suryavarman II as attested in UNESCO records).</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/75 border border-amber-500/30">
+                  <div class="text-xs uppercase tracking-wider text-amber-200">Note on Educational Reconstructions</div>
+                  <p class="text-xs text-stone-300 mt-1">Several gopura halls originally supported timber-and-tile roofs, and parts of the central sanctuary tower upper courses have collapsed over time. Any upper-structure visualization in our Architecture Mode is strictly labeled <strong>EDUCATIONAL RECONSTRUCTION</strong> and never presented as an authentic historical photograph.</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>Source:</strong> UNESCO World Heritage List Ref. 1224rev &amp; ICOMOS Evaluation (2008) • <strong>Last Reviewed:</strong> 2026
+              </div>
+            </div>
+          `,
+          km: `
+            <div class="space-y-4">
+              <p class="text-stone-300 text-xs sm:text-sm">ភស្តុតាងបុរាណវិទ្យា និងសិលាចារឹកបង្ហាញថា ប្រាសាទព្រះវិហារត្រូវបានកសាង និងកែលម្អបន្តបន្ទាប់គ្នាជាច្រើនសតវត្សរ៍៖</p>
+              <div class="space-y-3">
+                <div class="p-4 rounded-2xl bg-stone-900/75 border border-stone-800">
+                  <div class="text-xs uppercase tracking-wider text-amber-300">ការកកើតដំបូង • សតវត្សរ៍ទី៩ នៃគ.ស.</div>
+                  <p class="text-xs sm:text-sm text-stone-200 mt-1">ឯកសារ UNESCO បញ្ជាក់ថា ប្រវត្តិនៃទីសក្ការៈលើភ្នំនេះមានតាំងពីសតវត្សរ៍ទី៩ នៅពេលមានការកសាងអាស្រម និងទីសក្ការៈដំបូងនៅលើច្រាំងភ្នំ។</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/75 border border-stone-800">
+                  <div class="text-xs uppercase tracking-wider text-amber-300">សម័យចក្រភពខ្មែរ • សតវត្សរ៍ទី១១ ដល់ដើមសតវត្សរ៍ទី១២</div>
+                  <p class="text-xs sm:text-sm text-stone-200 mt-1">សំណង់ថ្មភក់សំខាន់ៗដែលគង់វង្សដល់សព្វថ្ងៃ—រួមមានជណ្តើរធំ ផ្លូវក្រាលថ្ម គោបុរៈរាងកាកបាទទាំងប្រាំ និងថែវតួប៉មកណ្តាល—ភាគច្រើនត្រូវបានកសាងនិងពង្រីកនៅសតវត្សរ៍ទី១១ និងពាក់កណ្តាលទីមួយនៃសតវត្សរ៍ទី១២ (ជាពិសេសក្នុងរាជ្យព្រះបាទសូរ្យវរ្ម័នទី១ និងព្រះបាទសូរ្យវរ្ម័នទី២ តាមឯកសារ UNESCO)។</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/75 border border-amber-500/30">
+                  <div class="text-xs uppercase tracking-wider text-amber-200">កំណត់សម្គាល់អំពីគំរូសិក្សាស្រាវជ្រាវ (Educational Reconstruction)</div>
+                  <p class="text-xs text-stone-300 mt-1">ផ្នែកដំបូលឈើប្រក់ក្បឿងនៃសាលគោបុរៈខ្លះ និងកំពូលតួប៉មកណ្តាលមួយផ្នែកបានបាក់បែកតាមកាលវេលា។ រាល់ការបង្ហាញទម្រង់សន្មត់ខាងលើក្នុងកម្មវិធីនេះ ត្រូវបានដាក់ស្លាកយ៉ាងច្បាស់ថាជា <strong>គំរូសម្រាប់ការសិក្សា (EDUCATIONAL RECONSTRUCTION)</strong> ប៉ុណ្ណោះ។</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>ប្រភព៖</strong> បញ្ជីបេតិកភណ្ឌពិភពលោក UNESCO (1224rev) និងរបាយការណ៍ ICOMOS (២០០៨) • <strong>ពិនិត្យចុងក្រោយ៖</strong> ២០២៦
+              </div>
+            </div>
+          `
+        },
+        unesco: {
+          en: `
+            <div class="space-y-4">
+              <div class="p-4 rounded-2xl bg-stone-900/80 border border-amber-300/30">
+                <div class="text-xs uppercase tracking-widest text-amber-300 mb-1">Inscribed 2008 • UNESCO Criterion (i)</div>
+                <h3 class="font-serif-title text-xl text-stone-100 mb-2">Why Is Preah Vihear Recognized Globally?</h3>
+                <p class="text-xs sm:text-sm text-stone-200">Under Criterion (i), UNESCO states that Preah Vihear is an outstanding masterpiece of Khmer architecture, pure both in plan and in the detail of its decoration.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <div class="font-semibold text-amber-200 mb-1">1. Natural Landscape</div>
+                  <p class="text-stone-300">Exceptional adaptation of temple design to the steep cliff promontory overlooking the plains.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <div class="font-semibold text-amber-200 mb-1">2. Religious Function</div>
+                  <p class="text-stone-300">Linear processional composition engineered to elevate pilgrims step by step toward the sacred summit shrine.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <div class="font-semibold text-amber-200 mb-1">3. Stone Ornamentation</div>
+                  <p class="text-stone-300">High artistic mastery of carved sandstone pediments, lintels, and architectural moldings.</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>Source:</strong> UNESCO World Heritage Committee Decision 32 COM 8B.102 (2008) • <strong>Link:</strong> whc.unesco.org/en/list/1224 • <strong>Last Reviewed:</strong> 2026
+              </div>
+            </div>
+          `,
+          km: `
+            <div class="space-y-4">
+              <div class="p-4 rounded-2xl bg-stone-900/80 border border-amber-300/30">
+                <div class="text-xs uppercase tracking-widest text-amber-300 mb-1">ចុះបញ្ជីឆ្នាំ ២០០៨ • លក្ខណៈវិនិច្ឆ័យ UNESCO (i)</div>
+                <h3 class="font-serif-title text-xl text-stone-100 mb-2">ហេតុអ្វីប្រាសាទព្រះវិហារមានសារៈសំខាន់ជាសកល?</h3>
+                <p class="text-xs sm:text-sm text-stone-200">ក្រោមលក្ខណៈវិនិច្ឆ័យទី (i) អង្គការ UNESCO បញ្ជាក់ថា ប្រាសាទព្រះវិហារគឺជាស្នាដៃឯកដ៏លេចធ្លោនៃស្ថាបត្យកម្មខ្មែរ ទាំងការរៀបចំប្លង់រួម និងភាពល្អិតល្អន់នៃក្បាច់ចម្លាក់លម្អ។</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <div class="font-semibold text-amber-200 mb-1">១. ទេសភាពធម្មជាតិ</div>
+                  <p class="text-stone-300">ការសម្របប្លង់ប្រាសាទយ៉ាងស៊ីចង្វាក់ទៅនឹងច្រាំងថ្មភ្នំដ៏ខ្ពស់ដែលមើលរំលងវាលទំនាប។</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <div class="font-semibold text-amber-200 mb-1">២. មុខងារសាសនា</div>
+                  <p class="text-stone-300">ប្លង់បណ្តោយតាមអ័ក្សពិសិដ្ឋ ដែលដឹកនាំដំណើរឡើងជាដំណាក់ៗឆ្ពោះទៅកាន់ទីសក្ការៈលើកំពូលភ្នំ។</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <div class="font-semibold text-amber-200 mb-1">៣. ក្បាច់ចម្លាក់ថ្មភក់</div>
+                  <p class="text-stone-300">កម្រិតសិល្បៈដ៏ខ្ពង់ខ្ពស់នៃចម្លាក់ហោជាង ផ្តែរ និងក្បាច់លម្អលើសាច់ថ្មភក់។</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>ប្រភព៖</strong> សេចក្តីសម្រេចគណៈកម្មាធិការបេតិកភណ្ឌពិភពលោក 32 COM 8B.102 (២០០៨) • <strong>ពិនិត្យចុងក្រោយ៖</strong> ២០២៦
+              </div>
+            </div>
+          `
+        },
+        modern: {
+          en: `
+            <div class="space-y-4">
+              <div class="p-3.5 rounded-2xl bg-stone-900 border border-stone-700 text-xs text-stone-300">
+                <strong>Archival Separation Note:</strong> This module clearly separates modern international legal and heritage management documentation from the ancient architectural history presented in the 3D temple journey. All statements strictly summarize authoritative international records neutrally.
+              </div>
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-200">1962 &amp; 2013 International Court of Justice (ICJ) Judgments</h4>
+                  <p class="text-stone-300 mt-1">On 15 June 1962, the International Court of Justice delivered its Judgment in the <em>Case concerning the Temple of Preah Vihear (Cambodia v. Thailand)</em>, finding that the Temple of Preah Vihear is situated in territory under the sovereignty of Cambodia. On 11 November 2013, the ICJ unanimously interpreted its 1962 Judgment regarding the whole territory of the promontory of Preah Vihear and emphasized international cooperation in protecting the World Heritage site.</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-200">2008 UNESCO Inscription &amp; Ongoing Conservation</h4>
+                  <p class="text-stone-300 mt-1">Inscribed on the UNESCO World Heritage List on 7 July 2008, conservation and site stewardship are coordinated by the National Authority for Preah Vihear (NAPV) alongside international heritage partners under the International Coordinating Committee for Preah Vihear (ICC-Preah Vihear).</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>Sources:</strong> International Court of Justice Reports (1962, p. 6; 2013, p. 281) &amp; UNESCO World Heritage Centre (Ref. 1224rev) • <strong>Link:</strong> icj-cij.org / whc.unesco.org • <strong>Last Reviewed:</strong> 2026
+              </div>
+            </div>
+          `,
+          km: `
+            <div class="space-y-4">
+              <div class="p-3.5 rounded-2xl bg-stone-900 border border-stone-700 text-xs text-stone-300">
+                <strong>កំណត់សម្គាល់បែងចែកឯកសារ៖</strong> ផ្នែកនេះបែងចែកយ៉ាងច្បាស់រវាងប្រវត្តិស្ថាបត្យកម្មបុរាណ និងឯកសារផ្លូវច្បាប់អន្តរជាតិសម័យទំនើប ដោយផ្អែកទាំងស្រុងលើឯកសារផ្លូវការប្រកបដោយអព្យាក្រឹតភាព។
+              </div>
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-200">សាលដីកាតុលាការយុត្តិធម៌អន្តរជាតិ (ICJ) ឆ្នាំ ១៩៦២ និង ២០១៣</h4>
+                  <p class="text-stone-300 mt-1">នៅថ្ងៃទី១៥ ខែមិថុនា ឆ្នាំ១៩៦២ តុលាការយុត្តិធម៌អន្តរជាតិ (ICJ) បានចេញសាលដីកាសម្រេចថា ប្រាសាទព្រះវិហារស្ថិតនៅក្នុងទឹកដីក្រោមអធិបតេយ្យភាពរបស់ប្រទេសកម្ពុជា។ នៅថ្ងៃទី១១ ខែវិច្ឆិកា ឆ្នាំ២០១៣ តុលាការ ICJ បានបកស្រាយសាលដីកាឆ្នាំ១៩៦២ ជាឯកច្ឆន្ទទាក់ទងនឹងបរិវេណជ្រោយភ្នំប្រាសាទព្រះវិហារ និងបានគូសបញ្ជាក់ពីកិច្ចសហប្រតិបត្តិការការពារសម្បត្តិបេតិកភណ្ឌពិភពលោក។</p>
+                </div>
+                <div class="p-4 rounded-2xl bg-stone-900/70 border border-stone-800">
+                  <h4 class="font-semibold text-amber-200">ការចុះបញ្ជីបេតិកភណ្ឌពិភពលោកឆ្នាំ ២០០៨ និងកិច្ចការអភិរក្ស</h4>
+                  <p class="text-stone-300 mt-1">ប្រាសាទព្រះវិហារត្រូវបានចុះក្នុងបញ្ជីបេតិកភណ្ឌពិភពលោករបស់ UNESCO នៅថ្ងៃទី៧ ខែកក្កដា ឆ្នាំ២០០៨ ហើយបច្ចុប្បន្នត្រូវបានគ្រប់គ្រងនិងអភិរក្សដោយអាជ្ញាធរជាតិព្រះវិហារ (NAPV) សហការជាមួយគណៈកម្មាធិការសម្របសម្រួលអន្តរជាតិ (ICC-Preah Vihear)។</p>
+                </div>
+              </div>
+              <div class="text-xs text-stone-400 border-t border-stone-800 pt-3">
+                <strong>ប្រភព៖</strong> របាយការណ៍ផ្លូវការតុលាការយុត្តិធម៌អន្តរជាតិ ICJ (១៩៦២ និង ២០១៣) និងមជ្ឈមណ្ឌលបេតិកភណ្ឌពិភពលោក UNESCO • <strong>ពិនិត្យចុងក្រោយ៖</strong> ២០២៦
+              </div>
+            </div>
+          `
+        },
+        sources: {
+          en: `
+            <div class="space-y-4 text-xs sm:text-sm">
+              <h3 class="font-serif-title text-xl text-amber-200">Primary Authoritative References</h3>
+              <ul class="space-y-2.5 text-stone-300">
+                <li class="p-3 rounded-xl bg-stone-900/70 border border-stone-800">
+                  <strong>1. UNESCO World Heritage Centre</strong> — <em>Temple of Preah Vihear</em>, Official Inscription Dossier &amp; Statement of Outstanding Universal Value, Ref. 1224rev (2008). Reference URL: <code>https://whc.unesco.org/en/list/1224</code> • Last Reviewed: 2026.
+                </li>
+                <li class="p-3 rounded-xl bg-stone-900/70 border border-stone-800">
+                  <strong>2. ICOMOS Advisory Body Evaluation</strong> — Technical architectural evaluation of the 800m north–south processional axis, gopuras I–V, and Dângrêk promontory conservation zone (2008).
+                </li>
+                <li class="p-3 rounded-xl bg-stone-900/70 border border-stone-800">
+                  <strong>3. International Court of Justice (ICJ)</strong> — <em>Case concerning the Temple of Preah Vihear (Cambodia v. Thailand)</em>, Judgment of 15 June 1962 &amp; Request for Interpretation Judgment of 11 November 2013. Reference URL: <code>https://www.icj-cij.org</code>.
+                </li>
+              </ul>
+              <h4 class="font-serif-title text-lg text-amber-200 pt-2">Related Khmer Heritage Sites in Our Knowledge System</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="p-3 rounded-xl bg-stone-900/60 border border-stone-800"><strong>Angkor Archaeological Park</strong><br/><span class="text-stone-400">Concentric temple-mountains &amp; hydraulic cities on the Siem Reap plain.</span></div>
+                <div class="p-3 rounded-xl bg-stone-900/60 border border-stone-800"><strong>Koh Ker (Lingapura)</strong><br/><span class="text-stone-400">10th-century royal capital in northern Cambodia along ancient road networks.</span></div>
+                <div class="p-3 rounded-xl bg-stone-900/60 border border-stone-800"><strong>Sambor Prei Kuk</strong><br/><span class="text-stone-400">Pre-Angkorian brick sanctuary precursors in central Cambodia.</span></div>
+              </div>
+            </div>
+          `,
+          km: `
+            <div class="space-y-4 text-xs sm:text-sm">
+              <h3 class="font-serif-title text-xl text-amber-200">ប្រភពឯកសារផ្លូវការដែលបានផ្ទៀងផ្ទាត់</h3>
+              <ul class="space-y-2.5 text-stone-300">
+                <li class="p-3 rounded-xl bg-stone-900/70 border border-stone-800">
+                  <strong>១. មជ្ឈមណ្ឌលបេតិកភណ្ឌពិភពលោក UNESCO</strong> — <em>Temple of Preah Vihear</em> សំណុំឯកសារចុះបញ្ជីផ្លូវការ លេខយោង 1224rev (២០០៨) • <code>https://whc.unesco.org/en/list/1224</code> • ពិនិត្យចុងក្រោយ៖ ២០២៦។
+                </li>
+                <li class="p-3 rounded-xl bg-stone-900/70 border border-stone-800">
+                  <strong>២. របាយការណ៍វាយតម្លៃបច្ចេកទេស ICOMOS</strong> — ការសិក្សាអំពីអ័ក្សស្ថាបត្យកម្ម ៨០០ ម៉ែត្រ គោបុរៈទាំងប្រាំ និងតំបន់ការពារទេសភាពជួរភ្នំដងរែក (២០០៨)។
+                </li>
+                <li class="p-3 rounded-xl bg-stone-900/70 border border-stone-800">
+                  <strong>៣. តុលាការយុត្តិធម៌អន្តរជាតិ (ICJ)</strong> — សាលដីកាថ្ងៃទី១៥ ខែមិថុនា ឆ្នាំ១៩៦២ និងសាលដីកាបកស្រាយថ្ងៃទី១១ ខែវិច្ឆិកា ឆ្នាំ២០១៣ • <code>https://www.icj-cij.org</code>។
+                </li>
+              </ul>
+              <h4 class="font-serif-title text-lg text-amber-200 pt-2">រមណីយដ្ឋានបេតិកភណ្ឌខ្មែរពាក់ព័ន្ធក្នុងប្រព័ន្ធចំណេះដឹង</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="p-3 rounded-xl bg-stone-900/60 border border-stone-800"><strong>រមណីយដ្ឋានអង្គរ</strong><br/><span class="text-stone-400">ប្រាសាទភ្នំលើវាលរាប និងប្រព័ន្ធធារាសាស្ត្របុរាណ។</span></div>
+                <div class="p-3 rounded-xl bg-stone-900/60 border border-stone-800"><strong>ប្រាសាទកោះកេរ</strong><br/><span class="text-stone-400">រាជធានីបុរាណសតវត្សរ៍ទី១០ នៅភាគខាងជើងកម្ពុជា។</span></div>
+                <div class="p-3 rounded-xl bg-stone-900/60 border border-stone-800"><strong>ប្រាសាទសំបូរព្រៃគុក</strong><br/><span class="text-stone-400">ក្រុមប្រាសាទឥដ្ឋសម័យមុនអង្គរនៅភាគកណ្តាលកម្ពុជា។</span></div>
+              </div>
+            </div>
+          `
+        }
+      };
+
+      /* =====================================================================
+         6. APPLICATION STATE
+         ===================================================================== */
+      const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || window.innerWidth < 768;
+      const state = {
+        lang: 'en',
+        started: false,
+        stageIndex: 0,
+        reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        carvingsMode: false,
+        archMode: false,
+        horizonMinimalActive: false,
+        activeHotspot: null,
+        activeDigTab: 'spiritual',
+        envMode: 0, // 0: Daylight, 1: Golden Hour, 2: Mountain Mist
+        quality: isMobile ? 'low' : 'medium',
+        audioEnabled: false,
+        companionQuiet: false,
+        horizonTimers: []
+      };
+
+      /* =====================================================================
+         7. SUBTLE PROCEDURAL ENVIRONMENTAL SOUND (WEB AUDIO API)
+         ===================================================================== */
+      const SoundEngine = {
+        ctx: null,
+        windGain: null,
+        filter: null,
+        birdTimer: null,
+        init() {
+          if (this.ctx) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          // Generate 3 seconds of soft brown/pink wind noise
+          const bufferSize = this.ctx.sampleRate * 3;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + 0.02 * white) / 1.02;
+            lastOut = data[i];
+            data[i] *= 2.2;
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          this.filter = this.ctx.createBiquadFilter();
+          this.filter.type = 'bandpass';
+          this.filter.frequency.value = 340;
+          this.filter.Q.value = 0.85;
+
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = 0.0001;
+
+          noise.connect(this.filter);
+          this.filter.connect(this.windGain);
+          this.windGain.connect(this.ctx.destination);
+          noise.start();
+
+          // Occasional subtle distant mountain bird call
+          this.birdTimer = setInterval(() => {
+            if (!state.audioEnabled || !this.ctx || state.stageIndex === 6) return;
+            if (Math.random() > 0.55) this.playDistantBird();
+          }, 9500);
+        },
+        setEnabled(flag) {
+          state.audioEnabled = flag;
+          if (flag) {
+            this.init();
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          }
+          this.updateWindForStage();
+          document.getElementById('icon-sound-on').classList.toggle('hidden', !flag);
+          document.getElementById('icon-sound-off').classList.toggle('hidden', flag);
+          showAudioCaption(flag
+            ? (state.lang === 'km' ? '[សំឡេងខ្យល់ភ្នំធម្មជាតិបក់ស្រាលៗ]' : '[Subtle mountain wind & distant natural ambience]')
+            : (state.lang === 'km' ? '[បានបិទសំឡេងបរិស្ថាន]' : '[Environmental sound muted]'));
+        },
+        updateWindForStage() {
+          if (!this.ctx || !this.windGain) return;
+          const now = this.ctx.currentTime;
+          if (!state.audioEnabled) {
+            this.windGain.gain.setTargetAtTime(0.0001, now, 0.4);
+            return;
+          }
+          // Slightly stronger wind as elevation increases, peaking gently at Horizon
+          const elevFactor = state.stageIndex / (JOURNEY_STAGES.length - 1);
+          const targetGain = state.stageIndex === 6 ? 0.095 : (0.032 + elevFactor * 0.038);
+          const targetFreq = 290 + elevFactor * 190;
+          this.windGain.gain.setTargetAtTime(targetGain, now, 0.8);
+          this.filter.frequency.setTargetAtTime(targetFreq, now, 1.0);
+        },
+        playFootstepCue() {
+          if (!state.audioEnabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          for (let i = 0; i < 3; i++) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(95 - i * 8, now + i * 0.48);
+            g.gain.setValueAtTime(0.018, now + i * 0.48);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.48 + 0.14);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now + i * 0.48);
+            osc.stop(now + i * 0.48 + 0.16);
+          }
+        },
+        playDistantBird() {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1650, now);
+          osc.frequency.exponentialRampToValueAtTime(2150, now + 0.12);
+          osc.frequency.exponentialRampToValueAtTime(1480, now + 0.32);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.012, now + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        }
+      };
+
+      let captionTimeout = null;
+      function showAudioCaption(text) {
+        const el = document.getElementById('audio-caption');
+        document.getElementById('audio-caption-text').textContent = text;
+        el.style.opacity = '1';
+        clearTimeout(captionTimeout);
+        captionTimeout = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+      }
+
+      /* =====================================================================
+         8. THREE.JS 3D ENVIRONMENT: MOUNTAIN, SANDSTONE AXIS & HORIZON PLAIN
+         ===================================================================== */
+      let scene, camera, renderer;
+      let sunLight, hemiLight, ambientLight, carvingSpotLight;
+      let cloudsGroup, treesGroup, reconTowerGroup, sacredAxisLine, carvingMeshes = [];
+      let hotspotMarkers = [];
+
+      // Camera Journey State (Human-scale smooth interpolation + gentle look/zoom)
+      const camCtrl = {
+        curPos: new THREE.Vector3(0, 8.2, 18),
+        curLook: new THREE.Vector3(0, 17.5, 78),
+        targetPos: new THREE.Vector3(0, 8.2, 18),
+        targetLook: new THREE.Vector3(0, 17.5, 78),
+        lerpSpeed: 0.028,
+        yawOffset: 0,
+        pitchOffset: 0,
+        targetYaw: 0,
+        targetPitch: 0,
+        fov: 52,
+        targetFov: 52,
+        isDragging: false,
+        prevX: 0,
+        prevY: 0,
+        pinchDist: 0
+      };
+
+      // Elevation profile function along the 800m axis (mapped to z = 0..285)
+      function getRidgeHeight(z) {
+        if (z < 0) return 1.5;
+        if (z <= 284) {
+          return 1.8 + (z / 284) * 50.2 + Math.sin(z * 0.045) * 0.9;
+        }
+        // Sheer Pey Tadi cliff drop after z = 284!
+        const drop = Math.min(92, (z - 284) * 2.4);
+        return 52.0 - drop;
+      }
+
+      /* =====================================================================
+         COHERENT ANCIENT KHMER STONE MATERIAL & CARVED RELIEF SYSTEM
+         (Weathered gray/muted sandstone ashlar, bump depth, seam AO & reliefs)
+         ===================================================================== */
+      function createKhmerStoneSystem() {
+        // 1. Base Ashlar Masonry Albedo + Bump + Roughness Maps
+        const size = 512;
+        const albedoCanvas = document.createElement('canvas');
+        const bumpCanvas = document.createElement('canvas');
+        const roughCanvas = document.createElement('canvas');
+        albedoCanvas.width = bumpCanvas.width = roughCanvas.width = size;
+        albedoCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+
+        const aCtx = albedoCanvas.getContext('2d');
+        const bCtx = bumpCanvas.getContext('2d');
+        const rCtx = roughCanvas.getContext('2d');
+
+        // Deep charcoal mortar recess base
+        aCtx.fillStyle = '#383530';
+        aCtx.fillRect(0, 0, size, size);
+        bCtx.fillStyle = '#181818';
+        bCtx.fillRect(0, 0, size, size);
+        rCtx.fillStyle = '#f2f2f2';
+        rCtx.fillRect(0, 0, size, size);
+
+        // Controlled weathered gray & muted warm sandstone block palette (ZERO wood/orange)
+        const stoneTones = [
+          [138, 134, 126], // weathered warm gray
+          [127, 123, 116], // cool mountain sandstone gray
+          [148, 140, 127], // muted aged buff sandstone
+          [116, 112, 105], // deep weathered ashlar gray
+          [133, 126, 114], // earthy muted taupe-gray
+          [106, 103, 97]   // darkened damp stone block
+        ];
+
+        const rows = 8;
+        const rowH = size / rows;
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        for (let r = 0; r < rows; r++) {
+          const y = r * rowH;
+          let x = (r % 2 === 0) ? 0 : -44;
+          while (x < size) {
+            const bw = 76 + Math.floor(rand() * 52);
+            const tone = stoneTones[Math.floor(rand() * stoneTones.length)];
+            const delta = Math.floor((rand() - 0.5) * 14);
+            const cr = Math.max(70, Math.min(175, tone[0] + delta));
+            const cg = Math.max(68, Math.min(170, tone[1] + delta));
+            const cb = Math.max(64, Math.min(160, tone[2] + delta));
+
+            const seam = 2.5;
+            // Stone block body
+            aCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+            aCtx.fillRect(x + seam, y + seam, bw - seam * 2, rowH - seam * 2);
+
+            // Subtle lighter worn top/side edge & darker bottom water-stain gradient
+            const grad = aCtx.createLinearGradient(x, y + seam, x, y + rowH - seam);
+            grad.addColorStop(0, 'rgba(225, 220, 210, 0.14)');
+            grad.addColorStop(0.22, 'rgba(255, 255, 255, 0.0)');
+            grad.addColorStop(1, 'rgba(32, 30, 27, 0.24)');
+            aCtx.fillStyle = grad;
+            aCtx.fillRect(x + seam, y + seam, bw - seam * 2, rowH - seam * 2);
+
+            // Bump height per block (slight depth variation + bevelled worn edges)
+            const bLevel = 155 + Math.floor(rand() * 65);
+            bCtx.fillStyle = `rgb(${bLevel},${bLevel},${bLevel})`;
+            bCtx.fillRect(x + seam + 2, y + seam + 2, bw - seam * 2 - 4, rowH - seam * 2 - 4);
+            bCtx.strokeStyle = 'rgb(95,95,95)';
+            bCtx.lineWidth = 3;
+            bCtx.strokeRect(x + seam + 1, y + seam + 1, bw - seam * 2 - 2, rowH - seam * 2 - 2);
+
+            // Roughness variation per stone block
+            const rLevel = 195 + Math.floor(rand() * 48);
+            rCtx.fillStyle = `rgb(${rLevel},${rLevel},${rLevel})`;
+            rCtx.fillRect(x + seam, y + seam, bw - seam * 2, rowH - seam * 2);
+
+            // Occasional small weathered edge chips along mortar joints
+            if (rand() > 0.55) {
+              const cx = x + seam + rand() * (bw - 16);
+              const cy = (rand() > 0.5) ? y + seam : y + rowH - seam - 5;
+              aCtx.fillStyle = 'rgba(42, 39, 35, 0.55)';
+              aCtx.fillRect(cx, cy, 7 + rand() * 8, 4 + rand() * 3);
+              bCtx.fillStyle = '#262626';
+              bCtx.fillRect(cx, cy, 7 + rand() * 8, 4 + rand() * 3);
+            }
+            x += bw;
+          }
+        }
+
+        // Surface grain, micro-pitting, erosion streaks & restrained mountain lichen
+        for (let i = 0; i < 9500; i++) {
+          const px = rand() * size;
+          const py = rand() * size;
+          const sz = 1 + rand() * 2.4;
+          const roll = rand();
+          if (roll > 0.90) {
+            // Subtle pale crustose mountain lichen / moss speck
+            aCtx.fillStyle = rand() > 0.45 ? 'rgba(92, 102, 76, 0.16)' : 'rgba(164, 166, 152, 0.14)';
+            aCtx.fillRect(px, py, sz * 1.8, sz * 1.4);
+          } else if (roll > 0.48) {
+            // Dark stone pore / erosion pit
+            aCtx.fillStyle = 'rgba(34, 32, 29, 0.18)';
+            aCtx.fillRect(px, py, sz, sz);
+            bCtx.fillStyle = 'rgba(45, 45, 45, 0.38)';
+            bCtx.fillRect(px, py, sz, sz);
+          } else {
+            // Quartz sandstone mineral grain highlight
+            aCtx.fillStyle = 'rgba(222, 216, 204, 0.12)';
+            aCtx.fillRect(px, py, sz, sz);
+            bCtx.fillStyle = 'rgba(245, 245, 245, 0.25)';
+            bCtx.fillRect(px, py, sz, sz);
+          }
+        }
+
+        // Restrained vertical rainwater weathering streaks
+        for (let s = 0; s < 26; s++) {
+          const sx = rand() * size;
+          const sy = rand() * size * 0.6;
+          const sh = 50 + rand() * 140;
+          const sGrad = aCtx.createLinearGradient(sx, sy, sx, sy + sh);
+          sGrad.addColorStop(0, 'rgba(36, 34, 30, 0.0)');
+          sGrad.addColorStop(0.4, 'rgba(36, 34, 30, 0.13)');
+          sGrad.addColorStop(1, 'rgba(36, 34, 30, 0.0)');
+          aCtx.fillStyle = sGrad;
+          aCtx.fillRect(sx, sy, 4 + rand() * 8, sh);
+        }
+
+        const makeTiled = (canvas, rx, ry) => {
+          const t = new THREE.CanvasTexture(canvas);
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(rx, ry);
+          return t;
+        };
+
+        // 2. Carved Khmer Architectural Relief Texture & Deep Bump Generator
+        // (Restrained authentic architectural motifs: lotus petal bands, kala/makara arch scrolls & foliate kbach)
+        function createCarvedReliefSet() {
+          const cw = 512, ch = 256;
+          const ca = document.createElement('canvas');
+          const cb = document.createElement('canvas');
+          ca.width = cb.width = cw;
+          ca.height = cb.height = ch;
+          const ctxA = ca.getContext('2d');
+          const ctxB = cb.getContext('2d');
+
+          // Deep recessed carved background
+          ctxA.fillStyle = '#57534c';
+          ctxA.fillRect(0, 0, cw, ch);
+          ctxB.fillStyle = '#1c1c1c';
+          ctxB.fillRect(0, 0, cw, ch);
+
+          // Upper & lower lotus-petal molding borders (kbachត្របកឈូក)
+          const drawLotusRow = (yBase, petalH, flip) => {
+            for (let x = 0; x < cw; x += 24) {
+              const cx = x + 12;
+              ctxA.fillStyle = '#9b9487';
+              ctxB.fillStyle = '#d8d8d8';
+              ctxA.beginPath();
+              ctxB.beginPath();
+              if (!flip) {
+                ctxA.moveTo(x + 2, yBase + petalH);
+                ctxA.quadraticCurveTo(cx, yBase - 4, x + 22, yBase + petalH);
+                ctxB.moveTo(x + 2, yBase + petalH);
+                ctxB.quadraticCurveTo(cx, yBase - 4, x + 22, yBase + petalH);
+              } else {
+                ctxA.moveTo(x + 2, yBase);
+                ctxA.quadraticCurveTo(cx, yBase + petalH + 4, x + 22, yBase);
+                ctxB.moveTo(x + 2, yBase);
+                ctxB.quadraticCurveTo(cx, yBase + petalH + 4, x + 22, yBase);
+              }
+              ctxA.fill();
+              ctxB.fill();
+
+              // Inner raised rib of petal
+              ctxA.fillStyle = '#b4ac9d';
+              ctxB.fillStyle = '#ffffff';
+              ctxA.fillRect(cx - 1.5, yBase + 4, 3, petalH - 8);
+              ctxB.fillRect(cx - 1.5, yBase + 4, 3, petalH - 8);
+            }
+          };
+
+          drawLotusRow(8, 28, false);
+          drawLotusRow(ch - 36, 28, true);
+
+          // Raised horizontal fillet bands framing the central relief register
+          ctxA.fillStyle = '#8e877b';
+          ctxB.fillStyle = '#bdbdbd';
+          ctxA.fillRect(0, 40, cw, 9);
+          ctxB.fillRect(0, 40, cw, 9);
+          ctxA.fillRect(0, ch - 49, cw, 9);
+          ctxB.fillRect(0, ch - 49, cw, 9);
+
+          // Central Khmer undulating foliate branch & scrollwork register (ផ្តែរក្បាច់ភ្ញីទេស)
+          const midY = ch * 0.5;
+          ctxA.lineCap = 'round';
+          ctxB.lineCap = 'round';
+
+          // Central architectural medallion /garland clasp
+          [cw * 0.5, cw * 0.16, cw * 0.84].forEach((mx, idx) => {
+            const rad = idx === 0 ? 34 : 22;
+            ctxA.fillStyle = '#433f39';
+            ctxA.beginPath(); ctxA.arc(mx, midY, rad + 6, 0, Math.PI * 2); ctxA.fill();
+
+            ctxA.fillStyle = '#a39b8d';
+            ctxB.fillStyle = '#eaeaea';
+            ctxA.beginPath(); ctxA.arc(mx, midY, rad, 0, Math.PI * 2); ctxA.fill();
+            ctxB.beginPath(); ctxB.arc(mx, midY, rad, 0, Math.PI * 2); ctxB.fill();
+
+            ctxA.strokeStyle = '#beb6a7';
+            ctxB.strokeStyle = '#ffffff';
+            ctxA.lineWidth = 5;
+            ctxB.lineWidth = 6;
+            ctxA.beginPath(); ctxA.arc(mx, midY, rad * 0.62, 0, Math.PI * 2); ctxA.stroke();
+            ctxB.beginPath(); ctxB.arc(mx, midY, rad * 0.62, 0, Math.PI * 2); ctxB.stroke();
+          });
+
+          // Rhythmic foliate volutes (spiraling sandstone scrolls) with deep recessed shadow pockets
+          for (let i = 0; i < 8; i++) {
+            const sx = 32 + i * 60;
+            const dir = (i % 2 === 0) ? 1 : -1;
+            // Shadow pocket behind scroll
+            ctxA.strokeStyle = '#36332e';
+            ctxA.lineWidth = 16;
+            ctxA.beginPath();
+            ctxA.arc(sx + 4, midY + dir * 10 + 3, 22, 0, Math.PI * 1.45);
+            ctxA.stroke();
+
+            // Mid-relief stone scroll body
+            ctxA.strokeStyle = '#9c9587';
+            ctxB.strokeStyle = '#d6d6d6';
+            ctxA.lineWidth = 11;
+            ctxB.lineWidth = 12;
+            ctxA.beginPath();
+            ctxA.arc(sx, midY + dir * 10, 22, 0, Math.PI * 1.45);
+            ctxA.stroke();
+            ctxB.beginPath();
+            ctxB.arc(sx, midY + dir * 10, 22, 0, Math.PI * 1.45);
+            ctxB.stroke();
+
+            // High-relief crest ridge catching raking sunlight
+            ctxA.strokeStyle = '#bab2a3';
+            ctxB.strokeStyle = '#ffffff';
+            ctxA.lineWidth = 4.5;
+            ctxB.lineWidth = 5;
+            ctxA.beginPath();
+            ctxA.arc(sx, midY + dir * 10, 22, 0.15, Math.PI * 1.35);
+            ctxA.stroke();
+            ctxB.beginPath();
+            ctxB.arc(sx, midY + dir * 10, 22, 0.15, Math.PI * 1.35);
+            ctxB.stroke();
+          }
+
+          // Weathering, minor pitting & age patina over the carved relief so it looks ancient
+          for (let i = 0; i < 3600; i++) {
+            const px = rand() * cw;
+            const py = rand() * ch;
+            const r = rand();
+            if (r > 0.65) {
+              ctxA.fillStyle = 'rgba(35, 33, 29, 0.24)';
+              ctxA.fillRect(px, py, 2.2, 2.2);
+              ctxB.fillStyle = 'rgba(30, 30, 30, 0.35)';
+              ctxB.fillRect(px, py, 2.2, 2.2);
+            } else if (r < 0.12) {
+              ctxA.fillStyle = 'rgba(98, 106, 82, 0.15)';
+              ctxA.fillRect(px, py, 3, 2.5);
+            }
+          }
+
+          const reliefMap = new THREE.CanvasTexture(ca);
+          const reliefBump = new THREE.CanvasTexture(cb);
+          reliefMap.wrapS = reliefBump.wrapS = THREE.RepeatWrapping;
+          reliefMap.wrapT = reliefBump.wrapT = THREE.RepeatWrapping;
+          return { reliefMap, reliefBump };
+        }
+
+        const wallMap = makeTiled(albedoCanvas, 2.2, 1.8);
+        const wallBump = makeTiled(bumpCanvas, 2.2, 1.8);
+        const wallRough = makeTiled(roughCanvas, 2.2, 1.8);
+
+        const slabMap = makeTiled(albedoCanvas, 1.4, 0.8);
+        const slabBump = makeTiled(bumpCanvas, 1.4, 0.8);
+
+        const { reliefMap, reliefBump } = createCarvedReliefSet();
+
+        return {
+          // Primary weathered gray-sandstone ashlar wall & pier material
+          ashlar: new THREE.MeshStandardMaterial({
+            map: wallMap,
+            bumpMap: wallBump,
+            bumpScale: 0.085,
+            roughnessMap: wallRough,
+            color: 0xc8c3ba,
+            roughness: 0.91,
+            metalness: 0.02
+          }),
+          // Slightly warmer weathered sandstone for major moldings, colonnettes & frames
+          warmStone: new THREE.MeshStandardMaterial({
+            map: slabMap,
+            bumpMap: slabBump,
+            bumpScale: 0.075,
+            roughnessMap: wallRough,
+            color: 0xd0c6b6,
+            roughness: 0.88,
+            metalness: 0.02
+          }),
+          // Aged darker weathered gray stone for plinths, roof tiers, kerbs & alternating stair blocks
+          weatheredDark: new THREE.MeshStandardMaterial({
+            map: wallMap,
+            bumpMap: wallBump,
+            bumpScale: 0.095,
+            roughnessMap: wallRough,
+            color: 0x9b968d,
+            roughness: 0.94,
+            metalness: 0.02
+          }),
+          // Deep recessed stone shadow / contact-shadow mortar & threshold interior material
+          recessShadow: new THREE.MeshStandardMaterial({
+            map: slabMap,
+            bumpMap: slabBump,
+            bumpScale: 0.06,
+            color: 0x524e48,
+            roughness: 0.97,
+            metalness: 0.01
+          }),
+          // High-detail Carved Khmer Sandstone Relief material (deep bump scale for raking sunlight)
+          carvedRelief: new THREE.MeshStandardMaterial({
+            map: reliefMap,
+            bumpMap: reliefBump,
+            bumpScale: 0.19,
+            color: 0xd4cbba,
+            roughness: 0.85,
+            metalness: 0.03,
+            emissive: 0x000000
+          })
+        };
+      }
+
+      function initThreeScene() {
+        const container = document.getElementById('canvas-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x9bbdd8);
+        scene.fog = new THREE.FogExp2(0x9dbcd4, 0.0021);
+
+        camera = new THREE.PerspectiveCamera(52, container.clientWidth / container.clientHeight, 0.4, 1800);
+        camera.position.copy(camCtrl.curPos);
+
+        renderer = new THREE.WebGLRenderer({ antialias: state.quality !== 'low', powerPreference: 'high-performance' });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.quality === 'high' ? 2 : 1.5));
+        renderer.shadowMap.enabled = state.quality !== 'low';
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lighting: Angled raking Cambodian sunlight crossing north-facing facades
+        // Produces crisp: HIGHLIGHT -> RAISED CARVING -> SHADOW -> DEEP DOORWAY RECESS
+        hemiLight = new THREE.HemisphereLight(0xdcecff, 0x4c4842, 0.62);
+        scene.add(hemiLight);
+
+        ambientLight = new THREE.AmbientLight(0x3a3835, 0.28);
+        scene.add(ambientLight);
+
+        sunLight = new THREE.DirectionalLight(0xfff5e4, 1.38);
+        // Oblique raking angle from East-Northeast so north gateway lintels, recessed doors & steps cast deep readable shadows
+        sunLight.position.set(125, 118, 38);
+        sunLight.target.position.set(0, 28, 150);
+        scene.add(sunLight.target);
+        sunLight.castShadow = state.quality !== 'low';
+        sunLight.shadow.mapSize.width = state.quality === 'high' ? 2048 : 1024;
+        sunLight.shadow.mapSize.height = state.quality === 'high' ? 2048 : 1024;
+        sunLight.shadow.bias = -0.00045;
+        sunLight.shadow.camera.near = 15;
+        sunLight.shadow.camera.far = 420;
+        const d = 148;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        // Dedicated Raking Carving Inspection Spotlight (exposes relief depth in Carvings Mode)
+        carvingSpotLight = new THREE.SpotLight(0xfff0d4, 0, 34, Math.PI / 5.5, 0.48, 1.15);
+        scene.add(carvingSpotLight);
+        scene.add(carvingSpotLight.target);
+
+        const stoneSys = createKhmerStoneSystem();
+
+        buildMountainAndPlains();
+        buildSacredAxisArchitecture(stoneSys);
+        buildVegetation();
+        buildClouds();
+        buildHotspotDOM();
+        setupInteractionEvents(renderer.domElement);
+
+        window.addEventListener('resize', onWindowResize);
+      }
+
+      function buildMountainAndPlains() {
+        // 1. Mountain Spur Geometry (Focused detail along visitor path, simplified flanks)
+        const segX = 36, segZ = 90;
+        const geo = new THREE.PlaneGeometry(240, 350, segX, segZ);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        const colors = [];
+        const cRock = new THREE.Color(0x6e6252);
+        const cGrass = new THREE.Color(0x455b38);
+        const cCliff = new THREE.Color(0x594c3e);
+
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i) + 150; // shift z so it covers -25 to +325
+          pos.setZ(i, z);
+
+          const ridgeY = getRidgeHeight(z);
+          // Ridge falls off to left and right slopes
+          const distFromAxis = Math.abs(x);
+          const slopeDrop = Math.pow(distFromAxis / 16, 1.55) * 2.4;
+          const organicNoise = (Math.sin(x * 0.17 + z * 0.11) + Math.cos(x * 0.09 - z * 0.15)) * (distFromAxis > 7 ? 1.4 : 0.12);
+          const y = ridgeY - slopeDrop + organicNoise;
+          pos.setY(i, y);
+
+          const col = new THREE.Color();
+          if (z > 282 || distFromAxis > 35 && y < 10) {
+            col.copy(cCliff);
+          } else if (distFromAxis < 6.5) {
+            col.copy(cRock);
+          } else {
+            col.copy(cGrass).lerp(cRock, Math.min(1, Math.max(0, (z - 230) / 60)));
+          }
+          colors.push(col.r, col.g, col.b);
+        }
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geo.computeVertexNormals();
+
+        const terrainMat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.95,
+          metalness: 0.02
+        });
+        const mountain = new THREE.Mesh(geo, terrainMat);
+        mountain.receiveShadow = true;
+        scene.add(mountain);
+
+        // 2. Simplified Distant Cambodian Plains (Low-cost atmospheric horizon below cliff z > 285)
+        const plainGeo = new THREE.PlaneGeometry(2400, 1800, 16, 16);
+        plainGeo.rotateX(-Math.PI / 2);
+        const plainMat = new THREE.MeshStandardMaterial({
+          color: 0x4f684e,
+          roughness: 0.96,
+          metalness: 0.0
+        });
+        const plain = new THREE.Mesh(plainGeo, plainMat);
+        plain.position.set(0, -42, 920);
+        scene.add(plain);
+
+        // Subtle distant water reservoirs / forest patches on the Cambodian plain below for depth
+        const waterMat = new THREE.MeshBasicMaterial({ color: 0x8fb5cc, transparent: true, opacity: 0.55 });
+        const reservoir1 = new THREE.Mesh(new THREE.PlaneGeometry(110, 42), waterMat);
+        reservoir1.rotation.x = -Math.PI / 2;
+        reservoir1.position.set(-140, -41.5, 520);
+        scene.add(reservoir1);
+
+        const reservoir2 = new THREE.Mesh(new THREE.PlaneGeometry(165, 55), waterMat);
+        reservoir2.rotation.x = -Math.PI / 2;
+        reservoir2.position.set(175, -41.5, 680);
+        scene.add(reservoir2);
+
+        // Subtle distant ridge silhouettes along the Dângrêk flank for horizon scale
+        const flankMat = new THREE.MeshBasicMaterial({ color: 0x7393a7, transparent: true, opacity: 0.55 });
+        [-420, 440].forEach((fx, idx) => {
+          const ridge = new THREE.Mesh(new THREE.ConeGeometry(240, 95, 7), flankMat);
+          ridge.scale.set(2.2, 1, 0.9);
+          ridge.position.set(fx, 4, 330 + idx * 60);
+          scene.add(ridge);
+        });
+      }
+
+      function buildSacredAxisArchitecture(stoneSys) {
+        const archGroup = new THREE.Group();
+        const { ashlar, warmStone, weatheredDark, recessShadow, carvedRelief } = stoneSys;
+        const stoneMaterialsPool = [ashlar, warmStone, weatheredDark];
+
+        // Deterministic helper for subtle age/settlement irregularity (no chaotic randomness)
+        let aSeed = 409;
+        const nextVar = () => {
+          aSeed = (aSeed * 48271) % 2147483647;
+          return (aSeed / 2147483647) - 0.5;
+        };
+
+        // -----------------------------------------------------------------
+        // 1. HEAVY ANCIENT STONE STAIRWAYS, PAVEMENTS & STEPPED BALUSTRADES
+        //    (Replaces smooth brown steps & wood-like side rails)
+        // -----------------------------------------------------------------
+        function addStairOrCauseway(z1, z2, width, stepsCount, isMonumentalStair) {
+          const len = z2 - z1;
+          const stepSpan = len / stepsCount;
+
+          for (let s = 0; s < stepsCount; s++) {
+            const zs = z1 + (s + 0.5) * stepSpan;
+            const ys = getRidgeHeight(zs) + 0.28;
+            const treadDepth = stepSpan + 0.22;
+
+            // Dark recessed contact-shadow riser underneath each stone tread overhang
+            const riserShadow = new THREE.Mesh(
+              new THREE.BoxGeometry(width - 0.14, 0.44, treadDepth - 0.12),
+              recessShadow
+            );
+            riserShadow.position.set(0, ys - 0.12, zs - 0.06);
+            archGroup.add(riserShadow);
+
+            // Split heavy stone treads into 3 massive dressed sandstone slabs across width
+            const segCount = isMonumentalStair ? 3 : 2;
+            const segW = (width - 0.08) / segCount;
+            for (let b = 0; b < segCount; b++) {
+              const bx = -width * 0.5 + segW * (b + 0.5) + 0.04;
+              const mat = stoneMaterialsPool[(s + b) % stoneMaterialsPool.length];
+              const settleY = nextVar() * 0.035;
+              const settleZ = nextVar() * 0.03;
+              const slab = new THREE.Mesh(
+                new THREE.BoxGeometry(segW - 0.05, 0.34, treadDepth),
+                mat
+              );
+              slab.position.set(bx, ys + 0.11 + settleY, zs + settleZ);
+              slab.rotation.z = nextVar() * 0.008;
+              slab.castShadow = isMonumentalStair && (s % 2 === 0);
+              slab.receiveShadow = true;
+              archGroup.add(slab);
+            }
+          }
+
+          // Stepped Ancient Stone Kerb & Post Balustrades (ZERO wood-beam appearance)
+          const bays = Math.max(4, Math.round(len / 4.2));
+          const bayLen = len / bays;
+          [-width * 0.5 - 0.46, width * 0.5 + 0.46].forEach(bx => {
+            for (let k = 0; k < bays; k++) {
+              const kz1 = z1 + k * bayLen;
+              const kz2 = kz1 + bayLen;
+              const kmz = (kz1 + kz2) * 0.5;
+              const ky = getRidgeHeight(kmz);
+
+              // Heavy stone base plinth block + dark contact seam
+              const kerbBase = new THREE.Mesh(
+                new THREE.BoxGeometry(0.86, 0.72, bayLen + 0.08),
+                weatheredDark
+              );
+              kerbBase.position.set(bx, ky + 0.34, kmz);
+              kerbBase.castShadow = true;
+              kerbBase.receiveShadow = true;
+              archGroup.add(kerbBase);
+
+              const seamStrip = new THREE.Mesh(
+                new THREE.BoxGeometry(0.92, 0.10, bayLen + 0.10),
+                recessShadow
+              );
+              seamStrip.position.set(bx, ky + 0.72, kmz);
+              archGroup.add(seamStrip);
+
+              // Molded sandstone Naga-body coping stone (chamfered stone profile via stacked stone moldings)
+              const copingLower = new THREE.Mesh(
+                new THREE.BoxGeometry(0.76, 0.28, bayLen + 0.04),
+                ashlar
+              );
+              copingLower.position.set(bx, ky + 0.90 + nextVar() * 0.02, kmz);
+              copingLower.castShadow = true;
+              copingLower.receiveShadow = true;
+              archGroup.add(copingLower);
+
+              const copingCrest = new THREE.Mesh(
+                new THREE.BoxGeometry(0.52, 0.20, bayLen),
+                warmStone
+              );
+              copingCrest.position.set(bx, ky + 1.12, kmz);
+              copingCrest.castShadow = true;
+              archGroup.add(copingCrest);
+
+              // Rhythmic vertical stone balustrade support blocks / boundary posts
+              if (k % 2 === 0) {
+                const post = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.96, 1.18, 0.74),
+                  weatheredDark
+                );
+                post.position.set(bx, ky + 0.58, kz1 + 0.2);
+                post.castShadow = true;
+                post.receiveShadow = true;
+                archGroup.add(post);
+
+                const postCap = new THREE.Mesh(
+                  new THREE.BoxGeometry(1.06, 0.20, 0.84),
+                  warmStone
+                );
+                postCap.position.set(bx, ky + 1.24, kz1 + 0.2);
+                postCap.castShadow = true;
+                archGroup.add(postCap);
+              }
+            }
+          });
+        }
+
+        // -----------------------------------------------------------------
+        // 2. SCULPTURAL KHMER STEPPED PEDIMENT & CORBELLED STONE ROOF
+        //    (Replaces bright orange pyramid ConeGeometry with tiered Khmer stonework)
+        // -----------------------------------------------------------------
+        function buildKhmerPediment(width, height, zFace, dirZ, isHighDetail, registerCarving) {
+          const pedGroup = new THREE.Group();
+          pedGroup.position.z = zFace;
+
+          // Stepped multi-tier Khmer gable silhouette (layered horizontal & vertical stone courses)
+          const tiers = isHighDetail ? 7 : 5;
+          for (let t = 0; t < tiers; t++) {
+            const frac = t / tiers;
+            // Undulating bell-shaped Khmer gable taper rather than a straight modern triangle
+            const curve = Math.pow(1 - frac, 0.78);
+            const tw = Math.max(0.85, width * curve);
+            const th = (height / tiers) + 0.06;
+            const ty = t * (height / tiers) + th * 0.5;
+
+            // Outer sculpted stone arch frame (ស៊ុមហោជាង)
+            const frameBlock = new THREE.Mesh(
+              new THREE.BoxGeometry(tw + 0.42, th, 0.68),
+              t % 2 === 0 ? warmStone : ashlar
+            );
+            frameBlock.position.set(0, ty, 0);
+            frameBlock.castShadow = true;
+            frameBlock.receiveShadow = true;
+            pedGroup.add(frameBlock);
+
+            // Outward-flaring Khmer flame/naga finial ears at tier shoulders
+            if (isHighDetail && t < tiers - 1 && t % 2 === 0) {
+              [-1, 1].forEach(side => {
+                const finial = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.28, th * 1.35, 0.52),
+                  weatheredDark
+                );
+                finial.position.set(side * (tw * 0.5 + 0.30), ty + 0.14, dirZ * 0.06);
+                finial.rotation.z = -side * 0.22;
+                finial.castShadow = true;
+                pedGroup.add(finial);
+              });
+            }
+          }
+
+          // Crown stone crest finial at apex
+          const apexStone = new THREE.Mesh(
+            new THREE.BoxGeometry(0.62, 0.68, 0.58),
+            warmStone
+          );
+          apexStone.position.set(0, height + 0.22, 0);
+          apexStone.castShadow = true;
+          pedGroup.add(apexStone);
+
+          // Deep Recessed Dark Shadow Tympanum Pocket (creates true recessed depth)
+          const recessPocket = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 0.70, height * 0.64, 0.24),
+            recessShadow
+          );
+          recessPocket.position.set(0, height * 0.34, dirZ * 0.28);
+          pedGroup.add(recessPocket);
+
+          // Inner Sculpted Carved Tympanum Relief Panel (sits inside the recessed shadow frame)
+          const tympMat = registerCarving ? carvedRelief.clone() : carvedRelief;
+          const tympanumMain = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 0.58, height * 0.48, 0.26),
+            tympMat
+          );
+          tympanumMain.position.set(0, height * 0.32, dirZ * 0.34);
+          tympanumMain.castShadow = true;
+          tympanumMain.receiveShadow = true;
+          pedGroup.add(tympanumMain);
+
+          const tympanumUpper = new THREE.Mesh(
+            new THREE.BoxGeometry(width * 0.34, height * 0.24, 0.24),
+            tympMat
+          );
+          tympanumUpper.position.set(0, height * 0.62, dirZ * 0.33);
+          tympanumUpper.castShadow = true;
+          pedGroup.add(tympanumUpper);
+
+          if (registerCarving) {
+            carvingMeshes.push(tympanumMain, tympanumUpper);
+          }
+
+          return pedGroup;
+        }
+
+        // -----------------------------------------------------------------
+        // 3. LAYERED KHMER PORTAL ENTRANCE (THRESHOLD, RECESSED JAMBS,
+        //    OCTAGONAL COLONNETTES, PROJECTING CARVED LINTEL & PEDIMENT)
+        // -----------------------------------------------------------------
+        function buildLayeredPortal(clearW, clearH, zFace, dirZ, detailLevel, registerCarving) {
+          const portal = new THREE.Group();
+          portal.position.z = zFace;
+          const isHigh = detailLevel === 'C';
+
+          // Heavy molded sandstone threshold sill step
+          const sill = new THREE.Mesh(
+            new THREE.BoxGeometry(clearW + 2.4, 0.42, 1.15),
+            weatheredDark
+          );
+          sill.position.set(0, 0.21, dirZ * 0.22);
+          sill.castShadow = true;
+          sill.receiveShadow = true;
+          portal.add(sill);
+
+          // Multi-stepped recessed doorway jambs & framing pilasters
+          [-1, 1].forEach(side => {
+            // Outer structural framing pilaster
+            const outerPilaster = new THREE.Mesh(
+              new THREE.BoxGeometry(0.86, clearH + 0.55, 0.68),
+              ashlar
+            );
+            outerPilaster.position.set(side * (clearW * 0.5 + 0.92), (clearH + 0.55) * 0.5, dirZ * 0.16);
+            outerPilaster.castShadow = true;
+            outerPilaster.receiveShadow = true;
+            portal.add(outerPilaster);
+
+            // Dark contact-shadow reveal channel between outer pilaster and inner jamb
+            const shadowReveal = new THREE.Mesh(
+              new THREE.BoxGeometry(0.24, clearH + 0.3, 0.56),
+              recessShadow
+            );
+            shadowReveal.position.set(side * (clearW * 0.5 + 0.44), (clearH + 0.3) * 0.5, dirZ * 0.12);
+            portal.add(shadowReveal);
+
+            // Inner molded stone door jamb frame
+            const innerJamb = new THREE.Mesh(
+              new THREE.BoxGeometry(0.38, clearH + 0.15, 0.82),
+              warmStone
+            );
+            innerJamb.position.set(side * (clearW * 0.5 + 0.18), (clearH + 0.15) * 0.5, dirZ * 0.04);
+            innerJamb.castShadow = true;
+            innerJamb.receiveShadow = true;
+            portal.add(innerJamb);
+
+            // Classical Khmer octagonal colonnette (សសរពេជ្រ) flanking the doorway
+            if (isHigh) {
+              const colX = side * (clearW * 0.5 + 0.54);
+              const colZ = dirZ * 0.48;
+              const colShaft = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.20, 0.22, clearH - 0.35, 8),
+                warmStone
+              );
+              colShaft.position.set(colX, clearH * 0.5, colZ);
+              colShaft.castShadow = true;
+              colShaft.receiveShadow = true;
+              portal.add(colShaft);
+
+              // Decorative carved ring bands along colonnette shaft, base & capital
+              [0.35, clearH * 0.28, clearH * 0.52, clearH * 0.76, clearH - 0.22].forEach(ry => {
+                const ring = new THREE.Mesh(
+                  new THREE.CylinderGeometry(0.26, 0.26, 0.16, 8),
+                  carvedRelief
+                );
+                ring.position.set(colX, ry, colZ);
+                ring.castShadow = true;
+                portal.add(ring);
+              });
+            }
+          });
+
+          // Deep contact-shadow soffit recess directly beneath the lintel
+          const lintelShadow = new THREE.Mesh(
+            new THREE.BoxGeometry(clearW + 1.8, 0.26, 0.92),
+            recessShadow
+          );
+          lintelShadow.position.set(0, clearH + 0.08, dirZ * 0.22);
+          portal.add(lintelShadow);
+
+          // Projecting Carved Sandstone Decorative Lintel (ផ្តែរ)
+          const lintelMat = registerCarving ? carvedRelief.clone() : carvedRelief;
+          const lintelBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(clearW + 1.75, 0.92, 0.62),
+            lintelMat
+          );
+          lintelBlock.position.set(0, clearH + 0.62, dirZ * 0.48);
+          lintelBlock.castShadow = true;
+          lintelBlock.receiveShadow = true;
+          portal.add(lintelBlock);
+
+          // High-relief projecting central medallion & corner blocks on lintel for real 3D carving depth
+          if (isHigh) {
+            [-clearW * 0.48, 0, clearW * 0.48].forEach((lx, idx) => {
+              const boss = new THREE.Mesh(
+                new THREE.BoxGeometry(idx === 1 ? 0.88 : 0.62, idx === 1 ? 0.68 : 0.78, 0.18),
+                lintelMat
+              );
+              boss.position.set(lx, clearH + 0.62, dirZ * 0.80);
+              boss.castShadow = true;
+              portal.add(boss);
+              if (registerCarving) carvingMeshes.push(boss);
+            });
+          }
+
+          if (registerCarving) {
+            carvingMeshes.push(lintelBlock);
+          }
+
+          // Stepped cornice molding hood over the carved lintel
+          const hoodMolding = new THREE.Mesh(
+            new THREE.BoxGeometry(clearW + 2.55, 0.34, 0.88),
+            warmStone
+          );
+          hoodMolding.position.set(0, clearH + 1.22, dirZ * 0.42);
+          hoodMolding.castShadow = true;
+          portal.add(hoodMolding);
+
+          // Crown with Sculptural Khmer Stepped Pediment
+          const pediment = buildKhmerPediment(
+            clearW + 2.7,
+            isHigh ? 2.85 : 2.35,
+            dirZ * 0.22,
+            dirZ,
+            isHigh,
+            registerCarving
+          );
+          pediment.position.y = clearH + 1.36;
+          portal.add(pediment);
+
+          return portal;
+        }
+
+        // -----------------------------------------------------------------
+        // 4. CRUCIFORM KHMER GOPURA PAVILIONS (LAYERED ASHLAR PIERS,
+        //    CORBELLED SANDSTONE ROOFS, BALUSTER WINDOWS & CARVED PORTALS)
+        // -----------------------------------------------------------------
+        function addCruciformGopura(zCenter, wingSpan, height, detailLevel, registerCarving, includeCarvedPilaster) {
+          const baseY = getRidgeHeight(zCenter);
+          const g = new THREE.Group();
+          g.position.set(0, baseY, zCenter);
+
+          const isHigh = detailLevel === 'C';
+          const clearPassageW = 3.6;
+          const clearPassageH = Math.min(4.85, height - 1.65);
+          const pierW = 2.9;
+          const pierDepth = 5.6;
+
+          // Dark interior passage threshold pavement & deep interior shadow walls
+          const passageFloor = new THREE.Mesh(
+            new THREE.BoxGeometry(clearPassageW + 0.4, 0.36, pierDepth + 0.5),
+            weatheredDark
+          );
+          passageFloor.position.set(0, 0.18, 0);
+          passageFloor.receiveShadow = true;
+          g.add(passageFloor);
+
+          // Stepped Molded Plinths & Layered Ashlar Masonry Piers flanking central passage
+          [-1, 1].forEach(side => {
+            const px = side * (clearPassageW * 0.5 + pierW * 0.5);
+
+            // Ground contact-shadow seam
+            const baseShadow = new THREE.Mesh(
+              new THREE.BoxGeometry(pierW + 0.72, 0.18, pierDepth + 0.72),
+              recessShadow
+            );
+            baseShadow.position.set(px, 0.09, 0);
+            g.add(baseShadow);
+
+            // Lower molded sandstone plinth
+            const plinth1 = new THREE.Mesh(
+              new THREE.BoxGeometry(pierW + 0.62, 0.65, pierDepth + 0.62),
+              weatheredDark
+            );
+            plinth1.position.set(px, 0.42, 0);
+            plinth1.castShadow = true;
+            plinth1.receiveShadow = true;
+            g.add(plinth1);
+
+            const plinth2 = new THREE.Mesh(
+              new THREE.BoxGeometry(pierW + 0.28, 0.42, pierDepth + 0.28),
+              warmStone
+            );
+            plinth2.position.set(px, 0.94, 0);
+            plinth2.castShadow = true;
+            plinth2.receiveShadow = true;
+            g.add(plinth2);
+
+            // Layered stone block courses along the main pier (breaks up giant flat wall box)
+            const bodyH = height - 1.55;
+            const courses = isHigh ? 5 : 3;
+            const cH = bodyH / courses;
+            for (let c = 0; c < courses; c++) {
+              const inset = (c % 2 === 0) ? 0.0 : -0.07;
+              const courseMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(pierW + inset, cH - 0.04, pierDepth + inset),
+                stoneMaterialsPool[(c + (side > 0 ? 1 : 0)) % stoneMaterialsPool.length]
+              );
+              courseMesh.position.set(px + nextVar() * 0.02, 1.15 + c * cH + cH * 0.5, nextVar() * 0.02);
+              courseMesh.castShadow = true;
+              courseMesh.receiveShadow = true;
+              g.add(courseMesh);
+            }
+
+            // Corner vertical stone pilasters (quoins) adding crisp vertical relief edges
+            if (isHigh) {
+              [-1, 1].forEach(cz => {
+                const cornerPilaster = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.46, bodyH + 0.1, 0.46),
+                  warmStone
+                );
+                cornerPilaster.position.set(
+                  px + side * (pierW * 0.5 - 0.14),
+                  1.15 + bodyH * 0.5,
+                  cz * (pierDepth * 0.5 - 0.14)
+                );
+                cornerPilaster.castShadow = true;
+                cornerPilaster.receiveShadow = true;
+                g.add(cornerPilaster);
+              });
+            }
+
+            // Deep dark inner passage liner wall creating natural gateway shadow contrast
+            const innerShadowWall = new THREE.Mesh(
+              new THREE.BoxGeometry(0.16, clearPassageH, pierDepth - 0.5),
+              recessShadow
+            );
+            innerShadowWall.position.set(side * (clearPassageW * 0.5 + 0.04), clearPassageH * 0.5 + 0.2, 0);
+            g.add(innerShadowWall);
+
+            // Upper multi-layered projecting sandstone cornice
+            const corniceNeck = new THREE.Mesh(
+              new THREE.BoxGeometry(pierW + 0.18, 0.24, pierDepth + 0.18),
+              recessShadow
+            );
+            corniceNeck.position.set(px, height - 0.34, 0);
+            g.add(corniceNeck);
+
+            const corniceCrown = new THREE.Mesh(
+              new THREE.BoxGeometry(pierW + 0.68, 0.46, pierDepth + 0.68),
+              warmStone
+            );
+            corniceCrown.position.set(px, height - 0.04, 0);
+            corniceCrown.castShadow = true;
+            corniceCrown.receiveShadow = true;
+            g.add(corniceCrown);
+
+            // Lateral Cruciform Gallery Wings with Molded Plinths, Baluster Windows & Corbelled Stone Roof
+            const wx = side * (clearPassageW * 0.5 + pierW + wingSpan * 0.5 - 0.1);
+            const wingH = height * 0.72;
+            const wingD = 3.8;
+
+            const wingPlinth = new THREE.Mesh(
+              new THREE.BoxGeometry(wingSpan + 0.3, 0.88, wingD + 0.48),
+              weatheredDark
+            );
+            wingPlinth.position.set(wx, 0.44, 0);
+            wingPlinth.castShadow = true;
+            wingPlinth.receiveShadow = true;
+            g.add(wingPlinth);
+
+            const wingWall = new THREE.Mesh(
+              new THREE.BoxGeometry(wingSpan, wingH - 1.15, wingD),
+              ashlar
+            );
+            wingWall.position.set(wx, 0.88 + (wingH - 1.15) * 0.5, 0);
+            wingWall.castShadow = true;
+            wingWall.receiveShadow = true;
+            g.add(wingWall);
+
+            // Recessed Khmer stone window frames with vertical turned stone balusters on north facade
+            const winCount = wingSpan > 8 ? 2 : 1;
+            for (let w = 0; w < winCount; w++) {
+              const winX = wx + (w - (winCount - 1) * 0.5) * 4.2;
+              const winY = 2.35;
+              const winZ = -wingD * 0.5 - 0.05;
+
+              const winRecess = new THREE.Mesh(
+                new THREE.BoxGeometry(1.75, 1.55, 0.24),
+                recessShadow
+              );
+              winRecess.position.set(winX, winY, winZ);
+              g.add(winRecess);
+
+              const winFrameTop = new THREE.Mesh(
+                new THREE.BoxGeometry(2.05, 0.24, 0.36),
+                warmStone
+              );
+              winFrameTop.position.set(winX, winY + 0.84, winZ - 0.04);
+              winFrameTop.castShadow = true;
+              g.add(winFrameTop);
+
+              const winFrameSill = new THREE.Mesh(
+                new THREE.BoxGeometry(2.05, 0.22, 0.38),
+                weatheredDark
+              );
+              winFrameSill.position.set(winX, winY - 0.84, winZ - 0.04);
+              winFrameSill.castShadow = true;
+              g.add(winFrameSill);
+
+              // Turned sandstone window balusters
+              for (let b = -2; b <= 2; b++) {
+                const bal = new THREE.Mesh(
+                  new THREE.CylinderGeometry(0.08, 0.09, 1.46, 6),
+                  warmStone
+                );
+                bal.position.set(winX + b * 0.32, winY, winZ - 0.06);
+                bal.castShadow = true;
+                g.add(bal);
+              }
+            }
+
+            // Tiered corbelled sandstone roof courses over lateral wings
+            for (let rt = 0; rt < 3; rt++) {
+              const rDepth = (wingD + 0.5) * (1 - rt * 0.24);
+              const roofCourse = new THREE.Mesh(
+                new THREE.BoxGeometry(wingSpan + 0.2 - rt * 0.35, 0.48, rDepth),
+                rt % 2 === 0 ? weatheredDark : ashlar
+              );
+              roofCourse.position.set(wx, wingH + rt * 0.44, 0);
+              roofCourse.castShadow = true;
+              roofCourse.receiveShadow = true;
+              g.add(roofCourse);
+            }
+
+            // End-gable stepped Khmer stone finial on wing ends
+            const wingEndPed = buildKhmerPediment(wingD + 0.2, 1.55, 0, -1, false, false);
+            wingEndPed.rotation.y = side * Math.PI * 0.5;
+            wingEndPed.position.set(wx + side * (wingSpan * 0.5 + 0.05), wingH - 0.15, 0);
+            g.add(wingEndPed);
+          });
+
+          // Central Structural Corbelled Sandstone Vault & Tiered Roof Courses (NO orange pyramid!)
+          const totalCentralW = clearPassageW + pierW * 2 + 0.5;
+          const vaultSoffit = new THREE.Mesh(
+            new THREE.BoxGeometry(clearPassageW + 1.4, 1.45, pierDepth + 0.15),
+            recessShadow
+          );
+          vaultSoffit.position.set(0, clearPassageH + 0.72, 0);
+          vaultSoffit.castShadow = true;
+          g.add(vaultSoffit);
+
+          const roofTiers = isHigh ? 4 : 3;
+          for (let rt = 0; rt < roofTiers; rt++) {
+            const tierW = totalCentralW - rt * 1.35;
+            const tierD = (pierDepth + 0.55) - rt * 0.75;
+            const rMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(tierW, 0.62, tierD),
+              rt % 2 === 0 ? weatheredDark : ashlar
+            );
+            rMesh.position.set(0, height + 0.32 + rt * 0.56, 0);
+            rMesh.castShadow = true;
+            rMesh.receiveShadow = true;
+            g.add(rMesh);
+          }
+
+          // North-facing Carved Entrance Portal (faces approaching visitor: -Z direction)
+          const northPortal = buildLayeredPortal(
+            clearPassageW,
+            clearPassageH,
+            -pierDepth * 0.5,
+            -1,
+            detailLevel,
+            registerCarving
+          );
+          g.add(northPortal);
+
+          // South-facing Exit Portal (frames view looking back down the mountain: +Z direction)
+          const southPortal = buildLayeredPortal(
+            clearPassageW,
+            clearPassageH,
+            pierDepth * 0.5,
+            1,
+            detailLevel === 'C' ? 'B' : 'A',
+            false
+          );
+          g.add(southPortal);
+
+          // Dedicated Weathered Carved Sandstone Pilaster Relief Panel (Gopura III inspection feature)
+          if (includeCarvedPilaster) {
+            const pilMat = carvedRelief.clone();
+            const pilFrame = new THREE.Mesh(
+              new THREE.BoxGeometry(1.18, 3.15, 0.26),
+              weatheredDark
+            );
+            pilFrame.position.set(-2.85, 3.15, -pierDepth * 0.5 - 0.24);
+            pilFrame.castShadow = true;
+            g.add(pilFrame);
+
+            const pilRelief = new THREE.Mesh(
+              new THREE.BoxGeometry(0.88, 2.75, 0.22),
+              pilMat
+            );
+            pilRelief.position.set(-2.85, 3.15, -pierDepth * 0.5 - 0.38);
+            pilRelief.castShadow = true;
+            pilRelief.receiveShadow = true;
+            g.add(pilRelief);
+            carvingMeshes.push(pilRelief);
+          }
+
+          archGroup.add(g);
+        }
+
+        // =================================================================
+        // BUILD COMPLETE SACRED AXIS SEQUENCE WITH NEW KHMER STONE LANGUAGE
+        // =================================================================
+        // 1. Lower approach pavement & Monumental First Stairway (z = 14..78)
+        addStairOrCauseway(14, 38, 6.4, 10, false);
+        addStairOrCauseway(38, 78, 7.8, 28, true);
+
+        // Sculpted Multi-Headed Sandstone Naga Balustrade Terminals at Terrace z = 79
+        [-4.35, 4.35].forEach(nx => {
+          const ny = getRidgeHeight(79);
+          const nagaGroup = new THREE.Group();
+          nagaGroup.position.set(nx, ny, 79);
+
+          const pedestal = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.15, 1.45), weatheredDark);
+          pedestal.position.y = 0.58;
+          pedestal.castShadow = true;
+          pedestal.receiveShadow = true;
+          nagaGroup.add(pedestal);
+
+          const neck = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.25, 0.68), ashlar);
+          neck.position.set(0, 1.45, -0.18);
+          neck.rotation.x = 0.22;
+          neck.castShadow = true;
+          nagaGroup.add(neck);
+
+          // Fan-shaped multi-headed sandstone Naga hood with carved relief texture
+          const hoodOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.52, 1.55, 9), warmStone);
+          hoodOuter.scale.set(1.05, 1.1, 0.42);
+          hoodOuter.position.set(0, 2.25, -0.35);
+          hoodOuter.castShadow = true;
+          nagaGroup.add(hoodOuter);
+
+          const hoodCarving = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.42, 1.25, 9), carvedRelief);
+          hoodCarving.scale.set(1.0, 1.0, 0.46);
+          hoodCarving.position.set(0, 2.22, -0.40);
+          hoodCarving.castShadow = true;
+          nagaGroup.add(hoodCarving);
+
+          archGroup.add(nagaGroup);
+        });
+
+        // 2. Outer Gateways: Gopura V (z = 90, Level C high detail — immediately visible from start!) & Gopura IV (z = 118, Level B)
+        addCruciformGopura(90, 5.8, 6.7, 'C', true, false);
+        addStairOrCauseway(93.5, 114.5, 5.8, 9, false);
+        addCruciformGopura(118, 6.8, 6.8, 'B', false, false);
+
+        // 3. Long Flagstone Causeway with Sculpted Boundary Milestones & Grand Gopura III (z = 121..163)
+        addStairOrCauseway(121.5, 158.5, 6.4, 15, false);
+        for (let mz = 126; mz <= 154; mz += 7) {
+          [-4.05, 4.05].forEach(mx => {
+            const my = getRidgeHeight(mz);
+            const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.42, 0.78), weatheredDark);
+            pBase.position.set(mx, my + 0.21, mz);
+            pBase.castShadow = true;
+            archGroup.add(pBase);
+
+            const pShaft = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.48, 0.56), ashlar);
+            pShaft.position.set(mx, my + 1.15, mz);
+            pShaft.castShadow = true;
+            archGroup.add(pShaft);
+
+            // Lotus-bud stone finial cap on milestone pillar
+            const pCap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.68), warmStone);
+            pCap.position.set(mx, my + 2.0, mz);
+            pCap.castShadow = true;
+            archGroup.add(pCap);
+
+            const pFinial = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.26, 0.42, 6), warmStone);
+            pFinial.position.set(mx, my + 2.34, mz);
+            pFinial.castShadow = true;
+            archGroup.add(pFinial);
+          });
+        }
+
+        // Gopura III — Grandest Cruciform Pavilion Complex with Highlighted Carved Pediment, Lintel & Pilaster
+        addCruciformGopura(163, 11.6, 7.7, 'C', true, true);
+
+        // 4. Upper Avenue & Gopura II / I into Enclosed Sanctuary Courtyard (z = 167..246)
+        addStairOrCauseway(167.5, 198, 5.6, 12, false);
+        addCruciformGopura(202, 7.5, 6.6, 'B', false, false);
+
+        // Sanctuary Courtyard Enclosure Galleries with Molded Plinths, Cornices & Corbelled Roofs (z = 212..246)
+        const courtY = getRidgeHeight(232);
+        [-11.5, 11.5].forEach(gx => {
+          const galBase = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.85, 34.4), weatheredDark);
+          galBase.position.set(gx, courtY + 0.15, 229);
+          galBase.castShadow = true;
+          galBase.receiveShadow = true;
+          archGroup.add(galBase);
+
+          const galWall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.1, 34), ashlar);
+          galWall.position.set(gx, courtY + 2.1, 229);
+          galWall.castShadow = true;
+          galWall.receiveShadow = true;
+          archGroup.add(galWall);
+
+          const galCornice = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.36, 34.3), warmStone);
+          galCornice.position.set(gx, courtY + 3.82, 229);
+          galCornice.castShadow = true;
+          archGroup.add(galCornice);
+
+          const galRoof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.55, 33.8), weatheredDark);
+          galRoof.position.set(gx, courtY + 4.26, 229);
+          galRoof.castShadow = true;
+          archGroup.add(galRoof);
+        });
+
+        // Rear gallery wall with axial stone portal opening out to the Pey Tadi cliff promontory
+        [-6.9, 6.9].forEach(rx => {
+          const rBase = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.85, 2.5), weatheredDark);
+          rBase.position.set(rx, getRidgeHeight(246) + 0.35, 246);
+          rBase.castShadow = true;
+          archGroup.add(rBase);
+
+          const backWall = new THREE.Mesh(new THREE.BoxGeometry(9.0, 3.35, 2.05), ashlar);
+          backWall.position.set(rx, getRidgeHeight(246) + 2.4, 246);
+          backWall.castShadow = true;
+          backWall.receiveShadow = true;
+          archGroup.add(backWall);
+
+          const rCornice = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.36, 2.4), warmStone);
+          rCornice.position.set(rx, getRidgeHeight(246) + 4.2, 246);
+          rCornice.castShadow = true;
+          archGroup.add(rCornice);
+        });
+
+        // 5. Principal Shiva Sanctuary (z = 234 — High Detail Molded Plinth, Redented Corners & Carved Portal)
+        const sy = getRidgeHeight(234);
+        const sanctGroup = new THREE.Group();
+        sanctGroup.position.set(0, sy, 234);
+
+        // Multi-tiered molded sanctuary base with contact-shadow seams
+        [
+          { w: 9.6, h: 0.75, y: 0.38, mat: weatheredDark },
+          { w: 9.0, h: 0.20, y: 0.85, mat: recessShadow },
+          { w: 8.8, h: 0.85, y: 1.38, mat: ashlar },
+          { w: 8.2, h: 0.45, y: 2.02, mat: warmStone },
+          { w: 7.4, h: 0.42, y: 2.45, mat: weatheredDark }
+        ].forEach(p => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.w), p.mat);
+          m.position.y = p.y;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          sanctGroup.add(m);
+        });
+
+        // Redented Khmer cella body (central cross + recessed corner massing instead of a single cube)
+        const cellaCore = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.9, 6.2), ashlar);
+        cellaCore.position.y = 4.6;
+        cellaCore.castShadow = true;
+        cellaCore.receiveShadow = true;
+        sanctGroup.add(cellaCore);
+
+        const cellaCrossNS = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.85, 6.95), warmStone);
+        cellaCrossNS.position.y = 4.58;
+        cellaCrossNS.castShadow = true;
+        cellaCrossNS.receiveShadow = true;
+        sanctGroup.add(cellaCrossNS);
+
+        const cellaCrossEW = new THREE.Mesh(new THREE.BoxGeometry(6.95, 3.85, 4.4), warmStone);
+        cellaCrossEW.position.y = 4.58;
+        cellaCrossEW.castShadow = true;
+        cellaCrossEW.receiveShadow = true;
+        sanctGroup.add(cellaCrossEW);
+
+        // Deep dark inner sanctuary cella threshold
+        const innerCellaDark = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.85, 0.55), recessShadow);
+        innerCellaDark.position.set(0, 4.1, -3.35);
+        sanctGroup.add(innerCellaDark);
+
+        // Detailed Carved Sanctuary North Entrance Portal
+        const sanctPortal = buildLayeredPortal(2.05, 2.85, -3.48, -1, 'C', false);
+        sanctPortal.position.y = 2.66;
+        sanctGroup.add(sanctPortal);
+
+        // False-door carved relief panels on East & West sanctuary faces
+        [-1, 1].forEach(ew => {
+          const falseDoor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.65, 1.65), carvedRelief);
+          falseDoor.position.set(ew * 3.55, 4.2, 0);
+          falseDoor.castShadow = true;
+          sanctGroup.add(falseDoor);
+        });
+
+        // Weathered stepped upper sandstone courses surviving today
+        const sanctCornice = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.42, 6.8), warmStone);
+        sanctCornice.position.y = 6.72;
+        sanctCornice.castShadow = true;
+        sanctGroup.add(sanctCornice);
+
+        const ruinTier1 = new THREE.Mesh(new THREE.BoxGeometry(5.1, 1.05, 5.1), weatheredDark);
+        ruinTier1.position.set(-0.08, 7.42, 0.05);
+        ruinTier1.castShadow = true;
+        sanctGroup.add(ruinTier1);
+
+        const ruinTier2 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.72, 3.8), ashlar);
+        ruinTier2.position.set(0.12, 8.26, -0.08);
+        ruinTier2.castShadow = true;
+        sanctGroup.add(ruinTier2);
+
+        archGroup.add(sanctGroup);
+
+        // Labeled EDUCATIONAL RECONSTRUCTION Upper Sikharas (Controlled by Architecture Slider)
+        reconTowerGroup = new THREE.Group();
+        const reconMat = new THREE.MeshStandardMaterial({
+          color: 0xd8cdb8,
+          transparent: true,
+          opacity: 0,
+          wireframe: false,
+          roughness: 0.65
+        });
+        const reconWireMat = new THREE.MeshBasicMaterial({
+          color: 0xe5c185,
+          wireframe: true,
+          transparent: true,
+          opacity: 0
+        });
+        [
+          { w: 4.8, h: 1.8, y: 8.6 },
+          { w: 3.6, h: 1.8, y: 10.4 },
+          { w: 2.5, h: 1.7, y: 12.1 },
+          { w: 1.4, h: 1.9, y: 13.8 },
+          { w: 0.65, h: 1.3, y: 15.3 }
+        ].forEach(tier => {
+          const gTier = new THREE.BoxGeometry(tier.w, tier.h, tier.w);
+          const solid = new THREE.Mesh(gTier, reconMat);
+          const wire = new THREE.Mesh(gTier, reconWireMat);
+          solid.position.set(0, sy + tier.y, 234);
+          wire.position.set(0, sy + tier.y, 234);
+          reconTowerGroup.add(solid);
+          reconTowerGroup.add(wire);
+        });
+        reconTowerGroup.visible = false;
+        scene.add(reconTowerGroup);
+
+        // Sacred Axis Visual Guide Line (Shown when "Sacred Axis" selected in Architecture Mode)
+        const axisPoints = [];
+        for (let z = 12; z <= 282; z += 10) {
+          axisPoints.push(new THREE.Vector3(0, getRidgeHeight(z) + 1.8, z));
+        }
+        const axisGeo = new THREE.BufferGeometry().setFromPoints(axisPoints);
+        sacredAxisLine = new THREE.Line(
+          axisGeo,
+          new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 2 })
+        );
+        sacredAxisLine.visible = false;
+        scene.add(sacredAxisLine);
+
+        scene.add(archGroup);
+      }
+
+      function buildVegetation() {
+        treesGroup = new THREE.Group();
+        const count = state.quality === 'low' ? 75 : (state.quality === 'high' ? 180 : 125);
+        const trunkGeo = new THREE.CylinderGeometry(0.22, 0.35, 3.2, 5);
+        const crownGeo = new THREE.DodecahedronGeometry(2.3, 0);
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.95 });
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0x3b5332, roughness: 0.9 });
+
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+        const crowns = new THREE.InstancedMesh(crownGeo, crownMat, count);
+        const dummy = new THREE.Object3D();
+
+        let idx = 0;
+        for (let i = 0; i < count * 3 && idx < count; i++) {
+          // Place forest trees flanking the mountain approach & middle ridge, thinning out near windy cliff summit
+          const z = 5 + Math.random() * 252;
+          const side = Math.random() > 0.5 ? 1 : -1;
+          const x = side * (9.5 + Math.random() * 44);
+          const y = getRidgeHeight(z) - Math.pow(Math.abs(x) / 16, 1.55) * 2.4;
+          if (y < -12) continue;
+
+          const s = 0.8 + Math.random() * 0.85;
+          dummy.position.set(x, y + 1.4 * s, z);
+          dummy.scale.set(s, s, s);
+          dummy.rotation.y = Math.random() * Math.PI;
+          dummy.updateMatrix();
+          trunks.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(x, y + 3.4 * s, z);
+          dummy.scale.set(s * 1.15, s * 0.9, s * 1.15);
+          dummy.updateMatrix();
+          crowns.setMatrixAt(idx, dummy.matrix);
+          idx++;
+        }
+        trunks.count = idx;
+        crowns.count = idx;
+        crowns.castShadow = state.quality === 'high';
+        treesGroup.add(trunks);
+        treesGroup.add(crowns);
+        scene.add(treesGroup);
+      }
+
+      function buildClouds() {
+        cloudsGroup = new THREE.Group();
+        const cloudMat = new THREE.MeshLambertMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.55
+        });
+        const puffGeo = new THREE.DodecahedronGeometry(18, 1);
+        for (let i = 0; i < 14; i++) {
+          const cluster = new THREE.Group();
+          for (let p = 0; p < 3; p++) {
+            const puff = new THREE.Mesh(puffGeo, cloudMat);
+            puff.position.set(p * 16 - 16, Math.random() * 4, (Math.random() - 0.5) * 12);
+            puff.scale.set(1.6, 0.42, 1.1);
+            cluster.add(puff);
+          }
+          cluster.position.set((Math.random() - 0.5) * 700, 115 + Math.random() * 35, 140 + Math.random() * 550);
+          cloudsGroup.add(cluster);
+        }
+        scene.add(cloudsGroup);
+      }
+
+      /* =====================================================================
+         9. HOTSPOTS PROJECTION & INTERACTION
+         ===================================================================== */
+      function buildHotspotDOM() {
+        const layer = document.getElementById('hotspots-layer');
+        layer.innerHTML = '';
+        hotspotMarkers = HOTSPOTS.map(hs => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `hotspot-marker ${hs.isCarving ? 'carving-type' : ''}`;
+          btn.setAttribute('aria-label', hs.titleEn);
+          btn.innerHTML = `
+            <div class="hotspot-ring">
+              <div class="hotspot-core"></div>
+            </div>
+          `;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectHotspot(hs);
+          });
+          layer.appendChild(btn);
+          return { data: hs, el: btn, worldPos: new THREE.Vector3(hs.pos.x, hs.pos.y, hs.pos.z) };
+        });
+      }
+
+      function updateHotspotsProjection() {
+        if (!camera || !state.started) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const hideAll = state.stageIndex === 6 && !state.horizonMinimalActive;
+
+        hotspotMarkers.forEach(item => {
+          const hs = item.data;
+          // Show hotspots near current stage, or carving hotspots whenever Carvings Mode is active
+          const stageNear = Math.abs(hs.stageIndex - state.stageIndex) <= 1;
+          const shouldShow = !hideAll && (state.carvingsMode ? hs.isCarving : stageNear);
+
+          if (!shouldShow) {
+            item.el.style.opacity = '0';
+            item.el.style.pointerEvents = 'none';
+            return;
+          }
+
+          const proj = item.worldPos.clone().project(camera);
+          if (proj.z > 1 || proj.x < -1.05 || proj.x > 1.05 || proj.y < -1.05 || proj.y > 1.05) {
+            item.el.style.opacity = '0';
+            item.el.style.pointerEvents = 'none';
+            return;
+          }
+
+          const sx = (proj.x * 0.5 + 0.5) * w;
+          const sy = (-proj.y * 0.5 + 0.5) * h;
+          item.el.style.left = `${sx}px`;
+          item.el.style.top = `${sy}px`;
+          item.el.style.opacity = '1';
+          item.el.style.pointerEvents = 'auto';
+          item.el.setAttribute('aria-label', state.lang === 'km' ? hs.titleKm : hs.titleEn);
+        });
+      }
+
+      function selectHotspot(hs) {
+        state.activeHotspot = hs;
+        state.activeDigTab = hs.digTab || 'unesco';
+
+        // Move camera gently to inspect hotspot or stone carving
+        moveCameraTo(hs.focusCam, hs.focusLook, hs.isCarving ? 0.022 : 0.032);
+        if (hs.isCarving) {
+          // Slightly tighter framing for carved relief surface craftsmanship
+          camCtrl.targetFov = 40;
+          // Position oblique raking directional light from upper-side angle to reveal raised stone vs recessed carving
+          carvingSpotLight.intensity = 2.15;
+          carvingSpotLight.position.set(hs.pos.x + 4.8, hs.pos.y + 2.6, hs.pos.z - 2.4);
+          carvingSpotLight.target.position.set(hs.pos.x, hs.pos.y, hs.pos.z);
+        } else {
+          carvingSpotLight.intensity = 0;
+        }
+
+        renderHotspotCard();
+      }
+
+      function renderHotspotCard() {
+        const card = document.getElementById('hotspot-card');
+        const hs = state.activeHotspot;
+        if (!hs) {
+          card.classList.add('hidden');
+          carvingSpotLight.intensity = 0;
+          return;
+        }
+        const isKm = state.lang === 'km';
+        document.getElementById('hs-category').textContent = isKm ? hs.catKm : hs.catEn;
+        document.getElementById('hs-title').textContent = isKm ? hs.titleKm : hs.titleEn;
+        document.getElementById('hs-body').textContent = isKm ? hs.bodyKm : hs.bodyEn;
+        document.getElementById('hs-verification-note').textContent = isKm ? hs.sourceNoteKm : hs.sourceNoteEn;
+        card.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         10. JOURNEY CAMERA SYSTEM & HORIZON REVEAL CHOREOGRAPHY
+         ===================================================================== */
+      function moveCameraTo(posObj, lookObj, customSpeed) {
+        camCtrl.targetYaw = 0;
+        camCtrl.targetPitch = 0;
+        camCtrl.targetFov = 52;
+
+        if (state.reducedMotion) {
+          const curtain = document.getElementById('motion-curtain');
+          curtain.style.opacity = '1';
+          setTimeout(() => {
+            camCtrl.curPos.set(posObj.x, posObj.y, posObj.z);
+            camCtrl.targetPos.copy(camCtrl.curPos);
+            camCtrl.curLook.set(lookObj.x, lookObj.y, lookObj.z);
+            camCtrl.targetLook.copy(camCtrl.curLook);
+            curtain.style.opacity = '0';
+          }, 260);
+        } else {
+          camCtrl.lerpSpeed = customSpeed || 0.026;
+          camCtrl.targetPos.set(posObj.x, posObj.y, posObj.z);
+          camCtrl.targetLook.set(lookObj.x, lookObj.y, lookObj.z);
+        }
+      }
+
+      function clearHorizonTimers() {
+        state.horizonTimers.forEach(t => clearTimeout(t));
+        state.horizonTimers = [];
+      }
+
+      function goToStage(index) {
+        const clamped = Math.max(0, Math.min(JOURNEY_STAGES.length - 1, index));
+        state.stageIndex = clamped;
+        state.activeHotspot = null;
+        renderHotspotCard();
+        sacredAxisLine.visible = false;
+        clearHorizonTimers();
+
+        const st = JOURNEY_STAGES[clamped];
+        // Deliberate, slower camera speed through Gateways and at the Horizon Reveal
+        const speed = st.isHorizon ? 0.015 : (st.isGatewayThreshold ? 0.019 : 0.027);
+        moveCameraTo(st.camPos, st.lookAt, speed);
+
+        SoundEngine.updateWindForStage();
+        SoundEngine.playFootstepCue();
+        updateJourneyUI();
+
+        if (st.isHorizon) {
+          triggerHorizonRevealSequence();
+        } else {
+          exitHorizonRevealUI();
+        }
+      }
+
+      function triggerHorizonRevealSequence() {
+        state.horizonMinimalActive = false;
+        // Temporarily remove nearly all UI so the visitor simply LOOKS across Cambodia
+        document.getElementById('top-hud').style.opacity = '0';
+        document.getElementById('top-hud').style.pointerEvents = 'none';
+        document.getElementById('bottom-hud').style.opacity = '0';
+        document.getElementById('bottom-hud').style.pointerEvents = 'none';
+        document.getElementById('progress-nav').style.opacity = '0';
+        document.getElementById('companion-container').style.opacity = '0';
+        document.getElementById('architecture-drawer').classList.add('hidden');
+        document.getElementById('carvings-banner').classList.add('hidden');
+        state.carvingsMode = false;
+        updateCarvingHighlights();
+
+        // After camera nears cliff edge, whisper "LOOK ACROSS CAMBODIA"
+        const t1 = setTimeout(() => {
+          document.getElementById('horizon-whisper').style.opacity = '1';
+        }, state.reducedMotion ? 500 : 2200);
+
+        // Fade whisper out and quietly reveal minimal Horizon Mode bar with "Dig Deeper"
+        const t2 = setTimeout(() => {
+          document.getElementById('horizon-whisper').style.opacity = '0';
+          const minBar = document.getElementById('horizon-minimal-bar');
+          minBar.classList.remove('hidden');
+          minBar.classList.add('flex');
+          requestAnimationFrame(() => { minBar.style.opacity = '1'; });
+          state.horizonMinimalActive = true;
+        }, state.reducedMotion ? 3200 : 6400);
+
+        state.horizonTimers.push(t1, t2);
+      }
+
+      function exitHorizonRevealUI() {
+        document.getElementById('horizon-whisper').style.opacity = '0';
+        const minBar = document.getElementById('horizon-minimal-bar');
+        minBar.style.opacity = '0';
+        minBar.classList.add('hidden');
+        minBar.classList.remove('flex');
+
+        if (state.started) {
+          document.getElementById('top-hud').style.opacity = '1';
+          document.getElementById('top-hud').style.pointerEvents = 'none';
+          document.getElementById('bottom-hud').style.opacity = '1';
+          document.getElementById('progress-nav').style.opacity = '1';
+          if (!state.companionQuiet && JOURNEY_STAGES[state.stageIndex].companionEn) {
+            document.getElementById('companion-container').style.opacity = '1';
+          }
+        }
+      }
+
+      /* =====================================================================
+         11. VIEWPORT POINTER, TOUCH & KEYBOARD CONTROLS (BOUNDED HUMAN LOOK)
+         ===================================================================== */
+      function setupInteractionEvents(domEl) {
+        // Gentle bounded look-around (no spinning or clipping through stone)
+        const maxYaw = 0.58;
+        const maxPitch = 0.34;
+
+        domEl.addEventListener('pointerdown', (e) => {
+          camCtrl.isDragging = true;
+          camCtrl.prevX = e.clientX;
+          camCtrl.prevY = e.clientY;
+        });
+
+        // Slight zoom via wheel (deeper zoom allowed during Carvings inspection)
+        domEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const minZoomFov = (state.carvingsMode || (state.activeHotspot && state.activeHotspot.isCarving)) ? 24 : 36;
+          camCtrl.targetFov = Math.max(minZoomFov, Math.min(62, camCtrl.targetFov + e.deltaY * 0.02));
+        }, { passive: false });
+
+        // Mobile Pinch-to-Zoom
+        domEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            camCtrl.pinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2 && camCtrl.pinchDist > 0) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            const delta = camCtrl.pinchDist - dist;
+            camCtrl.pinchDist = dist;
+            const minZoomFov = (state.carvingsMode || (state.activeHotspot && state.activeHotspot.isCarving)) ? 24 : 36;
+            camCtrl.targetFov = Math.max(minZoomFov, Math.min(62, camCtrl.targetFov + delta * 0.08));
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2 && camCtrl.pinchDist > 0) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            const delta = camCtrl.pinchDist - dist;
+            camCtrl.pinchDist = dist;
+            camCtrl.targetFov = Math.max(36, Math.min(62, camCtrl.targetFov + delta * 0.08));
+          }
+        }, { passive: true });
+
+        // Keyboard Accessibility Navigation
+        window.addEventListener('keydown', (e) => {
+          if (!state.started) return;
+          const modalOpen = !document.getElementById('dig-deeper-modal').classList.contains('hidden') ||
+                            !document.getElementById('map-modal').classList.contains('hidden') ||
+                            !document.getElementById('a11y-modal').classList.contains('hidden');
+          if (modalOpen) {
+            if (e.key === 'Escape') closeAllModals();
+            return;
+          }
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            if (state.stageIndex < JOURNEY_STAGES.length - 1) goToStage(state.stageIndex + 1);
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+            if (state.stageIndex > 0) goToStage(state.stageIndex - 1);
+          } else if (e.key === 'a' || e.key === 'A') {
+            camCtrl.targetYaw = Math.min(maxYaw, camCtrl.targetYaw + 0.08);
+          } else if (e.key === 'd' || e.key === 'D') {
+            camCtrl.targetYaw = Math.max(-maxYaw, camCtrl.targetYaw - 0.08);
+          } else if (e.key === 'w' || e.key === 'W') {
+            camCtrl.targetPitch = Math.min(maxPitch, camCtrl.targetPitch + 0.06);
+          } else if (e.key === 's' || e.key === 'S') {
+            camCtrl.targetPitch = Math.max(-maxPitch, camCtrl.targetPitch - 0.06);
+          } else if (e.key === '+' || e.key === '=') {
+            camCtrl.targetFov = Math.max(36, camCtrl.targetFov - 3);
+          } else if (e.key === '-') {
+            camCtrl.targetFov = Math.min(62, camCtrl.targetFov + 3);
+          }
+        });
+      }
+
+      /* =====================================================================
+         12. UI RENDERING, LANGUAGE SWITCHING & MODES
+         ===================================================================== */
+      function applyTranslations() {
+        const dict = I18N[state.lang];
+        document.documentElement.lang = state.lang;
+        document.body.classList.toggle('lang-km', state.lang === 'km');
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+
+        updateEnvironmentButtonLabel();
+        buildProgressList();
+        buildArchitectureTopics();
+        buildAccessibleTranscript();
+        updateJourneyUI();
+        renderHotspotCard();
+        renderDigDeeperTab(state.activeDigTab);
+      }
+
+      function buildProgressList() {
+        const list = document.getElementById('progress-steps-list');
+        list.innerHTML = '';
+        const isKm = state.lang === 'km';
+        JOURNEY_STAGES.forEach((st, idx) => {
+          const active = idx === state.stageIndex;
+          const passed = idx < state.stageIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center gap-2.5 text-left text-[11px] tracking-wider uppercase transition ${
+            active ? 'text-amber-200 font-semibold' : (passed ? 'text-stone-300 hover:text-amber-200' : 'text-stone-500 hover:text-stone-300')
+          }`;
+          btn.innerHTML = `
+            <span class="inline-block w-2.5 h-2.5 rounded-full border ${
+              active ? 'bg-amber-300 border-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.8)]' : (passed ? 'bg-amber-400/40 border-amber-300/60' : 'border-stone-600')
+            }"></span>
+            <span>${isKm ? st.shortKm : st.shortEn}</span>
+          `;
+          btn.addEventListener('click', () => goToStage(idx));
+          list.appendChild(btn);
+        });
+      }
+
+      function updateJourneyUI() {
+        const isKm = state.lang === 'km';
+        const st = JOURNEY_STAGES[state.stageIndex];
+        document.getElementById('elevation-readout').textContent = st.elevationMeters;
+        document.getElementById('stage-step-badge').textContent = isKm
+          ? `ដំណាក់ទី ${state.stageIndex + 1} / ${JOURNEY_STAGES.length}`
+          : `STAGE ${state.stageIndex + 1} / ${JOURNEY_STAGES.length}`;
+        document.getElementById('stage-zone-label').textContent = isKm ? st.shortKm : st.shortEn;
+        document.getElementById('stage-title').textContent = isKm ? st.titleKm : st.titleEn;
+
+        const prevBtn = document.getElementById('prev-stage-btn');
+        const nextBtn = document.getElementById('next-stage-btn');
+        prevBtn.disabled = state.stageIndex === 0;
+        nextBtn.disabled = state.stageIndex === JOURNEY_STAGES.length - 1;
+        document.getElementById('next-stage-label').textContent = isKm ? st.nextBtnKm : st.nextBtnEn;
+
+        // Companion dialogue (Strictly silent at Horizon Reveal)
+        const compText = isKm ? st.companionKm : st.companionEn;
+        const compContainer = document.getElementById('companion-container');
+        const compBubble = document.getElementById('companion-bubble');
+        if (!compText || st.isHorizon) {
+          compContainer.style.opacity = '0';
+        } else if (state.started) {
+          compContainer.style.opacity = '1';
+          document.getElementById('companion-text').textContent = compText;
+          compBubble.classList.toggle('hidden', state.companionQuiet);
+        }
+
+        buildProgressList();
+      }
+
+      function buildArchitectureTopics() {
+        const grid = document.getElementById('arch-topics-grid');
+        grid.innerHTML = '';
+        const isKm = state.lang === 'km';
+        ARCH_TOPICS.forEach(topic => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-2.5 py-2 rounded-xl bg-stone-900/80 hover:bg-amber-300/20 border border-stone-700/80 hover:border-amber-300/60 text-xs text-stone-200 text-left transition';
+          btn.textContent = isKm ? topic.labelKm : topic.labelEn;
+          btn.addEventListener('click', () => {
+            // Auto-close the Explore Architecture drawer and clear open hotspot cards for an unobstructed view
+            state.archMode = false;
+            document.getElementById('architecture-drawer').classList.add('hidden');
+            document.getElementById('mode-arch-btn').setAttribute('aria-pressed', 'false');
+            state.activeHotspot = null;
+            renderHotspotCard();
+
+            sacredAxisLine.visible = !!topic.showAxisLine;
+            moveCameraTo(topic.camPos, topic.lookAt, 0.024);
+            document.getElementById('companion-bubble').classList.remove('hidden');
+            document.getElementById('companion-container').style.opacity = '1';
+            document.getElementById('companion-text').textContent = isKm ? topic.noteKm : topic.noteEn;
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function updateCarvingHighlights() {
+        const btn = document.getElementById('mode-carvings-btn');
+        btn.setAttribute('aria-pressed', String(state.carvingsMode));
+        btn.classList.toggle('border-amber-300', state.carvingsMode);
+        document.getElementById('carvings-banner').classList.toggle('hidden', !state.carvingsMode);
+
+        // Subtle stone highlight on carved relief surfaces
+        carvingMeshes.forEach(m => {
+          if (m.material && m.material.emissive) {
+            m.material.emissive.setHex(state.carvingsMode ? 0x261f14 : 0x000000);
+          }
+        });
+
+        if (state.carvingsMode) {
+          // 1. Reduce distracting UI so the carved architecture becomes the clear visual focus
+          document.getElementById('architecture-drawer').classList.add('hidden');
+          state.archMode = false;
+          document.getElementById('mode-arch-btn').setAttribute('aria-pressed', 'false');
+          document.getElementById('bottom-hud').style.opacity = '0.22';
+          document.getElementById('progress-nav').style.opacity = '0.25';
+          document.getElementById('companion-container').style.opacity = '0';
+
+          // 2. Slightly darken ambient/unrelated lighting so raking spotlight exposes carving depth
+          applyEnvironmentLightingValues(true);
+
+          // 3. Move camera directly to the nearest major carved stone doorway/pediment & open inspection card
+          const targetCarvingId = state.stageIndex <= 2 ? 'hs-carving-gopura5' : 'hs-carving-gopura';
+          const targetHs = HOTSPOTS.find(h => h.id === targetCarvingId);
+          if (targetHs) {
+            selectHotspot(targetHs);
+          }
+        } else {
+          // Restore standard daylight balance & HUD visibility
+          applyEnvironmentLightingValues(false);
+          carvingSpotLight.intensity = 0;
+          if (state.activeHotspot && state.activeHotspot.isCarving) {
+            state.activeHotspot = null;
+            renderHotspotCard();
+            const st = JOURNEY_STAGES[state.stageIndex];
+            moveCameraTo(st.camPos, st.lookAt, 0.028);
+          }
+          if (state.started && state.stageIndex !== 6) {
+            document.getElementById('bottom-hud').style.opacity = '1';
+            document.getElementById('progress-nav').style.opacity = '1';
+            if (!state.companionQuiet && JOURNEY_STAGES[state.stageIndex].companionEn) {
+              document.getElementById('companion-container').style.opacity = '1';
+            }
+          }
+        }
+      }
+
+      function applyEnvironmentLightingValues(dimForCarvings) {
+        const dimFactor = dimForCarvings ? 0.66 : 1.0;
+        if (state.envMode === 0) {
+          // Primary Natural Daylight — Raking oblique sunlight across north stone facades
+          scene.background.setHex(dimForCarvings ? 0x7e9bb3 : 0x9bbdd8);
+          scene.fog.color.setHex(dimForCarvings ? 0x829eb5 : 0x9dbcd4);
+          scene.fog.density = 0.0021;
+          sunLight.color.setHex(0xfff5e4);
+          sunLight.intensity = 1.38 * dimFactor;
+          sunLight.position.set(125, 118, 38);
+          hemiLight.intensity = 0.62 * dimFactor;
+        } else if (state.envMode === 1) {
+          // Golden Hour — Low raking warm sunlight emphasizing deep lintels & gateway recesses
+          scene.background.setHex(dimForCarvings ? 0xa87854 : 0xd49a6e);
+          scene.fog.color.setHex(dimForCarvings ? 0xa87a58 : 0xd39d74);
+          scene.fog.density = 0.0027;
+          sunLight.color.setHex(0xffbe7d);
+          sunLight.intensity = 1.44 * dimFactor;
+          sunLight.position.set(-140, 56, 65);
+          hemiLight.intensity = 0.48 * dimFactor;
+        } else {
+          // Mountain Mist
+          scene.background.setHex(0xb8c6d0);
+          scene.fog.color.setHex(0xbecbd4);
+          scene.fog.density = 0.0050;
+          sunLight.color.setHex(0xeef4f8);
+          sunLight.intensity = 0.94 * dimFactor;
+          sunLight.position.set(85, 115, 55);
+          hemiLight.intensity = 0.78 * dimFactor;
+        }
+      }
+
+      function cycleEnvironmentLighting() {
+        state.envMode = (state.envMode + 1) % 3;
+        applyEnvironmentLightingValues(state.carvingsMode);
+        updateEnvironmentButtonLabel();
+      }
+
+      function updateEnvironmentButtonLabel() {
+        const dict = I18N[state.lang];
+        const keys = ['envDaylight', 'envGolden', 'envMist'];
+        document.getElementById('env-label').textContent = dict[keys[state.envMode]];
+      }
+
+      function renderDigDeeperTab(tabId) {
+        state.activeDigTab = tabId;
+        document.querySelectorAll('.dd-tab-btn').forEach(b => {
+          const active = b.getAttribute('data-tab') === tabId;
+          b.classList.toggle('border-amber-300', active);
+          b.classList.toggle('text-amber-200', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-stone-400', !active);
+        });
+        const entry = DIG_DEEPER_DATA[tabId] || DIG_DEEPER_DATA.spiritual;
+        document.getElementById('dd-content').innerHTML = entry[state.lang];
+      }
+
+      function buildAccessibleTranscript() {
+        const wrap = document.getElementById('a11y-transcript-list');
+        wrap.innerHTML = '';
+        const isKm = state.lang === 'km';
+        JOURNEY_STAGES.forEach((st, i) => {
+          const div = document.createElement('div');
+          div.className = 'p-3.5 rounded-2xl bg-stone-900/70 border border-stone-800';
+          div.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <strong class="text-amber-200">${i + 1}. ${isKm ? st.titleKm : st.titleEn} (${st.elevationMeters})</strong>
+              <button type="button" data-jump="${i}" class="px-2.5 py-0.5 rounded-full bg-amber-300/15 text-amber-200 text-[11px] hover:bg-amber-300/30">
+                ${isKm ? 'ទៅកាន់ទីតាំងនេះ' : 'Jump View'}
+              </button>
+            </div>
+            <p class="text-xs text-stone-300">${isKm ? st.transcriptKm : st.transcriptEn}</p>
+          `;
+          div.querySelector('button').addEventListener('click', () => {
+            closeAllModals();
+            if (!state.started) startExperience(false);
+            goToStage(i);
+          });
+          wrap.appendChild(div);
+        });
+      }
+
+      function closeAllModals() {
+        ['dig-deeper-modal', 'map-modal', 'a11y-modal'].forEach(id => {
+          const el = document.getElementById(id);
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+      }
+
+      function openModal(id) {
+        closeAllModals();
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function startExperience(withAudio) {
+        state.started = true;
+        const overlay = document.getElementById('opening-overlay');
+        overlay.style.opacity = '0';
+        overlay.style.pointerEvents = 'none';
+        setTimeout(() => overlay.classList.add('hidden'), 950);
+
+        document.getElementById('top-hud').style.opacity = '1';
+        document.getElementById('bottom-hud').style.opacity = '1';
+        document.getElementById('progress-nav').style.opacity = '1';
+        document.getElementById('companion-container').style.opacity = '1';
+
+        SoundEngine.setEnabled(withAudio);
+        goToStage(0);
+      }
+
+      /* =====================================================================
+         13. BIND UI BUTTONS & CONTROLS
+         ===================================================================== */
+      function bindUIEvents() {
+        // Opening Screen
+        document.getElementById('begin-journey-btn').addEventListener('click', () => startExperience(true));
+        document.getElementById('begin-silent-btn').addEventListener('click', () => startExperience(false));
+        document.getElementById('opening-lang-btn').addEventListener('click', () => {
+          state.lang = state.lang === 'en' ? 'km' : 'en';
+          applyTranslations();
+        });
+        document.getElementById('opening-map-btn').addEventListener('click', () => openModal('map-modal'));
+        document.getElementById('opening-reader-btn').addEventListener('click', () => openModal('a11y-modal'));
+
+        const rmOpen = document.getElementById('opening-reduced-motion');
+        const rmA11y = document.getElementById('a11y-reduced-motion');
+        rmOpen.checked = state.reducedMotion;
+        rmA11y.checked = state.reducedMotion;
+        const syncRM = (val) => {
+          state.reducedMotion = val;
+          rmOpen.checked = val;
+          rmA11y.checked = val;
+          document.body.classList.toggle('reduced-motion', val);
+        };
+        rmOpen.addEventListener('change', (e) => syncRM(e.target.checked));
+        rmA11y.addEventListener('change', (e) => syncRM(e.target.checked));
+
+        // Top HUD
+        document.getElementById('lang-toggle-btn').addEventListener('click', () => {
+          state.lang = state.lang === 'en' ? 'km' : 'en';
+          applyTranslations();
+        });
+        document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+          SoundEngine.setEnabled(!state.audioEnabled);
+        });
+        document.getElementById('env-cycle-btn').addEventListener('click', cycleEnvironmentLighting);
+
+        document.getElementById('mode-carvings-btn').addEventListener('click', () => {
+          state.carvingsMode = !state.carvingsMode;
+          updateCarvingHighlights();
+        });
+        document.getElementById('exit-carvings-btn').addEventListener('click', () => {
+          state.carvingsMode = false;
+          updateCarvingHighlights();
+        });
+
+        document.getElementById('mode-arch-btn').addEventListener('click', () => {
+          const drawer = document.getElementById('architecture-drawer');
+          state.archMode = drawer.classList.contains('hidden');
+          drawer.classList.toggle('hidden', !state.archMode);
+          document.getElementById('mode-arch-btn').setAttribute('aria-pressed', String(state.archMode));
+          if (!state.archMode) sacredAxisLine.visible = false;
+        });
+        document.getElementById('close-arch-drawer').addEventListener('click', () => {
+          state.archMode = false;
+          sacredAxisLine.visible = false;
+          document.getElementById('mode-arch-btn').setAttribute('aria-pressed', 'false');
+          document.getElementById('architecture-drawer').classList.add('hidden');
+        });
+
+        // Educational Reconstruction Slider (Sanctuary Before / Present comparison)
+        document.getElementById('reconstruction-slider').addEventListener('input', (e) => {
+          const val = Number(e.target.value) / 100;
+          if (val > 0.02) {
+            reconTowerGroup.visible = true;
+            reconTowerGroup.children.forEach((mesh, idx) => {
+              mesh.material.opacity = idx % 2 === 0 ? val * 0.48 : val * 0.85;
+            });
+            // Ensure sanctuary is in view when user drags slider
+            if (state.stageIndex !== 4) goToStage(4);
+          } else {
+            reconTowerGroup.visible = false;
+          }
+        });
+
+        // Journey Bottom Controls
+        document.getElementById('prev-stage-btn').addEventListener('click', () => goToStage(state.stageIndex - 1));
+        document.getElementById('next-stage-btn').addEventListener('click', () => goToStage(state.stageIndex + 1));
+        document.getElementById('stage-context-archive-btn').addEventListener('click', () => {
+          const st = JOURNEY_STAGES[state.stageIndex];
+          renderDigDeeperTab(st.archiveTab || 'unesco');
+          openModal('dig-deeper-modal');
+        });
+
+        // Hotspot Card Controls
+        document.getElementById('hs-close-btn').addEventListener('click', () => {
+          state.activeHotspot = null;
+          renderHotspotCard();
+        });
+        document.getElementById('hs-reset-view-btn').addEventListener('click', () => {
+          state.activeHotspot = null;
+          renderHotspotCard();
+          const st = JOURNEY_STAGES[state.stageIndex];
+          moveCameraTo(st.camPos, st.lookAt, 0.03);
+        });
+        document.getElementById('hs-dig-deeper-btn').addEventListener('click', () => {
+          renderDigDeeperTab(state.activeDigTab);
+          openModal('dig-deeper-modal');
+        });
+
+        // Companion Sphere
+        document.getElementById('companion-orb-btn').addEventListener('click', () => {
+          state.companionQuiet = !state.companionQuiet;
+          document.getElementById('companion-bubble').classList.toggle('hidden', state.companionQuiet);
+        });
+        document.getElementById('companion-dismiss').addEventListener('click', () => {
+          state.companionQuiet = true;
+          document.getElementById('companion-bubble').classList.add('hidden');
+        });
+
+        // Horizon Minimal Bar
+        document.getElementById('horizon-back-btn').addEventListener('click', () => goToStage(4));
+        document.getElementById('horizon-dig-deeper-btn').addEventListener('click', () => {
+          renderDigDeeperTab('unesco');
+          openModal('dig-deeper-modal');
+        });
+        document.getElementById('horizon-restore-ui-btn').addEventListener('click', () => {
+          document.getElementById('top-hud').style.opacity = '1';
+          document.getElementById('bottom-hud').style.opacity = '1';
+          document.getElementById('progress-nav').style.opacity = '1';
+        });
+
+        // Modals: Dig Deeper, Map, Accessibility
+        document.getElementById('dig-deeper-top-btn').addEventListener('click', () => {
+          renderDigDeeperTab(state.activeDigTab);
+          openModal('dig-deeper-modal');
+        });
+        document.getElementById('dd-close-btn').addEventListener('click', closeAllModals);
+        document.querySelectorAll('.dd-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => renderDigDeeperTab(btn.getAttribute('data-tab')));
+        });
+
+        document.getElementById('map-open-btn').addEventListener('click', () => openModal('map-modal'));
+        document.getElementById('map-close-btn').addEventListener('click', closeAllModals);
+
+        document.getElementById('a11y-open-btn').addEventListener('click', () => openModal('a11y-modal'));
+        document.getElementById('a11y-close-btn').addEventListener('click', closeAllModals);
+
+        // Text Scaling
+        document.querySelectorAll('.font-scale-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sc = btn.getAttribute('data-scale');
+            document.documentElement.style.setProperty('--font-scale', sc);
+            document.querySelectorAll('.font-scale-btn').forEach(b => {
+              b.className = 'font-scale-btn px-2.5 py-1 rounded bg-stone-800 text-stone-300';
+            });
+            btn.className = 'font-scale-btn px-2.5 py-1 rounded bg-amber-300/25 text-amber-200';
+          });
+        });
+
+        // Quality Presets
+        document.querySelectorAll('.quality-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const q = btn.getAttribute('data-quality');
+            state.quality = q;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q === 'high' ? 2 : (q === 'low' ? 1 : 1.5)));
+            renderer.shadowMap.enabled = q !== 'low';
+            sunLight.castShadow = q !== 'low';
+            cloudsGroup.visible = q !== 'low';
+            document.querySelectorAll('.quality-btn').forEach(b => {
+              b.className = 'quality-btn px-3 py-1 rounded-full border border-stone-700 text-xs text-stone-300';
+            });
+            btn.className = 'quality-btn px-3 py-1 rounded-full border border-amber-300/60 bg-amber-300/15 text-xs text-amber-200';
+          });
+        });
+      }
+
+      /* =====================================================================
+         14. RESIZE & ANIMATION LOOP
+         ===================================================================== */
+      function onWindowResize() {
+        if (!camera || !renderer) return;
+        const container = document.getElementById('canvas-container');
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      }
+
+      const lookMatrix = new THREE.Matrix4();
+      const baseLookQuat = new THREE.Quaternion();
+      const worldUpVec = new THREE.Vector3(0, 1, 0);
+      const eulerOffset = new THREE.Euler(0, 0, 0, 'YXZ');
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // Smooth human-scale camera translation & look interpolation
+        if (!state.reducedMotion) {
+          camCtrl.curPos.lerp(camCtrl.targetPos, camCtrl.lerpSpeed);
+          camCtrl.curLook.lerp(camCtrl.targetLook, camCtrl.lerpSpeed * 1.15);
+        }
+
+        camCtrl.yawOffset += (camCtrl.targetYaw - camCtrl.yawOffset) * 0.08;
+        camCtrl.pitchOffset += (camCtrl.targetPitch - camCtrl.pitchOffset) * 0.08;
+        if (Math.abs(camera.fov - camCtrl.targetFov) > 0.05) {
+          camera.fov += (camCtrl.targetFov - camera.fov) * 0.1;
+          camera.updateProjectionMatrix();
+        }
+
+        // Compute exact Three.js camera orientation toward curLook, then layer bounded head yaw/pitch
+        camera.position.copy(camCtrl.curPos);
+        lookMatrix.lookAt(camCtrl.curPos, camCtrl.curLook, worldUpVec);
+        baseLookQuat.setFromRotationMatrix(lookMatrix);
+        eulerOffset.setFromQuaternion(baseLookQuat, 'YXZ');
+        eulerOffset.y += camCtrl.yawOffset;
+        eulerOffset.x = Math.max(-1.15, Math.min(1.05, eulerOffset.x + camCtrl.pitchOffset));
+        eulerOffset.z = 0; // Keep horizon strictly level
+        camera.quaternion.setFromEuler(eulerOffset);
+
+        // Slowly drifting atmospheric clouds modulating sky presence
+        if (cloudsGroup && cloudsGroup.visible && !state.reducedMotion) {
+          cloudsGroup.children.forEach((c, idx) => {
+            c.position.x += 0.025 + (idx % 3) * 0.008;
+            if (c.position.x > 420) c.position.x = -420;
+          });
+        }
+
+        updateHotspotsProjection();
+        renderer.render(scene, camera);
+      }
+
+      // Start on window load as required. Preserve the bilingual source guide
+      // when a mobile browser or device cannot create a WebGL context.
+      window.onload = function () {
+        let webglReady = false;
+        try {
+          initThreeScene();
+          webglReady = Boolean(renderer && renderer.domElement);
+        } catch (error) {
+          const note = document.getElementById('webgl-fallback-note');
+          if (note) note.hidden = false;
+          ['begin-journey-btn', 'begin-silent-btn'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) {
+              button.disabled = true;
+              button.title = 'The 3D view is unavailable; open the accessible text and source guide instead.';
+            }
+          });
+          console.warn('Preah Vihear 3D scene unavailable; keeping the text guide active.', error);
+        }
+        bindUIEvents();
+        applyTranslations();
+        if (webglReady) animate();
+      };
+    })();
+  </script>
+</body>
+</html>
