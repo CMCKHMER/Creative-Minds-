@@ -505,7 +505,7 @@ html #core-voice-panel[data-mobile-collapsed='true'] { width:auto; max-width:cal
 /* Keep live captions available to assistive technology when collapsed. */
 #core-voice-panel[data-mobile-collapsed='true'] :is(#core-voice-caption,#core-voice-status) { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media (max-width:620px) {
-  html.embedded { --galaxy-controls-top:calc(var(--galaxy-header-clearance, 128px) + 100px); }
+  html.embedded { --galaxy-controls-top:max(80px, 10vh, calc(var(--galaxy-header-clearance, 0px) + 12px)); }
   html.embedded .galaxy-flight { gap:6px; }
   html.embedded .galaxy-flight :is(button,summary) { min-height:44px; font-size:11px; padding-inline:10px; }
   html.embedded #core-voice-panel { width:min(220px,calc(100vw - 24px)); max-height:min(38dvh, 260px); bottom:calc(132px + env(safe-area-inset-bottom)); }
