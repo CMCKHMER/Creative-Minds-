@@ -134,6 +134,22 @@
       animation: pulseRing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
+    /* The locally generated utility sheet omits Tailwind max-width/breakpoint rules.
+       Restore the intended card geometry explicitly so exhibit information stays
+       in readable museum-label panels instead of expanding to the viewport width. */
+    #opening-overlay > .max-w-6xl { width: 100%; max-width: 72rem; }
+    #opening-title-group { width: min(100%, 42rem); }
+    #opening-title-group > p:last-child { width: min(100%, 32rem); }
+    #main-ui-header > .max-w-7xl { width: 100%; max-width: 80rem; }
+    #architecture-subbar { max-width: 48rem; }
+    #story-subbar { max-width: 42rem; }
+    #museum-label-card { width: min(24rem, calc(100vw - 1.5rem)); }
+    #sphere-guide-widget { width: min(28rem, calc(100vw - 1.5rem)); }
+    #procession-footer > .max-w-3xl { width: min(100%, 48rem); }
+    #research-drawer > div { width: min(100%, 36rem); }
+    #chapter-modal > div { width: min(100%, 42rem); }
+    #a11y-modal > div { width: min(100%, 28rem); }
+
     /* Custom Scrollbars */
     .custom-scroll::-webkit-scrollbar {
       width: 5px;
