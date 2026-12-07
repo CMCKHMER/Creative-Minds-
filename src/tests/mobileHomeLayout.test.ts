@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 // @vitest-environment jsdom
 const css = readFileSync('src/components/mobile-home.css','utf8');
 const galaxy = readFileSync('public/assets/css/cmc-galaxy.css','utf8');
+const theme = readFileSync('src/holographic-theme.css','utf8');
 const html = readFileSync('public/hologram-navigation.html','utf8');
 describe('mobile home layout', () => {
   it('separates identity, flight controls, and the side-rail rows', () => {
@@ -10,6 +11,10 @@ describe('mobile home layout', () => {
     expect(css).toContain('--cmc-rail-step:78px');
     expect(galaxy).toContain('--galaxy-controls-top:max(80px, 10vh, calc(var(--galaxy-header-clearance, 0px) + 12px))');
     expect(css).toContain('cmc-intelligence-node--ai');
+    expect(theme).toContain('.cmc-app[data-route=\'home\'] .cmc-intelligence-destinations { display: none; }');
+    expect(theme).toContain('width: 56px; height: 56px; min-height: 56px;');
+    expect(html).toContain('function touchStartsOnOrb(e)');
+    expect(html).toContain("(touchStartsOnOrb(e) ? 'rotate' : 'pending')");
     for (const header of [80,128,160]) {
       const controlsBottom = Math.max(80, header + 12) + 44;
       const nodeTop = Math.max(170, header + 90);

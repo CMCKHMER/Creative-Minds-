@@ -24,8 +24,10 @@ describe('home control placement', () => {
       expect(height - 58 - panelHeight).toBeGreaterThanOrEqual(railBottom + 12);
     }
   });
-  it('places the AI sphere node on the measured home shortcut rail, below the embedded flight controls', () => {
-    expect(theme).toContain('.cmc-app[data-route=\'home\'] .cmc-intelligence-node--ai { top: var(--cmc-rail-top);');
+  it('places the AI launcher beneath the projected sphere and unfolds destinations from it', () => {
+    expect(theme).toContain('.cmc-app[data-route=\'home\'] .cmc-intelligence-node--ai { top: var(--cmc-ai-launcher-top, var(--cmc-rail-top));');
+    expect(theme).toContain(".cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='false'] .cmc-intelligence-destinations");
+    expect(theme).toContain(".cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destinations");
     expect(theme).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 150px))');
     expect(theme).toContain('--cmc-rail-top: max(150px, 25vh, calc(var(--cmc-home-header-bottom, 128px) + 90px))');
     expect(homeLayout).toContain('--cmc-rail-top: max(200px, 28vh, calc(var(--cmc-home-header-bottom, 128px) + 112px))');
