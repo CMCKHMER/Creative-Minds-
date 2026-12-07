@@ -103,6 +103,19 @@
             color: #F2C166;
         }
 
+        /* Keep the information drawer a readable card on desktop; generated
+           utility CSS does not include the source page's arbitrary w-[...] classes. */
+        #info-drawer {
+            width: min(100%, 24.6875rem);
+            max-width: 100%;
+            max-height: min(66vh, 42rem);
+            flex: 0 1 auto;
+        }
+        #panel-facts > div { min-width: 0; overflow-wrap: anywhere; }
+        @media (max-width: 639px) {
+            #info-drawer { width: 100%; max-height: min(52vh, 28rem); }
+        }
+
         /* Subtle Integrated 3D Points of Light Hotspots */
         .hotspot-marker {
             position: absolute;
