@@ -50,11 +50,10 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
     expect(html).toContain('<title>The Royal Palace of Cambodia — 3D Heritage Experience</title>');
     expect(html).toContain('<script src="../assets/vendor/three-r128.min.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="./royal-palace-utilities.css" />');
-    expect(html).toContain('src="./royal-palace-snapshot-placeholder.svg"');
+    expect(html).not.toMatch(/btn-open-export|export-modal|btn-download-html|btn-copy-html|buildCleanStandaloneHTML|Standalone HTML Source|Copy Full Standalone/i);
     expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|placehold\.co/);
     expect(html).toContain('The Royal Palace of Cambodia');
     expect(existsSync(resolve(root, 'public/subjects/royal-palace-utilities.css'))).toBe(true);
-    expect(existsSync(resolve(root, 'public/subjects/royal-palace-snapshot-placeholder.svg'))).toBe(true);
     const archive = readPublic('subjects/cambodia-history.html');
     const timeline = readPublic('subjects/khmer-time-archive.html');
     expect(archive).toContain('href="./royal-palace-3d.html"');
