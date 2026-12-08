@@ -7,7 +7,16 @@ import { fromCoreVoiceMode, toCoreVoiceMode } from '../lib/voiceCore/modeAdapter
 import { adaptVoiceResponseLength } from '../lib/voiceCore/responseComposer';
 import { normalizeVoiceTranscript, preserveOriginalTranscript } from '../lib/voiceCore/normalization';
 import { getVoiceResources } from '../lib/voiceCore/languageResources';
-import type { VoiceContext } from '../lib/voiceCore/types';
+import type { VoiceActionAcknowledgement, VoiceActionRequest, VoiceContext } from '../lib/voiceCore/types';
+
+function acknowledged(request: VoiceActionRequest, status: VoiceActionAcknowledgement['status'] = 'SUCCESS', targetId?: string): VoiceActionAcknowledgement {
+  return {
+    requestId: request.requestId, actionId: request.actionId, status,
+    ok: status === 'SUCCESS' || status === 'NO_CHANGE', targetId,
+    safeUserMessage: status === 'SUCCESS' ? 'Pricing is open.' : 'I could not complete that action.',
+    shouldSpeak: status !== 'CANCELED', returnToIdle: true,
+  };
+}
 
 const context: VoiceContext = {
   currentRoute: 'home', currentSection: null, currentSphereNode: null, activePanel: null,
@@ -17,13 +26,17 @@ const context: VoiceContext = {
 
 describe('CMC Voice Core pipeline', () => {
   it('keeps interim transcripts display-only and processes one final transcript once', async () => {
-    const handler = vi.fn(() => true);
+    const handler = vi.fn(async (request: VoiceActionRequest) => acknowledged(request, 'SUCCESS', 'pricing'));
     const pipeline = createVoicePipeline({ getContext: () => context, getMode: () => 'SILENT', onAction: handler });
     expect(pipeline.processInterim('open pricing')).toMatchObject({ displayText: 'open pricing', state: 'IDLE' });
     expect(handler).not.toHaveBeenCalled();
     const turn = await pipeline.processFinal({ transcript: 'open pricing', recognitionId: 'rec-1' });
     expect(turn).toMatchObject({ originalTranscript: 'open pricing', normalizedTranscript: 'open pricing', state: 'SUCCESS', execution: { ok: true, targetId: 'pricing' } });
-    expect(turn?.response).toMatch(/Pricing is ready below/);
+    expect(turn?.response).toBe('Pricing is open.');
+    expect(turn?.shouldSpeak).toBe(false);
+    expect(pipeline.getState()).toBe('RESPONDING');
+    pipeline.completeResponse(turn!.responseId);
+    expect(pipeline.getState()).toBe('IDLE');
     expect(await pipeline.processFinal({ transcript: 'open pricing', recognitionId: 'rec-1' })).toBeNull();
     expect(handler).toHaveBeenCalledTimes(1);
   });
@@ -43,7 +56,7 @@ describe('CMC Voice Core pipeline', () => {
     expect(result.intent.category).toBe('UNKNOWN');
     expect(result.confidence).toBe('LOW');
     expect(result.approvedAnswer).toMatch(/Which page should I open/);
-    const handler = vi.fn(() => true);
+    const handler = vi.fn(async (request: VoiceActionRequest) => acknowledged(request));
     const pipeline = createVoicePipeline({ getContext: () => context, getMode: () => 'SILENT', onAction: handler });
     const turn = await pipeline.processFinal({ transcript: 'open', recognitionId: 'incomplete-open' });
     expect(turn).toMatchObject({ state: 'NO_MATCH', response: expect.stringMatching(/Which page should I open/) });
@@ -52,9 +65,9 @@ describe('CMC Voice Core pipeline', () => {
 
   it('executes close-panel only when registered and acknowledged', async () => {
     const result = resolveVoiceIntent('close the voice panel', context);
-    const handler = vi.fn(() => true);
+    const handler = vi.fn(async (request: VoiceActionRequest) => acknowledged(request));
     expect(await executeVoiceResolution(result, handler)).toMatchObject({ ok: true, actionId: 'CLOSE_PANEL' });
-    expect(handler).toHaveBeenCalledWith('CLOSE_PANEL', {});
+    expect(handler.mock.calls[0][0]).toMatchObject({ actionId: 'CLOSE_PANEL', payload: {} });
   });
 
   it('resolves short-lived explicit references only to a registered recent destination', () => {
@@ -77,10 +90,13 @@ describe('CMC Voice Core pipeline', () => {
 
   it('requires action acknowledgement and never executes an unregistered route', async () => {
     const result = resolveVoiceIntent('open pricing', context);
-    const handler = vi.fn(() => false);
-    expect(await executeVoiceResolution({ ...result, entities: { pageId: 'javascript:alert(1)' } }, handler)).toMatchObject({ ok: false, reason: 'invalid-route' });
+    const handler = vi.fn(async (request: VoiceActionRequest) => acknowledged(request, 'FAILURE'));
+    expect(await executeVoiceResolution({ ...result, entities: { pageId: 'javascript:alert(1)' } }, handler)).toMatchObject({ ok: false, status: 'UNAVAILABLE', errorCode: 'UNREGISTERED_DESTINATION' });
     expect(handler).not.toHaveBeenCalled();
-    expect(await executeVoiceResolution(result, handler)).toMatchObject({ ok: false, reason: 'handler-failed' });
+    expect(await executeVoiceResolution(result, handler)).toMatchObject({ ok: false, status: 'FAILURE', requestId: expect.any(String) });
+    const confirmation = await executeVoiceResolution({ ...result, requiresConfirmation: true }, handler);
+    expect(confirmation).toMatchObject({ status: 'CLARIFICATION_REQUIRED', ok: false, safeUserMessage: 'Please confirm before I do that.' });
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it('always returns visible text in SILENT mode and adapts legacy GUIDE preference safely', () => {

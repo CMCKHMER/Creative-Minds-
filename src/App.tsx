@@ -50,6 +50,7 @@ import { SPEAKING_PRACTICE } from './lib/coreSearch';
 import { EventHorizon } from './components/EventHorizon';
 import { CommandPalette } from './components/CommandPalette';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, KHMER_SUBJECT_PAGES, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
+import { navigateToRegisteredVoicePage } from './lib/voiceCore/registeredRouteNavigation';
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 
@@ -278,6 +279,13 @@ function AppBody() {
     selectUniverseRoute(id);
     window.location.hash = id;
   }, []);
+
+  // Application action acknowledgements wait for the existing hash router to commit a registered route.
+  const navigateVoiceRoute = useCallback((targetId: string, signal: AbortSignal): Promise<boolean> =>
+    navigateToRegisteredVoicePage(targetId, signal, {
+      getCurrentRoute: () => resolveRoute(window.location.hash),
+      openPage: (routeId) => openPage(routeId === 'home' ? DIRECTORY_HASH : routeId),
+    }), [openPage]);
 
   // Capture ordinary catalog anchors without taking ownership of their navigation.
   useEffect(() => {
@@ -638,7 +646,7 @@ function AppBody() {
         onClose={() => setQuickDrawerOpen(false)}
         onSelectAction={handleQuickLinkSelect}
       />
-      <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} decisionContext={decisionContext} />
+      <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} onNavigateVoice={navigateVoiceRoute} onOpenVoicePanel={openCore} decisionContext={decisionContext} />
       {authModal}
     </div>
   );
@@ -913,6 +921,8 @@ function AppBody() {
         atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas}
         onClose={closeCore}
         onOpenPage={chooseCoreDestination}
+        onNavigateVoice={navigateVoiceRoute}
+        onOpenVoicePanel={openCore}
         decisionContext={decisionContext} onShowSurvey={showSurvey}
       />
 

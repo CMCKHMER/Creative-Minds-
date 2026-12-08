@@ -69,10 +69,19 @@ export function resolveVoiceIntent(originalTranscript: string, context: VoiceCon
     : resolvedIntent.category === 'PAGE_QUESTION' && candidates[0]
       ? `${candidates[0].title}: ${candidates[0].summary}`
       : undefined;
+  const voiceMode = resolvedIntent.id === 'voice-control'
+    ? /\b(?:mute|silent)\b/.test(normalizedTranscript) ? 'SILENT'
+      : /\bguide\b/.test(normalizedTranscript) ? 'GUIDED'
+        : /\b(?:essential|unmute)\b/.test(normalizedTranscript) ? 'ESSENTIAL' : undefined
+    : undefined;
   return {
     intent: resolvedIntent, confidence: incompleteNavigation ? 'LOW' : confidence, score,
     normalizedTranscript,
-    entities: { ...(!incompleteNavigation && candidates[0] ? { pageId: candidates[0].id } : {}), ...(ambiguousPages ? { ambiguous: 'true' } : {}) },
+    entities: {
+      ...(!incompleteNavigation && candidates[0] ? { pageId: candidates[0].id } : {}),
+      ...(voiceMode ? { mode: voiceMode } : {}),
+      ...(ambiguousPages ? { ambiguous: 'true' } : {}),
+    },
     candidates: incompleteNavigation ? [] : candidates, requiresConfirmation: resolvedIntent.requiresConfirmation,
     approvedAnswer,
   };

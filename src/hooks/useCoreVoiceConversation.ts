@@ -23,6 +23,8 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
   useEffect(() => { callback.current = onFinal; draftCallback.current = onDraft; });
   const [listening, setListening] = useState(false);
   const [status, setStatus] = useState('');
+  const [lastRecognitionError, setLastRecognitionError] = useState('');
+  const [permissionBlocked, setPermissionBlocked] = useState(false);
   const supported = typeof window !== 'undefined' && Boolean((window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition);
   const cancel = useCallback(() => {
     const current = recognition.current; recognition.current = null;
@@ -44,8 +46,18 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
   }, [cancel]);
   const start = useCallback(() => {
     if (!enabled || recognition.current) return;
+    if (permissionBlocked) {
+      setStatus('Microphone access is blocked. Enable it in browser site settings and reload, or type instead.');
+      return;
+    }
+    if (typeof window.isSecureContext === 'boolean' && !window.isSecureContext) {
+      setLastRecognitionError('insecure-context');
+      setStatus('Voice input requires a secure HTTPS page (localhost is also allowed). Please type instead.');
+      return;
+    }
     const Constructor = (window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition;
-    if (!Constructor) { setStatus('Voice input is unavailable in this browser. Please type instead.'); return; }
+    if (!Constructor) { setLastRecognitionError('unsupported'); setStatus('Voice input is unavailable in this browser. Please type instead.'); return; }
+    setLastRecognitionError('');
     try {
       const instance = new Constructor(); recognition.current = instance;
       instance.lang = document.documentElement.lang || 'en-US';
@@ -55,13 +67,15 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
       instance.onresult = event => {
         if (recognition.current !== instance) return;
         const text = Array.from(event.results).filter(result => result.isFinal).map(result => result[0]?.transcript || '').join(' ').trim().slice(0, 180);
-        if (text) { cancel(); setStatus('Transcript ready. You can edit it or choose a result.'); callback.current(text); return; }
+        if (text) { callback.current(text); cancel(); setStatus('Transcript ready. You can edit it or choose a result.'); return; }
         draft = Array.from(event.results).filter(result => !result.isFinal).map(result => result[0]?.transcript || '').join(' ').trim().slice(0, 180);
         if (draft) setStatus(`Hearing: ${draft}`);
       };
-      instance.onnomatch = () => { if (recognition.current === instance) { cancel(); setStatus('I could not understand that. Try again or type instead.'); } };
+      instance.onnomatch = () => { if (recognition.current === instance) { setLastRecognitionError('no-match'); cancel(); setStatus('I could not understand that. Try again or type instead.'); } };
       instance.onerror = event => {
         if (recognition.current !== instance) return;
+        setLastRecognitionError(event.error);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') setPermissionBlocked(true);
         cancel();
         setStatus(event.error === 'not-allowed' || event.error === 'service-not-allowed' ? 'Microphone permission was denied. Check browser settings or type instead.'
           : event.error === 'no-speech' ? 'No speech heard. Try again or type instead.'
@@ -69,13 +83,13 @@ export function useCoreVoiceConversation(enabled: boolean, onFinal: (text: strin
           : event.error === 'network' ? 'Speech recognition needs a network connection. You can type instead.'
           : 'Voice input failed. Try again or type instead.');
       };
-      instance.onend = () => { if (recognition.current === instance) { cancel(); if (draft && draftCallback.current) { draftCallback.current(draft); setStatus('Speech was not finalized. Check and edit the text before choosing a result.'); } else setStatus('Listening stopped without a transcript. Check microphone permissions and try again, or type instead.'); } };
+      instance.onend = () => { if (recognition.current === instance) { cancel(); if (draft && draftCallback.current) { draftCallback.current(draft); setStatus('Speech was not finalized. Check and edit the text before choosing a result.'); } else { setLastRecognitionError('no-final-transcript'); setStatus('Listening stopped without a transcript. Check microphone permissions and try again, or type instead.'); } } };
       // Send synchronously before start so the Sphere stops speaking before the mic opens.
       window.dispatchEvent(new CustomEvent('cmc-core-microphone', { detail: true }));
       setListening(true); setStatus('Starting microphone…');
-      timer.current = window.setTimeout(() => { if (recognition.current === instance) { cancel(); setStatus('Listening timed out. Try again or type instead.'); } }, 30000);
+      timer.current = window.setTimeout(() => { if (recognition.current === instance) { setLastRecognitionError('timeout'); cancel(); setStatus('Listening timed out. Try again or type instead.'); } }, 30000);
       instance.start();
-    } catch { cancel(); setStatus('Could not start voice input. Check your browser and microphone, or type instead.'); }
-  }, [enabled, cancel]);
-  return { supported, listening, status, start, cancel };
+    } catch { setLastRecognitionError('start-failed'); cancel(); setStatus('Could not start voice input. Check your browser and microphone, or type instead.'); }
+  }, [enabled, cancel, permissionBlocked]);
+  return { supported, listening, status, lastRecognitionError, start, cancel };
 }
