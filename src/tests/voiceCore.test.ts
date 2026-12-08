@@ -28,10 +28,51 @@ describe('CMC Voice Core pipeline', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
-  it('routes only catalog destinations and uses approved page descriptions for questions', () => {
-    expect(resolveVoiceIntent('take me to the reading room', context)).toMatchObject({ intent: { category: 'NAVIGATE' }, entities: { pageId: 'library' } });
+  it('routes natural navigation variations and uses approved page descriptions for questions', () => {
+    for (const request of ['open pricing', 'go to pricing', 'take me to the reading room', 'show me games']) {
+      const result = resolveVoiceIntent(request, context);
+      expect(result.intent.category, request).toBe('NAVIGATE');
+      expect(result.entities.pageId, request).toBeTruthy();
+    }
     expect(resolveVoiceIntent('what is in the reading room', context).approvedAnswer).toContain('Reading room:');
     expect(resolveVoiceIntent('run some arbitrary javascript', context).intent.category).toBe('UNKNOWN');
+  });
+
+  it('asks for a missing destination instead of attempting an unsafe incomplete navigation', async () => {
+    const result = resolveVoiceIntent('open', context);
+    expect(result.intent.category).toBe('UNKNOWN');
+    expect(result.confidence).toBe('LOW');
+    expect(result.approvedAnswer).toMatch(/Which page should I open/);
+    const handler = vi.fn(() => true);
+    const pipeline = createVoicePipeline({ getContext: () => context, getMode: () => 'SILENT', onAction: handler });
+    const turn = await pipeline.processFinal({ transcript: 'open', recognitionId: 'incomplete-open' });
+    expect(turn).toMatchObject({ state: 'NO_MATCH', response: expect.stringMatching(/Which page should I open/) });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('executes close-panel only when registered and acknowledged', async () => {
+    const result = resolveVoiceIntent('close the voice panel', context);
+    const handler = vi.fn(() => true);
+    expect(await executeVoiceResolution(result, handler)).toMatchObject({ ok: true, actionId: 'CLOSE_PANEL' });
+    expect(handler).toHaveBeenCalledWith('CLOSE_PANEL', {});
+  });
+
+  it('resolves short-lived explicit references only to a registered recent destination', () => {
+    const contextual = { ...context, recentDestination: 'library' };
+    expect(resolveVoiceIntent('take me there', contextual)).toMatchObject({
+      intent: { category: 'NAVIGATE' }, entities: { pageId: 'library' }, confidence: 'HIGH',
+    });
+    expect(resolveVoiceIntent('take me there', { ...context, recentDestination: 'javascript:alert(1)' }).entities.pageId).toBeUndefined();
+  });
+
+  it('clarifies close matches rather than guessing between similar pages', () => {
+    const result = resolveVoiceIntent('open teacher', context);
+    expect(result.candidates.length).toBeGreaterThan(1);
+    const pipeline = createVoicePipeline({ getContext: () => context, getMode: () => 'SILENT' });
+    return pipeline.processFinal({ transcript: 'open teacher', recognitionId: 'similar-pages' }).then((turn) => {
+      expect(turn?.state).toBe('CLARIFYING');
+      expect(turn?.response).toMatch(/Did you mean/);
+    });
   });
 
   it('requires action acknowledgement and never executes an unregistered route', async () => {
