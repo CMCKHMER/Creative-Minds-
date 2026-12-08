@@ -9,6 +9,12 @@ import {
 import { coreSpokenReply } from '../lib/coreSpokenReply';
 import { CORE_VOICE_PROSODY, selectNaturalEnglishVoice } from '../lib/coreVoiceSelector';
 import { coreVoicePreferences } from '../lib/coreVoicePreferences';
+import { createVoicePipeline } from '../lib/voiceCore/pipeline';
+import { fromCoreVoiceMode } from '../lib/voiceCore/modeAdapter';
+import { adaptVoiceResponseLength } from '../lib/voiceCore/responseComposer';
+import { resolveRoute } from '../lib/sitePages';
+import type { VoiceState } from '../lib/voiceCore/types';
+import { getVoiceResources, resolveVoiceLanguage } from '../lib/voiceCore/languageResources';
 import { buildContentIndex, searchContent } from '../lib/coreContent';
 import { explainCoreDecision, explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreDecisionLabel, decideCore, type DecisionContext, type SurveyBearing } from '../lib/coreDecision';
@@ -66,8 +72,23 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const restoreFocusTo = useRef<HTMLElement | null>(null);
   const listId = useId();
   const preference = useSyncExternalStore(coreVoicePreferences.subscribe, coreVoicePreferences.getSnapshot, coreVoicePreferences.getSnapshot);
+  const voiceResources = getVoiceResources(resolveVoiceLanguage(typeof document === 'undefined' ? undefined : document.documentElement.lang));
   const [voiceReply, setVoiceReply] = useState('');
   const [voiceError, setVoiceError] = useState('');
+  const [voiceState, setVoiceState] = useState<VoiceState>('IDLE');
+  const [voiceIntentLabel, setVoiceIntentLabel] = useState('');
+  const finalSequence = useRef(0);
+  const voicePipeline = useMemo(() => createVoicePipeline({
+    getContext: () => ({
+      currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
+      currentSection: null, currentSphereNode: null, activePanel: 'command-palette',
+      selectedStructure: null, selectedActivity: null, previousRoute: null, availableActions: [],
+      speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
+      recentDestination: null, lastClarification: null,
+    }),
+    getMode: () => fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode),
+    onStateChange: setVoiceState,
+  }), []);
   const replyRef = useRef<HTMLParagraphElement>(null);
   const spokenRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [replySequence, setReplySequence] = useState(0);
@@ -83,13 +104,24 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     }
   }, []);
   const microphone = useCoreVoiceConversation(open && !atlas, text => {
+    const recognitionId = `palette-final-${++finalSequence.current}`;
+    voicePipeline.setContext({
+      currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
+      currentSection: null, currentSphereNode: null, activePanel: 'command-palette',
+      selectedStructure: null, selectedActivity: null, previousRoute: null, availableActions: [],
+      speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
+      recentDestination: turnRef.current.lastHits[0]?.id ?? null, lastClarification: null,
+    });
+    void voicePipeline.processFinal({ transcript: text, recognitionId }).then(turn => {
+      if (turn) setVoiceIntentLabel(turn.resolution.intent.category.replace(/_/g, ' ').toLowerCase());
+    });
     setQuery(text); setActive(0);
     const prev = turnRef.current;
-    const reply = coreSpokenReply(text, admin, {
+    const reply = adaptVoiceResponseLength(coreSpokenReply(text, admin, {
       turnIndex: prev.count,
       previousQuery: prev.lastQuery,
       previousHits: prev.lastHits,
-    });
+    }), fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode));
     const matchedPages = searchCore(text).map((h) => h.page).filter((page) => admin || page.id !== 'users-admin');
     turnRef.current = {
       count: prev.count + 1,
@@ -107,7 +139,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceError('Voice playback unavailable; the response is shown below.'); return; }
       const utterance = new SpeechSynthesisUtterance(caption.textContent);
       utterance.lang = CORE_VOICE_PROSODY.lang;
-      utterance.rate = CORE_VOICE_PROSODY.rate;
+      utterance.rate = CORE_VOICE_PROSODY.rate * (preference.mode === 'GUIDE' ? 0.92 : 1);
       utterance.pitch = CORE_VOICE_PROSODY.pitch;
       utterance.volume = CORE_VOICE_PROSODY.volume;
       const chosen = selectNaturalEnglishVoice(window.speechSynthesis.getVoices?.() ?? []);
@@ -206,7 +238,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   useEffect(() => {
     if (!open) return;
     restoreFocusTo.current = document.activeElement as HTMLElement | null;
-    setQuery(''); setVoiceReply(''); setVoiceError('');
+    setQuery(''); setVoiceReply(''); setVoiceError(''); setVoiceIntentLabel(''); setVoiceState('IDLE');
     turnRef.current = { count: 0, lastQuery: '', lastHits: [] };
     setActive(0);
     setSector('');
@@ -361,9 +393,17 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
         </div>
 
         {!atlas && <div className="cmc-core-voice-info">
-          <p>Tap the microphone to ask about CMC destinations. Your browser may send audio to its speech recognition provider. Review the transcript before choosing a result.</p>
-          <p role="status">{microphone.supported ? microphone.status : 'Voice input is unavailable in this browser. You can type instead.'}</p>
-          <div className="cmc-core-voice-settings"><button type="button" disabled={!preference.ready} onClick={() => coreVoicePreferences.toggle()} aria-pressed={preference.mode !== 'SILENT'}>{preference.mode === 'SILENT' ? 'Unmute voice response' : 'Mute voice response'}</button></div>
+          <p lang={resolveVoiceLanguage(typeof document === 'undefined' ? undefined : document.documentElement.lang)}>{voiceResources.listen}</p>
+          <p role="status">{microphone.supported ? microphone.status : voiceResources.typeFallback}{voiceIntentLabel ? ` Request type: ${voiceIntentLabel} (${voiceState.toLowerCase()}).` : ''}</p>
+          <div className="cmc-core-voice-settings">
+            <span>Response mode</span>
+            <div role="group" aria-label="Voice response mode" className="cmc-core-voice-mode-options">
+              <button type="button" disabled={!preference.ready} aria-pressed={preference.mode === 'ESSENTIAL'} onClick={() => coreVoicePreferences.setMode('ESSENTIAL')}>Essential</button>
+              <button type="button" disabled={!preference.ready} aria-pressed={preference.mode === 'GUIDE'} onClick={() => coreVoicePreferences.setMode('GUIDE')}>Guided</button>
+              <button type="button" disabled={!preference.ready} aria-pressed={preference.mode === 'SILENT'} onClick={() => coreVoicePreferences.setMode('SILENT')}>Silent</button>
+            </div>
+            <button type="button" disabled={!preference.ready} onClick={() => coreVoicePreferences.toggle()} aria-pressed={preference.mode !== 'SILENT'}>{preference.mode === 'SILENT' ? 'Unmute voice response' : 'Mute voice response'}</button>
+          </div>
           {voiceReply && <p ref={replyRef} className="cmc-core-voice-reply" role="status">{voiceReply}</p>}
           {voiceError && <p role="status">{voiceError}</p>}
         </div>}
