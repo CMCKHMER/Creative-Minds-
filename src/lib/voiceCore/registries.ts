@@ -33,7 +33,7 @@ export const VOICE_INTENTS: readonly VoiceIntentDefinition[] = Object.freeze([
 ]);
 
 export const VOICE_ACTIONS: ReadonlySet<VoiceActionId> = new Set([
-  'NAVIGATE_PAGE', 'NAVIGATE_HOME', 'GO_BACK', 'SET_VOICE_MODE', 'STOP_SPEECH', 'READ_PAGE_SUMMARY', 'OPEN_HELP',
+  'NAVIGATE_PAGE', 'NAVIGATE_HOME', 'GO_BACK', 'SET_VOICE_MODE', 'STOP_SPEECH', 'READ_PAGE_SUMMARY', 'OPEN_HELP', 'CLOSE_PANEL',
 ]);
 
 export function getRegisteredVoicePage(id: string): VoicePage | undefined {
