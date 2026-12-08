@@ -29,6 +29,7 @@ import {
 import { searchCore } from '../lib/coreSearch';
 import { coreSpokenReply } from '../lib/coreSpokenReply';
 import { selectNaturalEnglishVoice } from '../lib/coreVoiceSelector';
+import { KHMER_SUBJECT_PAGES } from '../lib/sitePages';
 
 interface DialogueApi {
   resolve: (dest: { name: string; route: string; gate?: string; sealed?: boolean; expedition?: boolean }, state: Record<string, unknown>) => { status: string; message: string; action: string };
@@ -81,7 +82,7 @@ describe('coreKnowledge self-updating catalog index', () => {
   it('auto-indexes pages, Khmer 3D explorers, games, books, assessments, and never exposes unshared teacher items', () => {
     const counts = getKnowledgeCounts();
     expect(counts.pages).toBeGreaterThanOrEqual(25);
-    expect(counts.khmerExplorers).toBe(12);
+    expect(counts.khmerExplorers).toBe(Object.keys(KHMER_SUBJECT_PAGES).length);
     expect(counts.learningGames).toBe(LEARNING_GAMES.length);
     expect(counts.arcadeGames).toBeGreaterThanOrEqual(1);
     expect(counts.books).toBeGreaterThanOrEqual(10);
