@@ -49,23 +49,31 @@ export function resolveVoiceIntent(originalTranscript: string, context: VoiceCon
   const candidates = targetPage ? [targetPage, ...ranked.map((item) => item.page).filter((page) => page.id !== targetPage.id)].slice(0, 4) : ranked.slice(0, 4).map((item) => item.page);
   const pageScore = targetPage ? 0.88 : ranked[0]?.score ?? 0;
   const score = Math.max(intentScore, pageScore);
-  const ambiguousPages = !targetPage && ranked.length > 1 && ranked[0].score < 1
-    && ranked[0].score - ranked[1].score < 0.08 && ranked[0].score > 0.2;
-  const confidence = ambiguousPages ? 'MEDIUM' : score >= 0.78 ? 'HIGH' : score >= 0.52 ? 'MEDIUM' : 'LOW';
   const referenceNavigation = Boolean(targetPage && /^(open|go|take me|navigate|show me)\b/.test(normalizedTranscript));
   const explicitNavigation = Boolean(ranked.length && /\b(open|go|visit|show|take me)\b/.test(normalizedTranscript));
+  const ambiguousPages = !targetPage && ranked.length > 1 && ranked[0].score < 1
+    && (ranked[0].score - ranked[1].score < 0.08 || explicitNavigation) && ranked[0].score > 0.2;
+  const confidence = ambiguousPages ? 'MEDIUM' : score >= 0.78 ? 'HIGH' : score >= 0.52 ? 'MEDIUM' : 'LOW';
   const intent = referenceNavigation || (detected.category === 'UNKNOWN' && explicitNavigation)
     ? VOICE_INTENTS.find((item) => item.id === 'navigate-page') ?? detected
     : detected.category === 'UNKNOWN' && ranked.length
       ? VOICE_INTENTS.find((item) => item.id === 'local-search') ?? detected
       : detected;
-  const approvedAnswer = intent.category === 'PAGE_QUESTION' && candidates[0]
-    ? `${candidates[0].title}: ${candidates[0].summary}`
-    : undefined;
+  const incompleteNavigation = intent.id === 'navigate-page'
+    && /^(?:open|go to|take me to|navigate to|show me|visit)(?: the)?$/.test(normalizedTranscript);
+  const resolvedIntent = incompleteNavigation
+    ? VOICE_INTENTS.find((item) => item.id === 'unknown') ?? intent
+    : intent;
+  const approvedAnswer = incompleteNavigation
+    ? 'Which page should I open? Name a CMC destination, such as Pricing or the Reading room.'
+    : resolvedIntent.category === 'PAGE_QUESTION' && candidates[0]
+      ? `${candidates[0].title}: ${candidates[0].summary}`
+      : undefined;
   return {
-    intent, confidence, score, normalizedTranscript,
-    entities: { ...(candidates[0] ? { pageId: candidates[0].id } : {}), ...(ambiguousPages ? { ambiguous: 'true' } : {}) },
-    candidates, requiresConfirmation: intent.requiresConfirmation,
+    intent: resolvedIntent, confidence: incompleteNavigation ? 'LOW' : confidence, score,
+    normalizedTranscript,
+    entities: { ...(!incompleteNavigation && candidates[0] ? { pageId: candidates[0].id } : {}), ...(ambiguousPages ? { ambiguous: 'true' } : {}) },
+    candidates: incompleteNavigation ? [] : candidates, requiresConfirmation: resolvedIntent.requiresConfirmation,
     approvedAnswer,
   };
 }
