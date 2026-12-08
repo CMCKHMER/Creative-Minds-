@@ -82,4 +82,39 @@ describe('Core voice conversation', () => {
     expect((screen.getByRole('button', { name: 'Talk to Core' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/unavailable in this browser/)).toBeTruthy();
   });
+
+  it.each([
+    ['no-speech', /No speech heard/],
+    ['audio-capture', /No microphone was found/],
+    ['network', /needs a network connection/],
+  ])('recovers from recognition error %s with typed fallback', (error, message) => {
+    setup(); fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    const recognizer = Recognition.instances[0];
+    act(() => recognizer.onerror?.({ error }));
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Talk to Core' }).getAttribute('aria-pressed')).toBe('false');
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  it('interrupts spoken output on repeated activation and allows a fresh recognition turn', () => {
+    coreVoicePreferences.setMode('ESSENTIAL'); setup();
+    const mic = () => screen.getByRole('button', { name: /Talk to Core|Stop listening/ });
+    fireEvent.click(mic());
+    act(() => Recognition.instances[0].onresult?.({ results: [Object.assign([{ transcript: 'open pricing' }], { isFinal: true })] }));
+    expect(speak).toHaveBeenCalledOnce();
+    fireEvent.click(mic());
+    expect(cancel).toHaveBeenCalled();
+    expect(Recognition.instances).toHaveLength(2);
+    expect(Recognition.instances[1].start).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the visible response available when speech synthesis errors', async () => {
+    coreVoicePreferences.setMode('ESSENTIAL'); setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Talk to Core' }));
+    act(() => Recognition.instances[0].onresult?.({ results: [Object.assign([{ transcript: 'what can I say' }], { isFinal: true })] }));
+    expect(speak).toHaveBeenCalledOnce();
+    act(() => speak.mock.calls[0][0].onerror?.());
+    expect(screen.getByText(/Voice playback unavailable/)).toBeTruthy();
+    expect(screen.getByText(coreSpokenReply('what can I say', false))).toBeTruthy();
+  });
 });
