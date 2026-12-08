@@ -1252,3 +1252,12 @@ html.light .cmc-rail__badge {
 html.light .cmc-core-voice-settings button { color:#162d49; background:#f6faff; }
 @media (max-width:480px) { .cmc-core-voice-settings { align-items:stretch; flex-direction:column; } .cmc-core-voice-mode-options { width:100%; } .cmc-core-voice-mode-options button { flex:1; } }
 .cmc-core-voice-reply { border-left:2px solid #80cfff; padding:5px 8px; }
+.cmc-voice-diagnostics { margin-top:8px; border:1px dashed #5e829d; border-radius:6px; padding:6px 8px; font:500 11px/1.35 system-ui,sans-serif; }
+.cmc-voice-diagnostics > summary { cursor:pointer; color:#9ceaff; }
+.cmc-voice-diagnostics dl { display:grid; grid-template-columns:minmax(120px, 1fr) minmax(130px, 1.3fr); gap:3px 8px; margin:8px 0 4px; }
+.cmc-voice-diagnostics dl > div { display:contents; }
+.cmc-voice-diagnostics dt { color:#a9bfd0; }
+.cmc-voice-diagnostics dd { margin:0; overflow-wrap:anywhere; }
+.cmc-voice-diagnostics__note { font-size:10px; color:#a9bfd0; }
+html.light .cmc-voice-diagnostics > summary { color:#155274; }
+@media (max-width:480px) { .cmc-voice-diagnostics dl { grid-template-columns:1fr; gap:1px; } .cmc-voice-diagnostics dd { margin-bottom:5px; } }
