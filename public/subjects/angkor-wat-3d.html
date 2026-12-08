@@ -155,6 +155,16 @@
         @media (prefers-reduced-motion: reduce) {
             .hotspot-ring-pulse { animation: none !important; opacity: 0.72 !important; }
         }
+        /* Keep hotspot cards scrollable and inside short/tall-device safe areas. */
+        #angkorHotspotCard {
+            max-height: calc(100vh - 2rem);
+            max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        @media (min-width: 768px) {
+            #angkorHotspotCard { max-height: calc(100% - 8rem); }
+        }
     </style>
 </head>
 <body class="antialiased">
