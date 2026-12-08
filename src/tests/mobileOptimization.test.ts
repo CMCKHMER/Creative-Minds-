@@ -10,6 +10,11 @@ describe('Mobile optimization & layout bug guards', () => {
     expect(html).toContain('viewport-fit=cover');
   });
 
+  it('allows installed mobile pages to follow portrait or landscape device orientation', () => {
+    const manifest = JSON.parse(read('public/manifest.webmanifest')) as { orientation?: string };
+    expect(manifest.orientation).toBe('any');
+  });
+
   it('prevents horizontal scroll wobble, 300ms tap delay, and iOS input auto-zoom in src/index.css', () => {
     const css = read('src/index.css');
     expect(css).toContain('overflow-x: clip');
