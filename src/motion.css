@@ -1245,7 +1245,10 @@ html.light .cmc-rail__badge {
 .cmc-core-mic:focus-visible,.cmc-core-voice-settings button:focus-visible { outline:2px solid #82d9ff; outline-offset:2px; }
 .cmc-core-voice-info { padding:8px 16px; color:inherit; font:500 12px/1.4 system-ui,sans-serif; }
 .cmc-core-voice-info p { margin:4px 0; }
-.cmc-core-voice-settings { display:flex; gap:8px; align-items:center; }
+.cmc-core-voice-settings { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.cmc-core-voice-mode-options { display:flex; flex-wrap:wrap; gap:4px; }
 .cmc-core-voice-settings button { color:inherit; background:#11253d; border:1px solid #80afd0; border-radius:5px; padding:5px; }
+.cmc-core-voice-mode-options button[aria-pressed="true"] { border-color:#9ceaff; box-shadow:inset 0 0 0 1px #9ceaff; }
 html.light .cmc-core-voice-settings button { color:#162d49; background:#f6faff; }
+@media (max-width:480px) { .cmc-core-voice-settings { align-items:stretch; flex-direction:column; } .cmc-core-voice-mode-options { width:100%; } .cmc-core-voice-mode-options button { flex:1; } }
 .cmc-core-voice-reply { border-left:2px solid #80cfff; padding:5px 8px; }
