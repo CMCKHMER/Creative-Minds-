@@ -4,6 +4,7 @@ export type VoiceIntentCategory = 'NAVIGATE' | 'PAGE_QUESTION' | 'SITE_HELP' | '
 export type VoiceMode = 'ESSENTIAL' | 'GUIDED' | 'SILENT';
 export type VoiceLanguage = 'en-US' | 'km-KH';
 export type VoiceActionId = 'NAVIGATE_PAGE' | 'NAVIGATE_HOME' | 'GO_BACK' | 'SET_VOICE_MODE' | 'STOP_SPEECH' | 'READ_PAGE_SUMMARY' | 'OPEN_HELP' | 'CLOSE_PANEL';
+export type VoiceActionStatus = 'SUCCESS' | 'FAILURE' | 'CLARIFICATION_REQUIRED' | 'UNAVAILABLE' | 'CANCELED' | 'NO_CHANGE';
 
 export interface VoicePage {
   readonly id: string;
@@ -55,19 +56,36 @@ export interface VoiceResolution {
   readonly approvedAnswer?: string;
 }
 
-export interface VoiceExecutionResult {
-  readonly ok: boolean;
-  readonly actionId: VoiceActionId | null;
-  readonly targetId?: string;
-  readonly reason?: 'not-registered' | 'invalid-route' | 'handler-failed' | 'confirmation-required' | 'no-previous-route';
+export interface VoiceActionRequest {
+  readonly requestId: string;
+  readonly actionId: VoiceActionId;
+  readonly payload: Readonly<Record<string, string>>;
 }
 
+export interface VoiceActionAcknowledgement {
+  readonly requestId: string;
+  readonly actionId: VoiceActionId | null;
+  readonly status: VoiceActionStatus;
+  readonly ok: boolean;
+  readonly targetId?: string;
+  readonly safeUserMessage: string;
+  readonly errorCode?: 'ACTION_TIMEOUT' | 'HANDLER_FAILED' | 'UNREGISTERED_ACTION' | 'UNREGISTERED_DESTINATION' | 'INVALID_PAYLOAD' | 'INTERRUPTED' | 'NO_HANDLER';
+  readonly shouldSpeak: boolean;
+  readonly returnToIdle: boolean;
+  readonly resultingContext?: Readonly<Partial<Pick<VoiceContext, 'currentRoute' | 'activePanel' | 'speechMuted'>>>;
+}
+
+export type VoiceExecutionResult = VoiceActionAcknowledgement;
+
 export interface VoiceTurn {
+  readonly requestId: string;
   readonly originalTranscript: string;
   readonly normalizedTranscript: string;
   readonly resolution: VoiceResolution;
   readonly response: string;
+  readonly shouldSpeak: boolean;
   readonly execution: VoiceExecutionResult | null;
   readonly state: VoiceState;
   readonly responseId: string;
+  readonly acknowledgement?: VoiceActionAcknowledgement;
 }

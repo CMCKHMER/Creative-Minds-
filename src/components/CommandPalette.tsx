@@ -12,6 +12,8 @@ import { coreVoicePreferences } from '../lib/coreVoicePreferences';
 import { createVoicePipeline } from '../lib/voiceCore/pipeline';
 import { fromCoreVoiceMode } from '../lib/voiceCore/modeAdapter';
 import { adaptVoiceResponseLength } from '../lib/voiceCore/responseComposer';
+import { createVoiceApplicationActionHandler } from '../lib/voiceCore/applicationActionHandler';
+import { VoiceDiagnostics } from './VoiceDiagnostics';
 import { resolveRoute } from '../lib/sitePages';
 import type { VoiceState } from '../lib/voiceCore/types';
 import { getVoiceResources, resolveVoiceLanguage } from '../lib/voiceCore/languageResources';
@@ -49,6 +51,8 @@ interface CommandPaletteProps {
   onAtlas?: () => void;
   onClose: () => void;
   onOpenPage: (id: string) => void;
+  onNavigateVoice?: (routeId: string, signal: AbortSignal) => Promise<boolean>;
+  onOpenVoicePanel?: () => void;
   decisionContext?: () => DecisionContext;
   onShowSurvey?: (bearing: SurveyBearing) => void;
 }
@@ -58,7 +62,7 @@ function groupLabel(page: SitePage): string {
   return PAGE_GROUPS.find((g) => g.id === page.group)?.title ?? '';
 }
 
-export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage, decisionContext, onShowSurvey }: CommandPaletteProps) {
+export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage, onNavigateVoice, onOpenVoicePanel, decisionContext, onShowSurvey }: CommandPaletteProps) {
   const progress = useProgress();
   const memory = useSyncExternalStore(coreMemory.subscribe, coreMemory.getSnapshot, coreMemory.getSnapshot);
   const knowledgeVersion = useSyncExternalStore(subscribeCoreKnowledge, getKnowledgeVersion, getKnowledgeVersion);
@@ -77,21 +81,17 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const [voiceError, setVoiceError] = useState('');
   const [voiceState, setVoiceState] = useState<VoiceState>('IDLE');
   const [voiceIntentLabel, setVoiceIntentLabel] = useState('');
+  const [lastFinalTranscript, setLastFinalTranscript] = useState('—');
+  const [diagnosticIntent, setDiagnosticIntent] = useState('—');
+  const [diagnosticDestination, setDiagnosticDestination] = useState('—');
+  const [lastActionId, setLastActionId] = useState('—');
+  const [lastActionAcknowledgement, setLastActionAcknowledgement] = useState('—');
   const finalSequence = useRef(0);
-  const voicePipeline = useMemo(() => createVoicePipeline({
-    getContext: () => ({
-      currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
-      currentSection: null, currentSphereNode: null, activePanel: 'command-palette',
-      selectedStructure: null, selectedActivity: null, previousRoute: null, availableActions: [],
-      speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
-      recentDestination: null, lastClarification: null,
-    }),
-    getMode: () => fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode),
-    onStateChange: setVoiceState,
-  }), []);
   const replyRef = useRef<HTMLParagraphElement>(null);
   const spokenRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [replySequence, setReplySequence] = useState(0);
+  const [replyShouldSpeak, setReplyShouldSpeak] = useState(false);
+  const [voiceResponseId, setVoiceResponseId] = useState('');
   const replyTimer = useRef<number | null>(null);
   const turnRef = useRef<{ count: number; lastQuery: string; lastHits: SitePage[] }>({ count: 0, lastQuery: '', lastHits: [] });
   const stopReply = useCallback(() => {
@@ -103,7 +103,51 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false }));
     }
   }, []);
+  const requestStopReply = useCallback(() => {
+    window.dispatchEvent(new CustomEvent('cmc-core-stop-reply'));
+  }, []);
+  const voiceApplicationHandler = useMemo(() => createVoiceApplicationActionHandler({
+    getCurrentRoute: () => resolveRoute(window.location.hash),
+    navigateTo: (routeId, signal) => onNavigateVoice?.(routeId, signal) ?? Promise.resolve(false),
+    isVoicePanelOpen: () => open && !atlas,
+    openVoicePanel: () => { if (onOpenVoicePanel) { onOpenVoicePanel(); return true; } return false; },
+    closeVoicePanel: () => { if (open && !atlas) { onClose(); return true; } return false; },
+    getVoiceMode: () => fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode),
+    setVoiceMode: mode => {
+      if (!preference.ready) return false;
+      coreVoicePreferences.setMode(mode === 'GUIDED' ? 'GUIDE' : mode);
+      return coreVoicePreferences.getSnapshot().mode === (mode === 'GUIDED' ? 'GUIDE' : mode);
+    },
+    stopSpeaking: () => {
+      const active = typeof window !== 'undefined' && Boolean(window.speechSynthesis?.speaking);
+      if (active) requestStopReply();
+      return active;
+    },
+  }), [open, atlas, onNavigateVoice, onOpenVoicePanel, onClose, preference.ready, requestStopReply]);
+  const voicePipeline = useMemo(() => createVoicePipeline({
+    getContext: () => ({
+      currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
+      currentSection: null, currentSphereNode: null, activePanel: 'command-palette',
+      selectedStructure: null, selectedActivity: null, previousRoute: null, availableActions: [],
+      speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
+      recentDestination: null, lastClarification: null,
+    }),
+    getMode: () => fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode),
+    onStateChange: setVoiceState,
+    onAction: (request, signal) => voiceApplicationHandler(request, signal),
+    onActionPending: (_request, _resolution, text) => {
+      requestStopReply();
+      setVoiceReply(text);
+      setReplyShouldSpeak(false);
+      setVoiceResponseId('');
+      setReplySequence(sequence => sequence + 1);
+    },
+  }), [requestStopReply, voiceApplicationHandler]);
   const microphone = useCoreVoiceConversation(open && !atlas, text => {
+    setLastFinalTranscript(text);
+    stopReply();
+    setVoiceError('');
+    setVoiceResponseId('');
     const recognitionId = `palette-final-${++finalSequence.current}`;
     voicePipeline.setContext({
       currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
@@ -112,31 +156,61 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
       recentDestination: turnRef.current.lastHits[0]?.id ?? null, lastClarification: null,
     });
-    void voicePipeline.processFinal({ transcript: text, recognitionId }).then(turn => {
-      if (turn) setVoiceIntentLabel(turn.resolution.intent.category.replace(/_/g, ' ').toLowerCase());
-    });
-    setQuery(text); setActive(0);
-    const prev = turnRef.current;
-    const reply = adaptVoiceResponseLength(coreSpokenReply(text, admin, {
-      turnIndex: prev.count,
-      previousQuery: prev.lastQuery,
-      previousHits: prev.lastHits,
-    }), fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode));
     const matchedPages = searchCore(text).map((h) => h.page).filter((page) => admin || page.id !== 'users-admin');
+    const previous = turnRef.current;
     turnRef.current = {
-      count: prev.count + 1,
+      count: previous.count + 1,
       lastQuery: text,
-      lastHits: matchedPages.length ? matchedPages : prev.lastHits,
+      lastHits: matchedPages.length ? matchedPages : previous.lastHits,
     };
-    setVoiceReply(reply);
-    setReplySequence(n => n + 1);
-  }, text => { setQuery(text); setActive(0); setVoiceReply(''); });
+    setQuery(text); setActive(0);
+    void voicePipeline.processFinal({ transcript: text, recognitionId }).then(turn => {
+      if (!turn) return;
+      setVoiceIntentLabel(turn.resolution.intent.category.replace(/_/g, ' ').toLowerCase());
+      setDiagnosticIntent(`${turn.resolution.intent.category} (${turn.resolution.intent.id})`);
+      setDiagnosticDestination(turn.acknowledgement?.targetId ?? turn.resolution.entities.pageId ?? '—');
+      if (turn.acknowledgement) {
+        setLastActionId(turn.acknowledgement.actionId ?? '—');
+        setLastActionAcknowledgement(`${turn.acknowledgement.status} — ${turn.acknowledgement.safeUserMessage}`);
+      }
+      const legacyReply = adaptVoiceResponseLength(coreSpokenReply(text, admin, {
+        turnIndex: previous.count, previousQuery: previous.lastQuery, previousHits: previous.lastHits,
+      }), fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode));
+      setVoiceReply(turn.resolution.intent.actionId ? turn.response : legacyReply);
+      setReplyShouldSpeak(turn.shouldSpeak);
+      setVoiceResponseId(turn.responseId);
+      setReplySequence(sequence => sequence + 1);
+    });
+  }, text => { setQuery(text); setActive(0); setVoiceReply(''); setVoiceResponseId(''); });
+
   useEffect(() => {
-    if (!open || atlas || !voiceReply || !replySequence || preference.mode === 'SILENT') return;
+    const microphoneState = (event: Event) => {
+      if ((event as CustomEvent).detail === true) voicePipeline.startListening();
+      else voicePipeline.endListening();
+    };
+    const stopReplyRequestHandler = () => { stopReply(); };
+    window.addEventListener('cmc-core-microphone', microphoneState);
+    window.addEventListener('cmc-core-stop-reply', stopReplyRequestHandler);
+    return () => {
+      window.removeEventListener('cmc-core-microphone', microphoneState);
+      window.removeEventListener('cmc-core-stop-reply', stopReplyRequestHandler);
+    };
+  }, [voicePipeline, stopReply]);
+
+  useEffect(() => {
+    if (!voiceResponseId || !voiceReply || !replySequence) return;
+    if (!open || atlas || !replyShouldSpeak || preference.mode === 'SILENT') {
+      voicePipeline.completeResponse(voiceResponseId);
+      return;
+    }
     const caption = replyRef.current;
     if (!caption || caption.textContent !== voiceReply) return;
+    const playbackFailed = () => {
+      setVoiceError('Voice playback unavailable; the response is shown below.');
+      voicePipeline.completeResponse(voiceResponseId, true);
+    };
     try {
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setVoiceError('Voice playback unavailable; the response is shown below.'); return; }
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { playbackFailed(); return; }
       const utterance = new SpeechSynthesisUtterance(caption.textContent);
       utterance.lang = CORE_VOICE_PROSODY.lang;
       utterance.rate = CORE_VOICE_PROSODY.rate * (preference.mode === 'GUIDE' ? 0.92 : 1);
@@ -145,18 +219,23 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       const chosen = selectNaturalEnglishVoice(window.speechSynthesis.getVoices?.() ?? []);
       if (chosen) utterance.voice = chosen;
       spokenRef.current = utterance;
-      utterance.onstart = () => { if (spokenRef.current === utterance) window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: true })); };
-      utterance.onend = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
-      utterance.onerror = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; setVoiceError('Voice playback unavailable; the response is shown below.'); window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
-      setVoiceError(''); replyTimer.current = window.setTimeout(() => { stopReply(); setVoiceError('Voice playback unavailable; the response is shown below.'); }, 20000); window.speechSynthesis.speak(utterance);
-    } catch { stopReply(); setVoiceError('Voice playback unavailable; the response is shown below.'); }
-    return stopReply;
-  }, [open, atlas, voiceReply, replySequence, preference.mode, stopReply]);
+      utterance.onstart = () => { if (spokenRef.current === utterance) { voicePipeline.markSpeaking(voiceResponseId); window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: true })); } };
+      utterance.onend = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; voicePipeline.completeResponse(voiceResponseId); window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
+      utterance.onerror = () => { if (spokenRef.current === utterance) { if (replyTimer.current !== null) window.clearTimeout(replyTimer.current); replyTimer.current = null; spokenRef.current = null; playbackFailed(); window.dispatchEvent(new CustomEvent('cmc-core-reply-presence', { detail: false })); } };
+      replyTimer.current = window.setTimeout(() => { stopReply(); playbackFailed(); }, 20000);
+      window.speechSynthesis.speak(utterance);
+    } catch { stopReply(); playbackFailed(); }
+    return () => { stopReply(); };
+  }, [open, atlas, voiceReply, replySequence, replyShouldSpeak, voiceResponseId, preference.mode, stopReply, voicePipeline]);
   useEffect(() => {
-    const hide = () => { if (document.hidden) stopReply(); };
+    const hide = () => {
+      if (!document.hidden) return;
+      stopReply();
+      if (voiceResponseId) voicePipeline.completeResponse(voiceResponseId);
+    };
     document.addEventListener('visibilitychange', hide);
     return () => document.removeEventListener('visibilitychange', hide);
-  }, [stopReply]);
+  }, [stopReply, voiceResponseId, voicePipeline]);
   useEffect(() => {
     let scope = coreMemory.getScope();
     coreAdaptiveVocabulary.setScope(scope);
@@ -238,7 +317,8 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   useEffect(() => {
     if (!open) return;
     restoreFocusTo.current = document.activeElement as HTMLElement | null;
-    setQuery(''); setVoiceReply(''); setVoiceError(''); setVoiceIntentLabel(''); setVoiceState('IDLE');
+    voicePipeline.reset();
+    setQuery(''); setVoiceReply(''); setVoiceError(''); setVoiceIntentLabel(''); setVoiceState('IDLE'); setVoiceResponseId(''); setReplyShouldSpeak(false);
     turnRef.current = { count: 0, lastQuery: '', lastHits: [] };
     setActive(0);
     setSector('');
@@ -249,7 +329,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       window.clearTimeout(t);
       restoreFocusTo.current?.focus?.();
     };
-  }, [open]);
+  }, [open, voicePipeline]);
 
 
   // Keep the highlighted row in view when arrow-keying past the fold.
@@ -264,7 +344,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     if (query.trim()) coreMemory.recordSearch(selected ?? searchTopic);
   }, [query, searchTopic]);
   const dismiss = () => {
-    microphone.cancel(); stopReply();
+    microphone.cancel(); stopReply(); voicePipeline.interrupt();
     rememberSearch();
     onClose();
   };
@@ -368,7 +448,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(e.target.value); setActive(0); }}
+            onChange={(e) => { microphone.cancel(); stopReply(); voicePipeline.interrupt(); setVoiceReply(''); setVoiceResponseId(''); setReplyShouldSpeak(false); setQuery(e.target.value); setActive(0); }}
             placeholder={atlas ? "Find a destination…" : "Show me TOEFL speaking resources…"}
             aria-label={atlas ? "Search the Star Atlas" : "Ask the CMC AI Core"}
             role="combobox"
@@ -380,11 +460,11 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             spellCheck={false}
             maxLength={180}
           />
-          {!atlas && <button type="button" className="cmc-core-mic" aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); setVoiceReply(''); if (microphone.listening) microphone.cancel(); else microphone.start(); }}>
+          {!atlas && <button type="button" className="cmc-core-mic" aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); voicePipeline.interrupt(); setVoiceReply(''); setVoiceResponseId(''); setReplyShouldSpeak(false); if (microphone.listening) microphone.cancel(); else microphone.start(); }}>
             {microphone.listening ? <MicOff size={19} aria-hidden="true" /> : <Mic size={19} aria-hidden="true" />}
           </button>}
           {query ? (
-            <button type="button" className="cmc-palette-clear" onClick={() => { microphone.cancel(); stopReply(); setVoiceReply(''); setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
+            <button type="button" className="cmc-palette-clear" onClick={() => { microphone.cancel(); stopReply(); voicePipeline.interrupt(); setVoiceReply(''); setVoiceResponseId(''); setReplyShouldSpeak(false); setQuery(''); setActive(0); inputRef.current?.focus(); }} aria-label="Clear search">
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
@@ -406,6 +486,17 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           </div>
           {voiceReply && <p ref={replyRef} className="cmc-core-voice-reply" role="status">{voiceReply}</p>}
           {voiceError && <p role="status">{voiceError}</p>}
+          {import.meta.env.DEV && <VoiceDiagnostics
+            recognitionAvailable={microphone.supported}
+            recognitionState={voiceState}
+            voiceMode={fromCoreVoiceMode(preference.mode)}
+            lastFinalTranscript={lastFinalTranscript}
+            resolvedIntent={diagnosticIntent}
+            resolvedDestination={diagnosticDestination}
+            lastActionId={lastActionId}
+            lastActionAcknowledgement={lastActionAcknowledgement}
+            lastRecognitionError={microphone.lastRecognitionError}
+          />}
         </div>}
         {atlas && !query && <label className="cmc-atlas-filter">
           Sector

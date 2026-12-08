@@ -1,26 +1,59 @@
 import { createVoiceStateMachine } from './voiceStateMachine';
 import { resolveVoiceIntent } from './intentResolver';
 import { executeVoiceResolution, type VoiceActionHandler } from './safeExecutor';
-import { composeVoiceResponse } from './responseComposer';
-import type { VoiceContext, VoiceMode, VoiceState, VoiceTurn } from './types';
+import { composePendingVoiceResponse, composeVoiceResponse } from './responseComposer';
+import type { VoiceActionAcknowledgement, VoiceActionRequest, VoiceContext, VoiceMode, VoiceState, VoiceTurn } from './types';
 
 export interface VoicePipelineOptions {
   readonly getContext: () => VoiceContext;
   readonly getMode: () => VoiceMode;
   readonly onStateChange?: (state: VoiceState) => void;
   readonly onAction?: VoiceActionHandler;
+  readonly onActionPending?: (request: VoiceActionRequest, resolution: VoiceTurn['resolution'], text: string) => void;
 }
 
-/** Stateful turn coordinator. Interim text is presentation-only; only finalized unique turns enter here. */
+/** Final-only turn coordinator. A response is not composed until an action acknowledgement arrives. */
 export function createVoicePipeline(options: VoicePipelineOptions) {
   const machine = createVoiceStateMachine(options.onStateChange);
   const seen = new Set<string>();
   let currentContext = options.getContext();
   let turnIndex = 0;
+  let requestIndex = 0;
+  let generation = 0;
+  let active: { generation: number; requestId: string; controller: AbortController } | null = null;
+
+  const supersedeActive = () => {
+    generation++;
+    active?.controller.abort();
+    active = null;
+  };
+  const interrupt = () => {
+    supersedeActive();
+    machine.reset();
+  };
+  const markSpeaking = (requestId: string) => {
+    if (active?.requestId === requestId && machine.getState() === 'RESPONDING') machine.transition('SPEAKING');
+  };
+  const completeResponse = (requestId: string, playbackFailed = false) => {
+    if (active?.requestId !== requestId) return false;
+    if (machine.getState() === 'SPEAKING' || machine.getState() === 'RESPONDING') {
+      machine.transition(playbackFailed ? 'ERROR' : 'SUCCESS');
+    } else if (playbackFailed && machine.getState() !== 'ERROR') {
+      machine.transition('ERROR', true);
+    }
+    machine.transition('IDLE', true);
+    active = null;
+    return true;
+  };
 
   return Object.freeze({
     getState: machine.getState,
-    reset: machine.reset,
+    reset: interrupt,
+    interrupt,
+    startListening() { interrupt(); machine.transition('LISTENING', true); },
+    endListening() { if (machine.getState() === 'LISTENING') machine.transition('IDLE'); },
+    markSpeaking,
+    completeResponse,
     setContext(context: VoiceContext) { currentContext = context; },
     processInterim(transcript: string) { return { displayText: transcript, state: machine.getState() }; },
     async processFinal(input: { transcript: string; recognitionId: string }): Promise<VoiceTurn | null> {
@@ -29,47 +62,71 @@ export function createVoicePipeline(options: VoicePipelineOptions) {
       if (!originalTranscript || seen.has(dedupeKey)) return null;
       seen.add(dedupeKey);
       if (seen.size > 64) seen.delete(seen.values().next().value as string);
+
+      supersedeActive();
+      const activeGeneration = generation;
+      const requestId = `cmc-voice-${Date.now()}-${++requestIndex}`;
+      const controller = new AbortController();
+      active = { generation: activeGeneration, requestId, controller };
       machine.transition('PROCESSING', true);
       const resolution = resolveVoiceIntent(originalTranscript, currentContext);
       const isNoMatch = resolution.confidence === 'LOW' || resolution.intent.category === 'UNKNOWN';
       const needsClarification = !isNoMatch && resolution.candidates.length > 1
         && (resolution.entities.ambiguous === 'true' || resolution.confidence === 'MEDIUM');
-      let execution = null;
+      let execution: VoiceActionAcknowledgement | null = null;
       let state: VoiceState;
       if (isNoMatch) {
-        machine.transition('NO_MATCH');
         state = 'NO_MATCH';
+        machine.transition('NO_MATCH', true);
       } else if (needsClarification) {
-        machine.transition('CLARIFYING');
         state = 'CLARIFYING';
-      } else if (resolution.intent.actionId && options.onAction) {
-        machine.transition('ACTING');
-        execution = await executeVoiceResolution(resolution, options.onAction);
-        machine.transition(execution.ok ? 'SUCCESS' : 'ERROR');
-        state = execution.ok ? 'SUCCESS' : 'ERROR';
+        machine.transition('CLARIFYING', true);
+      } else if (resolution.intent.actionId) {
+        const provisionalRequest: VoiceActionRequest = Object.freeze({
+          requestId: `${requestId}:${resolution.intent.actionId}`,
+          actionId: resolution.intent.actionId,
+          payload: Object.freeze({
+            ...(resolution.entities.pageId ? { pageId: resolution.entities.pageId } : {}),
+            ...(resolution.entities.mode ? { mode: resolution.entities.mode } : {}),
+          }),
+        });
+        if (options.onAction) machine.transition('ACTING', true);
+        options.onActionPending?.(provisionalRequest, resolution,
+          composePendingVoiceResponse(resolution, options.getMode()).text);
+        execution = await executeVoiceResolution(resolution, options.onAction, provisionalRequest.requestId, controller.signal);
+        if (active?.generation !== activeGeneration || controller.signal.aborted || execution.status === 'CANCELED') return null;
+        if (execution.status === 'SUCCESS' || execution.status === 'NO_CHANGE') {
+          state = 'SUCCESS';
+          machine.transition('SUCCESS', true);
+        } else if (execution.status === 'FAILURE') {
+          state = 'ERROR';
+          machine.transition('ERROR', true);
+        } else {
+          state = 'RESPONDING';
+        }
       } else {
-        machine.transition('RESPONDING');
         state = 'RESPONDING';
       }
+      if (active?.generation !== activeGeneration || controller.signal.aborted) return null;
       const responseResolution = needsClarification
         ? { ...resolution, approvedAnswer: `Did you mean ${resolution.candidates.slice(0, 2).map((page) => page.title).join(' or ')}?` }
-        : execution && !execution.ok
-          ? { ...resolution, approvedAnswer: 'I could not complete that action. You can try again or use the page controls.' }
-          : resolution;
+        : resolution;
+      machine.transition('RESPONDING', true);
       const composed = composeVoiceResponse(originalTranscript, responseResolution, options.getMode(), {
         turnIndex,
-      });
-      machine.transition('RESPONDING', true);
-      if (state !== 'RESPONDING') machine.transition(state, true);
+      }, execution);
       turnIndex++;
       return Object.freeze({
+        requestId,
         originalTranscript,
         normalizedTranscript: resolution.normalizedTranscript,
         resolution,
         response: composed.text,
+        shouldSpeak: composed.shouldSpeak,
         execution,
+        acknowledgement: execution ?? undefined,
         state,
-        responseId: `voice-${Date.now()}-${turnIndex}`,
+        responseId: requestId,
       });
     },
   });
