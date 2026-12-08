@@ -143,6 +143,13 @@
             .hotspot-ring-pulse { animation: none !important; opacity: 0.7 !important; }
             .archive-ui-transition, .archive-drafting-grid, .archive-glass-card, .archive-instrument-btn { transition-duration: 0.01ms !important; }
         }
+        /* Keep the projected landmark card usable on short screens and safe areas. */
+        #ppLandmarkCard {
+            max-height: calc(100vh - 2rem);
+            max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
     </style>
 </head>
 <body class="antialiased archive-ui-transition">
@@ -1437,10 +1444,12 @@
                 const sx = (proj.x * 0.5 + 0.5) * host.clientWidth;
                 const sy = (-proj.y * 0.5 + 0.5) * host.clientHeight;
                 if ((window.innerWidth || 1024) >= 640) {
-                    const cw = 320, ch = 195;
+                    const cw = cardEl.offsetWidth || 320;
+                    const ch = cardEl.offsetHeight || 195;
                     let left = sx + 20;
                     if (left + cw > host.clientWidth - 12) left = Math.max(12, sx - cw - 20);
-                    let top = Math.max(64, Math.min(host.clientHeight - ch - 44, sy - 30));
+                    left = Math.max(12, Math.min(host.clientWidth - cw - 12, left));
+                    const top = Math.max(12, Math.min(host.clientHeight - ch - 12, sy - 30));
                     cardEl.style.left = left + 'px'; cardEl.style.top = top + 'px';
                     if (connectorLine) {
                         connectorLine.setAttribute('x1', sx.toFixed(1)); connectorLine.setAttribute('y1', sy.toFixed(1));

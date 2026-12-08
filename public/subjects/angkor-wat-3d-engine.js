@@ -2961,9 +2961,10 @@
             const cardH = cardEl.offsetHeight || 250;
 
             let left = pt.x + 24;
-            if (left + cardW > w - 16) left = Math.max(16, pt.x - cardW - 24);
+            if (left + cardW > w - 16) left = pt.x - cardW - 24;
+            left = Math.max(16, Math.min(w - cardW - 16, left));
             let top = pt.y - cardH * 0.42;
-            top = Math.max(70, Math.min(h - cardH - 58, top));
+            top = Math.max(70, Math.min(Math.max(70, h - cardH - 58), top));
 
             cardEl.style.left = `${left}px`;
             cardEl.style.top = `${top}px`;
