@@ -8,6 +8,7 @@
     <script src="../assets/js/cmc-auth-gate.js"></script>
     <link rel="stylesheet" href="./wat-phnom-3d-utilities.css">
     <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="./heritage-explorer-ui.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&family=Kantumruy+Pro:wght@400;600&display=swap" rel="stylesheet">
@@ -120,6 +121,9 @@
         }
         #ui-chrome > header { width: 100%; flex: 0 0 auto; min-width: 0; }
         #ui-chrome > header > * { min-width: 0; }
+        #ui-chrome #info-card-region, #ui-chrome > footer { display: none !important; }
+        #heritage-legacy-title { display: none !important; }
+        body.hx-immersive #ui-chrome > header { opacity: 0; pointer-events: none; }
         #info-card-region {
             display: flex;
             flex: 1 1 auto;
@@ -302,6 +306,7 @@
             transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
         }
     </style>
+    <script defer src="./exhibit-share.js"></script>
 </head>
 <body class="antialiased selection:bg-khmerRed selection:text-white">
 
@@ -419,7 +424,7 @@
                     </div>
                 </div>
 
-                <div class="pl-1 mt-0.5">
+                <div id="heritage-legacy-title" class="pl-1 mt-0.5">
                     <p class="font-khmer text-xs sm:text-sm text-khmerAmber/90 tracking-wider">វត្តភ្នំ • ដើមកំណើតភ្នំពេញ</p>
                     <h1 class="font-serif text-2xl sm:text-4xl lg:text-[40px] leading-none font-semibold tracking-tight text-stone-100 drop-shadow-md">
                         Wat Phnom
@@ -595,6 +600,7 @@
                 </button>
             </div>
         </footer>
+        <div id="heritage-explorer-root"></div>
     </div>
 
     <script>
@@ -3218,12 +3224,14 @@
                 );
             });
 
+            let heritageUI = null;
             function openChapter(id, fromStoryMode = false) {
                 const idx = CHAPTERS.findIndex(c => c.id === id);
                 if (idx === -1 || camState.inAscent || camState.inExit) return;
                 const ch = CHAPTERS[idx];
 
                 camState.activeChapterId = ch.id;
+                heritageUI?.updateChapter(ch.id);
                 storyChapterIndex = idx;
                 storyElapsed = 0;
                 camState.lastInteraction = performance.now() + 6000;
@@ -3322,6 +3330,29 @@
                 if (!quiet) {
                     speakGuide('Switched to free Explore Mode. Drag to orbit around the hilltop sanctuary at your own pace.');
                 }
+            }
+
+            const heritageExplorerRoot = document.getElementById('heritage-explorer-root');
+            if (heritageExplorerRoot && window.CMCHeritageExplorer) {
+                const heritageConfig = {
+                    category: 'Khmer History Archive • Phnom Penh',
+                    title: 'Wat Phnom',
+                    khmerTitle: 'វត្តភ្នំ • ដើមកំណើតភ្នំពេញ',
+                    subtitle: 'The Birth of Phnom Penh • Founded c. 1372 CE',
+                    chapters: CHAPTERS,
+                    hotspots: CHAPTERS.map(chapter => ({
+                        id: chapter.id,
+                        chapterId: chapter.id,
+                        label: chapter.shortLabel,
+                        title: chapter.title,
+                        cameraTargetId: chapter.id
+                    }))
+                };
+                heritageUI = window.CMCHeritageExplorer.mount(heritageExplorerRoot, heritageConfig, {
+                    onChapterSelect: id => openChapter(id, isStoryMode),
+                    onHotspotSelect: hotspot => openChapter(hotspot.chapterId, isStoryMode),
+                    onImmersiveChange: immersive => document.body.classList.toggle('hx-immersive', immersive)
+                });
             }
 
             modeExploreBtn.addEventListener('click', () => exitStoryMode(false));
