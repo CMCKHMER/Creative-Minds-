@@ -132,3 +132,20 @@ html.light .studio-switch-knob { background:#fff; }
   .studio-stats { width:100%; justify-content:center; order:3; }
   .studio-shell.is-expanded { inset:0; border-radius:0; }
 }
+
+/* ── Helios interactive solar-system observatory ─────────────────────────── */
+.science-observatory { padding-top:16px; }
+.science-observatory-intro { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.science-observatory-intro > p:first-child { margin:0; max-width:52ch; color:var(--muted); line-height:1.65; }
+.science-observatory-launch { display:inline-flex; align-items:center; gap:8px; color:var(--accent); font-size:13px; font-weight:800; text-decoration:none; }
+.science-observatory-launch:hover { text-decoration:underline; }
+.science-observatory-hint { margin:0; color:var(--muted); font-size:11px; }
+.science-observatory-frame-wrap { overflow:hidden; border:1px solid var(--edge); border-radius:20px; background:#020617; box-shadow:0 24px 48px -20px rgba(2,8,18,.75); }
+.science-observatory-frame { display:block; width:100%; height:clamp(560px,78dvh,860px); border:0; background:#020617; }
+@media(max-width:700px) {
+  .science-observatory-frame-wrap { border-radius:14px; }
+  .science-observatory-frame { height:640px; }
+}
+@media(max-width:700px) and (orientation:landscape) {
+  .science-observatory-frame { height:min(78dvh,520px); min-height:300px; }
+}
