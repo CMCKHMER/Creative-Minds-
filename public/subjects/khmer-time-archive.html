@@ -124,6 +124,20 @@
     .canvas-3d-box:active { cursor: grabbing; }
     .canvas-3d-box canvas { display: block; width: 100% !important; height: 100% !important; }
 
+    /* Updated, self-contained Origins module supplied as a local HTML experience. */
+    .origins-new-experience { overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 1.25rem; background: var(--bg-elevated); }
+    .origins-experience-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border-subtle); }
+    .origins-experience-heading a { text-decoration:none; white-space:nowrap; }
+    .origins-experience-heading a:hover { text-decoration:underline; }
+    .origins-experience-frame { display:block; width:100%; height:clamp(760px, calc(100dvh - 12rem), 960px); border:0; background:#06080d; }
+    @media (max-width: 767px) {
+      .origins-experience-frame { height:1120px; }
+      .origins-experience-heading { padding:9px 12px; font-size:9px; }
+    }
+    @media (max-width: 767px) and (orientation:landscape) {
+      .origins-experience-frame { height:760px; }
+    }
+
     /* High-Definition 3D-Tilted Archival Plates */
     .plate-3d-wrap { perspective: 1000px; }
     .plate-3d-card {
@@ -489,6 +503,16 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-16 sm:space-y-24">
+      <!-- Updated Origins experience supplied as a self-contained, local-asset module. -->
+      <section id="origins-new-experience" class="origins-new-experience" aria-label="Origins deep-time prehistoric Cambodia experience">
+        <div class="origins-experience-heading">
+          <span class="font-mono text-[10px] tracking-[0.18em] uppercase" style="color:var(--accent-cyan);">NEW · ORIGINS DEEP-TIME EXPERIENCE</span>
+          <a href="./origins-deep-time.html" target="_blank" rel="noopener" class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent-gold);">Open full view ↗</a>
+        </div>
+        <iframe class="origins-experience-frame" src="./origins-deep-time.html" title="Origins — Deep Time and Prehistoric Cambodia interactive reconstruction" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
+      </section>
+
+      <div id="legacy-origins-hero" class="hidden" aria-hidden="true">
       <!-- ORIGINS HERO + 3D DIORAMA -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-6 space-y-5">
@@ -529,6 +553,7 @@
           </div>
         </div>
       </section>
+      </div>
 
       <!-- ORIGINS STATE 01: DEEP TIME -->
       <section id="origins-deep" class="scroll-mt-32 space-y-6">
