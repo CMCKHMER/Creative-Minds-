@@ -138,6 +138,20 @@
       .origins-experience-frame { height:760px; }
     }
 
+    /* Updated Before Angkor module, with the supplied local interactive reconstruction. */
+    .early-new-experience { overflow:hidden; border:1px solid var(--border-subtle); border-radius:1.25rem; background:var(--bg-elevated); }
+    .early-experience-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border-subtle); }
+    .early-experience-heading a { text-decoration:none; white-space:nowrap; }
+    .early-experience-heading a:hover { text-decoration:underline; }
+    .early-experience-frame { display:block; width:100%; height:clamp(760px, calc(100dvh - 12rem), 960px); border:0; background:#06080d; }
+    @media(max-width:767px) {
+      .early-experience-frame { height:1120px; }
+      .early-experience-heading { padding:9px 12px; font-size:9px; }
+    }
+    @media(max-width:767px) and (orientation:landscape) {
+      .early-experience-frame { height:760px; }
+    }
+
     /* High-Definition 3D-Tilted Archival Plates */
     .plate-3d-wrap { perspective: 1000px; }
     .plate-3d-card {
@@ -721,6 +735,16 @@
     </div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-16 sm:space-y-24">
+      <!-- Sambor Prei Kuk architectural lab replaces the delta-to-inland hero scene; legacy timelines and evidence remain below. -->
+      <section id="early-new-experience" class="early-new-experience" aria-label="Sambor Prei Kuk Early Kingdoms architectural experience">
+        <div class="early-experience-heading">
+          <span class="font-mono text-[10px] tracking-[0.18em] uppercase" style="color:var(--accent-cyan);">SAMBOR PREI KUK · OCTAGONAL BRICK PRAṢĀT</span>
+          <a href="./sambor-prei-kuk.html" target="_blank" rel="noopener" class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent-gold);">Open full lab ↗</a>
+        </div>
+        <iframe class="early-experience-frame" src="./sambor-prei-kuk.html" title="Sambor Prei Kuk octagonal brick prasat interactive architectural lab" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
+      </section>
+
+      <div id="legacy-early-hero" class="hidden" aria-hidden="true">
       <!-- EARLY KINGDOMS HERO + 3D FUNAN->CHENLA DIORAMA -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-6 space-y-5">
@@ -760,6 +784,7 @@
           </div>
         </div>
       </section>
+      </div>
 
       <!-- STATE 01: FUNAN -->
       <section id="early-funan" class="scroll-mt-32 space-y-6">
