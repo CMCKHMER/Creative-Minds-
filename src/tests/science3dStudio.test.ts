@@ -8,6 +8,7 @@ const ROOT = process.cwd();
 const THREE_PATH = path.join(ROOT, 'public/assets/vendor/three-r128.min.js');
 const STUDIO_PATH = path.join(ROOT, 'public/subjects/science-3d-studio.js');
 const SCIENCE_HTML_PATH = path.join(ROOT, 'public/subjects/science.html');
+const OBSERVATORY_HTML_PATH = path.join(ROOT, 'public/subjects/solar-system-observatory.html');
 
 interface MaterialSet {
   primaryMat: { roughness: number; metalness: number; wireframe: boolean; userData: { role: string } };
@@ -231,6 +232,23 @@ describe('CMC Science Nova3D Parametric Studio', () => {
 
     gNoNorm.dispose();
     gWithNorm.dispose();
+  });
+
+  it('integrates the Helios solar-system observatory into Science with local assets and landscape guidance', () => {
+    const science = fs.readFileSync(SCIENCE_HTML_PATH, 'utf8');
+    const observatory = fs.readFileSync(OBSERVATORY_HTML_PATH, 'utf8');
+    const head = observatory.split('</head>')[0];
+
+    expect(science).toContain('id="solar-system"');
+    expect(science).toContain('href="./solar-system-observatory.html"');
+    expect(science).toContain('src="./solar-system-observatory.html"');
+    expect(science).toContain('title="Helios Observatory interactive 3D solar system"');
+    expect(head).toContain('<link rel="stylesheet" href="./solar-system-observatory.css">');
+    expect(head).toContain('<script src="../assets/vendor/three-r128.min.js"></script>');
+    expect(observatory).toContain('Rotate your device for a wider observatory view.');
+    expect(observatory).toContain('id="btn-open-compare"');
+    expect(observatory).toContain('id="btn-open-research"');
+    expect(observatory).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com/i);
   });
 
   it('wires science.html offline with vendored Three.js r128 and zero external CDNs', () => {
