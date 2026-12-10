@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -193,9 +193,19 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(html).toContain('src="../assets/vendor/three-r128.min.js"');
     expect(html).not.toContain('cdn.tailwindcss.com');
     expect(html).not.toContain('cdnjs.cloudflare.com/ajax/libs/three');
+    expect(html).not.toContain('https://');
+    expect(html).toContain("url('../assets/fonts/inter-latin-400.woff2')");
+    for (const font of [
+      'inter-latin-400.woff2', 'cormorant-garamond-latin-500.woff2', 'cormorant-garamond-latin-600.woff2',
+      'cormorant-garamond-latin-700.woff2', 'kantumruy-pro-khmer-400.woff2', 'kantumruy-pro-khmer-600.woff2',
+    ]) expect(existsSync(resolve(root, 'public/assets/fonts', font))).toBe(true);
+    expect(html).toContain('id="heritage-explorer-root"');
+    expect(html).toContain('window.CMCHeritageExplorer.mount');
+    expect(html).toContain('src="./heritage-explorer-ui.js"');
+    expect(html).toContain('src="./exhibit-share.js"');
     expect(html).toContain('The Birth of Phnom Penh');
-    expect(html).toContain('Skip Ascent');
-    expect(html).toContain('Guided Story');
+    expect(html).toContain('Skip Hill Ascent');
+    expect(html).toContain('Story Mode');
     expect(html).toContain('data-env="morning"');
     expect(html).toContain('data-env="golden"');
     expect(html).toContain('data-env="night"');
@@ -213,6 +223,7 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(html).toContain('Return to Archive Hub');
     expect(html).toContain('href="./cambodia-history.html#subject-content"');
     expect(html).toContain('href="./khmer-time-archive.html#middle"');
+    expect(html).toContain('@media (orientation:landscape)');
     expect(html).not.toMatch(/maximum-scale=|user-scalable=no/i);
     expect(utilities).toContain('.font-serif');
     expect(utilities).toContain('.bg-khmerRed');
