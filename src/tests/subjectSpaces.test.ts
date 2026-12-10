@@ -131,6 +131,7 @@ describe('Starship Bridge subject spaces', () => {
     const pages = [
       'public/subjects/cambodia-history.html',
       'public/subjects/khmer-time-archive.html',
+      'public/subjects/origins-deep-time.html',
       'public/subjects/origins-data-lab.html',
       'public/subjects/preah-vihear-3d.html',
       'public/subjects/royal-palace-3d.html',
@@ -164,6 +165,8 @@ describe('Starship Bridge subject spaces', () => {
 
     const archive = new DOMParser().parseFromString(readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8'), 'text/html');
     expect(archive.querySelector('#chamber-origins a[href="./origins-data-lab.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-origins #origins-new-experience iframe[src="./origins-deep-time.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-origins #legacy-origins-hero.hidden')).not.toBeNull();
     expect(archive.querySelector('#chamber-angkor a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-middle a[href="./phnom-penh-3d.html#chaktomuk-confluence"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-modern a[href="./phnom-penh-3d.html"]')).not.toBeNull();
