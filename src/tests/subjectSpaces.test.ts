@@ -127,11 +127,13 @@ describe('Starship Bridge subject spaces', () => {
     expect(settings.get('cmc-theme')).toBe('light');
   });
 
-  it('cross-links all three companion explorer modules with zero broken local assets', () => {
+  it('cross-links companion explorer modules with zero broken local assets', () => {
     const pages = [
       'public/subjects/cambodia-history.html',
       'public/subjects/khmer-time-archive.html',
       'public/subjects/origins-deep-time.html',
+      'public/subjects/before-angkor.html',
+      'public/subjects/sambor-prei-kuk.html',
       'public/subjects/origins-data-lab.html',
       'public/subjects/preah-vihear-3d.html',
       'public/subjects/royal-palace-3d.html',
@@ -167,6 +169,25 @@ describe('Starship Bridge subject spaces', () => {
     expect(archive.querySelector('#chamber-origins a[href="./origins-data-lab.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-origins #origins-new-experience iframe[src="./origins-deep-time.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-origins #legacy-origins-hero.hidden')).not.toBeNull();
+    expect(archive.querySelector('#chamber-early #early-new-experience iframe[src="./sambor-prei-kuk.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-early #early-new-experience a[href="./sambor-prei-kuk.html"]')).not.toBeNull();
+    expect(archive.querySelector('#chamber-early #legacy-early-hero.hidden')).not.toBeNull();
+    expect(archive.querySelector('#chamber-early #early-chenla')).not.toBeNull();
+    expect(archive.querySelector('#chamber-early #early-evidence-grid')).not.toBeNull();
+    expect(archive.querySelector('#chamber-middle a[href="./phnom-penh-3d.html#chaktomuk-confluence"]')).not.toBeNull();
+
+    const samborHtml = readFileSync(resolve(root, 'public/subjects/sambor-prei-kuk.html'), 'utf8');
+    const sambor = new DOMParser().parseFromString(samborHtml, 'text/html');
+    expect(sambor.querySelector('link[href="./sambor-prei-kuk.css"]')).not.toBeNull();
+    expect(sambor.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(sambor.querySelector('#sambor-main #sambor-narrative')).not.toBeNull();
+    expect(sambor.querySelector('#sambor-main #sambor-diorama #lab-viewport #webgl-canvas')).not.toBeNull();
+    expect(sambor.querySelector('a[href="./khmer-time-archive.html#early"]')).not.toBeNull();
+    const samborCss = readFileSync(resolve(root, 'public/subjects/sambor-prei-kuk.css'), 'utf8');
+    expect(samborCss).toContain("url('../assets/fonts/inter-latin-400.woff2')");
+    expect(existsSync(resolve(root, 'public/assets/fonts/inter-latin-400.woff2'))).toBe(true);
+    expect(samborHtml).toContain('@media (orientation:landscape)');
+    expect(samborHtml).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com/);
     expect(archive.querySelector('#chamber-angkor a[href="./angkor-wat-3d.html"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-middle a[href="./phnom-penh-3d.html#chaktomuk-confluence"]')).not.toBeNull();
     expect(archive.querySelector('#chamber-modern a[href="./phnom-penh-3d.html"]')).not.toBeNull();

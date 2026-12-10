@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SAMBOR PREI KUK — Interactive 3D Architectural Lab</title>
+  <link rel="stylesheet" href="./sambor-prei-kuk.css" />
+  <script src="../assets/vendor/three-r128.min.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #06080d;
+      --bg-panel: rgba(11, 15, 23, 0.88);
+      --gold: #c8a45d;
+      --cyan: #48c9b0;
+      --border-hairline: rgba(255, 255, 255, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-primary);
+      color: #e5e7eb;
+      font-family: 'CMC Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Dark laboratory vignette backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 22%, rgba(200, 164, 93, 0.04), transparent 46%),
+        radial-gradient(circle at 76% 58%, rgba(72, 201, 176, 0.038), transparent 52%),
+        linear-gradient(180deg, #05070b 0%, #090d16 50%, #05070b 100%);
+      z-index: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 8, 13, 0.85);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 164, 93, 0.32);
+      border-radius: 9999px;
+    }
+
+    .arch-panel {
+      background: linear-gradient(165deg, rgba(13, 18, 28, 0.9) 0%, rgba(7, 10, 17, 0.96) 100%);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Bounded 3D Viewport Container */
+    #lab-viewport {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 44%, #131a26 0%, #090d14 66%, #05070b 100%);
+      touch-action: none;
+    }
+
+    #webgl-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+      cursor: grab;
+    }
+    #webgl-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Viewing Mode Pill Buttons */
+    .mode-btn {
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(9, 13, 20, 0.8);
+      color: rgba(226, 232, 240, 0.72);
+    }
+    .mode-btn:hover {
+      border-color: rgba(200, 164, 93, 0.45);
+      color: #f8fafc;
+    }
+    .mode-btn.active {
+      border-color: rgba(200, 164, 93, 0.85);
+      background: linear-gradient(180deg, rgba(200, 164, 93, 0.2) 0%, rgba(200, 164, 93, 0.06) 100%);
+      color: #ebd29c;
+      box-shadow: 0 0 16px rgba(200, 164, 93, 0.12);
+    }
+    .mode-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 22%;
+      right: 22%;
+      height: 1.5px;
+      background: #c8a45d;
+    }
+
+    /* Analytical Toggle Chips */
+    .toggle-chip {
+      transition: all 0.22s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(10, 14, 22, 0.75);
+      color: rgba(148, 163, 184, 0.9);
+    }
+    .toggle-chip:hover {
+      border-color: rgba(72, 201, 176, 0.45);
+      color: #e2e8f0;
+    }
+    .toggle-chip.enabled {
+      border-color: rgba(72, 201, 176, 0.7);
+      background: rgba(72, 201, 176, 0.13);
+      color: #6ee7d2;
+    }
+
+    /* Custom Archival Range Slider */
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, rgba(200, 164, 93, 0.55) 0%, rgba(72, 201, 176, 0.55) 100%);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #0b0f17;
+      border: 2px solid #e2c585;
+      box-shadow: 0 0 10px rgba(200, 164, 93, 0.45);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      border-color: #6ee7d2;
+    }
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #0b0f17;
+      border: 2px solid #e2c585;
+      box-shadow: 0 0 10px rgba(200, 164, 93, 0.45);
+      cursor: pointer;
+    }
+
+    /* Tiny Architectural Evidence Hotspots */
+    .hotspot-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+    .hotspot-core {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background: rgba(9, 13, 21, 0.9);
+      border: 1.4px solid rgba(200, 164, 93, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hotspot-dot {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 9999px;
+      background: #c8a45d;
+      transition: background-color 0.25s ease;
+    }
+    .hotspot-marker:hover .hotspot-core,
+    .hotspot-marker.selected .hotspot-core {
+      transform: scale(1.35);
+      border-color: #6ee7d2;
+      box-shadow: 0 0 12px rgba(72, 201, 176, 0.5);
+    }
+    .hotspot-marker:hover .hotspot-dot,
+    .hotspot-marker.selected .hotspot-dot {
+      background: #6ee7d2;
+    }
+
+    .hotspot-label {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      white-space: nowrap;
+      background: rgba(8, 12, 19, 0.94);
+      border: 1px solid rgba(72, 201, 176, 0.38);
+      padding: 2.5px 7px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .hotspot-marker:hover .hotspot-label,
+    .hotspot-marker.selected .hotspot-label,
+    .hotspot-marker.evidence-mode .hotspot-label {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    /* Projected Proportional & Structural Dimension Labels */
+    .struct-guide-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .struct-guide-label.visible {
+      opacity: 1;
+    }
+
+    @keyframes scanLine {
+      0% { transform: translateX(-100%); opacity: 0; }
+      35% { opacity: 0.9; }
+      100% { transform: translateX(100%); opacity: 0; }
+    }
+    .research-scan-bar {
+      position: relative;
+      overflow: hidden;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .research-scan-bar.scanning::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, #48c9b0, #c8a45d, transparent);
+      animation: scanLine 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @media (orientation:landscape) and (min-width:600px) and (max-width:1023px) {
+      #sambor-main { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); align-items:stretch; gap:1rem; }
+      #sambor-narrative { grid-column:span 4 / span 4; padding:1rem; }
+      #sambor-diorama { grid-column:span 8 / span 8; min-height:0; }
+      #lab-viewport { min-height:0; height:min(58vh,520px); }
+    }
+    @media (max-width:760px) and (orientation:portrait) {
+      #sambor-narrative { padding:1.25rem; }
+      #lab-viewport { min-height:380px; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-archgold/30 selection:text-archgold-light">
+
+  <!-- Preserved Top Laboratory Header -->
+  <header class="relative z-30 border-b border-white/10 bg-obsidian/85 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="inline-block w-2 h-2 rounded-full bg-archgold"></span>
+        <span class="font-mono text-[11px] tracking-[0.22em] text-archgold-light uppercase">INTERACTIVE 3D ARCHITECTURAL LAB</span>
+        <span class="hidden md:inline-block text-white/20">|</span>
+        <span class="hidden md:inline-block font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase">ISHANAPURA (SAMBOR PREI KUK) &bull; MONUMENT CONSERVATION VIEWER</span>
+      </div>
+
+      <nav aria-label="Laboratory Navigation" class="flex items-center gap-3 sm:gap-5">
+        <a href="./khmer-time-archive.html#early" target="_top" class="font-mono text-[11px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">← Archive</a>
+        <button id="nav-elev-east" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
+          East Portal
+        </button>
+        <button id="nav-elev-masonry" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archcyan-bright transition-colors uppercase">
+          Masonry Close-Up
+        </button>
+        <button id="nav-elev-crown" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
+          Superstructure
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Architectural Lab Two-Column Layout -->
+  <main id="sambor-main" class="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-5 lg:py-7 min-h-[calc(100vh-3.5rem)] flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+
+    <!-- LEFT COLUMN: Preserved Architectural Lab Controls, Title & Slider System -->
+    <section id="sambor-narrative" class="lg:col-span-4 xl:col-span-4 flex flex-col justify-between arch-panel rounded-2xl p-6 sm:p-7 lg:p-8 relative overflow-hidden">
+      <div class="pointer-events-none absolute top-3.5 right-4 font-mono text-[10px] tracking-[0.18em] text-white/25">
+        CA. 616–637 CE
+      </div>
+
+      <div class="space-y-5 my-auto">
+        <!-- Archival Classification Tag -->
+        <div class="space-y-2">
+          <div class="font-mono text-[10px] tracking-[0.24em] text-archgold uppercase">
+            ARCHITECTURAL TYPOLOGY // PRE-ANGKORIAN
+          </div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-archcyan/35 bg-archcyan/10">
+            <span class="w-1.5 h-1.5 rounded-full bg-archcyan"></span>
+            <span class="font-mono text-[9.5px] tracking-[0.18em] text-archcyan-bright uppercase">SAMBOR PREI KUK &bull; OCTAGONAL PRASAT</span>
+          </div>
+        </div>
+
+        <!-- Existing Serif Title Styling -->
+        <div class="space-y-1.5">
+          <h1 class="font-serif text-4xl sm:text-5xl font-medium tracking-[0.03em] text-white leading-[1.04]">
+            Octagonal Brick Sanctuary
+          </h1>
+          <h2 class="font-mono text-[11.5px] tracking-[0.18em] text-archgold-light/90 uppercase pt-0.5">
+            ISHANAPURAROYAL PRECINCT (TYPE N7 / S2)
+          </h2>
+        </div>
+
+        <div class="h-px w-full bg-gradient-to-r from-archgold/45 via-white/10 to-transparent"></div>
+
+        <!-- Concise Verified Architectural Summary -->
+        <p class="text-sm sm:text-[14.5px] leading-[1.74] text-slate-300/95 font-light">
+          Unique in early Khmer temple architecture, several 7th-century shrines at <span class="text-slate-100 font-normal">Sambor Prei Kuk</span> adopt a true regular octagonal plan. Load-bearing walls of kiln-fired brick laid with ultra-thin organic rub-joints frame recessed facets, corner pilasters, a structural sandstone eastern doorway, and diminishing corbelled octagonal roof stories.
+        </p>
+
+        <!-- Preserved & Clarified Reconstruction State Slider -->
+        <div class="p-4 rounded-xl border border-white/10 bg-obsidian/65 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="reconstruction-slider" class="font-mono text-[10px] tracking-[0.16em] text-archgold-light uppercase">
+              UPPER SUPERSTRUCTURE STATE
+            </label>
+            <span id="slider-readout" class="font-mono text-[10.5px] tracking-[0.12em] text-archcyan-bright">
+              100% &bull; INTERPRETIVE MASSING
+            </span>
+          </div>
+
+          <input id="reconstruction-slider" type="range" min="0" max="100" value="100" class="lab-slider" />
+
+          <div class="flex items-center justify-between font-mono text-[9.5px] tracking-[0.1em] text-slate-400 uppercase">
+            <span>EXTANT MASONRY</span>
+            <span>INTERPRETIVE UPPER TIERS</span>
+          </div>
+          <p id="slider-caption" class="text-[11.5px] text-slate-400 font-light leading-relaxed pt-0.5">
+            Confirmed lower octagonal walls, pilasters, and sandstone portal paired with a restrained conservation massing of the weathered upper tiers.
+          </p>
+        </div>
+
+        <!-- Raking Light Azimuth Slider (Lets researchers inspect brick course relief across 360°) -->
+        <div class="p-3.5 rounded-xl border border-white/10 bg-obsidian/45 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="light-angle-slider" class="font-mono text-[10px] tracking-[0.16em] text-slate-300 uppercase">
+              LABORATORY RAKING LIGHT
+            </label>
+            <span id="light-angle-readout" class="font-mono text-[10px] text-slate-400">38° AZIMUTH</span>
+          </div>
+          <input id="light-angle-slider" type="range" min="0" max="360" value="38" class="lab-slider" />
+        </div>
+
+        <!-- Quick Elevation Inspection Presets -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-focus-portal" type="button"
+            class="px-3 py-2.5 rounded-xl border border-archgold/45 bg-archgold/10 hover:bg-archgold/20 font-mono text-[10px] tracking-[0.13em] text-archgold-light uppercase transition-all text-left flex items-center justify-between">
+            <span>Inspect Portal</span>
+            <span>&rarr;</span>
+          </button>
+          <button id="btn-focus-brick" type="button"
+            class="px-3 py-2.5 rounded-xl border border-archcyan/40 bg-archcyan/10 hover:bg-archcyan/20 font-mono text-[10px] tracking-[0.13em] text-archcyan-bright uppercase transition-all text-left flex items-center justify-between">
+            <span>Inspect Brickwork</span>
+            <span>&rarr;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Provenance Note -->
+      <div class="pt-5 mt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono text-[9.5px] tracking-[0.14em] text-slate-400 uppercase">
+        <div>MASONRY: FIRED CLAY BRICK &amp; SANDSTONE</div>
+        <div class="text-archgold/85">UNESCO / EFEO SURVEY BASIS</div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Framed 3D Architectural Reconstruction Viewport -->
+    <section id="sambor-diorama" class="lg:col-span-8 xl:col-span-8 flex flex-col arch-panel rounded-2xl overflow-hidden lg:min-h-[690px] relative">
+
+      <!-- VIEWPORT HEADER -->
+      <div class="relative z-20 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-obsidian/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-archgold"></span>
+            <h3 class="font-mono text-[11px] sm:text-xs tracking-[0.18em] text-slate-100 uppercase font-medium">
+              INTERACTIVE 3D ARCHITECTURAL LAB &bull; OCTAGONAL PRASAT
+            </h3>
+          </div>
+          <p class="font-mono text-[9.5px] sm:text-[10px] tracking-[0.18em] text-slate-400 uppercase mt-0.5">
+            DRAG TO ORBIT 360° &bull; SCROLL FOR MASONRY DETAIL ZOOM &bull; SELECT EVIDENCE
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-toggle-grid" type="button"
+            class="toggle-chip px-2.5 py-1.5 rounded-lg font-mono text-[10px] tracking-[0.13em] uppercase"
+            title="Toggle subtle dark-cyan scale grid">
+            GRID
+          </button>
+          <button id="btn-reset-camera" type="button"
+            class="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] hover:border-archcyan/50 hover:text-archcyan-bright font-mono text-[10px] tracking-[0.14em] text-slate-300 uppercase transition-all flex items-center gap-1.5"
+            title="Return camera to full architectural elevation">
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <span>OVERVIEW</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- RESEARCH VIEWING MODES BAR -->
+      <div class="relative z-20 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-charcoal/85 backdrop-blur-md flex items-center justify-between gap-2 overflow-x-auto">
+        <div class="flex items-center gap-1.5 sm:gap-2" role="tablist" aria-label="Architectural Lab Viewing Modes">
+          <span class="hidden xl:inline-block font-mono text-[10px] tracking-[0.16em] text-slate-400 uppercase mr-1">VIEW MODE:</span>
+          <button type="button" data-mode="RECONSTRUCTION" class="mode-btn active px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            RECONSTRUCTION
+          </button>
+          <button type="button" data-mode="STRUCTURE" class="mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            STRUCTURE
+          </button>
+          <button type="button" data-mode="BRICKWORK" class="mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            BRICKWORK
+          </button>
+          <button type="button" data-mode="EVIDENCE" class="mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            EVIDENCE
+          </button>
+        </div>
+
+        <div id="zoom-lod-indicator" class="hidden sm:block font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase whitespace-nowrap">
+          LOD: FULL ELEVATION
+        </div>
+      </div>
+
+      <!-- 3D ARCHITECTURAL VIEWPORT -->
+      <div id="lab-viewport" class="relative w-full h-[460px] sm:h-[540px] md:h-[590px] lg:h-auto lg:min-h-[560px] lg:flex-1">
+        <canvas id="webgl-canvas" aria-label="3D Sambor Prei Kuk Octagonal Brick Prasat Reconstruction"></canvas>
+
+        <!-- HTML Overlay for Tiny Evidence Hotspots & Thin Structural Labels -->
+        <div id="overlay-markers" class="pointer-events-none absolute inset-0 overflow-hidden z-20"></div>
+
+        <!-- COMPACT ARCHITECTURAL EVIDENCE PANEL -->
+        <aside id="evidence-panel"
+          class="hidden absolute top-3 right-3 left-3 sm:left-auto sm:w-[345px] max-h-[calc(100%-5.6rem)] overflow-y-auto z-30 arch-panel rounded-xl border border-archcyan/35 shadow-2xl">
+          <div id="evidence-scan-bar" class="research-scan-bar"></div>
+          <div class="p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-archcyan"></span>
+                  <span id="ev-status-tag" class="font-mono text-[9.5px] tracking-[0.16em] text-archcyan uppercase">CONFIRMED ELEMENT</span>
+                </div>
+                <h4 id="ev-name" class="font-serif text-xl text-white leading-snug mt-0.5">Element Name</h4>
+              </div>
+              <button id="btn-close-evidence" type="button"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close element details">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 py-2.5 border-y border-white/10 font-mono text-[10px]">
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400 uppercase shrink-0">FUNCTION</span>
+                <span id="ev-function" class="text-slate-200 text-right"></span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400 uppercase shrink-0">MATERIAL</span>
+                <span id="ev-material" class="text-archgold-light text-right"></span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400 uppercase shrink-0">CONTEXT</span>
+                <span id="ev-context" class="text-slate-200 text-right"></span>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="font-mono text-[9.5px] tracking-[0.16em] text-slate-400 uppercase">ARCHITECTURAL NOTES</div>
+              <p id="ev-notes" class="text-xs leading-relaxed text-slate-300 font-light"></p>
+            </div>
+
+            <div class="p-2.5 rounded-lg bg-archgold/[0.07] border border-archgold/25 space-y-0.5">
+              <div class="font-mono text-[9px] tracking-[0.16em] text-archgold-light uppercase">EVIDENCE / INTERPRETATION STATUS</div>
+              <p id="ev-interp" class="text-[11.5px] leading-relaxed text-slate-200 font-light"></p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- COMPACT BOTTOM ARCHIVAL METADATA READOUT -->
+        <div class="pointer-events-none absolute bottom-0 inset-x-0 z-20 p-3.5 sm:px-5 sm:py-3.5 bg-gradient-to-t from-obsidian/95 via-obsidian/75 to-transparent flex flex-wrap items-end justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="font-mono text-[9.5px] tracking-[0.22em] text-archgold/90 uppercase">
+              DIGITAL CONSERVATION MODEL // ISHANAPURA
+            </div>
+            <div id="readout-title" class="font-mono text-xs sm:text-[12.5px] tracking-[0.14em] text-white uppercase font-medium">
+              OCTAGONAL FIRED-BRICK PRASAT &bull; 8-FACET SANCTUARY PLAN
+            </div>
+            <div id="readout-material" class="font-mono text-[10px] tracking-[0.14em] text-slate-300/90 uppercase">
+              THIN-JOINTED KILN BRICK &bull; SANDSTONE EAST PORTAL &bull; LATERITE SUB-BASE
+            </div>
+          </div>
+
+          <div class="text-left sm:text-right space-y-0.5">
+            <div id="readout-mode" class="font-mono text-[10px] sm:text-[11px] tracking-[0.18em] text-archcyan uppercase">
+              MODE: RECONSTRUCTION
+            </div>
+            <div id="readout-state" class="font-mono text-[9.5px] tracking-[0.14em] text-slate-400 uppercase">
+              UPPER TIERS: 100% INTERPRETIVE MASSING &bull; EAST AXIS 090°
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3D ARCHITECTURAL RECONSTRUCTION ENGINE -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. VERIFIED ARCHITECTURAL EVIDENCE & STRUCTURAL ANNOTATIONS
+         Authority: Sambor Prei Kuk (Ishanapura) UNESCO World Heritage Dossier,
+         EFEO Architectural Inventories (Parmentier 1927; Dumarçay 1998;
+         Shimoda & Sambor Prei Kuk Conservation Project).
+      ========================================================================= */
+      const ARCHITECTURAL_EVIDENCE = [
+        {
+          id: 'octagonal_wall',
+          shortLabel: 'OCTAGONAL WALL & PILASTERS',
+          name: 'Octagonal Wall Body & Corner Pilasters',
+          function: 'Load-Bearing Sanctuary Enclosure (8 Planar Facets)',
+          material: 'Dressed Kiln-Fired Clay Brick',
+          context: 'Ishanapura (Sambor Prei Kuk), Early 7th Century CE',
+          statusTag: 'CONFIRMED EXTANT ARCHITECTURE',
+          interp: 'Confirmed architectural form preserved across multiple octagonal shrines at Sambor Prei Kuk (e.g., N7, S2, S7). Each planar face is framed by twin corner pilasters and a recessed central bay.',
+          notes: 'Unlike circular or purely square shrines, the octagonal masonry maintains crisp 135° exterior corner angles built from staggered horizontal courses of rubbed fired brick.',
+          position: { x: -1.42, y: 1.95, z: 1.42 },
+          camera: { theta: -0.68, phi: 1.18, radius: 6.8, lookY: 1.9 }
+        },
+        {
+          id: 'sandstone_portal',
+          shortLabel: 'EASTERN SANDSTONE PORTAL',
+          name: 'Eastern Sandstone Doorframe & Lintel Zone',
+          function: 'Primary Sanctuary Entrance (Garbhagriha Threshold)',
+          material: 'Fine-Grained Grey-Buff Sandstone within Brick Masonry',
+          context: 'Pre-Angkorian Sambor Prei Kuk Style (7th c. CE)',
+          statusTag: 'CONFIRMED STRUCTURAL SYSTEM',
+          interp: 'Confirmed structural hybrid: monolithic sandstone jambs, threshold sill, turned colonnettes, and lintel block carry concentrated opening loads while brick relieving courses rise above.',
+          notes: 'Oriented eastward, the thick masonry reveal leads into the dark interior sanctuary chamber housing the sacred pedestal.',
+          position: { x: 0.0, y: 1.72, z: 2.18 },
+          camera: { theta: 0.08, phi: 1.22, radius: 6.2, lookY: 1.65 }
+        },
+        {
+          id: 'thin_joint_brick',
+          shortLabel: 'THIN-JOINTED BRICKWORK',
+          name: 'Thin-Jointed Fired-Brick Masonry Courses',
+          function: 'Precision Structural & Molded Surface Construction',
+          material: 'Fired Clay Brick (~30 × 15 × 6.5 cm) & Organic Resin Binder',
+          context: 'Pre-Angkorian Khmer Brick Masonry Tradition',
+          statusTag: 'CONFIRMED MATERIAL TECHNIQUE',
+          interp: 'Verified through conservation microscopy: bricks were ground flat against adjacent courses and bonded with a thin vegetal/resin adhesive rather than thick lime-sand mortar.',
+          notes: 'Tightly fitted horizontal courses prevented moisture intrusion and allowed masons to carve and rub crisp moldings across cornices and pilaster capitals.',
+          position: { x: 1.88, y: 2.05, z: 0.78 },
+          camera: { theta: 0.96, phi: 1.2, radius: 5.1, lookY: 2.0 }
+        },
+        {
+          id: 'stepped_roof',
+          shortLabel: 'CORBELLED OCTAGONAL TIERS',
+          name: 'Telescoped Octagonal Superstructure (Prasada Tiers)',
+          function: 'Stepped Corbelled Vault & Exterior False Stories',
+          material: 'Corbelled Fired Brick (Confirmed Lower / Interpretive Crown)',
+          context: '7th-Century Octagonal Sanctuary Superstructure',
+          statusTag: 'EXTANT LOWER TIERS + INTERPRETIVE CROWN',
+          interp: 'Lower diminishing octagonal stories with miniature pilasters and stepped cornices survive on site; uppermost courses and capstone are presented as a restrained architectural massing reconstruction.',
+          notes: 'Internally, horizontal brick courses project inward by small increments on all eight sides to close the high corbelled sanctuary vault without true radial arches.',
+          position: { x: 0.85, y: 4.55, z: 1.15 },
+          camera: { theta: 0.42, phi: 1.08, radius: 7.6, lookY: 4.1 }
+        },
+        {
+          id: 'plinth_foundation',
+          shortLabel: 'MOLDED PLINTH & LATERITE BASE',
+          name: 'Stepped Octagonal Plinth (Adhishthana) & Sub-Base',
+          function: 'Perimeter Load Distribution & Moisture Plinth',
+          material: 'Molded Fired Brick over Laterite Block Sub-Foundation',
+          context: 'Stung Sen Terrace Soil Interface',
+          statusTag: 'CONFIRMED FOUNDATION INTERFACE',
+          interp: 'Documented in Sambor Prei Kuk conservation trenches: molded brick base courses rest upon leveled subterranean laterite blocks embedded in reddish-brown sandy-clay earth.',
+          notes: 'Stepped torus and recessed necking moldings elevate the sanctuary walls above seasonal monsoon surface runoff.',
+          position: { x: 1.38, y: 0.44, z: 1.65 },
+          camera: { theta: 0.55, phi: 1.26, radius: 6.4, lookY: 0.65 }
+        }
+      ];
+
+      const STRUCTURAL_GUIDE_LABELS = [
+        { text: 'OCTAGONAL SYMMETRY • 8 × 45° FACETS', pos: { x: 0, y: 0.14, z: 3.35 } },
+        { text: 'PLINTH DATUM +0.62M', pos: { x: -2.45, y: 0.62, z: 0.45 } },
+        { text: 'MAIN CORNICE +3.46M', pos: { x: -2.35, y: 3.46, z: 0.45 } },
+        { text: 'CORBELLED TIER AXIS', pos: { x: 1.95, y: 4.85, z: -0.2 } }
+      ];
+
+      /* =========================================================================
+         2. DETERMINISTIC PROCEDURAL NOISE UTILITIES
+      ========================================================================= */
+      function hash2(x, y) {
+        const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return h - Math.floor(h);
+      }
+
+      function valueNoise2D(x, y) {
+        const xi = Math.floor(x), yi = Math.floor(y);
+        const xf = x - xi, yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf);
+        const v = yf * yf * (3 - 2 * yf);
+        const n00 = hash2(xi, yi);
+        const n10 = hash2(xi + 1, yi);
+        const n01 = hash2(xi, yi + 1);
+        const n11 = hash2(xi + 1, yi + 1);
+        return ((n00 + (n10 - n00) * u) + ((n01 + (n11 - n01) * u) - (n00 + (n10 - n00) * u)) * v) * 2.0 - 1.0;
+      }
+
+      function fbm2(x, y, octaves = 4) {
+        let val = 0, amp = 0.5, freq = 1.0;
+        for (let i = 0; i < octaves; i++) {
+          val += amp * valueNoise2D(x * freq, y * freq);
+          freq *= 2.03;
+          amp *= 0.5;
+        }
+        return val;
+      }
+
+      function clamp01(v) {
+        return Math.max(0, Math.min(1, v));
+      }
+
+      /* =========================================================================
+         3. HIGH-RESOLUTION PROCEDURAL FIRED-BRICK & SANDSTONE MATERIAL MAPS
+         Generates authentic thin-jointed Sambor Prei Kuk brickwork:
+         - Individual brick courses with slight alignment/size irregularity
+         - Deep terracotta, burnt sienna, weathered red-brown & kiln-umbra tones
+         - Recessed dark joints, chipped edge wear, roughness variation & zero gloss
+      ========================================================================= */
+      function buildBrickTextures(isInterpretive = false) {
+        const W = 1024, H = 1024;
+        const diffCanvas = document.createElement('canvas');
+        diffCanvas.width = W; diffCanvas.height = H;
+        const dCtx = diffCanvas.getContext('2d');
+
+        const bumpCanvas = document.createElement('canvas');
+        bumpCanvas.width = W; bumpCanvas.height = H;
+        const bCtx = bumpCanvas.getContext('2d');
+
+        const roughCanvas = document.createElement('canvas');
+        roughCanvas.width = W; roughCanvas.height = H;
+        const rCtx = roughCanvas.getContext('2d');
+
+        // Base recessed joint fill (dark earthy shadow in thin rub-joints)
+        dCtx.fillStyle = isInterpretive ? '#2d1c16' : '#1f110c';
+        dCtx.fillRect(0, 0, W, H);
+
+        bCtx.fillStyle = '#181818';
+        bCtx.fillRect(0, 0, W, H);
+
+        rCtx.fillStyle = '#ffffff'; // 1.0 roughness in dusty joints
+        rCtx.fillRect(0, 0, W, H);
+
+        // 44 horizontal courses per tile repeat
+        const courses = 44;
+        let curY = 0;
+
+        for (let row = 0; row < courses; row++) {
+          const nominalH = H / courses;
+          // Slight course thickness irregularity
+          const rowJitter = (hash2(row, 3.7) - 0.5) * 2.2;
+          const courseH = Math.max(14, (row === courses - 1) ? (H - curY) : (nominalH + rowJitter));
+          const jointH = isInterpretive ? 1.5 : (1.7 + hash2(row, 9.1) * 0.9);
+
+          // Alternate stretcher/header rhythm across courses
+          const bricksInRow = (row % 3 === 1) ? 11 : 8;
+          const rowOffset = (row % 2) * (W / (bricksInRow * 2)) + (hash2(row, 5.2) - 0.5) * 8;
+
+          for (let col = -1; col <= bricksInRow; col++) {
+            const nominalW = W / bricksInRow;
+            const wVar = (hash2(col + 20, row) - 0.5) * 9.0;
+            const bx = col * nominalW + rowOffset + (wVar * 0.3);
+            const bw = nominalW - (isInterpretive ? 1.6 : (1.8 + hash2(col, row * 2.1) * 1.1));
+            const by = curY + (hash2(col * 1.7, row) - 0.5) * (isInterpretive ? 0.4 : 0.9);
+            const bh = courseH - jointH;
+
+            const seed = hash2(col + 37, row + 91);
+            const kilnShade = hash2(col * 3.1, row * 1.9);
+
+            // Authentic Sambor Prei Kuk terracotta / red-brown / weathered brown palette (never bright neon orange)
+            let r, g, b;
+            if (isInterpretive) {
+              // Subtle conservation distinction: slightly calmer, cleaner warm muted terracotta-buff
+              r = 128 + (seed - 0.5) * 14;
+              g = 76 + (seed - 0.5) * 10;
+              b = 56 + (seed - 0.5) * 8;
+            } else {
+              if (kilnShade < 0.22) {
+                // Kiln-darkened deep red-brown brick
+                r = 96 + seed * 18;
+                g = 46 + seed * 11;
+                b = 33 + seed * 9;
+              } else if (kilnShade < 0.76) {
+                // Classic weathered pre-Angkorian fired terracotta
+                r = 132 + (seed - 0.5) * 24;
+                g = 62 + (seed - 0.5) * 15;
+                b = 42 + (seed - 0.5) * 11;
+              } else {
+                // Warm burnt-ochre / weathered sienna brick
+                r = 146 + (seed - 0.5) * 18;
+                g = 75 + (seed - 0.5) * 14;
+                b = 49 + (seed - 0.5) * 10;
+              }
+            }
+
+            dCtx.fillStyle = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+            dCtx.fillRect(bx, by, bw, bh);
+
+            // Subtle darker edge wear / recessed perimeter shading on individual bricks
+            dCtx.strokeStyle = isInterpretive ? 'rgba(38, 22, 16, 0.25)' : 'rgba(28, 14, 10, 0.42)';
+            dCtx.lineWidth = 1.2;
+            dCtx.strokeRect(bx + 0.5, by + 0.5, Math.max(1, bw - 1), Math.max(1, bh - 1));
+
+            // Occasional chipped corner / pitted weathering pocket on extant bricks
+            if (!isInterpretive && hash2(col * 7.3, row * 4.1) > 0.74) {
+              const chipW = 4 + hash2(col, row) * 9;
+              const chipH = 3 + hash2(row, col) * 5;
+              const chipX = (hash2(col + 2, row) > 0.5) ? bx : (bx + bw - chipW);
+              const chipY = (hash2(col, row + 5) > 0.5) ? by : (by + bh - chipH);
+              dCtx.fillStyle = 'rgba(36, 20, 15, 0.65)';
+              dCtx.fillRect(chipX, chipY, chipW, chipH);
+            }
+
+            // Bump height per brick (slight relief variation from course to course)
+            const bLevel = Math.round(178 + (seed - 0.5) * (isInterpretive ? 22 : 46));
+            bCtx.fillStyle = `rgb(${bLevel}, ${bLevel}, ${bLevel})`;
+            bCtx.fillRect(bx + 0.6, by + 0.6, Math.max(1, bw - 1.2), Math.max(1, bh - 1.2));
+
+            // Soft bevel drop at brick edges in bump map
+            bCtx.strokeStyle = 'rgb(95, 95, 95)';
+            bCtx.lineWidth = 1.4;
+            bCtx.strokeRect(bx + 0.5, by + 0.5, Math.max(1, bw - 1), Math.max(1, bh - 1));
+
+            // Roughness per brick (matte fired clay: 215..248 out of 255 -> ~0.85..0.97 roughness)
+            const rLevel = Math.round(218 + kilnShade * 32);
+            rCtx.fillStyle = `rgb(${rLevel}, ${rLevel}, ${rLevel})`;
+            rCtx.fillRect(bx, by, bw, bh);
+          }
+
+          curY += courseH;
+        }
+
+        // Overlay fine clay grain & subtle vertical tropical weathering patina across entire masonry sheet
+        const dImg = dCtx.getImageData(0, 0, W, H);
+        const bImg = bCtx.getImageData(0, 0, W, H);
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const idx = (y * W + x) * 4;
+            const micro = (hash2(x * 0.7, y * 0.7) - 0.5) * 14;
+            const streak = fbm2(x * 0.025, y * 0.008, 3) * (isInterpretive ? 7 : 16);
+            const mossPatch = (!isInterpretive && fbm2(x * 0.015 + 11, y * 0.015 + 5, 3) > 0.34) ? 1 : 0;
+
+            let dr = dImg.data[idx] + micro - streak;
+            let dg = dImg.data[idx + 1] + micro * 0.8 - streak * 0.75;
+            let db = dImg.data[idx + 2] + micro * 0.7 - streak * 0.6;
+
+            // Restrained dark weathered patina / dry lichen hint in weathered zones
+            if (mossPatch) {
+              dr = dr * 0.84 + 10;
+              dg = dg * 0.88 + 13;
+              db = db * 0.86 + 10;
+            }
+
+            dImg.data[idx] = Math.max(12, Math.min(235, dr));
+            dImg.data[idx + 1] = Math.max(10, Math.min(215, dg));
+            dImg.data[idx + 2] = Math.max(10, Math.min(195, db));
+
+            const bGrain = Math.max(10, Math.min(250, bImg.data[idx] + micro * 1.3));
+            bImg.data[idx] = bGrain;
+            bImg.data[idx + 1] = bGrain;
+            bImg.data[idx + 2] = bGrain;
+          }
+        }
+        dCtx.putImageData(dImg, 0, 0);
+        bCtx.putImageData(bImg, 0, 0);
+
+        const wrapConfigure = (canvas, isSRGB) => {
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.anisotropy = 8;
+          if (isSRGB) tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        };
+
+        return {
+          map: wrapConfigure(diffCanvas, true),
+          bumpMap: wrapConfigure(bumpCanvas, false),
+          roughnessMap: wrapConfigure(roughCanvas, false)
+        };
+      }
+
+      function buildSandstoneTextures() {
+        const S = 512;
+        const dCan = document.createElement('canvas');
+        dCan.width = S; dCan.height = S;
+        const dCtx = dCan.getContext('2d');
+        const bCan = document.createElement('canvas');
+        bCan.width = S; bCan.height = S;
+        const bCtx = bCan.getContext('2d');
+
+        const dImg = dCtx.createImageData(S, S);
+        const bImg = bCtx.createImageData(S, S);
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const idx = (y * S + x) * 4;
+            const bed = fbm2(x * 0.02, y * 0.07, 3) * 16;
+            const grit = (hash2(x, y) - 0.5) * 14;
+            dImg.data[idx] = Math.max(40, Math.min(210, 126 + bed + grit));
+            dImg.data[idx + 1] = Math.max(40, Math.min(205, 119 + bed + grit));
+            dImg.data[idx + 2] = Math.max(38, Math.min(195, 108 + bed * 0.85 + grit));
+            dImg.data[idx + 3] = 255;
+
+            const bv = Math.max(20, Math.min(240, 135 + bed * 2 + grit * 2.2));
+            bImg.data[idx] = bv;
+            bImg.data[idx + 1] = bv;
+            bImg.data[idx + 2] = bv;
+            bImg.data[idx + 3] = 255;
+          }
+        }
+        dCtx.putImageData(dImg, 0, 0);
+        bCtx.putImageData(bImg, 0, 0);
+
+        const map = new THREE.CanvasTexture(dCan);
+        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        map.encoding = THREE.sRGBEncoding;
+
+        const bumpMap = new THREE.CanvasTexture(bCan);
+        bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+        return { map, bumpMap };
+      }
+
+      /* =========================================================================
+         4. THREE.JS LABORATORY SCENE, RENDERER & MUSEUM-GRADE 360° LIGHTING
+      ========================================================================= */
+      const viewportEl = document.getElementById('lab-viewport');
+      const canvasEl = document.getElementById('webgl-canvas');
+      const overlayEl = document.getElementById('overlay-markers');
+
+      if (typeof THREE === 'undefined') {
+        console.error('Three.js failed to load.');
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas: canvasEl,
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+      } catch (e) {
+        renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: false });
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.98; // Controlled highlights, zero orange blowout
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x080b12);
+      scene.fog = new THREE.FogExp2(0x080b12, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(37, 1, 0.15, 90);
+
+      // Deliberate Orbit Controller with Anti-Clipping Minimum Distance
+      const camControl = {
+        theta: 0.42,
+        phi: 1.15,
+        radius: 10.6,
+        targetTheta: 0.42,
+        targetPhi: 1.15,
+        targetRadius: 10.6,
+        lookAt: new THREE.Vector3(0, 2.35, 0),
+        targetLookAt: new THREE.Vector3(0, 2.35, 0),
+        minRadius: 4.15, // Prevents clipping inside octagonal masonry envelope
+        maxRadius: 17.5,
+        isDragging: false,
+        prevPointer: { x: 0, y: 0 },
+        pinchDist: 0
+      };
+
+      // Museum Architectural Visualization Lighting Setup
+      // 1. Balanced cool-sky / warm-earth hemisphere ambient fill so shadowed faces stay readable
+      const hemiLight = new THREE.HemisphereLight(0x9cb3cc, 0x453024, 0.64);
+      scene.add(hemiLight);
+
+      // 2. Soft Warm-Neutral Directional Key Light (Controlled azimuth, high-res contact shadows)
+      const keyLight = new THREE.DirectionalLight(0xfff1e0, 1.16);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1.0;
+      keyLight.shadow.camera.far = 28.0;
+      const sBound = 5.6;
+      keyLight.shadow.camera.left = -sBound;
+      keyLight.shadow.camera.right = sBound;
+      keyLight.shadow.camera.top = 7.8;
+      keyLight.shadow.camera.bottom = -1.8;
+      keyLight.shadow.bias = -0.00045;
+      scene.add(keyLight);
+
+      // 3. Cool Counter-Rim Light for 360° Edge Separation
+      const rimLight = new THREE.DirectionalLight(0x7fa2c4, 0.44);
+      scene.add(rimLight);
+
+      // 4. Gentle Secondary Fill so deep recessed brick joints remain legible on the shaded side
+      const fillLight = new THREE.DirectionalLight(0xd9c8b4, 0.26);
+      scene.add(fillLight);
+
+      // 5. Subtle Interior Sanctuary (*Garbhagriha*) Depth Glow inside Eastern Doorway
+      const cellaLight = new THREE.PointLight(0xc98b50, 0.38, 3.2, 2.0);
+      cellaLight.position.set(0, 1.45, 0.25);
+      scene.add(cellaLight);
+
+      function updateLightingAzimuth(deg) {
+        const rad = (deg * Math.PI) / 180;
+        keyLight.position.set(Math.sin(rad) * 9.5, 10.5, Math.cos(rad) * 9.5);
+        rimLight.position.set(-Math.sin(rad) * 9.0, 6.5, -Math.cos(rad) * 9.0);
+        fillLight.position.set(Math.cos(rad) * -7.5, 4.0, Math.sin(rad) * 7.5);
+      }
+      updateLightingAzimuth(38);
+
+      /* =========================================================================
+         5. MATERIALS: EXTANT FIRED BRICK, INTERPRETIVE UPPER BRICK, SANDSTONE & LATERITE
+      ========================================================================= */
+      const extantBrickMaps = buildBrickTextures(false);
+      extantBrickMaps.map.repeat.set(1.6, 1.6);
+      extantBrickMaps.bumpMap.repeat.set(1.6, 1.6);
+      extantBrickMaps.roughnessMap.repeat.set(1.6, 1.6);
+
+      const extantBrickMat = new THREE.MeshStandardMaterial({
+        map: extantBrickMaps.map,
+        bumpMap: extantBrickMaps.bumpMap,
+        bumpScale: 0.028,
+        roughnessMap: extantBrickMaps.roughnessMap,
+        roughness: 0.94,
+        metalness: 0.02
+      });
+
+      const interpBrickMaps = buildBrickTextures(true);
+      interpBrickMaps.map.repeat.set(1.4, 1.4);
+      interpBrickMaps.bumpMap.repeat.set(1.4, 1.4);
+      interpBrickMaps.roughnessMap.repeat.set(1.4, 1.4);
+
+      const interpBrickMat = new THREE.MeshStandardMaterial({
+        map: interpBrickMaps.map,
+        bumpMap: interpBrickMaps.bumpMap,
+        bumpScale: 0.022,
+        roughnessMap: interpBrickMaps.roughnessMap,
+        roughness: 0.92,
+        metalness: 0.02,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      const sandstoneMaps = buildSandstoneTextures();
+      const sandstoneMat = new THREE.MeshStandardMaterial({
+        map: sandstoneMaps.map,
+        bumpMap: sandstoneMaps.bumpMap,
+        bumpScale: 0.016,
+        roughness: 0.86,
+        metalness: 0.02
+      });
+
+      const lateriteMat = new THREE.MeshStandardMaterial({
+        color: 0x542b1e,
+        bumpMap: extantBrickMaps.bumpMap,
+        bumpScale: 0.045,
+        roughness: 0.97,
+        metalness: 0.02
+      });
+
+      const darkCellaMat = new THREE.MeshStandardMaterial({
+        color: 0x160e0b,
+        roughness: 0.98
+      });
+
+      /* =========================================================================
+         6. ARCHAEOLOGICAL GROUND CONTEXT PLANE (REPLACES ARTIFICIAL PALE PEDESTAL)
+         Contained irregular lateritic earth & accumulated soil base with soft feathered rim
+      ========================================================================= */
+      const groundGroup = new THREE.Group();
+      scene.add(groundGroup);
+
+      const groundRadius = 4.9;
+      const groundGeo = new THREE.CircleGeometry(groundRadius, 96, 0);
+      // Rebuild as dense polar disc so we can sculpt organic terrain micro-elevation & talus contact
+      const polarGeo = new THREE.RingGeometry(0.001, groundRadius, 96, 36);
+      polarGeo.rotateX(-Math.PI / 2);
+
+      const gPos = polarGeo.attributes.position;
+      const gCols = new Float32Array(gPos.count * 3);
+      const colEarthCenter = new THREE.Color(0x4d3224);   // Stung Sen lateritic sandy-loam
+      const colBrickTalus = new THREE.Color(0x633626);    // Soft accumulated brick-dust soil at plinth edge
+      const colHumus = new THREE.Color(0x363327);         // Forest floor humus patches
+      const colLabFloor = new THREE.Color(0x080b12);      // Seamless fade into dark lab space
+      const cTmp = new THREE.Color();
+
+      for (let i = 0; i < gPos.count; i++) {
+        let gx = gPos.getX(i);
+        let gz = gPos.getZ(i);
+        const r = Math.hypot(gx, gz);
+        const ang = Math.atan2(gz, gx);
+
+        // Irregular organic outer contour so it never reads as a rigid geometric pedestal
+        const edgeJitter = 1.0 + fbm2(Math.cos(ang) * 2.2, Math.sin(ang) * 2.2, 3) * 0.08;
+        gx *= edgeJitter;
+        gz *= edgeJitter;
+
+        // Soft accumulated soil rise right where foundation plinth meets earth (r ~ 2.45..2.9)
+        const plinthContact = Math.exp(-Math.pow((r - 2.55) / 0.45, 2)) * 0.075;
+        // Subtle natural ground undulation
+        const microRelief = fbm2(gx * 0.85, gz * 0.85, 3) * 0.045 * clamp01(1.0 - Math.max(0, (2.35 - r)));
+        // Flatten eastern threshold approach path slightly (z > 2.2, |x| < 0.75)
+        const pathFlatten = (gz > 2.1 && Math.abs(gx) < 0.75) ? 0.45 : 1.0;
+
+        const gy = (plinthContact + microRelief * pathFlatten) * clamp01(1.15 - r / groundRadius);
+        gPos.setXYZ(i, gx, gy, gz);
+
+        const nShade = fbm2(gx * 1.1 + 4.2, gz * 1.1 - 2.7, 3) * 0.5 + 0.5;
+        cTmp.copy(colEarthCenter).lerp(colHumus, nShade * 0.55);
+        if (r > 2.15 && r < 3.1) {
+          cTmp.lerp(colBrickTalus, Math.exp(-Math.pow((r - 2.58) / 0.38, 2)) * 0.65);
+        }
+
+        // Smooth vignette fade at perimeter into dark laboratory floor
+        if (r > 3.25) {
+          const fadeT = clamp01((r - 3.25) / (groundRadius - 3.25));
+          cTmp.lerp(colLabFloor, fadeT * fadeT * 0.96);
+        }
+
+        gCols[i * 3] = cTmp.r;
+        gCols[i * 3 + 1] = cTmp.g;
+        gCols[i * 3 + 2] = cTmp.b;
+      }
+      groundGeo.dispose();
+      polarGeo.setAttribute('color', new THREE.BufferAttribute(gCols, 3));
+      polarGeo.computeVertexNormals();
+
+      const groundMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.96,
+        metalness: 0.01,
+        bumpMap: sandstoneMaps.bumpMap,
+        bumpScale: 0.025
+      });
+      const groundMesh = new THREE.Mesh(polarGeo, groundMat);
+      groundMesh.receiveShadow = true;
+      groundGroup.add(groundMesh);
+
+      // Scattered weathered brick fragments & partially exposed laterite foundation stones around plinth contact
+      const debrisGeo = new THREE.BoxGeometry(0.18, 0.065, 0.11, 2, 1, 2);
+      const dPos = debrisGeo.attributes.position;
+      for (let i = 0; i < dPos.count; i++) {
+        const vx = dPos.getX(i), vy = dPos.getY(i), vz = dPos.getZ(i);
+        const chip = 1.0 + fbm2(vx * 18 + vy * 9, vz * 18, 2) * 0.22;
+        dPos.setXYZ(i, vx * chip, vy * chip, vz * chip);
+      }
+      debrisGeo.computeVertexNormals();
+
+      const DEBRIS_COUNT = 46;
+      const instDebris = new THREE.InstancedMesh(debrisGeo, extantBrickMat, DEBRIS_COUNT);
+      instDebris.castShadow = true;
+      instDebris.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+      let dPlaced = 0;
+      for (let i = 0; i < 80 && dPlaced < DEBRIS_COUNT; i++) {
+        const ang = hash2(i, 1.3) * Math.PI * 2;
+        // Keep eastern doorway approach step clear
+        if (Math.abs(Math.sin(ang) - 1.0) < 0.12 && Math.cos(ang) > -0.35 && Math.cos(ang) < 0.35) continue;
+        const rad = 2.52 + hash2(i, 4.8) * 1.15;
+        const dx = Math.cos(ang) * rad;
+        const dz = Math.sin(ang) * rad;
+        const s = 0.65 + hash2(i, 7.1) * 0.85;
+        dummy.position.set(dx, 0.035 * s, dz);
+        dummy.rotation.set((hash2(i, 2.2) - 0.5) * 0.25, hash2(i, 5.5) * Math.PI * 2, (hash2(i, 8.9) - 0.5) * 0.25);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        instDebris.setMatrixAt(dPlaced++, dummy.matrix);
+      }
+      instDebris.count = dPlaced;
+      instDebris.instanceMatrix.needsUpdate = true;
+      groundGroup.add(instDebris);
+
+      /* =========================================================================
+         7. REBUILD THE OCTAGONAL BRICK PRASAT ARCHITECTURE
+         - Deliberate planar 8-sided geometry (circumradius -> apothem = R * cos(22.5°))
+         - Zero accidental low-poly faceting on moldings or turned colonnettes
+         - True wall thickness, recessed facet bays, corner pilasters, molded plinth,
+           stepped corbelled cornices, eastern sandstone portal & interior sanctuary!
+      ========================================================================= */
+      const prasatGroup = new THREE.Group();
+      scene.add(prasatGroup);
+
+      const extantGroup = new THREE.Group();
+      const interpretiveGroup = new THREE.Group();
+      const weatheredTopGroup = new THREE.Group(); // Exposed extant corbelled brick crown when slider < 100%
+      prasatGroup.add(extantGroup, interpretiveGroup, weatheredTopGroup);
+
+      const COS_22_5 = Math.cos(Math.PI / 8); // 0.9238795
+      const SIN_22_5 = Math.sin(Math.PI / 8); // 0.3826834
+      const TAN_22_5 = Math.tan(Math.PI / 8); // 0.41421356
+
+      /**
+       * Helper: Creates a crisp, architecturally UV-mapped regular octagonal prism ring/tier
+       * with subtle brick-arris micro-chamfering and organic masonry weathering jitter.
+       * Flat-shaded normals on the 8 vertical facets preserve deliberate octagonal planar faces!
+       */
+      function createOctagonalCourseBand(apothemBottom, apothemTop, height, yBottom, material, uvScale = 1.0, weatherAmt = 0.008) {
+        const rBot = apothemBottom / COS_22_5;
+        const rTop = apothemTop / COS_22_5;
+        // Subdivide height & radial segments per face? No—CylinderGeometry with radialSegments=8 rotated by PI/8
+        // places flat faces perpendicular to cardinal & diagonal axes (Face +Z = East Entrance!).
+        const geo = new THREE.CylinderGeometry(rTop, rBot, height, 8, Math.max(2, Math.round(height * 8)), false);
+        geo.rotateY(Math.PI / 8);
+
+        // Convert to non-indexed so each of the 8 octagonal planar faces has crisp architectural edge normals
+        const nonIdx = geo.toNonIndexed();
+        geo.dispose();
+
+        const pos = nonIdx.attributes.position;
+        const uv = nonIdx.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i);
+          let y = pos.getY(i);
+          let z = pos.getZ(i);
+          if (weatherAmt > 0) {
+            const n = fbm2(x * 3.4 + y * 5.2, z * 3.4 - y * 2.8, 2) * weatherAmt;
+            x += n;
+            z += n;
+          }
+          pos.setXYZ(i, x, y, z);
+          // Uniform world-space masonry UV scale so brick courses match size across every tier!
+          uv.setXY(i, uv.getX(i) * (apothemBottom * 2.6 * uvScale), ((y + height * 0.5) * 0.42 * uvScale));
+        }
+        nonIdx.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(nonIdx, material);
+        mesh.position.y = yBottom + height * 0.5;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      /**
+       * Helper: Builds an articulated 8-sided sanctuary story (*tala*) face-by-face!
+       * Every one of the 8 faces gets:
+       *  - Recessed central masonry wall plane
+       *  - Twin projecting corner pilasters with base & capital moldings
+       *  - Central architectural relief panel / blind niche (or open Eastern Sanctuary Portal on Face 0)
+       */
+      function buildArticulatedOctagonStory(cfg) {
+        const {
+          apothem,         // Distance from center to outer pilaster plane
+          yBase,
+          height,
+          hasOpenPortal,   // True for main ground story (+Z = East entrance)
+          material,
+          scaleFactor = 1.0
+        } = cfg;
+
+        const storyGroup = new THREE.Group();
+        const faceWidth = 2.0 * apothem * TAN_22_5; // Exact width of one octagonal side
+
+        // 1. Core Continuous Octagonal Recessed Wall Mass (recessed slightly behind pilasters for deep shadow lines)
+        const recessDepth = 0.065 * scaleFactor;
+        const coreWallApothem = apothem - recessDepth;
+
+        if (hasOpenPortal) {
+          // Build hollow octagonal masonry shell around internal sanctuary cella (*garbhagriha*)
+          // For faces 1..7, solid thick wall blocks; for face 0 (+Z East), flank piers + over-lintel wall leaving portal void!
+          const wallThickness = 0.62;
+          for (let f = 0; f < 8; f++) {
+            const angle = f * (Math.PI / 4); // f=0 faces +Z (East)
+            const faceContainer = new THREE.Group();
+            faceContainer.rotation.y = angle;
+
+            if (f === 0) {
+              // East Entrance Face: Left & Right Thick Masonry Piers + Upper Over-Portal Wall
+              const openW = 0.76;
+              const openH = 1.66;
+              const pierW = (faceWidth - openW) * 0.5;
+
+              const pierGeo = new THREE.BoxGeometry(pierW, height, wallThickness, 2, 8, 3);
+              mapBoxWorldUV(pierGeo, 0.42);
+              const leftPier = new THREE.Mesh(pierGeo, material);
+              leftPier.position.set(-(openW * 0.5 + pierW * 0.5), yBase + height * 0.5, coreWallApothem - wallThickness * 0.5);
+              leftPier.castShadow = leftPier.receiveShadow = true;
+
+              const rightPier = new THREE.Mesh(pierGeo, material);
+              rightPier.position.set((openW * 0.5 + pierW * 0.5), yBase + height * 0.5, coreWallApothem - wallThickness * 0.5);
+              rightPier.castShadow = rightPier.receiveShadow = true;
+
+              const headerH = Math.max(0.2, height - openH);
+              const headerGeo = new THREE.BoxGeometry(openW + 0.04, headerH, wallThickness, 3, 4, 3);
+              mapBoxWorldUV(headerGeo, 0.42);
+              const headerWall = new THREE.Mesh(headerGeo, material);
+              headerWall.position.set(0, yBase + openH + headerH * 0.5, coreWallApothem - wallThickness * 0.5);
+              headerWall.castShadow = headerWall.receiveShadow = true;
+
+              faceContainer.add(leftPier, rightPier, headerWall);
+            } else {
+              // Solid thick octagonal wall facet
+              const facetGeo = new THREE.BoxGeometry(faceWidth + 0.06, height, wallThickness, 4, 10, 2);
+              mapBoxWorldUV(facetGeo, 0.42);
+              const facetMesh = new THREE.Mesh(facetGeo, material);
+              facetMesh.position.set(0, yBase + height * 0.5, coreWallApothem - wallThickness * 0.5);
+              facetMesh.castShadow = facetMesh.receiveShadow = true;
+              faceContainer.add(facetMesh);
+            }
+            storyGroup.add(faceContainer);
+          }
+
+          // Dark Recessed Interior Sanctuary Chamber (*Garbhagriha*) Floor, Back Cella Liner & Sacred Yoni/Pedestal
+          const cellaFloor = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.32, 0.1, 8), sandstoneMat);
+          cellaFloor.rotation.y = Math.PI / 8;
+          cellaFloor.position.y = yBase + 0.04;
+          cellaFloor.receiveShadow = true;
+          storyGroup.add(cellaFloor);
+
+          const cellaCeiling = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.28, 1.4, 8, 4, true), darkCellaMat);
+          cellaCeiling.rotation.y = Math.PI / 8;
+          cellaCeiling.position.y = yBase + height - 0.3;
+          storyGroup.add(cellaCeiling);
+
+          // Interior Sandstone Sanctuary Pedestal (*Snanadroni / Yoni* silhouette visible inside doorway)
+          const innerPedestalBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.24, 0.46), sandstoneMat);
+          innerPedestalBase.position.set(0, yBase + 0.2, 0.0);
+          const innerPedestalTop = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.09, 0.54), sandstoneMat);
+          innerPedestalTop.position.set(0, yBase + 0.36, 0.0);
+          storyGroup.add(innerPedestalBase, innerPedestalTop);
+        } else {
+          // Upper Superstructure Octagonal Story Core Mass
+          const core = createOctagonalCourseBand(coreWallApothem, coreWallApothem * 0.992, height, yBase, material, 1.0, 0.006);
+          storyGroup.add(core);
+        }
+
+        // 2. Articulate All 8 Octagonal Faces: Corner Pilasters, Capitals, Bases & Framed Wall Bays
+        const pilasterW = faceWidth * 0.17;
+        const pilasterD = recessDepth + 0.03 * scaleFactor;
+        const pilasterOffset = faceWidth * 0.5 - pilasterW * 0.54;
+
+        const pilGeo = new THREE.BoxGeometry(pilasterW, height, pilasterD, 2, 10, 2);
+        mapBoxWorldUV(pilGeo, 0.42);
+
+        const capH = 0.11 * scaleFactor;
+        const capGeo = new THREE.BoxGeometry(pilasterW * 1.18, capH, pilasterD * 1.28, 2, 2, 2);
+        mapBoxWorldUV(capGeo, 0.42);
+
+        const baseMoldH = 0.13 * scaleFactor;
+        const baseMoldGeo = new THREE.BoxGeometry(pilasterW * 1.16, baseMoldH, pilasterD * 1.25, 2, 2, 2);
+        mapBoxWorldUV(baseMoldGeo, 0.42);
+
+        // Central architectural framed relief panel on non-entrance faces (characteristic of Sambor Prei Kuk)
+        const panelFrameW = faceWidth * 0.42;
+        const panelFrameH = height * 0.64;
+        const panelPostW = 0.065 * scaleFactor;
+        const panelPostGeo = new THREE.BoxGeometry(panelPostW, panelFrameH, recessDepth * 0.85, 1, 6, 1);
+        mapBoxWorldUV(panelPostGeo, 0.42);
+        const panelPedimentGeo = new THREE.BoxGeometry(panelFrameW + 0.05 * scaleFactor, 0.12 * scaleFactor, recessDepth * 1.05, 2, 2, 1);
+        mapBoxWorldUV(panelPedimentGeo, 0.42);
+        const panelCrownGeo = new THREE.BoxGeometry(panelFrameW * 0.68, 0.09 * scaleFactor, recessDepth * 0.95, 2, 1, 1);
+        mapBoxWorldUV(panelCrownGeo, 0.42);
+
+        for (let f = 0; f < 8; f++) {
+          const faceGroup = new THREE.Group();
+          faceGroup.rotation.y = f * (Math.PI / 4);
+          const zPlane = coreWallApothem + pilasterD * 0.42;
+
+          // Left & Right Corner Pilasters framing this octagonal facet
+          [-pilasterOffset, pilasterOffset].forEach(px => {
+            const pMesh = new THREE.Mesh(pilGeo, material);
+            pMesh.position.set(px, yBase + height * 0.5, zPlane);
+            pMesh.castShadow = pMesh.receiveShadow = true;
+
+            const cMesh = new THREE.Mesh(capGeo, material);
+            cMesh.position.set(px, yBase + height - capH * 0.55, zPlane + 0.01 * scaleFactor);
+            cMesh.castShadow = cMesh.receiveShadow = true;
+
+            const cSubMesh = new THREE.Mesh(capGeo, material);
+            cSubMesh.scale.set(0.92, 0.7, 0.92);
+            cSubMesh.position.set(px, yBase + height - capH * 1.45, zPlane);
+
+            const bMesh = new THREE.Mesh(baseMoldGeo, material);
+            bMesh.position.set(px, yBase + baseMoldH * 0.5, zPlane + 0.01 * scaleFactor);
+            bMesh.castShadow = bMesh.receiveShadow = true;
+
+            faceGroup.add(pMesh, cMesh, cSubMesh, bMesh);
+          });
+
+          // Central Bay Treatment
+          if (hasOpenPortal && f === 0) {
+            // Build Authentic Pre-Angkorian Structural Sandstone Eastern Portal + Brick Relieving Pediment!
+            buildEasternSandstonePortal(faceGroup, yBase, coreWallApothem);
+          } else {
+            // Engaged Brick Architectural Panel / Blind Sanctuary Niche Frame (*Prasada* Wall Relief Frame)
+            const pyCenter = yBase + height * 0.46;
+            const lPost = new THREE.Mesh(panelPostGeo, material);
+            lPost.position.set(-panelFrameW * 0.5, pyCenter, coreWallApothem + recessDepth * 0.35);
+            lPost.castShadow = lPost.receiveShadow = true;
+
+            const rPost = new THREE.Mesh(panelPostGeo, material);
+            rPost.position.set(panelFrameW * 0.5, pyCenter, coreWallApothem + recessDepth * 0.35);
+            rPost.castShadow = rPost.receiveShadow = true;
+
+            const pedLow = new THREE.Mesh(panelPedimentGeo, material);
+            pedLow.position.set(0, pyCenter + panelFrameH * 0.5 + 0.05 * scaleFactor, coreWallApothem + recessDepth * 0.42);
+            pedLow.castShadow = pedLow.receiveShadow = true;
+
+            const pedHigh = new THREE.Mesh(panelCrownGeo, material);
+            pedHigh.position.set(0, pyCenter + panelFrameH * 0.5 + 0.14 * scaleFactor, coreWallApothem + recessDepth * 0.4);
+            pedHigh.castShadow = pedHigh.receiveShadow = true;
+
+            const sill = new THREE.Mesh(panelPedimentGeo, material);
+            sill.scale.set(0.96, 0.75, 0.9);
+            sill.position.set(0, pyCenter - panelFrameH * 0.5 - 0.03 * scaleFactor, coreWallApothem + recessDepth * 0.38);
+
+            faceGroup.add(lPost, rPost, pedLow, pedHigh, sill);
+          }
+
+          storyGroup.add(faceGroup);
+        }
+
+        return storyGroup;
+      }
+
+      // Utility: Apply consistent world-scale masonry UVs to any BoxGeometry
+      function mapBoxWorldUV(boxGeo, scale = 0.42) {
+        const pos = boxGeo.attributes.position;
+        const norm = boxGeo.attributes.normal;
+        const uv = boxGeo.attributes.uv;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i));
+          if (ny > 0.6) {
+            uv.setXY(i, x * scale, z * scale);
+          } else if (nx > 0.6) {
+            uv.setXY(i, z * scale, y * scale);
+          } else {
+            uv.setXY(i, x * scale, y * scale);
+          }
+        }
+        uv.needsUpdate = true;
+      }
+
+      // Helper: Smooth high-resolution pre-Angkorian sandstone portal frame on Face 0 (+Z East)
+      function buildEasternSandstonePortal(container, yBase, wallZ) {
+        const openW = 0.74;
+        const openH = 1.64;
+
+        // 1. Stepped Sandstone Threshold Sill & Entrance Access Steps descending to ground
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.11, 0.72), sandstoneMat);
+        sill.position.set(0, yBase + 0.04, wallZ - 0.16);
+        sill.castShadow = sill.receiveShadow = true;
+        container.add(sill);
+
+        // Exterior Eastern Staircase (3 stepped sandstone/brick threshold treads from y=0.04 up to yBase=0.62)
+        const steps = [
+          { w: 1.34, h: 0.18, d: 0.44, y: 0.09, z: wallZ + 0.52 },
+          { w: 1.22, h: 0.18, d: 0.36, y: 0.27, z: wallZ + 0.34 },
+          { w: 1.14, h: 0.18, d: 0.28, y: 0.45, z: wallZ + 0.18 }
+        ];
+        steps.forEach(st => {
+          const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(st.w, st.h, st.d), sandstoneMat);
+          stepMesh.position.set(0, st.y, st.z);
+          stepMesh.castShadow = stepMesh.receiveShadow = true;
+          container.add(stepMesh);
+        });
+
+        // 2. Monolithic Vertical Sandstone Doorjambs
+        const jambGeo = new THREE.BoxGeometry(0.13, openH, 0.66);
+        const lJamb = new THREE.Mesh(jambGeo, sandstoneMat);
+        lJamb.position.set(-(openW * 0.5 + 0.05), yBase + openH * 0.5 + 0.05, wallZ - 0.2);
+        lJamb.castShadow = lJamb.receiveShadow = true;
+
+        const rJamb = new THREE.Mesh(jambGeo, sandstoneMat);
+        rJamb.position.set((openW * 0.5 + 0.05), yBase + openH * 0.5 + 0.05, wallZ - 0.2);
+        rJamb.castShadow = rJamb.receiveShadow = true;
+        container.add(lJamb, rJamb);
+
+        // 3. Turned Sandstone Colonnettes (Smooth 24-segment turned lathe profile—zero low-poly faceting!)
+        const colPts = [
+          new THREE.Vector2(0.0, 0.0),
+          new THREE.Vector2(0.075, 0.0),
+          new THREE.Vector2(0.075, 0.12),
+          new THREE.Vector2(0.052, 0.18),
+          new THREE.Vector2(0.058, 0.55),
+          new THREE.Vector2(0.072, 0.82), // central decorative ring molding
+          new THREE.Vector2(0.056, 0.88),
+          new THREE.Vector2(0.054, 1.38),
+          new THREE.Vector2(0.078, 1.48), // lotus bulb capital
+          new THREE.Vector2(0.088, 1.58),
+          new THREE.Vector2(0.0, 1.58)
+        ];
+        const colLatheGeo = new THREE.LatheGeometry(colPts, 24);
+        [-0.51, 0.51].forEach(cx => {
+          const colMesh = new THREE.Mesh(colLatheGeo, sandstoneMat);
+          colMesh.position.set(cx, yBase + 0.09, wallZ + 0.11);
+          colMesh.castShadow = colMesh.receiveShadow = true;
+          container.add(colMesh);
+        });
+
+        // 4. Decorative Sandstone Lintel Block (*Makara*-arch relief massing without unverified figurative invention)
+        const lintelGeo = new THREE.BoxGeometry(1.16, 0.25, 0.24, 8, 3, 2);
+        const lPos = lintelGeo.attributes.position;
+        for (let i = 0; i < lPos.count; i++) {
+          const lx = lPos.getX(i), ly = lPos.getY(i), lz = lPos.getZ(i);
+          if (lz > 0.05) {
+            // Gentle double-arc pre-Angkorian Sambor Prei Kuk lintel relief contour
+            const arc = Math.sin(clamp01((Math.abs(lx) / 0.54)) * Math.PI) * 0.028;
+            const medallion = Math.exp(-Math.pow(lx / 0.11, 2)) * 0.032;
+            lPos.setZ(i, lz + arc + medallion - Math.abs(ly) * 0.12);
+          }
+        }
+        lintelGeo.computeVertexNormals();
+        const lintelMesh = new THREE.Mesh(lintelGeo, sandstoneMat);
+        lintelMesh.position.set(0, yBase + 1.79, wallZ + 0.11);
+        lintelMesh.castShadow = lintelMesh.receiveShadow = true;
+        container.add(lintelMesh);
+
+        // 5. Stepped Corbelled Brick Relieving Pediment / Tympanum Niche above Sandstone Lintel
+        const pedTiers = [
+          { w: 1.18, h: 0.12, d: 0.15, y: yBase + 1.98 },
+          { w: 0.96, h: 0.13, d: 0.14, y: yBase + 2.11 },
+          { w: 0.68, h: 0.13, d: 0.13, y: yBase + 2.24 },
+          { w: 0.38, h: 0.10, d: 0.12, y: yBase + 2.35 }
+        ];
+        pedTiers.forEach(pt => {
+          const pGeo = new THREE.BoxGeometry(pt.w, pt.h, pt.d);
+          mapBoxWorldUV(pGeo, 0.42);
+          const pMesh = new THREE.Mesh(pGeo, extantBrickMat);
+          pMesh.position.set(0, pt.y, wallZ + 0.07);
+          pMesh.castShadow = pMesh.receiveShadow = true;
+          container.add(pMesh);
+        });
+      }
+
+      /**
+       * Helper: Builds a Multi-Course Stepped Octagonal Entablature / Cornice Assembly
+       * (Architrave -> Recessed Dentil Frieze -> Projecting Corbelled Brick Cornice Courses)
+       */
+      function buildOctagonalCornice(apothemBase, yStart, scale, material) {
+        const g = new THREE.Group();
+        const bands = [
+          { aOff: 0.02 * scale,  h: 0.09 * scale }, // Architrave course
+          { aOff: -0.03 * scale, h: 0.11 * scale }, // Recessed necking / frieze shadow band
+          { aOff: 0.05 * scale,  h: 0.08 * scale }, // Lower corbel projection
+          { aOff: 0.11 * scale,  h: 0.09 * scale }, // Main projecting drip cornice
+          { aOff: 0.06 * scale,  h: 0.07 * scale }, // Upper setback course
+          { aOff: -0.04 * scale, h: 0.07 * scale }  // Blocking course transition to next tier
+        ];
+
+        let curY = yStart;
+        bands.forEach(b => {
+          const mesh = createOctagonalCourseBand(
+            apothemBase + b.aOff,
+            apothemBase + b.aOff,
+            b.h,
+            curY,
+            material,
+            1.0,
+            0.006
+          );
+          g.add(mesh);
+          curY += b.h;
+        });
+
+        // Subtle miniature brick dentil / modillion blocks inside the recessed frieze band across all 8 faces
+        const friezeY = yStart + 0.145 * scale;
+        const friezeApothem = apothemBase + 0.015 * scale;
+        const faceW = 2.0 * apothemBase * TAN_22_5;
+        const dentilCount = Math.max(4, Math.round(7 * scale));
+        const dentilGeo = new THREE.BoxGeometry(0.065 * scale, 0.07 * scale, 0.06 * scale);
+        mapBoxWorldUV(dentilGeo, 0.42);
+
+        for (let f = 0; f < 8; f++) {
+          const fg = new THREE.Group();
+          fg.rotation.y = f * (Math.PI / 4);
+          for (let d = 0; d < dentilCount; d++) {
+            const tx = ((d + 0.5) / dentilCount - 0.5) * (faceW * 0.82);
+            const dm = new THREE.Mesh(dentilGeo, material);
+            dm.position.set(tx, friezeY, friezeApothem);
+            dm.castShadow = true;
+            fg.add(dm);
+          }
+          g.add(fg);
+        }
+
+        return { group: g, topY: curY };
+      }
+
+      /* -------------------------------------------------------------------------
+         ASSEMBLE COMPLETE OCTAGONAL PRASAT FROM LATERITE SUB-BASE TO CROWN
+      ------------------------------------------------------------------------- */
+      // A. Sub-Surface Laterite Foundation & Molded Octagonal Brick Plinth (*Adhishthana*, y = 0.0 to 0.62m)
+      extantGroup.add(createOctagonalCourseBand(2.48, 2.46, 0.12, 0.0, lateriteMat, 1.0, 0.014));      // Exposed laterite footing
+      extantGroup.add(createOctagonalCourseBand(2.38, 2.34, 0.11, 0.12, extantBrickMat, 1.0, 0.009)); // Lower brick plinth (*upana*)
+      extantGroup.add(createOctagonalCourseBand(2.34, 2.24, 0.09, 0.23, extantBrickMat, 1.0, 0.007)); // Chamfered torus molding (*kumuda*)
+      extantGroup.add(createOctagonalCourseBand(2.15, 2.15, 0.11, 0.32, extantBrickMat, 1.0, 0.006)); // Deep recessed shadow necking (*kantha*)
+      extantGroup.add(createOctagonalCourseBand(2.26, 2.26, 0.10, 0.43, extantBrickMat, 1.0, 0.007)); // Projecting upper plinth cap (*pattika*)
+      extantGroup.add(createOctagonalCourseBand(2.14, 2.12, 0.09, 0.53, extantBrickMat, 1.0, 0.006)); // Wall base setback (*vedika*)
+
+      // B. Main Ground Sanctuary Octagonal Wall Body (*Bhitti*, y = 0.62 to 3.12m)
+      const mainWallStory = buildArticulatedOctagonStory({
+        apothem: 2.08,
+        yBase: 0.62,
+        height: 2.50,
+        hasOpenPortal: true,
+        material: extantBrickMat,
+        scaleFactor: 1.0
+      });
+      extantGroup.add(mainWallStory);
+
+      // C. Primary Multi-Course Stepped Octagonal Entablature & Cornice (y = 3.12 to 3.63m)
+      const mainCornice = buildOctagonalCornice(2.08, 3.12, 1.0, extantBrickMat);
+      extantGroup.add(mainCornice.group);
+
+      // D. First Telescoped Superstructure Story — Tala 1 (Extant Confirmed Brick Tier, y = 3.63 to 4.78m)
+      const tier1PlinthY = mainCornice.topY;
+      extantGroup.add(createOctagonalCourseBand(1.74, 1.72, 0.12, tier1PlinthY, extantBrickMat, 1.0, 0.007));
+      const tier1Story = buildArticulatedOctagonStory({
+        apothem: 1.66,
+        yBase: tier1PlinthY + 0.12,
+        height: 0.72,
+        hasOpenPortal: false,
+        material: extantBrickMat,
+        scaleFactor: 0.74
+      });
+      extantGroup.add(tier1Story);
+      const tier1Cornice = buildOctagonalCornice(1.66, tier1PlinthY + 0.84, 0.76, extantBrickMat);
+      extantGroup.add(tier1Cornice.group);
+
+      // E. Weathered Extant Corbelled Crown (Visible when Slider reveals extant ruin conservation state < 90%)
+      const wBaseY = tier1Cornice.topY;
+      for (let c = 0; c < 6; c++) {
+        const cApo = 1.32 - c * 0.11;
+        const wBand = createOctagonalCourseBand(cApo, cApo - 0.04, 0.085, wBaseY + c * 0.08, extantBrickMat, 1.0, 0.028);
+        weatheredTopGroup.add(wBand);
+      }
+
+      // F. Interpretive Upper Superstructure Tiers — Tala 2, Tala 3 & Octagonal Crown Capstone
+      // (Controlled smoothly by the preserved Lab Slider; distinct restrained interpretive fired-brick material!)
+      const tier2BaseY = tier1Cornice.topY;
+      interpretiveGroup.add(createOctagonalCourseBand(1.36, 1.34, 0.10, tier2BaseY, interpBrickMat, 1.0, 0.004));
+      const tier2Story = buildArticulatedOctagonStory({
+        apothem: 1.28,
+        yBase: tier2BaseY + 0.10,
+        height: 0.56,
+        hasOpenPortal: false,
+        material: interpBrickMat,
+        scaleFactor: 0.58
+      });
+      interpretiveGroup.add(tier2Story);
+      const tier2Cornice = buildOctagonalCornice(1.28, tier2BaseY + 0.66, 0.60, interpBrickMat);
+      interpretiveGroup.add(tier2Cornice.group);
+
+      // Tala 3 (Uppermost False Story)
+      const tier3BaseY = tier2Cornice.topY;
+      interpretiveGroup.add(createOctagonalCourseBand(0.98, 0.96, 0.08, tier3BaseY, interpBrickMat, 1.0, 0.003));
+      const tier3Story = buildArticulatedOctagonStory({
+        apothem: 0.92,
+        yBase: tier3BaseY + 0.08,
+        height: 0.42,
+        hasOpenPortal: false,
+        material: interpBrickMat,
+        scaleFactor: 0.44
+      });
+      interpretiveGroup.add(tier3Story);
+      const tier3Cornice = buildOctagonalCornice(0.92, tier3BaseY + 0.50, 0.46, interpBrickMat);
+      interpretiveGroup.add(tier3Cornice.group);
+
+      // Restrained Stepped Octagonal Brick Crown & Lotus-Molded Capstone Termination (Not a simple cone!)
+      let crownY = tier3Cornice.topY;
+      const crownSteps = [
+        { a1: 0.68, a2: 0.62, h: 0.10 },
+        { a1: 0.54, a2: 0.46, h: 0.10 },
+        { a1: 0.38, a2: 0.28, h: 0.11 },
+        { a1: 0.22, a2: 0.11, h: 0.12 }
+      ];
+      crownSteps.forEach(cs => {
+        interpretiveGroup.add(createOctagonalCourseBand(cs.a1, cs.a2, cs.h, crownY, interpBrickMat, 1.0, 0.003));
+        crownY += cs.h;
+      });
+
+      /* =========================================================================
+         8. OPTIONAL ULTRA-THIN CYAN ARCHITECTURAL ANALYSIS OVERLAYS & GROUND GRID
+         (Hidden in clean RECONSTRUCTION mode; revealed cleanly in STRUCTURE mode)
+      ========================================================================= */
+      const structureOverlayGroup = new THREE.Group();
+      structureOverlayGroup.visible = false;
+      scene.add(structureOverlayGroup);
+
+      const cyanPrimaryLineMat = new THREE.LineBasicMaterial({
+        color: 0x48c9b0,
+        transparent: true,
+        opacity: 0.0
+      });
+      const goldAxisLineMat = new THREE.LineBasicMaterial({
+        color: 0xc8a45d,
+        transparent: true,
+        opacity: 0.0
+      });
+
+      // Helper to build octagonal wireframe ring at specific elevation & apothem
+      function createOctagonGuideRing(apothem, y, mat) {
+        const r = apothem / COS_22_5;
+        const pts = [];
+        for (let i = 0; i <= 8; i++) {
+          const a = (i * Math.PI) / 4 + Math.PI / 8;
+          pts.push(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r));
+        }
+        return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
+      }
+
+      // Key Horizontal Octagonal Proportional Rings (Plinth, Main Cornice, Tier 1, Tier 2, Crown)
+      [
+        { a: 2.52, y: 0.04 },
+        { a: 2.14, y: 0.62 },
+        { a: 2.22, y: 3.46 },
+        { a: 1.72, y: 4.82 },
+        { a: 1.32, y: 5.78 }
+      ].forEach(ring => {
+        structureOverlayGroup.add(createOctagonGuideRing(ring.a, ring.y, cyanPrimaryLineMat));
+      });
+
+      // 8 Radial Symmetry Axes on Ground + Central Vertical Plumb Axis + East Cardinal Axis
+      const axisPts = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        axisPts.push(
+          new THREE.Vector3(0, 0.05, 0),
+          new THREE.Vector3(Math.sin(a) * 3.55, 0.05, Math.cos(a) * 3.55)
+        );
+      }
+      // Vertical corner plumb lines showing stepped octagonal batter & telescoping harmonic ratio
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4 + Math.PI / 8;
+        const rBase = 2.14 / COS_22_5;
+        const rTop = 2.14 / COS_22_5;
+        axisPts.push(
+          new THREE.Vector3(Math.sin(a) * rBase, 0.62, Math.cos(a) * rBase),
+          new THREE.Vector3(Math.sin(a) * rTop, 3.46, Math.cos(a) * rTop),
+          new THREE.Vector3(Math.sin(a) * rTop, 3.46, Math.cos(a) * rTop),
+          new THREE.Vector3(Math.sin(a) * (0.35 / COS_22_5), 6.55, Math.cos(a) * (0.35 / COS_22_5))
+        );
+      }
+      structureOverlayGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(axisPts), cyanPrimaryLineMat));
+
+      // Central Sanctuary Vertical Axis & East Sanctuary Alignment Axis (Gold accent)
+      const sacredAxesPts = [
+        new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(0, 6.95, 0),
+        new THREE.Vector3(0, 0.06, -3.7), new THREE.Vector3(0, 0.06, 4.15)
+      ];
+      structureOverlayGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sacredAxesPts), goldAxisLineMat));
+
+      // Optional Subtle Dark-Cyan Analytical Ground Grid
+      const gridGroup = new THREE.Group();
+      gridGroup.visible = false;
+      scene.add(gridGroup);
+
+      const gridPts = [];
+      const gridSpan = 4.5;
+      const gridStep = 0.5; // Precise 0.5-meter archaeological conservation grid
+      for (let g = -gridSpan; g <= gridSpan + 0.001; g += gridStep) {
+        gridPts.push(
+          new THREE.Vector3(g, 0.012, -gridSpan), new THREE.Vector3(g, 0.012, gridSpan),
+          new THREE.Vector3(-gridSpan, 0.012, g), new THREE.Vector3(gridSpan, 0.012, g)
+        );
+      }
+      const analyticalGridMat = new THREE.LineBasicMaterial({
+        color: 0x389e8c,
+        transparent: true,
+        opacity: 0.16
+      });
+      gridGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPts), analyticalGridMat));
+
+      /* =========================================================================
+         9. APPLICATION STATE, VIEWING MODES, SLIDERS & EVIDENCE HOTSPOTS
+      ========================================================================= */
+      const state = {
+        mode: 'RECONSTRUCTION',
+        sliderValue: 100,        // 0% = Extant Confirmed Masonry, 100% = Full Interpretive Superstructure
+        lightAzimuth: 38,
+        gridManualOverride: null,
+        selectedEvidenceId: null,
+        structureOpacityCurrent: 0.0,
+        structureOpacityTarget: 0.0
+      };
+
+      const hotspotDomMap = new Map();
+      ARCHITECTURAL_EVIDENCE.forEach(ev => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hotspot-marker';
+        btn.setAttribute('aria-label', `Inspect ${ev.name}`);
+        btn.innerHTML = `
+          <span class="hotspot-core"><span class="hotspot-dot"></span></span>
+          <span class="hotspot-label">${ev.shortLabel}</span>
+        `;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectEvidence(ev.id);
+        });
+        overlayEl.appendChild(btn);
+        hotspotDomMap.set(ev.id, btn);
+      });
+
+      const structLabelEls = STRUCTURAL_GUIDE_LABELS.map(item => {
+        const el = document.createElement('div');
+        el.className = 'struct-guide-label';
+        el.innerHTML = `
+          <div class="px-1.5 py-0.5 rounded bg-obsidian/90 border border-archcyan/35 font-mono text-[8.5px] tracking-[0.12em] text-archcyan-bright whitespace-nowrap">
+            ${item.text}
+          </div>
+        `;
+        overlayEl.appendChild(el);
+        return { el, pos: new THREE.Vector3(item.pos.x, item.pos.y, item.pos.z) };
+      });
+
+      const readoutTitle = document.getElementById('readout-title');
+      const readoutMaterial = document.getElementById('readout-material');
+      const readoutMode = document.getElementById('readout-mode');
+      const readoutState = document.getElementById('readout-state');
+      const gridBtn = document.getElementById('btn-toggle-grid');
+      const evidencePanel = document.getElementById('evidence-panel');
+      const evidenceScanBar = document.getElementById('evidence-scan-bar');
+
+      function updateReadoutsAndVisibility() {
+        readoutMode.textContent = `MODE: ${state.mode}`;
+        const pct = Math.round(state.sliderValue);
+        const tierLabel = pct >= 90
+          ? `${pct}% INTERPRETIVE MASSING`
+          : (pct <= 12 ? 'EXTANT CONFIRMED MASONRY' : `${pct}% PARTIAL SUPERSTRUCTURE`);
+        readoutState.textContent = `UPPER TIERS: ${tierLabel} • LIGHT ${state.lightAzimuth}°`;
+
+        if (state.selectedEvidenceId) {
+          const ev = ARCHITECTURAL_EVIDENCE.find(x => x.id === state.selectedEvidenceId);
+          if (ev) {
+            readoutTitle.textContent = ev.name.toUpperCase();
+            readoutMaterial.textContent = `${ev.material.toUpperCase()} • ${ev.statusTag}`;
+          }
+        } else {
+          readoutTitle.textContent = 'OCTAGONAL FIRED-BRICK PRASAT • 8-FACET SANCTUARY PLAN';
+          readoutMaterial.textContent = 'THIN-JOINTED KILN BRICK • SANDSTONE EAST PORTAL • LATERITE SUB-BASE';
+        }
+
+        // Determine analytical grid visibility
+        const defaultGridForMode = (state.mode === 'STRUCTURE');
+        const showGrid = (state.gridManualOverride !== null) ? state.gridManualOverride : defaultGridForMode;
+        gridGroup.visible = showGrid;
+        gridBtn.classList.toggle('enabled', showGrid);
+
+        // Hotspot display emphasis per mode
+        hotspotDomMap.forEach((el) => {
+          el.classList.toggle('evidence-mode', state.mode === 'EVIDENCE');
+        });
+      }
+
+      function setViewMode(modeKey) {
+        state.mode = modeKey;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === modeKey);
+        });
+
+        // Reset manual grid override only when entering RECONSTRUCTION or STRUCTURE so mode behaves predictably
+        if (modeKey === 'RECONSTRUCTION') {
+          state.gridManualOverride = false;
+          state.structureOpacityTarget = 0.0;
+        } else if (modeKey === 'STRUCTURE') {
+          state.gridManualOverride = true;
+          state.structureOpacityTarget = 1.0;
+        } else if (modeKey === 'BRICKWORK') {
+          state.structureOpacityTarget = 0.0;
+          // Angle raking light and bring camera slightly closer to emphasize thin-jointed brick relief
+          state.lightAzimuth = 68;
+          document.getElementById('light-angle-slider').value = '68';
+          document.getElementById('light-angle-readout').textContent = '68° RAKING';
+          updateLightingAzimuth(68);
+          camControl.targetTheta = 0.78;
+          camControl.targetPhi = 1.18;
+          camControl.targetRadius = 5.6;
+          camControl.targetLookAt.set(0, 1.95, 0);
+        } else if (modeKey === 'EVIDENCE') {
+          state.structureOpacityTarget = 0.22;
+        }
+
+        updateReadoutsAndVisibility();
+      }
+
+      function applySuperstructureSlider(val) {
+        state.sliderValue = val;
+        const t = clamp01(val / 100);
+
+        const sliderReadout = document.getElementById('slider-readout');
+        const sliderCaption = document.getElementById('slider-caption');
+
+        if (val <= 8) {
+          sliderReadout.textContent = `${val}% • EXTANT MASONRY`;
+          sliderCaption.textContent = 'Showing confirmed extant lower octagonal brickwork, sandstone eastern doorframe, and weathered upper corbelled brick courses.';
+        } else if (val >= 92) {
+          sliderReadout.textContent = `${val}% • INTERPRETIVE MASSING`;
+          sliderCaption.textContent = 'Confirmed lower octagonal walls, pilasters, and sandstone portal paired with a restrained conservation massing of the weathered upper tiers.';
+        } else {
+          sliderReadout.textContent = `${val}% • TRANSITIONAL`;
+          sliderCaption.textContent = 'Comparing confirmed lower fired-brick masonry against the interpretive diminishing octagonal superstructure tiers.';
+        }
+
+        // Smoothly cross-fade and settle the interpretive upper tiers without abrupt popping
+        interpretiveGroup.visible = t > 0.02;
+        interpBrickMat.opacity = clamp01(t * 1.12);
+        interpretiveGroup.position.y = (1.0 - t) * 0.28;
+
+        // Show weathered extant brick crown underneath when interpretive cap is faded back
+        weatheredTopGroup.visible = t < 0.94;
+        updateReadoutsAndVisibility();
+      }
+
+      function selectEvidence(id) {
+        const ev = ARCHITECTURAL_EVIDENCE.find(item => item.id === id);
+        if (!ev) return;
+
+        state.selectedEvidenceId = ev.id;
+        hotspotDomMap.forEach((el, key) => {
+          el.classList.toggle('selected', key === ev.id);
+        });
+
+        // If user selects upper superstructure while slider is at 0%, bring upper tiers into view
+        if (ev.id === 'stepped_roof' && state.sliderValue < 40) {
+          document.getElementById('reconstruction-slider').value = '100';
+          applySuperstructureSlider(100);
+        }
+
+        camControl.targetTheta = ev.camera.theta;
+        camControl.targetPhi = ev.camera.phi;
+        camControl.targetRadius = ev.camera.radius;
+        camControl.targetLookAt.set(0, ev.camera.lookY, 0);
+
+        document.getElementById('ev-status-tag').textContent = ev.statusTag;
+        document.getElementById('ev-name').textContent = ev.name;
+        document.getElementById('ev-function').textContent = ev.function;
+        document.getElementById('ev-material').textContent = ev.material;
+        document.getElementById('ev-context').textContent = ev.context;
+        document.getElementById('ev-notes').textContent = ev.notes;
+        document.getElementById('ev-interp').textContent = ev.interp;
+
+        evidencePanel.classList.remove('hidden');
+        evidenceScanBar.classList.remove('scanning');
+        void evidenceScanBar.offsetWidth;
+        evidenceScanBar.classList.add('scanning');
+
+        updateReadoutsAndVisibility();
+      }
+
+      function clearEvidenceSelection(resetOverview = false) {
+        state.selectedEvidenceId = null;
+        evidencePanel.classList.add('hidden');
+        hotspotDomMap.forEach(el => el.classList.remove('selected'));
+
+        if (resetOverview) {
+          camControl.targetTheta = 0.42;
+          camControl.targetPhi = 1.15;
+          camControl.targetRadius = 10.6;
+          camControl.targetLookAt.set(0, 2.35, 0);
+        }
+        updateReadoutsAndVisibility();
+      }
+
+      // Bind UI Controls
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setViewMode(btn.dataset.mode));
+      });
+
+      document.getElementById('reconstruction-slider').addEventListener('input', (e) => {
+        applySuperstructureSlider(Number(e.target.value));
+      });
+
+      document.getElementById('light-angle-slider').addEventListener('input', (e) => {
+        const deg = Number(e.target.value);
+        state.lightAzimuth = deg;
+        document.getElementById('light-angle-readout').textContent = `${deg}° AZIMUTH`;
+        updateLightingAzimuth(deg);
+        updateReadoutsAndVisibility();
+      });
+
+      gridBtn.addEventListener('click', () => {
+        const currentlyVisible = gridGroup.visible;
+        state.gridManualOverride = !currentlyVisible;
+        updateReadoutsAndVisibility();
+      });
+
+      document.getElementById('btn-reset-camera').addEventListener('click', () => clearEvidenceSelection(true));
+      document.getElementById('btn-close-evidence').addEventListener('click', () => clearEvidenceSelection(false));
+
+      // Quick Inspection & Top Header Presets
+      document.getElementById('btn-focus-portal').addEventListener('click', () => selectEvidence('sandstone_portal'));
+      document.getElementById('nav-elev-east').addEventListener('click', () => selectEvidence('sandstone_portal'));
+
+      document.getElementById('btn-focus-brick').addEventListener('click', () => {
+        setViewMode('BRICKWORK');
+        selectEvidence('thin_joint_brick');
+      });
+      document.getElementById('nav-elev-masonry').addEventListener('click', () => {
+        setViewMode('BRICKWORK');
+        selectEvidence('thin_joint_brick');
+      });
+
+      document.getElementById('nav-elev-crown').addEventListener('click', () => selectEvidence('stepped_roof'));
+
+      /* =========================================================================
+         10. DELIBERATE 360° ORBIT & ANTI-CLIPPING DETAIL ZOOM CONTROLS
+      ========================================================================= */
+      canvasEl.addEventListener('mousedown', (e) => {
+        camControl.isDragging = true;
+        camControl.prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!camControl.isDragging) return;
+        const dx = e.clientX - camControl.prevPointer.x;
+        const dy = e.clientY - camControl.prevPointer.y;
+        camControl.prevPointer = { x: e.clientX, y: e.clientY };
+
+        camControl.targetTheta -= dx * 0.0055;
+        camControl.targetPhi = Math.max(0.45, Math.min(1.48, camControl.targetPhi - dy * 0.0045));
+      });
+
+      window.addEventListener('mouseup', () => {
+        camControl.isDragging = false;
+      });
+
+      canvasEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY * 0.0085;
+        camControl.targetRadius = Math.max(
+          camControl.minRadius,
+          Math.min(camControl.maxRadius, camControl.targetRadius + delta)
+        );
+      }, { passive: false });
+
+      // Touch Orbit & Two-Finger Pinch Zoom + Vertical Pan
+      canvasEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          camControl.isDragging = true;
+          camControl.prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length === 2) {
+          camControl.isDragging = false;
+          camControl.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      canvasEl.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && camControl.isDragging) {
+          const dx = e.touches[0].clientX - camControl.prevPointer.x;
+          const dy = e.touches[0].clientY - camControl.prevPointer.y;
+          camControl.prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          camControl.targetTheta -= dx * 0.006;
+          camControl.targetPhi = Math.max(0.45, Math.min(1.48, camControl.targetPhi - dy * 0.005));
+        } else if (e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const diff = (camControl.pinchDist - dist) * 0.025;
+          camControl.pinchDist = dist;
+          camControl.targetRadius = Math.max(
+            camControl.minRadius,
+            Math.min(camControl.maxRadius, camControl.targetRadius + diff)
+          );
+        }
+      }, { passive: true });
+
+      canvasEl.addEventListener('touchend', () => {
+        camControl.isDragging = false;
+      });
+
+      /* =========================================================================
+         11. BOUNDED RESPONSIVE RESIZE & DISTANCE-AWARE DETAIL RENDER LOOP
+      ========================================================================= */
+      let viewportWidth = 0;
+      let viewportHeight = 0;
+
+      function handleResize() {
+        const rect = viewportEl.getBoundingClientRect();
+        const nextW = Math.max(1, Math.min(4096, Math.floor(rect.width)));
+        const nextH = Math.max(1, Math.min(2400, Math.floor(rect.height)));
+
+        if (nextW === viewportWidth && nextH === viewportHeight) return;
+        viewportWidth = nextW;
+        viewportHeight = nextH;
+
+        const aspect = viewportWidth / viewportHeight;
+        camera.aspect = aspect;
+        camera.fov = aspect < 1.1 ? 44 : (aspect < 1.45 ? 40 : 37);
+        camera.updateProjectionMatrix();
+        renderer.setSize(viewportWidth, viewportHeight, false);
+      }
+
+      window.addEventListener('resize', handleResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(handleResize).observe(viewportEl);
+      }
+
+      const projVec = new THREE.Vector3();
+      const lodIndicatorEl = document.getElementById('zoom-lod-indicator');
+
+      function projectToViewport(pos) {
+        projVec.set(pos.x, pos.y, pos.z).project(camera);
+        return {
+          x: (projVec.x * 0.5 + 0.5) * viewportWidth,
+          y: (-projVec.y * 0.5 + 0.5) * viewportHeight,
+          behind: projVec.z > 1.0 || Number.isNaN(projVec.x) || Number.isNaN(projVec.y)
+        };
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // 1. Damped Museum-Quality Camera Motion with Ground-Clearance Clamp
+        const damp = 0.08;
+        camControl.theta += (camControl.targetTheta - camControl.theta) * damp;
+        camControl.phi += (camControl.targetPhi - camControl.phi) * damp;
+        camControl.radius += (camControl.targetRadius - camControl.radius) * damp;
+        camControl.lookAt.lerp(camControl.targetLookAt, damp);
+
+        const sinPhi = Math.sin(camControl.phi);
+        const camX = camControl.lookAt.x + camControl.radius * sinPhi * Math.sin(camControl.theta);
+        const camY = Math.max(0.42, camControl.lookAt.y + camControl.radius * Math.cos(camControl.phi));
+        const camZ = camControl.lookAt.z + camControl.radius * sinPhi * Math.cos(camControl.theta);
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(camControl.lookAt);
+
+        // 2. Distance-Aware Masonry Detail Enhancement (Detail Zoom)
+        // At close zoom (< 6.8m), subtly crisp up brick joint bump depth; at overview distance, prevent shimmer
+        const closeFactor = clamp01((10.5 - camControl.radius) / 5.8);
+        const brickworkBoost = (state.mode === 'BRICKWORK') ? 0.012 : 0.0;
+        extantBrickMat.bumpScale = 0.022 + closeFactor * 0.022 + brickworkBoost;
+        interpBrickMat.bumpScale = 0.016 + closeFactor * 0.015 + brickworkBoost * 0.7;
+
+        if (lodIndicatorEl) {
+          lodIndicatorEl.textContent = camControl.radius < 6.4
+            ? 'LOD: CLOSE MASONRY & JOINT RELIEF'
+            : (camControl.radius < 9.5 ? 'LOD: FACET ARTICULATION' : 'LOD: FULL ELEVATION');
+        }
+
+        // 3. Smooth Thin Cyan Structural Overlay Transition
+        state.structureOpacityCurrent += (state.structureOpacityTarget - state.structureOpacityCurrent) * 0.1;
+        structureOverlayGroup.visible = state.structureOpacityCurrent > 0.015;
+        cyanPrimaryLineMat.opacity = state.structureOpacityCurrent * 0.42;
+        goldAxisLineMat.opacity = state.structureOpacityCurrent * 0.52;
+
+        // 4. Project Architectural Evidence Hotspots
+        const hideHotspots = (state.mode === 'BRICKWORK' && !state.selectedEvidenceId);
+        ARCHITECTURAL_EVIDENCE.forEach(ev => {
+          const el = hotspotDomMap.get(ev.id);
+          const p = projectToViewport(ev.position);
+          if (p.behind || hideHotspots) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+          } else {
+            // Subtle default presence unless in EVIDENCE mode or selected
+            const baseOpacity = (state.mode === 'EVIDENCE' || state.selectedEvidenceId === ev.id) ? '1' : '0.78';
+            el.style.opacity = baseOpacity;
+            el.style.pointerEvents = 'auto';
+            el.style.left = `${p.x}px`;
+            el.style.top = `${p.y}px`;
+          }
+        });
+
+        // 5. Project Thin Structural Datum Labels (Only in STRUCTURE mode)
+        const showStructLabels = state.mode === 'STRUCTURE' && state.structureOpacityCurrent > 0.55;
+        structLabelEls.forEach(item => {
+          if (!showStructLabels) {
+            item.el.classList.remove('visible');
+            return;
+          }
+          const p = projectToViewport(item.pos);
+          if (!p.behind) {
+            item.el.classList.add('visible');
+            item.el.style.left = `${p.x}px`;
+            item.el.style.top = `${p.y}px`;
+          } else {
+            item.el.classList.remove('visible');
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      let booted = false;
+      function bootLab() {
+        if (booted) return;
+        booted = true;
+        handleResize();
+        applySuperstructureSlider(100);
+        updateReadoutsAndVisibility();
+        animate();
+      }
+
+      window.onload = bootLab;
+      if (document.readyState === 'complete') {
+        bootLab();
+      }
+    })();
+  </script>
+</body>
+</html>
