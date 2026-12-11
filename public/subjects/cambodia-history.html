@@ -5,12 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Khmer Time Archive — Explore Cambodia Through Time | Creative Minds</title>
     <link rel="stylesheet" href="./khmer-archive-utilities.css" />
-    <link rel="stylesheet" href="./archive-explorer.css" />
     <script src="../assets/js/cmc-auth-gate.js"></script>
     <script>try { document.documentElement.dataset.theme = localStorage.getItem('cmc-theme') === 'light' ? 'light' : 'dark'; } catch (_) {}</script>
     <script src="../assets/vendor/three-r128.min.js"></script>
     <script src="./angkor-wat-3d-engine.js?v=1"></script>
-    <script src="./archive-explorer.js" defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -450,7 +448,6 @@
 
             <!-- Center/Right: Tiny Futuristic Archive Telemetry + Night/Daylight Theme Switch -->
             <div class="flex items-center gap-2.5 sm:gap-4">
-                <a href="#knowledge-explorer" class="archive-glass inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold" aria-label="Search and browse the archive collection" style="color: var(--archive-cyan);">EXPLORE</a>
                 <!-- Tiny System Telemetry -->
                 <div class="archive-glass hidden sm:flex items-center gap-3 px-3.5 py-1.5 rounded-full text-[10px] tracking-[0.18em] uppercase font-medium"
                      role="status" aria-label="Archive system status: Archive Online, Historical Exploration System">
@@ -834,43 +831,10 @@
         </section>
         <section id="subject-content" class="relative z-20 max-w-6xl mx-auto px-4 pb-16" aria-labelledby="content-title">
             <span class="text-xs font-semibold tracking-[0.2em] uppercase" style="color:var(--ancient-gold)">THE SUBJECT COLLECTION</span>
-            <h2 id="content-title" class="text-3xl font-bold mt-3" style="color:var(--text-primary)">Explore the Knowledge Archive</h2>
-            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">Explore the five eras—from Origins and Early Kingdoms through Angkor, the Middle Period, and Modern Cambodia—alongside heritage, places, science, and learning experiences. Choose a path, then follow related topics into the collection.</p>
-            <nav class="archive-explorer-paths" aria-label="Explore archive categories">
-                <a href="#archive-results" data-archive-shortcut="Cambodian History">History</a>
-                <a href="#archive-results" data-archive-shortcut="Cambodian Heritage &amp; Landmarks">Heritage</a>
-                <a href="#archive-results" data-archive-shortcut="Geography">Places</a>
-                <a href="#archive-results" data-archive-shortcut="Culture &amp; Society">Culture</a>
-                <a href="#archive-results" data-archive-shortcut="Science &amp; Exploration">Science</a>
-                <a href="#archive-results" data-archive-shortcut="Learning Resources">Learning</a>
-                <a href="#archive-results" data-archive-shortcut="interactive">Interactive</a>
-            </nav>
-            <section class="archive-explorer" id="knowledge-explorer" aria-labelledby="archive-search-title">
-                <h3 id="archive-search-title">Find something to explore</h3>
-                <p>Search titles, descriptions, subjects, tags, time periods, locations, people, and related topics.</p>
-                <form id="archive-explorer-form" role="search">
-                    <label class="archive-search-field">Search the collection
-                        <input id="archive-search" type="search" autocomplete="off" placeholder="Try Angkor, Phnom Penh, Funan, or astronomy" aria-label="Search Archive titles and metadata">
-                    </label>
-                    <div class="archive-filter-grid">
-                        <label>Category<select id="archive-filter-category"><option value="">All categories</option></select></label>
-                        <label>Content type<select id="archive-filter-type"><option value="">All types</option></select></label>
-                        <label>Historical period<select id="archive-filter-period"><option value="">Any period</option></select></label>
-                        <label>Place<select id="archive-filter-place"><option value="">Any place</option></select></label>
-                        <label>Audience<select id="archive-filter-audience"><option value="">All audiences</option></select></label>
-                        <label>Experience<select id="archive-filter-interactive"><option value="">Any experience</option><option value="yes">Interactive only</option><option value="no">Read and browse</option></select></label>
-                    </div>
-                    <div class="archive-filter-actions">
-                        <button type="reset" class="archive-reset">Clear filters</button>
-                        <span id="archive-result-count" role="status" aria-live="polite">Loading the public collection…</span>
-                    </div>
-                </form>
-                <div id="archive-results" class="archive-results" aria-live="polite"></div>
-                <nav id="archive-pagination" class="archive-pagination" aria-label="Archive results pages" hidden></nav>
-                <noscript><p class="archive-no-script">Turn on JavaScript to search the Archive. The era timeline and featured collection below remain available.</p></noscript>
-            </section>
-            <h3 class="archive-featured-heading">Featured collections and experiences</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5">
+            <h2 id="content-title" class="text-3xl font-bold mt-3" style="color:var(--text-primary)">The archive is growing.</h2>
+            <p class="mt-4 max-w-2xl leading-relaxed" style="color:var(--text-secondary)">Explore the five eras, from Origins and Early Kingdoms through Angkor, the Middle Period and Modern Cambodia.</p>
+            <a href="./khmer-time-archive.html#origins" class="btn-enter-timeline inline-flex items-center gap-3 px-6 py-3 rounded-xl text-sm font-bold mt-6">EXPLORE ORIGINS <span aria-hidden="true">→</span></a>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
                 <article class="archive-glass rounded-xl p-6 flex flex-col justify-between gap-4">
                     <div>
                         <span class="font-bold uppercase" style="font-size:10px;letter-spacing:0.18em;color:var(--archive-cyan)">COORDINATE 01 • LESSONS &amp; DATA LAB</span>
