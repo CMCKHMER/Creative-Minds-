@@ -134,6 +134,7 @@ describe('Starship Bridge subject spaces', () => {
       'public/subjects/origins-deep-time.html',
       'public/subjects/before-angkor.html',
       'public/subjects/sambor-prei-kuk.html',
+      'public/subjects/oudong-royal-lab.html',
       'public/subjects/origins-data-lab.html',
       'public/subjects/preah-vihear-3d.html',
       'public/subjects/royal-palace-3d.html',
@@ -200,6 +201,36 @@ describe('Starship Bridge subject spaces', () => {
     const landingHtml = readFileSync(resolve(root, 'public/subjects/cambodia-history.html'), 'utf8');
     expect(landingHtml).toContain('syncThemeControl();');
     expect(landingHtml).toContain("event.key !== 'cmc-theme'");
+  });
+
+  it('replaces the Oudong-era low-detail model with the supplied local 3D lab', () => {
+    const archiveHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
+    const archive = new DOMParser().parseFromString(archiveHtml, 'text/html');
+    const oudong = archive.querySelector('#chamber-middle #middle-oudong')!;
+    expect(oudong.querySelector('#oudong-new-experience iframe[src="./oudong-royal-lab.html"]')).not.toBeNull();
+    expect(oudong.querySelector('#oudong-new-experience a[href="./oudong-royal-lab.html"]')).not.toBeNull();
+    expect(oudong.querySelector('#middle-oudong-panel')).not.toBeNull();
+    expect(oudong.textContent).toContain('What Historians Still Debate');
+    expect(archiveHtml).not.toContain('oudong-3d-container');
+    expect(archiveHtml).not.toContain('initOudongLab3D');
+
+    const labPath = resolve(root, 'public/subjects/oudong-royal-lab.html');
+    const labHtml = readFileSync(labPath, 'utf8');
+    const lab = new DOMParser().parseFromString(labHtml, 'text/html');
+    expect(lab.querySelector('link[href="./oudong-royal-lab.css"]')).not.toBeNull();
+    expect(lab.querySelector('script[src="../assets/vendor/three-r128.min.js"]')).not.toBeNull();
+    expect(lab.querySelector('#webgl-canvas')).not.toBeNull();
+    expect(lab.querySelector('#nav-preset-chedi')).not.toBeNull();
+    expect(lab.querySelector('#envelope-slider')).not.toBeNull();
+    expect(lab.querySelector('a[href="./khmer-time-archive.html#middle-oudong"]')).not.toBeNull();
+    expect(labHtml).not.toContain('https://');
+    expect(labHtml).not.toContain('cdn.tailwindcss.com');
+    expect(labHtml).not.toContain('cdnjs.cloudflare.com');
+    expect(labHtml).not.toContain('unpkg.com');
+    const css = readFileSync(resolve(root, 'public/subjects/oudong-royal-lab.css'), 'utf8');
+    expect(css).toContain('Cormorant Garamond');
+    expect(existsSync(resolve(root, 'public/assets/fonts/cormorant-garamond-latin-600.woff2'))).toBe(true);
+    expect(existsSync(resolve(root, 'public/assets/fonts/space-mono-latin-400.woff2'))).toBe(true);
   });
 
   it('initializes Origins Data Lab with 10 prehistoric sites, notice, and theme sync', () => {

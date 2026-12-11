@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OUDONG ROYAL CHEDI &amp; VIHARA — Interactive 3D Architectural Lab</title>
+
+  <link rel="stylesheet" href="./oudong-royal-lab.css">
+  <script src="../assets/vendor/three-r128.min.js"></script>
+
+  <style>
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-400.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-600.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-500.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-600.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-700.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+    @font-face { font-family: 'Space Mono'; src: url('../assets/fonts/space-mono-latin-400.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+
+    :root {
+      --bg-primary: #06080d;
+      --bg-panel: rgba(11, 15, 23, 0.88);
+      --gold: #c8a45d;
+      --cyan: #48c9b0;
+      --border-hairline: rgba(255, 255, 255, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-primary);
+      color: #e5e7eb;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Dark laboratory vignette backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(200, 164, 93, 0.045), transparent 46%),
+        radial-gradient(circle at 78% 58%, rgba(72, 201, 176, 0.038), transparent 52%),
+        linear-gradient(180deg, #05070b 0%, #090d16 50%, #05070b 100%);
+      z-index: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 8, 13, 0.85);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 164, 93, 0.32);
+      border-radius: 9999px;
+    }
+
+    .arch-panel {
+      background: linear-gradient(165deg, rgba(13, 18, 28, 0.9) 0%, rgba(7, 10, 17, 0.96) 100%);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Bounded 3D Viewport Container */
+    #lab-viewport {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 44%, #141c28 0%, #090d15 66%, #05070b 100%);
+      touch-action: none;
+    }
+
+    #webgl-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+      cursor: grab;
+    }
+    #webgl-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Four Preserved Research Mode Controls (01 CHEDI, 02 VIHARA, 03 TIMBER, 04 MEMORY) */
+    .research-tab {
+      position: relative;
+      transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(9, 13, 20, 0.82);
+      color: rgba(226, 232, 240, 0.74);
+    }
+    .research-tab:hover {
+      border-color: rgba(200, 164, 93, 0.48);
+      color: #f8fafc;
+    }
+    .research-tab.active {
+      border-color: rgba(200, 164, 93, 0.88);
+      background: linear-gradient(180deg, rgba(200, 164, 93, 0.21) 0%, rgba(200, 164, 93, 0.06) 100%);
+      color: #ebd29c;
+      box-shadow: 0 0 18px rgba(200, 164, 93, 0.12);
+    }
+    .research-tab.active[data-tab="TIMBER"] {
+      border-color: rgba(72, 201, 176, 0.85);
+      background: linear-gradient(180deg, rgba(72, 201, 176, 0.18) 0%, rgba(72, 201, 176, 0.05) 100%);
+      color: #6ee7d2;
+      box-shadow: 0 0 18px rgba(72, 201, 176, 0.14);
+    }
+    .research-tab.active::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 20%;
+      right: 20%;
+      height: 1.5px;
+      background: currentColor;
+    }
+
+    /* Optional Analytical Toggle Chips */
+    .toggle-chip {
+      transition: all 0.22s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(10, 14, 22, 0.78);
+      color: rgba(148, 163, 184, 0.9);
+    }
+    .toggle-chip:hover {
+      border-color: rgba(72, 201, 176, 0.45);
+      color: #e2e8f0;
+    }
+    .toggle-chip.enabled {
+      border-color: rgba(72, 201, 176, 0.75);
+      background: rgba(72, 201, 176, 0.14);
+      color: #6ee7d2;
+    }
+
+    /* Custom Archival Range Slider */
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, rgba(200, 164, 93, 0.55) 0%, rgba(72, 201, 176, 0.6) 100%);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #0b0f17;
+      border: 2px solid #e2c585;
+      box-shadow: 0 0 10px rgba(200, 164, 93, 0.45);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      border-color: #6ee7d2;
+    }
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #0b0f17;
+      border: 2px solid #e2c585;
+      box-shadow: 0 0 10px rgba(200, 164, 93, 0.45);
+      cursor: pointer;
+    }
+
+    /* Subtle Architectural Hotspots */
+    .hotspot-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 20;
+      transition: opacity 0.3s ease;
+    }
+    .hotspot-core {
+      width: 11px;
+      height: 11px;
+      border-radius: 9999px;
+      background: rgba(9, 13, 21, 0.9);
+      border: 1.4px solid rgba(200, 164, 93, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hotspot-dot {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 9999px;
+      background: #c8a45d;
+      transition: background-color 0.25s ease;
+    }
+    .hotspot-marker.emphasized .hotspot-core {
+      border-color: #e2c585;
+      box-shadow: 0 0 10px rgba(200, 164, 93, 0.35);
+    }
+    .hotspot-marker:hover .hotspot-core,
+    .hotspot-marker.selected .hotspot-core {
+      transform: scale(1.36);
+      border-color: #6ee7d2;
+      box-shadow: 0 0 12px rgba(72, 201, 176, 0.52);
+    }
+    .hotspot-marker:hover .hotspot-dot,
+    .hotspot-marker.selected .hotspot-dot {
+      background: #6ee7d2;
+    }
+
+    .hotspot-label {
+      position: absolute;
+      left: 17px;
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      white-space: nowrap;
+      background: rgba(8, 12, 19, 0.94);
+      border: 1px solid rgba(72, 201, 176, 0.38);
+      padding: 2.5px 7px;
+      border-radius: 4px;
+      font-family: 'Space Mono', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .hotspot-marker:hover .hotspot-label,
+    .hotspot-marker.selected .hotspot-label,
+    .hotspot-marker.show-label .hotspot-label {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    /* Projected Thin Cyan Structural Guide Labels */
+    .analysis-guide-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .analysis-guide-label.visible {
+      opacity: 1;
+    }
+
+    @keyframes scanLine {
+      0% { transform: translateX(-100%); opacity: 0; }
+      35% { opacity: 0.9; }
+      100% { transform: translateX(100%); opacity: 0; }
+    }
+    .research-scan-bar {
+      position: relative;
+      overflow: hidden;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .research-scan-bar.scanning::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, #48c9b0, #c8a45d, transparent);
+      animation: scanLine 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #webgl-fallback { display:none; position:absolute; inset:0; z-index:40; place-items:center; padding:1.5rem; background:rgba(7,10,17,.94); color:#e5e7eb; }
+    #webgl-fallback:not([hidden]) { display:grid; }
+    @media (min-width:680px) and (max-width:1023px) and (orientation:landscape) {
+      main { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); align-items:stretch; gap:1rem; }
+      main > section:first-child { grid-column:span 4 / span 4; padding:1rem; }
+      main > section:nth-child(2) { grid-column:span 8 / span 8; min-height:0; }
+      #lab-viewport { min-height:0; height:min(58vh,520px); }
+    }
+    @media (max-width:679px) and (orientation:landscape) {
+      #lab-viewport { height:min(62vh,430px); }
+    }
+    @media (max-width:760px) and (orientation:portrait) {
+      #lab-viewport { min-height:400px; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-archgold/30 selection:text-archgold-light">
+
+  <!-- Preserved Top Architectural Laboratory Header -->
+  <header class="relative z-30 border-b border-white/10 bg-obsidian/85 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="inline-block w-2 h-2 rounded-full bg-archgold"></span>
+        <span class="font-mono text-[11px] tracking-[0.22em] text-archgold-light uppercase">INTERACTIVE 3D ARCHITECTURAL LAB</span>
+        <span class="hidden md:inline-block text-white/20">|</span>
+        <span class="hidden md:inline-block font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase">PHNOM OUDONG (1618–1866 CE) &bull; MIDDLE PERIOD HERITAGE</span>
+      </div>
+
+      <nav aria-label="Laboratory Presets" class="flex items-center gap-3 sm:gap-5">
+        <a href="./khmer-time-archive.html#middle-oudong" target="_top" class="font-mono text-[10px] tracking-[0.14em] text-archgold-light uppercase whitespace-nowrap">← Archive</a>
+        <button id="nav-preset-chedi" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
+          Royal Chedi
+        </button>
+        <button id="nav-preset-vihara" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
+          Vihara Hall
+        </button>
+        <button id="nav-preset-timber" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archcyan-bright transition-colors uppercase">
+          Timber Frame
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Architectural Lab Two-Column Composition -->
+  <main class="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-5 lg:py-7 min-h-[calc(100vh-3.5rem)] flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+
+    <!-- LEFT COLUMN: Preserved Title, Slider & Synchronized ARCHITECTURAL SHIFT Panel -->
+    <section class="lg:col-span-4 xl:col-span-4 flex flex-col justify-between arch-panel rounded-2xl p-6 sm:p-7 lg:p-8 relative overflow-hidden">
+      <div class="pointer-events-none absolute top-3.5 right-4 font-mono text-[10px] tracking-[0.18em] text-white/25">
+        17TH — 19TH C. CE
+      </div>
+
+      <div class="space-y-5 my-auto">
+        <!-- Classification Overline -->
+        <div class="space-y-2">
+          <div class="font-mono text-[10px] tracking-[0.24em] text-archgold uppercase">
+            POST-ANGKORIAN HERITAGE // ROYAL NECROPOLIS
+          </div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-archcyan/35 bg-archcyan/10">
+            <span class="w-1.5 h-1.5 rounded-full bg-archcyan"></span>
+            <span class="font-mono text-[9.5px] tracking-[0.18em] text-archcyan-bright uppercase">OUDONG MEANCHEY &bull; SACRED PRECINCT</span>
+          </div>
+        </div>
+
+        <!-- Preserved Serif Title Typography -->
+        <div class="space-y-1.5">
+          <h1 class="font-serif text-4xl sm:text-[44px] font-medium tracking-[0.02em] text-white leading-[1.05]">
+            Oudong Royal Chedi &amp; Vihara
+          </h1>
+          <h2 class="font-mono text-[11px] tracking-[0.18em] text-archgold-light/90 uppercase pt-0.5">
+            BELL-SHAPED RELIQUARY STUPA &amp; TIMBER ASSEMBLY HALL
+          </h2>
+        </div>
+
+        <div class="h-px w-full bg-gradient-to-r from-archgold/45 via-white/10 to-transparent"></div>
+
+        <!-- Preserved & Clarified Envelope / Structural Cutaway Slider -->
+        <div class="p-4 rounded-xl border border-white/10 bg-obsidian/65 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="envelope-slider" class="font-mono text-[10px] tracking-[0.15em] text-archgold-light uppercase">
+              ENVELOPE &rarr; STRUCTURAL FRAME
+            </label>
+            <span id="slider-readout" class="font-mono text-[10px] tracking-[0.12em] text-archcyan-bright">
+              0% &bull; FULL ENVELOPE
+            </span>
+          </div>
+
+          <input id="envelope-slider" type="range" min="0" max="100" value="0" class="lab-slider" />
+
+          <div class="flex items-center justify-between font-mono text-[9px] tracking-[0.1em] text-slate-400 uppercase">
+            <span>EXTERIOR MASONRY &amp; TILE</span>
+            <span>TIMBER TRUSS EXPOSURE</span>
+          </div>
+        </div>
+
+        <!-- Raking Light Azimuth Control for Studying Moldings & Eave Shadows -->
+        <div class="p-3.5 rounded-xl border border-white/10 bg-obsidian/45 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sun-azimuth-slider" class="font-mono text-[10px] tracking-[0.15em] text-slate-300 uppercase">
+              SOLAR RAKING ANGLE
+            </label>
+            <span id="sun-azimuth-readout" class="font-mono text-[10px] text-slate-400">44° AZIMUTH</span>
+          </div>
+          <input id="sun-azimuth-slider" type="range" min="0" max="360" value="44" class="lab-slider" />
+        </div>
+
+        <!-- PRESERVED & SYNCHRONIZED "ARCHITECTURAL SHIFT" INFORMATION SECTION -->
+        <div class="p-4 sm:p-5 rounded-xl border border-archgold/30 bg-gradient-to-b from-archgold/[0.08] to-obsidian/70 space-y-2.5 relative overflow-hidden">
+          <div id="shift-scan-bar" class="research-scan-bar"></div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] tracking-[0.2em] text-archgold-light uppercase font-medium">
+              ARCHITECTURAL SHIFT
+            </span>
+            <span id="shift-mode-badge" class="font-mono text-[9.5px] tracking-[0.14em] text-archcyan uppercase">
+              01 // ROYAL CHEDI
+            </span>
+          </div>
+
+          <h3 id="shift-heading" class="font-serif text-xl text-white leading-snug">
+            From Sandstone Temple-Mountain to Reliquary Chedi
+          </h3>
+
+          <p id="shift-body" class="text-xs sm:text-[13px] leading-[1.72] text-slate-300 font-light">
+            After the 14th century, monumental sandstone Brahmanical and Mahayana temple-mountains gave way to Theravada Buddhist complexes. At Oudong (royal capital 1618–1866 CE), brick-and-stucco bell-shaped royal <em>chedi</em> replaced pyramidal stone towers as dynastic reliquary and commemorative anchors.
+          </p>
+
+          <div id="shift-key-relation" class="pt-2 border-t border-white/10 font-mono text-[9.5px] tracking-[0.11em] text-slate-400 uppercase">
+            AXIS RELATION: WEST RELIQUARY CHEDI &larr; ALTAR &larr; EAST VIHARA PORTAL
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Archival Metadata Footer -->
+      <div class="pt-5 mt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 font-mono text-[9.5px] tracking-[0.14em] text-slate-400 uppercase">
+        <div>MATERIALS: LIME STUCCO &bull; BRICK &bull; HARDWOOD</div>
+        <div class="text-archgold/85">PHNOM OUDONG CONSERVATION</div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Framed 3D Architectural Reconstruction Viewport -->
+    <section class="lg:col-span-8 xl:col-span-8 flex flex-col arch-panel rounded-2xl overflow-hidden lg:min-h-[700px] relative">
+
+      <!-- VIEWPORT HEADER -->
+      <div class="relative z-20 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-obsidian/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-archgold"></span>
+            <h3 class="font-mono text-[11px] sm:text-xs tracking-[0.18em] text-slate-100 uppercase font-medium">
+              OUDONG ROYAL CHEDI &amp; VIHARA &bull; 3D HERITAGE RECONSTRUCTION
+            </h3>
+          </div>
+          <p class="font-mono text-[9.5px] sm:text-[10px] tracking-[0.18em] text-slate-400 uppercase mt-0.5">
+            DRAG TO ORBIT &bull; SCROLL TO ZOOM &bull; SELECT ARCHITECTURAL MARKERS
+          </p>
+        </div>
+
+        <!-- Optional ANALYSIS Overlay Toggle + Overview Camera Reset -->
+        <div class="flex items-center gap-2">
+          <button id="btn-toggle-analysis" type="button"
+            class="toggle-chip px-2.5 py-1.5 rounded-lg font-mono text-[10px] tracking-[0.13em] uppercase"
+            title="Toggle thin cyan structural axes, proportions, and footprint guides">
+            ANALYSIS
+          </button>
+          <button id="btn-reset-camera" type="button"
+            class="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] hover:border-archcyan/50 hover:text-archcyan-bright font-mono text-[10px] tracking-[0.14em] text-slate-300 uppercase transition-all flex items-center gap-1.5"
+            title="Return camera to full Chedi–Vihara precinct overview">
+            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <span>OVERVIEW</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FOUR PRESERVED RESEARCH CONTROLS (01 CHEDI, 02 VIHARA, 03 TIMBER, 04 MEMORY) -->
+      <div class="relative z-20 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-charcoal/85 backdrop-blur-md flex items-center justify-between gap-2 overflow-x-auto">
+        <div class="flex items-center gap-1.5 sm:gap-2" role="tablist" aria-label="Architectural Research Controls">
+          <button type="button" data-tab="CHEDI" class="research-tab active px-3 py-1.5 rounded-lg font-mono text-[10.5px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            01 CHEDI
+          </button>
+          <button type="button" data-tab="VIHARA" class="research-tab px-3 py-1.5 rounded-lg font-mono text-[10.5px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            02 VIHARA
+          </button>
+          <button type="button" data-tab="TIMBER" class="research-tab px-3 py-1.5 rounded-lg font-mono text-[10.5px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            03 TIMBER
+          </button>
+          <button type="button" data-tab="MEMORY" class="research-tab px-3 py-1.5 rounded-lg font-mono text-[10.5px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+            04 MEMORY
+          </button>
+        </div>
+
+        <div class="hidden sm:block font-mono text-[9.5px] tracking-[0.14em] text-slate-400 uppercase whitespace-nowrap">
+          EAST–WEST LITURGICAL AXIS
+        </div>
+      </div>
+
+      <!-- 3D ARCHITECTURAL VIEWPORT -->
+      <div id="lab-viewport" class="relative w-full h-[460px] sm:h-[540px] md:h-[590px] lg:h-auto lg:min-h-[560px] lg:flex-1">
+        <canvas id="webgl-canvas" aria-label="3D Oudong Royal Chedi and Vihara Heritage Reconstruction"></canvas>
+        <div id="webgl-fallback" role="status" aria-live="polite" hidden>
+          <div class="arch-panel max-w-lg rounded-2xl p-6 sm:p-8">
+            <p class="font-serif text-2xl text-archgold-light mb-2">3D view unavailable</p>
+            <p class="text-sm leading-relaxed text-slate-200">This browser could not start the architectural reconstruction. The Oudong chapter and archive remain available.</p>
+            <a href="./khmer-time-archive.html#middle-oudong" target="_top" class="inline-flex mt-5 rounded-xl border border-archgold/40 px-4 py-2 text-sm text-archgold-light">Return to Oudong in the archive</a>
+          </div>
+        </div>
+
+        <!-- Spatial Overlay for Subtle Architectural Hotspots & Thin Cyan Proportional Labels -->
+        <div id="overlay-markers" class="pointer-events-none absolute inset-0 overflow-hidden z-20"></div>
+
+        <!-- COMPACT CONTEXTUAL ELEMENT INSPECTOR PANEL -->
+        <aside id="element-panel"
+          class="hidden absolute top-3 right-3 left-3 sm:left-auto sm:w-[345px] max-h-[calc(100%-5.8rem)] overflow-y-auto z-30 arch-panel rounded-xl border border-archcyan/35 shadow-2xl">
+          <div id="element-scan-bar" class="research-scan-bar"></div>
+          <div class="p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-archcyan"></span>
+                  <span id="el-zone" class="font-mono text-[9.5px] tracking-[0.16em] text-archcyan uppercase">ARCHITECTURAL ELEMENT</span>
+                </div>
+                <h4 id="el-title" class="font-serif text-xl text-white leading-snug mt-0.5">Element Title</h4>
+              </div>
+              <button id="btn-close-element" type="button"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close element inspector">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 py-2.5 border-y border-white/10 font-mono text-[10px]">
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400 uppercase shrink-0">CONSTRUCTION</span>
+                <span id="el-material" class="text-archgold-light text-right"></span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span class="text-slate-400 uppercase shrink-0">FUNCTION</span>
+                <span id="el-function" class="text-slate-200 text-right"></span>
+              </div>
+            </div>
+
+            <p id="el-desc" class="text-xs leading-relaxed text-slate-300 font-light"></p>
+
+            <div class="p-2.5 rounded-lg bg-archgold/[0.07] border border-archgold/25 space-y-0.5">
+              <div class="font-mono text-[9px] tracking-[0.16em] text-archgold-light uppercase">CONSERVATION &amp; HERITAGE NOTE</div>
+              <p id="el-note" class="text-[11.5px] leading-relaxed text-slate-200 font-light"></p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- COMPACT CONTEXTUAL ARCHIVAL BOTTOM READOUT -->
+        <div class="pointer-events-none absolute bottom-0 inset-x-0 z-20 p-3.5 sm:px-5 sm:py-3.5 bg-gradient-to-t from-obsidian/95 via-obsidian/80 to-transparent flex flex-wrap items-end justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="font-mono text-[9.5px] tracking-[0.22em] text-archgold/90 uppercase">
+              DIGITAL HERITAGE MODEL // OUDONG ROYAL PRECINCT
+            </div>
+            <div id="readout-focus" class="font-mono text-xs sm:text-[12.5px] tracking-[0.14em] text-white uppercase font-medium">
+              01 CHEDI &bull; STEPPED REDENTED BASE, BELL DRUM &amp; RINGED SPIRE
+            </div>
+            <div id="readout-materials" class="font-mono text-[10px] tracking-[0.14em] text-slate-300/90 uppercase">
+              AGED MINERAL LIME-STUCCO OVER FIRED BRICK &amp; LATERITE CORE
+            </div>
+          </div>
+
+          <div class="text-left sm:text-right space-y-0.5">
+            <div id="readout-mode-tag" class="font-mono text-[10px] sm:text-[11px] tracking-[0.18em] text-archcyan uppercase">
+              INVESTIGATION: 01 CHEDI
+            </div>
+            <div id="readout-state-line" class="font-mono text-[9.5px] tracking-[0.14em] text-slate-400 uppercase">
+              WEST STUPA ↔ EAST VIHARA AXIS &bull; ENVELOPE 100%
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3D ARCHITECTURAL RECONSTRUCTION ENGINE -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. VERIFIED MIDDLE-PERIOD KHMER ARCHITECTURAL RESEARCH DATA
+         Context: Phnom Oudong Royal Necropolis & Monastic Precincts (1618–1866 CE),
+         Post-Angkorian Theravada Buddhist Transition (Chedi + Timber-Roofed Vihara).
+      ========================================================================= */
+      const RESEARCH_TABS = {
+        CHEDI: {
+          badge: '01 // ROYAL CHEDI',
+          shiftHeading: 'From Sandstone Temple-Mountain to Reliquary Chedi',
+          shiftBody: 'After the 14th century, monumental sandstone Brahmanical and Mahayana temple-mountains gave way to Theravada Buddhist complexes. At Oudong (royal capital 1618–1866 CE), brick-and-stucco bell-shaped royal chedi replaced pyramidal stone towers as dynastic reliquary and commemorative anchors.',
+          shiftRelation: 'SILHOUETTE ZONES: REDENTED PLINTH → LOTUS MOLDINGS → BELL DRUM → HARMIKA → RINGED SPIRE',
+          readoutFocus: '01 CHEDI • STEPPED REDENTED BASE, BELL DRUM & RINGED SPIRE',
+          readoutMaterials: 'AGED MINERAL LIME-STUCCO OVER FIRED BRICK & LATERITE CORE',
+          camera: { theta: -0.62, phi: 1.12, radius: 13.4, lookX: -4.4, lookY: 3.1, lookZ: 0.0 },
+          targetCutaway: 0,
+          analysisAuto: false
+        },
+        VIHARA: {
+          badge: '02 // CONGREGATIONAL VIHARA',
+          shiftHeading: 'Congregational Assembly Hall & Layered Roof Architecture',
+          shiftBody: 'Unlike narrow Angkorian stone cellas entered only by priests, the Middle Period vihara (vihear) opened an elongated hall for monastic ordination and communal veneration—set upon a molded brick-and-laterite terrace with balustered windows and multi-tiered overlapping tile roofs.',
+          shiftRelation: 'SPATIAL ORDER: EASTERN ENTRANCE PORTICO → NAVE & ALTAR → WESTERN ROYAL CHEDI',
+          readoutFocus: '02 VIHARA • RAISED TERRACE, BALUSTERED WALLS & TWO-TIER TILED ROOF',
+          readoutMaterials: 'PLASTERED FIRED-BRICK WALLS • TERRACOTTA SCALE TILES • LATERITE PLINTH',
+          camera: { theta: 0.56, phi: 1.08, radius: 15.2, lookX: 2.1, lookY: 2.25, lookZ: 0.0 },
+          targetCutaway: 0,
+          analysisAuto: false
+        },
+        TIMBER: {
+          badge: '03 // STRUCTURAL TIMBER SYSTEM',
+          shiftHeading: 'Long-Span Hardwood Columns, Tie-Beams & Layered Rafters',
+          shiftBody: 'To span wide congregational interiors impossible with corbelled stone vaults, Khmer builders engineered tall load-bearing hardwood nave columns (koki / sokrom) linked by transverse tie-beams, king-post struts, longitudinal purlins, and eave brackets carrying steep tiled roofs.',
+          shiftRelation: 'LOAD PATH: TILED RAFTERS → PURLINS & TIE-BEAMS → NAVE & AISLE HARDWOOD POSTS → TERRACE',
+          readoutFocus: '03 TIMBER • NAVE HARDWOOD COLUMNS, TIE-BEAMS, PURLINS & RAFTER FRAME',
+          readoutMaterials: 'SEASONED HARDWOOD STRUCTURAL SKELETON + CYAN LOAD-PATH ANALYSIS',
+          camera: { theta: 0.44, phi: 1.04, radius: 13.6, lookX: 2.25, lookY: 2.45, lookZ: 0.0 },
+          targetCutaway: 84,
+          analysisAuto: true
+        },
+        MEMORY: {
+          badge: '04 // HISTORICAL CONTINUITY',
+          shiftHeading: 'Oudong’s Ridge Sanctuary: Living Bridge of Khmer Architecture',
+          shiftBody: 'Across Phnom Oudong’s ridge, the axial pairing of an eastern timber-roofed vihara with a western masonry royal chedi preserved sacred East–West spatial discipline from Angkor while establishing the enduring architectural grammar of modern Cambodian Buddhist monasteries.',
+          shiftRelation: 'CONTINUITY: IMPERMANENT TIMBER ASSEMBLY HALL PAIRED WITH ENDURING MASONRY RELIQUARY',
+          readoutFocus: '04 MEMORY • UNIFIED EAST–WEST CHEDI & VIHARA ROYAL PRECINCT',
+          readoutMaterials: 'CONTINUITY OF SACRED AXIS, MONASTIC TIMBER CRAFT & ROYAL MASONRY',
+          camera: { theta: 0.14, phi: 1.07, radius: 19.6, lookX: -0.8, lookY: 2.35, lookZ: 0.0 },
+          targetCutaway: 0,
+          analysisAuto: false
+        }
+      };
+
+      const ARCHITECTURAL_HOTSPOTS = [
+        {
+          id: 'chedi_plinth',
+          group: 'CHEDI',
+          shortLabel: 'REDENTED SQUARE PLINTH',
+          title: 'Stepped Redented Square Base & Molded Terrace',
+          material: 'Laterite Core, Fired Brick & Weathered Lime Stucco',
+          function: 'Load-Spreading Reliquary Podium & Corner Shadow Articulation',
+          desc: 'Multi-course stepped square plinth featuring rabbeted corner indentations (redents) and deep recessed waist moldings that break horizontal mass into crisp vertical shadow lines.',
+          note: 'Redented masonry bases distinguish Middle Period royal chedi on Phnom Oudong from simple circular mounds.',
+          pos: { x: -4.6, y: 1.05, z: 1.88 },
+          cam: { theta: -0.45, phi: 1.18, radius: 10.2, lookX: -4.6, lookY: 1.35, lookZ: 0.0 }
+        },
+        {
+          id: 'chedi_anda',
+          group: 'CHEDI',
+          shortLabel: 'BELL DRUM & MOLDING BANDS',
+          title: 'Bell-Shaped Main Volume (Anda) & Lotus Moldings',
+          material: 'Lime-Sand Stucco Plaster over Dressed Brick',
+          function: 'Primary Reliquary Mass & Transitional Torus Rings',
+          desc: 'Rising above octagonal-to-circular lotus torus moldings, the main reliquary body flares from a taut lower skirt into a full bell shoulder framed by recessed fillet bands.',
+          note: 'Aged mineral plaster exhibits micro-weathering and rain staining inside molding recesses rather than flat uniform white.',
+          pos: { x: -4.6, y: 3.15, z: 1.25 },
+          cam: { theta: -0.55, phi: 1.12, radius: 9.8, lookX: -4.6, lookY: 3.1, lookZ: 0.0 }
+        },
+        {
+          id: 'chedi_spire',
+          group: 'CHEDI',
+          shortLabel: 'HARMIKA & RINGED SPIRE',
+          title: 'Upper Harmika Chamber & Molded Ringed Spire (Chatravali)',
+          material: 'Molded Brick/Stucco Rings & Slender Axial Finial',
+          function: 'Sacred Upper Termination & Tiered Parasol Silhouette',
+          desc: 'A square molded harmika throne transitions into diminishing concentric umbrella rings separated by deep shadow grooves, tapering gently into the upper lotus-bud finial.',
+          note: 'Each turned ring is geometrically separated to preserve crisp silhouette readability against sky or laboratory lighting.',
+          pos: { x: -4.6, y: 5.95, z: 0.45 },
+          cam: { theta: -0.48, phi: 1.04, radius: 10.8, lookX: -4.6, lookY: 5.4, lookZ: 0.0 }
+        },
+        {
+          id: 'vihara_terrace',
+          group: 'VIHARA',
+          shortLabel: 'RAISED VIHARA TERRACE & SEMA',
+          title: 'Molded Masonry Platform, Axial Stairs & Boundary Markers',
+          material: 'Laterite Sub-Base, Fired Brick & Stone Sema Pedestals',
+          function: 'Flood/Moisture Elevation & Consecrated Ordination Precinct',
+          desc: 'The vihara rests on an elevated molded platform accessed by eastern and western axial stairs, bordered by cardinal stone boundary-marker pedestals demarcating consecrated monastic ground.',
+          note: 'The western rear stair aligns directly with the royal chedi terrace along the sacred East–West axis.',
+          pos: { x: 2.3, y: 0.62, z: 2.48 },
+          cam: { theta: 0.45, phi: 1.16, radius: 12.2, lookX: 2.3, lookY: 1.1, lookZ: 0.0 }
+        },
+        {
+          id: 'vihara_walls',
+          group: 'VIHARA',
+          shortLabel: 'BALUSTERED WINDOWS & PORTALS',
+          title: 'Thick Plastered Brick Walls & Turned Timber Balusters',
+          material: 'Lime-Plastered Brick Masonry & Hardwood Window Mullions',
+          function: 'Enclosure, Filtered Tropical Daylight & Cross-Ventilation',
+          desc: 'Thick masonry walls are pierced between structural bays by tall rectangular windows fitted with turned vertical wooden balusters and deep eastern/western sanctuary doorways.',
+          note: 'Walls act primarily as non-load-bearing screen enclosures while interior hardwood columns carry the heavy tiled roof.',
+          pos: { x: 2.3, y: 2.05, z: 2.02 },
+          cam: { theta: 0.32, phi: 1.14, radius: 10.6, lookX: 2.3, lookY: 1.95, lookZ: 0.5 }
+        },
+        {
+          id: 'vihara_roof',
+          group: 'VIHARA',
+          shortLabel: 'TWO-TIER OVERLAPPING TILED ROOF',
+          title: 'Telescoped Two-Tier Clay-Tile Roof & Deep Eaves',
+          material: 'Weathered Terracotta Scale Tiles over Hardwood Batten Deck',
+          function: 'Monsoon Rain Shedding & Deep Shaded Perimeter Verandah',
+          desc: 'A steep upper nave roof overlaps a lower surrounding aisle and portico roof tier with subtle concave Khmer roof sweep, thick bargeboards, ridge cresting, and deep eave overhangs.',
+          note: 'Use 03 TIMBER or the Envelope Slider to inspect how rafters and eave brackets support these overhangs.',
+          pos: { x: 2.3, y: 4.15, z: 1.35 },
+          cam: { theta: 0.52, phi: 1.0, radius: 12.4, lookX: 2.3, lookY: 3.4, lookZ: 0.0 }
+        },
+        {
+          id: 'timber_truss',
+          group: 'TIMBER',
+          shortLabel: 'NAVE COLUMNS & TIE-BEAM TRUSS',
+          title: 'Load-Bearing Hardwood Nave Columns, Tie-Beams & Purlins',
+          material: 'Seasoned Dark Hardwood (Koki / Sokrom Timber)',
+          function: 'Primary Vertical & Transverse Roof Support Frame',
+          desc: 'Two inner rows of tall round hardwood nave columns rise higher than the outer aisle posts, bridged by heavy transverse tie-beams, central king-post struts, collar beams, and longitudinal purlins.',
+          note: 'This post-and-beam carpentry enabled wide, columned congregational halls across Middle Period Cambodia.',
+          pos: { x: 1.45, y: 3.35, z: 0.0 },
+          cam: { theta: 0.36, phi: 1.06, radius: 10.4, lookX: 2.1, lookY: 2.65, lookZ: 0.0 }
+        }
+      ];
+
+      const ANALYSIS_LABELS = [
+        { text: 'SACRED EAST–WEST LITURGICAL AXIS (090°–270°)', pos: { x: -1.15, y: 0.16, z: 0.0 } },
+        { text: 'CHEDI APEX +7.75M', pos: { x: -4.6, y: 7.95, z: 0.0 } },
+        { text: '5-BAY × 3-BAY TIMBER MODULE', pos: { x: 2.3, y: 0.16, z: 3.25 } },
+        { text: 'NAVE RIDGE +5.25M', pos: { x: 2.3, y: 5.5, z: 0.0 } }
+      ];
+
+      /* =========================================================================
+         2. PROCEDURAL NOISE & HERITAGE TEXTURE GENERATORS
+         - Aged Mineral Lime-Stucco (off-white limestone buff, recessed grime, micro-pitting)
+         - Fired Terracotta Brick & Clay Roof Scale-Tiles
+         - Seasoned Matte Hardwood Timber Grain
+      ========================================================================= */
+      function hash2(x, y) {
+        const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return h - Math.floor(h);
+      }
+
+      function valueNoise2D(x, y) {
+        const xi = Math.floor(x), yi = Math.floor(y);
+        const xf = x - xi, yf = y - yi;
+        const u = xf * xf * (3 - 2 * xf);
+        const v = yf * yf * (3 - 2 * yf);
+        const n00 = hash2(xi, yi);
+        const n10 = hash2(xi + 1, yi);
+        const n01 = hash2(xi, yi + 1);
+        const n11 = hash2(xi + 1, yi + 1);
+        return ((n00 + (n10 - n00) * u) + ((n01 + (n11 - n01) * u) - (n00 + (n10 - n00) * u)) * v) * 2.0 - 1.0;
+      }
+
+      function fbm2(x, y, octaves = 4) {
+        let val = 0, amp = 0.5, freq = 1.0;
+        for (let i = 0; i < octaves; i++) {
+          val += amp * valueNoise2D(x * freq, y * freq);
+          freq *= 2.04;
+          amp *= 0.5;
+        }
+        return val;
+      }
+
+      function clamp01(v) {
+        return Math.max(0, Math.min(1, v));
+      }
+
+      function configureTex(canvas, repeatX, repeatY, isSRGB) {
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.anisotropy = 8;
+        if (isSRGB) tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // 1. Aged Off-White Mineral Lime-Stucco / Plaster Material Maps (Never pure white!)
+      function createAgedStuccoTextures() {
+        const S = 512;
+        const dCan = document.createElement('canvas'); dCan.width = S; dCan.height = S;
+        const dCtx = dCan.getContext('2d');
+        const bCan = document.createElement('canvas'); bCan.width = S; bCan.height = S;
+        const bCtx = bCan.getContext('2d');
+        const rCan = document.createElement('canvas'); rCan.width = S; rCan.height = S;
+        const rCtx = rCan.getContext('2d');
+
+        const dImg = dCtx.createImageData(S, S);
+        const bImg = bCtx.createImageData(S, S);
+        const rImg = rCtx.createImageData(S, S);
+
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const idx = (y * S + x) * 4;
+            const broad = fbm2(x * 0.018, y * 0.018, 4);
+            const streak = fbm2(x * 0.05, y * 0.012, 3); // subtle vertical tropical rain wash
+            const pit = (hash2(x * 0.8, y * 0.8) - 0.5) * 14;
+            const brickGhost = fbm2(x * 0.032 + 9.4, y * 0.032 - 4.1, 3);
+
+            // Warm aged mineral lime-plaster base (~194, 185, 169) with weathered warm earth & lichen undertones
+            let r = 192 + broad * 18 - streak * 16 + pit * 0.6;
+            let g = 183 + broad * 17 - streak * 17 + pit * 0.6;
+            let b = 166 + broad * 15 - streak * 18 + pit * 0.5;
+
+            // Subtle warm terracotta undertone where aged lime wash has thinned over brick masonry
+            if (brickGhost > 0.28) {
+              const t = clamp01((brickGhost - 0.28) * 1.4);
+              r = r * (1 - t * 0.35) + 152 * (t * 0.35);
+              g = g * (1 - t * 0.35) + 104 * (t * 0.35);
+              b = b * (1 - t * 0.35) + 82 * (t * 0.35);
+            }
+
+            // Restrained dark mineral weathering patina in damp patches
+            if (broad < -0.24) {
+              const dt = clamp01((-0.24 - broad) * 1.6);
+              r -= dt * 36;
+              g -= dt * 33;
+              b -= dt * 30;
+            }
+
+            dImg.data[idx] = Math.max(65, Math.min(218, r));
+            dImg.data[idx + 1] = Math.max(60, Math.min(210, g));
+            dImg.data[idx + 2] = Math.max(54, Math.min(196, b));
+            dImg.data[idx + 3] = 255;
+
+            const bv = Math.max(20, Math.min(240, 145 + broad * 34 + pit * 2.1));
+            bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
+            bImg.data[idx + 3] = 255;
+
+            const rv = Math.max(195, Math.min(252, 224 + streak * 18));
+            rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rv;
+            rImg.data[idx + 3] = 255;
+          }
+        }
+        dCtx.putImageData(dImg, 0, 0);
+        bCtx.putImageData(bImg, 0, 0);
+        rCtx.putImageData(rImg, 0, 0);
+
+        return {
+          map: configureTex(dCan, 2.5, 2.5, true),
+          bumpMap: configureTex(bCan, 2.5, 2.5, false),
+          roughnessMap: configureTex(rCan, 2.5, 2.5, false)
+        };
+      }
+
+      // 2. Traditional Khmer Terracotta Clay Roof Scale-Tiles (Staggered courses + kiln tonal variation)
+      function createClayRoofTileTextures() {
+        const W = 512, H = 512;
+        const dCan = document.createElement('canvas'); dCan.width = W; dCan.height = H;
+        const dCtx = dCan.getContext('2d');
+        const bCan = document.createElement('canvas'); bCan.width = W; bCan.height = H;
+        const bCtx = bCan.getContext('2d');
+
+        dCtx.fillStyle = '#2a160f';
+        dCtx.fillRect(0, 0, W, H);
+        bCtx.fillStyle = '#222222';
+        bCtx.fillRect(0, 0, W, H);
+
+        const rows = 22;
+        const cols = 18;
+        const rowH = H / rows;
+        const colW = W / cols;
+
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2) * (colW * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const tx = c * colW + offset;
+            const ty = r * rowH;
+            const seed = hash2(c + 19, r + 47);
+            const weather = fbm2(c * 0.35, r * 0.35, 2);
+
+            // Rich weathered terracotta, burnt sienna & dark umber roof tiles
+            let cr = 126 + (seed - 0.5) * 26 - weather * 16;
+            let cg = 62 + (seed - 0.5) * 16 - weather * 11;
+            let cb = 43 + (seed - 0.5) * 12 - weather * 8;
+
+            dCtx.fillStyle = `rgb(${Math.round(cr)}, ${Math.round(cg)}, ${Math.round(cb)})`;
+            dCtx.beginPath();
+            dCtx.moveTo(tx + 1, ty);
+            dCtx.lineTo(tx + colW - 1, ty);
+            dCtx.lineTo(tx + colW - 1, ty + rowH * 0.75);
+            dCtx.quadraticCurveTo(tx + colW * 0.5, ty + rowH * 1.12, tx + 1, ty + rowH * 0.75);
+            dCtx.closePath();
+            dCtx.fill();
+
+            // Dark underside overlap shadow line beneath each tile row
+            dCtx.strokeStyle = 'rgba(26, 13, 9, 0.58)';
+            dCtx.lineWidth = 1.6;
+            dCtx.stroke();
+
+            // Bump gradient per overlapping clay tile
+            const bGrad = bCtx.createLinearGradient(0, ty, 0, ty + rowH);
+            bGrad.addColorStop(0, 'rgb(105,105,105)');
+            bGrad.addColorStop(0.75, 'rgb(215,215,215)');
+            bGrad.addColorStop(1, 'rgb(55,55,55)');
+            bCtx.fillStyle = bGrad;
+            bCtx.fillRect(tx + 1, ty, colW - 2, rowH - 1);
+          }
+        }
+
+        return {
+          map: configureTex(dCan, 4.5, 3.2, true),
+          bumpMap: configureTex(bCan, 4.5, 3.2, false)
+        };
+      }
+
+      // 3. Weathered Fired-Brick Plinth Masonry Texture
+      function createFiredBrickTextures() {
+        const S = 512;
+        const dCan = document.createElement('canvas'); dCan.width = S; dCan.height = S;
+        const dCtx = dCan.getContext('2d');
+        const bCan = document.createElement('canvas'); bCan.width = S; bCan.height = S;
+        const bCtx = bCan.getContext('2d');
+
+        dCtx.fillStyle = '#24140e';
+        dCtx.fillRect(0, 0, S, S);
+        bCtx.fillStyle = '#202020';
+        bCtx.fillRect(0, 0, S, S);
+
+        const rows = 24;
+        const cols = 8;
+        const rh = S / rows;
+        const cw = S / cols;
+
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (cw * 0.5);
+          for (let c = -1; c <= cols; c++) {
+            const bx = c * cw + off;
+            const by = r * rh;
+            const s = hash2(c + 11, r + 73);
+            const rr = Math.round(122 + (s - 0.5) * 28);
+            const gg = Math.round(61 + (s - 0.5) * 16);
+            const bb = Math.round(43 + (s - 0.5) * 12);
+            dCtx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            dCtx.fillRect(bx + 1.2, by + 1.2, cw - 2.4, rh - 2.4);
+
+            const bl = Math.round(175 + (s - 0.5) * 40);
+            bCtx.fillStyle = `rgb(${bl},${bl},${bl})`;
+            bCtx.fillRect(bx + 1.4, by + 1.4, cw - 2.8, rh - 2.8);
+          }
+        }
+
+        return {
+          map: configureTex(dCan, 2.2, 1.4, true),
+          bumpMap: configureTex(bCan, 2.2, 1.4, false)
+        };
+      }
+
+      // 4. Seasoned Matte Hardwood Timber Texture (Warm dark brown, fine grain, zero gloss)
+      function createTimberTextures() {
+        const S = 512;
+        const dCan = document.createElement('canvas'); dCan.width = S; dCan.height = S;
+        const dCtx = dCan.getContext('2d');
+        const bCan = document.createElement('canvas'); bCan.width = S; bCan.height = S;
+        const bCtx = bCan.getContext('2d');
+
+        const dImg = dCtx.createImageData(S, S);
+        const bImg = bCtx.createImageData(S, S);
+
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const idx = (y * S + x) * 4;
+            const grain = fbm2(x * 0.14, y * 0.014, 4);
+            const fiber = (hash2(x, y * 0.25) - 0.5) * 10;
+
+            const r = Math.max(36, Math.min(125, 76 + grain * 22 + fiber));
+            const g = Math.max(22, Math.min(92, 50 + grain * 15 + fiber * 0.7));
+            const b = Math.max(15, Math.min(68, 34 + grain * 10 + fiber * 0.5));
+
+            dImg.data[idx] = r;
+            dImg.data[idx + 1] = g;
+            dImg.data[idx + 2] = b;
+            dImg.data[idx + 3] = 255;
+
+            const bv = Math.max(30, Math.min(230, 140 + grain * 55 + fiber * 2));
+            bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = bv;
+            bImg.data[idx + 3] = 255;
+          }
+        }
+        dCtx.putImageData(dImg, 0, 0);
+        bCtx.putImageData(bImg, 0, 0);
+
+        return {
+          map: configureTex(dCan, 1.5, 2.5, true),
+          bumpMap: configureTex(bCan, 1.5, 2.5, false)
+        };
+      }
+
+      /* =========================================================================
+         3. THREE.JS SCENE, RENDERER, CAMERA & ARCHITECTURAL CONSERVATION LIGHTING
+      ========================================================================= */
+      const viewportEl = document.getElementById('lab-viewport');
+      const canvasEl = document.getElementById('webgl-canvas');
+      const overlayEl = document.getElementById('overlay-markers');
+
+      const webglFallback = document.getElementById('webgl-fallback');
+      const webglProbe = document.createElement('canvas');
+      if (typeof THREE === 'undefined' || !window.WebGLRenderingContext || (!webglProbe.getContext('webgl') && !webglProbe.getContext('webgl2'))) {
+        webglFallback.hidden = false;
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          canvas: canvasEl,
+          antialias: true,
+          powerPreference: 'high-performance'
+        });
+      } catch (e) {
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: false });
+        } catch (error) {
+          console.warn('Oudong WebGL renderer is unavailable:', error);
+          webglFallback.hidden = false;
+          return;
+        }
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.96; // Prevents overexposure on mineral lime stucco
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x080b12);
+      scene.fog = new THREE.FogExp2(0x080b12, 0.017);
+
+      const camera = new THREE.PerspectiveCamera(37, 1, 0.2, 110);
+
+      // Manual Damped Orbit Camera Controller with Anti-Clipping & Ground-Clearance Limits
+      const camControl = {
+        theta: RESEARCH_TABS.CHEDI.camera.theta,
+        phi: RESEARCH_TABS.CHEDI.camera.phi,
+        radius: RESEARCH_TABS.CHEDI.camera.radius,
+        targetTheta: RESEARCH_TABS.CHEDI.camera.theta,
+        targetPhi: RESEARCH_TABS.CHEDI.camera.phi,
+        targetRadius: RESEARCH_TABS.CHEDI.camera.radius,
+        lookAt: new THREE.Vector3(-4.4, 3.1, 0.0),
+        targetLookAt: new THREE.Vector3(-4.4, 3.1, 0.0),
+        minRadius: 5.4,
+        maxRadius: 27.5,
+        isDragging: false,
+        prevPointer: { x: 0, y: 0 },
+        pinchDist: 0
+      };
+
+      // Museum-Quality Architectural Lighting Setup
+      const hemiLight = new THREE.HemisphereLight(0xa3b9d1, 0x4b3828, 0.62);
+      scene.add(hemiLight);
+
+      const sunKeyLight = new THREE.DirectionalLight(0xfff0dc, 1.24);
+      sunKeyLight.castShadow = true;
+      sunKeyLight.shadow.mapSize.width = 2048;
+      sunKeyLight.shadow.mapSize.height = 2048;
+      sunKeyLight.shadow.camera.near = 1.0;
+      sunKeyLight.shadow.camera.far = 42.0;
+      const sExt = 11.5;
+      sunKeyLight.shadow.camera.left = -sExt;
+      sunKeyLight.shadow.camera.right = sExt;
+      sunKeyLight.shadow.camera.top = 10.5;
+      sunKeyLight.shadow.camera.bottom = -3.5;
+      sunKeyLight.shadow.bias = -0.0005;
+      scene.add(sunKeyLight);
+
+      // Cool sky counter-rim for architectural edge separation across full 360° orbit
+      const coolRimLight = new THREE.DirectionalLight(0x7c9fc4, 0.42);
+      scene.add(coolRimLight);
+
+      // Soft warm ground-bounce fill into deep vihara roof eaves and chedi moldings
+      const eaveBounceFill = new THREE.DirectionalLight(0xd9c2a3, 0.28);
+      scene.add(eaveBounceFill);
+
+      // Subtle warm interior sanctuary candle/altar illumination inside Vihara
+      const sanctuaryAltarLight = new THREE.PointLight(0xd69b4e, 0.48, 5.8, 2.0);
+      sanctuaryAltarLight.position.set(1.1, 1.95, 0.0);
+      scene.add(sanctuaryAltarLight);
+
+      function updateSolarAzimuth(deg) {
+        const rad = (deg * Math.PI) / 180;
+        sunKeyLight.position.set(Math.sin(rad) * 14.5, 13.5, Math.cos(rad) * 14.5);
+        coolRimLight.position.set(-Math.sin(rad) * 13.0, 7.5, -Math.cos(rad) * 13.0);
+        eaveBounceFill.position.set(Math.cos(rad) * -10.0, 3.2, Math.sin(rad) * 10.0);
+      }
+      updateSolarAzimuth(44);
+
+      /* =========================================================================
+         4. INSTANTIATE HERITAGE MATERIALS
+      ========================================================================= */
+      const stuccoMaps = createAgedStuccoTextures();
+      const roofTileMaps = createClayRoofTileTextures();
+      const brickMaps = createFiredBrickTextures();
+      const timberMaps = createTimberTextures();
+
+      // Chedi Aged Mineral Lime-Stucco (opaque, subtly weathered off-white mineral)
+      const chediStuccoMat = new THREE.MeshStandardMaterial({
+        map: stuccoMaps.map,
+        bumpMap: stuccoMaps.bumpMap,
+        bumpScale: 0.022,
+        roughnessMap: stuccoMaps.roughnessMap,
+        roughness: 0.91,
+        metalness: 0.02
+      });
+
+      // Darker recessed molding stucco for deep shadow reveals on Chedi & Vihara plinths
+      const recessedStuccoMat = new THREE.MeshStandardMaterial({
+        color: 0x9e9382,
+        map: stuccoMaps.map,
+        bumpMap: stuccoMaps.bumpMap,
+        bumpScale: 0.026,
+        roughness: 0.95,
+        metalness: 0.01
+      });
+
+      // Vihara Exterior Wall Stucco (supports smooth conservation veil in 03 TIMBER / Cutaway slider!)
+      const viharaWallMat = new THREE.MeshStandardMaterial({
+        map: stuccoMaps.map,
+        bumpMap: stuccoMaps.bumpMap,
+        bumpScale: 0.02,
+        roughness: 0.92,
+        metalness: 0.01,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      // Vihara Clay Scale-Tile Roof Material (supports smooth cutaway transition to reveal rafters)
+      const viharaRoofTileMat = new THREE.MeshStandardMaterial({
+        map: roofTileMaps.map,
+        bumpMap: roofTileMaps.bumpMap,
+        bumpScale: 0.032,
+        roughness: 0.88,
+        metalness: 0.03,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      // Roof fascia / bargeboard weathered mineral-ochre trim (fades with roof shell)
+      const roofTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x8f7755,
+        bumpMap: timberMaps.bumpMap,
+        bumpScale: 0.018,
+        roughness: 0.87,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      // Fired Terracotta Brick Plinth & Exposed Core Masonry
+      const firedBrickMat = new THREE.MeshStandardMaterial({
+        map: brickMaps.map,
+        bumpMap: brickMaps.bumpMap,
+        bumpScale: 0.028,
+        roughness: 0.93,
+        metalness: 0.02
+      });
+
+      // Sub-Foundation Porous Laterite Stone
+      const lateriteMat = new THREE.MeshStandardMaterial({
+        color: 0x593022,
+        bumpMap: stuccoMaps.bumpMap,
+        bumpScale: 0.045,
+        roughness: 0.97,
+        metalness: 0.02
+      });
+
+      // Seasoned Matte Hardwood Structural Timber (Remains solid & warm in 03 TIMBER mode!)
+      const structuralTimberMat = new THREE.MeshStandardMaterial({
+        map: timberMaps.map,
+        bumpMap: timberMaps.bumpMap,
+        bumpScale: 0.024,
+        roughness: 0.88,
+        metalness: 0.02
+      });
+
+      // Restrained Aged Bronze / Mineral Gilded Finial Tip & Sanctuary Image Accent
+      const agedBronzeMat = new THREE.MeshStandardMaterial({
+        color: 0x9e8148,
+        roughness: 0.52,
+        metalness: 0.45
+      });
+
+      const stonePedestalMat = new THREE.MeshStandardMaterial({
+        color: 0x736f67,
+        bumpMap: stuccoMaps.bumpMap,
+        bumpScale: 0.018,
+        roughness: 0.88
+      });
+
+      /* =========================================================================
+         5. CONTEXTUAL HILLTOP GROUND PLANE (REPLACES BRIGHT RECTANGULAR PLATFORM)
+         Packed Phnom Oudong sandy-lateritic earth, axial stone paving trace,
+         foundation weathering contact, and restrained perimeter grass tufts.
+      ========================================================================= */
+      const groundGroup = new THREE.Group();
+      scene.add(groundGroup);
+
+      const groundGeo = new THREE.PlaneGeometry(24.0, 15.0, 96, 64);
+      groundGeo.rotateX(-Math.PI / 2);
+      const gPos = groundGeo.attributes.position;
+      const gCols = new Float32Array(gPos.count * 3);
+
+      const colPackedEarth = new THREE.Color(0x543c2c);
+      const colAxialStone = new THREE.Color(0x59554d);
+      const colFoundationSoil = new THREE.Color(0x3f2d21);
+      const colMutedTurf = new THREE.Color(0x3b452f);
+      const colLabVoid = new THREE.Color(0x080b12);
+      const cTmp = new THREE.Color();
+
+      for (let i = 0; i < gPos.count; i++) {
+        const gx = gPos.getX(i);
+        const gz = gPos.getZ(i);
+
+        // Elliptical normalized distance for smooth feathered lab vignette (no rectangular table edges!)
+        const ellipR = Math.hypot(gx / 11.2, gz / 6.9);
+
+        // Subtle packed-earth micro-undulation outside building footprints
+        const inChediPad = (Math.abs(gx + 4.6) < 2.35 && Math.abs(gz) < 2.35);
+        const inViharaPad = (gx > -1.8 && gx < 6.4 && Math.abs(gz) < 2.85);
+        const micro = (inChediPad || inViharaPad)
+          ? 0.0
+          : fbm2(gx * 0.55, gz * 0.55, 3) * 0.055 * clamp01(1.15 - ellipR);
+
+        // Soft soil accumulation collar where laterite foundations meet packed ground
+        const chediEdge = Math.exp(-Math.pow((Math.max(Math.abs(gx + 4.6), Math.abs(gz)) - 2.18) / 0.35, 2)) * 0.045;
+        const gy = micro + chediEdge * clamp01(1.0 - ellipR);
+        gPos.setY(i, gy);
+
+        const nSoil = fbm2(gx * 0.8 + 3.1, gz * 0.8 - 1.9, 3) * 0.5 + 0.5;
+        cTmp.copy(colPackedEarth).lerp(colMutedTurf, nSoil * 0.42);
+
+        // Subtle weathered laterite/flagstone axial walkway linking Vihara West Stair & Chedi East Stair
+        if (gx > -2.7 && gx < -0.9 && Math.abs(gz) < 0.72) {
+          cTmp.lerp(colAxialStone, 0.58);
+        }
+
+        // Darker contact soil around foundation perimeters
+        if (inChediPad || inViharaPad) {
+          cTmp.lerp(colFoundationSoil, 0.55);
+        }
+
+        // Seamless fade into dark laboratory space around elliptical perimeter
+        if (ellipR > 0.62) {
+          const fade = clamp01((ellipR - 0.62) / 0.38);
+          cTmp.lerp(colLabVoid, fade * fade * 0.98);
+        }
+
+        gCols[i * 3] = cTmp.r;
+        gCols[i * 3 + 1] = cTmp.g;
+        gCols[i * 3 + 2] = cTmp.b;
+      }
+      groundGeo.setAttribute('color', new THREE.BufferAttribute(gCols, 3));
+      groundGeo.computeVertexNormals();
+
+      const groundMesh = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.96,
+        metalness: 0.01,
+        bumpMap: stuccoMaps.bumpMap,
+        bumpScale: 0.02
+      }));
+      groundMesh.receiveShadow = true;
+      groundGroup.add(groundMesh);
+
+      // Restrained Instanced Grass Tufts & Small Weathered Laterite Pebbles for Architectural Scale
+      const tuftGeo = new THREE.BufferGeometry();
+      const tuftVerts = new Float32Array([
+        -0.025, 0.0, 0.0,   0.025, 0.0, 0.0,   0.008, 0.16, 0.025,
+         0.0,   0.0, -0.02, 0.0,   0.0, 0.02, -0.022, 0.18, 0.015
+      ]);
+      tuftGeo.setAttribute('position', new THREE.BufferAttribute(tuftVerts, 3));
+      tuftGeo.computeVertexNormals();
+
+      const instTufts = new THREE.InstancedMesh(
+        tuftGeo,
+        new THREE.MeshStandardMaterial({ color: 0x465236, roughness: 0.92, side: THREE.DoubleSide }),
+        140
+      );
+      const dummy = new THREE.Object3D();
+      let tPlaced = 0;
+      for (let i = 0; i < 420 && tPlaced < 140; i++) {
+        const tx = (hash2(i * 1.3, 4.7) - 0.5) * 16.5;
+        const tz = (hash2(8.2, i * 2.1) - 0.5) * 10.2;
+        const ellipR = Math.hypot(tx / 9.2, tz / 5.4);
+        if (ellipR > 0.92) continue;
+        // Keep clear of Chedi base, Vihara terrace, and central axial walkway
+        if (Math.abs(tx + 4.6) < 2.55 && Math.abs(tz) < 2.55) continue;
+        if (tx > -2.3 && tx < 6.7 && Math.abs(tz) < 3.05) continue;
+        if (tx > -3.0 && tx < -0.8 && Math.abs(tz) < 1.0) continue;
+
+        const s = 0.65 + hash2(i, 6.4) * 0.85;
+        dummy.position.set(tx, 0.01, tz);
+        dummy.rotation.set(0, hash2(i, 9.1) * Math.PI * 2, 0);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        instTufts.setMatrixAt(tPlaced++, dummy.matrix);
+      }
+      instTufts.count = tPlaced;
+      instTufts.instanceMatrix.needsUpdate = true;
+      groundGroup.add(instTufts);
+
+      /* =========================================================================
+         6. REBUILD THE OUDONG ROYAL CHEDI (VISUAL ANCHOR AT X = -4.6, Z = 0)
+         Zones:
+           1. Laterite Footing & Stepped Redented Square Plinth (*ย่อมุม / Rabbeted Corners*)
+           2. Molded Octagonal & Lotus Torus Pedestal Transition
+           3. Main Bell-Shaped Reliquary Drum (*Anda*) with Cardinal Axial Niche Frames
+           4. Stepped Redented Upper *Harmika* Throne Box
+           5. 19-Ring Layered Conical Spire (*Chatravali*) & Slender Upper Finial
+      ========================================================================= */
+      const chediGroup = new THREE.Group();
+      chediGroup.position.set(-4.6, 0.0, 0.0);
+      scene.add(chediGroup);
+
+      /**
+       * Helper: Extrudes a true Middle-Period Khmer Redented Square Plan (12-cornered rabbeted cross-square)
+       * so every stepped base tier casts crisp vertical architectural shadow lines!
+       */
+      function createRedentedSquareTier(halfWidth, redentDepth, redentSpan, height, yBottom, material) {
+        const W = halfWidth;
+        const c1 = W - redentSpan;
+        const c2 = W - redentSpan - redentDepth;
+
+        const shape = new THREE.Shape();
+        // Trace 20-vertex double-redented symmetrical square perimeter clockwise
+        const pts = [
+          [-c2,  W], [ c2,  W],
+          [ c2,  c1], [ c1,  c1], [ c1,  c2], [ W,  c2],
+          [ W, -c2], [ c1, -c2], [ c1, -c1], [ c2, -c1],
+          [ c2, -W], [-c2, -W],
+          [-c2, -c1], [-c1, -c1], [-c1, -c2], [-W, -c2],
+          [-W,  c2], [-c1,  c2], [-c1,  c1], [-c2,  c1]
+        ];
+        shape.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          shape.lineTo(pts[i][0], pts[i][1]);
+        }
+        shape.closePath();
+
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: height,
+          bevelEnabled: true,
+          bevelThickness: Math.min(0.018, height * 0.16),
+          bevelSize: Math.min(0.016, height * 0.15),
+          bevelSegments: 2
+        });
+        geo.rotateX(-Math.PI / 2);
+        geo.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.position.y = yBottom;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      // Zone 1: Laterite Sub-Base + Stepped Redented Square Plinth (y = 0.0 to 1.62m)
+      chediGroup.add(createRedentedSquareTier(2.14, 0.22, 0.36, 0.16, 0.00, lateriteMat));        // Laterite foundation pad
+      chediGroup.add(createRedentedSquareTier(1.98, 0.20, 0.34, 0.18, 0.16, firedBrickMat));      // Lower brick plinth base
+      chediGroup.add(createRedentedSquareTier(1.92, 0.20, 0.33, 0.14, 0.34, chediStuccoMat));     // Lower torus molding
+      chediGroup.add(createRedentedSquareTier(1.76, 0.18, 0.30, 0.22, 0.48, recessedStuccoMat));  // Deep recessed shadow waist 1
+      chediGroup.add(createRedentedSquareTier(1.86, 0.19, 0.32, 0.13, 0.70, chediStuccoMat));     // Projecting plinth cornice 1
+      chediGroup.add(createRedentedSquareTier(1.62, 0.17, 0.28, 0.16, 0.83, chediStuccoMat));     // Second terrace step
+      chediGroup.add(createRedentedSquareTier(1.48, 0.15, 0.25, 0.26, 0.99, recessedStuccoMat));  // Deep recessed dado panel zone
+      chediGroup.add(createRedentedSquareTier(1.58, 0.16, 0.27, 0.13, 1.25, chediStuccoMat));     // Upper terrace drip cornice
+      chediGroup.add(createRedentedSquareTier(1.38, 0.14, 0.24, 0.16, 1.38, chediStuccoMat));     // Upper plinth blocking course
+
+      // Eastern Axial Approach Staircase on Chedi Plinth (+X faces Vihara!)
+      for (let s = 0; s < 5; s++) {
+        const stepH = 0.15;
+        const stepD = 0.22;
+        const tread = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, stepH * (s + 1), 0.76 - s * 0.03),
+          s === 0 ? lateriteMat : chediStuccoMat
+        );
+        tread.position.set(2.18 - s * 0.17, (stepH * (s + 1)) * 0.5, 0.0);
+        tread.castShadow = tread.receiveShadow = true;
+        chediGroup.add(tread);
+      }
+      // Stepped stair cheek-walls flanking Chedi eastern steps
+      [-0.43, 0.43].forEach(cz => {
+        const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.56, 0.10), chediStuccoMat);
+        cheek.position.set(1.86, 0.28, cz);
+        cheek.castShadow = cheek.receiveShadow = true;
+        chediGroup.add(cheek);
+      });
+
+      // Restrained Corner Miniature Boundary Finials on Redented Terrace Corners
+      const cornerPostPts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.075, 0.0),
+        new THREE.Vector2(0.075, 0.10),
+        new THREE.Vector2(0.048, 0.15),
+        new THREE.Vector2(0.068, 0.26),
+        new THREE.Vector2(0.032, 0.36),
+        new THREE.Vector2(0.001, 0.44)
+      ];
+      const cornerFinialGeo = new THREE.LatheGeometry(cornerPostPts, 16);
+      [[-1.68, -1.68], [1.68, -1.68], [-1.68, 1.68], [1.68, 1.68]].forEach(([cx, cz]) => {
+        const post = new THREE.Mesh(cornerFinialGeo, chediStuccoMat);
+        post.position.set(cx, 0.83, cz);
+        post.castShadow = true;
+        chediGroup.add(post);
+      });
+
+      // Zone 2: Octagonal Transitional Moldings (y = 1.54 to 2.04m)
+      const octTiers = [
+        { rTop: 1.32, rBot: 1.35, h: 0.14, y: 1.54, mat: chediStuccoMat },
+        { rTop: 1.18, rBot: 1.18, h: 0.15, y: 1.68, mat: recessedStuccoMat },
+        { rTop: 1.26, rBot: 1.24, h: 0.11, y: 1.83, mat: chediStuccoMat },
+        { rTop: 1.14, rBot: 1.18, h: 0.10, y: 1.94, mat: chediStuccoMat }
+      ];
+      octTiers.forEach(ot => {
+        const g = new THREE.CylinderGeometry(ot.rTop, ot.rBot, ot.h, 8, 1).toNonIndexed();
+        g.rotateY(Math.PI / 8);
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, ot.mat);
+        m.position.y = ot.y + ot.h * 0.5;
+        m.castShadow = m.receiveShadow = true;
+        chediGroup.add(m);
+      });
+
+      // Zone 3: High-Resolution Molded Lotus Base + Bell-Shaped Main Volume (*Anda*, y = 2.04 to 4.22m)
+      // Built with deliberate molding breaks, recessed shadow grooves, and graceful bell shoulder inflection
+      const bellProfile = [
+        [0.00, 2.04],
+        [1.10, 2.04],
+        [1.12, 2.11], // Lower circular plinth fillet
+        [1.03, 2.16], // Recessed groove
+        [1.09, 2.24], // Lower torus lotus molding (*padma*)
+        [0.96, 2.31], // Deep shadow necking (*kantha*)
+        [1.05, 2.39], // Upper lotus torus ring
+        [0.98, 2.45], // Bell skirt fillet
+        [1.01, 2.52], // Flared bell mouth lip
+        [0.94, 2.66], // Waisted lower bell inflection
+        [0.91, 2.84],
+        [0.92, 3.06], // Mid-body gentle swell
+        [0.93, 3.26], // Full upper bell shoulder
+        [0.88, 3.46],
+        [0.77, 3.66],
+        [0.62, 3.84],
+        [0.48, 3.98], // Upper bell shoulder curve
+        [0.52, 4.03], // Collar molding ring 1
+        [0.44, 4.08], // Collar shadow recess
+        [0.49, 4.14], // Collar molding ring 2
+        [0.42, 4.20],
+        [0.00, 4.20]
+      ].map(([r, y]) => new THREE.Vector2(r, y));
+
+      const bellLatheGeo = new THREE.LatheGeometry(bellProfile, 48);
+      bellLatheGeo.computeVertexNormals();
+      const bellMesh = new THREE.Mesh(bellLatheGeo, chediStuccoMat);
+      bellMesh.castShadow = true;
+      bellMesh.receiveShadow = true;
+      chediGroup.add(bellMesh);
+
+      // 4 Cardinal Axial False-Niche Frames Articulated on Lower Bell Drum (Restrained architectural relief)
+      for (let c = 0; c < 4; c++) {
+        const nicheGroup = new THREE.Group();
+        nicheGroup.rotation.y = c * (Math.PI / 2);
+
+        const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.12), chediStuccoMat);
+        frameOuter.position.set(0, 2.94, 0.89);
+        frameOuter.castShadow = frameOuter.receiveShadow = true;
+
+        const nicheRecess = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.54, 0.08), recessedStuccoMat);
+        nicheRecess.position.set(0, 2.91, 0.93);
+
+        // Stepped triangular/pediment niche crown
+        const crown1 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.15), chediStuccoMat);
+        crown1.position.set(0, 3.33, 0.89);
+        const crown2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.14), chediStuccoMat);
+        crown2.position.set(0, 3.41, 0.88);
+        const crown3 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.13), chediStuccoMat);
+        crown3.position.set(0, 3.49, 0.87);
+
+        nicheGroup.add(frameOuter, nicheRecess, crown1, crown2, crown3);
+        chediGroup.add(nicheGroup);
+      }
+
+      // Zone 4: Upper *Harmika* Throne Box (*บัลลังก์*, y = 4.20 to 4.82m — Stepped Redented Square Relic Chamber)
+      chediGroup.add(createRedentedSquareTier(0.48, 0.06, 0.10, 0.10, 4.20, chediStuccoMat));
+      chediGroup.add(createRedentedSquareTier(0.41, 0.05, 0.09, 0.26, 4.30, recessedStuccoMat));
+      chediGroup.add(createRedentedSquareTier(0.51, 0.06, 0.10, 0.11, 4.56, chediStuccoMat));
+      chediGroup.add(createRedentedSquareTier(0.40, 0.05, 0.08, 0.10, 4.67, chediStuccoMat));
+
+      // Short Octagonal Pedestal Necking (*Kantha*) supporting Spire Rings (y = 4.77 to 4.98m)
+      const spireNeckGeo = new THREE.CylinderGeometry(0.35, 0.38, 0.21, 16);
+      const spireNeck = new THREE.Mesh(spireNeckGeo, recessedStuccoMat);
+      spireNeck.position.y = 4.875;
+      spireNeck.castShadow = true;
+      chediGroup.add(spireNeck);
+
+      // Zone 5: Layered Conical Ringed Spire (*Chatravali* — 18 Discrete Molded Umbrella Rings + Finial, y = 4.98 to 7.75m)
+      const spirePts = [new THREE.Vector2(0.0, 4.98)];
+      const numRings = 18;
+      let curSpireY = 4.98;
+      for (let i = 0; i < numRings; i++) {
+        const t = i / numRings;
+        const rOuter = 0.41 * Math.pow(1.0 - t * 0.78, 1.08);
+        const rGroove = rOuter * 0.76;
+        const ringH = 0.088 * (1.0 - t * 0.28);
+
+        spirePts.push(new THREE.Vector2(rGroove, curSpireY));
+        spirePts.push(new THREE.Vector2(rOuter, curSpireY + ringH * 0.42));
+        spirePts.push(new THREE.Vector2(rOuter * 0.96, curSpireY + ringH * 0.68));
+        spirePts.push(new THREE.Vector2(rGroove * 0.95, curSpireY + ringH));
+        curSpireY += ringH;
+      }
+      // Smooth upper lotus bud (*ปลียอด*) above rings
+      spirePts.push(new THREE.Vector2(0.11, curSpireY + 0.08));
+      spirePts.push(new THREE.Vector2(0.145, curSpireY + 0.22));
+      spirePts.push(new THREE.Vector2(0.09, curSpireY + 0.42));
+      spirePts.push(new THREE.Vector2(0.045, curSpireY + 0.66));
+      spirePts.push(new THREE.Vector2(0.0, curSpireY + 0.72));
+
+      const spireLatheGeo = new THREE.LatheGeometry(spirePts, 40);
+      spireLatheGeo.computeVertexNormals();
+      const spireMesh = new THREE.Mesh(spireLatheGeo, chediStuccoMat);
+      spireMesh.castShadow = true;
+      spireMesh.receiveShadow = true;
+      chediGroup.add(spireMesh);
+
+      // Slender Bronze/Mineral Pinnacle Mast & Dewdrop Finial Tip (*ยอดฉัตร*, y = curSpireY+0.70 to 7.76m)
+      const finialBaseY = curSpireY + 0.68;
+      const finialPts = [
+        new THREE.Vector2(0.0, finialBaseY),
+        new THREE.Vector2(0.042, finialBaseY),
+        new THREE.Vector2(0.024, finialBaseY + 0.25),
+        new THREE.Vector2(0.052, finialBaseY + 0.34), // spherical brass/bronze globe (*ลูกแก้ว*)
+        new THREE.Vector2(0.020, finialBaseY + 0.42),
+        new THREE.Vector2(0.014, finialBaseY + 0.68),
+        new THREE.Vector2(0.003, finialBaseY + 0.88),
+        new THREE.Vector2(0.0, finialBaseY + 0.92)
+      ];
+      const finialMesh = new THREE.Mesh(new THREE.LatheGeometry(finialPts, 24), agedBronzeMat);
+      finialMesh.castShadow = true;
+      chediGroup.add(finialMesh);
+
+      /* =========================================================================
+         7. REBUILD THE VIHARA & COMPLETE STRUCTURAL TIMBER SYSTEM (AT X = +2.3, Z = 0)
+         - 5 Structural Bays Long (X: -3.2 to +3.2 local) × 3 Bays Wide (Z: -1.95 to +1.95 local)
+         - Raised Molded Masonry Terrace Plinth + East & West Axial Stairs + 8 Sema Stones
+         - Complete Hardwood Timber Skeleton (12 Tall Nave Columns, 16 Perimeter/Portico Posts,
+           Tie-Beams, King-Posts, Collar Beams, Purlins, Ridge Pole, Rafters & Eave Brackets)
+         - Pierced Plastered Brick Walls with Turned Timber Window Balusters & Open Portals
+         - Two-Tier Overlapping Curved Clay-Tile Roof with Thickness, Bargeboards & Deep Eaves
+      ========================================================================= */
+      const viharaGroup = new THREE.Group();
+      viharaGroup.position.set(2.3, 0.0, 0.0);
+      scene.add(viharaGroup);
+
+      const viharaFoundationGroup = new THREE.Group();
+      const timberFrameGroup = new THREE.Group();
+      const viharaWallShellGroup = new THREE.Group();
+      const viharaRoofShellGroup = new THREE.Group();
+      viharaGroup.add(viharaFoundationGroup, timberFrameGroup, viharaWallShellGroup, viharaRoofShellGroup);
+
+      // A. VIHARA FOUNDATION & MOLDED TERRACE PLINTH (y = 0.0 to 0.88m)
+      const plinthLayers = [
+        { lx: 7.45, lz: 4.85, h: 0.14, y: 0.00, mat: lateriteMat },       // Sub-base laterite footing
+        { lx: 7.15, lz: 4.55, h: 0.16, y: 0.14, mat: firedBrickMat },     // Lower brick base course
+        { lx: 6.96, lz: 4.38, h: 0.12, y: 0.30, mat: chediStuccoMat },    // Lower torus plinth molding
+        { lx: 6.74, lz: 4.16, h: 0.22, y: 0.42, mat: recessedStuccoMat }, // Deep recessed waist dado
+        { lx: 7.02, lz: 4.44, h: 0.12, y: 0.64, mat: chediStuccoMat },    // Projecting terrace cornice
+        { lx: 6.84, lz: 4.26, h: 0.12, y: 0.76, mat: firedBrickMat }      // Tiled sanctuary & verandah floor deck
+      ];
+      plinthLayers.forEach(pl => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(pl.lx, pl.h, pl.lz), pl.mat);
+        m.position.y = pl.y + pl.h * 0.5;
+        m.castShadow = m.receiveShadow = true;
+        viharaFoundationGroup.add(m);
+      });
+
+      const FLOOR_Y = 0.88;
+
+      // East (+X) Main Entrance Staircase & West (-X) Axial Staircase toward Chedi
+      [1, -1].forEach(dirX => {
+        for (let s = 0; s < 5; s++) {
+          const sh = 0.165 * (s + 1);
+          const tread = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, sh, 1.38 - s * 0.03),
+            s === 0 ? lateriteMat : firedBrickMat
+          );
+          tread.position.set(dirX * (4.18 - s * 0.18), sh * 0.5, 0.0);
+          tread.castShadow = tread.receiveShadow = true;
+          viharaFoundationGroup.add(tread);
+        }
+        // Stepped masonry stair balustrades / cheek-walls
+        [-0.76, 0.76].forEach(sz => {
+          const cheekLow = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.54, 0.12), chediStuccoMat);
+          cheekLow.position.set(dirX * 3.86, 0.27, sz);
+          const cheekHigh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.86, 0.14), chediStuccoMat);
+          cheekHigh.position.set(dirX * 3.58, 0.43, sz);
+          cheekLow.castShadow = cheekHigh.castShadow = true;
+          viharaFoundationGroup.add(cheekLow, cheekHigh);
+        });
+      });
+
+      // 8 Consecrated Monastic Boundary Markers (*Sema* Stone Slabs on Molded Pedestals) around Vihara Terrace
+      const semaCoords = [
+        [-3.95, -2.58], [0.0, -2.68], [3.95, -2.58],
+        [-3.95,  2.58], [0.0,  2.68], [3.95,  2.58],
+        [-4.55,  0.0 ],               [4.55,  0.0 ]
+      ];
+      const semaPedGeo = new THREE.BoxGeometry(0.28, 0.18, 0.28);
+      const semaSlabGeo = new THREE.BoxGeometry(0.08, 0.38, 0.22);
+      // Taper top of sema leaf slab slightly
+      const sPos = semaSlabGeo.attributes.position;
+      for (let i = 0; i < sPos.count; i++) {
+        if (sPos.getY(i) > 0.08) {
+          sPos.setZ(i, sPos.getZ(i) * 0.55);
+          sPos.setX(i, sPos.getX(i) * 0.7);
+        }
+      }
+      semaSlabGeo.computeVertexNormals();
+
+      semaCoords.forEach(([sx, sz]) => {
+        const ped = new THREE.Mesh(semaPedGeo, stonePedestalMat);
+        ped.position.set(sx, 0.09, sz);
+        const slab = new THREE.Mesh(semaSlabGeo, stonePedestalMat);
+        slab.position.set(sx, 0.36, sz);
+        if (Math.abs(sz) > 2.0) slab.rotation.y = Math.PI / 2;
+        ped.castShadow = slab.castShadow = true;
+        viharaFoundationGroup.add(ped, slab);
+      });
+
+      // Interior Sanctuary Buddha Altar Pedestal (*Chukchi* Masonry Dais) on Western Interior Bay
+      const altarBase1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 1.25), chediStuccoMat);
+      altarBase1.position.set(-1.28, FLOOR_Y + 0.18, 0.0);
+      const altarBase2 = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.28, 0.96), recessedStuccoMat);
+      altarBase2.position.set(-1.30, FLOOR_Y + 0.50, 0.0);
+      const altarLotus = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.16, 16), agedBronzeMat);
+      altarLotus.position.set(-1.30, FLOOR_Y + 0.72, 0.0);
+      // Restrained seated sanctuary silhouette on altar facing East (+X)
+      const buddhaSilhouette = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.56, 12), agedBronzeMat);
+      buddhaSilhouette.position.set(-1.30, FLOOR_Y + 1.06, 0.0);
+      altarBase1.castShadow = altarBase2.castShadow = true;
+      viharaFoundationGroup.add(altarBase1, altarBase2, altarLotus, buddhaSilhouette);
+
+      // B. COMPLETE LOAD-BEARING HARDWOOD TIMBER SYSTEM (`timberFrameGroup`)
+      // Bay Grid Coordinates (Local to Vihara Center):
+      // Xframes: -3.05 (West Portico), -2.10 (West Gable Wall), -1.05, 0.00, +1.05, +2.10 (East Gable Wall), +3.05 (East Portico)
+      // Zrows:   -1.82 (North Outer/Wall Line), -0.92 (North Nave Column Line), +0.92 (South Nave Column Line), +1.82 (South Outer/Wall Line)
+      const xFramesAll = [-3.05, -2.10, -1.05, 0.00, 1.05, 2.10, 3.05];
+      const xFramesNave = [-2.10, -1.05, 0.00, 1.05, 2.10];
+      const zNave = -0.92;
+      const zOuter = -1.82;
+
+      const NAVE_TOP_Y = FLOOR_Y + 2.86;   // 3.74m
+      const AISLE_TOP_Y = FLOOR_Y + 2.02;  // 2.90m
+      const RIDGE_TOP_Y = FLOOR_Y + 4.38;  // 5.26m
+
+      function createTimberColumn(radiusBot, radiusTop, height) {
+        const g = new THREE.Group();
+        // Stone moisture pad base
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(radiusBot * 1.25, radiusBot * 1.35, 0.10, 12), stonePedestalMat);
+        pad.position.y = 0.05;
+        // Tapered round hardwood shaft
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBot, height - 0.18, 16), structuralTimberMat);
+        shaft.position.y = 0.10 + (height - 0.18) * 0.5;
+        shaft.castShadow = shaft.receiveShadow = true;
+        // Molded hardwood capital block
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(radiusTop * 2.5, 0.09, radiusTop * 2.5), structuralTimberMat);
+        cap.position.y = height - 0.045;
+        cap.castShadow = true;
+        g.add(pad, shaft, cap);
+        return g;
+      }
+
+      function createTimberBeamBetween(p1, p2, thicknessY, thicknessSide) {
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(thicknessSide, thicknessY, len), structuralTimberMat);
+        beam.position.copy(p1).addScaledVector(dir, 0.5);
+        beam.lookAt(p2);
+        beam.castShadow = beam.receiveShadow = true;
+        return beam;
+      }
+
+      // 1. Place 10 Tall Interior Nave Hardwood Columns + 4 Portico Inner Columns
+      xFramesNave.forEach(xf => {
+        [zNave, -zNave].forEach(zf => {
+          const col = createTimberColumn(0.115, 0.098, NAVE_TOP_Y - FLOOR_Y);
+          col.position.set(xf, FLOOR_Y, zf);
+          timberFrameGroup.add(col);
+        });
+      });
+
+      // 2. Place Outer Perimeter Wall Posts & East/West Portico Verandah Columns
+      xFramesAll.forEach(xf => {
+        const isPortico = Math.abs(xf) > 2.5;
+        const zPositions = isPortico ? [-1.82, -0.92, 0.92, 1.82] : [-1.82, 1.82];
+        zPositions.forEach(zf => {
+          const h = (isPortico && Math.abs(zf) < 1.1) ? (AISLE_TOP_Y - FLOOR_Y + 0.34) : (AISLE_TOP_Y - FLOOR_Y);
+          const col = createTimberColumn(0.095, 0.082, h);
+          col.position.set(xf, FLOOR_Y, zf);
+          timberFrameGroup.add(col);
+        });
+      });
+
+      // 3. Longitudinal Nave Top Wall-Plates, Outer Eave Plates, Mid-Purlins & Ridge Pole
+      const naveSpanLen = 4.46; // X: -2.23 to +2.23
+      const fullSpanLen = 6.38; // X: -3.19 to +3.19
+
+      [-0.92, 0.92].forEach(zf => {
+        const navePlate = new THREE.Mesh(new THREE.BoxGeometry(naveSpanLen, 0.13, 0.13), structuralTimberMat);
+        navePlate.position.set(0, NAVE_TOP_Y + 0.06, zf);
+        navePlate.castShadow = true;
+        timberFrameGroup.add(navePlate);
+      });
+
+      [-1.82, 1.82].forEach(zf => {
+        const outerPlate = new THREE.Mesh(new THREE.BoxGeometry(fullSpanLen, 0.11, 0.11), structuralTimberMat);
+        outerPlate.position.set(0, AISLE_TOP_Y + 0.05, zf);
+        outerPlate.castShadow = true;
+        timberFrameGroup.add(outerPlate);
+      });
+
+      // Upper Nave Ridge Pole & Intermediate Longitudinal Purlins
+      const ridgePole = new THREE.Mesh(new THREE.BoxGeometry(naveSpanLen + 0.55, 0.13, 0.11), structuralTimberMat);
+      ridgePole.position.set(0, RIDGE_TOP_Y, 0.0);
+      ridgePole.castShadow = true;
+      timberFrameGroup.add(ridgePole);
+
+      [-0.46, 0.46].forEach(zp => {
+        const midPurlin = new THREE.Mesh(new THREE.BoxGeometry(naveSpanLen + 0.45, 0.09, 0.09), structuralTimberMat);
+        midPurlin.position.set(0, NAVE_TOP_Y + 0.78, zp);
+        timberFrameGroup.add(midPurlin);
+      });
+
+      // Lower Tier Portico Ridge Poles (East & West Portico Gables)
+      [-2.62, 2.62].forEach(xp => {
+        const portRidge = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.10, 0.09), structuralTimberMat);
+        portRidge.position.set(xp, AISLE_TOP_Y + 0.96, 0.0);
+        timberFrameGroup.add(portRidge);
+      });
+
+      // 4. Transverse Tie-Beams (*ធ្នឹម*), King-Posts (*ជើងគក់*), Collar Beams, Principal Rafters & Eave Brackets
+      xFramesNave.forEach(xf => {
+        // Heavy main transverse nave tie-beam spanning between North & South nave columns
+        const tieBeam = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.15, 2.02), structuralTimberMat);
+        tieBeam.position.set(xf, NAVE_TOP_Y + 0.06, 0.0);
+        tieBeam.castShadow = true;
+        timberFrameGroup.add(tieBeam);
+
+        // Central vertical king-post rising from tie-beam to ridge pole
+        const kingH = RIDGE_TOP_Y - (NAVE_TOP_Y + 0.12);
+        const kingPost = new THREE.Mesh(new THREE.BoxGeometry(0.10, kingH, 0.10), structuralTimberMat);
+        kingPost.position.set(xf, NAVE_TOP_Y + 0.12 + kingH * 0.5, 0.0);
+        timberFrameGroup.add(kingPost);
+
+        // Upper collar tie-beam & queen struts supporting mid-purlins
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1.02), structuralTimberMat);
+        collar.position.set(xf, NAVE_TOP_Y + 0.76, 0.0);
+        timberFrameGroup.add(collar);
+
+        // Upper Nave Principal Rafters (North & South slopes extending out to upper tier eave overhang z = ±1.34)
+        [-1, 1].forEach(sZ => {
+          const rTop = new THREE.Vector3(xf, RIDGE_TOP_Y + 0.04, 0.0);
+          const rEave = new THREE.Vector3(xf, NAVE_TOP_Y - 0.18, sZ * 1.34);
+          timberFrameGroup.add(createTimberBeamBetween(rTop, rEave, 0.085, 0.08));
+
+          // Aisle Tie-Beam linking Nave Column down/out to Outer Perimeter Wall Post
+          const aBeam = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.11, 0.96), structuralTimberMat);
+          aBeam.position.set(xf, AISLE_TOP_Y + 0.05, sZ * 1.37);
+          timberFrameGroup.add(aBeam);
+
+          // Lower Tier Aisle Rafter sloping from Nave Column shaft (y = NAVE_TOP_Y - 0.34) out over deep eave (z = ±2.44)
+          const lTop = new THREE.Vector3(xf, NAVE_TOP_Y - 0.34, sZ * 0.92);
+          const lEave = new THREE.Vector3(xf, AISLE_TOP_Y - 0.32, sZ * 2.44);
+          timberFrameGroup.add(createTimberBeamBetween(lTop, lEave, 0.08, 0.075));
+
+          // Angled Hardwood Eave Bracket (*ដៃរង*) bracing deep outer eave back to perimeter column!
+          const bFoot = new THREE.Vector3(xf, AISLE_TOP_Y - 0.68, sZ * 1.82);
+          const bTip = new THREE.Vector3(xf, AISLE_TOP_Y - 0.26, sZ * 2.34);
+          timberFrameGroup.add(createTimberBeamBetween(bFoot, bTip, 0.065, 0.065));
+        });
+      });
+
+      // Secondary Closely-Spaced Common Rafters along Roof Length for Realistic Underside Soffit & Timber Mode Detail
+      for (let xr = -2.25; xr <= 2.26; xr += 0.35) {
+        if (xFramesNave.some(f => Math.abs(f - xr) < 0.1)) continue;
+        [-1, 1].forEach(sZ => {
+          timberFrameGroup.add(createTimberBeamBetween(
+            new THREE.Vector3(xr, RIDGE_TOP_Y + 0.03, 0.0),
+            new THREE.Vector3(xr, NAVE_TOP_Y - 0.18, sZ * 1.34),
+            0.05, 0.045
+          ));
+          timberFrameGroup.add(createTimberBeamBetween(
+            new THREE.Vector3(xr, NAVE_TOP_Y - 0.34, sZ * 0.92),
+            new THREE.Vector3(xr, AISLE_TOP_Y - 0.32, sZ * 2.44),
+            0.05, 0.045
+          ));
+        });
+      }
+
+      // Portico End Rafters (East & West Verandah Roof Framing)
+      [-3.05, 3.05].forEach(xp => {
+        [-1, 1].forEach(sZ => {
+          timberFrameGroup.add(createTimberBeamBetween(
+            new THREE.Vector3(xp, AISLE_TOP_Y + 0.96, 0.0),
+            new THREE.Vector3(xp, AISLE_TOP_Y - 0.32, sZ * 2.44),
+            0.07, 0.07
+          ));
+        });
+      });
+
+      // C. VIHARA MASONRY WALLS, BALUSTERED WINDOWS & AXIAL PORTALS (`viharaWallShellGroup`)
+      // Built with genuine openings (not a solid cube!) along X ∈ [-2.10, +2.10], Z = ±1.82, Wall Height = 2.02m
+      const wallThick = 0.24;
+      const wallH = AISLE_TOP_Y - FLOOR_Y; // 2.02m
+      const sillH = 0.72;
+      const winH = 0.94;
+      const headH = wallH - sillH - winH; // 0.36m
+
+      // North & South Side Walls (4 Bays each: X intervals [-2.1,-1.05], [-1.05,0], [0,1.05], [1.05,2.1])
+      [-1.82, 1.82].forEach(zw => {
+        // Continuous lower masonry sill apron & upper masonry lintel course
+        const sillCourse = new THREE.Mesh(new THREE.BoxGeometry(4.36, sillH, wallThick), viharaWallMat);
+        sillCourse.position.set(0, FLOOR_Y + sillH * 0.5, zw);
+        sillCourse.castShadow = sillCourse.receiveShadow = true;
+
+        const headCourse = new THREE.Mesh(new THREE.BoxGeometry(4.36, headH, wallThick), viharaWallMat);
+        headCourse.position.set(0, FLOOR_Y + sillH + winH + headH * 0.5, zw);
+        headCourse.castShadow = headCourse.receiveShadow = true;
+        viharaWallShellGroup.add(sillCourse, headCourse);
+
+        // Masonry piers at the 5 bay stations leaving 4 real window openings (width = 0.58m each)
+        xFramesNave.forEach(xp => {
+          const pierW = (Math.abs(xp) > 2.0) ? 0.38 : 0.46;
+          const pier = new THREE.Mesh(new THREE.BoxGeometry(pierW, winH, wallThick), viharaWallMat);
+          pier.position.set(xp, FLOOR_Y + sillH + winH * 0.5, zw);
+          pier.castShadow = pier.receiveShadow = true;
+          viharaWallShellGroup.add(pier);
+        });
+
+        // Timber Window Frames & Turned Vertical Wooden Balusters inside All 8 Side Windows (Remain part of timber joinery!)
+        [-1.575, -0.525, 0.525, 1.575].forEach(wx => {
+          const winFrameY = FLOOR_Y + sillH + winH * 0.5;
+          const sillTimber = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, wallThick + 0.04), structuralTimberMat);
+          sillTimber.position.set(wx, FLOOR_Y + sillH + 0.025, zw);
+          const headTimber = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, wallThick + 0.04), structuralTimberMat);
+          headTimber.position.set(wx, FLOOR_Y + sillH + winH - 0.025, zw);
+          timberFrameGroup.add(sillTimber, headTimber);
+
+          // 5 Turned Hardwood Vertical Balusters per window opening
+          for (let b = -2; b <= 2; b++) {
+            const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, winH - 0.08, 8), structuralTimberMat);
+            bal.position.set(wx + b * 0.10, winFrameY, zw);
+            timberFrameGroup.add(bal);
+          }
+        });
+      });
+
+      // East (+2.10) & West (-2.10) End Walls with Open Axial Sanctuary Portals + Molded Pediment Surrounds
+      [-2.10, 2.10].forEach(xw => {
+        const doorW = 0.96;
+        const doorH = 1.68;
+        const totalEndW = 3.64; // Z from -1.82 to +1.82
+        const flankW = (totalEndW - doorW) * 0.5;
+
+        [-1, 1].forEach(sZ => {
+          const flankWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, wallH, flankW), viharaWallMat);
+          flankWall.position.set(xw, FLOOR_Y + wallH * 0.5, sZ * (doorW * 0.5 + flankW * 0.5));
+          flankWall.castShadow = flankWall.receiveShadow = true;
+          viharaWallShellGroup.add(flankWall);
+        });
+
+        // Masonry over-door spandrel
+        const overDoorH = wallH - doorH;
+        const overDoor = new THREE.Mesh(new THREE.BoxGeometry(wallThick, overDoorH, doorW), viharaWallMat);
+        overDoor.position.set(xw, FLOOR_Y + doorH + overDoorH * 0.5, 0.0);
+        overDoor.castShadow = true;
+        viharaWallShellGroup.add(overDoor);
+
+        // Stepped Stucco Portal Pilasters & Lintel Crown on Exterior Face
+        const extX = xw + Math.sign(xw) * 0.13;
+        [-0.54, 0.54].forEach(pz => {
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorH + 0.12, 0.12), viharaWallMat);
+          pil.position.set(extX, FLOOR_Y + (doorH + 0.12) * 0.5, pz);
+          viharaWallShellGroup.add(pil);
+        });
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, doorW + 0.34), viharaWallMat);
+        lintel.position.set(extX, FLOOR_Y + doorH + 0.07, 0.0);
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, doorW + 0.12), viharaWallMat);
+        crown.position.set(extX, FLOOR_Y + doorH + 0.19, 0.0);
+        viharaWallShellGroup.add(lintel, crown);
+
+        // Hardwood Doorframe & Partially Open Double-Leaf Sanctuary Timber Doors
+        const jambL = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.04, doorH, 0.06), structuralTimberMat);
+        jambL.position.set(xw, FLOOR_Y + doorH * 0.5, -doorW * 0.5 + 0.03);
+        const jambR = new THREE.Mesh(new THREE.BoxGeometry(wallThick + 0.04, doorH, 0.06), structuralTimberMat);
+        jambR.position.set(xw, FLOOR_Y + doorH * 0.5, doorW * 0.5 - 0.03);
+        const doorLeafL = new THREE.Mesh(new THREE.BoxGeometry(0.04, doorH - 0.06, 0.40), structuralTimberMat);
+        doorLeafL.position.set(xw - Math.sign(xw) * 0.18, FLOOR_Y + doorH * 0.5, -0.34);
+        doorLeafL.rotation.y = Math.sign(xw) * 0.92; // Open inward inviting axial sightline!
+        const doorLeafR = new THREE.Mesh(new THREE.BoxGeometry(0.04, doorH - 0.06, 0.40), structuralTimberMat);
+        doorLeafR.position.set(xw - Math.sign(xw) * 0.18, FLOOR_Y + doorH * 0.5, 0.34);
+        doorLeafR.rotation.y = -Math.sign(xw) * 0.92;
+        timberFrameGroup.add(jambL, jambR, doorLeafL, doorLeafR);
+      });
+
+      // D. MULTI-TIERED OVERLAPPING CURVED VIHARA ROOF (`viharaRoofShellGroup`)
+      /**
+       * Helper: Builds a thick, subtly concave Khmer pitched roof slope panel (not a paper-thin triangle!)
+       * with realistic eave kick, ridge thickness, clay-tile UV mapping, and fascia edge trim.
+       */
+      function createCurvedRoofSlope(lengthX, yRidge, zRidge, yEave, zEave, sagAmt, slabThickness, tileMat) {
+        const segZ = 12;
+        const segX = 16;
+        const spanZ = Math.abs(zEave - zRidge);
+        const signZ = Math.sign(zEave - zRidge) || 1;
+
+        const geo = new THREE.BoxGeometry(lengthX, slabThickness, spanZ, segX, 1, segZ);
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+
+        for (let i = 0; i < pos.count; i++) {
+          const lx = pos.getX(i);
+          const ly = pos.getY(i); // ±slabThickness/2
+          const lz = pos.getZ(i); // -spanZ/2 .. +spanZ/2
+
+          // t = 0 at ridge, t = 1 at outer eave
+          const t = clamp01((lz / spanZ) + 0.5);
+          // Gentle concave catenary curve characteristic of Cambodian timber-rafter roofs
+          const curveY = yRidge + (yEave - yRidge) * t - Math.sin(t * Math.PI) * sagAmt;
+          // Subtle upward ridge-horn lift at extreme gable ends
+          const endNorm = Math.abs(lx) / Math.max(0.01, lengthX * 0.5);
+          const endLift = Math.pow(endNorm, 3.0) * 0.045 * (1.0 - t * 0.5);
+
+          const worldZ = zRidge + signZ * (t * spanZ);
+          const worldY = curveY + ly + endLift;
+
+          pos.setXYZ(i, lx, worldY, worldZ);
+          uv.setXY(i, (lx / lengthX + 0.5) * (lengthX * 0.65), (1.0 - t) * (spanZ * 0.95));
+        }
+        geo.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geo, tileMat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      // 1. Upper Central Nave Roof Tier (X: -2.58 to +2.58 -> length 5.16m; Ridge Y = 5.32 down to Eave Y = 3.60, Z = ±1.38)
+      const upperLen = 5.16;
+      viharaRoofShellGroup.add(createCurvedRoofSlope(upperLen, RIDGE_TOP_Y + 0.08, 0.0, NAVE_TOP_Y - 0.14,  1.38, 0.13, 0.09, viharaRoofTileMat));
+      viharaRoofShellGroup.add(createCurvedRoofSlope(upperLen, RIDGE_TOP_Y + 0.08, 0.0, NAVE_TOP_Y - 0.14, -1.38, 0.13, 0.09, viharaRoofTileMat));
+
+      // Molded Upper Roof Ridge Cresting Beam & Restrained End Ridge Finials
+      const mainRidgeCap = new THREE.Mesh(new THREE.BoxGeometry(upperLen + 0.08, 0.12, 0.14), roofTrimMat);
+      mainRidgeCap.position.set(0, RIDGE_TOP_Y + 0.14, 0.0);
+      mainRidgeCap.castShadow = true;
+      viharaRoofShellGroup.add(mainRidgeCap);
+
+      [-upperLen * 0.5, upperLen * 0.5].forEach(gx => {
+        // Recessed Wooden Gable Tympanum (*ហោជាង / Hao Cheang*) & Thick Molded Bargeboards
+        const gableShape = new THREE.Shape();
+        gableShape.moveTo(-1.32, NAVE_TOP_Y - 0.12);
+        gableShape.quadraticCurveTo(-0.62, NAVE_TOP_Y + 0.55, 0.0, RIDGE_TOP_Y + 0.06);
+        gableShape.quadraticCurveTo(0.62, NAVE_TOP_Y + 0.55, 1.32, NAVE_TOP_Y - 0.12);
+        gableShape.closePath();
+
+        const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 0.08, bevelEnabled: false });
+        gableGeo.rotateY(Math.PI / 2);
+        const gablePanel = new THREE.Mesh(gableGeo, roofTrimMat);
+        gablePanel.position.set(gx - Math.sign(gx) * 0.18, 0, 0);
+        gablePanel.castShadow = true;
+        viharaRoofShellGroup.add(gablePanel);
+
+        // Thick Layered Gable Bargeboards casting deep shadow onto recessed pediment
+        [-1, 1].forEach(sZ => {
+          const barge = createCurvedRoofSlope(0.14, RIDGE_TOP_Y + 0.14, 0.0, NAVE_TOP_Y - 0.16, sZ * 1.42, 0.13, 0.14, roofTrimMat);
+          barge.position.x = gx;
+          viharaRoofShellGroup.add(barge);
+        });
+      });
+
+      // 2. Clerestory Necking Wall Band between Upper Nave Tier & Lower Aisle Roof Tier
+      [-0.92, 0.92].forEach(zc => {
+        const clere = new THREE.Mesh(new THREE.BoxGeometry(4.36, 0.42, 0.14), viharaWallMat);
+        clere.position.set(0, NAVE_TOP_Y - 0.18, zc);
+        viharaWallShellGroup.add(clere);
+      });
+
+      // 3. Lower Surrounding Aisle & Portico Roof Tier (Overlapping seamlessly below upper nave eaves!)
+      // Side Aisle Roof Slopes (Length 6.76m covering main hall + East/West porticoes; Z from ±0.90 out to deep eaves ±2.48)
+      const lowerFullLen = 6.76;
+      viharaRoofShellGroup.add(createCurvedRoofSlope(lowerFullLen, NAVE_TOP_Y - 0.30,  0.90, AISLE_TOP_Y - 0.28,  2.48, 0.10, 0.085, viharaRoofTileMat));
+      viharaRoofShellGroup.add(createCurvedRoofSlope(lowerFullLen, NAVE_TOP_Y - 0.30, -0.90, AISLE_TOP_Y - 0.28, -2.48, 0.10, 0.085, viharaRoofTileMat));
+
+      // East & West Lower Portico Gable Roof Extensions (Projecting axially at X ∈ [-3.38, -2.10] and [+2.10, +3.38])
+      [-2.74, 2.74].forEach(px => {
+        const pLen = 1.32;
+        const portPeakY = AISLE_TOP_Y + 1.02;
+        viharaRoofShellGroup.add(createCurvedRoofSlope(pLen, portPeakY, 0.0, NAVE_TOP_Y - 0.32,  0.94, 0.06, 0.08, viharaRoofTileMat));
+        viharaRoofShellGroup.getObjectById; // keep clean
+        // Position the two inner portico gable slopes at px
+        const pSlopeS = createCurvedRoofSlope(pLen, portPeakY, 0.0, NAVE_TOP_Y - 0.32,  0.96, 0.06, 0.08, viharaRoofTileMat);
+        pSlopeS.position.x = px;
+        const pSlopeN = createCurvedRoofSlope(pLen, portPeakY, 0.0, NAVE_TOP_Y - 0.32, -0.96, 0.06, 0.08, viharaRoofTileMat);
+        pSlopeN.position.x = px;
+
+        const pRidge = new THREE.Mesh(new THREE.BoxGeometry(pLen + 0.08, 0.10, 0.12), roofTrimMat);
+        pRidge.position.set(px, portPeakY + 0.06, 0.0);
+
+        // Portico Front Gable Tympanum & Bargeboards at outer East/West face (X = ±3.38)
+        const outerX = px + Math.sign(px) * (pLen * 0.5);
+        const pGableShape = new THREE.Shape();
+        pGableShape.moveTo(-2.42, AISLE_TOP_Y - 0.28);
+        pGableShape.lineTo(-0.95, NAVE_TOP_Y - 0.32);
+        pGableShape.lineTo(0.0, portPeakY + 0.02);
+        pGableShape.lineTo(0.95, NAVE_TOP_Y - 0.32);
+        pGableShape.lineTo(2.42, AISLE_TOP_Y - 0.28);
+        pGableShape.lineTo(2.42, AISLE_TOP_Y - 0.34);
+        pGableShape.lineTo(-2.42, AISLE_TOP_Y - 0.34);
+        pGableShape.closePath();
+
+        const pGableGeo = new THREE.ExtrudeGeometry(pGableShape, { depth: 0.07, bevelEnabled: false });
+        pGableGeo.rotateY(Math.PI / 2);
+        const pGableMesh = new THREE.Mesh(pGableGeo, roofTrimMat);
+        pGableMesh.position.set(outerX - Math.sign(outerX) * 0.12, 0, 0);
+
+        viharaRoofShellGroup.add(pSlopeS, pSlopeN, pRidge, pGableMesh);
+      });
+      // Remove the first un-offset dummy slope created before offset assignment:
+      viharaRoofShellGroup.children.splice(viharaRoofShellGroup.children.length - 9, 1);
+
+      // Horizontal Eave Fascia Trim Boards along North & South Deep Eaves
+      [-2.48, 2.48].forEach(ze => {
+        const fascia = new THREE.Mesh(new THREE.BoxGeometry(lowerFullLen + 0.06, 0.11, 0.06), roofTrimMat);
+        fascia.position.set(0, AISLE_TOP_Y - 0.29, ze);
+        viharaRoofShellGroup.add(fascia);
+      });
+
+      /* =========================================================================
+         8. ULTRA-THIN CYAN ARCHITECTURAL ANALYSIS & TIMBER LOAD-PATH OVERLAYS
+      ========================================================================= */
+      const analysisOverlayGroup = new THREE.Group();
+      analysisOverlayGroup.visible = false;
+      scene.add(analysisOverlayGroup);
+
+      const cyanGuideMat = new THREE.LineBasicMaterial({
+        color: 0x48c9b0,
+        transparent: true,
+        opacity: 0.0
+      });
+      const goldAxisMat = new THREE.LineBasicMaterial({
+        color: 0xc8a45d,
+        transparent: true,
+        opacity: 0.0
+      });
+
+      // 1. Sacred East–West Liturgical Axis Line connecting Vihara Portal -> Altar -> Royal Chedi Center
+      const axisLinePts = [
+        new THREE.Vector3(-8.2, 0.05, 0.0),
+        new THREE.Vector3( 7.8, 0.05, 0.0),
+        // Chedi vertical plumb axis
+        new THREE.Vector3(-4.6, 0.05, 0.0),
+        new THREE.Vector3(-4.6, 8.05, 0.0),
+        // Vihara altar-to-chedi datum ray
+        new THREE.Vector3( 1.0, FLOOR_Y + 0.9, 0.0),
+        new THREE.Vector3(-4.6, 3.1, 0.0)
+      ];
+      analysisOverlayGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(axisLinePts), goldAxisMat));
+
+      // 2. Footprint & Proportional Bay-Grid Guides (Thin Cyan)
+      const guidePts = [];
+      // Chedi square footprint box + proportional elevation rings
+      const cx = -4.6;
+      guidePts.push(
+        new THREE.Vector3(cx - 2.25, 0.04, -2.25), new THREE.Vector3(cx + 2.25, 0.04, -2.25),
+        new THREE.Vector3(cx + 2.25, 0.04, -2.25), new THREE.Vector3(cx + 2.25, 0.04,  2.25),
+        new THREE.Vector3(cx + 2.25, 0.04,  2.25), new THREE.Vector3(cx - 2.25, 0.04,  2.25),
+        new THREE.Vector3(cx - 2.25, 0.04,  2.25), new THREE.Vector3(cx - 2.25, 0.04, -2.25)
+      );
+      // Vihara structural column bay grid & timber truss diagram lines
+      xFramesAll.forEach(xf => {
+        const wx = 2.3 + xf;
+        guidePts.push(new THREE.Vector3(wx, 0.04, -2.6), new THREE.Vector3(wx, 0.04, 2.6));
+      });
+      [-1.82, -0.92, 0.92, 1.82].forEach(zf => {
+        guidePts.push(new THREE.Vector3(2.3 - 3.3, 0.04, zf), new THREE.Vector3(2.3 + 3.3, 0.04, zf));
+      });
+
+      // Structural Timber Load-Path Vectors inside Vihara (Highlighted cleanly during 03 TIMBER & ANALYSIS)
+      xFramesNave.forEach(xf => {
+        const wx = 2.3 + xf;
+        // Rafter triangle + nave vertical load lines
+        guidePts.push(
+          new THREE.Vector3(wx, RIDGE_TOP_Y + 0.1, 0.0), new THREE.Vector3(wx, NAVE_TOP_Y, -0.92),
+          new THREE.Vector3(wx, RIDGE_TOP_Y + 0.1, 0.0), new THREE.Vector3(wx, NAVE_TOP_Y,  0.92),
+          new THREE.Vector3(wx, NAVE_TOP_Y, -0.92),      new THREE.Vector3(wx, NAVE_TOP_Y,  0.92),
+          new THREE.Vector3(wx, NAVE_TOP_Y, -0.92),      new THREE.Vector3(wx, FLOOR_Y, -0.92),
+          new THREE.Vector3(wx, NAVE_TOP_Y,  0.92),      new THREE.Vector3(wx, FLOOR_Y,  0.92),
+          new THREE.Vector3(wx, AISLE_TOP_Y, -1.82),     new THREE.Vector3(wx, FLOOR_Y, -1.82),
+          new THREE.Vector3(wx, AISLE_TOP_Y,  1.82),     new THREE.Vector3(wx, FLOOR_Y,  1.82)
+        );
+      });
+      analysisOverlayGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(guidePts), cyanGuideMat));
+
+      /* =========================================================================
+         9. RESEARCH STATE, FOUR TABS, SLIDER & ARCHITECTURAL SHIFT SYNC
+      ========================================================================= */
+      const state = {
+        activeTab: 'CHEDI',
+        cutawayCurrent: 0.0,   // 0..100
+        cutawayTarget: 0.0,
+        analysisManual: null,  // null follows tab default, boolean overrides via ANALYSIS button
+        analysisOpacityCurrent: 0.0,
+        analysisOpacityTarget: 0.0,
+        selectedHotspotId: null
+      };
+
+      // Build Hotspot DOM Markers
+      const hotspotDomMap = new Map();
+      ARCHITECTURAL_HOTSPOTS.forEach(hs => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hotspot-marker';
+        btn.setAttribute('aria-label', `Inspect ${hs.title}`);
+        btn.innerHTML = `
+          <span class="hotspot-core"><span class="hotspot-dot"></span></span>
+          <span class="hotspot-label">${hs.shortLabel}</span>
+        `;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectHotspot(hs.id);
+        });
+        overlayEl.appendChild(btn);
+        hotspotDomMap.set(hs.id, btn);
+      });
+
+      // Build Analysis Proportional Labels
+      const analysisLabelEls = ANALYSIS_LABELS.map(item => {
+        const el = document.createElement('div');
+        el.className = 'analysis-guide-label';
+        el.innerHTML = `
+          <div class="px-1.5 py-0.5 rounded bg-obsidian/90 border border-archcyan/35 font-mono text-[8.5px] tracking-[0.12em] text-archcyan-bright whitespace-nowrap">
+            ${item.text}
+          </div>
+        `;
+        overlayEl.appendChild(el);
+        return { el, pos: new THREE.Vector3(item.pos.x, item.pos.y, item.pos.z) };
+      });
+
+      const envelopeSlider = document.getElementById('envelope-slider');
+      const sliderReadout = document.getElementById('slider-readout');
+      const analysisBtn = document.getElementById('btn-toggle-analysis');
+      const elementPanel = document.getElementById('element-panel');
+      const elementScanBar = document.getElementById('element-scan-bar');
+      const shiftScanBar = document.getElementById('shift-scan-bar');
+
+      function updateUIAndReadouts() {
+        const tabCfg = RESEARCH_TABS[state.activeTab];
+
+        // Update 4 Research Control Tab Pills
+        document.querySelectorAll('.research-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+        });
+
+        // Determine Analysis Overlay state
+        const defaultAnalysis = tabCfg.analysisAuto || state.activeTab === 'MEMORY';
+        const showAnalysis = (state.analysisManual !== null) ? state.analysisManual : defaultAnalysis;
+        state.analysisOpacityTarget = showAnalysis ? (state.activeTab === 'MEMORY' && state.analysisManual === null ? 0.55 : 1.0) : 0.0;
+        analysisBtn.classList.toggle('enabled', showAnalysis);
+
+        // Update Bottom Archival Readout
+        document.getElementById('readout-mode-tag').textContent = `INVESTIGATION: 0${['CHEDI','VIHARA','TIMBER','MEMORY'].indexOf(state.activeTab) + 1} ${state.activeTab}`;
+        const envPct = Math.round(100 - state.cutawayTarget);
+        document.getElementById('readout-state-line').textContent =
+          `WEST STUPA ↔ EAST VIHARA AXIS • ENVELOPE ${envPct}%`;
+
+        if (state.selectedHotspotId) {
+          const hs = ARCHITECTURAL_HOTSPOTS.find(x => x.id === state.selectedHotspotId);
+          if (hs) {
+            document.getElementById('readout-focus').textContent = hs.title.toUpperCase();
+            document.getElementById('readout-materials').textContent = hs.material.toUpperCase();
+          }
+        } else {
+          document.getElementById('readout-focus').textContent = tabCfg.readoutFocus;
+          document.getElementById('readout-materials').textContent = tabCfg.readoutMaterials;
+        }
+
+        // Emphasize Hotspots matching current investigative mode without aggressively hiding others
+        hotspotDomMap.forEach((el, id) => {
+          const hs = ARCHITECTURAL_HOTSPOTS.find(x => x.id === id);
+          const isMatch = (state.activeTab === 'MEMORY') || (hs.group === state.activeTab);
+          el.classList.toggle('emphasized', isMatch);
+          el.classList.toggle('show-label', hs.group === state.activeTab && !state.selectedHotspotId);
+        });
+      }
+
+      function syncArchitecturalShiftSection(tabKey) {
+        const cfg = RESEARCH_TABS[tabKey];
+        if (!cfg) return;
+        document.getElementById('shift-mode-badge').textContent = cfg.badge;
+        document.getElementById('shift-heading').textContent = cfg.shiftHeading;
+        document.getElementById('shift-body').textContent = cfg.shiftBody;
+        document.getElementById('shift-key-relation').textContent = cfg.shiftRelation;
+
+        shiftScanBar.classList.remove('scanning');
+        void shiftScanBar.offsetWidth;
+        shiftScanBar.classList.add('scanning');
+      }
+
+      function setSliderCutaway(val, syncInput = true) {
+        state.cutawayTarget = Math.max(0, Math.min(100, val));
+        if (syncInput) envelopeSlider.value = String(Math.round(state.cutawayTarget));
+
+        const pct = Math.round(state.cutawayTarget);
+        if (pct <= 6) {
+          sliderReadout.textContent = '0% • FULL ENVELOPE';
+        } else if (pct >= 80) {
+          sliderReadout.textContent = `${pct}% • TIMBER SKELETON`;
+        } else {
+          sliderReadout.textContent = `${pct}% • PARTIAL CUTAWAY`;
+        }
+        updateUIAndReadouts();
+      }
+
+      function activateResearchTab(tabKey) {
+        const cfg = RESEARCH_TABS[tabKey];
+        if (!cfg) return;
+        state.activeTab = tabKey;
+        state.analysisManual = null;
+        clearHotspotSelection(false);
+
+        // Subtle, deliberate museum camera transition
+        camControl.targetTheta = cfg.camera.theta;
+        camControl.targetPhi = cfg.camera.phi;
+        camControl.targetRadius = cfg.camera.radius;
+        camControl.targetLookAt.set(cfg.camera.lookX, cfg.camera.lookY, cfg.camera.lookZ);
+
+        // Adjust structural cutaway smoothly (03 TIMBER exposes hardwood frame; other modes restore envelope)
+        setSliderCutaway(cfg.targetCutaway, true);
+
+        // Warm late-afternoon raking light angle in 04 MEMORY mode
+        if (tabKey === 'MEMORY') {
+          document.getElementById('sun-azimuth-slider').value = '68';
+          document.getElementById('sun-azimuth-readout').textContent = '68° GOLDEN RAKING';
+          updateSolarAzimuth(68);
+        }
+
+        syncArchitecturalShiftSection(tabKey);
+        updateUIAndReadouts();
+      }
+
+      function selectHotspot(id) {
+        const hs = ARCHITECTURAL_HOTSPOTS.find(x => x.id === id);
+        if (!hs) return;
+
+        state.selectedHotspotId = hs.id;
+        hotspotDomMap.forEach((el, key) => {
+          el.classList.toggle('selected', key === hs.id);
+        });
+
+        // If user selects internal timber truss while envelope is opaque, gently reveal timber frame
+        if (hs.id === 'timber_truss' && state.cutawayTarget < 65) {
+          setSliderCutaway(82, true);
+        }
+
+        camControl.targetTheta = hs.cam.theta;
+        camControl.targetPhi = hs.cam.phi;
+        camControl.targetRadius = hs.cam.radius;
+        camControl.targetLookAt.set(hs.cam.lookX, hs.cam.lookY, hs.cam.lookZ);
+
+        document.getElementById('el-zone').textContent = `0${['CHEDI','VIHARA','TIMBER'].indexOf(hs.group) + 1} // ${hs.group} ELEMENT`;
+        document.getElementById('el-title').textContent = hs.title;
+        document.getElementById('el-material').textContent = hs.material;
+        document.getElementById('el-function').textContent = hs.function;
+        document.getElementById('el-desc').textContent = hs.desc;
+        document.getElementById('el-note').textContent = hs.note;
+
+        elementPanel.classList.remove('hidden');
+        elementScanBar.classList.remove('scanning');
+        void elementScanBar.offsetWidth;
+        elementScanBar.classList.add('scanning');
+
+        updateUIAndReadouts();
+      }
+
+      function clearHotspotSelection(resetOverview = false) {
+        state.selectedHotspotId = null;
+        elementPanel.classList.add('hidden');
+        hotspotDomMap.forEach(el => el.classList.remove('selected'));
+
+        if (resetOverview) {
+          camControl.targetTheta = 0.14;
+          camControl.targetPhi = 1.07;
+          camControl.targetRadius = 19.2;
+          camControl.targetLookAt.set(-0.8, 2.35, 0.0);
+        }
+        updateUIAndReadouts();
+      }
+
+      // Bind Research Controls & Sliders
+      document.querySelectorAll('.research-tab').forEach(btn => {
+        btn.addEventListener('click', () => activateResearchTab(btn.dataset.tab));
+      });
+
+      envelopeSlider.addEventListener('input', (e) => {
+        setSliderCutaway(Number(e.target.value), false);
+      });
+
+      document.getElementById('sun-azimuth-slider').addEventListener('input', (e) => {
+        const deg = Number(e.target.value);
+        document.getElementById('sun-azimuth-readout').textContent = `${deg}° AZIMUTH`;
+        updateSolarAzimuth(deg);
+      });
+
+      analysisBtn.addEventListener('click', () => {
+        const currentlyOn = state.analysisOpacityTarget > 0.2;
+        state.analysisManual = !currentlyOn;
+        updateUIAndReadouts();
+      });
+
+      document.getElementById('btn-reset-camera').addEventListener('click', () => clearHotspotSelection(true));
+      document.getElementById('btn-close-element').addEventListener('click', () => clearHotspotSelection(false));
+
+      // Header Navigation Quick Presets
+      document.getElementById('nav-preset-chedi').addEventListener('click', () => activateResearchTab('CHEDI'));
+      document.getElementById('nav-preset-vihara').addEventListener('click', () => activateResearchTab('VIHARA'));
+      document.getElementById('nav-preset-timber').addEventListener('click', () => activateResearchTab('TIMBER'));
+
+      /* =========================================================================
+         10. MANUAL DRAG-TO-ORBIT, TOUCH ORBIT & BOUNDED ZOOM CONTROLS
+      ========================================================================= */
+      canvasEl.addEventListener('mousedown', (e) => {
+        camControl.isDragging = true;
+        camControl.prevPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!camControl.isDragging) return;
+        const dx = e.clientX - camControl.prevPointer.x;
+        const dy = e.clientY - camControl.prevPointer.y;
+        camControl.prevPointer = { x: e.clientX, y: e.clientY };
+
+        camControl.targetTheta -= dx * 0.0054;
+        camControl.targetPhi = Math.max(0.42, Math.min(1.45, camControl.targetPhi - dy * 0.0045));
+      });
+
+      window.addEventListener('mouseup', () => {
+        camControl.isDragging = false;
+      });
+
+      canvasEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY * 0.011;
+        camControl.targetRadius = Math.max(
+          camControl.minRadius,
+          Math.min(camControl.maxRadius, camControl.targetRadius + delta)
+        );
+      }, { passive: false });
+
+      canvasEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          camControl.isDragging = true;
+          camControl.prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length === 2) {
+          camControl.isDragging = false;
+          camControl.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      canvasEl.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && camControl.isDragging) {
+          const dx = e.touches[0].clientX - camControl.prevPointer.x;
+          const dy = e.touches[0].clientY - camControl.prevPointer.y;
+          camControl.prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          camControl.targetTheta -= dx * 0.0058;
+          camControl.targetPhi = Math.max(0.42, Math.min(1.45, camControl.targetPhi - dy * 0.0048));
+        } else if (e.touches.length === 2) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const diff = (camControl.pinchDist - dist) * 0.032;
+          camControl.pinchDist = dist;
+          camControl.targetRadius = Math.max(
+            camControl.minRadius,
+            Math.min(camControl.maxRadius, camControl.targetRadius + diff)
+          );
+        }
+      }, { passive: true });
+
+      canvasEl.addEventListener('touchend', () => {
+        camControl.isDragging = false;
+      });
+
+      /* =========================================================================
+         11. RESPONSIVE VIEWPORT RESIZE & REAL-TIME CONSERVATION RENDER LOOP
+      ========================================================================= */
+      let viewportWidth = 0;
+      let viewportHeight = 0;
+
+      function handleResize() {
+        const rect = viewportEl.getBoundingClientRect();
+        const nextW = Math.max(1, Math.min(4096, Math.floor(rect.width)));
+        const nextH = Math.max(1, Math.min(2400, Math.floor(rect.height)));
+
+        if (nextW === viewportWidth && nextH === viewportHeight) return;
+        viewportWidth = nextW;
+        viewportHeight = nextH;
+
+        const aspect = viewportWidth / viewportHeight;
+        camera.aspect = aspect;
+        camera.fov = aspect < 1.1 ? 45 : (aspect < 1.45 ? 41 : 37);
+        camera.updateProjectionMatrix();
+        renderer.setSize(viewportWidth, viewportHeight, false);
+      }
+
+      window.addEventListener('resize', handleResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(handleResize).observe(viewportEl);
+      }
+
+      const projVec = new THREE.Vector3();
+      function projectToViewport(pos) {
+        projVec.set(pos.x, pos.y, pos.z).project(camera);
+        return {
+          x: (projVec.x * 0.5 + 0.5) * viewportWidth,
+          y: (-projVec.y * 0.5 + 0.5) * viewportHeight,
+          behind: projVec.z > 1.0 || Number.isNaN(projVec.x) || Number.isNaN(projVec.y)
+        };
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // 1. Deliberate Museum Camera Orbit Damping & Ground-Plane Anti-Clipping Clamp
+        const damp = 0.075;
+        camControl.theta += (camControl.targetTheta - camControl.theta) * damp;
+        camControl.phi += (camControl.targetPhi - camControl.phi) * damp;
+        camControl.radius += (camControl.targetRadius - camControl.radius) * damp;
+        camControl.lookAt.lerp(camControl.targetLookAt, damp);
+
+        const sinPhi = Math.sin(camControl.phi);
+        const camX = camControl.lookAt.x + camControl.radius * sinPhi * Math.sin(camControl.theta);
+        const camY = Math.max(0.55, camControl.lookAt.y + camControl.radius * Math.cos(camControl.phi));
+        const camZ = camControl.lookAt.z + camControl.radius * sinPhi * Math.cos(camControl.theta);
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(camControl.lookAt);
+
+        // 2. Smooth Envelope -> Structural Timber Frame Conservation Veil (03 TIMBER & Slider)
+        if (Math.abs(state.cutawayTarget - state.cutawayCurrent) > 0.05) {
+          state.cutawayCurrent += (state.cutawayTarget - state.cutawayCurrent) * 0.09;
+        } else {
+          state.cutawayCurrent = state.cutawayTarget;
+        }
+
+        const cutNorm = clamp01(state.cutawayCurrent / 100);
+        // Outer roof tiles & plaster walls smoothly become a subtle conservation veil (min opacity ~0.13)
+        // so the visitor remains spatially oriented while studying the warm hardwood columns, beams & rafters!
+        const roofOp = 1.0 - cutNorm * 0.87;
+        const wallOp = 1.0 - cutNorm * 0.80;
+
+        viharaRoofTileMat.opacity = roofOp;
+        viharaRoofTileMat.depthWrite = roofOp > 0.82;
+        roofTrimMat.opacity = roofOp;
+        roofTrimMat.depthWrite = roofOp > 0.82;
+
+        viharaWallMat.opacity = wallOp;
+        viharaWallMat.depthWrite = wallOp > 0.82;
+
+        // 3. Smooth Thin Cyan & Gold Architectural Analysis Guides
+        state.analysisOpacityCurrent += (state.analysisOpacityTarget - state.analysisOpacityCurrent) * 0.1;
+        analysisOverlayGroup.visible = state.analysisOpacityCurrent > 0.015;
+        cyanGuideMat.opacity = state.analysisOpacityCurrent * 0.38;
+        goldAxisMat.opacity = state.analysisOpacityCurrent * 0.52;
+
+        // 4. Project Architectural Hotspots with Mode-Aware Subtlety
+        ARCHITECTURAL_HOTSPOTS.forEach(hs => {
+          const el = hotspotDomMap.get(hs.id);
+          const p = projectToViewport(hs.pos);
+          if (p.behind) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+          } else {
+            const isPrimary = (state.activeTab === 'MEMORY') || (hs.group === state.activeTab) || (state.selectedHotspotId === hs.id);
+            el.style.opacity = isPrimary ? '0.96' : '0.45';
+            el.style.pointerEvents = 'auto';
+            el.style.left = `${p.x}px`;
+            el.style.top = `${p.y}px`;
+          }
+        });
+
+        // 5. Project Thin Structural Analysis Labels when ANALYSIS / TIMBER / MEMORY overlay is active
+        const showLabels = state.analysisOpacityCurrent > 0.45;
+        analysisLabelEls.forEach(item => {
+          if (!showLabels) {
+            item.el.classList.remove('visible');
+            return;
+          }
+          const p = projectToViewport(item.pos);
+          if (!p.behind) {
+            item.el.classList.add('visible');
+            item.el.style.left = `${p.x}px`;
+            item.el.style.top = `${p.y}px`;
+          } else {
+            item.el.classList.remove('visible');
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      let booted = false;
+      function bootOudongLab() {
+        if (booted) return;
+        booted = true;
+        handleResize();
+        syncArchitecturalShiftSection('CHEDI');
+        updateUIAndReadouts();
+        animate();
+      }
+
+      window.onload = bootOudongLab;
+      if (document.readyState === 'complete') {
+        bootOudongLab();
+      }
+    })();
+  </script>
+</body>
+</html>
