@@ -13,13 +13,13 @@ const root = resolve(process.cwd());
 const archiveHtml = readFileSync(resolve(root, 'public/subjects/cambodia-history.html'), 'utf8');
 const catalog = JSON.parse(readFileSync(resolve(root, 'public/data/archive-catalog.json'), 'utf8')) as {
   schemaVersion: number;
-  items: Array<{ id: string; title: string; href: string; relatedContent?: string[]; category: string; contentType: string; format?: string; historicalPeriod?: string; location?: string; audience?: string[]; interactive?: boolean }>;
+  items: Array<{ id: string; title: string; href: string; relatedContent?: string[]; category: string; contentType: string; format?: string; historicalPeriod?: string; location?: string; audience?: string[]; interactive?: boolean; accessLevel: string; accessMechanisms: string[]; discoveryState: string; reviewState: string }>;
 };
 const explorerRuntime = readFileSync(resolve(root, 'public/subjects/archive-explorer.js'), 'utf8');
 
 describe('Archive Knowledge Explorer catalog', () => {
-  it('has unique discoverable entries, valid relationship IDs, and resolvable local destinations', () => {
-    expect(catalog.schemaVersion).toBe(1);
+  it('has unique catalog records, valid relationship IDs, and resolvable local destinations', () => {
+    expect(catalog.schemaVersion).toBe(2);
     const ids = catalog.items.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
     const known = new Set(ids);
@@ -44,6 +44,19 @@ describe('Archive Knowledge Explorer catalog', () => {
     expect(catalogText).not.toContain('teacher-key');
   });
 
+  it('fails closed for review-required or unknown-access items in public discovery', async () => {
+    const dom = new JSDOM(archiveHtml, { url: 'https://example.test/subjects/cambodia-history.html', runScripts: 'outside-only' });
+    dom.window.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => catalog });
+    dom.window.eval(explorerRuntime);
+    const count = dom.window.document.getElementById('archive-result-count')!;
+    await vi.waitFor(() => expect(count.textContent).toContain('23 items'));
+    const rendered = [...dom.window.document.querySelectorAll('.archive-result-card h4')].map((heading) => heading.textContent);
+    for (const id of ['origins-deep-time', 'before-angkor', 'sambor-prei-kuk', 'oudong-lab', 'solar-system', 'reading-room']) {
+      expect(rendered).not.toContain(catalog.items.find((item) => item.id === id)?.title);
+    }
+    dom.window.close();
+  });
+
   it('preserves the archive era rail, theme control and original featured exhibits alongside the explorer', () => {
     expect(archiveHtml).toContain('id="themeToggleBtn"');
     expect(archiveHtml).toContain('id="eraNodeList"');
@@ -64,8 +77,9 @@ describe('Archive Knowledge Explorer catalog', () => {
     await vi.waitFor(() => expect(count.textContent).toContain('of'));
     expect(doc.querySelectorAll('.archive-result-card').length).toBeLessThanOrEqual(9);
     expect(doc.getElementById('archive-pagination')?.hasAttribute('hidden')).toBe(false);
+    const publiclyDiscoverable = catalog.items.filter((item) => item.discoveryState === 'public');
     (doc.querySelector('#archive-pagination button:last-child') as HTMLButtonElement).click();
-    expect(doc.querySelector('#archive-pagination span')?.textContent).toBe(`Page 2 of ${Math.ceil(catalog.items.length / 9)}`);
+    expect(doc.querySelector('#archive-pagination span')?.textContent).toBe(`Page 2 of ${Math.ceil(publiclyDiscoverable.length / 9)}`);
 
     const search = doc.getElementById('archive-search') as HTMLInputElement;
     search.value = 'Tonle Sap';

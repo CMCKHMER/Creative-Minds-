@@ -202,8 +202,20 @@
       return response.json();
     })
     .then((catalog) => {
-      if (!catalog || !Array.isArray(catalog.items)) throw new Error('Archive catalog has an invalid format');
-      items = catalog.items.filter((item) => item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.description === 'string' && typeof item.category === 'string' && typeof item.contentType === 'string');
+      if (!catalog || catalog.schemaVersion !== 2 || !Array.isArray(catalog.items)) throw new Error('Archive catalog has an invalid format');
+      // Fail closed: only explicitly approved discovery records with a known
+      // public/gated access state may appear. Gated destinations keep their own
+      // account/guest-sample enforcement; this filter never grants access.
+      items = catalog.items.filter((item) => item
+        && item.discoveryState === 'public'
+        && ['public', 'gated'].includes(item.accessLevel)
+        && ['complete', 'human-review-required'].includes(item.reviewState)
+        && (item.accessLevel !== 'gated' || (Array.isArray(item.accessMechanisms) && item.accessMechanisms.some((mechanism) => ['account', 'assignment', 'teacher-role'].includes(mechanism))))
+        && typeof item.id === 'string'
+        && typeof item.title === 'string'
+        && typeof item.description === 'string'
+        && typeof item.category === 'string'
+        && typeof item.contentType === 'string');
       fillSelect(categoryFilter, items.map((item) => item.category), 'Filter by category');
       fillSelect(typeFilter, items.flatMap((item) => [item.contentType, item.format]), 'Filter by content type');
       fillSelect(periodFilter, items.map((item) => item.historicalPeriod), 'Filter by historical period');
