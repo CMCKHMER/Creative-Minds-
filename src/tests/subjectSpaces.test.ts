@@ -229,6 +229,9 @@ describe('Starship Bridge subject spaces', () => {
     expect(labHtml).not.toContain('cdnjs.cloudflare.com');
     expect(labHtml).not.toContain('unpkg.com');
     const css = readFileSync(resolve(root, 'public/subjects/oudong-royal-lab.css'), 'utf8');
+    expect(css).toContain('.px-4 {');
+    expect(css).toContain('.rounded-2xl {');
+    expect(css).toContain('@media (width >= 64rem)');
     expect(css).toContain('Cormorant Garamond');
     expect(existsSync(resolve(root, 'public/assets/fonts/cormorant-garamond-latin-600.woff2'))).toBe(true);
     expect(existsSync(resolve(root, 'public/assets/fonts/space-mono-latin-400.woff2'))).toBe(true);
