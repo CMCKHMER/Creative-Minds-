@@ -152,6 +152,15 @@
       .early-experience-frame { height:760px; }
     }
 
+    /* Full Oudong architectural reconstruction embedded in its Middle Period chapter. */
+    .oudong-lab-experience { overflow:hidden; border:1px solid var(--border-subtle); border-radius:1.25rem; background:#06080d; }
+    .oudong-lab-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border-subtle); }
+    .oudong-lab-heading a { text-decoration:none; white-space:nowrap; }
+    .oudong-lab-heading a:hover { text-decoration:underline; }
+    .oudong-lab-frame { display:block; width:100%; height:clamp(900px, calc(100dvh + 5rem), 1160px); border:0; background:#06080d; }
+    @media(max-width:767px) { .oudong-lab-frame { height:1450px; } }
+    @media(max-width:1023px) and (orientation:landscape) { .oudong-lab-frame { height:920px; } }
+
     /* High-Definition 3D-Tilted Archival Plates */
     .plate-3d-wrap { perspective: 1000px; }
     .plate-3d-card {
@@ -1364,50 +1373,31 @@
         </div>
         <div id="middle-oudong-panel" class="archive-glass rounded-3xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"></div>
 
-        <!-- 3D OUDONG ROYAL STUPA & VIHARA LAB + HISTORICAL UNCERTAINTY -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 archive-glass rounded-3xl p-6 space-y-4">
-            <div class="flex items-center justify-between flex-wrap gap-2">
-              <div>
-                <span class="font-mono text-[10px] tracking-widest uppercase" style="color: var(--accent-cyan);">INTERACTIVE 3D ARCHITECTURAL LAB</span>
-                <h3 class="font-display text-xl sm:text-2xl font-semibold">Oudong Royal Chedei (Stupa) &amp; Vihara</h3>
-              </div>
-              <input type="range" min="0" max="100" value="45" oninput="updateOudongWireframe(this.value)" class="w-36 accent-cyan-400 cursor-pointer" aria-label="Oudong stupa cyan wireframe opacity" />
-            </div>
-            <div id="oudong-3d-container" class="canvas-3d-box h-[280px] sm:h-[320px]">
-              <div class="absolute bottom-3 left-3 z-10 pointer-events-none font-mono text-[9px] px-2 py-1 rounded" style="background: rgba(7,11,20,0.78); color: #dfb35c;">
-                PHNOM OUDONG • STUCCOED BRICK CHEDEI &amp; TIMBER VIHARA • DRAG TO ORBIT
-              </div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button onclick="inspectOudongLabSpot('chedei')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-cyan);">01 CHEDEI</button>
-              <button onclick="inspectOudongLabSpot('vihara')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-gold);">02 VIHARA</button>
-              <button onclick="inspectOudongLabSpot('wood')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-cyan);">03 TIMBER</button>
-              <button onclick="inspectOudongLabSpot('memory')" type="button" class="px-3 py-2 rounded-xl border font-mono text-[10px] uppercase" style="border-color: var(--border-subtle); background: var(--bg-elevated); color: var(--accent-gold);">04 MEMORY</button>
-            </div>
-            <div id="oudong-lab-info" class="p-4 rounded-2xl border text-xs sm:text-sm leading-relaxed" style="border-color: var(--border-cyan); background: var(--bg-elevated); color: var(--text-secondary);">
-              <span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-cyan);">ARCHITECTURAL SHIFT</span>
-              Post-Angkorian builders shifted from colossal stone temple-mountains to brick-and-stucco royal <em>chedei</em> (stupas) and wooden-roofed <em>viharas</em>—creating the temple form still seen across Cambodia today.
-            </div>
+        <!-- Supplied Oudong Royal Chedi & Vihara architectural lab replaces the former low-detail model. -->
+        <section id="oudong-new-experience" class="oudong-lab-experience" aria-label="Oudong Royal Chedi and Vihara interactive 3D lab">
+          <div class="oudong-lab-heading">
+            <span class="font-mono text-[10px] tracking-[0.18em] uppercase" style="color:var(--accent-cyan);">OUDONG ROYAL CHEDI &amp; VIHARA • INTERACTIVE 3D ARCHITECTURAL LAB</span>
+            <a href="./oudong-royal-lab.html" target="_blank" rel="noopener" class="font-mono text-[10px] uppercase tracking-wider" style="color:var(--accent-gold);">Open full lab ↗</a>
           </div>
+          <iframe class="oudong-lab-frame" src="./oudong-royal-lab.html" title="Oudong Royal Chedi and Vihara interactive architectural reconstruction" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
+        </section>
 
-          <div class="lg:col-span-5 archive-glass rounded-3xl p-6 flex flex-col justify-between space-y-5">
-            <div class="space-y-3 text-xs sm:text-sm">
-              <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-debated">RETHINKING "DARK AGES"</span>
-              <h3 class="font-display text-xl sm:text-2xl font-semibold">What Historians Still Debate</h3>
-              <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
-                <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-brick);">01 • WHY CALL IT THE "MIDDLE PERIOD"?</div>
-                <p style="color: var(--text-secondary);">Older colonial histories dismissed 1431–1863 as "Cambodia's Dark Ages." Modern historians reject that label: excavations at Lovek and Middle Khmer literature prove this era was commercially active and culturally creative.</p>
-              </div>
-              <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
-                <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-gold);">02 • CHRONICLE DATES VS. CONTEMPORARY RECORDS</div>
-                <p style="color: var(--text-secondary);">Cambodia's <em>Royal Chronicles</em> were recopied in the 19th century after wars destroyed earlier manuscripts, so Michael Vickery and David Chandler cross-check them with Chinese <em>Ming Shilu</em> and IMA inscriptions.</p>
-              </div>
+        <div class="archive-glass rounded-3xl p-6 sm:p-8 space-y-5">
+          <div class="space-y-3 text-xs sm:text-sm">
+            <span class="font-mono text-[9px] px-2 py-0.5 rounded badge-debated">RETHINKING "DARK AGES"</span>
+            <h3 class="font-display text-xl sm:text-2xl font-semibold">What Historians Still Debate</h3>
+            <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+              <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-brick);">01 • WHY CALL IT THE "MIDDLE PERIOD"?</div>
+              <p style="color: var(--text-secondary);">Older colonial histories dismissed 1431–1863 as "Cambodia's Dark Ages." Modern historians reject that label: excavations at Lovek and Middle Khmer literature prove this era was commercially active and culturally creative.</p>
             </div>
-            <button onclick="openEvidenceModal('mid-ima')" type="button" class="w-full py-3 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">
-              INSPECT IMA ANGKOR INSCRIPTIONS →
-            </button>
+            <div class="p-3.5 rounded-2xl border" style="border-color: var(--border-subtle); background: var(--bg-elevated);">
+              <div class="font-mono text-[10px] uppercase mb-1" style="color: var(--accent-gold);">02 • CHRONICLE DATES VS. CONTEMPORARY RECORDS</div>
+              <p style="color: var(--text-secondary);">Cambodia's <em>Royal Chronicles</em> were recopied in the 19th century after wars destroyed earlier manuscripts, so Michael Vickery and David Chandler cross-check them with Chinese <em>Ming Shilu</em> and IMA inscriptions.</p>
+            </div>
           </div>
+          <button onclick="openEvidenceModal('mid-ima')" type="button" class="w-full py-3 rounded-xl border font-mono text-xs uppercase" style="border-color: var(--accent-gold); color: var(--accent-gold); background: var(--accent-gold-soft);">
+            INSPECT IMA ANGKOR INSCRIPTIONS →
+          </button>
         </div>
       </section>
 
@@ -3133,18 +3123,6 @@
     function setModernShiftStep(i) { currentModernShift = i; renderShiftStepper('.modshift-step-btn', 'modern-shift-content', MODERN_SHIFT_STEPS, i); }
     function advanceModernShift() { setModernShiftStep((currentModernShift + 1) % 4); }
 
-    const OUDONG_LAB_SPOTS = {
-      chedei: { title: '01 • ROYAL CHEDEI (STUPA)', text: 'Tiered lotus-and-bell masonry stupas plastered in pale lime stucco housed royal ashes and Buddhist relics atop Phnom Oudong.' },
-      vihara: { title: '02 • THERAVADA VIHARA', text: 'Multi-tiered sweeping tiled roofs sheltered the main Buddha image, monastic ordination ceremonies, and community festivals.' },
-      wood: { title: '03 • TIMBER & LACQUER CRAFT', text: 'Because post-Angkorian halls used carved tropical timber rather than solid stone, fewer early buildings survived—not because craftsmanship declined.' },
-      memory: { title: '04 • CONTINUITY WITH ANGKOR', text: 'Gilded Buddha statues and Middle Khmer inscriptions linked Oudong directly to the sacred memory of Angkor Wat.' }
-    };
-    function inspectOudongLabSpot(k) {
-      const info = OUDONG_LAB_SPOTS[k];
-      if (!info) return;
-      document.getElementById('oudong-lab-info').innerHTML = `<span class="font-mono text-[10px] uppercase tracking-wider block mb-1" style="color: var(--accent-gold);">${info.title}</span>${info.text}`;
-    }
-
     /* ESL Glossary, Audio Guide & Archive Guide */
     function renderVocabList(highlightKey) {
       document.getElementById('vocab-list').innerHTML = Object.entries(VOCAB_BANK).map(([key, v]) => {
@@ -3268,7 +3246,7 @@
       container.addEventListener('touchend', up);
     }
 
-    let originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D, middleHero3D, oudongLab3D, modernHero3D, vannLab3D;
+    let originsHero3D, earthwork3D, earlyHero3D, prasat3D, angkor3D, angkorLab3D, middleHero3D, modernHero3D, vannLab3D;
 
     function makeRenderer(container) {
       const w = container.clientWidth || 520, h = container.clientHeight || 320;
@@ -3605,34 +3583,6 @@
       document.getElementById('m3d-btn-scan').style.opacity = middleHero3D.state.scanVisible ? '1' : '0.45';
     }
 
-    function initOudongLab3D() {
-      const c = document.getElementById('oudong-3d-container');
-      if (!c || typeof THREE === 'undefined') return;
-      const { scene, camera, renderer } = makeRenderer(c);
-      const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xe9e1d1, roughness: 0.58 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xdfb35c, roughness: 0.34, metalness: 0.5 });
-      const brickMat = new THREE.MeshStandardMaterial({ map: createProceduralTexture('brick'), roughness: 0.72 });
-      const terrace = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.5, 5.2), new THREE.MeshStandardMaterial({ map: createProceduralTexture('sandstone'), roughness: 0.72 })); terrace.position.y = 0.25;
-      // Main Royal Chedei (Stupa)
-      const cBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 2.4), stuccoMat); cBase.position.set(-1.3, 0.88, 0);
-      const cBell = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.05, 1.35, 12), stuccoMat); cBell.position.set(-1.3, 1.9, 0);
-      const cSpire = new THREE.Mesh(new THREE.ConeGeometry(0.58, 2.2, 12), goldMat); cSpire.position.set(-1.3, 3.65, 0);
-      // Adjacent Theravada Vihara
-      const vHall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.25, 1.8), stuccoMat); vHall.position.set(1.8, 1.12, 0);
-      const vRoof1 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.0, 4), brickMat); vRoof1.rotation.y = Math.PI / 4; vRoof1.position.set(1.8, 2.22, 0);
-      const vRoof2 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.8, 4), goldMat); vRoof2.rotation.y = Math.PI / 4; vRoof2.position.set(1.8, 2.85, 0);
-      // Cyan archaeological wireframe overlay
-      const wireMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 });
-      const wSpire = new THREE.Mesh(new THREE.ConeGeometry(0.66, 2.3, 12), wireMat); wSpire.position.set(-1.3, 3.68, 0);
-      const wRoof = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.08, 4), wireMat); wRoof.rotation.y = Math.PI / 4; wRoof.position.set(1.8, 2.25, 0);
-
-      scene.add(terrace, cBase, cBell, cSpire, vHall, vRoof1, vRoof2, wSpire, wRoof);
-      const state = { theta: 0.48, targetTheta: 0.48, phi: 0.44, targetPhi: 0.44, radius: 11.2 };
-      attachOrbitControls(c, state);
-      oudongLab3D = { container: c, scene, camera, renderer, wireMat, state };
-    }
-    function updateOudongWireframe(v) { if (oudongLab3D) oudongLab3D.wireMat.opacity = (v / 100) * 0.85; }
-
     function initModernHero3D() {
       const c = document.getElementById('modern-3d-container');
       if (!c || typeof THREE === 'undefined') return;
@@ -3739,7 +3689,7 @@
         case 'origins': return [[originsHero3D, 1.0], [earthwork3D, 0.4]];
         case 'early': return [[earlyHero3D, 1.0], [prasat3D, 2.4]];
         case 'angkor': return [[angkor3D, 2.0], [angkorLab3D, 0.8]];
-        case 'middle': return [[middleHero3D, 1.5], [oudongLab3D, 1.6]];
+        case 'middle': return [[middleHero3D, 1.5]];
         case 'modern': return [[modernHero3D, 1.5], [vannLab3D, 1.8]];
         default: return [];
       }
@@ -3752,7 +3702,7 @@
       if (target !== 'origins') { disposeScene3D(originsHero3D); originsHero3D = null; disposeScene3D(earthwork3D); earthwork3D = null; }
       if (target !== 'early') { disposeScene3D(earlyHero3D); earlyHero3D = null; disposeScene3D(prasat3D); prasat3D = null; }
       if (target !== 'angkor') { disposeScene3D(angkor3D); angkor3D = null; disposeScene3D(angkorLab3D); angkorLab3D = null; }
-      if (target !== 'middle') { disposeScene3D(middleHero3D); middleHero3D = null; disposeScene3D(oudongLab3D); oudongLab3D = null; }
+      if (target !== 'middle') { disposeScene3D(middleHero3D); middleHero3D = null; }
       if (target !== 'modern') { disposeScene3D(modernHero3D); modernHero3D = null; disposeScene3D(vannLab3D); vannLab3D = null; }
 
       const safeInit = (existing, fn) => {
@@ -3762,7 +3712,7 @@
       if (target === 'origins') { safeInit(originsHero3D, initOriginsHero3D); safeInit(earthwork3D, initEarthwork3D); }
       if (target === 'early') { safeInit(earlyHero3D, initEarlyHero3D); safeInit(prasat3D, initPrasat3D); }
       if (target === 'angkor') { safeInit(angkor3D, initAngkor3D); safeInit(angkorLab3D, initAngkorLab3D); }
-      if (target === 'middle') { safeInit(middleHero3D, initMiddleHero3D); safeInit(oudongLab3D, initOudongLab3D); }
+      if (target === 'middle') { safeInit(middleHero3D, initMiddleHero3D); }
       if (target === 'modern') { safeInit(modernHero3D, initModernHero3D); safeInit(vannLab3D, initVannLab3D); }
 
       const hasActiveRenderer = getActive3DEntries(target).some(([ctx]) => Boolean(ctx && ctx.renderer));
