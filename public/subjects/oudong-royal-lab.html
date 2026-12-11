@@ -5,17 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OUDONG ROYAL CHEDI &amp; VIHARA — Interactive 3D Architectural Lab</title>
 
+
+
+  <!-- Three.js WebGL Engine -->
   <link rel="stylesheet" href="./oudong-royal-lab.css">
   <script src="../assets/vendor/three-r128.min.js"></script>
 
-  <style>
-    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-400.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
-    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-600.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
-    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-500.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
-    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-600.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
-    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-700.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
-    @font-face { font-family: 'Space Mono'; src: url('../assets/fonts/space-mono-latin-400.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
 
+  <style>
+
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Space Mono'; src: url('../assets/fonts/space-mono-latin-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
     :root {
       --bg-primary: #06080d;
       --bg-panel: rgba(11, 15, 23, 0.88);
@@ -278,6 +283,7 @@
       animation: scanLine 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* Retained responsive layout and accessible no-WebGL fallback from the existing page. */
     #webgl-fallback { display:none; position:absolute; inset:0; z-index:40; place-items:center; padding:1.5rem; background:rgba(7,10,17,.94); color:#e5e7eb; }
     #webgl-fallback:not([hidden]) { display:grid; }
     @media (min-width:680px) and (max-width:1023px) and (orientation:landscape) {
@@ -307,7 +313,6 @@
       </div>
 
       <nav aria-label="Laboratory Presets" class="flex items-center gap-3 sm:gap-5">
-        <a href="./khmer-time-archive.html#middle-oudong" target="_top" class="font-mono text-[10px] tracking-[0.14em] text-archgold-light uppercase whitespace-nowrap">← Archive</a>
         <button id="nav-preset-chedi" type="button" class="font-mono text-[10.5px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
           Royal Chedi
         </button>
@@ -972,10 +977,10 @@
       const viewportEl = document.getElementById('lab-viewport');
       const canvasEl = document.getElementById('webgl-canvas');
       const overlayEl = document.getElementById('overlay-markers');
-
       const webglFallback = document.getElementById('webgl-fallback');
       const webglProbe = document.createElement('canvas');
       if (typeof THREE === 'undefined' || !window.WebGLRenderingContext || (!webglProbe.getContext('webgl') && !webglProbe.getContext('webgl2'))) {
+        console.warn('Oudong WebGL is unavailable; showing the accessible fallback.');
         webglFallback.hidden = false;
         return;
       }
@@ -987,11 +992,11 @@
           antialias: true,
           powerPreference: 'high-performance'
         });
-      } catch (e) {
+      } catch (error) {
         try {
           renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: false });
-        } catch (error) {
-          console.warn('Oudong WebGL renderer is unavailable:', error);
+        } catch (fallbackError) {
+          console.warn('Oudong WebGL renderer is unavailable:', fallbackError || error);
           webglFallback.hidden = false;
           return;
         }

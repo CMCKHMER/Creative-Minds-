@@ -1,14 +1,26 @@
-<!-- BEFORE ANGKOR — ERA 02 HISTORICAL RECONSTRUCTION -->
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BEFORE ANGKOR — The Early Kingdoms of Cambodia</title>
-  <link rel="stylesheet" href="./before-angkor.css" />
+
+
+
+  <!-- Three.js WebGL Engine -->
+  <link rel="stylesheet" href="./before-angkor.css">
   <script src="../assets/vendor/three-r128.min.js"></script>
 
+
   <style>
+
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+    @font-face { font-family: Inter; src: url('../assets/fonts/inter-latin-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Cormorant Garamond'; src: url('../assets/fonts/cormorant-garamond-latin-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: 'Space Mono'; src: url('../assets/fonts/space-mono-latin-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
     :root {
       --bg-primary: #06080d;
       --bg-panel: rgba(11, 15, 23, 0.86);
@@ -32,7 +44,7 @@
       min-height: 100vh;
     }
 
-    /* Subtle museum vignette & atmospheric research backdrop */
+    /* Subtle dark museum atmosphere backdrop */
     body::before {
       content: "";
       position: fixed;
@@ -40,8 +52,8 @@
       pointer-events: none;
       background:
         radial-gradient(circle at 16% 24%, rgba(200, 164, 93, 0.045), transparent 48%),
-        radial-gradient(circle at 78% 62%, rgba(72, 201, 176, 0.04), transparent 54%),
-        linear-gradient(180deg, #05070b 0%, #090d16 52%, #05070b 100%);
+        radial-gradient(circle at 80% 58%, rgba(72, 201, 176, 0.04), transparent 52%),
+        linear-gradient(180deg, #05070b 0%, #090d16 50%, #05070b 100%);
       z-index: 0;
     }
 
@@ -57,21 +69,21 @@
       border-radius: 9999px;
     }
 
-    /* Thin Outlined Archival Containers */
+    /* Thin Outlined Archival Panels */
     .arch-panel {
-      background: linear-gradient(165deg, rgba(14, 19, 30, 0.88) 0%, rgba(8, 11, 18, 0.95) 100%);
+      background: linear-gradient(165deg, rgba(13, 18, 29, 0.89) 0%, rgba(7, 10, 17, 0.95) 100%);
       border: 1px solid var(--border-hairline);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
 
-    /* Interactive Historical Concept Links in Left Introduction */
+    /* Interactive Historical Concept Links in Left Narrative */
     .concept-link {
       position: relative;
       color: #e6d3a7;
       border-bottom: 1px dashed rgba(200, 164, 93, 0.55);
       cursor: pointer;
-      transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+      transition: color 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
       padding: 0 2px;
       border-radius: 2px;
     }
@@ -82,7 +94,7 @@
       background-color: rgba(72, 201, 176, 0.09);
     }
 
-    /* Bounded 3D Viewport Container (Prevents ResizeObserver feedback loops) */
+    /* Bounded 3D Viewport Container (Prevents ResizeObserver feedback stretching) */
     #diorama-viewport {
       position: relative;
       overflow: hidden;
@@ -103,38 +115,35 @@
       cursor: grabbing;
     }
 
-    /* Primary Geography Mode Toggle (DELTA / INLAND) */
-    .geo-mode-btn {
+    /* DELTA / INLAND Primary Geography Toggle */
+    .geo-btn {
       transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
       color: rgba(203, 213, 225, 0.72);
     }
-    .geo-mode-btn:hover {
-      color: #f8fafc;
-    }
-    .geo-mode-btn.active {
+    .geo-btn.active {
       background: rgba(72, 201, 176, 0.16);
       color: #6ee7d2;
-      border-color: rgba(72, 201, 176, 0.65);
+      border: 1px solid rgba(72, 201, 176, 0.55);
       box-shadow: 0 0 14px rgba(72, 201, 176, 0.14);
     }
 
-    /* Research Layer Buttons */
+    /* Research Layer Pill Controls */
     .layer-btn {
       position: relative;
-      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
       border: 1px solid rgba(255, 255, 255, 0.1);
       background: rgba(9, 13, 20, 0.78);
       color: rgba(226, 232, 240, 0.72);
     }
     .layer-btn:hover {
       border-color: rgba(200, 164, 93, 0.45);
-      color: #f3f4f6;
+      color: #f8fafc;
     }
     .layer-btn.active {
       border-color: rgba(200, 164, 93, 0.85);
-      background: linear-gradient(180deg, rgba(200, 164, 93, 0.2) 0%, rgba(200, 164, 93, 0.07) 100%);
+      background: linear-gradient(180deg, rgba(200, 164, 93, 0.2) 0%, rgba(200, 164, 93, 0.06) 100%);
       color: #ebd29c;
-      box-shadow: 0 0 18px rgba(200, 164, 93, 0.14);
+      box-shadow: 0 0 18px rgba(200, 164, 93, 0.13);
     }
     .layer-btn.active::after {
       content: "";
@@ -146,14 +155,14 @@
       background: #c8a45d;
     }
 
-    /* Projected 3D Archaeological Hotspots */
+    /* Archaeological Evidence Hotspots */
     .hotspot-marker {
       position: absolute;
       transform: translate(-50%, -50%);
       pointer-events: auto;
       cursor: pointer;
       z-index: 20;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.32s ease;
     }
     .hotspot-core {
       width: 12px;
@@ -173,23 +182,20 @@
       background: #c8a45d;
       transition: background-color 0.28s ease, transform 0.28s ease;
     }
+    .hotspot-marker.layer-highlight .hotspot-core {
+      border-color: #e2c585;
+      box-shadow: 0 0 10px rgba(200, 164, 93, 0.38);
+    }
     .hotspot-marker:hover .hotspot-core,
     .hotspot-marker.selected .hotspot-core {
       transform: scale(1.34);
       border-color: #6ee7d2;
-      box-shadow: 0 0 14px rgba(72, 201, 176, 0.48);
+      box-shadow: 0 0 14px rgba(72, 201, 176, 0.5);
     }
     .hotspot-marker:hover .hotspot-dot,
     .hotspot-marker.selected .hotspot-dot {
       background: #6ee7d2;
       transform: scale(1.2);
-    }
-    .hotspot-marker.layer-highlighted:not(.selected) .hotspot-core {
-      border-color: #e2c585;
-      box-shadow: 0 0 10px rgba(200, 164, 93, 0.35);
-    }
-    .hotspot-marker.inspected:not(.selected) .hotspot-core {
-      border-color: rgba(72, 201, 176, 0.65);
     }
 
     @keyframes archPulse {
@@ -214,7 +220,7 @@
 
     .hotspot-label {
       position: absolute;
-      left: 20px;
+      left: 19px;
       top: 50%;
       transform: translateY(-50%) translateX(-4px);
       white-space: nowrap;
@@ -222,7 +228,7 @@
       border: 1px solid rgba(72, 201, 176, 0.38);
       padding: 3px 8px;
       border-radius: 4px;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Space Mono', monospace;
       font-size: 10px;
       letter-spacing: 0.06em;
       color: #e2e8f0;
@@ -237,16 +243,16 @@
       transform: translateY(-50%) translateX(0);
     }
 
-    /* Spatial Route & Hydrological Research Labels */
-    .spatial-guide-label {
+    /* Projected Spatial Route & Geography Labels */
+    .route-spatial-label {
       position: absolute;
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 15;
-      transition: opacity 0.4s ease;
       opacity: 0;
+      transition: opacity 0.4s ease;
     }
-    .spatial-guide-label.visible {
+    .route-spatial-label.visible {
       opacity: 1;
     }
 
@@ -270,68 +276,50 @@
       animation: scanLine 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Subtle Focus Reticle */
+    /* Focus Reticle */
     #focus-reticle {
       position: absolute;
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       transform: translate(-50%, -50%) scale(0.9);
       pointer-events: none;
       z-index: 16;
       opacity: 0;
-      transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #focus-reticle.active {
       opacity: 0.75;
       transform: translate(-50%, -50%) scale(1);
     }
 
-    /* Connection Bridge Pulse */
     @keyframes bridgeGlow {
       0% { opacity: 0; transform: scaleX(0.4); }
       40% { opacity: 1; }
       100% { opacity: 0; transform: scaleX(1.05); }
     }
     #connection-bridge.pulsing {
-      animation: bridgeGlow 0.95s ease-out forwards;
-    }
-
-    /* Keep the narrative and 3D model side by side on phones in landscape. */
-    @media (orientation: landscape) and (min-width: 600px) and (max-width: 1023px) {
-      #early-main { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); align-items:stretch; gap:1rem; }
-      #early-narrative { grid-column:span 5 / span 5; padding:1.1rem; }
-      #early-diorama { grid-column:span 7 / span 7; min-height:0; }
-      #diorama-viewport { min-height:0; height:min(58vh,520px); }
-      #early-main > #connection-bridge { display:none; }
-    }
-    @media (max-width:760px) and (orientation:portrait) {
-      #early-narrative { padding:1.25rem; }
-      #diorama-viewport { min-height:380px; }
+      animation: bridgeGlow 0.9s ease-out forwards;
     }
   </style>
 </head>
 <body class="antialiased selection:bg-archgold/30 selection:text-archgold-light">
 
-  <!-- Preserved Institutional Archive Header -->
-  <header class="relative z-30 border-b border-white/10 bg-obsidian/80 backdrop-blur-md">
+  <!-- Top Institutional Archive Navigation Bar -->
+  <header class="relative z-30 border-b border-white/10 bg-obsidian/85 backdrop-blur-md">
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <span class="inline-block w-2 h-2 rounded-full bg-archgold"></span>
         <span class="font-mono text-[11px] tracking-[0.22em] text-archgold-light uppercase">CAMBODIA ARCHIVE // ERA 02</span>
         <span class="hidden md:inline-block text-white/20">|</span>
-        <span class="hidden md:inline-block font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase">FUNAN &rarr; CHENLA HISTORICAL RECONSTRUCTION</span>
+        <span class="hidden md:inline-block font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase">EARLY KINGDOMS &bull; DELTA TO INLAND RESEARCH SYSTEM</span>
       </div>
 
       <nav aria-label="Archive Navigation" class="flex items-center gap-3 sm:gap-5">
-        <a href="./khmer-time-archive.html#early" target="_top" class="font-mono text-[11px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">← Archive</a>
         <button id="nav-polities-btn" type="button" class="font-mono text-[11px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
-          Chronology
+          Funan &rarr; Chenla
         </button>
-        <button id="nav-waterways-btn" type="button" class="font-mono text-[11px] tracking-[0.14em] text-slate-300 hover:text-archcyan-bright transition-colors uppercase">
-          Waterways
-        </button>
-        <button id="nav-evidence-btn" type="button" class="font-mono text-[11px] tracking-[0.14em] text-slate-300 hover:text-archgold-light transition-colors uppercase">
-          Evidence
+        <button id="nav-evidence-btn" type="button" class="font-mono text-[11px] tracking-[0.14em] text-slate-300 hover:text-archcyan-bright transition-colors uppercase">
+          Evidence Archive
         </button>
         <div class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-white/10 font-mono text-[10px] text-archcyan tracking-wider">
           <span class="w-1.5 h-1.5 rounded-full bg-archcyan animate-pulse"></span>
@@ -342,16 +330,16 @@
   </header>
 
   <!-- Main Two-Column Desktop Composition -->
-  <main id="early-main" class="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-5 lg:py-7 min-h-[calc(100vh-3.5rem)] flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+  <main class="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-5 lg:py-7 min-h-[calc(100vh-3.5rem)] flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
 
-    <!-- LEFT COLUMN: Preserved BEFORE ANGKOR Introduction & Primary Actions -->
-    <section id="early-narrative" class="lg:col-span-5 xl:col-span-5 flex flex-col justify-between arch-panel rounded-2xl p-6 sm:p-8 lg:p-9 relative overflow-hidden">
+    <!-- LEFT COLUMN: Preserved BEFORE ANGKOR Hierarchy & Refined Rhythm -->
+    <section class="lg:col-span-5 xl:col-span-5 flex flex-col justify-between arch-panel rounded-2xl p-6 sm:p-8 lg:p-9 relative overflow-hidden">
       <div class="pointer-events-none absolute top-3.5 right-4 font-mono text-[10px] tracking-[0.2em] text-white/25">
         1ST — 8TH CENTURY CE
       </div>
 
       <div class="space-y-6 my-auto">
-        <!-- Preserved Era & Active Reconstruction Badges -->
+        <!-- Preserved Archival Overlines -->
         <div class="space-y-2">
           <div class="font-mono text-[10.5px] tracking-[0.24em] text-archgold uppercase">
             ARCHIVE ERA 02
@@ -364,59 +352,55 @@
 
         <!-- Dominant Serif Heading & Subtitle -->
         <div class="space-y-2">
-          <h1 class="font-serif text-5xl sm:text-6xl xl:text-[68px] font-medium tracking-[0.05em] text-white leading-[0.98]">
+          <h1 class="font-serif text-5xl sm:text-6xl xl:text-[66px] font-medium tracking-[0.04em] text-white leading-[0.98]">
             BEFORE ANGKOR
           </h1>
-          <h2 class="font-mono text-xs sm:text-[13px] tracking-[0.22em] text-archgold-light/95 uppercase pt-1">
+          <h2 class="font-mono text-xs sm:text-[13px] tracking-[0.2em] text-archgold-light/90 uppercase pt-1">
             THE EARLY KINGDOMS OF CAMBODIA
           </h2>
         </div>
 
-        <!-- Hairline Divider -->
         <div class="h-px w-full bg-gradient-to-r from-archgold/45 via-white/10 to-transparent"></div>
 
-        <!-- Refined Historical Narrative Connected to the 3D World -->
+        <!-- Connected Historical Narrative (Strictly Verified Archaeological & Epigraphic Concepts) -->
         <div class="space-y-4 text-[15px] sm:text-base leading-[1.78] text-slate-300/95 max-w-[54ch] font-light">
           <p>
-            Between the 1st and 6th centuries CE, early river-delta polities known to Chinese envoys as
-            <button type="button" data-connect-mode="DELTA" data-connect-layer="FUNAN" data-connect-hotspot="angkor_borei" class="concept-link" title="Emphasize Funan Mekong Delta reconstruction">Funan</button>
-            transformed the lower Mekong floodplains. Communities linked
-            <button type="button" data-connect-mode="DELTA" data-connect-layer="SETTLEMENTS" data-connect-hotspot="angkor_borei" class="concept-link" title="Focus Angkor Borei riverine settlement">walled riverine entrepôts</button>
-            such as <span class="text-slate-100 font-normal">Angkor Borei</span> to coastal maritime networks through
-            <button type="button" data-connect-mode="DELTA" data-connect-layer="WATERWAYS" data-connect-hotspot="canal_network" class="concept-link" title="Reveal engineered delta canals and water routes">engineered delta canals</button>
-            and branching distributaries.
+            Between the 1st and 6th centuries CE, early urban centers classified in Chinese diplomatic annals as
+            <button type="button" data-link-geo="DELTA" data-link-layer="FUNAN" data-link-hotspot="angkor_borei" class="concept-link" title="Activate Funan Delta Reconstruction">Funan</button>
+            flourished across the lower Mekong floodplain. Communities engineered
+            <button type="button" data-link-geo="DELTA" data-link-layer="WATERWAYS" data-link-hotspot="canal_network" class="concept-link" title="Trace Delta Canals & Trade Waterways">branching canals and riverine ports</button>
+            linking walled <span class="text-slate-100 font-normal">Angkor Borei</span> with <span class="text-slate-100 font-normal">Oc Eo</span> and maritime trade networks spanning the South China Sea and Indian Ocean.
           </p>
           <p>
-            From the 6th to 8th centuries, political and economic gravity shifted upstream toward inland river basins associated with
-            <button type="button" data-connect-mode="INLAND" data-connect-layer="CHENLA" data-connect-hotspot="ishanapura" class="concept-link" title="Transition inland to Chenla sanctuary landscape">Chenla</button>.
-            At centers such as <span class="text-slate-100 font-normal">Ishanapura</span> (Sambor Prei Kuk), rulers erected
-            <button type="button" data-connect-mode="INLAND" data-connect-layer="SETTLEMENTS" data-connect-hotspot="ishanapura" class="concept-link" title="Inspect Ishanapura brick sanctuary cluster">brick temple sanctuaries</button>
-            and recorded royal foundations, agrarian landholdings, and local governance in
-            <button type="button" data-connect-mode="INLAND" data-connect-layer="EPIGRAPHY" data-connect-hotspot="inscriptions" class="concept-link" title="Activate Epigraphy research layer">Sanskrit and Old Khmer inscriptions</button>.
+            By the late 6th and 7th centuries, political and economic gravity shifted upstream toward inland river basins known as
+            <button type="button" data-link-geo="INLAND" data-link-layer="CHENLA" data-link-hotspot="sambor_prei_kuk" class="concept-link" title="Transition Upstream to Chenla & Ishanapura">Chenla</button>.
+            At temple cities like <span class="text-slate-100 font-normal">Ishanapura</span> (Sambor Prei Kuk), brick sanctuaries and Cambodia’s earliest dated
+            <button type="button" data-link-geo="INLAND" data-link-layer="EPIGRAPHY" data-link-hotspot="epigraphy_k557" class="concept-link" title="Examine Sanskrit & Old Khmer Epigraphy">Sanskrit and Old Khmer inscriptions</button>
+            established the institutional foundations of Angkor.
           </p>
         </div>
 
-        <!-- Interactive Synchronization Hint -->
-        <div class="flex items-center gap-2 text-[11px] font-mono text-archcyan/80 tracking-wide">
+        <!-- Subtle Synchronization Cue -->
+        <div class="flex items-center gap-2 text-[11px] font-mono text-archcyan/85 tracking-wide">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
           </svg>
-          <span>SELECT HIGHLIGHTED CONCEPTS TO SYNCHRONIZE 3D LANDSCAPE</span>
+          <span>SELECT HIGHLIGHTED CONCEPTS TO NAVIGATE DELTA &rarr; INLAND</span>
         </div>
 
-        <!-- Preserved Primary Actions -->
+        <!-- Preserved Primary Actions: EXPLORE FUNAN & INVESTIGATE EVIDENCE -->
         <div class="pt-2 flex flex-col sm:flex-row gap-3">
           <button id="btn-explore-funan" type="button"
-            class="flex-1 group inline-flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border border-archgold/60 bg-archgold/15 hover:bg-archgold/25 text-archgold-light transition-all duration-200">
-            <span class="font-mono text-xs tracking-[0.14em] uppercase font-medium">EXPLORE FUNAN</span>
+            class="flex-1 group inline-flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl border border-archgold/65 bg-archgold/15 hover:bg-archgold/25 text-archgold-light transition-all duration-200">
+            <span class="font-mono text-xs tracking-[0.14em] uppercase font-medium">Explore Funan</span>
             <svg class="w-4 h-4 text-archgold transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
               <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
           </button>
 
           <button id="btn-investigate-evidence" type="button"
-            class="flex-1 group inline-flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border border-archcyan/45 bg-archcyan/10 hover:bg-archcyan/20 text-archcyan-bright transition-all duration-200">
-            <span class="font-mono text-xs tracking-[0.14em] uppercase font-medium">INVESTIGATE EVIDENCE</span>
+            class="flex-1 group inline-flex items-center justify-between gap-3 px-5 py-3.5 rounded-xl border border-archcyan/45 bg-archcyan/10 hover:bg-archcyan/20 text-archcyan-bright transition-all duration-200">
+            <span class="font-mono text-xs tracking-[0.14em] uppercase font-medium">Investigate Evidence</span>
             <svg class="w-4 h-4 text-archcyan transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" />
             </svg>
@@ -424,21 +408,21 @@
         </div>
       </div>
 
-      <!-- Bottom Archival Provenance Footer -->
+      <!-- Bottom Archival Metadata Footer -->
       <div class="pt-6 mt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] tracking-[0.14em] text-slate-400 uppercase">
         <div>KEY SITES: ANGKOR BOREI &bull; PHNOM DA &bull; SAMBOR PREI KUK</div>
-        <div class="text-archgold/85">CORPUS: LOMAP &bull; EFEO &bull; K.557/600</div>
+        <div class="text-archgold/85">EPIGRAPHY: K. 557 / K. 600 / K. 438</div>
       </div>
     </section>
 
-    <!-- Visual Connection Bridge (Desktop) -->
+    <!-- Visual Synchronization Pulse Bridge -->
     <div id="connection-bridge" class="hidden lg:block pointer-events-none fixed left-[41%] top-1/2 w-24 h-px bg-gradient-to-r from-archgold via-archcyan to-transparent opacity-0 z-40"></div>
 
-    <!-- RIGHT COLUMN: INTERACTIVE 3D DELTA → INLAND DIORAMA -->
-    <section id="early-diorama" class="lg:col-span-7 xl:col-span-7 flex flex-col arch-panel rounded-2xl overflow-hidden lg:min-h-[690px] relative">
+    <!-- RIGHT COLUMN: INTERACTIVE 3D DELTA -> INLAND DIORAMA -->
+    <section class="lg:col-span-7 xl:col-span-7 flex flex-col arch-panel rounded-2xl overflow-hidden lg:min-h-[690px] relative">
 
-      <!-- VIEWPORT HEADER (Preserved Title + Clear Archival Interaction Instructions + DELTA/INLAND Switch) -->
-      <div class="relative z-20 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-obsidian/75 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
+      <!-- VIEWPORT HEADER (Preserved Title + Clear Archival Interaction Line + DELTA/INLAND Switch) -->
+      <div class="relative z-20 px-4 sm:px-5 py-3.5 border-b border-white/10 bg-obsidian/80 backdrop-blur-md flex flex-wrap items-center justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
             <span class="w-1.5 h-1.5 rounded-full bg-archgold"></span>
@@ -451,15 +435,15 @@
           </p>
         </div>
 
-        <!-- DELTA / INLAND Controls + Overview Reset -->
+        <!-- DELTA <-> INLAND Landscape Transition Controls + Overview Reset -->
         <div class="flex items-center gap-2">
-          <div class="inline-flex rounded-lg border border-white/10 bg-charcoal/90 p-0.5" role="group" aria-label="Landscape Geography Transition">
-            <button id="btn-mode-delta" type="button" data-mode="DELTA"
-              class="geo-mode-btn active px-2.5 sm:px-3 py-1 rounded-md border border-transparent font-mono text-[10px] tracking-[0.15em] uppercase">
+          <div class="inline-flex items-center p-0.5 rounded-lg border border-white/10 bg-charcoal/90" role="group" aria-label="Delta to Inland Landscape Mode">
+            <button id="btn-geo-delta" type="button" data-geo="DELTA"
+              class="geo-btn active px-2.5 py-1 rounded-md font-mono text-[10px] tracking-[0.14em] uppercase">
               DELTA
             </button>
-            <button id="btn-mode-inland" type="button" data-mode="INLAND"
-              class="geo-mode-btn px-2.5 sm:px-3 py-1 rounded-md border border-transparent font-mono text-[10px] tracking-[0.15em] uppercase">
+            <button id="btn-geo-inland" type="button" data-geo="INLAND"
+              class="geo-btn px-2.5 py-1 rounded-md font-mono text-[10px] tracking-[0.14em] uppercase">
               INLAND
             </button>
           </div>
@@ -475,113 +459,108 @@
         </div>
       </div>
 
-      <!-- HISTORICAL & ARCHAEOLOGICAL RESEARCH LAYERS BAR -->
-      <div class="relative z-20 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-charcoal/80 backdrop-blur-md flex items-center justify-between gap-2 overflow-x-auto">
+      <!-- RESEARCH LAYERS BAR (FUNAN, CHENLA, WATERWAYS, SETTLEMENTS, EPIGRAPHY, LANDSCAPE) -->
+      <div class="relative z-20 px-4 sm:px-5 py-2.5 border-b border-white/10 bg-charcoal/85 backdrop-blur-md flex items-center justify-between gap-2 overflow-x-auto">
         <div class="flex items-center gap-1.5 sm:gap-2" role="tablist" aria-label="Historical Research Layers">
-          <span class="hidden xl:inline-block font-mono text-[10px] tracking-[0.16em] text-slate-400 uppercase mr-1">RESEARCH LAYER:</span>
-          <button type="button" data-layer="FUNAN" class="layer-btn active px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+          <button type="button" data-layer="FUNAN" class="layer-btn active px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[10.5px] tracking-[0.13em] uppercase whitespace-nowrap">
             FUNAN
           </button>
-          <button type="button" data-layer="CHENLA" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+          <button type="button" data-layer="CHENLA" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[10.5px] tracking-[0.13em] uppercase whitespace-nowrap">
             CHENLA
           </button>
-          <button type="button" data-layer="WATERWAYS" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+          <button type="button" data-layer="WATERWAYS" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[10.5px] tracking-[0.13em] uppercase whitespace-nowrap">
             WATERWAYS
           </button>
-          <button type="button" data-layer="SETTLEMENTS" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+          <button type="button" data-layer="SETTLEMENTS" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[10.5px] tracking-[0.13em] uppercase whitespace-nowrap">
             SETTLEMENTS
           </button>
-          <button type="button" data-layer="EPIGRAPHY" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+          <button type="button" data-layer="EPIGRAPHY" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[10.5px] tracking-[0.13em] uppercase whitespace-nowrap">
             EPIGRAPHY
           </button>
-          <button type="button" data-layer="LANDSCAPE" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap">
+          <button type="button" data-layer="LANDSCAPE" class="layer-btn px-2.5 sm:px-3 py-1.5 rounded-lg font-mono text-[10px] sm:text-[10.5px] tracking-[0.13em] uppercase whitespace-nowrap">
             LANDSCAPE
           </button>
         </div>
       </div>
 
       <!-- 3D WEBGL VIEWPORT -->
-      <div id="diorama-viewport" class="relative w-full h-[440px] sm:h-[520px] md:h-[570px] lg:h-auto lg:min-h-[550px] lg:flex-1">
-        <canvas id="webgl-canvas" aria-label="3D Funan to Chenla River Delta and Inland Archaeological Reconstruction"></canvas>
+      <div id="diorama-viewport" class="relative w-full h-[440px] sm:h-[520px] md:h-[570px] lg:h-auto lg:min-h-[555px] lg:flex-1">
+        <canvas id="webgl-canvas" aria-label="3D Funan to Chenla River Delta and Inland Sanctuary Reconstruction"></canvas>
 
-        <!-- Spatial Overlay Layer for Hotspots & Hydrological / Route Labels -->
+        <!-- Spatial HTML Overlay for Hotspots & Subtle Research Route Labels -->
         <div id="overlay-markers" class="pointer-events-none absolute inset-0 overflow-hidden z-20">
           <div id="focus-reticle">
-            <svg viewBox="0 0 44 44" fill="none" class="w-full h-full">
-              <path d="M10 3H3V10" stroke="#48c9b0" stroke-width="1.2"/>
-              <path d="M34 3H41V10" stroke="#48c9b0" stroke-width="1.2"/>
-              <path d="M10 41H3V34" stroke="#48c9b0" stroke-width="1.2"/>
-              <path d="M34 41H41V34" stroke="#48c9b0" stroke-width="1.2"/>
-              <circle cx="22" cy="22" r="14" stroke="#c8a45d" stroke-opacity="0.38" stroke-dasharray="2 3"/>
+            <svg viewBox="0 0 42 42" fill="none" class="w-full h-full">
+              <path d="M9 3H3V9" stroke="#48c9b0" stroke-width="1.2"/>
+              <path d="M33 3H39V9" stroke="#48c9b0" stroke-width="1.2"/>
+              <path d="M9 39H3V33" stroke="#48c9b0" stroke-width="1.2"/>
+              <path d="M33 39H39V33" stroke="#48c9b0" stroke-width="1.2"/>
+              <circle cx="21" cy="21" r="13" stroke="#c8a45d" stroke-opacity="0.35" stroke-dasharray="2 3"/>
             </svg>
           </div>
         </div>
 
-        <!-- COMPACT ARCHAEOLOGICAL EVIDENCE PANEL (Opens on Hotspot Selection) -->
+        <!-- COMPACT EVIDENCE RESEARCH PANEL -->
         <aside id="evidence-panel"
-          class="hidden absolute top-3 right-3 left-3 sm:left-auto sm:w-[365px] max-h-[calc(100%-5.8rem)] overflow-y-auto z-30 arch-panel rounded-xl border border-archcyan/35 shadow-2xl transition-all duration-300">
+          class="hidden absolute top-3 right-3 left-3 sm:left-auto sm:w-[355px] max-h-[calc(100%-5.6rem)] overflow-y-auto z-30 arch-panel rounded-xl border border-archcyan/35 shadow-2xl">
           <div id="evidence-scan-bar" class="research-scan-bar"></div>
           <div class="p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-1.5">
                   <span class="w-1.5 h-1.5 rounded-full bg-archcyan"></span>
-                  <span id="ev-category" class="font-mono text-[10px] tracking-[0.16em] text-archcyan uppercase">CATEGORY</span>
+                  <span id="ev-category" class="font-mono text-[9.5px] tracking-[0.16em] text-archcyan uppercase">CATEGORY</span>
                 </div>
                 <h4 id="ev-name" class="font-serif text-xl text-white leading-snug mt-0.5">Evidence Name</h4>
               </div>
               <button id="btn-close-evidence" type="button"
                 class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-                aria-label="Close evidence panel">
+                aria-label="Close research panel">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-            <!-- Structured Metadata Fields -->
-            <div class="grid grid-cols-1 gap-2 py-2.5 border-y border-white/10 font-mono text-[10.5px]">
+            <div class="grid grid-cols-1 gap-2 py-2.5 border-y border-white/10 font-mono text-[10px]">
               <div class="flex justify-between gap-3">
                 <span class="text-slate-400 uppercase shrink-0">HISTORICAL CONTEXT</span>
-                <span id="ev-context" class="text-slate-200 text-right">Funan</span>
+                <span id="ev-context" class="text-slate-200 text-right"></span>
               </div>
               <div class="flex justify-between gap-3">
                 <span class="text-slate-400 uppercase shrink-0">DATING / PERIOD</span>
-                <span id="ev-period" class="text-archgold-light text-right">1st – 6th Century CE</span>
+                <span id="ev-period" class="text-archgold-light text-right"></span>
               </div>
             </div>
 
-            <!-- Evidence -->
             <div class="space-y-1">
               <div class="font-mono text-[9.5px] tracking-[0.16em] text-slate-400 uppercase">EVIDENCE</div>
-              <p id="ev-desc" class="text-xs leading-relaxed text-slate-300 font-light"></p>
+              <p id="ev-evidence" class="text-xs leading-relaxed text-slate-300 font-light"></p>
             </div>
 
-            <!-- Why It Matters -->
             <div class="p-2.5 rounded-lg bg-archgold/[0.07] border border-archgold/25 space-y-1">
               <div class="font-mono text-[9.5px] tracking-[0.16em] text-archgold-light uppercase">WHY IT MATTERS</div>
               <p id="ev-matters" class="text-xs leading-relaxed text-slate-200 font-light"></p>
             </div>
 
-            <!-- Source / Research Entry -->
-            <div class="pt-1 flex items-start justify-between gap-2 font-mono text-[9.5px] text-slate-400">
-              <span class="uppercase tracking-wider text-slate-500 shrink-0">SOURCE:</span>
-              <span id="ev-source" class="text-right text-slate-300"></span>
+            <div id="ev-source-wrap" class="pt-1 flex items-center justify-between font-mono text-[9.5px] text-slate-400">
+              <span>RESEARCH ENTRY</span>
+              <span id="ev-source" class="text-archcyan/90 text-right"></span>
             </div>
           </div>
         </aside>
 
-        <!-- UPGRADED CONTEXTUAL BOTTOM RECONSTRUCTION STATUS READOUT -->
-        <div class="pointer-events-none absolute bottom-0 inset-x-0 z-20 p-3.5 sm:px-5 sm:py-3.5 bg-gradient-to-t from-obsidian/95 via-obsidian/80 to-transparent flex flex-wrap items-end justify-between gap-3">
+        <!-- UPGRADED CONTEXTUAL DIORAMA STATUS READOUT -->
+        <div class="pointer-events-none absolute bottom-0 inset-x-0 z-20 p-3.5 sm:px-5 sm:py-3.5 bg-gradient-to-t from-obsidian/95 via-obsidian/75 to-transparent flex flex-wrap items-end justify-between gap-3">
           <div class="space-y-0.5">
             <div class="font-mono text-[9.5px] tracking-[0.22em] text-archgold/90 uppercase">
               3D RECONSTRUCTION
             </div>
-            <div id="status-polity-title" class="font-mono text-xs sm:text-[13px] tracking-[0.15em] text-white uppercase font-medium">
+            <div id="status-polity" class="font-mono text-xs sm:text-[13px] tracking-[0.15em] text-white uppercase font-medium">
               FUNAN &bull; LOWER MEKONG DELTA
             </div>
-            <div id="status-geography-line" class="font-mono text-[10px] tracking-[0.15em] text-slate-300/90 uppercase">
-              MEKONG DELTA &bull; ENGINEERED TRADE CANALS &amp; RIVERINE PORT
+            <div id="status-geography" class="font-mono text-[10px] tracking-[0.15em] text-slate-300/90 uppercase">
+              MEKONG DISTRIBUTARIES &bull; ANGKOR BOREI &ndash; OC EO TRADE CANALS
             </div>
           </div>
 
@@ -589,8 +568,8 @@
             <div id="status-active-layer" class="font-mono text-[10px] sm:text-[11px] tracking-[0.18em] text-archcyan uppercase">
               ACTIVE LAYER: FUNAN
             </div>
-            <div id="status-corridor-line" class="font-mono text-[9.5px] tracking-[0.15em] text-slate-400 uppercase">
-              HYDROLOGICAL AXIS: WATER &rarr; CANALS &rarr; SETTLEMENT &rarr; TRADE
+            <div id="status-mode-line" class="font-mono text-[9.5px] tracking-[0.15em] text-slate-400 uppercase">
+              VIEWPORT FOCUS: DELTA HYDROLOGY &amp; ENTREPÔT SETTLEMENT
             </div>
           </div>
         </div>
@@ -598,286 +577,256 @@
     </section>
   </main>
 
-  <!-- SLIDE-OVER ARCHIVE DRAWER (Supports EXPLORE FUNAN, INVESTIGATE EVIDENCE & Top Nav) -->
+  <!-- SLIDE-OVER ARCHIVE RESEARCH DRAWER -->
   <div id="archive-drawer-backdrop" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-40 transition-opacity"></div>
   <aside id="archive-drawer"
     class="fixed top-0 right-0 bottom-0 w-full max-w-xl z-50 arch-panel border-l border-white/15 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
     <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
       <div>
         <div id="drawer-overline" class="font-mono text-[10px] tracking-[0.2em] text-archgold uppercase">ARCHIVE ERA 02 // RESEARCH SYNTHESIS</div>
-        <h3 id="drawer-title" class="font-serif text-2xl text-white">Funan &rarr; Chenla Historical Transition</h3>
+        <h3 id="drawer-title" class="font-serif text-2xl text-white">Funan &rarr; Chenla Transition</h3>
       </div>
       <button id="btn-close-drawer" type="button"
         class="p-2 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/30 transition-colors"
-        aria-label="Close research drawer">
+        aria-label="Close drawer">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
     </div>
-
-    <div id="drawer-body" class="p-6 overflow-y-auto flex-1 space-y-5">
-      <!-- Dynamically populated from verified historical corpus -->
-    </div>
+    <div id="drawer-body" class="p-6 overflow-y-auto flex-1 space-y-5"></div>
   </aside>
 
-  <!-- THREE.JS DELTA -> INLAND HISTORICAL LANDSCAPE ENGINE -->
+  <!-- 3D ARCHAEOLOGICAL RECONSTRUCTION ENGINE -->
   <script>
     (function () {
       'use strict';
 
       /* =========================================================================
-         1. VERIFIED HISTORICAL & ARCHAEOLOGICAL DATA CORPUS (NO INVENTED CLAIMS)
-         Authority: Lower Mekong Archaeological Project (Stark et al. 1999–2006),
-         Malleret (1959–1963), Paris (1931), Sanderson et al. OSL Canal Studies
-         (2003, 2007), EFEO / Sambor Prei Kuk Conservation Project, and Corpus
-         des Inscriptions du Cambodge (Coedès; Vickery 1998).
+         1. VERIFIED HISTORICAL & ARCHAEOLOGICAL DATA (NO FABRICATED CLAIMS)
+         Sources: Lower Mekong Archaeological Project (Stark et al., 1999–2015;
+         Sanderson et al., 2003/2007 OSL canal dating), Malleret (1959–1963),
+         Vickery (1998), Coedès / Corpus des Inscriptions du Cambodge (K. 557/600,
+         K. 53, K. 438, K. 151), Shimoda & Sambor Prei Kuk UNESCO Dossier (2017).
       ========================================================================= */
-
-      const GEO_MODES = {
+      const GEO_STATES = {
         DELTA: {
-          title: 'FUNAN • LOWER MEKONG DELTA',
-          subline: 'MEKONG DISTRIBUTARIES • ANGKOR BOREI – OC EO TRADE CANALS',
-          corridor: 'HYDROLOGICAL AXIS: WATER → CANALS → SETTLEMENT → TRADE',
-          camera: { theta: -0.44, phi: 1.02, radius: 17.5 },
-          lookAt: { x: -3.2, y: 0.15, z: 3.1 }
+          polityTitle: 'FUNAN • LOWER MEKONG DELTA',
+          geoLine: 'MEKONG DISTRIBUTARIES • ANGKOR BOREI – OC EO TRADE CANALS',
+          modeLine: 'VIEWPORT FOCUS: DELTA WATERWAYS, CANALS & WALLED PORT',
+          camera: { theta: -0.34, phi: 0.94, radius: 14.8 },
+          target: { x: -3.2, y: 0.15, z: 3.1 },
+          waterOverlay: 0.72,
+          inlandOverlay: 0.18
         },
         INLAND: {
-          title: 'CHENLA • INLAND RIVERINE BASINS',
-          subline: 'STUNG SEN & MIDDLE MEKONG • ISHANAPURA SANCTUARY ZONE',
-          corridor: 'TERRESTRIAL & RIVERINE SHIFT: DELTA PORTS → INLAND CAPITALS',
-          camera: { theta: 0.36, phi: 0.98, radius: 16.8 },
-          lookAt: { x: 4.4, y: 0.95, z: -4.2 }
+          polityTitle: 'CHENLA • INLAND RIVERINE TERRACES',
+          geoLine: 'STUNG SEN & TONLE SAP BASINS • ISHANAPURA SANCTUARY ZONE',
+          modeLine: 'VIEWPORT FOCUS: INLAND BRICK SANCTUARIES & TERRESTRIAL ROUTES',
+          camera: { theta: 0.44, phi: 0.96, radius: 13.8 },
+          target: { x: 4.5, y: 1.35, z: -4.4 },
+          waterOverlay: 0.22,
+          inlandOverlay: 0.85
         }
       };
 
-      const RESEARCH_LAYERS = {
+      const LAYER_STATES = {
         FUNAN: {
-          label: 'FUNAN',
-          preferredMode: 'DELTA',
-          polityTitle: 'FUNAN • LOWER MEKONG DELTA POLITIES',
-          geographyLine: 'ANGKOR BOREI & FLOODPLAIN CANAL NETWORK (1ST–6TH C. CE)',
-          corridorLine: 'WATER → CANALS → SETTLEMENT → MARITIME EXCHANGE',
-          waterOverlay: 0.72,
-          inlandRouteOverlay: 0.12,
-          settlementGlow: 0.6,
-          epigraphyGlow: 0.25,
-          highlightedIds: ['angkor_borei', 'canal_network', 'trade_landing', 'phnom_da']
+          defaultGeo: 'DELTA',
+          polityTitle: 'FUNAN (1ST – 6TH CENTURY CE)',
+          geoLine: 'ANGKOR BOREI WALLED PORT • DELTA CANAL NETWORK',
+          camera: { theta: -0.36, phi: 0.94, radius: 14.5 },
+          target: { x: -3.4, y: 0.2, z: 2.9 },
+          waterOverlay: 0.78,
+          inlandOverlay: 0.15,
+          highlightCategories: ['FUNAN', 'WATERWAYS', 'SETTLEMENTS']
         },
         CHENLA: {
-          label: 'CHENLA',
-          preferredMode: 'INLAND',
-          polityTitle: 'CHENLA • INLAND AGRARIAN & SANCTUARY POLITIES',
-          geographyLine: 'ISHANAPURA (SAMBOR PREI KUK) & STUNG SEN BASIN (6TH–8TH C. CE)',
-          corridorLine: 'UPSTREAM POLITICAL GRAVITY • BRICK SANCTUARIES & INSCRIPTIONS',
-          waterOverlay: 0.28,
-          inlandRouteOverlay: 0.85,
-          settlementGlow: 0.65,
-          epigraphyGlow: 0.6,
-          highlightedIds: ['ishanapura', 'inscriptions']
+          defaultGeo: 'INLAND',
+          polityTitle: 'CHENLA (LATE 6TH – 8TH CENTURY CE)',
+          geoLine: 'ISHANAPURA (SAMBOR PREI KUK) • INLAND AGRARIAN POLITIES',
+          camera: { theta: 0.46, phi: 0.95, radius: 13.4 },
+          target: { x: 4.7, y: 1.4, z: -4.6 },
+          waterOverlay: 0.2,
+          inlandOverlay: 0.92,
+          highlightCategories: ['CHENLA', 'EPIGRAPHY']
         },
         WATERWAYS: {
-          label: 'WATERWAYS',
-          preferredMode: null,
-          polityTitle: 'MEKONG DELTA → TRIBUTARY HYDRAULIC SYSTEM',
-          geographyLine: 'DISTRIBUTARY CHANNELS • ENGINEERED CANALS • RIVERINE CORRIDORS',
-          corridorLine: 'ACTIVE HYDROLOGICAL OVERLAY • DIRECTIONAL WATER & TRADE FLOW',
+          defaultGeo: 'DELTA',
+          polityTitle: 'DELTA & RIVERINE HYDROLOGY',
+          geoLine: 'WATER → ENGINEERED CANALS → SETTLEMENT → MARITIME TRADE',
+          camera: { theta: -0.18, phi: 0.84, radius: 18.2 },
+          target: { x: -2.4, y: 0.1, z: 3.6 },
           waterOverlay: 1.0,
-          inlandRouteOverlay: 0.35,
-          settlementGlow: 0.35,
-          epigraphyGlow: 0.15,
-          highlightedIds: ['canal_network', 'trade_landing']
+          inlandOverlay: 0.3,
+          highlightCategories: ['WATERWAYS', 'FUNAN']
         },
         SETTLEMENTS: {
-          label: 'SETTLEMENTS',
-          preferredMode: null,
-          polityTitle: 'EARLY URBAN & SANCTUARY SETTLEMENT PATTERNS',
-          geographyLine: 'WALLED DELTA ENTREPÔTS • STILT HABITATIONS • INLAND TEMPLE CITIES',
-          corridorLine: 'LEVEE OCCUPATION MOUNDS TO WALLED BRICK SANCTUARY PRECINCTS',
-          waterOverlay: 0.35,
-          inlandRouteOverlay: 0.65,
-          settlementGlow: 1.0,
-          epigraphyGlow: 0.25,
-          highlightedIds: ['angkor_borei', 'trade_landing', 'ishanapura']
+          defaultGeo: null,
+          polityTitle: 'EARLY KHMER SETTLEMENT ECOLOGY',
+          geoLine: 'PILE-SUPPORTED RIVERINE HABITATIONS TO MOATED TEMPLE CITIES',
+          camera: { theta: 0.06, phi: 0.88, radius: 18.8 },
+          target: { x: 0.4, y: 0.55, z: -0.2 },
+          waterOverlay: 0.52,
+          inlandOverlay: 0.65,
+          highlightCategories: ['SETTLEMENTS', 'FUNAN', 'CHENLA']
         },
         EPIGRAPHY: {
-          label: 'EPIGRAPHY',
-          preferredMode: null,
-          polityTitle: 'EARLY SANSKRIT & OLD KHMER EPIGRAPHIC CORPUS',
-          geographyLine: 'INSCRIBED STELAE • ROYAL FOUNDATIONS & TEMPLE ECONOMY RECORDS',
-          corridorLine: 'VERIFIED EPIGRAPHIC FIND-SPOTS: K. 557/600 • K. 54 • SAMBOR CORPUS',
-          waterOverlay: 0.22,
-          inlandRouteOverlay: 0.55,
-          settlementGlow: 0.35,
-          epigraphyGlow: 1.0,
-          highlightedIds: ['phnom_da', 'inscriptions']
+          defaultGeo: 'INLAND',
+          polityTitle: 'PRE-ANGKORIAN EPIGRAPHIC CORPUS',
+          geoLine: 'SANSKRIT & OLD KHMER STELE INSCRIPTIONS (K. 557 / K. 600 / K. 438)',
+          camera: { theta: 0.32, phi: 0.98, radius: 14.6 },
+          target: { x: 2.2, y: 0.95, z: -2.3 },
+          waterOverlay: 0.24,
+          inlandOverlay: 0.88,
+          highlightCategories: ['EPIGRAPHY']
         },
         LANDSCAPE: {
-          label: 'LANDSCAPE',
-          preferredMode: null,
-          polityTitle: 'CONTINUOUS DELTA → INLAND ECOLOGICAL GRADIENT',
-          geographyLine: 'TIDAL WETLANDS & ALLUVIAL LEVEES TO LATERITIC FOREST TERRACES',
-          corridorLine: 'FULL TOPOGRAPHIC OVERVIEW • SEASONAL FLOODPLAIN & UPLANDS',
-          waterOverlay: 0.2,
-          inlandRouteOverlay: 0.2,
-          settlementGlow: 0.2,
-          epigraphyGlow: 0.2,
-          highlightedIds: [],
-          overviewCamera: { theta: -0.06, phi: 0.92, radius: 24.5, lookAt: { x: 0.6, y: 0.4, z: -0.4 } }
+          defaultGeo: null,
+          polityTitle: 'LOWER MEKONG TO UPLAND TERRACES',
+          geoLine: 'FLOODPLAIN WETLANDS, ALLUVIAL LEVEES & INLAND FOREST BASINS',
+          camera: { theta: 0.12, phi: 0.78, radius: 23.2 },
+          target: { x: 0.4, y: 0.4, z: -0.4 },
+          waterOverlay: 0.42,
+          inlandOverlay: 0.45,
+          highlightCategories: []
         }
       };
 
-      const VERIFIED_EVIDENCE = [
-        {
-          id: 'angkor_borei',
-          shortLabel: 'ANGKOR BOREI WALLED ENTREPÔT',
-          name: 'Angkor Borei Walled Riverine Settlement',
-          category: 'Urban Settlement & Earthen/Brick Rampart',
-          context: 'Funan (Lower Mekong Delta Polity) → Early Pre-Angkorian',
-          period: 'ca. 4th c. BCE – 6th c. CE (Peak 1st–6th c. CE)',
-          zone: 'DELTA',
-          layers: ['FUNAN', 'SETTLEMENTS'],
-          position: { x: -3.55, y: 0.52, z: 2.35 },
-          cameraFocus: { theta: -0.42, phi: 0.98, radius: 10.6 },
-          evidence: 'An irregular ~300-hectare D-shaped settlement enclosed by a 4.5-meter-high brick-cored earthen wall with internal reservoirs, habitation mounds, fine buff/orange ceramics, and brick architectural foundations along a major river-canal confluence.',
-          matters: 'Demonstrates that early lower Mekong urbanism emerged on raised alluvial levees surrounded by engineered water management and regional riverine commerce.',
-          source: 'Lower Mekong Archaeological Project (LOMAP — Stark et al., 1999–2006)'
-        },
+      const VERIFIED_HOTSPOTS = [
         {
           id: 'canal_network',
-          shortLabel: 'ENGINEERED DELTA CANAL CORRIDOR',
-          name: 'Angkor Borei – Oc Eo Engineered Canal System',
-          category: 'Hydraulic Infrastructure & Trade Corridor',
-          context: 'Funan Maritime–Riverine Exchange System',
-          period: 'ca. 1st – 6th Century CE (OSL-Dated Sediments)',
-          zone: 'DELTA',
-          layers: ['FUNAN', 'WATERWAYS'],
-          position: { x: -5.4, y: 0.08, z: 5.5 },
-          cameraFocus: { theta: -0.56, phi: 1.02, radius: 10.8 },
-          evidence: 'Straight, human-excavated linear canals traced via aerial photography and Optically Stimulated Luminescence (OSL) dating across the low delta plain, linking Angkor Borei southward toward the coastal trade port of Oc Eo.',
-          matters: 'Explains how Funan shortened transit between inland agricultural centers and international maritime shipping routes while draining seasonal floodwaters.',
-          source: 'Paris (1931); Malleret (1959–1963); Sanderson, Bishop & Stark (2003, 2007)'
+          shortLabel: 'ANGKOR BOREI – OC EO CANAL',
+          name: 'Engineered Delta Trade & Drainage Canals',
+          category: 'WATERWAYS • HYDRAULIC INFRASTRUCTURE',
+          tags: ['FUNAN', 'WATERWAYS'],
+          geo: 'DELTA',
+          context: 'Funan Maritime-Riverine Network (Lower Mekong Delta)',
+          period: '1st – 6th Century CE (OSL luminescence dated)',
+          evidence: 'Aerial, satellite, and geoarchaeological surveys trace linear engineered canals up to ~70–90 km linking Angkor Borei southward to the trans-bassac port of Oc Eo, cutting straight across natural delta levees.',
+          matters: 'Connects inland riverine agricultural settlements directly to maritime trade entrepôts, demonstrating coordinated landscape engineering and waterborne exchange.',
+          source: 'LOMAP / Sanderson et al. (2003, 2007); Malleret (1959)',
+          position: { x: -5.4, y: 0.16, z: 5.5 },
+          cameraFocus: { theta: -0.45, phi: 0.96, radius: 10.2 }
         },
         {
-          id: 'trade_landing',
-          shortLabel: 'RIVERINE LANDING & TRADE FINDS',
-          name: 'Delta Riverfront Habitation & Exchange Zone',
-          category: 'Riverbank Stilt Settlement & Trade Assemblage',
-          context: 'Funan River-Delta Economy',
-          period: 'ca. 2nd – 6th Century CE',
-          zone: 'DELTA',
-          layers: ['FUNAN', 'WATERWAYS', 'SETTLEMENTS'],
-          position: { x: -1.65, y: 0.24, z: 3.85 },
-          cameraFocus: { theta: -0.25, phi: 1.04, radius: 9.8 },
-          evidence: 'Pile-supported timber habitations along natural riverbanks and canal landings, associated archaeologically in the Mekong delta with glass and carnelian beads, imported ceramics, metalworking debris, and archaeobotanical rice remains.',
-          matters: 'Illustrates the everyday functional sequence of the early delta landscape: waterways fed canals, canals anchored stilt settlements, and settlements concentrated regional and maritime trade.',
-          source: 'Malleret (Oc Eo Corpus); LOMAP Angkor Borei Excavations'
+          id: 'angkor_borei',
+          shortLabel: 'ANGKOR BOREI WALLED PORT',
+          name: 'Angkor Borei Moated Settlement & Brick Foundations',
+          category: 'SETTLEMENTS • URBAN ENTREPÔT',
+          tags: ['FUNAN', 'SETTLEMENTS'],
+          geo: 'DELTA',
+          context: 'Funan Inland Riverine Center (Takeo Province)',
+          period: 'ca. 400 BCE – 600 CE (Peak 1st–6th c. CE)',
+          evidence: 'A ~300-hectare D-shaped settlement enclosed by a 4.5 km brick-cored earthen wall with outer and inner moats, timber-pile riverside habitations, fine orangeware ceramics (Kendi), glass beads, and brick shrine foundations.',
+          matters: 'Demonstrates that early Mekong delta urbanism combined indigenous flood-adapted stilt habitations with monumental earthen enclosures and brick religious architecture.',
+          source: 'Lower Mekong Archaeological Project (Stark et al., 1999–2006)',
+          position: { x: -3.55, y: 0.48, z: 2.25 },
+          cameraFocus: { theta: -0.28, phi: 0.98, radius: 9.4 }
         },
         {
-          id: 'phnom_da',
-          shortLabel: 'PHNOM DA FLOODPLAIN SANCTUARY',
-          name: 'Phnom Da Hilltop Sanctuary & Early Epigraphic Horizon',
-          category: 'Sacred Outcrop, Cave Shrine & Early Sculpture/Epigraphy',
-          context: 'Late Funan → Early Pre-Angkorian Transition',
-          period: 'ca. 6th – Early 7th Century CE (incl. K. 54, 629 CE nearby)',
-          zone: 'DELTA',
-          layers: ['FUNAN', 'EPIGRAPHY'],
-          position: { x: -7.15, y: 1.22, z: 1.45 },
-          cameraFocus: { theta: -0.72, phi: 1.02, radius: 10.4 },
-          evidence: 'An isolated natural rocky hill rising above the seasonal delta floodplain just south of Angkor Borei, preserving an artificial rock-cut shrine, brick/laterite foundations, and monumental freestanding Hindu sandstone sculptures alongside nearby dated stelae such as K. 557/600 (611 CE).',
-          matters: 'Marks the crystallization of elite Sanskritic courtly art, stone sculpture, and dated Old Khmer/Sanskrit temple endowments within the delta heartland.',
-          source: 'EFEO Archaeological Surveys; Angkor Borei / Phnom Da Epigraphic Corpus'
+          id: 'oc_eo_trade',
+          shortLabel: 'MARITIME TRADE CONFLUENCE',
+          name: 'Riverine–Maritime Exchange Corridor',
+          category: 'WATERWAYS • LONG-DISTANCE EXCHANGE',
+          tags: ['FUNAN', 'WATERWAYS', 'SETTLEMENTS'],
+          geo: 'DELTA',
+          context: 'Trans-Delta Canal & River Junctions',
+          period: '2nd – 6th Century CE',
+          evidence: 'Excavations along the Oc Eo–Angkor Borei canal corridor yield Indo-Pacific glass and carnelian beads, Indian-script intaglio seals, Mediterranean Roman gold medallions, and Chinese bronze mirror fragments alongside wooden boat remains.',
+          matters: 'Confirms Funan’s strategic role as an intermediary coastal-riverine hub between the Indian Ocean and South China Sea.',
+          source: 'Malleret (1959–1963); Manguin (2004, 2009)',
+          position: { x: -1.85, y: 0.22, z: 3.85 },
+          cameraFocus: { theta: -0.15, phi: 1.0, radius: 9.2 }
         },
         {
-          id: 'ishanapura',
-          shortLabel: 'ISHANAPURA (SAMBOR PREI KUK)',
-          name: 'Ishanapura Brick Temple Precincts (Sambor Prei Kuk)',
-          category: 'Inland Royal Capital & Fired-Brick Sanctuary Complex',
-          context: 'Chenla (Inland Pre-Angkorian Polity)',
-          period: 'Early 7th Century CE (Ishanavarman I, ca. 616–637 CE)',
-          zone: 'INLAND',
-          layers: ['CHENLA', 'SETTLEMENTS'],
-          position: { x: 5.25, y: 1.52, z: -4.85 },
-          cameraFocus: { theta: 0.42, phi: 0.96, radius: 10.8 },
-          evidence: 'A moated and walled inland urban complex beside the Stung Sen tributary containing clustered fired-brick sanctuaries—including distinctive octagonal shrines—enclosure walls, sandstone lintels, causeways, and ceremonial water reservoirs (srah).',
-          matters: 'Embodies the 7th-century consolidation of inland political authority, forest-terrace temple architecture, and agrarian statecraft prior to the rise of Angkor.',
-          source: 'UNESCO World Heritage Dossier; Shimoda & EFEO Sambor Prei Kuk Surveys'
+          id: 'epigraphy_k557',
+          shortLabel: 'K. 557 / K. 600 INSCRIPTION',
+          name: 'Angkor Borei Inscription (K. 557 / K. 600)',
+          category: 'EPIGRAPHY • EARLIEST DATED OLD KHMER',
+          tags: ['EPIGRAPHY', 'FUNAN', 'CHENLA'],
+          geo: 'DELTA',
+          context: 'Angkor Borei / Phnom Da Temple Precinct',
+          period: '533 Śaka / 611 CE',
+          evidence: 'Carved stone stele combining Sanskrit liturgical verse with the earliest securely dated Old Khmer prose text, recording donations of temple personnel, rice fields, cattle, and orchards to local sanctuaries.',
+          matters: 'Provides direct indigenous documentary proof of Old Khmer administration, temple-centered agrarian redistribution, and historical continuity between Funan and early Chenla.',
+          source: 'Coedès, Inscriptions du Cambodge II; Vickery (1998)',
+          position: { x: -6.85, y: 1.15, z: 1.45 },
+          cameraFocus: { theta: -0.58, phi: 1.02, radius: 9.6 }
         },
         {
-          id: 'inscriptions',
-          shortLabel: 'SANSKRIT & OLD KHMER STELAE',
-          name: 'Bilingual Sanskrit & Old Khmer Temple Inscriptions',
-          category: 'Epigraphic Record (Sandstone Stelae & Doorjambs)',
-          context: 'Pre-Angkorian Chenla & Delta Polities',
-          period: '611 CE (K. 557/600) – 7th/8th Century CE (K. 438, K. 440)',
-          zone: 'INLAND',
-          layers: ['CHENLA', 'EPIGRAPHY'],
-          position: { x: 3.45, y: 1.18, z: -3.15 },
-          cameraFocus: { theta: 0.26, phi: 1.02, radius: 9.6 },
-          evidence: 'Incised sandstone stelae pairing Sanskrit dedicatory poetry to Shiva, Harihara, or local deities with pragmatic Old Khmer prose inventories enumerating donated rice fields, orchards, water reservoirs, and temple personnel.',
-          matters: 'Provides our primary indigenous written evidence for pre-Angkorian social hierarchy, local rulers (pon and mratan), and how temple foundations organized inland agrarian landscapes.',
-          source: 'Coedès, Inscriptions du Cambodge; Michael Vickery (1998)'
+          id: 'sambor_prei_kuk',
+          shortLabel: 'ISHANAPURA BRICK SANCTUARIES',
+          name: 'Ishanapura (Sambor Prei Kuk) Brick Sanctuary Complex',
+          category: 'CHENLA • MONUMENTAL ARCHITECTURE',
+          tags: ['CHENLA', 'SETTLEMENTS'],
+          geo: 'INLAND',
+          context: 'Stung Sen River Basin (Kampong Thom Province)',
+          period: 'Early 7th Century CE (Reign of Ishanavarman I, ca. 616–637 CE)',
+          evidence: 'Moated western urban precinct paired with over a hundred fired-brick temples—including unique octagonal shrines—bonded with thin vegetal-resin mortar, sandstone lintels, and excavated ceremonial reservoirs (srah).',
+          matters: 'Represents the monumental consolidation of inland Chenla under Ishanavarman I and the direct architectural prototype for early Angkorian brick temples.',
+          source: 'UNESCO World Heritage Dossier (2017); Shimoda & Uchida',
+          position: { x: 5.25, y: 1.92, z: -4.85 },
+          cameraFocus: { theta: 0.48, phi: 1.0, radius: 9.4 }
+        },
+        {
+          id: 'chenla_epigraphy',
+          shortLabel: 'SAMBOR PREI KUK STELE (K. 438)',
+          name: 'Ishanapura Sanskrit & Old Khmer Temple Inscriptions',
+          category: 'EPIGRAPHY • INLAND ROYAL CHARTERS',
+          tags: ['CHENLA', 'EPIGRAPHY'],
+          geo: 'INLAND',
+          context: 'Sambor Prei Kuk Sanctuary Groups N, S & C',
+          period: '7th Century CE',
+          evidence: 'Doorjamb and stele inscriptions (including K. 436, K. 438, K. 440) documenting Śaiva sanctuary foundations (Prahasiteśvara, Gambhīreśvara), royal lineages of Bhavavarman and Ishanavarman I, and inland land endowments.',
+          matters: 'Traces the political shift from coastal-delta trade centers toward inland river basins governed through networked temple foundations and local chiefs (poñ).',
+          source: 'EFEO Corpus des Inscriptions du Cambodge; Vickery (1998)',
+          position: { x: 3.85, y: 1.48, z: -3.75 },
+          cameraFocus: { theta: 0.36, phi: 1.02, radius: 8.8 }
         }
       ];
 
-      const ROUTE_GUIDE_LABELS = [
-        {
-          text: 'ENGINEERED CANAL → OC EO MARITIME PORT',
-          pos: { x: -6.3, y: 0.35, z: 7.4 },
-          showWhen: (st) => st.activeLayer === 'WATERWAYS' || (st.activeLayer === 'FUNAN' && st.geoMode === 'DELTA')
-        },
-        {
-          text: 'LOWER MEKONG DISTRIBUTARY CHANNEL',
-          pos: { x: -0.4, y: 0.35, z: 4.8 },
-          showWhen: (st) => st.activeLayer === 'WATERWAYS'
-        },
-        {
-          text: 'UPSTREAM TRIBUTARY CORRIDOR (STUNG SEN AXIS)',
-          pos: { x: 1.5, y: 0.55, z: -1.4 },
-          showWhen: (st) => st.activeLayer === 'WATERWAYS' || st.activeLayer === 'CHENLA'
-        },
-        {
-          text: 'INLAND SANCTUARY CAUSEWAY & TERRESTRIAL TRACK',
-          pos: { x: 4.2, y: 1.32, z: -2.2 },
-          showWhen: (st) => st.activeLayer === 'CHENLA' || (st.activeLayer === 'SETTLEMENTS' && st.geoMode === 'INLAND')
-        }
+      const ROUTE_SPATIAL_LABELS = [
+        { text: 'ENGINEERED CANAL → OC EO ENTREPÔT', pos: { x: -8.2, y: 0.25, z: 7.9 }, mode: 'WATER' },
+        { text: 'MAIN MEKONG DISTRIBUTARY CHANNEL', pos: { x: -0.5, y: 0.25, z: 6.4 }, mode: 'WATER' },
+        { text: 'UPSTREAM STUNG SEN / INLAND CORRIDOR', pos: { x: 2.3, y: 0.95, z: -2.1 }, mode: 'INLAND' }
       ];
 
       /* =========================================================================
-         2. DETERMINISTIC PROCEDURAL NOISE & DISTANCE FIELD HELPERS
+         2. DETERMINISTIC PROCEDURAL NOISE & SPLINE DISTANCE UTILITIES
       ========================================================================= */
-      function hash2(x, z) {
-        const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+      function hash2(x, y) {
+        const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
         return h - Math.floor(h);
       }
 
-      function valueNoise2D(x, z) {
-        const xi = Math.floor(x), zi = Math.floor(z);
-        const xf = x - xi, zf = z - zi;
+      function valueNoise2D(x, y) {
+        const xi = Math.floor(x), yi = Math.floor(y);
+        const xf = x - xi, yf = y - yi;
         const u = xf * xf * (3 - 2 * xf);
-        const v = zf * zf * (3 - 2 * zf);
+        const v = yf * yf * (3 - 2 * yf);
 
-        const n00 = hash2(xi, zi);
-        const n10 = hash2(xi + 1, zi);
-        const n01 = hash2(xi, zi + 1);
-        const n11 = hash2(xi + 1, zi + 1);
+        const n00 = hash2(xi, yi);
+        const n10 = hash2(xi + 1, yi);
+        const n01 = hash2(xi, yi + 1);
+        const n11 = hash2(xi + 1, yi + 1);
 
         const nx0 = n00 + (n10 - n00) * u;
         const nx1 = n01 + (n11 - n01) * u;
         return (nx0 + (nx1 - nx0) * v) * 2.0 - 1.0;
       }
 
-      function fbm2(x, z, octaves = 4) {
+      function fbm2(x, y, octaves = 4) {
         let val = 0, amp = 0.5, freq = 1.0;
         for (let i = 0; i < octaves; i++) {
-          val += amp * valueNoise2D(x * freq, z * freq);
+          val += amp * valueNoise2D(x * freq, y * freq);
           freq *= 2.03;
           amp *= 0.49;
         }
         return val;
       }
 
-      function distToSegment(px, pz, ax, az, bx, bz) {
+      function distToSegment2D(px, pz, ax, az, bx, bz) {
         const vx = bx - ax, vz = bz - az;
         const wx = px - ax, wz = pz - az;
         const lenSq = vx * vx + vz * vz;
@@ -890,7 +839,7 @@
       function distToPolyline(px, pz, pts) {
         let minD = Infinity;
         for (let i = 0; i < pts.length - 1; i++) {
-          const d = distToSegment(px, pz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+          const d = distToSegment2D(px, pz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
           if (d < minD) minD = d;
         }
         return minD;
@@ -902,148 +851,173 @@
       }
 
       /* =========================================================================
-         3. HYDROLOGICAL & TOPOGRAPHIC MODEL (CONTINUOUS DELTA -> INLAND WORLD)
-         Water Level = 0.0.
-         South-West (-x, +z) = Lower Mekong Delta wetlands, distributaries & canals.
-         North-East (+x, -z) = Elevated inland Stung Sen alluvial plain & forest terrace.
+         3. HYDROLOGICAL & TOPOGRAPHICAL FIELD DEFINITION
+         Continuous world transitioning from SW/S Tropical Mekong Delta
+         (branching channels, islands, wetlands, straight Funan canal)
+         upstream NE toward Inland Chenla Forest Terraces & Ishanapura.
       ========================================================================= */
-      // Primary meandering river & tributary spine (from NE inland hills down through delta)
       const MAIN_RIVER_PTS = [
         [11.5, -13.5], [7.8, -9.8], [4.2, -7.2], [1.6, -4.4],
         [0.4, -1.2], [-1.3, 1.8], [-0.4, 4.7], [1.2, 8.2], [2.4, 13.5]
       ];
 
-      // Western branching delta distributary channel creating irregular alluvial islands
       const WEST_BRANCH_PTS = [
         [-1.3, 1.8], [-3.1, 3.8], [-3.8, 6.6], [-2.5, 10.2], [-1.9, 14.0]
       ];
 
-      // Secondary tidal wetland creek / oxbow slough in SW delta
+      const ISLAND_BRAID_PTS = [
+        [-3.1, 3.8], [-1.7, 5.4], [-0.4, 4.7]
+      ];
+
       const WETLAND_CREEK_PTS = [
         [-0.4, 4.7], [2.8, 5.8], [5.4, 8.5], [7.6, 12.8]
       ];
 
-      // Deliberately straight engineered Funan canal linking Angkor Borei (-3.5, 2.3) SW toward Oc Eo (-8.8, 11.2)
+      const BACKWATER_MARSH_PTS = [
+        [-3.8, 6.6], [-6.5, 7.8], [-8.9, 6.2], [-11.8, 7.6]
+      ];
+
       const ENGINEERED_CANAL_PTS = [
         [-2.4, 3.0], [-5.4, 5.5], [-9.6, 9.0], [-13.5, 12.3]
       ];
 
-      // Lateral irrigation / drainage feeder canal branching off main engineered canal
+      const PHNOM_DA_CANAL_PTS = [
+        [-4.9, 3.3], [-6.1, 2.3], [-6.6, 1.8]
+      ];
+
       const FEEDER_CANAL_PTS = [
         [-5.4, 5.5], [-3.2, 7.6], [-0.8, 9.4]
       ];
 
-      // Documented inland ceremonial reservoir (srah) beside Ishanapura brick sanctuaries
-      const SRAH_CENTER = { x: 3.65, z: -5.55, rx: 0.82, rz: 0.54 };
+      const SRAH_CENTER = { x: 3.65, z: -5.55, rx: 0.86, rz: 0.56 };
 
       function evaluateLandscape(x, z) {
-        // 1. Regional Delta -> Inland Elevation Gradient
-        // Axis along (+x, -z) rises smoothly from floodplain wetlands to inland forest terrace
-        const inlandProgress = smoothstep(-7.5, 11.5, (x * 0.68 - z * 0.73));
-        const organicUndulation = fbm2(x * 0.13, z * 0.13, 4) * 0.34 + fbm2(x * 0.42, z * 0.42, 2) * 0.08;
+        const inlandProgress = smoothstep(-8.0, 11.8, (x * 0.68 - z * 0.73));
+        const organicUndulation =
+          fbm2(x * 0.13, z * 0.13, 4) * 0.36 +
+          fbm2(x * 0.44, z * 0.44, 3) * 0.095 +
+          fbm2(x * 1.15, z * 1.15, 2) * 0.028;
 
-        let h = 0.14 + inlandProgress * 1.38 + organicUndulation * (0.45 + inlandProgress * 0.55);
+        let h = 0.13 + inlandProgress * 1.42 + organicUndulation * (0.44 + inlandProgress * 0.56);
 
-        // Low seasonal delta wetland depressions in SE and far SW
-        const marshNoise = fbm2(x * 0.22 + 4.1, z * 0.22 - 2.7, 3);
-        if (inlandProgress < 0.35) {
-          h -= (0.35 - inlandProgress) * (0.35 - marshNoise * 0.42);
+        const marshNoise = fbm2(x * 0.24 + 4.1, z * 0.24 - 2.7, 3);
+        if (inlandProgress < 0.38) {
+          h -= (0.38 - inlandProgress) * (0.36 - marshNoise * 0.45);
         }
 
-        // 2. Carve Natural Branching River Channels (wider downstream, narrower upstream)
         const dMain = distToPolyline(x, z, MAIN_RIVER_PTS);
-        const riverHalfWidth = 1.45 - inlandProgress * 0.58 + fbm2(x * 0.35, z * 0.35, 2) * 0.24;
-        if (dMain < riverHalfWidth + 1.35) {
-          const bankT = 1.0 - smoothstep(riverHalfWidth * 0.35, riverHalfWidth + 1.25, dMain);
-          // Subtle natural alluvial levee ridge just outside riverbanks
-          const levee = Math.exp(-Math.pow((dMain - (riverHalfWidth + 0.65)) / 0.7, 2)) * 0.14;
-          h = h + levee - bankT * (0.78 + inlandProgress * 0.68);
+        const meanderWobble = fbm2(x * 0.34, z * 0.34, 3) * 0.32;
+        const riverHalfWidth = 1.54 - inlandProgress * 0.62 + meanderWobble;
+        if (dMain < riverHalfWidth + 1.5) {
+          const bankT = 1.0 - smoothstep(riverHalfWidth * 0.32, riverHalfWidth + 1.35, dMain);
+          const levee = Math.exp(-Math.pow((dMain - (riverHalfWidth + 0.72)) / 0.75, 2)) * 0.16;
+          h = h + levee - bankT * (0.84 + inlandProgress * 0.68);
         }
 
         const dWest = distToPolyline(x, z, WEST_BRANCH_PTS);
-        const westWidth = 0.92 + fbm2(x * 0.4 + 2, z * 0.4, 2) * 0.18;
-        if (dWest < westWidth + 1.0) {
-          const bankT = 1.0 - smoothstep(westWidth * 0.3, westWidth + 0.95, dWest);
-          h -= bankT * 0.68;
+        const westWidth = 0.96 + fbm2(x * 0.42 + 2.1, z * 0.42, 2) * 0.22;
+        if (dWest < westWidth + 1.1) {
+          const bankT = 1.0 - smoothstep(westWidth * 0.28, westWidth + 1.02, dWest);
+          h -= bankT * 0.72;
+        }
+
+        const dBraid = distToPolyline(x, z, ISLAND_BRAID_PTS);
+        const braidWidth = 0.54 + fbm2(x * 0.55 - 1.4, z * 0.55, 2) * 0.16;
+        if (dBraid < braidWidth + 0.85) {
+          const bankT = 1.0 - smoothstep(braidWidth * 0.25, braidWidth + 0.78, dBraid);
+          h -= bankT * 0.52;
         }
 
         const dCreek = distToPolyline(x, z, WETLAND_CREEK_PTS);
-        const creekWidth = 0.68 + fbm2(x * 0.5, z * 0.5 + 3, 2) * 0.22;
-        if (dCreek < creekWidth + 0.9) {
-          const bankT = 1.0 - smoothstep(creekWidth * 0.25, creekWidth + 0.85, dCreek);
-          h -= bankT * 0.54;
+        const creekWidth = 0.72 + fbm2(x * 0.5, z * 0.5 + 3, 2) * 0.24;
+        if (dCreek < creekWidth + 0.95) {
+          const bankT = 1.0 - smoothstep(creekWidth * 0.25, creekWidth + 0.9, dCreek);
+          h -= bankT * 0.56;
         }
 
-        // 3. Carve Deliberately Straight Engineered Funan Canals (Angkor Borei -> Oc Eo)
+        const dBackwater = distToPolyline(x, z, BACKWATER_MARSH_PTS);
+        const backWidth = 0.66 + fbm2(x * 0.45 + 6.2, z * 0.45 - 1.8, 2) * 0.25;
+        if (dBackwater < backWidth + 1.05) {
+          const bankT = 1.0 - smoothstep(backWidth * 0.22, backWidth + 0.95, dBackwater);
+          h -= bankT * 0.46;
+        }
+
         const dCanal = distToPolyline(x, z, ENGINEERED_CANAL_PTS);
-        const canalHalfWidth = 0.44;
+        const canalHalfWidth = 0.45;
         let isCanalZone = 0;
-        if (dCanal < canalHalfWidth + 0.75) {
-          const cut = 1.0 - smoothstep(canalHalfWidth * 0.45, canalHalfWidth + 0.45, dCanal);
-          // Slight raised dredged spoil-bank levee alongside engineered canal
-          const spoilBank = Math.exp(-Math.pow((dCanal - 0.78) / 0.32, 2)) * 0.13;
-          h = h + spoilBank - cut * 0.64;
+        if (dCanal < canalHalfWidth + 0.82) {
+          const cut = 1.0 - smoothstep(canalHalfWidth * 0.44, canalHalfWidth + 0.44, dCanal);
+          const spoilBank = Math.exp(-Math.pow((dCanal - 0.82) / 0.34, 2)) * 0.145;
+          h = h + spoilBank - cut * 0.66;
           isCanalZone = cut;
         }
 
-        const dFeeder = distToPolyline(x, z, FEEDER_CANAL_PTS);
-        if (dFeeder < 0.75) {
-          const cut = 1.0 - smoothstep(0.18, 0.58, dFeeder);
-          h -= cut * 0.48;
+        const dPhnomDaCanal = distToPolyline(x, z, PHNOM_DA_CANAL_PTS);
+        if (dPhnomDaCanal < 0.72) {
+          const cut = 1.0 - smoothstep(0.16, 0.52, dPhnomDaCanal);
+          h -= cut * 0.46;
+          isCanalZone = Math.max(isCanalZone, cut * 0.8);
         }
 
-        // 4. Angkor Borei Raised Habitation Mound & Irregular D-Shaped Earthen Rampart (-3.6, 2.2)
-        const abDist = Math.hypot((x + 3.65) * 0.92, (z - 2.15) * 1.05);
+        const dFeeder = distToPolyline(x, z, FEEDER_CANAL_PTS);
+        if (dFeeder < 0.76) {
+          const cut = 1.0 - smoothstep(0.18, 0.58, dFeeder);
+          h -= cut * 0.48;
+          isCanalZone = Math.max(isCanalZone, cut * 0.75);
+        }
+
+        const abWobble = fbm2(x * 1.1, z * 1.1, 2) * 0.14;
+        const abDist = Math.hypot((x + 3.65) * 0.92, (z - 2.15) * 1.04) + abWobble;
         let isRampart = 0;
-        if (abDist < 2.25 && dCanal > 0.52 && dWest > 0.75) {
-          // Raised urban occupation levee (*tuol*)
-          const mound = 1.0 - smoothstep(1.35, 2.15, abDist);
-          h = Math.max(h, 0.28 * mound + h * 0.55);
-          // Irregular brick-cored earthen perimeter embankment ring around radius ~1.68
-          const wallRing = Math.exp(-Math.pow((abDist - 1.68) / 0.24, 2));
-          // Riverfront water-gate opening facing SE canal junction
+        if (abDist < 2.55 && dCanal > 0.5 && dWest > 0.72) {
+          const mound = 1.0 - smoothstep(1.38, 2.05, abDist);
+          h = Math.max(h, 0.30 * mound + h * 0.55);
+
+          const outerMoat = Math.exp(-Math.pow((abDist - 2.04) / 0.20, 2));
+          h -= outerMoat * 0.24;
+
+          const wallRing = Math.exp(-Math.pow((abDist - 1.68) / 0.23, 2));
           const ang = Math.atan2(z - 2.15, x + 3.65);
-          const gateMask = (ang > 0.35 && ang < 0.95) ? 0.15 : 1.0;
-          h += wallRing * 0.24 * gateMask;
+          const seGate = (ang > 0.32 && ang < 0.96);
+          const wGate = (Math.abs(ang) > 2.75);
+          const gateMask = (seGate || wGate) ? 0.16 : 1.0;
+          h += wallRing * 0.26 * gateMask;
           isRampart = wallRing * gateMask;
         }
 
-        // 5. Phnom Da Isolated Rocky Hill Rising out of Delta Floodplain (-7.2, 1.4)
-        const pdDist = Math.hypot((x + 7.2) * 0.95, (z - 1.4) * 1.1);
+        const pdDist = Math.hypot((x + 7.2) * 0.94, (z - 1.42) * 1.08);
         let isRockOutcrop = 0;
-        if (pdDist < 2.1) {
-          const crag = 1.0 - smoothstep(0.2, 2.05, pdDist);
-          const rockNoise = Math.abs(fbm2(x * 1.4, z * 1.4, 3)) * 0.38;
-          h += Math.pow(crag, 1.45) * (1.28 + rockNoise);
+        if (pdDist < 2.2) {
+          const crag = 1.0 - smoothstep(0.18, 2.12, pdDist);
+          const rockNoise = Math.abs(fbm2(x * 1.5, z * 1.5, 3)) * 0.42;
+          h += Math.pow(crag, 1.42) * (1.32 + rockNoise);
           isRockOutcrop = crag;
         }
 
-        // 6. Ishanapura (Sambor Prei Kuk) Levelled Forest Sanctuary Terrace & Ceremonial Pond (srah)
         const spkDist = Math.hypot(x - 5.25, z + 4.85);
-        if (spkDist < 2.65) {
-          const flatBlend = 1.0 - smoothstep(1.5, 2.6, spkDist);
-          const targetTerrace = 1.32 + fbm2(x * 0.8, z * 0.8, 2) * 0.03;
-          h = h * (1.0 - flatBlend * 0.82) + targetTerrace * (flatBlend * 0.82);
+        if (spkDist < 2.85) {
+          const flatBlend = 1.0 - smoothstep(1.55, 2.7, spkDist);
+          const targetTerrace = 1.34 + fbm2(x * 0.8, z * 0.8, 2) * 0.03;
+          h = h * (1.0 - flatBlend * 0.84) + targetTerrace * (flatBlend * 0.84);
         }
 
-        // Rectangular excavated ceremonial srah basin near Ishanapura
         const sdx = Math.abs(x - SRAH_CENTER.x) / SRAH_CENTER.rx;
         const sdz = Math.abs(z - SRAH_CENTER.z) / SRAH_CENTER.rz;
         const srahBox = Math.max(sdx, sdz);
         let inSrah = false;
         if (srahBox < 1.25) {
-          const sCut = 1.0 - smoothstep(0.75, 1.2, srahBox);
-          h -= sCut * 0.55;
+          const sCut = 1.0 - smoothstep(0.74, 1.2, srahBox);
+          h -= sCut * 0.56;
           inSrah = srahBox < 1.02;
         }
 
-        // 7. Distant Horizon Framing (Soft elevated upland hills & outer delta islands hiding board edges)
         const radial = Math.hypot(x * 0.88, z * 0.92);
-        if (radial > 15.5) {
-          const edgeT = (radial - 15.5) / 8.0;
-          // Keep main river mouth & canal exits open while gently rising lateral horizons
-          const channelClearance = smoothstep(1.2, 3.6, Math.min(dMain, dCanal, dWest));
-          h += edgeT * edgeT * (1.55 + inlandProgress * 1.8) * channelClearance;
+        if (radial > 15.2) {
+          const edgeT = (radial - 15.2) / 8.2;
+          const minWaterDist = Math.min(dMain, dCanal, dWest, dCreek);
+          const channelClearance = smoothstep(1.15, 3.5, minWaterDist);
+          const ridgeVar = 0.75 + Math.abs(fbm2(x * 0.18, z * 0.18, 3)) * 0.65;
+          h += edgeT * edgeT * (1.5 + inlandProgress * 1.95) * channelClearance * ridgeVar;
         }
 
         return { h, inlandProgress, isCanalZone, isRampart, isRockOutcrop, inSrah, dMain, dCanal };
@@ -1056,20 +1030,15 @@
         geoMode: 'DELTA',
         activeLayer: 'FUNAN',
         selectedEvidenceId: null,
-        hoveredEvidenceId: null,
         inspectedIds: new Set(),
-        waterOverlayCurrent: 0.72,
-        waterOverlayTarget: 0.72,
-        inlandOverlayCurrent: 0.12,
-        inlandOverlayTarget: 0.12,
-        settlementGlowCurrent: 0.6,
-        settlementGlowTarget: 0.6,
-        epigraphyGlowCurrent: 0.25,
-        epigraphyGlowTarget: 0.25
+        waterOverlayCurrent: 0.78,
+        waterOverlayTarget: 0.78,
+        inlandOverlayCurrent: 0.15,
+        inlandOverlayTarget: 0.15
       };
 
       /* =========================================================================
-         5. THREE.JS SCENE, RENDERER, CAMERA & TROPICAL ATMOSPHERIC LIGHTING
+         5. THREE.JS SCENE, RENDERER & WARM TROPICAL ATMOSPHERIC LIGHTING
       ========================================================================= */
       const viewportEl = document.getElementById('diorama-viewport');
       const canvasEl = document.getElementById('webgl-canvas');
@@ -1099,60 +1068,58 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
 
       const scene = new THREE.Scene();
-      const fogColor = new THREE.Color(0x0a0f18);
-      scene.background = fogColor;
+      const horizonColor = new THREE.Color(0x0a0f18);
+      scene.background = horizonColor;
       scene.fog = new THREE.FogExp2(0x0a0f18, 0.024);
 
-      const camera = new THREE.PerspectiveCamera(39, 1, 0.25, 120);
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.25, 120);
 
       const camControl = {
-        theta: GEO_MODES.DELTA.camera.theta,
-        phi: GEO_MODES.DELTA.camera.phi,
-        radius: GEO_MODES.DELTA.camera.radius,
-        targetTheta: GEO_MODES.DELTA.camera.theta,
-        targetPhi: GEO_MODES.DELTA.camera.phi,
-        targetRadius: GEO_MODES.DELTA.camera.radius,
-        lookAt: new THREE.Vector3(GEO_MODES.DELTA.lookAt.x, GEO_MODES.DELTA.lookAt.y, GEO_MODES.DELTA.lookAt.z),
-        targetLookAt: new THREE.Vector3(GEO_MODES.DELTA.lookAt.x, GEO_MODES.DELTA.lookAt.y, GEO_MODES.DELTA.lookAt.z),
+        theta: LAYER_STATES.FUNAN.camera.theta,
+        phi: LAYER_STATES.FUNAN.camera.phi,
+        radius: LAYER_STATES.FUNAN.camera.radius,
+        targetTheta: LAYER_STATES.FUNAN.camera.theta,
+        targetPhi: LAYER_STATES.FUNAN.camera.phi,
+        targetRadius: LAYER_STATES.FUNAN.camera.radius,
+        lookAt: new THREE.Vector3(-3.4, 0.2, 2.9),
+        targetLookAt: new THREE.Vector3(-3.4, 0.2, 2.9),
         isDragging: false,
         prevPointer: { x: 0, y: 0 },
         pinchDist: 0
       };
 
-      // Warm Tropical Environmental Lighting + Atmospheric Sky Fill
-      const hemiLight = new THREE.HemisphereLight(0xa6c1d9, 0x4f3824, 0.62);
+      const hemiLight = new THREE.HemisphereLight(0x9dc0d4, 0x4f3524, 0.64);
       scene.add(hemiLight);
 
       const sunLight = new THREE.DirectionalLight(0xffe0b5, 1.42);
-      sunLight.position.set(-14, 17, 11);
+      sunLight.position.set(-14, 15, -10);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.width = 1024;
       sunLight.shadow.mapSize.height = 1024;
       sunLight.shadow.camera.near = 1;
-      sunLight.shadow.camera.far = 52;
-      const shadowExtent = 16;
-      sunLight.shadow.camera.left = -shadowExtent;
-      sunLight.shadow.camera.right = shadowExtent;
-      sunLight.shadow.camera.top = shadowExtent;
-      sunLight.shadow.camera.bottom = -shadowExtent;
+      sunLight.shadow.camera.far = 48;
+      const sSize = 15.5;
+      sunLight.shadow.camera.left = -sSize;
+      sunLight.shadow.camera.right = sSize;
+      sunLight.shadow.camera.top = sSize;
+      sunLight.shadow.camera.bottom = -sSize;
       sunLight.shadow.bias = -0.0007;
       scene.add(sunLight);
 
-      const riverBounceFill = new THREE.DirectionalLight(0x4b808c, 0.42);
-      riverBounceFill.position.set(12, 8, -10);
-      scene.add(riverBounceFill);
+      const waterBounceLight = new THREE.DirectionalLight(0x5299a3, 0.38);
+      waterBounceLight.position.set(12, 7, 14);
+      scene.add(waterBounceLight);
 
-      // Subtle warm sanctuary accent on Ishanapura brick complex & Angkor Borei hearth/settlement
-      const deltaSettlementLight = new THREE.PointLight(0xd89b52, 0.55, 9.0, 2.0);
-      deltaSettlementLight.position.set(-3.4, 1.4, 2.5);
-      scene.add(deltaSettlementLight);
+      const deltaFocusLight = new THREE.PointLight(0xd99b52, 0.55, 14, 2.0);
+      deltaFocusLight.position.set(-3.4, 2.6, 2.6);
+      scene.add(deltaFocusLight);
 
-      const inlandSanctuaryLight = new THREE.PointLight(0xd98245, 0.6, 10.0, 2.0);
-      inlandSanctuaryLight.position.set(5.2, 2.8, -4.8);
-      scene.add(inlandSanctuaryLight);
+      const inlandFocusLight = new THREE.PointLight(0xe09453, 0.45, 14, 2.0);
+      inlandFocusLight.position.set(5.1, 3.8, -4.7);
+      scene.add(inlandFocusLight);
 
       /* =========================================================================
-         6. PROCEDURAL MICRO-TEXTURES (ALLUVIAL SOIL BUMP, WATER RIPPLE & SOFT GLOW)
+         6. PROCEDURAL MICRO-DETAIL TEXTURES
       ========================================================================= */
       function createEarthBumpTexture() {
         const size = 256;
@@ -1165,8 +1132,8 @@
           for (let x = 0; x < size; x++) {
             const idx = (y * size + x) * 4;
             const n = fbm2(x * 0.09, y * 0.09, 3) * 0.5 + 0.5;
-            const grit = hash2(x, y) * 0.25;
-            const v = Math.max(0, Math.min(255, Math.floor((n * 0.78 + grit) * 240)));
+            const g = hash2(x, y) * 0.25;
+            const v = Math.max(0, Math.min(255, Math.floor((n * 0.78 + g) * 240)));
             img.data[idx] = v;
             img.data[idx + 1] = v;
             img.data[idx + 2] = v;
@@ -1196,16 +1163,67 @@
         return new THREE.CanvasTexture(c);
       }
 
+      function createFiredBrickTexture() {
+        const W = 256, H = 256;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#24130d';
+        ctx.fillRect(0, 0, W, H);
+
+        const rows = 20, cols = 8;
+        const rh = H / rows, cw = W / cols;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * (cw * 0.5);
+          for (let col = -1; col <= cols; col++) {
+            const s = hash2(col + 13, r + 37);
+            const rr = Math.round(132 + (s - 0.5) * 32);
+            const gg = Math.round(64 + (s - 0.5) * 18);
+            const bb = Math.round(44 + (s - 0.5) * 13);
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+            ctx.fillRect(col * cw + off + 1, r * rh + 1, cw - 1.8, rh - 1.8);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createWovenTimberTexture() {
+        const S = 128;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#4a3524';
+        ctx.fillRect(0, 0, S, S);
+        for (let y = 0; y < S; y += 8) {
+          for (let x = 0; x < S; x += 16) {
+            const sh = hash2(x, y);
+            ctx.fillStyle = sh > 0.5 ? 'rgba(98, 72, 48, 0.55)' : 'rgba(42, 29, 19, 0.55)';
+            ctx.fillRect(x + ((y / 8) % 2) * 8, y, 7, 7);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
       const earthBumpTex = createEarthBumpTexture();
       const particleTex = createSoftParticleTexture();
+      const firedBrickTex = createFiredBrickTexture();
+      const wovenTimberTex = createWovenTimberTexture();
 
       /* =========================================================================
-         7. BUILD IRREGULAR NATURAL TERRAIN (NO RECTANGULAR ORANGE PLATFORMS)
+         7. BUILD IRREGULAR NATURAL TERRAIN
       ========================================================================= */
-      const WORLD_W = 44;
-      const WORLD_D = 42;
-      const SEG_W = 148;
-      const SEG_D = 140;
+      const WORLD_W = 46;
+      const WORLD_D = 44;
+      const SEG_W = 172;
+      const SEG_D = 164;
 
       const terrainGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_D, SEG_W, SEG_D);
       terrainGeo.rotateX(-Math.PI / 2);
@@ -1213,16 +1231,17 @@
       const tPos = terrainGeo.attributes.position;
       const tColors = new Float32Array(tPos.count * 3);
 
-      // Authentic Cambodian Delta-to-Inland Soil & Wetland Palette
-      const colChannelBed = new THREE.Color(0x162426);     // Submerged dark river silt
-      const colWetMud = new THREE.Color(0x3b3126);         // Muddy tidal/riverbank shoreline transition
-      const colAlluvialSilt = new THREE.Color(0x5e4934);   // Lower delta alluvial loam
-      const colPaddyGreen = new THREE.Color(0x3f4e34);     // Floodplain wet-rice / sedge flats
-      const colLeveeEarth = new THREE.Color(0x754932);     // Raised settlement earth & levees
-      const colInlandLaterite = new THREE.Color(0x7c3f29); // Inland reddish-brown lateritic earth
-      const colForestHumus = new THREE.Color(0x3c442f);    // Shaded inland forest floor
-      const colGraniteRock = new THREE.Color(0x595b58);    // Phnom Da weathered rock outcrop
-      const colHorizonDark = new THREE.Color(0x0c111a);    // Distant atmospheric boundary blend
+      const colChannelBed = new THREE.Color(0x152224);
+      const colWetMud = new THREE.Color(0x362c22);
+      const colSiltBar = new THREE.Color(0x63503b);
+      const colAlluvialSilt = new THREE.Color(0x5c4833);
+      const colPaddyGreen = new THREE.Color(0x3f5033);
+      const colPaddyBund = new THREE.Color(0x68523a);
+      const colLeveeEarth = new THREE.Color(0x764a32);
+      const colInlandLaterite = new THREE.Color(0x7d3f28);
+      const colForestHumus = new THREE.Color(0x38422c);
+      const colGraniteRock = new THREE.Color(0x5b5d59);
+      const colHorizonDark = new THREE.Color(0x0a0f18);
       const cTmp = new THREE.Color();
 
       for (let i = 0; i < tPos.count; i++) {
@@ -1232,51 +1251,54 @@
         const vy = info.h;
         tPos.setY(i, vy);
 
-        const soilVar = fbm2(vx * 0.35 + 7.1, vz * 0.35 - 3.2, 3) * 0.5 + 0.5;
+        const soilVar = fbm2(vx * 0.38 + 7.1, vz * 0.38 - 3.2, 3) * 0.5 + 0.5;
+        const finePatch = fbm2(vx * 1.1 - 2.4, vz * 1.1 + 5.1, 2) * 0.5 + 0.5;
 
-        if (vy < -0.08) {
-          // Submerged riverbed / canal bed
-          const depthT = smoothstep(-0.65, -0.05, vy);
+        if (vy < -0.07) {
+          const depthT = smoothstep(-0.68, -0.04, vy);
           cTmp.copy(colChannelBed).lerp(colWetMud, depthT);
-        } else if (vy < 0.14) {
-          // Muddy shoreline transition & wetland flats
-          const bankT = smoothstep(-0.08, 0.14, vy);
-          cTmp.copy(colWetMud).lerp(colAlluvialSilt, bankT);
-          if (info.inlandProgress < 0.38 && soilVar > 0.48) {
-            cTmp.lerp(colPaddyGreen, (soilVar - 0.48) * 1.1);
+        } else if (vy < 0.13) {
+          const bankT = smoothstep(-0.07, 0.13, vy);
+          cTmp.copy(colWetMud).lerp(colSiltBar, bankT * 0.7).lerp(colAlluvialSilt, bankT);
+          if (info.inlandProgress < 0.42 && soilVar > 0.44) {
+            cTmp.lerp(colPaddyGreen, (soilVar - 0.44) * 1.15);
           }
         } else {
-          // Dry alluvial levees transitioning inland to reddish-brown earth & muted forest floor
-          cTmp.copy(colAlluvialSilt).lerp(colInlandLaterite, info.inlandProgress * 0.85);
-          cTmp.lerp(colLeveeEarth, soilVar * 0.45);
+          cTmp.copy(colAlluvialSilt).lerp(colInlandLaterite, info.inlandProgress * 0.86);
+          cTmp.lerp(colLeveeEarth, soilVar * 0.42 + finePatch * 0.16);
 
-          // Subtle agricultural field patchwork near Angkor Borei (-5.5..-2.0, -1.5..1.2)
-          if (vx > -6.2 && vx < -1.8 && vz > -2.4 && vz < 0.8 && vy < 0.55) {
-            const plotGrid = Math.abs(Math.sin(vx * 2.4) * Math.sin(vz * 2.4));
-            cTmp.lerp(colPaddyGreen, plotGrid * 0.52);
+          const inDeltaAgri = (vx > -6.5 && vx < -1.6 && vz > -2.6 && vz < 1.0 && vy < 0.58);
+          const inInlandAgri = (vx > 0.6 && vx < 3.6 && vz > -2.4 && vz < 0.6 && vy < 0.95);
+          if (inDeltaAgri || inInlandAgri) {
+            const bundX = Math.abs(Math.sin(vx * 2.3 + fbm2(vx * 0.4, vz * 0.4, 2) * 0.6));
+            const bundZ = Math.abs(Math.sin(vz * 2.3 + fbm2(vz * 0.4, vx * 0.4, 2) * 0.6));
+            const plotInterior = smoothstep(0.14, 0.45, Math.min(bundX, bundZ));
+            cTmp.lerp(colPaddyBund, (1.0 - plotInterior) * 0.5);
+            cTmp.lerp(colPaddyGreen, plotInterior * 0.58);
           }
 
-          // Forested shading around inland uplands
-          if (info.inlandProgress > 0.45 && Math.hypot(vx - 5.25, vz + 4.85) > 2.1) {
-            cTmp.lerp(colForestHumus, soilVar * 0.58);
+          const dTrack = distToPolyline(vx, vz, [[1.95, -3.25], [2.85, -2.95], [3.45, -3.15], [3.95, -3.85], [3.65, -4.75]]);
+          if (dTrack < 0.34) {
+            cTmp.lerp(colLeveeEarth, (1.0 - dTrack / 0.34) * 0.72);
+          }
+
+          if (info.inlandProgress > 0.44 && Math.hypot(vx - 5.25, vz + 4.85) > 2.15) {
+            cTmp.lerp(colForestHumus, soilVar * 0.6);
           }
         }
 
-        // Angkor Borei earthen/brick rampart warm weathered terracotta-earth tone
-        if (info.isRampart > 0.15) {
-          cTmp.lerp(new THREE.Color(0x8c472e), Math.min(0.75, info.isRampart));
+        if (info.isRampart > 0.14) {
+          cTmp.lerp(new THREE.Color(0x8e472d), Math.min(0.78, info.isRampart));
         }
 
-        // Phnom Da rocky outcrop tone
-        if (info.isRockOutcrop > 0.18) {
-          cTmp.lerp(colGraniteRock, Math.min(0.85, info.isRockOutcrop * 1.1));
+        if (info.isRockOutcrop > 0.16) {
+          cTmp.lerp(colGraniteRock, Math.min(0.88, info.isRockOutcrop * 1.12));
         }
 
-        // Smooth distance darkening so boundaries dissolve seamlessly into atmosphere
         const radial = Math.hypot(vx * 0.88, vz * 0.92);
-        if (radial > 14.5) {
-          const fade = smoothstep(14.5, 21.5, radial);
-          cTmp.lerp(colHorizonDark, fade * 0.92);
+        if (radial > 14.8) {
+          const fade = smoothstep(14.8, 22.2, radial);
+          cTmp.lerp(colHorizonDark, fade * 0.94);
         }
 
         tColors[i * 3] = cTmp.r;
@@ -1289,10 +1311,10 @@
 
       const terrainMat = new THREE.MeshStandardMaterial({
         vertexColors: true,
-        roughness: 0.91,
+        roughness: 0.9,
         metalness: 0.03,
         bumpMap: earthBumpTex,
-        bumpScale: 0.04
+        bumpScale: 0.042
       });
 
       const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
@@ -1300,11 +1322,58 @@
       terrainMesh.castShadow = true;
       scene.add(terrainMesh);
 
+      const bgHillMat = new THREE.MeshStandardMaterial({
+        color: 0x19232e,
+        roughness: 0.95,
+        metalness: 0.01
+      });
+      function createSculptedOutcrop(radius, sx, sy, sz, seed, mat) {
+        const geo = new THREE.IcosahedronGeometry(radius, 3);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const n = 0.76 + Math.abs(fbm2(x * 1.3 + seed, z * 1.3 - y, 3)) * 0.48;
+          pos.setXYZ(i, x * n * sx, Math.max(-0.25, y * n * sy), z * n * sz);
+        }
+        geo.computeVertexNormals();
+        const m = new THREE.Mesh(geo, mat);
+        m.receiveShadow = true;
+        return m;
+      }
+
+      const phnomDaRockMat = new THREE.MeshStandardMaterial({
+        color: 0x5c5e58,
+        roughness: 0.88,
+        bumpMap: earthBumpTex,
+        bumpScale: 0.05
+      });
+      [
+        { x: -7.55, y: 0.55, z: 1.15, r: 0.52, sx: 1.3, sy: 0.95, sz: 1.1, s: 12.4 },
+        { x: -6.82, y: 0.48, z: 1.78, r: 0.44, sx: 1.2, sy: 0.85, sz: 1.15, s: 27.9 },
+        { x: -7.35, y: 0.35, z: 1.95, r: 0.38, sx: 1.35, sy: 0.72, sz: 0.95, s: 41.2 }
+      ].forEach(rk => {
+        const crag = createSculptedOutcrop(rk.r, rk.sx, rk.sy, rk.sz, rk.s, phnomDaRockMat);
+        crag.position.set(rk.x, rk.y, rk.z);
+        crag.castShadow = true;
+        scene.add(crag);
+      });
+
+      [
+        { x: 13.5, y: 1.6, z: -15.5, r: 2.8, sx: 2.4, sy: 1.15, sz: 1.5, s: 61.1 },
+        { x: 4.5,  y: 1.3, z: -17.8, r: 2.6, sx: 2.8, sy: 0.95, sz: 1.4, s: 73.4 },
+        { x: 17.2, y: 1.4, z: -7.5,  r: 2.5, sx: 1.6, sy: 1.05, sz: 2.5, s: 88.2 },
+        { x: -15.2, y: 0.6, z: -6.8, r: 2.1, sx: 1.9, sy: 0.88, sz: 1.7, s: 94.7 }
+      ].forEach(bh => {
+        const hill = createSculptedOutcrop(bh.r, bh.sx, bh.sy, bh.sz, bh.s, bgHillMat);
+        hill.position.set(bh.x, bh.y, bh.z);
+        scene.add(hill);
+      });
+
       /* =========================================================================
-         8. LIVING TROPICAL DELTA WATER & INLAND RESERVOIR (DEPTH & ANIMATED FLOW)
+         8. LIVING TROPICAL DELTA WATER & INLAND RESERVOIR
       ========================================================================= */
-      const WATER_SEG_W = 112;
-      const WATER_SEG_D = 106;
+      const WATER_SEG_W = 144;
+      const WATER_SEG_D = 136;
       const waterGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_D, WATER_SEG_W, WATER_SEG_D);
       waterGeo.rotateX(-Math.PI / 2);
 
@@ -1313,11 +1382,11 @@
       const wBaseXZ = new Float32Array(wPos.count * 2);
       const wDepthArr = new Float32Array(wPos.count);
 
-      // Tropical Mekong Water Coloration: muddy olive-brown shallows -> rich river jade-teal channels
-      const colShallowSiltWater = new THREE.Color(0x4a523c);
-      const colMidRiverTeal = new THREE.Color(0x1f5359);
-      const colDeepChannelBlue = new THREE.Color(0x133844);
-      const colCanalTeal = new THREE.Color(0x256268);
+      const colMuddyBankWater = new THREE.Color(0x594d38);
+      const colShallowSiltWater = new THREE.Color(0x3f5443);
+      const colMidRiverTeal = new THREE.Color(0x1e565c);
+      const colDeepChannelBlue = new THREE.Color(0x113744);
+      const colCanalTeal = new THREE.Color(0x27686e);
 
       for (let i = 0; i < wPos.count; i++) {
         const wx = wPos.getX(i);
@@ -1326,30 +1395,32 @@
         wBaseXZ[i * 2 + 1] = wz;
 
         const info = evaluateLandscape(wx, wz);
-        // Water surface level is 0.0 in the river/delta, or ~1.02 inside the elevated inland Ishanapura srah pond
-        const localWaterLevel = info.inSrah ? 1.02 : 0.0;
+        const localWaterLevel = info.inSrah ? 1.04 : 0.0;
         const depth = Math.max(0, localWaterLevel - info.h);
-        wDepthArr[i] = info.inSrah ? (depth + 10.0) : depth; // tag srah vertices with +10 offset
+        wDepthArr[i] = info.inSrah ? (depth + 10.0) : depth;
 
-        wPos.setY(i, info.inSrah ? 1.02 : 0.0);
+        wPos.setY(i, info.inSrah ? 1.04 : 0.0);
 
-        if (depth <= 0.01) {
-          cTmp.copy(colShallowSiltWater);
+        if (depth <= 0.02) {
+          cTmp.copy(colMuddyBankWater);
         } else {
-          const dNorm = smoothstep(0.02, 0.75, depth);
-          cTmp.copy(colShallowSiltWater).lerp(colMidRiverTeal, Math.min(1, dNorm * 1.3));
-          if (dNorm > 0.55) {
-            cTmp.lerp(colDeepChannelBlue, (dNorm - 0.55) * 1.6);
+          const siltPlume = fbm2(wx * 0.55 + 2.1, wz * 0.55 - 4.3, 3) * 0.5 + 0.5;
+          const dNorm = smoothstep(0.02, 0.78, depth);
+          cTmp.copy(colMuddyBankWater)
+            .lerp(colShallowSiltWater, smoothstep(0.02, 0.22, depth))
+            .lerp(colMidRiverTeal, Math.min(1, dNorm * 1.25));
+          if (dNorm > 0.52) {
+            cTmp.lerp(colDeepChannelBlue, (dNorm - 0.52) * 1.55);
           }
+          cTmp.lerp(colShallowSiltWater, siltPlume * 0.18 * (1.0 - dNorm * 0.5));
           if (info.isCanalZone > 0.25) {
-            cTmp.lerp(colCanalTeal, 0.35);
+            cTmp.lerp(colCanalTeal, 0.36);
           }
         }
 
-        // Fade outer water boundary into dark atmospheric horizon
         const radial = Math.hypot(wx * 0.88, wz * 0.92);
-        if (radial > 14.5) {
-          cTmp.lerp(colHorizonDark, smoothstep(14.5, 21.5, radial) * 0.92);
+        if (radial > 14.8) {
+          cTmp.lerp(colHorizonDark, smoothstep(14.8, 22.2, radial) * 0.94);
         }
 
         wColors[i * 3] = cTmp.r;
@@ -1362,12 +1433,12 @@
 
       const waterMat = new THREE.MeshStandardMaterial({
         vertexColors: true,
-        roughness: 0.24,
-        metalness: 0.18,
+        roughness: 0.2,
+        metalness: 0.22,
         transparent: true,
-        opacity: 0.89,
+        opacity: 0.9,
         bumpMap: earthBumpTex,
-        bumpScale: 0.012
+        bumpScale: 0.015
       });
 
       const waterMesh = new THREE.Mesh(waterGeo, waterMat);
@@ -1376,24 +1447,26 @@
 
       /* =========================================================================
          9. BELIEVABLE HISTORICAL RECONSTRUCTIONS (ZERO PLACEHOLDER PRIMITIVES)
-         - Delta Stilt Timber Dwellings & Thatch Roofs (Angkor Borei & Canal Banks)
-         - Timber River Jetties & Carved Wooden River Boats
-         - Phnom Da Outcrop Brick/Sandstone Cave-Shrine Façade
-         - Ishanapura (Sambor Prei Kuk) Octagonal & Rectangular Brick Sanctuary Cluster,
-           Eroded Laterite Enclosure Wall & Inscribed Sandstone Stelae
       ========================================================================= */
-      const timberMat = new THREE.MeshStandardMaterial({ color: 0x3d2a1d, roughness: 0.9 });
+      const timberMat = new THREE.MeshStandardMaterial({ color: 0x453020, roughness: 0.9 });
+      const cabinWallMat = new THREE.MeshStandardMaterial({
+        map: wovenTimberTex,
+        bumpMap: earthBumpTex,
+        bumpScale: 0.015,
+        roughness: 0.89
+      });
       const thatchMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
       const weatheredBrickMat = new THREE.MeshStandardMaterial({
+        map: firedBrickTex,
         vertexColors: true,
-        roughness: 0.86,
-        metalness: 0.03,
+        roughness: 0.88,
+        metalness: 0.02,
         bumpMap: earthBumpTex,
         bumpScale: 0.035
       });
-      const sandstoneMat = new THREE.MeshStandardMaterial({ color: 0x7b786f, roughness: 0.82 });
+      const sandstoneMat = new THREE.MeshStandardMaterial({ color: 0x7e7a70, roughness: 0.84 });
+      const terracottaJarMat = new THREE.MeshStandardMaterial({ color: 0x8a4830, roughness: 0.82 });
 
-      // Helper: Build organic pitched Southeast Asian saddle-thatch roof geometry (not a cone/prism)
       function createOrganicThatchRoof(width, length, height, seed) {
         const geo = new THREE.BoxGeometry(width, height, length, 6, 3, 6);
         const pos = geo.attributes.position;
@@ -1407,15 +1480,12 @@
           let y = pos.getY(i);
           let z = pos.getZ(i);
 
-          // Clamp [0, 1] so Float32 bottom vertices (-height/2) never drift slightly negative before Math.pow()
           const ny = Math.max(0, Math.min(1, (y / Math.max(1e-5, height)) + 0.5));
-          // Taper X inward toward ridge while flaring ridge Z slightly (classic Khmer/SEA saddle thatch)
           const xTaper = 1.0 - Math.pow(ny, 0.88) * 0.86;
-          const zFlare = 1.0 + ny * 0.14;
+          const zFlare = 1.0 + ny * 0.15;
           x *= xTaper;
           z *= zFlare;
-          // Gentle sag in roof slope & organic thatch irregularity
-          y -= (1.0 - ny) * (x * x) * 0.18;
+          y -= (1.0 - ny) * (x * x) * 0.2;
           const jitter = fbm2(x * 4.5 + seed, z * 4.5 + seed, 2) * 0.035;
           y += jitter;
 
@@ -1435,38 +1505,46 @@
         return mesh;
       }
 
-      // Helper: Assemble a complete pile-supported riverine wooden stilt dwelling
       function createStiltHouse(scale, seed) {
         const group = new THREE.Group();
-        const w = (0.42 + hash2(seed, 1.1) * 0.16) * scale;
-        const l = (0.58 + hash2(seed, 2.2) * 0.24) * scale;
-        const stiltH = (0.24 + hash2(seed, 3.3) * 0.1) * scale;
+        const w = (0.44 + hash2(seed, 1.1) * 0.16) * scale;
+        const l = (0.62 + hash2(seed, 2.2) * 0.24) * scale;
+        const stiltH = (0.25 + hash2(seed, 3.3) * 0.1) * scale;
 
-        // 6 slightly irregular timber stilts driven into riverbank soil
         const xs = [-w * 0.38, w * 0.38];
-        const zs = [-l * 0.4, 0, l * 0.4];
-        const postGeo = new THREE.IcosahedronGeometry(0.025 * scale, 1);
+        const zs = [-l * 0.42, 0, l * 0.42];
+        const postGeo = new THREE.CylinderGeometry(0.018 * scale, 0.022 * scale, stiltH, 6);
         xs.forEach((px, xi) => {
           zs.forEach((pz, zi) => {
             const post = new THREE.Mesh(postGeo, timberMat);
-            post.scale.set(1, stiltH / (0.04 * scale), 1);
-            post.position.set(px, stiltH * 0.35, pz);
-            post.rotation.z = (hash2(seed + xi, zi) - 0.5) * 0.08;
+            post.position.set(px, stiltH * 0.48, pz);
+            post.rotation.z = (hash2(seed + xi, zi) - 0.5) * 0.06;
             group.add(post);
           });
         });
 
-        // Raised timber deck & woven bamboo/wood cabin enclosure
-        const cabinGeo = new THREE.BoxGeometry(w * 0.84, 0.22 * scale, l * 0.84, 2, 2, 2);
-        const cabin = new THREE.Mesh(cabinGeo, timberMat);
-        cabin.position.y = stiltH * 0.72 + 0.11 * scale;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.03 * scale, l * 1.04), timberMat);
+        deck.position.y = stiltH * 0.85;
+        deck.castShadow = true;
+        group.add(deck);
+
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, 0.21 * scale, l * 0.72), cabinWallMat);
+        cabin.position.set(0, stiltH * 0.85 + 0.115 * scale, -l * 0.1);
         cabin.castShadow = true;
         group.add(cabin);
 
-        // Organic saddle-thatch roof
-        const roof = createOrganicThatchRoof(w * 1.12, l * 1.14, 0.26 * scale, seed);
-        roof.position.y = stiltH * 0.72 + 0.31 * scale;
+        const ladder = new THREE.Mesh(new THREE.BoxGeometry(0.07 * scale, stiltH * 1.05, 0.02 * scale), timberMat);
+        ladder.position.set(w * 0.22, stiltH * 0.44, l * 0.55);
+        ladder.rotation.x = -0.36;
+        group.add(ladder);
+
+        const roof = createOrganicThatchRoof(w * 1.15, l * 0.98, 0.27 * scale, seed);
+        roof.position.set(0, stiltH * 0.85 + 0.31 * scale, -l * 0.06);
         group.add(roof);
+
+        const porchAwning = createOrganicThatchRoof(w * 0.92, l * 0.36, 0.11 * scale, seed + 4.1);
+        porchAwning.position.set(0, stiltH * 0.85 + 0.21 * scale, l * 0.36);
+        group.add(porchAwning);
 
         return group;
       }
@@ -1474,52 +1552,80 @@
       const settlementsGroup = new THREE.Group();
       scene.add(settlementsGroup);
 
-      // Place Delta Stilt Dwellings inside Angkor Borei enclosure, along canal banks, and at inland river landing
       const housePlacements = [
-        // Angkor Borei walled riverine settlement cluster
-        { x: -3.85, z: 2.35, rot: 0.5, s: 1.05 },
-        { x: -3.25, z: 1.85, rot: -0.3, s: 0.95 },
-        { x: -4.15, z: 1.65, rot: 1.1, s: 0.9 },
-        { x: -3.45, z: 2.75, rot: 0.8, s: 0.88 },
-        { x: -4.45, z: 2.45, rot: 0.2, s: 0.85 },
-        // Canal & Riverfront trade landing habitations
-        { x: -1.95, z: 3.95, rot: -0.7, s: 0.95 },
-        { x: -1.55, z: 3.45, rot: -0.5, s: 0.85 },
-        { x: -4.85, z: 6.15, rot: 0.75, s: 0.86 },
-        { x: -6.15, z: 4.95, rot: 0.72, s: 0.82 },
-        // Delta island & riverside hamlets
-        { x: -2.25, z: 6.25, rot: 0.3, s: 0.85 },
-        { x: 0.75, z: 3.15, rot: -0.9, s: 0.84 },
-        // Inland riverine landing village feeding Ishanapura
-        { x: 2.35, z: -2.55, rot: 0.6, s: 0.88 },
-        { x: 2.75, z: -2.15, rot: 0.2, s: 0.82 }
+        { x: -3.85, z: 2.35, rot: 0.5, s: 1.06 },
+        { x: -3.22, z: 1.82, rot: -0.3, s: 0.96 },
+        { x: -4.18, z: 1.62, rot: 1.1, s: 0.92 },
+        { x: -3.42, z: 2.78, rot: 0.8, s: 0.88 },
+        { x: -4.48, z: 2.42, rot: 0.2, s: 0.86 },
+        { x: -2.95, z: 2.35, rot: 1.35, s: 0.84 },
+        { x: -1.95, z: 3.95, rot: -0.7, s: 0.96 },
+        { x: -1.52, z: 3.42, rot: -0.5, s: 0.86 },
+        { x: -4.85, z: 6.18, rot: 0.75, s: 0.88 },
+        { x: -6.18, z: 4.92, rot: 0.72, s: 0.84 },
+        { x: -7.85, z: 8.35, rot: -0.65, s: 0.85 },
+        { x: -2.25, z: 6.25, rot: 0.3, s: 0.86 },
+        { x: -2.65, z: 5.55, rot: 0.9, s: 0.78 },
+        { x: 0.78, z: 3.15, rot: -0.9, s: 0.85 },
+        { x: 0.42, z: 2.55, rot: -1.2, s: 0.78 },
+        { x: 2.35, z: -2.55, rot: 0.6, s: 0.90 },
+        { x: 2.78, z: -2.12, rot: 0.2, s: 0.84 },
+        { x: 1.92, z: -1.95, rot: 1.1, s: 0.80 }
       ];
 
       housePlacements.forEach((hp, idx) => {
         const info = evaluateLandscape(hp.x, hp.z);
         const house = createStiltHouse(hp.s, 10 + idx * 3.7);
-        house.position.set(hp.x, Math.max(0.03, info.h), hp.z);
+        house.position.set(hp.x, Math.max(0.02, info.h), hp.z);
         house.rotation.y = hp.rot;
         settlementsGroup.add(house);
       });
 
-      // Timber River Landing Stages (Jetties) at Angkor Borei Canal Confluence & Upstream Landing
       function createTimberLanding(x, z, rotY) {
         const g = new THREE.Group();
-        const plankGeo = new THREE.BoxGeometry(0.32, 0.035, 0.78, 2, 1, 3);
-        const deck = new THREE.Mesh(plankGeo, timberMat);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.035, 0.86), timberMat);
         deck.position.y = 0.11;
         deck.castShadow = true;
         g.add(deck);
 
         for (let side = -1; side <= 1; side += 2) {
-          for (let d = -0.3; d <= 0.3; d += 0.3) {
-            const pile = new THREE.Mesh(new THREE.IcosahedronGeometry(0.022, 1), timberMat);
-            pile.scale.set(1, 5.5, 1);
-            pile.position.set(side * 0.13, 0.04, d);
+          for (let d = -0.34; d <= 0.35; d += 0.34) {
+            const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.28, 6), timberMat);
+            pile.position.set(side * 0.15, 0.05, d);
             g.add(pile);
           }
         }
+        for (let j = 0; j < 3; j++) {
+          const jar = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), terracottaJarMat);
+          jar.scale.set(1, 1.32, 1);
+          jar.position.set(-0.08 + j * 0.06, 0.155, -0.22 + (j % 2) * 0.07);
+          jar.castShadow = true;
+          g.add(jar);
+        }
+        g.position.set(x, 0.0, z);
+        g.rotation.y = rotY;
+        return g;
+      }
+
+      function createCanalFootbridge(x, z, rotY, span = 1.15) {
+        const g = new THREE.Group();
+        const segs = 5;
+        for (let i = 0; i < segs; i++) {
+          const t = (i + 0.5) / segs - 0.5;
+          const archY = 0.16 + Math.cos(t * Math.PI) * 0.08;
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.028, (span / segs) * 1.06), timberMat);
+          plank.position.set(0, archY, t * span);
+          plank.rotation.x = Math.sin(t * Math.PI) * 0.18;
+          plank.castShadow = true;
+          g.add(plank);
+        }
+        [-span * 0.34, span * 0.34].forEach(pz => {
+          [-0.09, 0.09].forEach(px => {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.34, 6), timberMat);
+            post.position.set(px, 0.08, pz);
+            g.add(post);
+          });
+        });
         g.position.set(x, 0.0, z);
         g.rotation.y = rotY;
         return g;
@@ -1527,21 +1633,21 @@
 
       settlementsGroup.add(createTimberLanding(-2.25, 3.35, 0.72));
       settlementsGroup.add(createTimberLanding(-1.45, 4.15, -0.45));
+      settlementsGroup.add(createTimberLanding(-5.15, 5.75, 0.78));
       settlementsGroup.add(createTimberLanding(1.85, -3.35, 0.85));
+      settlementsGroup.add(createCanalFootbridge(-4.25, 6.55, 0.74, 1.12));
 
-      // Tapered Wooden River Dugout / Trading Boats (Animated gently along canals & moored at landings)
       function createRiverBoat(scale = 1.0) {
         const geo = new THREE.BoxGeometry(0.18 * scale, 0.08 * scale, 0.78 * scale, 4, 2, 8);
         const pos = geo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           let x = pos.getX(i);
           let y = pos.getY(i);
-          let z = pos.getZ(i);
-          const nz = Math.max(0, Math.min(1, Math.abs(z) / Math.max(1e-5, 0.39 * scale))); // 0 amidships, 1 bow/stern
-          // Pinch bow and stern into graceful dugout canoe curve & sweep sheer upward
+          const z = pos.getZ(i);
+          const nz = Math.max(0, Math.min(1, Math.abs(z) / Math.max(1e-5, 0.39 * scale)));
           x *= (1.0 - Math.pow(nz, 1.7) * 0.88);
           y += Math.pow(nz, 2.2) * 0.055 * scale;
-          if (y < 0) x *= 0.68; // rounded keel
+          if (y < 0) x *= 0.68;
           pos.setXYZ(i, x, y, z);
         }
         geo.computeVertexNormals();
@@ -1550,7 +1656,6 @@
 
         const boatGroup = new THREE.Group();
         boatGroup.add(hull);
-        // Small woven cargo canopy amidships
         const canopy = createOrganicThatchRoof(0.16 * scale, 0.28 * scale, 0.09 * scale, 55.2);
         canopy.position.y = 0.07 * scale;
         boatGroup.add(canopy);
@@ -1559,10 +1664,11 @@
 
       const movingBoats = [];
       const boatRoutes = [
-        { pts: ENGINEERED_CANAL_PTS, t: 0.18, speed: 0.022, dir: 1 },
-        { pts: ENGINEERED_CANAL_PTS, t: 0.68, speed: 0.019, dir: -1 },
-        { pts: MAIN_RIVER_PTS, t: 0.56, speed: 0.016, dir: 1 },
-        { pts: WEST_BRANCH_PTS, t: 0.35, speed: 0.02, dir: 1 }
+        { pts: ENGINEERED_CANAL_PTS, t: 0.16, speed: 0.021, dir: 1 },
+        { pts: ENGINEERED_CANAL_PTS, t: 0.68, speed: 0.018, dir: -1 },
+        { pts: MAIN_RIVER_PTS, t: 0.54, speed: 0.015, dir: 1 },
+        { pts: MAIN_RIVER_PTS, t: 0.26, speed: 0.014, dir: -1 },
+        { pts: WEST_BRANCH_PTS, t: 0.35, speed: 0.019, dir: 1 }
       ];
       boatRoutes.forEach(br => {
         const boat = createRiverBoat(0.95);
@@ -1570,62 +1676,72 @@
         movingBoats.push({ mesh: boat, ...br });
       });
 
-      // Moored boats at Angkor Borei landing
       const moored1 = createRiverBoat(0.9);
       moored1.position.set(-2.05, 0.02, 3.55);
       moored1.rotation.y = 0.85;
       scene.add(moored1);
 
-      // Helper: Sculpted Pre-Angkorian Fired-Brick Sanctuary Prasat (Replaces any crude orange cylinder!)
-      // Modelled after Sambor Prei Kuk's documented 7th-century octagonal & stepped rectangular brick shrines
+      const moored2 = createRiverBoat(0.84);
+      moored2.position.set(-5.0, 0.02, 5.88);
+      moored2.rotation.y = 0.76;
+      scene.add(moored2);
+
+      // Architecturally Articulated Pre-Angkorian Fired-Brick Sanctuary Prasat
       function createBrickSanctuary(baseRadius, height, isOctagonal, seed) {
         const group = new THREE.Group();
+
+        const plinthSides = isOctagonal ? 8 : 4;
+        const plinthGeo = new THREE.CylinderGeometry(baseRadius * 1.12, baseRadius * 1.16, height * 0.11, plinthSides, 1).toNonIndexed();
+        if (!isOctagonal) plinthGeo.rotateY(Math.PI * 0.25);
+        else plinthGeo.rotateY(Math.PI / 8);
+        plinthGeo.computeVertexNormals();
+        const plinthCols = new Float32Array(plinthGeo.attributes.position.count * 3).fill(0.75);
+        plinthGeo.setAttribute('color', new THREE.BufferAttribute(plinthCols, 3));
+        const plinthMesh = new THREE.Mesh(plinthGeo, weatheredBrickMat);
+        plinthMesh.position.y = height * 0.055;
+        plinthMesh.castShadow = plinthMesh.receiveShadow = true;
+        group.add(plinthMesh);
+
         const tiers = [
-          { hRatio: 0.52, rRatio: 1.0, yOffset: 0.0 },
-          { hRatio: 0.22, rRatio: 0.78, yOffset: 0.52 },
-          { hRatio: 0.16, rRatio: 0.56, yOffset: 0.74 },
-          { hRatio: 0.10, rRatio: 0.34, yOffset: 0.90 }
+          { hRatio: 0.48, rRatio: 1.0,  yOffset: 0.11 },
+          { hRatio: 0.20, rRatio: 0.77, yOffset: 0.59 },
+          { hRatio: 0.14, rRatio: 0.55, yOffset: 0.79 },
+          { hRatio: 0.09, rRatio: 0.34, yOffset: 0.93 }
         ];
 
-        const cBrickDeep = new THREE.Color(0x6e3121);
-        const cBrickWarm = new THREE.Color(0x964830);
-        const cLichen = new THREE.Color(0x4b4a3d);
+        const cBrickLight = new THREE.Color(0xd9b5a3);
+        const cBrickDeep = new THREE.Color(0x9e7564);
+        const cLichen = new THREE.Color(0x6c6e5e);
 
         tiers.forEach((tier, tIdx) => {
           const segs = isOctagonal ? 8 : 4;
           const th = height * tier.hRatio;
           const tr = baseRadius * tier.rRatio;
-          // Subdivide vertically for authentic corbelled brick courses & weathering
-          const geo = new THREE.CylinderGeometry(tr * 0.93, tr, th, segs * 3, 6, false);
+          const geo = new THREE.CylinderGeometry(tr * 0.96, tr, th, segs, 5, false).toNonIndexed();
           if (!isOctagonal) geo.rotateY(Math.PI * 0.25);
+          else geo.rotateY(Math.PI / 8);
 
           const pos = geo.attributes.position;
           const cols = new Float32Array(pos.count * 3);
 
           for (let i = 0; i < pos.count; i++) {
             let x = pos.getX(i);
-            let y = pos.getY(i);
+            const y = pos.getY(i);
             let z = pos.getZ(i);
 
-            const angle = Math.atan2(z, x);
-            // Snap subtle octagonal or rectangular faceting with recessed pilaster mouldings
-            const facetCos = Math.cos( angle * segs );
-            const pilaster = facetCos > 0.35 ? 0.028 * tr : -0.02 * tr;
-            // Horizontal brick cornice molding band near top of each tier
-            const ny = (y / th) + 0.5;
-            const cornice = (ny > 0.78 && ny < 0.92) ? 0.045 * tr : 0.0;
-            // Subtle age erosion (never blocky or pristine primitive)
-            const erosion = fbm2(x * 6.5 + seed + tIdx, y * 7.5 + z * 6.5, 3) * 0.035 * tr;
+            const ny = (y / Math.max(1e-4, th)) + 0.5;
+            const cornice = (ny > 0.76 && ny < 0.93) ? 0.065 * tr : ((ny < 0.12) ? 0.03 * tr : 0.0);
+            const erosion = fbm2(x * 7.0 + seed + tIdx, y * 8.0 + z * 7.0, 2) * 0.022 * tr;
 
-            const radialScale = 1.0 + (pilaster + cornice + erosion) / Math.max(0.08, Math.hypot(x, z));
+            const radialScale = 1.0 + (cornice + erosion) / Math.max(0.06, Math.hypot(x, z));
             x *= radialScale;
             z *= radialScale;
             pos.setXYZ(i, x, y, z);
 
-            const nShade = fbm2(x * 5.0 + seed, y * 8.0 + z * 5.0, 2) * 0.5 + 0.5;
-            cTmp.copy(cBrickDeep).lerp(cBrickWarm, nShade);
-            if (ny > 0.75 || nShade < 0.28) {
-              cTmp.lerp(cLichen, 0.38);
+            const nShade = fbm2(x * 5.2 + seed, y * 8.2 + z * 5.2, 2) * 0.5 + 0.5;
+            cTmp.copy(cBrickDeep).lerp(cBrickLight, nShade);
+            if (ny > 0.78 || nShade < 0.26) {
+              cTmp.lerp(cLichen, 0.36);
             }
             cols[i * 3] = cTmp.r;
             cols[i * 3 + 1] = cTmp.g;
@@ -1642,179 +1758,207 @@
           group.add(mesh);
         });
 
-        // Carved Sandstone Portal Frame & Lintel Facing East/South-West
-        const portal = new THREE.Mesh(
-          new THREE.BoxGeometry(baseRadius * 0.48, height * 0.34, baseRadius * 0.26),
+        const mainH = height * 0.46;
+        const mainY = height * 0.11 + mainH * 0.5;
+        const faceCount = isOctagonal ? 8 : 4;
+        for (let f = 0; f < faceCount; f++) {
+          const ang = f * ((Math.PI * 2) / faceCount);
+          if (f === 0) continue;
+          const niche = new THREE.Mesh(
+            new THREE.BoxGeometry(baseRadius * 0.06, mainH * 0.72, baseRadius * 0.28),
+            sandstoneMat
+          );
+          const apothem = baseRadius * (isOctagonal ? 0.91 : 0.70);
+          niche.position.set(-Math.cos(ang) * apothem, mainY - height * 0.03, Math.sin(ang) * apothem);
+          niche.rotation.y = ang;
+          niche.castShadow = true;
+          group.add(niche);
+        }
+
+        const apothemFront = baseRadius * (isOctagonal ? 0.92 : 0.72);
+        const portalJambs = new THREE.Mesh(
+          new THREE.BoxGeometry(baseRadius * 0.20, height * 0.34, baseRadius * 0.42),
           sandstoneMat
         );
-        portal.position.set(-baseRadius * 0.86, height * 0.18, 0);
-        portal.castShadow = true;
-        group.add(portal);
+        portalJambs.position.set(-apothemFront, height * 0.24, 0);
+        portalJambs.castShadow = true;
+
+        const portalLintel = new THREE.Mesh(
+          new THREE.BoxGeometry(baseRadius * 0.25, height * 0.075, baseRadius * 0.50),
+          sandstoneMat
+        );
+        portalLintel.position.set(-apothemFront - baseRadius * 0.02, height * 0.42, 0);
+        portalLintel.castShadow = true;
+
+        const thresholdStep = new THREE.Mesh(
+          new THREE.BoxGeometry(baseRadius * 0.28, height * 0.08, baseRadius * 0.54),
+          sandstoneMat
+        );
+        thresholdStep.position.set(-apothemFront - baseRadius * 0.1, height * 0.04, 0);
+        group.add(portalJambs, portalLintel, thresholdStep);
 
         return group;
       }
 
-      // Build Ishanapura (Sambor Prei Kuk) Forest Sanctuary Precinct (NE Inland Terrace)
+      // 1. Ishanapura (Sambor Prei Kuk) Brick Sanctuary Precinct (+5.25, -4.85)
       const ishanapuraGroup = new THREE.Group();
-      const spkBaseY = evaluateLandscape(5.25, -4.85).h;
-      ishanapuraGroup.position.set(5.25, spkBaseY - 0.03, -4.85);
       scene.add(ishanapuraGroup);
 
-      // Principal central brick prasat + flanking octagonal shrines (characteristic of Sambor Prei Kuk)
-      const centralPrasat = createBrickSanctuary(0.54, 1.55, false, 101.3);
-      ishanapuraGroup.add(centralPrasat);
+      const spkGroundY = evaluateLandscape(5.25, -4.85).h;
 
-      const northOctagonal = createBrickSanctuary(0.36, 1.12, true, 114.8);
-      northOctagonal.position.set(-0.25, 0, -1.05);
-      ishanapuraGroup.add(northOctagonal);
+      const mainOctPrasat = createBrickSanctuary(0.46, 1.38, true, 12.4);
+      mainOctPrasat.position.set(5.25, spkGroundY - 0.02, -4.85);
+      mainOctPrasat.rotation.y = 0.65;
+      ishanapuraGroup.add(mainOctPrasat);
 
-      const southOctagonal = createBrickSanctuary(0.38, 1.16, true, 129.4);
-      southOctagonal.position.set(0.15, 0, 1.02);
-      ishanapuraGroup.add(southOctagonal);
+      const northPrasat = createBrickSanctuary(0.35, 1.04, false, 29.1);
+      northPrasat.position.set(5.98, evaluateLandscape(5.98, -5.52).h - 0.02, -5.52);
+      northPrasat.rotation.y = 0.65;
+      ishanapuraGroup.add(northPrasat);
 
-      const rearShrine = createBrickSanctuary(0.32, 0.96, true, 142.1);
-      rearShrine.position.set(1.05, 0, -0.15);
-      ishanapuraGroup.add(rearShrine);
+      const southPrasat = createBrickSanctuary(0.33, 0.96, false, 41.8);
+      southPrasat.position.set(4.58, evaluateLandscape(4.58, -4.12).h - 0.02, -4.12);
+      southPrasat.rotation.y = 0.65;
+      ishanapuraGroup.add(southPrasat);
 
-      // Eroded Laterite Enclosure Wall Perimeter around Ishanapura Sanctuary Group (with Western/SW Gateway Gap)
-      function createErodedEnclosureSegment(len, height, seed) {
-        const geo = new THREE.BoxGeometry(0.12, height, len, 2, 3, 10);
-        const pos = geo.attributes.position;
-        const cols = new Float32Array(pos.count * 3);
-        for (let i = 0; i < pos.count; i++) {
-          let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-          const n = fbm2(z * 3.5 + seed, y * 4.0, 2);
-          if (y > 0) y += n * 0.06;
-          x += n * 0.02;
-          pos.setXYZ(i, x, y, z);
-          cTmp.setHex(0x5c3324).lerp(new THREE.Color(0x3f3c33), Math.max(0, n + 0.3) * 0.5);
-          cols[i * 3] = cTmp.r;
-          cols[i * 3 + 1] = cTmp.g;
-          cols[i * 3 + 2] = cTmp.b;
+      const westShrine = createBrickSanctuary(0.28, 0.82, true, 63.5);
+      westShrine.position.set(6.05, evaluateLandscape(6.05, -4.25).h - 0.02, -4.25);
+      westShrine.rotation.y = 0.65;
+      ishanapuraGroup.add(westShrine);
+
+      function createWeatheredEnclosureWall(cx, cz, rx, rz) {
+        const wallGroup = new THREE.Group();
+        const segCount = 28;
+        for (let i = 0; i < segCount; i++) {
+          if (i === 18 || i === 19 || i === 4) continue;
+          const a1 = (i / segCount) * Math.PI * 2;
+          const wx = cx + Math.cos(a1) * rx;
+          const wz = cz + Math.sin(a1) * rz;
+          const wy = evaluateLandscape(wx, wz).h;
+          const segH = 0.14 + hash2(i, 9.2) * 0.08;
+
+          const blockGeo = new THREE.BoxGeometry(0.34, segH, 0.09, 2, 2, 1);
+          const bp = blockGeo.attributes.position;
+          const bc = new Float32Array(bp.count * 3);
+          for (let k = 0; k < bp.count; k++) {
+            bp.setY(k, bp.getY(k) + fbm2(bp.getX(k) * 8 + i, bp.getZ(k) * 8, 2) * 0.02);
+            bc[k * 3] = 0.46; bc[k * 3 + 1] = 0.25; bc[k * 3 + 2] = 0.18;
+          }
+          blockGeo.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+          blockGeo.computeVertexNormals();
+
+          const segMesh = new THREE.Mesh(blockGeo, weatheredBrickMat);
+          segMesh.position.set(wx, wy + segH * 0.4, wz);
+          segMesh.rotation.y = -a1 + Math.PI * 0.5;
+          segMesh.castShadow = true;
+          wallGroup.add(segMesh);
         }
-        geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-        geo.computeVertexNormals();
-        const m = new THREE.Mesh(geo, weatheredBrickMat);
-        m.castShadow = true;
-        m.receiveShadow = true;
-        return m;
+        return wallGroup;
       }
+      ishanapuraGroup.add(createWeatheredEnclosureWall(5.32, -4.82, 1.56, 1.48));
 
-      const wallN = createErodedEnclosureSegment(3.1, 0.28, 1.1);
-      wallN.rotation.y = Math.PI * 0.5;
-      wallN.position.set(0, 0.14, -1.65);
-      ishanapuraGroup.add(wallN);
-
-      const wallS = createErodedEnclosureSegment(3.1, 0.28, 2.2);
-      wallS.rotation.y = Math.PI * 0.5;
-      wallS.position.set(0, 0.14, 1.65);
-      ishanapuraGroup.add(wallS);
-
-      const wallE = createErodedEnclosureSegment(3.3, 0.28, 3.3);
-      wallE.position.set(1.55, 0.14, 0);
-      ishanapuraGroup.add(wallE);
-
-      // Front wall split into two wings leaving ceremonial entrance gateway
-      const wallW1 = createErodedEnclosureSegment(1.15, 0.28, 4.4);
-      wallW1.position.set(-1.55, 0.14, -1.08);
-      ishanapuraGroup.add(wallW1);
-
-      const wallW2 = createErodedEnclosureSegment(1.15, 0.28, 5.5);
-      wallW2.position.set(-1.55, 0.14, 1.08);
-      ishanapuraGroup.add(wallW2);
-
-      // Phnom Da Early Hilltop Brick/Sandstone Shrine on Delta Outcrop (-7.2, 1.45)
-      const phnomDaShrine = createBrickSanctuary(0.32, 0.88, false, 188.6);
-      const pdHeight = evaluateLandscape(-7.2, 1.42).h;
-      phnomDaShrine.position.set(-7.2, pdHeight - 0.06, 1.42);
-      phnomDaShrine.rotation.y = -0.6;
+      // 2. Phnom Da Outcrop Sanctuary & Brick Ruin Foundations inside Angkor Borei
+      const phnomDaY = evaluateLandscape(-7.05, 1.42).h;
+      const phnomDaShrine = createBrickSanctuary(0.31, 0.88, false, 88.3);
+      phnomDaShrine.position.set(-7.05, phnomDaY - 0.04, 1.42);
+      phnomDaShrine.rotation.y = -0.5;
       scene.add(phnomDaShrine);
 
-      // Angkor Borei Brick Temple Foundation Ruin inside Walled Delta Entrepôt (-3.55, 2.1)
-      const abFoundation = createBrickSanctuary(0.34, 0.52, false, 205.2);
-      abFoundation.position.set(-3.55, evaluateLandscape(-3.55, 2.1).h - 0.04, 2.1);
-      scene.add(abFoundation);
+      const abBrickRuin = createBrickSanctuary(0.24, 0.46, false, 95.1);
+      abBrickRuin.position.set(-3.55, evaluateLandscape(-3.55, 2.05).h - 0.02, 2.05);
+      abBrickRuin.rotation.y = -0.7;
+      scene.add(abBrickRuin);
 
-      // Inscribed Sandstone Stela Monument near Inland Sanctuary Approach (3.45, -3.15)
-      const stelaGroup = new THREE.Group();
-      const stelaY = evaluateLandscape(3.45, -3.15).h;
-      stelaGroup.position.set(3.45, stelaY, -3.15);
-      const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.32), sandstoneMat);
-      pedestal.position.y = 0.05;
-      const slabGeo = new THREE.BoxGeometry(0.18, 0.44, 0.07, 2, 4, 1);
-      const sPos = slabGeo.attributes.position;
-      for (let i = 0; i < sPos.count; i++) {
-        const sy = sPos.getY(i);
-        if (sy > 0.14) sPos.setX(i, sPos.getX(i) * 0.72); // arched pre-Angkorian stela crown
+      // Inscribed Sandstone Steles (K. 557/600 & K. 438)
+      function createInscribedStele(x, z, rotY) {
+        const g = new THREE.Group();
+        const ped = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.18), sandstoneMat);
+        const slabGeo = new THREE.BoxGeometry(0.11, 0.26, 0.04, 2, 4, 1);
+        const sp = slabGeo.attributes.position;
+        for (let i = 0; i < sp.count; i++) {
+          if (sp.getY(i) > 0.09) {
+            sp.setX(i, sp.getX(i) * 0.72);
+          }
+        }
+        slabGeo.computeVertexNormals();
+        const slab = new THREE.Mesh(slabGeo, sandstoneMat);
+        slab.position.y = 0.15;
+        slab.castShadow = true;
+        g.add(ped, slab);
+        const y = evaluateLandscape(x, z).h;
+        g.position.set(x, y, z);
+        g.rotation.y = rotY;
+        return g;
       }
-      slabGeo.computeVertexNormals();
-      const stelaSlab = new THREE.Mesh(slabGeo, sandstoneMat);
-      stelaSlab.position.y = 0.28;
-      stelaSlab.castShadow = true;
-      stelaGroup.add(pedestal, stelaSlab);
-      scene.add(stelaGroup);
+      scene.add(createInscribedStele(-6.75, 1.52, 0.4));
+      scene.add(createInscribedStele(3.88, -3.78, 0.7));
 
       /* =========================================================================
-         10. OPTIMIZED INSTANCED VEGETATION (RIVERBANK REEDS, PALMS & INLAND FOREST)
+         10. OPTIMIZED INSTANCED VEGETATION (FOREST CANOPY, DELTA PALMS & REEDS)
       ========================================================================= */
-      // 1. Tropical Forest & Riverbank Canopy Trees (Sculpted organic foliage clusters + trunks)
-      const trunkGeo = new THREE.CylinderGeometry(0.03, 0.055, 0.62, 5);
-      trunkGeo.translate(0, 0.31, 0);
-      const canopyGeo = new THREE.IcosahedronGeometry(0.36, 2);
+      const dummy = new THREE.Object3D();
+
+      // 1A. Tropical Forest & Gallery Trees
+      const trunkGeo = new THREE.CylinderGeometry(0.022, 0.042, 0.36, 5);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1d, roughness: 0.95 });
+
+      const canopyGeo = new THREE.IcosahedronGeometry(0.28, 2);
       const cPos = canopyGeo.attributes.position;
       for (let i = 0; i < cPos.count; i++) {
         const vx = cPos.getX(i), vy = cPos.getY(i), vz = cPos.getZ(i);
-        const n = 0.78 + Math.abs(fbm2(vx * 4.2 + vy, vz * 4.2, 2)) * 0.48;
-        cPos.setXYZ(i, vx * n * 1.25, vy * n * 0.78, vz * n * 1.25);
+        const d = 0.8 + fbm2(vx * 4.2 + vy * 3.1, vz * 4.2, 2) * 0.35;
+        cPos.setXYZ(i, vx * d * 1.25, vy * d * 0.78, vz * d * 1.18);
       }
-      canopyGeo.translate(0, 0.72, 0);
       canopyGeo.computeVertexNormals();
 
-      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.95 });
-      const canopyMat = new THREE.MeshStandardMaterial({ color: 0x35472c, roughness: 0.89 });
+      const canopyMat = new THREE.MeshStandardMaterial({
+        color: 0x3e5231,
+        roughness: 0.88,
+        metalness: 0.02
+      });
 
-      const TREE_MAX = 230;
+      const TREE_MAX = 290;
       const instTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, TREE_MAX);
       const instCanopies = new THREE.InstancedMesh(canopyGeo, canopyMat, TREE_MAX);
       instTrunks.castShadow = true;
       instCanopies.castShadow = true;
       instCanopies.receiveShadow = true;
 
-      const dummy = new THREE.Object3D();
-      const treeCol = new THREE.Color();
+      const treeColor = new THREE.Color();
       let treeCount = 0;
 
-      for (let i = 0; i < 620 && treeCount < TREE_MAX; i++) {
+      for (let i = 0; i < 780 && treeCount < TREE_MAX; i++) {
         const tx = (hash2(i * 1.7, 3.1) - 0.5) * 34.0;
         const tz = (hash2(5.3, i * 2.3) - 0.5) * 32.0;
         const info = evaluateLandscape(tx, tz);
 
-        // Keep trees out of waterways, off immediate temple courtyards, and clear of Angkor Borei core
-        if (info.h < 0.16) continue;
-        if (Math.hypot(tx - 5.25, tz + 4.85) < 1.95) continue;
-        if (Math.hypot(tx + 3.55, tz - 2.25) < 1.45) continue;
-        if (Math.hypot(tx - 3.45, tz + 3.15) < 0.85) continue;
+        if (info.h < 0.14) continue;
+        if (Math.hypot(tx + 3.55, tz - 2.25) < 1.35) continue;
+        if (Math.hypot(tx - 5.25, tz + 4.85) < 1.38) continue;
         if (info.inSrah) continue;
 
-        // Higher forest density in inland Chenla uplands & along river levees; sparser in open delta marshes
-        const keepProb = 0.26 + info.inlandProgress * 0.62;
-        if (hash2(i, 9.9) > keepProb) continue;
+        const densityChance = 0.24 + info.inlandProgress * 0.64;
+        if (hash2(i, 19.7) > densityChance) continue;
 
-        const s = 0.68 + hash2(i, 4.4) * 0.85 + info.inlandProgress * 0.25;
-        dummy.position.set(tx, info.h - 0.03, tz);
-        dummy.rotation.set(0, hash2(i, 7.7) * Math.PI * 2, (hash2(i, 2.1) - 0.5) * 0.08);
-        dummy.scale.set(s, s * (0.85 + hash2(i, 6.2) * 0.4), s);
+        const s = 0.62 + hash2(i, 8.4) * 0.95;
+        dummy.position.set(tx, info.h + 0.14 * s, tz);
+        dummy.rotation.set(0, hash2(i, 4.4) * Math.PI * 2, 0);
+        dummy.scale.set(s, s, s);
         dummy.updateMatrix();
-
         instTrunks.setMatrixAt(treeCount, dummy.matrix);
+
+        dummy.position.set(tx, info.h + 0.36 * s, tz);
+        dummy.rotation.set(hash2(i, 1.2) * 0.2, hash2(i, 4.4) * Math.PI * 2, 0);
+        dummy.scale.set(s, s * (0.8 + hash2(i, 6.1) * 0.35), s);
+        dummy.updateMatrix();
         instCanopies.setMatrixAt(treeCount, dummy.matrix);
 
-        const gVar = 0.8 + hash2(i, 8.3) * 0.45;
-        treeCol.setRGB(0.19 * gVar, 0.27 * gVar, 0.16 * gVar);
-        instCanopies.setColorAt(treeCount, treeCol);
+        const gVar = 0.78 + hash2(i, 11.9) * 0.42;
+        treeColor.setRGB(0.21 * gVar, 0.31 * gVar, 0.17 * gVar);
+        instCanopies.setColorAt(treeCount, treeColor);
+
         treeCount++;
       }
-
       instTrunks.count = treeCount;
       instCanopies.count = treeCount;
       instTrunks.instanceMatrix.needsUpdate = true;
@@ -1822,18 +1966,83 @@
       if (instCanopies.instanceColor) instCanopies.instanceColor.needsUpdate = true;
       scene.add(instTrunks, instCanopies);
 
+      // 1B. Riverbank & Canal-Levee Tropical Palms
+      const palmTrunkGeo = new THREE.CylinderGeometry(0.022, 0.042, 0.88, 6, 5);
+      const ptPos = palmTrunkGeo.attributes.position;
+      for (let i = 0; i < ptPos.count; i++) {
+        const py = Math.max(0, ptPos.getY(i) + 0.44);
+        ptPos.setY(i, py);
+        ptPos.setX(i, ptPos.getX(i) + Math.pow(py / 0.88, 1.8) * 0.14);
+      }
+      palmTrunkGeo.computeVertexNormals();
+
+      const frondVerts = [];
+      for (let f = 0; f < 7; f++) {
+        const a = (f / 7) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const pa = -sa * 0.065, pb = ca * 0.065;
+        const bx = 0.14, by = 0.87, bz = 0.0;
+        const mx = bx + ca * 0.24, my = by + 0.11, mz = bz + sa * 0.24;
+        const tx = bx + ca * 0.46, ty = by - 0.09, tz = bz + sa * 0.46;
+        frondVerts.push(
+          bx - pa, by, bz - pb,  bx + pa, by, bz + pb,  mx, my, mz,
+          mx - pa * 0.8, my, mz - pb * 0.8,  mx + pa * 0.8, my, mz + pb * 0.8,  tx, ty, tz
+        );
+      }
+      const palmCrownGeo = new THREE.BufferGeometry();
+      palmCrownGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(frondVerts), 3));
+      palmCrownGeo.computeVertexNormals();
+
+      const palmCrownMat = new THREE.MeshStandardMaterial({
+        color: 0x425932,
+        roughness: 0.86,
+        side: THREE.DoubleSide
+      });
+
+      const PALM_MAX = 115;
+      const instPalmTrunks = new THREE.InstancedMesh(palmTrunkGeo, trunkMat, PALM_MAX);
+      const instPalmCrowns = new THREE.InstancedMesh(palmCrownGeo, palmCrownMat, PALM_MAX);
+      instPalmTrunks.castShadow = true;
+      instPalmCrowns.castShadow = true;
+
+      let palmCount = 0;
+      for (let i = 0; i < 520 && palmCount < PALM_MAX; i++) {
+        const px = (hash2(i * 2.9, 17.3) - 0.5) * 32.0;
+        const pz = (hash2(19.1, i * 3.7) - 0.5) * 30.0;
+        const info = evaluateLandscape(px, pz);
+
+        if (info.h < 0.05 || info.h > 0.72 || info.inlandProgress > 0.58) continue;
+        if (Math.min(info.dMain, info.dCanal) > 3.8) continue;
+        if (Math.hypot(px + 3.55, pz - 2.25) < 1.15) continue;
+
+        const ps = 0.72 + hash2(i, 6.8) * 0.55;
+        dummy.position.set(px, info.h - 0.02, pz);
+        dummy.rotation.set(0, hash2(i, 2.4) * Math.PI * 2, 0);
+        dummy.scale.set(ps, ps, ps);
+        dummy.updateMatrix();
+
+        instPalmTrunks.setMatrixAt(palmCount, dummy.matrix);
+        instPalmCrowns.setMatrixAt(palmCount, dummy.matrix);
+        palmCount++;
+      }
+      instPalmTrunks.count = palmCount;
+      instPalmCrowns.count = palmCount;
+      instPalmTrunks.instanceMatrix.needsUpdate = true;
+      instPalmCrowns.instanceMatrix.needsUpdate = true;
+      scene.add(instPalmTrunks, instPalmCrowns);
+
       // 2. Riverbank & Wetland Reed / Sedge Clusters along Muddy Delta Shorelines
       const reedGeo = new THREE.BufferGeometry();
       const reedVerts = new Float32Array([
-        -0.03, 0.0, 0.0,   0.03, 0.0, 0.0,   0.01, 0.28, 0.04,
-         0.0,  0.0, -0.03, 0.0,  0.0, 0.03, -0.04, 0.32, 0.02,
-        -0.02, 0.0, 0.02,  0.02, 0.0, -0.02, 0.03, 0.25, -0.04
+        -0.02, 0.0, 0.0,   0.02, 0.0, 0.0,   0.006, 0.24, 0.03,
+         0.0,  0.0, -0.02, 0.0,  0.0, 0.02, -0.025, 0.26, 0.015,
+        -0.015,0.0, 0.01,  0.015,0.0,-0.01,  0.03,  0.22,-0.02
       ]);
       reedGeo.setAttribute('position', new THREE.BufferAttribute(reedVerts, 3));
       reedGeo.computeVertexNormals();
 
       const reedMat = new THREE.MeshStandardMaterial({
-        color: 0x4b5c38,
+        color: 0x4b5d36,
         roughness: 0.9,
         side: THREE.DoubleSide
       });
@@ -1841,252 +2050,239 @@
       const REED_MAX = 320;
       const instReeds = new THREE.InstancedMesh(reedGeo, reedMat, REED_MAX);
       let reedCount = 0;
-
-      for (let i = 0; i < 950 && reedCount < REED_MAX; i++) {
-        const rx = (hash2(i * 3.1, 11.4) - 0.5) * 32.0;
-        const rz = (hash2(14.7, i * 2.9) - 0.5) * 30.0;
+      for (let i = 0; i < 820 && reedCount < REED_MAX; i++) {
+        const rx = (hash2(i * 3.1, 7.7) - 0.5) * 30.0;
+        const rz = (hash2(9.4, i * 1.9) - 0.42) * 28.0;
         const info = evaluateLandscape(rx, rz);
-        // Strictly inhabit muddy shoreline margins (-0.03 to +0.16 elevation)
-        if (info.h < -0.03 || info.h > 0.16 || info.inSrah) continue;
-
-        const rs = 0.75 + hash2(i, 5.1) * 0.95;
-        dummy.position.set(rx, info.h - 0.02, rz);
-        dummy.rotation.set(0, hash2(i, 1.9) * Math.PI * 2, 0);
+        if (info.h < -0.04 || info.h > 0.14) continue;
+        const rs = 0.7 + hash2(i, 2.8) * 1.05;
+        dummy.position.set(rx, Math.max(-0.01, info.h), rz);
+        dummy.rotation.set(0, hash2(i, 6.5) * Math.PI * 2, 0);
         dummy.scale.set(rs, rs, rs);
         dummy.updateMatrix();
-        instReeds.setMatrixAt(reedCount, dummy.matrix);
-        reedCount++;
+        instReeds.setMatrixAt(reedCount++, dummy.matrix);
       }
       instReeds.count = reedCount;
       instReeds.instanceMatrix.needsUpdate = true;
       scene.add(instReeds);
 
       /* =========================================================================
-         11. RESTRAINED HYDROLOGICAL & TERRESTRIAL RESEARCH OVERLAYS
-         (Revealed gently when WATERWAYS / FUNAN / CHENLA layers are active)
+         11. RESTRAINED RESEARCH OVERLAYS: WATERWAYS, FLOW & INLAND ROUTES
       ========================================================================= */
-      function buildSplinePoints(rawPts, yOffset, samples = 64) {
-        const vecs = rawPts.map(p => new THREE.Vector3(
-          p[0],
-          Math.max(0.05, evaluateLandscape(p[0], p[1]).h) + yOffset,
-          p[1]
-        ));
-        const curve = new THREE.CatmullRomCurve3(vecs);
-        return curve.getPoints(samples);
-      }
-
-      function buildWaterCurvePoints(rawPts, yLevel = 0.06, samples = 72) {
-        const vecs = rawPts.map(p => new THREE.Vector3(p[0], yLevel, p[1]));
-        const curve = new THREE.CatmullRomCurve3(vecs);
-        return { curve, points: curve.getPoints(samples) };
-      }
-
       const waterOverlayGroup = new THREE.Group();
       scene.add(waterOverlayGroup);
+
+      function buildWaterCurvePoints(rawPts, yElevation, subdivisions = 70) {
+        const vecs = rawPts.map(p => new THREE.Vector3(p[0], yElevation, p[1]));
+        const curve = new THREE.CatmullRomCurve3(vecs);
+        return { curve, points: curve.getPoints(subdivisions) };
+      }
 
       const canalRouteMat = new THREE.LineBasicMaterial({
         color: 0x6ee7d2,
         transparent: true,
-        opacity: 0.25
+        opacity: 0.35
       });
       const riverRouteMat = new THREE.LineBasicMaterial({
         color: 0x48c9b0,
         transparent: true,
-        opacity: 0.18
+        opacity: 0.25
       });
 
       const mainRiverData = buildWaterCurvePoints(MAIN_RIVER_PTS, 0.06, 90);
       const canalCurveData = buildWaterCurvePoints(ENGINEERED_CANAL_PTS, 0.07, 60);
       const westBranchData = buildWaterCurvePoints(WEST_BRANCH_PTS, 0.06, 60);
+      const feederCanalData = buildWaterCurvePoints(FEEDER_CANAL_PTS, 0.065, 36);
+      const phnomDaCanalData = buildWaterCurvePoints(PHNOM_DA_CANAL_PTS, 0.065, 24);
 
       waterOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(mainRiverData.points), riverRouteMat));
       waterOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(canalCurveData.points), canalRouteMat));
       waterOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(westBranchData.points), riverRouteMat));
+      waterOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(feederCanalData.points), canalRouteMat));
+      waterOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(phnomDaCanalData.points), canalRouteMat));
 
-      // Animated Directional Water/Trade Flow Particles along Main River & Engineered Canal
-      const FLOW_PARTICLE_COUNT = 84;
-      const flowPositions = new Float32Array(FLOW_PARTICLE_COUNT * 3);
-      const flowMeta = [];
-      for (let i = 0; i < FLOW_PARTICLE_COUNT; i++) {
-        const isCanal = i < 36;
-        flowMeta.push({
-          curve: isCanal ? canalCurveData.curve : mainRiverData.curve,
-          t: (i / (isCanal ? 36 : 48)) % 1.0,
-          speed: isCanal ? 0.065 : 0.042,
-          offset: (hash2(i, 3.3) - 0.5) * (isCanal ? 0.22 : 0.45)
-        });
-      }
-      const flowGeo = new THREE.BufferGeometry();
-      flowGeo.setAttribute('position', new THREE.BufferAttribute(flowPositions, 3));
-      const flowMat = new THREE.PointsMaterial({
-        map: particleTex,
-        color: 0x7ef2dd,
-        size: 0.24,
+      const nodeRingMat = new THREE.LineBasicMaterial({
+        color: 0x6ee7d2,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.0
+      });
+      [
+        { x: -2.25, z: 3.25, r: 0.55 },
+        { x: -5.40, z: 5.50, r: 0.48 },
+        { x: 1.90,  z: -3.30, r: 0.48 }
+      ].forEach(nd => {
+        const pts = [];
+        for (let s = 0; s <= 32; s++) {
+          const a = (s / 32) * Math.PI * 2;
+          pts.push(new THREE.Vector3(nd.x + Math.cos(a) * nd.r, 0.07, nd.z + Math.sin(a) * nd.r));
+        }
+        waterOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), nodeRingMat));
+      });
+
+      const FLOW_PARTICLE_COUNT = 54;
+      const flowPositions = new Float32Array(FLOW_PARTICLE_COUNT * 3);
+      const flowGeo = new THREE.BufferGeometry();
+      const flowPosAttr = new THREE.BufferAttribute(flowPositions, 3);
+      flowGeo.setAttribute('position', flowPosAttr);
+
+      const flowMat = new THREE.PointsMaterial({
+        size: 0.24,
+        map: particleTex,
+        color: 0x6ee7d2,
+        transparent: true,
+        opacity: 0.48,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
       const flowParticles = new THREE.Points(flowGeo, flowMat);
       scene.add(flowParticles);
 
-      // Documented Inland Terrestrial Sanctuary Approach Track (River Landing -> Stela -> Ishanapura Gateway)
-      const INLAND_TRACK_PTS = [
+      const flowTrackers = [];
+      for (let i = 0; i < FLOW_PARTICLE_COUNT; i++) {
+        const routeChoice = i % 3 === 0 ? canalCurveData.curve : (i % 3 === 1 ? mainRiverData.curve : westBranchData.curve);
+        flowTrackers.push({
+          curve: routeChoice,
+          t: (i / FLOW_PARTICLE_COUNT),
+          speed: 0.032 + (i % 5) * 0.006
+        });
+      }
+
+      const inlandRouteGroup = new THREE.Group();
+      scene.add(inlandRouteGroup);
+
+      const inlandTrackPts = [
         [1.95, -3.25], [2.85, -2.95], [3.45, -3.15], [3.95, -3.85], [3.65, -4.75]
-      ];
+      ].map(p => new THREE.Vector3(p[0], evaluateLandscape(p[0], p[1]).h + 0.05, p[1]));
+
+      const inlandCurve = new THREE.CatmullRomCurve3(inlandTrackPts);
       const inlandRouteMat = new THREE.LineBasicMaterial({
         color: 0xe2c585,
         transparent: true,
-        opacity: 0.12
+        opacity: 0.15
       });
-      const inlandRouteLine = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(buildSplinePoints(INLAND_TRACK_PTS, 0.06, 48)),
-        inlandRouteMat
-      );
-      scene.add(inlandRouteLine);
+      inlandRouteGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(inlandCurve.getPoints(40)), inlandRouteMat));
 
-      // Subtle 3D Vertical Provenance Pins at Verified Hotspot Coordinates
       const pinPoints = [];
-      VERIFIED_EVIDENCE.forEach(ev => {
+      VERIFIED_HOTSPOTS.forEach(hs => {
         pinPoints.push(
-          new THREE.Vector3(ev.position.x, ev.position.y - 0.15, ev.position.z),
-          new THREE.Vector3(ev.position.x, ev.position.y + 0.42, ev.position.z)
+          new THREE.Vector3(hs.position.x, hs.position.y - 0.14, hs.position.z),
+          new THREE.Vector3(hs.position.x, hs.position.y + 0.34, hs.position.z)
         );
       });
-      const pinLineMat = new THREE.LineBasicMaterial({
+      const pinMat = new THREE.LineBasicMaterial({
         color: 0xc8a45d,
         transparent: true,
         opacity: 0.42
       });
-      scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pinPoints), pinLineMat));
+      scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pinPoints), pinMat));
 
       /* =========================================================================
-         12. HTML-PROJECTED ARCHAEOLOGICAL HOTSPOTS & CONTEXTUAL ROUTE LABELS
+         12. HTML-PROJECTED HOTSPOTS & CONTEXTUAL RESEARCH LABELS
       ========================================================================= */
       const hotspotDomMap = new Map();
 
-      VERIFIED_EVIDENCE.forEach(ev => {
+      VERIFIED_HOTSPOTS.forEach(hs => {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'hotspot-marker';
-        el.setAttribute('aria-label', `Inspect ${ev.name}`);
+        el.setAttribute('aria-label', `Inspect ${hs.name}`);
         el.innerHTML = `
           <span class="hotspot-pulse"></span>
           <span class="hotspot-core"><span class="hotspot-dot"></span></span>
-          <span class="hotspot-label">${ev.shortLabel}</span>
+          <span class="hotspot-label">${hs.shortLabel}</span>
         `;
-
-        el.addEventListener('mouseenter', () => { state.hoveredEvidenceId = ev.id; });
-        el.addEventListener('mouseleave', () => {
-          if (state.hoveredEvidenceId === ev.id) state.hoveredEvidenceId = null;
-        });
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          selectEvidence(ev.id);
+          selectEvidence(hs.id);
         });
-
         overlayEl.appendChild(el);
-        hotspotDomMap.set(ev.id, el);
+        hotspotDomMap.set(hs.id, el);
       });
 
-      const routeLabelEls = ROUTE_GUIDE_LABELS.map(item => {
+      const routeLabelEls = ROUTE_SPATIAL_LABELS.map(item => {
         const el = document.createElement('div');
-        el.className = 'spatial-guide-label';
+        el.className = 'route-spatial-label';
+        const borderCol = item.mode === 'WATER' ? 'border-archcyan/40 text-archcyan-bright' : 'border-archgold/40 text-archgold-light';
         el.innerHTML = `
-          <div class="px-2 py-0.5 rounded bg-obsidian/90 border border-archcyan/35 font-mono text-[9px] tracking-[0.12em] text-archcyan-bright whitespace-nowrap shadow-md">
+          <div class="px-2 py-0.5 rounded bg-obsidian/90 border ${borderCol} font-mono text-[9px] tracking-[0.12em] whitespace-nowrap shadow">
             ${item.text}
           </div>
         `;
         overlayEl.appendChild(el);
-        return { el, pos: new THREE.Vector3(item.pos.x, item.pos.y, item.pos.z), showWhen: item.showWhen };
+        return { el, pos: new THREE.Vector3(item.pos.x, item.pos.y, item.pos.z), mode: item.mode };
       });
 
       /* =========================================================================
-         13. STATE TRANSITIONS: DELTA <-> INLAND, RESEARCH LAYERS & HOTSPOTS
+         13. UI STATE TRANSITIONS: DELTA <-> INLAND, LAYERS & EVIDENCE PANEL
       ========================================================================= */
-      const statusPolityEl = document.getElementById('status-polity-title');
-      const statusGeographyEl = document.getElementById('status-geography-line');
-      const statusActiveLayerEl = document.getElementById('status-active-layer');
-      const statusCorridorEl = document.getElementById('status-corridor-line');
-      const archiveProgressPill = document.getElementById('archive-progress-pill');
+      const statusPolityEl = document.getElementById('status-polity');
+      const statusGeoEl = document.getElementById('status-geography');
+      const statusLayerEl = document.getElementById('status-active-layer');
+      const statusModeLineEl = document.getElementById('status-mode-line');
+      const progressPillEl = document.getElementById('archive-progress-pill');
+      const evidencePanelEl = document.getElementById('evidence-panel');
+      const evidenceScanBarEl = document.getElementById('evidence-scan-bar');
 
-      const evidencePanel = document.getElementById('evidence-panel');
-      const evidenceScanBar = document.getElementById('evidence-scan-bar');
+      function updateStatusReadout() {
+        const layerCfg = LAYER_STATES[state.activeLayer];
+        const geoCfg = GEO_STATES[state.geoMode];
+        const loggedCount = String(state.inspectedIds.size).padStart(2, '0');
+
+        statusLayerEl.textContent = `ACTIVE LAYER: ${state.activeLayer} // ${loggedCount} OF 06 LOGGED`;
+        progressPillEl.textContent = `LOGGED ${loggedCount}/06`;
+
+        if (state.selectedEvidenceId) {
+          const ev = VERIFIED_HOTSPOTS.find(item => item.id === state.selectedEvidenceId);
+          if (ev) {
+            statusPolityEl.textContent = ev.name.toUpperCase();
+            statusGeoEl.textContent = `${ev.context.toUpperCase()} • ${ev.period.toUpperCase()}`;
+            statusModeLineEl.textContent = `CATEGORY: ${ev.category}`;
+            return;
+          }
+        }
+
+        statusPolityEl.textContent = layerCfg.polityTitle;
+        statusGeoEl.textContent = layerCfg.geoLine;
+        statusModeLineEl.textContent = geoCfg.modeLine;
+      }
 
       function syncUIButtons() {
-        document.querySelectorAll('.geo-mode-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.mode === state.geoMode);
+        document.querySelectorAll('.geo-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.geo === state.geoMode);
         });
         document.querySelectorAll('.layer-btn').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.layer === state.activeLayer);
         });
         document.querySelectorAll('.concept-link').forEach(link => {
-          const matchesLayer = link.dataset.connectLayer === state.activeLayer;
-          const matchesHotspot = state.selectedEvidenceId && link.dataset.connectHotspot === state.selectedEvidenceId;
-          link.classList.toggle('active-concept', matchesHotspot || (matchesLayer && !state.selectedEvidenceId));
+          link.classList.toggle('active-concept', link.dataset.linkLayer === state.activeLayer);
         });
 
-        const layerCfg = RESEARCH_LAYERS[state.activeLayer];
         hotspotDomMap.forEach((el, id) => {
-          const isHighlighted = layerCfg.highlightedIds.includes(id);
-          el.classList.toggle('layer-highlighted', isHighlighted);
+          const hs = VERIFIED_HOTSPOTS.find(item => item.id === id);
+          const isHighlighted = hs && hs.tags.includes(state.activeLayer);
+          el.classList.toggle('layer-highlight', Boolean(isHighlighted));
           el.classList.toggle(
             'show-label',
-            (state.activeLayer === 'EPIGRAPHY' || state.activeLayer === 'SETTLEMENTS' || state.activeLayer === 'WATERWAYS') && isHighlighted
+            state.activeLayer === 'EPIGRAPHY'
+              ? hs.tags.includes('EPIGRAPHY')
+              : (state.activeLayer === 'WATERWAYS' && hs.tags.includes('WATERWAYS'))
           );
         });
       }
 
-      function updateStatusReadout() {
-        const layerCfg = RESEARCH_LAYERS[state.activeLayer];
-        const modeCfg = GEO_MODES[state.geoMode];
-        const loggedCount = String(state.inspectedIds.size).padStart(2, '0');
+      function setGeoMode(geoKey, moveCamera = true) {
+        if (!GEO_STATES[geoKey]) return;
+        state.geoMode = geoKey;
+        const cfg = GEO_STATES[geoKey];
 
-        archiveProgressPill.textContent = `LOGGED ${loggedCount}/06`;
-        statusActiveLayerEl.textContent = `ACTIVE LAYER: ${layerCfg.label} // ${state.geoMode} VIEW`;
-
-        if (state.selectedEvidenceId) {
-          const ev = VERIFIED_EVIDENCE.find(item => item.id === state.selectedEvidenceId);
-          if (ev) {
-            statusPolityEl.textContent = ev.context.toUpperCase();
-            statusGeographyEl.textContent = `${ev.shortLabel} • ${ev.period.toUpperCase()}`;
-            statusCorridorEl.textContent = `VERIFIED RECORD • ${ev.category.toUpperCase()}`;
-            return;
-          }
-        }
-
-        if (state.activeLayer === 'FUNAN' || state.activeLayer === 'CHENLA') {
-          statusPolityEl.textContent = layerCfg.polityTitle;
-          statusGeographyEl.textContent = layerCfg.geographyLine;
-          statusCorridorEl.textContent = layerCfg.corridorLine;
-        } else {
-          statusPolityEl.textContent = `${modeCfg.title} • ${layerCfg.label}`;
-          statusGeographyEl.textContent = layerCfg.geographyLine;
-          statusCorridorEl.textContent = layerCfg.corridorLine;
-        }
-      }
-
-      function setGeoMode(modeKey, moveCamera = true) {
-        if (!GEO_MODES[modeKey]) return;
-        state.geoMode = modeKey;
-        const mCfg = GEO_MODES[modeKey];
-
-        // If user explicitly switches DELTA / INLAND while on FUNAN/CHENLA, harmonize historical context subtly
-        if (modeKey === 'INLAND' && state.activeLayer === 'FUNAN') {
-          state.activeLayer = 'CHENLA';
-        } else if (modeKey === 'DELTA' && state.activeLayer === 'CHENLA') {
-          state.activeLayer = 'FUNAN';
-        }
-
-        const lCfg = RESEARCH_LAYERS[state.activeLayer];
-        state.waterOverlayTarget = modeKey === 'DELTA' ? Math.max(0.55, lCfg.waterOverlay) : lCfg.waterOverlay;
-        state.inlandOverlayTarget = modeKey === 'INLAND' ? Math.max(0.65, lCfg.inlandRouteOverlay) : lCfg.inlandRouteOverlay;
+        state.waterOverlayTarget = cfg.waterOverlay;
+        state.inlandOverlayTarget = cfg.inlandOverlay;
 
         if (moveCamera) {
-          camControl.targetTheta = mCfg.camera.theta;
-          camControl.targetPhi = mCfg.camera.phi;
-          camControl.targetRadius = mCfg.camera.radius;
-          camControl.targetLookAt.set(mCfg.lookAt.x, mCfg.lookAt.y, mCfg.lookAt.z);
+          camControl.targetTheta = cfg.camera.theta;
+          camControl.targetPhi = cfg.camera.phi;
+          camControl.targetRadius = cfg.camera.radius;
+          camControl.targetLookAt.set(cfg.target.x, cfg.target.y, cfg.target.z);
         }
 
         syncUIButtons();
@@ -2094,50 +2290,39 @@
       }
 
       function setResearchLayer(layerKey, preserveFocus = false) {
-        const cfg = RESEARCH_LAYERS[layerKey];
-        if (!cfg) return;
+        if (!LAYER_STATES[layerKey]) return;
         state.activeLayer = layerKey;
+        const cfg = LAYER_STATES[layerKey];
 
-        if (cfg.preferredMode && !preserveFocus) {
-          state.geoMode = cfg.preferredMode;
+        if (cfg.defaultGeo) {
+          state.geoMode = cfg.defaultGeo;
         }
 
         state.waterOverlayTarget = cfg.waterOverlay;
-        state.inlandOverlayTarget = cfg.inlandRouteOverlay;
-        state.settlementGlowTarget = cfg.settlementGlow;
-        state.epigraphyGlowTarget = cfg.epigraphyGlow;
+        state.inlandOverlayTarget = cfg.inlandOverlay;
 
         if (!preserveFocus) {
-          if (cfg.overviewCamera) {
-            camControl.targetTheta = cfg.overviewCamera.theta;
-            camControl.targetPhi = cfg.overviewCamera.phi;
-            camControl.targetRadius = cfg.overviewCamera.radius;
-            camControl.targetLookAt.set(cfg.overviewCamera.lookAt.x, cfg.overviewCamera.lookAt.y, cfg.overviewCamera.lookAt.z);
-          } else {
-            const mCfg = GEO_MODES[state.geoMode];
-            camControl.targetTheta = mCfg.camera.theta;
-            camControl.targetPhi = mCfg.camera.phi;
-            camControl.targetRadius = mCfg.camera.radius;
-            camControl.targetLookAt.set(mCfg.lookAt.x, mCfg.lookAt.y, mCfg.lookAt.z);
-          }
+          camControl.targetTheta = cfg.camera.theta;
+          camControl.targetPhi = cfg.camera.phi;
+          camControl.targetRadius = cfg.camera.radius;
+          camControl.targetLookAt.set(cfg.target.x, cfg.target.y, cfg.target.z);
         }
 
         syncUIButtons();
         updateStatusReadout();
       }
 
-      function selectEvidence(evidenceId) {
-        const ev = VERIFIED_EVIDENCE.find(item => item.id === evidenceId);
+      function selectEvidence(id) {
+        const ev = VERIFIED_HOTSPOTS.find(item => item.id === id);
         if (!ev) return;
 
         state.selectedEvidenceId = ev.id;
         state.inspectedIds.add(ev.id);
-        state.geoMode = ev.zone;
+        state.geoMode = ev.geo;
 
-        hotspotDomMap.forEach((el, id) => {
-          const isSel = id === ev.id;
+        hotspotDomMap.forEach((el, key) => {
+          const isSel = key === ev.id;
           el.classList.toggle('selected', isSel);
-          el.classList.toggle('inspected', state.inspectedIds.has(id));
           if (isSel) {
             el.classList.remove('pulsing');
             void el.offsetWidth;
@@ -2145,25 +2330,30 @@
           }
         });
 
-        // Slow, deliberate camera adjustment toward selected evidence without locking user orbit
         camControl.targetTheta = ev.cameraFocus.theta;
         camControl.targetPhi = ev.cameraFocus.phi;
         camControl.targetRadius = ev.cameraFocus.radius;
         camControl.targetLookAt.set(ev.position.x, ev.position.y, ev.position.z);
 
-        // Populate Verified Evidence Information Panel
         document.getElementById('ev-category').textContent = ev.category;
         document.getElementById('ev-name').textContent = ev.name;
         document.getElementById('ev-context').textContent = ev.context;
         document.getElementById('ev-period').textContent = ev.period;
-        document.getElementById('ev-desc').textContent = ev.evidence;
+        document.getElementById('ev-evidence').textContent = ev.evidence;
         document.getElementById('ev-matters').textContent = ev.matters;
-        document.getElementById('ev-source').textContent = ev.source;
 
-        evidencePanel.classList.remove('hidden');
-        evidenceScanBar.classList.remove('scanning');
-        void evidenceScanBar.offsetWidth;
-        evidenceScanBar.classList.add('scanning');
+        const sourceWrap = document.getElementById('ev-source-wrap');
+        if (ev.source) {
+          sourceWrap.classList.remove('hidden');
+          document.getElementById('ev-source').textContent = ev.source;
+        } else {
+          sourceWrap.classList.add('hidden');
+        }
+
+        evidencePanelEl.classList.remove('hidden');
+        evidenceScanBarEl.classList.remove('scanning');
+        void evidenceScanBarEl.offsetWidth;
+        evidenceScanBarEl.classList.add('scanning');
 
         syncUIButtons();
         updateStatusReadout();
@@ -2171,45 +2361,61 @@
 
       function clearEvidenceSelection(resetOverview = false) {
         state.selectedEvidenceId = null;
-        evidencePanel.classList.add('hidden');
+        evidencePanelEl.classList.add('hidden');
         reticleEl.classList.remove('active');
         hotspotDomMap.forEach(el => el.classList.remove('selected'));
 
         if (resetOverview) {
-          const mCfg = GEO_MODES[state.geoMode];
-          camControl.targetTheta = mCfg.camera.theta;
-          camControl.targetPhi = mCfg.camera.phi;
-          camControl.targetRadius = mCfg.camera.radius;
-          camControl.targetLookAt.set(mCfg.lookAt.x, mCfg.lookAt.y, mCfg.lookAt.z);
+          const cfg = LAYER_STATES[state.activeLayer];
+          camControl.targetTheta = cfg.camera.theta;
+          camControl.targetPhi = cfg.camera.phi;
+          camControl.targetRadius = cfg.camera.radius;
+          camControl.targetLookAt.set(cfg.target.x, cfg.target.y, cfg.target.z);
         }
-
-        syncUIButtons();
         updateStatusReadout();
       }
 
-      // Bind DELTA / INLAND & Layer Buttons
-      document.getElementById('btn-mode-delta').addEventListener('click', () => setGeoMode('DELTA', true));
-      document.getElementById('btn-mode-inland').addEventListener('click', () => setGeoMode('INLAND', true));
-
-      document.querySelectorAll('.layer-btn').forEach(btn => {
-        btn.addEventListener('click', () => setResearchLayer(btn.dataset.layer, false));
+      document.getElementById('btn-geo-delta').addEventListener('click', () => {
+        clearEvidenceSelection(false);
+        if (state.activeLayer === 'CHENLA') state.activeLayer = 'FUNAN';
+        setGeoMode('DELTA', true);
       });
 
-      // Bind Left-Column Connected Historical Concept Links
+      document.getElementById('btn-geo-inland').addEventListener('click', () => {
+        clearEvidenceSelection(false);
+        if (state.activeLayer === 'FUNAN') state.activeLayer = 'CHENLA';
+        setGeoMode('INLAND', true);
+      });
+
+      document.querySelectorAll('.layer-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          clearEvidenceSelection(false);
+          setResearchLayer(btn.dataset.layer, false);
+        });
+      });
+
+      document.getElementById('btn-reset-camera').addEventListener('click', () => {
+        clearEvidenceSelection(true);
+      });
+
+      document.getElementById('btn-close-evidence').addEventListener('click', () => {
+        clearEvidenceSelection(false);
+      });
+
       const bridgeEl = document.getElementById('connection-bridge');
       document.querySelectorAll('.concept-link').forEach(link => {
         link.addEventListener('click', () => {
-          const mode = link.dataset.connectMode;
-          const layer = link.dataset.connectLayer;
-          const hs = link.dataset.connectHotspot;
+          const targetGeo = link.dataset.linkGeo;
+          const targetLayer = link.dataset.linkLayer;
+          const targetHotspot = link.dataset.linkHotspot;
 
           bridgeEl.classList.remove('pulsing');
           void bridgeEl.offsetWidth;
           bridgeEl.classList.add('pulsing');
 
-          if (mode) state.geoMode = mode;
-          if (layer) setResearchLayer(layer, Boolean(hs));
-          if (hs) selectEvidence(hs);
+          if (targetGeo) state.geoMode = targetGeo;
+          if (targetLayer) setResearchLayer(targetLayer, Boolean(targetHotspot));
+          if (targetHotspot) selectEvidence(targetHotspot);
 
           if (window.innerWidth < 1024) {
             viewportEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2217,11 +2423,8 @@
         });
       });
 
-      document.getElementById('btn-close-evidence').addEventListener('click', () => clearEvidenceSelection(false));
-      document.getElementById('btn-reset-camera').addEventListener('click', () => clearEvidenceSelection(true));
-
       /* =========================================================================
-         14. MANUAL ORBIT, ZOOM & MOBILE TOUCH GESTURES (NO AUTO-ROTATION)
+         14. MANUAL ORBIT, ZOOM & TOUCH GESTURE CONTROLS
       ========================================================================= */
       canvasEl.addEventListener('mousedown', (e) => {
         camControl.isDragging = true;
@@ -2234,8 +2437,8 @@
         const dy = e.clientY - camControl.prevPointer.y;
         camControl.prevPointer = { x: e.clientX, y: e.clientY };
 
-        camControl.targetTheta -= dx * 0.0052;
-        camControl.targetPhi = Math.max(0.44, Math.min(1.38, camControl.targetPhi - dy * 0.0044));
+        camControl.targetTheta -= dx * 0.0055;
+        camControl.targetPhi = Math.max(0.42, Math.min(1.38, camControl.targetPhi - dy * 0.0045));
       });
 
       window.addEventListener('mouseup', () => {
@@ -2245,7 +2448,7 @@
       canvasEl.addEventListener('wheel', (e) => {
         e.preventDefault();
         const delta = e.deltaY * 0.013;
-        camControl.targetRadius = Math.max(7.2, Math.min(28.0, camControl.targetRadius + delta));
+        camControl.targetRadius = Math.max(5.8, Math.min(28.0, camControl.targetRadius + delta));
       }, { passive: false });
 
       canvasEl.addEventListener('touchstart', (e) => {
@@ -2266,16 +2469,16 @@
           const dx = e.touches[0].clientX - camControl.prevPointer.x;
           const dy = e.touches[0].clientY - camControl.prevPointer.y;
           camControl.prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-          camControl.targetTheta -= dx * 0.0058;
-          camControl.targetPhi = Math.max(0.44, Math.min(1.38, camControl.targetPhi - dy * 0.0048));
+          camControl.targetTheta -= dx * 0.006;
+          camControl.targetPhi = Math.max(0.42, Math.min(1.38, camControl.targetPhi - dy * 0.005));
         } else if (e.touches.length === 2) {
           const dist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
           );
-          const diff = (camControl.pinchDist - dist) * 0.038;
+          const diff = (camControl.pinchDist - dist) * 0.036;
           camControl.pinchDist = dist;
-          camControl.targetRadius = Math.max(7.2, Math.min(28.0, camControl.targetRadius + diff));
+          camControl.targetRadius = Math.max(5.8, Math.min(28.0, camControl.targetRadius + diff));
         }
       }, { passive: true });
 
@@ -2284,7 +2487,7 @@
       });
 
       /* =========================================================================
-         15. PRESERVED PRIMARY ACTIONS & ARCHIVE DRAWER (EXPLORE FUNAN / EVIDENCE)
+         15. PRESERVED LEFT-PANEL ACTIONS & ARCHIVE DRAWER
       ========================================================================= */
       const drawerEl = document.getElementById('archive-drawer');
       const drawerBackdrop = document.getElementById('archive-drawer-backdrop');
@@ -2292,56 +2495,52 @@
       const drawerOverline = document.getElementById('drawer-overline');
       const drawerBody = document.getElementById('drawer-body');
 
-      function openDrawer(viewMode) {
+      function openDrawer(mode) {
         drawerBackdrop.classList.remove('hidden');
         drawerEl.classList.remove('translate-x-full');
 
-        if (viewMode === 'funan_chronology') {
-          drawerOverline.textContent = 'ARCHIVE ERA 02 // HISTORICAL SYNTHESIS';
-          drawerTitle.textContent = 'Funan → Chenla Landscape Transformation';
+        if (mode === 'funan') {
+          drawerOverline.textContent = 'ARCHIVE ERA 02 // HISTORICAL LANDSCAPE TRANSITION';
+          drawerTitle.textContent = 'From Funan Delta Ports to Inland Chenla';
           drawerBody.innerHTML = `
             <p class="text-xs text-slate-300 leading-relaxed font-light">
-              Archaeological and epigraphic scholarship traces a continuous structural evolution from lower Mekong delta canal entrepôts to inland riverine temple polities between the 1st and 8th centuries CE. Select any phase to align the 3D landscape.
+              Archaeological and epigraphic scholarship traces an interconnected transformation from lower Mekong coastal-riverine entrepôts (1st–6th c. CE) to inland agrarian temple centers (6th–8th c. CE). Select any phase to position the 3D landscape.
             </p>
             <div class="space-y-3">
               ${[
                 {
+                  era: 'Funan • Delta Hydraulic & Maritime Network',
                   period: '1st – 6th Century CE',
-                  title: 'Funan & the Lower Mekong Canal Entrepôts',
-                  context: 'Angkor Borei & Oc Eo Hydraulic Network',
-                  desc: 'Walled riverine centers on raised alluvial levees connected across seasonal delta floodplains by linear engineered canals, facilitating rice cultivation and maritime exchange across the South China Sea and Indian Ocean.',
-                  mode: 'DELTA',
+                  site: 'Angkor Borei & Oc Eo Canal Corridor',
+                  desc: 'Engineered canals connected walled riverine settlements like Angkor Borei across floodplain wetlands to maritime ports handling Indian Ocean, Southeast Asian, and Chinese exchange.',
+                  layer: 'WATERWAYS',
+                  hotspot: 'canal_network'
+                },
+                {
+                  era: 'Angkor Borei & Phnom Da • Early Urban & Epigraphic Anchor',
+                  period: 'ca. 400 BCE – 611 CE',
+                  site: 'Takeo Floodplain',
+                  desc: 'Brick-cored earthen ramparts, moats, brick shrines, and Cambodia’s earliest dated Old Khmer inscription (K. 557/600, 611 CE) recording temple land and labor endowments.',
                   layer: 'FUNAN',
                   hotspot: 'angkor_borei'
                 },
                 {
-                  period: '6th – Early 7th Century CE',
-                  title: 'Delta Sanctuary Art & Earliest Dated Old Khmer Stelae',
-                  context: 'Phnom Da & Angkor Borei (K. 557/600, 611 CE)',
-                  desc: 'Monumental sandstone Hindu and Buddhist sculpture flourishes around Phnom Da and Angkor Borei alongside the earliest dated Old Khmer and Sanskrit temple endowment inscriptions.',
-                  mode: 'DELTA',
-                  layer: 'EPIGRAPHY',
-                  hotspot: 'phnom_da'
-                },
-                {
-                  period: 'Early 7th – 8th Century CE',
-                  title: 'Inland Shift & Ishanapura (Sambor Prei Kuk)',
-                  context: 'Chenla Polities • Stung Sen & Middle Mekong Basins',
-                  desc: 'As maritime routes shifted, inland agrarian centers expanded along Mekong and Tonle Sap tributaries. Under Ishanavarman I, Ishanapura consolidated royal temple complexes built in fired brick.',
-                  mode: 'INLAND',
+                  era: 'Chenla • Inland Riverine Polities & Ishanapura',
+                  period: 'Late 6th – 8th Century CE',
+                  site: 'Sambor Prei Kuk (Stung Sen Basin)',
+                  desc: 'As maritime trade routes shifted, inland agrarian centers along Mekong and Tonle Sap tributaries consolidated under rulers like Ishanavarman I, constructing monumental brick sanctuary clusters.',
                   layer: 'CHENLA',
-                  hotspot: 'ishanapura'
+                  hotspot: 'sambor_prei_kuk'
                 }
-              ].map(phase => `
+              ].map(item => `
                 <div class="p-4 rounded-xl border border-white/10 bg-white/[0.02] hover:border-archgold/45 transition-colors space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-[11px] text-archgold-light">${phase.period}</span>
-                    <span class="font-mono text-[10px] text-slate-400 uppercase">${phase.mode}</span>
+                  <div class="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span class="text-archgold-light">${item.period}</span>
+                    <span class="text-slate-400 uppercase">${item.site}</span>
                   </div>
-                  <div class="font-serif text-lg text-white">${phase.title}</div>
-                  <div class="font-mono text-[10px] text-archcyan">${phase.context}</div>
-                  <p class="text-xs text-slate-300 font-light leading-relaxed">${phase.desc}</p>
-                  <button type="button" data-jump-mode="${phase.mode}" data-jump-layer="${phase.layer}" data-jump-hotspot="${phase.hotspot}"
+                  <div class="font-serif text-lg text-white">${item.era}</div>
+                  <p class="text-xs text-slate-300 font-light leading-relaxed">${item.desc}</p>
+                  <button type="button" data-jump-layer="${item.layer}" data-jump-hotspot="${item.hotspot}"
                     class="mt-1 inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] text-archcyan-bright hover:underline uppercase">
                     <span>VIEW IN 3D RECONSTRUCTION</span>
                     <span>&rarr;</span>
@@ -2350,21 +2549,21 @@
               `).join('')}
             </div>
           `;
-        } else {
-          drawerOverline.textContent = 'VERIFIED ARCHAEOLOGICAL & EPIGRAPHIC CORPUS';
+        } else if (mode === 'evidence') {
+          drawerOverline.textContent = 'VERIFIED ARCHAEOLOGICAL & EPIGRAPHIC CATALOG';
           drawerTitle.textContent = 'Investigate Early Kingdoms Evidence';
           drawerBody.innerHTML = `
             <p class="text-xs text-slate-300 leading-relaxed font-light">
-              Select any verified archaeological or epigraphic entry to reposition the camera and inspect its landscape relationship.
+              Select any documented archaeological or epigraphic entry to focus the 3D diorama and inspect primary findings.
             </p>
             <div class="space-y-2.5">
-              ${VERIFIED_EVIDENCE.map(ev => {
+              ${VERIFIED_HOTSPOTS.map(ev => {
                 const logged = state.inspectedIds.has(ev.id);
                 return `
-                  <button type="button" data-jump-mode="${ev.zone}" data-jump-layer="${ev.layers[0]}" data-jump-hotspot="${ev.id}"
+                  <button type="button" data-jump-layer="${ev.tags[0]}" data-jump-hotspot="${ev.id}"
                     class="w-full text-left p-3.5 rounded-xl border ${logged ? 'border-archcyan/40 bg-archcyan/[0.05]' : 'border-white/10 bg-white/[0.02]'} hover:border-archgold/50 transition-all space-y-1">
                     <div class="flex items-center justify-between font-mono text-[10px]">
-                      <span class="text-archgold-light">${ev.zone} • ${ev.period}</span>
+                      <span class="text-archgold-light">${ev.geo} • ${ev.period}</span>
                       <span class="${logged ? 'text-archcyan-bright' : 'text-slate-500'}">${logged ? 'LOGGED' : 'UNINSPECTED'}</span>
                     </div>
                     <div class="font-serif text-lg text-white">${ev.name}</div>
@@ -2376,15 +2575,13 @@
           `;
         }
 
-        drawerBody.querySelectorAll('[data-jump-hotspot]').forEach(btn => {
+        drawerBody.querySelectorAll('[data-jump-layer]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const m = btn.dataset.jumpMode;
-            const l = btn.dataset.jumpLayer;
-            const h = btn.dataset.jumpHotspot;
+            const lyr = btn.dataset.jumpLayer;
+            const hs = btn.dataset.jumpHotspot;
             closeDrawer();
-            if (m) state.geoMode = m;
-            if (l) setResearchLayer(l, Boolean(h));
-            if (h) selectEvidence(h);
+            if (lyr) setResearchLayer(lyr, Boolean(hs));
+            if (hs) selectEvidence(hs);
           });
         });
       }
@@ -2395,25 +2592,19 @@
       }
 
       document.getElementById('btn-explore-funan').addEventListener('click', () => {
-        setGeoMode('DELTA', true);
         setResearchLayer('FUNAN', false);
-        openDrawer('funan_chronology');
+        openDrawer('funan');
       });
-      document.getElementById('nav-polities-btn').addEventListener('click', () => openDrawer('funan_chronology'));
+      document.getElementById('nav-polities-btn').addEventListener('click', () => openDrawer('funan'));
 
-      document.getElementById('nav-waterways-btn').addEventListener('click', () => {
-        setGeoMode('DELTA', true);
-        setResearchLayer('WATERWAYS', false);
-      });
-
-      document.getElementById('btn-investigate-evidence').addEventListener('click', () => openDrawer('evidence_catalog'));
-      document.getElementById('nav-evidence-btn').addEventListener('click', () => openDrawer('evidence_catalog'));
+      document.getElementById('btn-investigate-evidence').addEventListener('click', () => openDrawer('evidence'));
+      document.getElementById('nav-evidence-btn').addEventListener('click', () => openDrawer('evidence'));
 
       document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
       drawerBackdrop.addEventListener('click', closeDrawer);
 
       /* =========================================================================
-         16. BOUNDED RESPONSIVE RESIZE & 60FPS ANIMATION LOOP
+         16. BOUNDED RESPONSIVE RESIZE & ANIMATION LOOP
       ========================================================================= */
       let viewportWidth = 0;
       let viewportHeight = 0;
@@ -2429,7 +2620,7 @@
 
         const aspect = viewportWidth / viewportHeight;
         camera.aspect = aspect;
-        camera.fov = aspect < 1.15 ? 46 : (aspect < 1.45 ? 42 : 39);
+        camera.fov = aspect < 1.15 ? 47 : (aspect < 1.45 ? 43 : 40);
         camera.updateProjectionMatrix();
         renderer.setSize(viewportWidth, viewportHeight, false);
       }
@@ -2440,9 +2631,9 @@
       }
 
       const projVec = new THREE.Vector3();
-      const boatPtA = new THREE.Vector3();
-      const boatPtB = new THREE.Vector3();
-      const flowPt = new THREE.Vector3();
+      const boatPosVec = new THREE.Vector3();
+      const boatTanVec = new THREE.Vector3();
+      const clock = new THREE.Clock();
 
       function projectToViewport(worldPos) {
         projVec.set(worldPos.x, worldPos.y, worldPos.z).project(camera);
@@ -2453,24 +2644,17 @@
         };
       }
 
-      // Helper to sample polyline smoothly for wooden river boat traffic
-      function samplePolyline(pts, tNorm, outVec) {
-        const totalSegs = pts.length - 1;
-        const scaled = Math.max(0, Math.min(0.9999, tNorm)) * totalSegs;
-        const idx = Math.floor(scaled);
-        const frac = scaled - idx;
-        const p0 = pts[idx], p1 = pts[idx + 1];
-        outVec.set(p0[0] + (p1[0] - p0[0]) * frac, 0.025, p0[1] + (p1[1] - p0[1]) * frac);
-      }
-
-      const clock = new THREE.Clock();
+      const boatSplines = movingBoats.map(b => {
+        const vecs = b.pts.map(p => new THREE.Vector3(p[0], 0.025, p[1]));
+        return new THREE.CatmullRomCurve3(vecs);
+      });
 
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(0.05, clock.getDelta());
         const elapsed = clock.elapsedTime;
 
-        // 1. Deliberate Museum-Grade Damped Camera Movement
+        // 1. Deliberate Museum-Grade Damped Camera Movement with Terrain/Water Clearance Guard
         const damp = 0.07;
         camControl.theta += (camControl.targetTheta - camControl.theta) * damp;
         camControl.phi += (camControl.targetPhi - camControl.phi) * damp;
@@ -2478,71 +2662,73 @@
         camControl.lookAt.lerp(camControl.targetLookAt, damp);
 
         const sinPhi = Math.sin(camControl.phi);
-        camera.position.set(
-          camControl.lookAt.x + camControl.radius * sinPhi * Math.sin(camControl.theta),
-          camControl.lookAt.y + camControl.radius * Math.cos(camControl.phi),
-          camControl.lookAt.z + camControl.radius * sinPhi * Math.cos(camControl.theta)
-        );
+        const rawCamX = camControl.lookAt.x + camControl.radius * sinPhi * Math.sin(camControl.theta);
+        const rawCamZ = camControl.lookAt.z + camControl.radius * sinPhi * Math.cos(camControl.theta);
+        const groundUnderCam = Math.max(0.0, evaluateLandscape(rawCamX, rawCamZ).h);
+        const safeCamY = Math.max(groundUnderCam + 0.65, camControl.lookAt.y + camControl.radius * Math.cos(camControl.phi));
+
+        camera.position.set(rawCamX, safeCamY, rawCamZ);
         camera.lookAt(camControl.lookAt);
 
         // 2. Subtle Downstream Tropical Water Ripple Animation
         for (let i = 0; i < wPos.count; i++) {
-          const rawDepth = wDepthArr[i];
-          if (rawDepth > 9.5) {
-            // Calm ceremonial srah pond ripple
-            const wx = wBaseXZ[i * 2], wz = wBaseXZ[i * 2 + 1];
-            wPos.setY(i, 1.02 + Math.sin(wx * 5.0 + elapsed * 1.4) * 0.004);
-          } else if (rawDepth > 0.015) {
-            const wx = wBaseXZ[i * 2], wz = wBaseXZ[i * 2 + 1];
-            const amp = Math.min(0.024, rawDepth * 0.06);
-            const wave = Math.sin(wx * 1.6 - wz * 1.9 + elapsed * 1.85) * amp +
-                         Math.cos(wx * 2.9 + wz * 1.4 - elapsed * 1.35) * (amp * 0.55);
-            wPos.setY(i, wave);
+          const dVal = wDepthArr[i];
+          if (dVal <= 0.005) continue;
+          const wx = wBaseXZ[i * 2];
+          const wz = wBaseXZ[i * 2 + 1];
+          if (dVal >= 10.0) {
+            const ripple = Math.sin(wx * 6.0 + elapsed * 1.4) * Math.cos(wz * 6.0 - elapsed * 1.1) * 0.006;
+            wPos.setY(i, 1.04 + ripple);
+          } else {
+            const amp = Math.min(0.022, dVal * 0.045);
+            const flowWave =
+              Math.sin(wx * 2.1 - wz * 2.5 - elapsed * 1.85) * amp +
+              Math.cos(wx * 4.3 + wz * 3.1 - elapsed * 1.35) * (amp * 0.45);
+            wPos.setY(i, flowWave);
           }
         }
         wPos.needsUpdate = true;
 
-        // 3. Animate Wooden Dugout / Trade Boats Gently along Waterways
-        movingBoats.forEach(b => {
-          b.t += dt * b.speed * b.dir;
-          if (b.t > 0.96) b.dir = -1;
-          if (b.t < 0.04) b.dir = 1;
-
-          samplePolyline(b.pts, b.t, boatPtA);
-          samplePolyline(b.pts, Math.max(0, Math.min(0.999, b.t + 0.015 * b.dir)), boatPtB);
-          b.mesh.position.copy(boatPtA);
-          b.mesh.position.y += Math.sin(elapsed * 2.2 + b.t * 12) * 0.005;
-          b.mesh.lookAt(boatPtB.x, boatPtA.y, boatPtB.z);
-        });
-
-        // 4. Smooth Research Overlay Transitions (Waterways, Trade Flow & Inland Routes)
+        // 3. Smooth Research Overlay & Directional Waterway Flow Transitions
         state.waterOverlayCurrent += (state.waterOverlayTarget - state.waterOverlayCurrent) * 0.08;
         state.inlandOverlayCurrent += (state.inlandOverlayTarget - state.inlandOverlayCurrent) * 0.08;
-        state.settlementGlowCurrent += (state.settlementGlowTarget - state.settlementGlowCurrent) * 0.08;
-        state.epigraphyGlowCurrent += (state.epigraphyGlowTarget - state.epigraphyGlowCurrent) * 0.08;
 
         canalRouteMat.opacity = Math.max(0, (state.waterOverlayCurrent - 0.25) * 0.58);
         riverRouteMat.opacity = Math.max(0, (state.waterOverlayCurrent - 0.3) * 0.42);
+        nodeRingMat.opacity = Math.max(0, (state.waterOverlayCurrent - 0.32) * 0.52);
         inlandRouteMat.opacity = Math.max(0.04, state.inlandOverlayCurrent * 0.55);
         flowMat.opacity = 0.08 + state.waterOverlayCurrent * 0.52;
 
-        deltaSettlementLight.intensity = 0.38 + state.settlementGlowCurrent * 0.45;
-        inlandSanctuaryLight.intensity = 0.42 + (state.settlementGlowCurrent * 0.35 + state.epigraphyGlowCurrent * 0.25);
+        deltaFocusLight.intensity = 0.35 + state.waterOverlayCurrent * 0.35;
+        inlandFocusLight.intensity = 0.3 + state.inlandOverlayCurrent * 0.45;
 
-        // Update directional hydrological / trade flow tracers
-        const fAttr = flowGeo.attributes.position;
         for (let i = 0; i < FLOW_PARTICLE_COUNT; i++) {
-          const fm = flowMeta[i];
-          fm.t = (fm.t + dt * fm.speed) % 1.0;
-          fm.curve.getPointAt(fm.t, flowPt);
-          fAttr.setXYZ(i, flowPt.x + fm.offset, 0.08, flowPt.z - fm.offset * 0.5);
+          const tr = flowTrackers[i];
+          tr.t = (tr.t + dt * tr.speed) % 1.0;
+          const pt = tr.curve.getPoint(tr.t);
+          flowPositions[i * 3] = pt.x;
+          flowPositions[i * 3 + 1] = pt.y + 0.02;
+          flowPositions[i * 3 + 2] = pt.z;
         }
-        fAttr.needsUpdate = true;
+        flowPosAttr.needsUpdate = true;
 
-        // 5. Project 3D Archaeological Evidence Hotspots & Focus Reticle
-        VERIFIED_EVIDENCE.forEach(ev => {
-          const el = hotspotDomMap.get(ev.id);
-          const p = projectToViewport(ev.position);
+        // 4. Gentle Wooden River Craft Movement along Delta Waterways
+        movingBoats.forEach((b, idx) => {
+          b.t += dt * b.speed * b.dir;
+          if (b.t > 0.96) { b.t = 0.96; b.dir = -1; }
+          if (b.t < 0.04) { b.t = 0.04; b.dir = 1; }
+          const spline = boatSplines[idx];
+          spline.getPoint(b.t, boatPosVec);
+          spline.getTangent(b.t, boatTanVec);
+          b.mesh.position.set(boatPosVec.x, 0.022 + Math.sin(elapsed * 2.1 + idx) * 0.004, boatPosVec.z);
+          const heading = Math.atan2(boatTanVec.x * b.dir, boatTanVec.z * b.dir);
+          b.mesh.rotation.y = heading;
+        });
+
+        // 5. Project 3D Archaeological Hotspots & Reticle
+        VERIFIED_HOTSPOTS.forEach(hs => {
+          const el = hotspotDomMap.get(hs.id);
+          const p = projectToViewport(hs.position);
           if (p.behind) {
             el.style.opacity = '0';
             el.style.pointerEvents = 'none';
@@ -2553,16 +2739,20 @@
             el.style.top = `${p.y}px`;
           }
 
-          if (state.selectedEvidenceId === ev.id && !p.behind) {
+          if (state.selectedEvidenceId === hs.id && !p.behind) {
             reticleEl.classList.add('active');
             reticleEl.style.left = `${p.x}px`;
             reticleEl.style.top = `${p.y}px`;
           }
         });
 
-        // 6. Project Contextual Hydrological & Route Guide Labels
+        // 6. Project Contextual Route Labels when Waterway or Chenla/Inland layers are emphasized
         routeLabelEls.forEach(item => {
-          if (!item.showWhen(state)) {
+          const shouldShow =
+            (item.mode === 'WATER' && state.waterOverlayCurrent > 0.74) ||
+            (item.mode === 'INLAND' && state.inlandOverlayCurrent > 0.74);
+
+          if (!shouldShow) {
             item.el.classList.remove('visible');
             return;
           }
@@ -2579,18 +2769,31 @@
         renderer.render(scene, camera);
       }
 
-      window.onload = function () {
+      window.addEventListener('beforeunload', () => {
+        renderer.dispose();
+        terrainGeo.dispose();
+        waterGeo.dispose();
+        earthBumpTex.dispose();
+        particleTex.dispose();
+        firedBrickTex.dispose();
+        wovenTimberTex.dispose();
+      });
+
+      let booted = false;
+      function bootDiorama() {
+        if (booted) return;
+        booted = true;
         handleResize();
         syncUIButtons();
         updateStatusReadout();
         animate();
-      };
+      }
 
+      window.onload = bootDiorama;
       if (document.readyState === 'complete') {
-        window.onload();
+        bootDiorama();
       }
     })();
   </script>
 </body>
 </html>
-<!-- END OF DOCUMENT -->

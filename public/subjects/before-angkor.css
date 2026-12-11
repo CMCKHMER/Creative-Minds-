@@ -3,9 +3,9 @@
 @layer theme, base, components, utilities;
 @layer theme {
   :root, :host {
-    --font-sans: "CMC Inter", Inter, system-ui, sans-serif;
-    --font-serif: Georgia, "Times New Roman", serif;
-    --font-mono: "Space Mono", ui-monospace, monospace;
+    --font-sans: Inter, system-ui, sans-serif;
+    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-mono: "Space Mono", monospace;
     --color-slate-100: oklch(96.8% 0.007 247.896);
     --color-slate-200: oklch(92.9% 0.013 255.508);
     --color-slate-300: oklch(86.9% 0.022 252.894);
@@ -208,6 +208,9 @@
   .pointer-events-none {
     pointer-events: none;
   }
+  .collapse {
+    visibility: collapse;
+  }
   .visible {
     visibility: visible;
   }
@@ -286,9 +289,6 @@
   .mt-6 {
     margin-top: calc(var(--spacing) * 6);
   }
-  .mr-1 {
-    margin-right: calc(var(--spacing) * 1);
-  }
   .block {
     display: block;
   }
@@ -301,11 +301,20 @@
   .hidden {
     display: none;
   }
+  .inline {
+    display: inline;
+  }
   .inline-block {
     display: inline-block;
   }
   .inline-flex {
     display: inline-flex;
+  }
+  .list-item {
+    display: list-item;
+  }
+  .table {
+    display: table;
   }
   .h-1\.5 {
     height: calc(var(--spacing) * 1.5);
@@ -334,8 +343,8 @@
   .h-px {
     height: 1px;
   }
-  .max-h-\[calc\(100\%-5\.8rem\)\] {
-    max-height: calc(100% - 5.8rem);
+  .max-h-\[calc\(100\%-5\.6rem\)\] {
+    max-height: calc(100% - 5.6rem);
   }
   .min-h-\[calc\(100vh-3\.5rem\)\] {
     min-height: calc(100vh - 3.5rem);
@@ -555,14 +564,17 @@
       border-color: color-mix(in oklab, var(--color-archgold) 25%, transparent);
     }
   }
-  .border-archgold\/60 {
-    border-color: color-mix(in srgb, #c8a45d 60%, transparent);
+  .border-archgold\/40 {
+    border-color: color-mix(in srgb, #c8a45d 40%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
-      border-color: color-mix(in oklab, var(--color-archgold) 60%, transparent);
+      border-color: color-mix(in oklab, var(--color-archgold) 40%, transparent);
     }
   }
-  .border-transparent {
-    border-color: transparent;
+  .border-archgold\/65 {
+    border-color: color-mix(in srgb, #c8a45d 65%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-archgold) 65%, transparent);
+    }
   }
   .border-white\/10 {
     border-color: color-mix(in srgb, #fff 10%, transparent);
@@ -612,10 +624,10 @@
       background-color: color-mix(in oklab, var(--color-black) 65%, transparent);
     }
   }
-  .bg-charcoal\/80 {
-    background-color: color-mix(in srgb, #0b0f17 80%, transparent);
+  .bg-charcoal\/85 {
+    background-color: color-mix(in srgb, #0b0f17 85%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-charcoal) 80%, transparent);
+      background-color: color-mix(in oklab, var(--color-charcoal) 85%, transparent);
     }
   }
   .bg-charcoal\/90 {
@@ -624,16 +636,16 @@
       background-color: color-mix(in oklab, var(--color-charcoal) 90%, transparent);
     }
   }
-  .bg-obsidian\/75 {
-    background-color: color-mix(in srgb, #06080d 75%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-obsidian) 75%, transparent);
-    }
-  }
   .bg-obsidian\/80 {
     background-color: color-mix(in srgb, #06080d 80%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-obsidian) 80%, transparent);
+    }
+  }
+  .bg-obsidian\/85 {
+    background-color: color-mix(in srgb, #06080d 85%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-obsidian) 85%, transparent);
     }
   }
   .bg-obsidian\/90 {
@@ -685,10 +697,10 @@
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-via-stops);
   }
-  .via-obsidian\/80 {
-    --tw-gradient-via: color-mix(in srgb, #06080d 80%, transparent);
+  .via-obsidian\/75 {
+    --tw-gradient-via: color-mix(in srgb, #06080d 75%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
-      --tw-gradient-via: color-mix(in oklab, var(--color-obsidian) 80%, transparent);
+      --tw-gradient-via: color-mix(in oklab, var(--color-obsidian) 75%, transparent);
     }
     --tw-gradient-via-stops: var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-via) var(--tw-gradient-via-position), var(--tw-gradient-to) var(--tw-gradient-to-position);
     --tw-gradient-stops: var(--tw-gradient-via-stops);
@@ -737,6 +749,9 @@
   }
   .px-4 {
     padding-inline: calc(var(--spacing) * 4);
+  }
+  .px-5 {
+    padding-inline: calc(var(--spacing) * 5);
   }
   .px-6 {
     padding-inline: calc(var(--spacing) * 6);
@@ -856,13 +871,17 @@
     --tw-tracking: 0.2em;
     letter-spacing: 0.2em;
   }
-  .tracking-\[0\.05em\] {
-    --tw-tracking: 0.05em;
-    letter-spacing: 0.05em;
+  .tracking-\[0\.04em\] {
+    --tw-tracking: 0.04em;
+    letter-spacing: 0.04em;
   }
   .tracking-\[0\.12em\] {
     --tw-tracking: 0.12em;
     letter-spacing: 0.12em;
+  }
+  .tracking-\[0\.13em\] {
+    --tw-tracking: 0.13em;
+    letter-spacing: 0.13em;
   }
   .tracking-\[0\.14em\] {
     --tw-tracking: 0.14em;
@@ -905,10 +924,16 @@
   .text-archcyan-bright {
     color: var(--color-archcyan-bright);
   }
-  .text-archcyan\/80 {
-    color: color-mix(in srgb, #48c9b0 80%, transparent);
+  .text-archcyan\/85 {
+    color: color-mix(in srgb, #48c9b0 85%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in oklab, var(--color-archcyan) 80%, transparent);
+      color: color-mix(in oklab, var(--color-archcyan) 85%, transparent);
+    }
+  }
+  .text-archcyan\/90 {
+    color: color-mix(in srgb, #48c9b0 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-archcyan) 90%, transparent);
     }
   }
   .text-archgold {
@@ -917,10 +942,10 @@
   .text-archgold-light {
     color: var(--color-archgold-light);
   }
-  .text-archgold-light\/95 {
-    color: color-mix(in srgb, #e2c585 95%, transparent);
+  .text-archgold-light\/90 {
+    color: color-mix(in srgb, #e2c585 90%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
-      color: color-mix(in oklab, var(--color-archgold-light) 95%, transparent);
+      color: color-mix(in oklab, var(--color-archgold-light) 90%, transparent);
     }
   }
   .text-archgold\/85 {
@@ -980,6 +1005,9 @@
   .uppercase {
     text-transform: uppercase;
   }
+  .underline {
+    text-decoration-line: underline;
+  }
   .antialiased {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -987,21 +1015,20 @@
   .opacity-0 {
     opacity: 0%;
   }
+  .shadow {
+    --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
   .shadow-2xl {
     --tw-shadow: 0 25px 50px -12px var(--tw-shadow-color, rgb(0 0 0 / 0.25));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
-  .shadow-md {
-    --tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  .grayscale {
+    --tw-grayscale: grayscale(100%);
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
   }
-  .ring {
-    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-  .outline {
-    outline-style: var(--tw-outline-style);
-    outline-width: 1px;
+  .filter {
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
   }
   .backdrop-blur-md {
     --tw-backdrop-blur: blur(var(--blur-md));
@@ -1016,11 +1043,6 @@
   .backdrop-filter {
     -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
     backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
-  }
-  .transition {
-    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
-    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-    transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
   .transition-all {
     transition-property: all;
@@ -1202,9 +1224,9 @@
       height: 520px;
     }
   }
-  .sm\:w-\[365px\] {
+  .sm\:w-\[355px\] {
     @media (width >= 40rem) {
-      width: 365px;
+      width: 355px;
     }
   }
   .sm\:flex-row {
@@ -1270,6 +1292,11 @@
       line-height: var(--tw-leading, var(--text-xs--line-height));
     }
   }
+  .sm\:text-\[10\.5px\] {
+    @media (width >= 40rem) {
+      font-size: 10.5px;
+    }
+  }
   .sm\:text-\[10px\] {
     @media (width >= 40rem) {
       font-size: 10px;
@@ -1320,9 +1347,9 @@
       height: auto;
     }
   }
-  .lg\:min-h-\[550px\] {
+  .lg\:min-h-\[555px\] {
     @media (width >= 64rem) {
-      min-height: 550px;
+      min-height: 555px;
     }
   }
   .lg\:min-h-\[690px\] {
@@ -1370,14 +1397,9 @@
       grid-column: span 7 / span 7;
     }
   }
-  .xl\:inline-block {
+  .xl\:text-\[66px\] {
     @media (width >= 80rem) {
-      display: inline-block;
-    }
-  }
-  .xl\:text-\[68px\] {
-    @media (width >= 80rem) {
-      font-size: 68px;
+      font-size: 66px;
     }
   }
 }
@@ -1545,10 +1567,58 @@
   inherits: false;
   initial-value: 0 0 #0000;
 }
-@property --tw-outline-style {
+@property --tw-blur {
   syntax: "*";
   inherits: false;
-  initial-value: solid;
+}
+@property --tw-brightness {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-contrast {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-grayscale {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-hue-rotate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-invert {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-saturate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-sepia {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-drop-shadow-size {
+  syntax: "*";
+  inherits: false;
 }
 @property --tw-backdrop-blur {
   syntax: "*";
@@ -1638,7 +1708,19 @@
       --tw-ring-offset-width: 0px;
       --tw-ring-offset-color: #fff;
       --tw-ring-offset-shadow: 0 0 #0000;
-      --tw-outline-style: solid;
+      --tw-blur: initial;
+      --tw-brightness: initial;
+      --tw-contrast: initial;
+      --tw-grayscale: initial;
+      --tw-hue-rotate: initial;
+      --tw-invert: initial;
+      --tw-opacity: initial;
+      --tw-saturate: initial;
+      --tw-sepia: initial;
+      --tw-drop-shadow: initial;
+      --tw-drop-shadow-color: initial;
+      --tw-drop-shadow-alpha: 100%;
+      --tw-drop-shadow-size: initial;
       --tw-backdrop-blur: initial;
       --tw-backdrop-brightness: initial;
       --tw-backdrop-contrast: initial;
@@ -1654,7 +1736,10 @@
   }
 }
 
-@font-face{font-family:CMC Inter;src:url('../assets/fonts/inter-latin-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:CMC Inter;src:url('../assets/fonts/inter-latin-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
-@font-face{font-family:CMC Inter;src:url('../assets/fonts/inter-latin-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:Space Mono;src:url('../assets/fonts/space-mono-latin-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('../assets/fonts/inter-latin-400.woff2') format('woff2');font-style:normal;font-weight:400 500;font-display:swap}
+@font-face{font-family:Inter;src:url('../assets/fonts/inter-latin-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:Inter;src:url('../assets/fonts/inter-latin-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url('../assets/fonts/cormorant-garamond-latin-500.woff2') format('woff2');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url('../assets/fonts/cormorant-garamond-latin-600.woff2') format('woff2');font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url('../assets/fonts/cormorant-garamond-latin-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:'Space Mono';src:url('../assets/fonts/space-mono-latin-400.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
