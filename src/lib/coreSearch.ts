@@ -59,11 +59,6 @@ const khmerArchivePages = {
     blurb: 'Enter a 3D reconstruction of the National Museum quadrangle and Arrival Hall, with touch-friendly movement and Khmer heritage context.',
     group: 'programs', icon: 'wand', kind: 'standalone',
   },
-  memoryArchive: {
-    id: 'memory-archive-1975-1979', title: 'Memory Archive — Cambodia 1975–1979',
-    blurb: 'A bilingual, source-led archive of Democratic Kampuchea, survivor testimony, documentary records, justice, and remembrance, with sensitive content clearly marked.',
-    group: 'programs', icon: 'library', kind: 'standalone',
-  },
   angkor: {
     id: 'angkor-wat-3d', title: 'Angkor Wat 3D Reconstruction',
     blurb: 'Inspect stepped sandstone prasat towers, bas-relief panels, devata carvings, and heritage markers in 3D.',
@@ -144,7 +139,6 @@ function highlightTargetRoute(href: string): string {
   if (href.includes('preah-vihear-3d.html')) return 'preah-vihear-3d';
   if (href.includes('royal-palace')) return 'royal-palace';
   if (href.includes('national-museum-3d.html')) return 'national-museum-3d';
-  if (href.includes('memory-archive-1975-1979.html')) return 'memory-archive-1975-1979';
   if (href.includes('angkor-wat-3d.html')) return 'angkor-wat-3d';
   if (href.includes('wat-phnom-3d.html')) return 'wat-phnom-3d';
   if (href.includes('independence-monument-3d.html')) return 'independence-monument-3d';
@@ -213,8 +207,6 @@ export function searchCore(query: string): SearchHit[] {
     curated.push(khmerArchivePages.royalPalace, khmerArchivePages.phnomPenh, khmerArchivePages.hub);
   } else if (has('museum') || (has('national') && has('khmer', 'cambodia'))) {
     curated.push(khmerArchivePages.nationalMuseum, khmerArchivePages.phnomPenh, khmerArchivePages.hub, khmerArchivePages.timeline);
-  } else if (has('rouge', 'genocide', '1975', '1979', 'kampuchea', 'tuol', 'sleng', 's21', 'eccc', 'remembrance') || (has('memory') && has('archive', 'history'))) {
-    curated.push(khmerArchivePages.memoryArchive, khmerArchivePages.timeline, khmerArchivePages.hub);
   } else if (has('phnom', 'penh', 'chaktomuk') || (has('royal', 'central') && has('palace', 'market'))) {
     curated.push(khmerArchivePages.phnomPenh, khmerArchivePages.watPhnom, khmerArchivePages.independenceMonument, khmerArchivePages.hub, khmerArchivePages.timeline);
   } else if (has('flag', 'emblem', 'banner', 'silk') && has('cambodia', 'cambodian', 'khmer', '3d', 'national', 'flag')) {
