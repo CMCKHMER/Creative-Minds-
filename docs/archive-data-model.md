@@ -145,7 +145,7 @@ The catalog indexes the existing 29 Archive records; it does not copy 17 books o
 - `ARCH-DEC-012`: hub/title uncertainty is retained as human review; route and record remain.
 - `ARCH-DEC-013–017`: names, dormant feed, external links, metadata and supporting media remain unresolved without destructive action.
 
-The Explorer eligibility filter is a narrow safety enforcement; it does not alter route gates, page content, the Archive layout, or search/filter behavior for eligible entries.
+The legacy Explorer eligibility filter is retained as a narrow safety enforcement, but the production hub page does not load the Explorer runtime or stylesheet. Keeping the selector does not add Archive UI or alter existing route gates; any future UI use remains out of scope pending approval.
 
 ## 14. Validation
 
@@ -155,7 +155,7 @@ The Explorer eligibility filter is a narrow safety enforcement; it does not alte
 
 `src/archive/archiveIndex.test.ts` covers the canonical 29 entries, unique IDs, source provenance, controlled states, local routes, relationship integrity, related lookup filtering, access fail-closed behavior, all six ARCH-DEC-001 exclusions, forbidden private/teacher material, gated game collection states, possible duplicate coexistence, and alternate entry points.
 
-`src/tests/archiveExplorer.test.ts` was extended for schema v2 and verifies the rendered Explorer omits all six review-required records while preserving its existing search, filtering, pagination, and layout behavior.
+`src/tests/archiveExplorer.test.ts` verifies catalog route and relation integrity, protected-content exclusions, and the legacy runtime's fail-closed selector against an isolated test fixture. It also asserts that the production hub remains detached from the reverted Explorer UI; it does not add or validate a production search/filter interface.
 
 ## 16. Known Unresolved Decisions
 

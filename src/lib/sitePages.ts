@@ -114,7 +114,6 @@ export const KHMER_SUBJECT_PAGES: Readonly<Record<string, { readonly title: stri
   'preah-vihear-3d': { title: 'Preah Vihear: Sacred Mountain Journey', href: `${import.meta.env.BASE_URL}subjects/preah-vihear-3d.html` },
   'royal-palace': { title: 'Royal Palace & Silver Pagoda', href: `${import.meta.env.BASE_URL}subjects/royal-palace-3d.html` },
   'national-museum-3d': { title: 'National Museum of Cambodia 3D', href: `${import.meta.env.BASE_URL}subjects/national-museum-3d.html` },
-  'memory-archive-1975-1979': { title: 'Memory Archive — Cambodia 1975–1979', href: `${import.meta.env.BASE_URL}subjects/memory-archive-1975-1979.html` },
   'phnom-penh-3d': { title: 'Phnom Penh 3D', href: `${import.meta.env.BASE_URL}subjects/phnom-penh-3d.html` },
   'wat-phnom-3d': { title: 'Wat Phnom 3D', href: `${import.meta.env.BASE_URL}subjects/wat-phnom-3d.html` },
   'independence-monument-3d': { title: 'Independence Monument 3D', href: `${import.meta.env.BASE_URL}subjects/independence-monument-3d.html` },

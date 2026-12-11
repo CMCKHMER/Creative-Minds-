@@ -41,7 +41,6 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
     expect(searchCore('Preah Vihear').some((hit) => hit.page.id === 'preah-vihear-3d' && hit.score === CORE_RECOMMENDATION_SCORE)).toBe(true);
     expect(searchCore('Royal Palace').some((hit) => hit.page.id === 'royal-palace' && hit.score === CORE_RECOMMENDATION_SCORE)).toBe(true);
     expect(searchCore('National Museum').some((hit) => hit.page.id === 'national-museum-3d' && hit.score === CORE_RECOMMENDATION_SCORE)).toBe(true);
-    expect(searchCore('Cambodia 1975 genocide memory archive').some((hit) => hit.page.id === 'memory-archive-1975-1979' && hit.score === CORE_RECOMMENDATION_SCORE)).toBe(true);
 
     const archive = readPublic('subjects/cambodia-history.html');
     expect(archive).toContain('href="./phnom-penh-3d.html#royal-palace"');
