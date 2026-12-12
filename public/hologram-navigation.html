@@ -1802,8 +1802,8 @@ function makeSkyBody(shader, style, order, blending) {
 }
 
 var galaxies = [
-  makeSkyBody(galaxyShader, { depth: 48, size: 0.58, wide: [-0.63, 0.46], narrow: [-0.53, 0.58], tilt: 0.43, spin: 0.075, cool: [0.28, 0.25, 1.0], hot: [1.0, 0.58, 0.83], strength: 0.60 }, -890, THREE.AdditiveBlending),
-  makeSkyBody(galaxyShader, { depth: 39, size: 0.43, wide: [0.61, -0.37], narrow: [0.50, -0.60], tilt: -0.45, spin: -0.05, cool: [0.12, 0.62, 1.0], hot: [0.62, 0.94, 1.0], strength: 0.53 }, -889, THREE.AdditiveBlending)
+  makeSkyBody(galaxyShader, { depth: 48, size: 0.58, wide: [-0.63, 0.46], narrow: [-0.53, 0.58], tilt: 0.43, spin: 0.12, cool: [0.28, 0.25, 1.0], hot: [1.0, 0.58, 0.83], strength: 0.60 }, -890, THREE.AdditiveBlending),
+  makeSkyBody(galaxyShader, { depth: 39, size: 0.43, wide: [0.61, -0.37], narrow: [0.50, -0.60], tilt: -0.45, spin: -0.08, cool: [0.12, 0.62, 1.0], hot: [0.62, 0.94, 1.0], strength: 0.53 }, -889, THREE.AdditiveBlending)
 ];
 var blackHoles = [
   makeSkyBody(holeShader, { depth: 25, size: 0.52, wide: [.78, .62], narrow: [.66, .77], tilt: -0.36, spin: 1.05, cool: [0.52, 0.23, 0.92], hot: [1.0, 0.67, 0.32], strength: 1.0 }, -880, THREE.NormalBlending),
@@ -3136,7 +3136,7 @@ var labelsEl = $('labels'), tooltipEl = $('tooltip'), panelEl = $('panel'), crum
   searchEl = $('search'), searchInput = $('searchInput'), resultsEl = $('results'), toastEl = $('toast'), flashEl = $('flash'),
   hudDist = $('hudDist'), hudRot = $('hudRot'), hudFps = $('hudFps'), activityEl = $('activity'), clockEl = $('clock');
 
-var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0 : 0.07, autoAmt: 1, swivelAmt: REDUCED ? 0 : 1, parX: 0, parY: 0, lookX: 0 };
+var view = { yaw: 0.42, pitch: 0.16, yawVel: 0, pitchVel: 0, dist: 3.4, distTarget: 3.4, distOffset: 0, dragging: false, lastX: 0, lastY: 0, lastT: 0, downX: 0, downY: 0, moved: false, autoSpin: REDUCED ? 0 : 0.07, autoAmt: 1, swivelAmt: REDUCED ? 0 : 1, parX: 0, parY: 0, lookX: 0, followYaw: 0, followPitch: 0, followRoll: 0 };
 var mouse = { px: innerWidth / 2, py: innerHeight / 2, ndc: new THREE.Vector2(-2, -2), active: false };
 // The homepage should load directly into its pulled-back resting view, rather
 // than growing the sphere from a tiny intro scale on the first few frames.
@@ -3559,6 +3559,22 @@ function resetView() {
 
 /* --------------------------------------------------------------- input */
 function updateNdc(e) { mouse.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouse.px = e.clientX; mouse.py = e.clientY; mouse.active = true; }
+// Mirror the host page's cursor into the iframe so the sphere follows the
+// pointer over hero copy and cards as well as over its own unobstructed canvas.
+window.addEventListener('message', function (event) {
+  if (event.origin !== window.location.origin || event.source !== window.parent || window.parent === window || !document.documentElement.classList.contains('embedded')) return;
+  var message = event.data;
+  if (!message || message.type !== 'cmc-holo-pointer') return;
+  if (message.active !== true || !Number.isFinite(message.x) || !Number.isFinite(message.y)) {
+    mouse.active = false;
+    mouse.ndc.set(-2, -2);
+    return;
+  }
+  mouse.ndc.set(clamp(message.x, -1, 1), clamp(message.y, -1, 1));
+  mouse.px = (mouse.ndc.x + 1) * innerWidth / 2;
+  mouse.py = (1 - mouse.ndc.y) * innerHeight / 2;
+  mouse.active = true;
+});
 function touchStartsOnOrb(e) {
   camera.updateMatrixWorld();
   var center = new THREE.Vector3(0, 0, 0).project(camera);
@@ -3997,8 +4013,14 @@ function updateCamera(dt) {
   view.swivelAmt = damp(view.swivelAmt, (!REDUCED && focus.node < 0 && !view.dragging && !camAnim) ? 1 : 0, 1.8, dt);
   if (warpT > 0) { warpT -= dt; view.distOffset = -0.55 * Math.sin(PI * (1 - warpT / 0.9)); } else view.distOffset = 0;
   var parallax = mouse.active && !galaxyMapRequested;
+  var follow = parallax && !view.dragging && focus.node < 0 && !camAnim && !REDUCED;
   var tx = parallax ? mouse.ndc.x : 0, ty = parallax ? mouse.ndc.y : 0;
-  view.parX = damp(view.parX, tx * 0.14, 3, dt); view.parY = damp(view.parY, ty * 0.09, 3, dt);
+  // A restrained, deliberately slow spring: the camera drifts with the cursor
+  // while the hologram itself eases into a small matching tilt and roll.
+  view.parX = damp(view.parX, tx * 0.26, 1.55, dt); view.parY = damp(view.parY, ty * 0.18, 1.55, dt);
+  view.followYaw = damp(view.followYaw, follow ? tx * 0.085 : 0, 1.15, dt);
+  view.followPitch = damp(view.followPitch, follow ? -ty * 0.055 : 0, 1.15, dt);
+  view.followRoll = damp(view.followRoll, follow ? -tx * 0.022 : 0, 1.0, dt);
   view.lookX = damp(view.lookX, (focus.node >= 0 && !IS_NARROW) ? 0.42 : 0, 2.5, dt);
   camera.position.set(view.parX + view.lookX, CAM_H + view.parY + (galaxyMapRequested ? 0 : Math.sin(time * 0.5) * 0.012), view.dist + view.distOffset);
   camera.lookAt(view.lookX, LOOK_Y, 0);
@@ -4164,9 +4186,9 @@ function frame(now) {
   var s = Math.max(0.001, introScale);
   var swivel = view.swivelAmt;
   holo.group.rotation.set(
-    view.pitch + Math.sin(time * 0.34 + 0.6) * 0.028 * swivel,
-    view.yaw + time * 0.012 + Math.sin(time * 0.12) * 0.025 * swivel,
-    Math.sin(time * 0.27 + 1.2) * 0.018 * swivel
+    view.pitch + view.followPitch + Math.sin(time * 0.34 + 0.6) * 0.028 * swivel,
+    view.yaw + view.followYaw + time * 0.012 + Math.sin(time * 0.12) * 0.025 * swivel,
+    view.followRoll + Math.sin(time * 0.27 + 1.2) * 0.018 * swivel
   );
   holoRefl.group.rotation.copy(holo.group.rotation);
   // A few pixels of lift; the reflection follows the same mirrored height.
