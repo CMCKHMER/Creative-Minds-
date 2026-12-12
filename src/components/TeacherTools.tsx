@@ -4,6 +4,7 @@ import { GlassFact, GlassPageBar, GlassPageHero } from './GlassPage';
 import { trackDiceRoll, trackWheelSpin } from '../lib/analytics';
 import { Reveal } from './Reveal';
 import { RoleGate } from './RoleGate';
+import { ClassTimer } from './ClassTimer';
 
 /* =========================================================================
    3D DICE ROLLER — compact UI
@@ -578,18 +579,20 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
         eyebrow="The CMC Teacher Tools room"
         eyebrowIcon={Sparkles}
         title={<>Pick a student.<br /><em>Roll the dice. Create.</em></>}
-        lead="Three instant classroom tools — a 3D dice roller, a fair Wheel of Names, and Creative Minds Studio (a full creative editor with layers, filters, Word + Excel modes, and PDF export). All run entirely in your browser; nothing is saved or sent anywhere."
+        lead="Set a class countdown, roll the 3D dice, pick fairly with the Wheel of Names, or create in Creative Minds Studio — a full editor with layers, filters, Word + Excel modes, and PDF export. The classroom tools run in your browser; nothing is saved or sent anywhere."
       >
+        <GlassFact>Class timer</GlassFact>
         <GlassFact>1–5 dice</GlassFact>
         <GlassFact>Up to 24 names</GlassFact>
         <GlassFact>Layers + PDF export</GlassFact>
-        <GlassFact>No login required</GlassFact>
         <GlassFact>100% in-browser</GlassFact>
       </GlassPageHero>
 
       {/* Tools — compact grid */}
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
         <div className="grid gap-4 lg:grid-cols-2">
+          <ClassTimer />
+
           {/* DICE CARD — compact */}
           <article className="cmc-teacher-tool-card cmc-teacher-tool-card--dice relative overflow-hidden rounded-2xl border border-cyan-200/20 bg-gradient-to-br from-cyan-400/[0.08] via-slate-900/90 to-sky-500/[0.06] p-5 shadow-[0_16px_50px_-40px_rgba(34,211,238,.55)]">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -706,10 +709,10 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
         <p className="mt-6 flex items-start gap-2 text-[10px] leading-relaxed text-slate-600">
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300/60" aria-hidden="true" />
           <span>
-            Both tools run 100% in your browser — no data leaves your device. Use the dice for warm-up math prompts,
-            vocabulary roll challenges, or randomizing task counts. Use the wheel for fair cold-call participation,
-            group assignment, or game-room pickers. Use Creative Minds Studio for worksheets, posters, slides,
-            and photo editing — all without installing any software.
+            The class timer, dice and wheel run 100% in your browser — no data leaves your device. Use the timer for
+            focused activities and transitions, the dice for warm-up math prompts or vocabulary challenges, and the
+            wheel for fair participation and group assignment. Use Creative Minds Studio for worksheets, posters,
+            slides and photo editing — all without installing any software.
           </span>
         </p>
       </section>
