@@ -223,7 +223,9 @@ describe('Starship Bridge subject spaces', () => {
     expect(lab.querySelector('#nav-preset-chedi')).not.toBeNull();
     expect(lab.querySelector('#envelope-slider')).not.toBeNull();
     expect(lab.querySelector('a[href="./khmer-time-archive.html#middle-oudong"]')).not.toBeNull();
-    expect(labHtml).not.toContain('https://');
+    expect(lab.querySelector('meta[property="og:url"]')?.getAttribute('content')).toMatch(/^https:\/\//);
+    expect([...lab.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
+      .every(asset => !/^https?:\/\//.test(asset.getAttribute('src') ?? asset.getAttribute('href') ?? ''))).toBe(true);
     expect(labHtml).not.toContain('cdn.tailwindcss.com');
     expect(labHtml).not.toContain('cdnjs.cloudflare.com');
     expect(labHtml).not.toContain('unpkg.com');
@@ -254,7 +256,7 @@ describe('Starship Bridge subject spaces', () => {
       scrollTo: () => {},
     };
     const errors: unknown[] = [];
-    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const runtime = [...page.querySelectorAll('script:not([src])')].at(-1)?.textContent ?? '';
     runInNewContext(runtime, {
       window: fakeWindow,
       document: page,
@@ -361,7 +363,7 @@ describe('Starship Bridge subject spaces', () => {
       devicePixelRatio: 1,
     };
     const errors: unknown[] = [];
-    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const runtime = [...page.querySelectorAll('script:not([src])')].at(-1)?.textContent ?? '';
     runInNewContext(runtime, {
       window: fakeWindow,
       document: page,
@@ -427,7 +429,7 @@ describe('Starship Bridge subject spaces', () => {
     expect(html).toContain("drawCurvedText('CREATIVE MINDS'");
     expect(html).not.toContain('CREATED MINDS');
     expect(html).not.toMatch(/cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com/);
-    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const runtime = [...page.querySelectorAll('script:not([src])')].at(-1)?.textContent ?? '';
     const errors: unknown[] = [];
     const keyListeners: Array<(e: { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean }) => void> = [];
     const fakeWindow = {
@@ -509,7 +511,7 @@ describe('Starship Bridge subject spaces', () => {
     // Phnom Penh 3D Mekong sun-cycle + 5 camera presets work cleanly even without WebGL
     const ppHtml = readFileSync(resolve(root, 'public/subjects/phnom-penh-3d.html'), 'utf8');
     const ppDoc = new DOMParser().parseFromString(ppHtml, 'text/html');
-    const ppRuntime = [...ppDoc.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const ppRuntime = [...ppDoc.querySelectorAll('script:not([src])')].at(-1)?.textContent ?? '';
     const ppErrors: unknown[] = [];
     runInNewContext(ppRuntime, {
       window: {

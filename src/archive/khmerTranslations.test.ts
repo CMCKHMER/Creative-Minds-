@@ -24,15 +24,19 @@ describe('Khmer Archive translation catalog', () => {
       expect(page.title.en).toBe(source?.title);
       expect(page.title.km.trim(), `${page.recordId} needs its Khmer title`).not.toBe('');
       const routePath = page.route.split('#', 1)[0].replace(/^\.\//, '');
-      expect(existsSync(resolve(process.cwd(), 'public/subjects', routePath)), `${page.recordId}: ${page.route}`).toBe(true);
+      const fullPath = resolve(process.cwd(), 'public/subjects', routePath);
+      expect(existsSync(fullPath), `${page.recordId}: ${page.route}`).toBe(true);
+      expect(readFileSync(fullPath, 'utf8'), `${page.recordId} must load the shared language switch`).toContain('./archive-language-toggle.js');
     }
   });
 
-  it('keeps draft translations explicit and prevents enabling an incomplete collection toggle', () => {
+  it('keeps the partial rollout and native-speaker review disclosure explicit', () => {
     expect(translations.translationPolicy.status).toBe('draft');
     expect(translations.translationPolicy.proofreadingRequired).toBe(true);
     expect(translations.translationPolicy.externalRuntimeTranslation).toBe(false);
-    expect(translations.translationPolicy.completeCoverageRequiredBeforeEnablingLanguageControl).toBe(true);
+    expect(translations.translationPolicy.completeCoverageRequiredBeforeEnablingLanguageControl).toBe(false);
+    expect(translations.translationPolicy.partialCoverageAllowed).toBe(true);
+    expect(translations.translationPolicy.draftDisclosureRequired).toBe(true);
     expect(translations.pages.some((page) => page.coverage !== 'not-translated')).toBe(true);
     expect(translations.pages.every((page) => page.coverage !== 'complete')).toBe(true);
     expect(translations.pages.every((page) => page.review === 'draft-requires-native-speaker-proofread')).toBe(true);
@@ -67,6 +71,78 @@ describe('Khmer Archive translation catalog', () => {
       }
     }
     expect(auditedFragments).toBeGreaterThan(1400);
+  });
+
+  it('translates known copy, leaves unknown text intact, and restores English', async () => {
+    const html = '<!doctype html><html lang="en"><head><title>English page title</title></head><body><button id="lang-toggle-btn">ខ្មែរ / EN</button><p id="known">TIME PORTAL</p><p id="unknown">Uncatalogued runtime label</p></body></html>';
+    const dom = new JSDOM(html, {
+      url: 'https://archive.example/subjects/khmer-time-archive.html',
+      runScripts: 'outside-only',
+    });
+    const browser = dom.window as unknown as Window & {
+      fetch: typeof fetch;
+      __archiveLanguageReady: Promise<{ unavailable?: boolean }>;
+    };
+    browser.fetch = async () => ({ ok: true, json: async () => translations } as Response);
+    const legacyToggle = dom.window.document.querySelector('#lang-toggle-btn')!;
+    let legacyToggleClicks = 0;
+    legacyToggle.addEventListener('click', () => {
+      legacyToggleClicks++;
+      dom.window.document.documentElement.lang = dom.window.document.documentElement.lang === 'en' ? 'km' : 'en';
+    });
+    const runtime = readFileSync(resolve(process.cwd(), 'public/subjects/archive-language-toggle.js'), 'utf8');
+    dom.window.eval(runtime);
+    await browser.__archiveLanguageReady;
+
+    const translated = Object.values(translations.pages.find((page) => page.recordId === 'khmer-time-archive')!.strings!)
+      .find((phrase) => phrase.en === 'TIME PORTAL')!.km;
+    const select = dom.window.document.querySelector<HTMLSelectElement>('#cm-archive-language-select');
+    expect(select).not.toBeNull();
+    expect(dom.window.document.documentElement.lang).toBe('en');
+    expect(dom.window.document.querySelector('#cm-archive-language-note')?.textContent).toBe(translations.notice.en);
+    const panel = dom.window.document.querySelector<HTMLElement>('#cm-archive-language');
+    const launcher = dom.window.document.querySelector<HTMLButtonElement>('#cm-archive-language-launcher');
+    expect(panel?.hidden).toBe(true);
+    expect(launcher?.hidden).toBe(false);
+    expect(launcher?.textContent).toBe('Lang');
+    launcher!.click();
+    expect(panel?.hidden).toBe(false);
+    expect(dom.window.localStorage.getItem('cm-archive-language-panel-hidden')).toBe('false');
+    select!.value = 'km';
+    select!.dispatchEvent(new dom.window.Event('change'));
+    expect(dom.window.document.querySelector('#known')?.textContent).toBe(translated);
+    expect(dom.window.document.title).toBe(translations.pages.find((page) => page.recordId === 'khmer-time-archive')!.title.km);
+    expect(legacyToggleClicks).toBe(1);
+    expect(dom.window.document.querySelector('#unknown')?.textContent).toBe('Uncatalogued runtime label');
+    const dynamicText = dom.window.document.createElement('p');
+    dynamicText.textContent = 'TIME PORTAL';
+    const dynamicButton = dom.window.document.createElement('button');
+    dynamicButton.setAttribute('aria-label', 'TIME PORTAL');
+    dom.window.document.body.append(dynamicText, dynamicButton);
+    await new Promise((resolveTick) => setTimeout(resolveTick, 0));
+    expect(dynamicText.textContent).toBe(translated);
+    expect(dynamicButton.getAttribute('aria-label')).toBe(translated);
+    expect(dom.window.document.documentElement.lang).toBe('km');
+    expect(dom.window.localStorage.getItem('cm-archive-language')).toBe('km');
+    expect(dom.window.document.querySelector('#cm-archive-language-note')?.textContent).toBe(translations.notice.km);
+    dom.window.document.querySelector<HTMLButtonElement>('.cm-language-hide')!.click();
+    expect(panel?.hidden).toBe(true);
+    expect(launcher?.hidden).toBe(false);
+    expect(dom.window.localStorage.getItem('cm-archive-language-panel-hidden')).toBe('true');
+    launcher!.click();
+    expect(panel?.hidden).toBe(false);
+    expect(launcher?.hidden).toBe(true);
+    expect(dom.window.localStorage.getItem('cm-archive-language-panel-hidden')).toBe('false');
+
+    select!.value = 'en';
+    select!.dispatchEvent(new dom.window.Event('change'));
+    expect(dom.window.document.querySelector('#known')?.textContent).toBe('TIME PORTAL');
+    expect(dynamicText.textContent).toBe('TIME PORTAL');
+    expect(dynamicButton.getAttribute('aria-label')).toBe('TIME PORTAL');
+    expect(dom.window.document.title).toBe('English page title');
+    expect(dom.window.document.documentElement.lang).toBe('en');
+    expect(legacyToggleClicks).toBe(2);
+    dom.window.close();
   });
 
   it('provides complete English and Khmer draft text for each shared interface phrase', () => {

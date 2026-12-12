@@ -87,7 +87,7 @@ describe('Preah Vihear and Royal Palace heritage routes', () => {
     const timeline = readPublic('subjects/khmer-time-archive.html');
     expect(archive).toContain('href="./royal-palace-3d.html"');
     expect(timeline).toContain('href="./royal-palace-3d.html"');
-    const palaceInline = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].at(-1)?.[1] ?? '';
+    const palaceInline = [...html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)].at(-1)?.[1] ?? '';
     expect(() => new vm.Script(palaceInline, { filename: 'royal-palace-3d-inline.js' })).not.toThrow();
 
     const doc = new DOMParser().parseFromString(html, 'text/html');
