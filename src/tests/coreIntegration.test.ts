@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { createCoreMemory } from '../lib/coreMemory';
-import { readUniverseMemory } from '../lib/coreMemoryCatalog';
+import { readUniverseMemory } from '../lib/coreUniverseCatalog';
 import { decideCore, type DecisionContext } from '../lib/coreDecision';
 import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { hasRecommendationEvidence, subscribeDecisionRefresh } from '../lib/coreIntegration';

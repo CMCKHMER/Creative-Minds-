@@ -1,6 +1,5 @@
 import { connectCoreKnowledge } from './lib/coreKnowledge';
-import { decideCore, readCoreSurvey, type CoreAccess, type DecisionContext, type SurveyBearing } from './lib/coreDecision';
-import { readUniverseMemory } from './lib/coreMemoryCatalog';
+import type { CoreAccess, DecisionContext, SurveyBearing } from './lib/coreDecision';
 import { connectCoreMemory, coreMemory, importStandaloneMemory, memoryOwner } from './lib/coreMemory';
 import { reportUniverse, selectUniverseRoute, universeRoute } from './lib/universeInteractions';
 /*
@@ -16,7 +15,6 @@ import { TestThanksOverlay } from './components/TestThanksOverlay';
 import { TickerBanner } from './components/TickerBanner';
 import { QuickDrawer } from './components/QuickDrawer';
 import { Footer } from './components/Footer';
-import { TeacherToolsPage } from './components/TeacherTools';
 import { NewsSidePanel, NewsPage } from './components/NewsWindow';
 import { LazyMount } from './components/LazyMount';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -48,7 +46,6 @@ import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHa
 import { ProgressProvider, useProgress } from './hooks/useProgress';
 import { SPEAKING_PRACTICE } from './lib/coreSearch';
 import { EventHorizon } from './components/EventHorizon';
-import { CommandPalette } from './components/CommandPalette';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, KHMER_SUBJECT_PAGES, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import { navigateToRegisteredVoicePage } from './lib/voiceCore/registeredRouteNavigation';
 import type { PortalOrigin } from './lib/portalFlight';
@@ -110,6 +107,8 @@ const MiniMockTest = lazy(() => retryImport(() => import('./components/MiniMockT
 const LibraryPage = lazy(() => retryImport(() => import('./components/LibraryPage')).then(m => ({ default: m.LibraryPage })));
 const LearningGamesPage = lazy(() => retryImport(() => import('./components/LearningGamesPage')).then(m => ({ default: m.LearningGamesPage })));
 const BrainLoungePage = lazy(() => retryImport(() => import('./components/BrainLoungePage')).then(m => ({ default: m.BrainLoungePage })));
+const TeacherToolsPage = lazy(() => retryImport(() => import('./components/TeacherTools')).then(m => ({ default: m.TeacherToolsPage })));
+const CommandPalette = lazy(() => retryImport(() => import('./components/CommandPalette')).then(m => ({ default: m.CommandPalette })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
 
@@ -378,17 +377,25 @@ function AppBody() {
   const classroom = memberAuth.status === 'active' || account ? true : undefined;
   const rolesReady = firebaseAuth.hydrated && (memberAuth.status !== 'loading' || Boolean(firebaseAuth.session));
   const crossings = progress?.horizon.crossings.length;
-  const decisionContext = useCallback((): DecisionContext => {
+  const decisionContext = useCallback(async (): Promise<DecisionContext> => {
+    const [universeCatalog, coreDecision] = await Promise.all([
+      import('./lib/coreUniverseCatalog'),
+      import('./lib/coreDecision'),
+    ]);
     const access: CoreAccess = isAwaitingTeacherVerification(firebaseAuth.session) ? {}
       : { teacher: rolesReady ? teacher : undefined, member: rolesReady ? member : undefined,
         account: firebaseAuth.hydrated ? account : undefined, planner: firebaseAuth.hydrated ? planner : undefined,
         admin: firebaseAuth.hydrated ? admin : undefined, classroom };
-    return { location: route, memory: coreMemory.getSnapshot(), catalog: readUniverseMemory(),
-      access, survey: readCoreSurvey(coreDialogueReady), crossings, now: Date.now() };
+    return { location: route, memory: coreMemory.getSnapshot(), catalog: universeCatalog.readUniverseMemory(),
+      access, survey: coreDecision.readCoreSurvey(coreDialogueReady), crossings, now: Date.now() };
   }, [route, firebaseAuth.session, firebaseAuth.hydrated, rolesReady, teacher, member, account, planner, admin, classroom, coreDialogueReady, crossings]);
-  const decideSelectedRoute = useCallback((id: string) => decideCore(decisionContext(), { type: 'selected', route: id }), [decisionContext]);
-  const showSurvey = useCallback(({ ring, signal }: SurveyBearing) => {
+  const decideSelectedRoute = useCallback(async (id: string) => {
+    const [coreDecision, context] = await Promise.all([import('./lib/coreDecision'), decisionContext()]);
+    return coreDecision.decideCore(context, { type: 'selected', route: id });
+  }, [decisionContext]);
+  const showSurvey = useCallback(async ({ ring, signal }: SurveyBearing) => {
     if (route !== 'home' || flight || !coreDialogueReady) return;
+    const { readCoreSurvey } = await import('./lib/coreDecision');
     const next = readCoreSurvey()?.signal;
     if (next?.ring === ring && next.signal === signal) setCoreSurvey({ ring, signal });
   }, [route, flight, coreDialogueReady]);
@@ -646,7 +653,13 @@ function AppBody() {
         onClose={() => setQuickDrawerOpen(false)}
         onSelectAction={handleQuickLinkSelect}
       />
-      <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} onNavigateVoice={navigateVoiceRoute} onOpenVoicePanel={openCore} decisionContext={decisionContext} />
+      {paletteOpen && (
+        <ErrorBoundary variant="silent" label="command-palette">
+          <Suspense fallback={null}>
+            <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} onNavigateVoice={navigateVoiceRoute} onOpenVoicePanel={openCore} decisionContext={decisionContext} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       {authModal}
     </div>
   );
@@ -916,15 +929,21 @@ function AppBody() {
       />
 
       {/* ⌘K command palette — the fastest route to any of the 27 pages. */}
-      <CommandPalette
-        open={paletteOpen}
-        atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas}
-        onClose={closeCore}
-        onOpenPage={chooseCoreDestination}
-        onNavigateVoice={navigateVoiceRoute}
-        onOpenVoicePanel={openCore}
-        decisionContext={decisionContext} onShowSurvey={showSurvey}
-      />
+      {paletteOpen && (
+        <ErrorBoundary variant="silent" label="command-palette">
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={paletteOpen}
+              atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas}
+              onClose={closeCore}
+              onOpenPage={chooseCoreDestination}
+              onNavigateVoice={navigateVoiceRoute}
+              onOpenVoicePanel={openCore}
+              decisionContext={decisionContext} onShowSurvey={showSurvey}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       {/* Teacher Free Pass Modal — uses Firebase Authentication (Email/Password
           + Google), independent of the Supabase member-entitlement flow that

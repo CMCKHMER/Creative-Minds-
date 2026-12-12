@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { CORE_MEMORY_ACCOUNT_PREFIX, CORE_MEMORY_SESSION_KEY, createCoreMemory, memoryOwner } from '../lib/coreMemory';
-import { readUniverseMemory } from '../lib/coreMemoryCatalog';
+import { readUniverseMemory } from '../lib/coreUniverseCatalog';
 import type { RecordedInteraction } from '../lib/universeInteractions';
 
 function harness() {
