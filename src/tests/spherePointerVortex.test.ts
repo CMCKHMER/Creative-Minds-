@@ -45,5 +45,8 @@ describe('immersive sphere vortex and pointer response', () => {
     expect(spherePage).toContain('vec2 starQ=q-normalize(away+vec2(0.00001))*scatter');
     expect(spherePage).toContain('float knot=arms*lanes*cloud*fade;');
     expect(spherePage).toContain('!REDUCED && mouse.ndc.x > -1.5');
+    expect(spherePage).toContain('pointsMaterial(0, 1, true, false, true)');
+    expect(spherePage).toContain('clip.xy+=normalize(away+vec2(0.00001))*disperse*0.27*clip.w');
+    expect(spherePage).toContain('uPointerActive.value = damp(stars.material.uniforms.uPointerActive.value, starDisperseTarget, 7.2, dt)');
   });
 });
