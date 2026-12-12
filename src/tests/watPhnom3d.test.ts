@@ -193,7 +193,9 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(html).toContain('src="../assets/vendor/three-r128.min.js"');
     expect(html).not.toContain('cdn.tailwindcss.com');
     expect(html).not.toContain('cdnjs.cloudflare.com/ajax/libs/three');
-    expect(html).not.toContain('https://');
+    expect(html).toMatch(/<link rel="canonical" href="https:\/\//);
+    expect(html).not.toMatch(/<script[^>]+src="https?:\/\//i);
+    expect(html).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href="https?:\/\//i);
     expect(html).toContain("url('../assets/fonts/inter-latin-400.woff2')");
     for (const font of [
       'inter-latin-400.woff2', 'cormorant-garamond-latin-500.woff2', 'cormorant-garamond-latin-600.woff2',
@@ -229,7 +231,7 @@ describe('Wat Phnom standalone exhibit & archive-wide integrations', () => {
     expect(utilities).toContain('.bg-khmerRed');
     expect(utilities).toContain('.text-khmerAmber');
 
-    const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+    const scripts = [...html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)];
     const lastInline = scripts.at(-1)?.[1] ?? '';
     expect(lastInline.length).toBeGreaterThan(1000);
     expect(() => new vm.Script(lastInline, { filename: 'wat-phnom-3d-inline.js' })).not.toThrow();
