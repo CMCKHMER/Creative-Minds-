@@ -1637,13 +1637,27 @@ function buildHolo(isRefl) {
   SECTIONS.forEach(function (s, i) {
     var color = new THREE.Color(s.color);
     var ringColor = new THREE.Color(s.ringColor || s.color);
+    var orbit = new THREE.Group();
+    var orbitRingMat = new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: refl ? 0.22 : 0.48, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+    var orbitRing = new THREE.Mesh(torusGeo(0.205, 0.0045), orbitRingMat);
+    orbitRing.renderOrder = 8;
+    orbit.add(orbitRing);
+    var orbitLight = new THREE.Sprite(spriteMat(texGlow, new THREE.Color(0xe9faff), refl));
+    orbitLight.scale.setScalar(0.052);
+    orbitLight.renderOrder = 9;
+    orbit.add(orbitLight);
+    var orbitSpark = new THREE.Sprite(spriteMat(texGlow, ringColor, refl));
+    orbitSpark.scale.setScalar(0.032);
+    orbitSpark.renderOrder = 9;
+    orbit.add(orbitSpark);
     var node = {
       glow: new THREE.Sprite(spriteMat(texGlow, color, refl)),
       core: new THREE.Sprite(spriteMat(texGlow, new THREE.Color(0xffffff), refl)),
       ring: new THREE.Sprite(spriteMat(texRing, ringColor, refl)),
-      sats: []
+      orbit: orbit, orbitRing: orbitRing, orbitRingMat: orbitRingMat, orbitBaseOpacity: refl ? 0.22 : 0.48, orbitLight: orbitLight, orbitSpark: orbitSpark,
+      orbitPhase: i * 2.31 + (refl ? 1.2 : 0), sats: []
     };
-    G.add(node.glow); G.add(node.core); G.add(node.ring);
+    G.add(node.glow); G.add(node.core); G.add(node.ring); G.add(node.orbit);
     if (!isRefl) {
       node.hit = new THREE.Mesh(geoHit, matHit); node.hit.visible = false; node.hit.userData.nodeIndex = i; G.add(node.hit);
     }
@@ -3147,7 +3161,7 @@ var search = { active: false, q: '', scores: SECTIONS.map(function () { return 0
 var trail = [], trailArcs = [], trailRings = [];
 var pointers = new Map(), pinchDist = 0, touchMode = 'rotate', touchScrollVelocity = 0;
 var raycaster = new THREE.Raycaster(), _sphere = new THREE.Sphere(new THREE.Vector3(), R), _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_Y),
-  _rayPt = new THREE.Vector3(), _floorPt = new THREE.Vector3(0, 0, 99), _tmp = new THREE.Vector3(), _tmp2 = new THREE.Vector3(), _tmp3 = new THREE.Vector3();
+  _rayPt = new THREE.Vector3(), _floorPt = new THREE.Vector3(0, 0, 99), _tmp = new THREE.Vector3(), _tmp2 = new THREE.Vector3(), _tmp3 = new THREE.Vector3(), _nodeBasis = new THREE.Matrix4();
 var ALL_POINTS_MATS = [], pointsScale = 500;
 var hitList = [], time = 0;
 
@@ -3954,6 +3968,19 @@ function applyHolo(h, dt, hoverAmt) {
     n.core.position.copy(d.pos); n.core.scale.setScalar(0.11 * (1 + 0.5 * d.hover) * (1 + 0.45 * d.focus) * intro); n.core.material.opacity = f * 0.95;
     n.ring.position.copy(d.pos); n.ring.scale.setScalar(0.56 * (1 + 0.45 * d.hover) * (1 + 0.45 * d.focus) * (1 + 0.3 * d.search) * intro);
     n.ring.material.rotation += (REDUCED ? 0 : dt) * (0.12 + d.hover * 0.12 + d.focus * 0.12); n.ring.material.opacity = f * 0.6;
+    // Category markers get a subtle tilted planetary track. The label is a
+    // separate DOM layer, so its lettering stays upright while the orbit lights
+    // make one slow revolution around the button surface.
+    n.orbit.position.copy(d.pos);
+    _nodeBasis.makeBasis(d.u, d.v, d.dir);
+    n.orbit.quaternion.setFromRotationMatrix(_nodeBasis);
+    n.orbit.rotateZ((REDUCED ? 0 : time * (0.19 + (i % 3) * 0.018)) + n.orbitPhase);
+    n.orbit.scale.setScalar((0.9 + 0.35 * d.hover + 0.28 * d.focus) * intro);
+    n.orbitRingMat.opacity = f * (n.orbitBaseOpacity + 0.12 * boost);
+    n.orbitLight.position.set(0.205, 0, 0.012);
+    n.orbitLight.material.opacity = f * (0.72 + 0.15 * d.breath + 0.18 * boost);
+    n.orbitSpark.position.set(-0.205, 0, -0.012);
+    n.orbitSpark.material.opacity = f * (0.48 + 0.16 * boost);
     if (n.hit) n.hit.position.copy(d.pos);
     d.sats.forEach(function (sat, j) {
       var sn = n.sats[j];
