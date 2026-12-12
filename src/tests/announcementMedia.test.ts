@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  excerpt, hostLabel, linkify, parseVideo, postAppUrl, postIdFromSearch, postSharePageUrl, safeHttpUrl, shareTargets, siteFolderOf, URL_MAX,
+  documentPreviewUrl, excerpt, hostLabel, linkify, parseVideo, postAppUrl, postIdFromSearch, postSharePageUrl, safeHttpUrl, shareTargets, siteFolderOf, URL_MAX,
 } from '../lib/announcementMedia';
 import { uploadProblem, VIDEO_MAX_BYTES, videoDownloadUrl, videoFileProblem, videoObjectPath } from '../lib/announcementVideo';
 import { parseAnnouncementDoc } from '../components/AnnouncementBoard';
@@ -33,6 +33,21 @@ describe('which addresses a post may carry', () => {
 
   it('shows where a link goes', () => {
     expect(hostLabel('https://www.facebook.com/cmc')).toBe('facebook.com');
+  });
+});
+
+describe('document links can open in an in-page preview', () => {
+  it('previews PDFs and Google Drive or Docs files safely', () => {
+    expect(documentPreviewUrl('https://school.example/resources/guide.pdf?download=0')).toBe('https://school.example/resources/guide.pdf?download=0');
+    expect(documentPreviewUrl('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing')).toBe('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/preview');
+    expect(documentPreviewUrl('https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit?usp=sharing')).toBe('https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/preview');
+    expect(documentPreviewUrl('https://docs.google.com/presentation/u/0/d/1AbCdEfGhIjKlMnOp/edit')).toBe('https://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOp/preview');
+  });
+
+  it('does not embed arbitrary pages or unsafe addresses', () => {
+    expect(documentPreviewUrl('https://example.com/news')).toBeNull();
+    expect(documentPreviewUrl('javascript:alert(1)')).toBeNull();
+    expect(documentPreviewUrl('https://docs.google.com.evil.example/document/d/1AbCdEfGhIjKlMnOp/edit')).toBeNull();
   });
 });
 

@@ -146,3 +146,17 @@ describe('announcement writes use a refreshed token', () => {
     expect(boardSrc).toContain('Verify your email to publish.');
   });
 });
+
+describe('announcement posts open full media in an accessible viewer', () => {
+  const boardSrc = readFileSync(new URL('../components/AnnouncementBoard.tsx', import.meta.url), 'utf8');
+
+  it('provides image zoom, a full-post action, and a document preview frame', () => {
+    expect(boardSrc).toContain('data-testid="post-image-open"');
+    expect(boardSrc).toContain('data-testid="post-expand-open"');
+    expect(boardSrc).toContain('data-testid="announcement-viewer"');
+    expect(boardSrc).toContain('data-testid="announcement-full-image"');
+    expect(boardSrc).toContain('data-testid="announcement-document-frame"');
+    expect(boardSrc).toContain('aria-modal="true"');
+    expect(boardSrc).toContain("if (event.key === 'Escape') setViewer(null)");
+  });
+});
