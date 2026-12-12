@@ -37,4 +37,13 @@ describe('immersive sphere vortex and pointer response', () => {
     expect(spherePage).toContain("el.className = 'node-label'");
     expect(spherePage).toContain("d.el.style.transform = 'translate3d('");
   });
+
+  it('disperses galaxy stars around the live pointer while leaving the spiral gas intact', () => {
+    expect(spherePage).toContain('function updateGalaxyPointer(dt)');
+    expect(spherePage).toContain('galaxyPointerRaycaster.intersectObject(body.mesh, false)[0]');
+    expect(spherePage).toContain('uniforms.uPointerActive.value = damp');
+    expect(spherePage).toContain('vec2 starQ=q-normalize(away+vec2(0.00001))*scatter');
+    expect(spherePage).toContain('float knot=arms*lanes*cloud*fade;');
+    expect(spherePage).toContain('!REDUCED && mouse.ndc.x > -1.5');
+  });
 });
