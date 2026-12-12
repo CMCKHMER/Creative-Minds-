@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { buildUniverseGraph, createUniverseGraph, graphActivityRoute, graphActivitySkills, graphKey as k, projectLearnerGraph, projectRecommendation } from '../lib/universeGraph';
 import { createCoreMemory } from '../lib/coreMemory';
 import { decideCore } from '../lib/coreDecision';
-import { readUniverseMemory } from '../lib/coreMemoryCatalog';
+import { readUniverseMemory } from '../lib/coreUniverseCatalog';
 
 const fixture = { window: {} as Window, document: { currentScript: { hasAttribute: () => true } } };
 runInNewContext(readFileSync('public/assets/js/cmc-galaxy-worlds.js', 'utf8'), fixture);

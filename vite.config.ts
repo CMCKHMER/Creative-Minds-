@@ -30,15 +30,15 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          // Keep the Firebase SDK family OUT of the eager vendor chunk: the
-          // app dynamic-imports firebase (src/lib/firebase.ts lazy getters),
-          // and rollup only honors that if manualChunks does not force these
-          // modules into the always-loaded vendor bundle.
-          // Same for the 3D chess family (three.js + react-three-fiber +
-          // drei + chess.js + their helper packages): only the Brain Lounge
-          // chess cartridge imports them, so they must stay inside its lazy
-          // chunk (~1.4 MB of three.js must not land on every visitor).
-          if (/[\\/](firebase|@firebase|@grpc|protobufjs|@protobufjs|@google|faye-websocket|three|@react-three|chess\.js|troika|maath|camera-controls|@use-gesture|its-fine|suspend-react|react-use-measure|zustand|stats-gl|stats\.js|meshline|bidi-js|glsl-noise|glsl-tokenizer|@monogrid|detect-gpu|three-mesh-bvh|tunnel-rat|fflate|draco3d|potpack|webgl-sdf|hls\.js|@mediapipe|use-sync-external-store|utility-types)/.test(id)) {
+          // Keep feature-only SDKs OUT of the eager vendor chunk: Firebase
+          // and PDF.js are dynamically imported by their routes/readers, while
+          // confetti is only used by the student-demo modal. Rollup otherwise
+          // honors manualChunks by pulling them into the always-loaded vendor
+          // bundle, along with Firebase's transitive regex and IndexedDB libs.
+          // Same for the 3D chess family (three.js + react-three-fiber + drei
+          // + chess.js + helper packages): only the Brain Lounge cartridge
+          // imports them, so they stay inside its lazy chunk.
+          if (/[\\/](firebase|@firebase|@grpc|protobufjs|@protobufjs|@google|faye-websocket|pdfjs-dist|canvas-confetti|re2js|idb|three|@react-three|chess\.js|troika|maath|camera-controls|@use-gesture|its-fine|suspend-react|react-use-measure|zustand|stats-gl|stats\.js|meshline|bidi-js|glsl-noise|glsl-tokenizer|@monogrid|detect-gpu|three-mesh-bvh|tunnel-rat|fflate|draco3d|potpack|webgl-sdf|hls\.js|@mediapipe|use-sync-external-store|utility-types)/.test(id)) {
             return undefined;
           }
           return "vendor";

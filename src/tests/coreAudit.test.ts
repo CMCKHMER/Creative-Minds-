@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCoreMemory, CORE_MEMORY_ACCOUNT_PREFIX, CORE_MEMORY_SESSION_KEY, type MemoryScope } from '../lib/coreMemory';
 import { decideCore, type DecisionContext } from '../lib/coreDecision';
-import { readUniverseMemory } from '../lib/coreMemoryCatalog';
+import { readUniverseMemory } from '../lib/coreUniverseCatalog';
 import { universeRoute } from '../lib/universeInteractions';
 
 function device() {
