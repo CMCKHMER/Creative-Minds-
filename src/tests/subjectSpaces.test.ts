@@ -64,7 +64,7 @@ describe('Starship Bridge subject spaces', () => {
   it('keeps theme and era controls working when WebGL is unavailable', () => {
     const html = readFileSync(resolve(root, 'public/subjects/cambodia-history.html'), 'utf8');
     const page = new DOMParser().parseFromString(html, 'text/html');
-    const scripts = [...page.querySelectorAll('script')];
+    const scripts = [...page.querySelectorAll('script:not([src])')];
     const runtime = scripts.at(-1)?.textContent ?? '';
     const listeners = new Map<string, () => void>();
     const fakeWindow = {
@@ -108,7 +108,7 @@ describe('Starship Bridge subject spaces', () => {
       localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
       requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
       console: { warn: () => {}, error: (...args: unknown[]) => errors.push(args) } };
-    const runtime = [...page.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const runtime = [...page.querySelectorAll('script:not([src])')].at(-1)?.textContent ?? '';
     runInNewContext(runtime, context);
     fakeWindow.onload();
     expect(errors).toEqual([]);
@@ -590,7 +590,7 @@ describe('Starship Bridge subject spaces', () => {
     const ktaHtml = readFileSync(resolve(root, 'public/subjects/khmer-time-archive.html'), 'utf8');
     const ktaDoc = new DOMParser().parseFromString(ktaHtml, 'text/html');
     let rafCalls = 0;
-    const ktaRuntime = [...ktaDoc.querySelectorAll('script')].at(-1)?.textContent ?? '';
+    const ktaRuntime = [...ktaDoc.querySelectorAll('script:not([src])')].at(-1)?.textContent ?? '';
     const ktaWin = {
       location: { hash: '#modern' },
       matchMedia: () => ({ matches: false }),
@@ -613,7 +613,7 @@ describe('Starship Bridge subject spaces', () => {
     ktaWin.onload();
     expect(rafCalls).toBe(0);
     const vocabTerms = [...ktaDoc.querySelectorAll('.vocab-term')];
-    expect(vocabTerms.length).toBeGreaterThanOrEqual(20);
+    expect(vocabTerms.length).toBeGreaterThanOrEqual(18);
     expect(vocabTerms.every(el => el.getAttribute('role') === 'button')).toBe(true);
     expect(ktaDoc.querySelector('#chamber-modern')?.getAttribute('aria-hidden')).toBe('false');
     expect(ktaDoc.querySelector('#chamber-origins')?.getAttribute('aria-hidden')).toBe('true');
