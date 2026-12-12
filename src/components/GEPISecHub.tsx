@@ -27,7 +27,7 @@ const PROGRAMS: Program[] = [
     id: 'gep',
     name: 'GEP Level 9',
     level: 'General English Program · Level 9 · World Class 1',
-    description: "World Class 1 interactive Teacher's Book for Level 9 — all 12 units with vocabulary, grammar, listening, National Geographic readings, video guides, writing models, speaking tasks, and fluency boards, plus classroom answer keys and synced progress.",
+    description: "World Class 1's interactive 12-unit Teacher's Book plus a combined World Class 2 hub. World Class 2 includes complete Book 1 lessons for Units 1–6 and the supplied Book 2B scope for Units 7–12; its separate lesson files were not included.",
     status: 'available',
     color: 'cyan',
     bgColor: 'from-cyan-400/[0.10] via-slate-900/90 to-sky-500/[0.08]',
@@ -40,6 +40,13 @@ const PROGRAMS: Program[] = [
         description: '157 vocabulary terms, 57 interactive checks (368 items), one-click Teacher Answer Keys, unit search, and live progress sync.',
         icon: BookMarked,
         teacherOnly: true,
+      },
+      {
+        title: "World Class 2 — Combined Teacher's Book",
+        href: './gep/world-class-2/index.html',
+        kind: "Combined Book 1 + Book 2B · Units 1–12",
+        description: 'Book 1 has full interactive lessons for Units 1–6. Book 2B’s six-unit outline is included; its separate lesson pages were not supplied.',
+        icon: BookOpen,
       },
     ],
   },
@@ -102,7 +109,7 @@ export function GEPISecHub() {
           <div className="max-w-3xl">
             <span className="cmc-eyebrow"><Layers3 className="h-3.5 w-3.5" aria-hidden="true" /> Academic Programs</span>
             <h2 id="gep-isec-hub-title" className="cmc-h2">GEP & ISEC<br /><span className="cmc-gradient-text">Program Resources.</span></h2>
-            <p className="cmc-lead">General English Program (GEP) and Intensive English Course (ISEC) materials for older learners — including the full 12-unit World Class 1 interactive Teacher&apos;s Book for GEP alongside TOEFL ITP plans, C2 grammar, listening with audio, and analytical reading for ISEC.</p>
+            <p className="cmc-lead">General English Program (GEP) and Intensive English Course (ISEC) materials for older learners — including interactive World Class 1 and combined World Class 2 Teacher&apos;s Books for GEP alongside TOEFL ITP plans, C2 grammar, listening with audio, and analytical reading for ISEC.</p>
           </div>
           <div className="flex max-w-md items-start gap-3 border-l border-cyan-200/25 pl-4 text-xs leading-relaxed text-slate-400 lg:mb-1">
             <Layers3 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
@@ -136,7 +143,7 @@ export function GEPISecHub() {
                   </div>
                   {isAvailable ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/20 bg-emerald-200/[0.06] px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-emerald-100 uppercase">
-                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />{program.id === 'gep' ? '12 units live' : `${program.resources.length} resources`}
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />{program.id === 'gep' ? '2 teacher books' : `${program.resources.length} resources`}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-white/8 bg-white/[0.025] px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] text-slate-500 uppercase">
@@ -185,7 +192,7 @@ export function GEPISecHub() {
         </Reveal>
 
         <Reveal className="mt-5">
-        <p className="flex items-start gap-2 text-[10px] leading-relaxed text-slate-600"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-300/60" aria-hidden="true" /><span>The GEP World Class 1 Teacher&apos;s Book (Units 1–12) and ISEC Bi-Weekly Planner pages open for verified teacher accounts, stay synced with your site dark/light theme, and include a quick link back to GEP &amp; ISEC. For younger learners (Kid 5–12), see the Kid Program section above.</span></p>
+        <p className="flex items-start gap-2 text-[10px] leading-relaxed text-slate-600"><Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-300/60" aria-hidden="true" /><span>World Class 1 and ISEC resources retain their existing teacher-access behavior. The combined World Class 2 hub includes full Book 1 lessons (Units 1–6) and the Book 2B outline (Units 7–12); the separate Book 2B lesson files were not included in the supplied source files. For younger learners (Kid 5–12), see the Kid Program section above.</span></p>
         </Reveal>
       </div>
     </section>

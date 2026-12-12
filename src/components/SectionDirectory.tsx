@@ -87,6 +87,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   onOpenAtlas?: () => void;
 }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
+  const sphereFrameReady = useRef(false);
   const progress = useProgress();
   const knowledge = progress?.knowledge;
   const recordDiscovery = progress?.recordDiscovery;
@@ -99,6 +100,38 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     );
   }, [galaxyActive, teacher, member, account, planner, admin, knowledge, discovered, transiting, horizon]);
   useLayoutEffect(syncGalaxy, [syncGalaxy]);
+
+  // Let the immersive sphere respond to the visitor's cursor even when the
+  // cursor is over the React hero content layered above its iframe. The child
+  // applies the coordinates with a slow spring; touch interaction stays native.
+  useEffect(() => {
+    const frame = sphereFrame.current;
+    const origin = window.location.origin;
+    if (!frame || origin === 'null') return;
+    const sendPointer = (payload: { type: string; active: boolean; x?: number; y?: number }) => {
+      if (!sphereFrameReady.current) return;
+      frame.contentWindow?.postMessage(payload, origin);
+    };
+    const resetPointer = () => sendPointer({ type: 'cmc-holo-pointer', active: false });
+    const followPointer = (event: PointerEvent) => {
+      if (!galaxyActive || event.pointerType === 'touch' || !window.innerWidth || !window.innerHeight) return;
+      sendPointer({
+        type: 'cmc-holo-pointer',
+        active: true,
+        x: Math.max(-1, Math.min(1, event.clientX / window.innerWidth * 2 - 1)),
+        y: Math.max(-1, Math.min(1, -(event.clientY / window.innerHeight) * 2 + 1)),
+      });
+    };
+    if (!galaxyActive) resetPointer();
+    window.addEventListener('pointermove', followPointer, { passive: true });
+    window.addEventListener('pointerleave', resetPointer);
+    window.addEventListener('blur', resetPointer);
+    return () => {
+      window.removeEventListener('pointermove', followPointer);
+      window.removeEventListener('pointerleave', resetPointer);
+      window.removeEventListener('blur', resetPointer);
+    };
+  }, [galaxyActive]);
 
   useEffect(() => {
     if (!coreDestination || !galaxyActive) return;
@@ -434,7 +467,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
-          onLoad={() => { syncGalaxy(); syncHeaderClearance(); syncVoice(); }}
+          onLoad={() => { sphereFrameReady.current = true; syncGalaxy(); syncHeaderClearance(); syncVoice(); }}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
           src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"
