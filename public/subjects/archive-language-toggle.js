@@ -96,10 +96,13 @@
       #cm-archive-language .cm-language-row { display: flex; align-items: center; gap: 9px; }
       #cm-archive-language label { font-weight: 700; white-space: nowrap; }
       #cm-archive-language select { min-width: 0; flex: 1; padding: 6px 8px; border: 1px solid #8796a5; border-radius: 7px; background: #fff; color: #17212c; font: inherit; }
+      #cm-archive-language .cm-language-hide, #cm-archive-language-launcher { border: 1px solid #8796a5; border-radius: 7px; background: #26384a; color: #fff; cursor: pointer; font: inherit; }
+      #cm-archive-language .cm-language-hide { width: 32px; height: 32px; flex: 0 0 32px; font-size: 20px; line-height: 1; }
       #cm-archive-language .cm-language-note { margin: 7px 0 0; color: #ffdf8b; font-size: 12px; }
-      #cm-archive-language .cm-language-note[hidden] { display: none; }
-      #cm-archive-language :focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
-      @media (max-width: 520px) { #cm-archive-language { right: 8px; bottom: 8px; width: min(330px, calc(100vw - 16px)); } }
+      #cm-archive-language .cm-language-note[hidden], #cm-archive-language-launcher[hidden] { display: none; }
+      #cm-archive-language :focus-visible, #cm-archive-language-launcher:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+      #cm-archive-language-launcher { position: fixed; z-index: 2147483000; right: 12px; bottom: 12px; min-width: 38px; min-height: 34px; padding: 4px 7px; border-radius: 18px; box-shadow: 0 2px 12px #0008; font-size: 11px; }
+      @media (max-width: 520px) { #cm-archive-language { right: 8px; bottom: 8px; width: min(330px, calc(100vw - 16px)); } #cm-archive-language-launcher { right: 8px; bottom: 8px; } }
     `;
     document.head.appendChild(style);
 
@@ -114,14 +117,33 @@
           <option value="en">English</option>
           <option value="km">ខ្មែរ — Khmer draft</option>
         </select>
+        <button class="cm-language-hide" type="button" aria-label="Hide language panel" title="Hide panel">×</button>
       </div>
       <p class="cm-language-note" id="cm-archive-language-note" role="status" aria-live="polite"></p>
     `;
-    document.body.appendChild(panel);
+    const launcher = document.createElement('button');
+    launcher.id = 'cm-archive-language-launcher';
+    launcher.type = 'button';
+    launcher.dataset.archiveLanguage = 'launcher';
+    launcher.setAttribute('aria-label', 'Show language panel / បង្ហាញផ្ទាំងភាសា');
+    launcher.title = 'Show language panel';
+    document.body.append(panel, launcher);
     const select = panel.querySelector('select');
     const note = panel.querySelector('.cm-language-note');
+    const hideButton = panel.querySelector('.cm-language-hide');
+    const setHidden = (hidden, moveFocus = true) => {
+      panel.hidden = hidden;
+      launcher.hidden = !hidden;
+      try { localStorage.setItem('cm-archive-language-panel-hidden', hidden ? 'true' : 'false'); } catch (_) { /* storage is optional */ }
+      if (moveFocus) (hidden ? launcher : select).focus();
+    };
+    hideButton.addEventListener('click', () => setHidden(true));
+    launcher.addEventListener('click', () => setHidden(false));
+    let initiallyHidden = false;
+    try { initiallyHidden = localStorage.getItem('cm-archive-language-panel-hidden') === 'true'; } catch (_) { /* private browsing */ }
+    setHidden(initiallyHidden, false);
     select.addEventListener('change', () => window.setArchiveLanguage(select.value));
-    return { select, note, disclosure: notice };
+    return { select, note, disclosure: notice, launcher };
   }
 
   window.__archiveLanguageReady = (async () => {
@@ -169,6 +191,8 @@
         if (syncNative && language !== next) syncLegacyControl(next);
         language = next;
         controls.select.value = next;
+        controls.launcher.textContent = next === 'km' ? 'ភាសា' : 'Lang';
+        controls.launcher.title = next === 'km' ? 'បង្ហាញផ្ទាំងភាសា' : 'Show language panel';
         controls.note.textContent = next === 'km'
           ? (controls.disclosure.km || 'ការបកប្រែជាភាសាខ្មែរនៅជាសេចក្ដីព្រាង និងមិនទាន់ពេញលេញទេ។ មាតិកាខ្លះអាចនៅជាភាសាអង់គ្លេស។')
           : (controls.disclosure.en || 'Khmer is draft copy and coverage is incomplete; some content may remain in English.');

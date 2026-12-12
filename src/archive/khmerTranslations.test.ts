@@ -117,6 +117,16 @@ describe('Khmer Archive translation catalog', () => {
     expect(dom.window.document.documentElement.lang).toBe('km');
     expect(dom.window.localStorage.getItem('cm-archive-language')).toBe('km');
     expect(dom.window.document.querySelector('#cm-archive-language-note')?.textContent).toBe(translations.notice.km);
+    const panel = dom.window.document.querySelector<HTMLElement>('#cm-archive-language');
+    const launcher = dom.window.document.querySelector<HTMLButtonElement>('#cm-archive-language-launcher');
+    dom.window.document.querySelector<HTMLButtonElement>('.cm-language-hide')!.click();
+    expect(panel?.hidden).toBe(true);
+    expect(launcher?.hidden).toBe(false);
+    expect(dom.window.localStorage.getItem('cm-archive-language-panel-hidden')).toBe('true');
+    launcher!.click();
+    expect(panel?.hidden).toBe(false);
+    expect(launcher?.hidden).toBe(true);
+    expect(dom.window.localStorage.getItem('cm-archive-language-panel-hidden')).toBe('false');
 
     select!.value = 'en';
     select!.dispatchEvent(new dom.window.Event('change'));
