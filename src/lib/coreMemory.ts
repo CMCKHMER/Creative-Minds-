@@ -1,6 +1,6 @@
 import { MINI_MOCK_SKILLS } from '../data/miniMockTest';
 import { ACHIEVEMENTS } from './progress';
-import { knownArtifact, knownDestination, knownRoute, memoryPathway, practiceSkills, readUniverseMemory } from './coreMemoryCatalog';
+import { knownArtifact, knownDestination, knownRoute, memoryPathway, practiceSkills } from './coreMemoryCatalog';
 import { subscribeCoreInteractions, takeStandaloneInteractions, type RecordedInteraction } from './universeInteractions';
 
 export type MemoryOwner = `${'firebase' | 'supabase'}:${string}`;
@@ -298,7 +298,10 @@ export const coreMemory = createCoreMemory({
   now: Date.now,
 });
 /** Core clients can read a point-in-time view without accessing auth or storage directly. */
-export const getCoreMemory = () => readonlySnapshot({ ...coreMemory.getSnapshot(), universe: readUniverseMemory() });
+export const getCoreMemory = async () => {
+  const { readUniverseMemory } = await import('./coreUniverseCatalog');
+  return readonlySnapshot({ ...coreMemory.getSnapshot(), universe: readUniverseMemory() });
+};
 export function importStandaloneMemory() {
   const scope = coreMemory.getScope();
   if (scope !== undefined) takeStandaloneInteractions(scope).forEach(coreMemory.observe);

@@ -1,6 +1,5 @@
 import { buildSphereCatalogSyncPayload, detectFreshCatalogUpdates, subscribeCoreKnowledge } from '../lib/coreKnowledge';
 import { coreVoicePreferences, connectCoreVoicePreferences, type CoreVoiceMode } from '../lib/coreVoicePreferences';
-import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { coreMemory, type MemoryScope } from '../lib/coreMemory';
 import { hasRecommendationEvidence, subscribeDecisionRefresh } from '../lib/coreIntegration';
 import type { CoreDecision, SurveyBearing } from '../lib/coreDecision';
@@ -78,7 +77,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   admin?: boolean;
   coreDestination?: { route: string; title: string } | null;
   onCoreDialogueReady?: () => void;
-  decideSelectedRoute?: (route: string) => CoreDecision;
+  decideSelectedRoute?: (route: string) => Promise<CoreDecision>;
   decisionScope?: MemoryScope;
   coreSurvey?: SurveyBearing | null;
   transiting?: boolean;
@@ -210,12 +209,20 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       }
       if (message.type === 'cmc-core-decision-request') {
         if (!galaxyActive || transiting || !decideSelectedRoute || typeof message.route !== 'string' || !Number.isSafeInteger(message.requestId)) return;
-        const decision = decideSelectedRoute(message.route);
-        // Only display data crosses the bridge, never an action, raw evidence, or score.
-        sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-core-decision', route: message.route,
-          requestId: message.requestId, reason: decision.reason, confidence: decision.confidence,
-          recommended: hasRecommendationEvidence(decision),
-          why: explainCoreEvidence(decision) }, window.location.origin);
+        const requestedRoute = message.route;
+        const requestId = message.requestId;
+        const target = event.source;
+        void Promise.all([decideSelectedRoute(requestedRoute), import('../lib/coreDecisionVoice')]).then(([decision, decisionVoice]) => {
+          const frame = sphereFrame.current;
+          if (!frame || frame.contentWindow !== target || !frame.contentWindow) return;
+          // Only display data crosses the bridge, never an action, raw evidence, or score.
+          frame.contentWindow.postMessage({ type: 'cmc-core-decision', route: requestedRoute,
+            requestId, reason: decision.reason, confidence: decision.confidence,
+            recommended: hasRecommendationEvidence(decision),
+            why: decisionVoice.explainCoreEvidence(decision) }, window.location.origin);
+        }).catch(() => {
+          // A failed on-demand recommendation chunk leaves ordinary navigation usable.
+        });
         return;
       }
       if (message.type === 'cmc-core-dialogue-mode') {

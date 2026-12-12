@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { decideCore, type DecisionContext } from '../lib/coreDecision';
 import { explainCoreEvidence } from '../lib/coreDecisionVoice';
 import { createCoreMemory } from '../lib/coreMemory';
-import { readUniverseMemory } from '../lib/coreMemoryCatalog';
+import { readUniverseMemory } from '../lib/coreUniverseCatalog';
 import { searchCore, CORE_RECOMMENDATION_SCORE } from '../lib/coreSearch';
 
 const game = 'game:affix-architect';

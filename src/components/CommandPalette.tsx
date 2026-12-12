@@ -53,7 +53,7 @@ interface CommandPaletteProps {
   onOpenPage: (id: string) => void;
   onNavigateVoice?: (routeId: string, signal: AbortSignal) => Promise<boolean>;
   onOpenVoicePanel?: () => void;
-  decisionContext?: () => DecisionContext;
+  decisionContext?: () => DecisionContext | Promise<DecisionContext>;
   onShowSurvey?: (bearing: SurveyBearing) => void;
 }
 
@@ -77,6 +77,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const listId = useId();
   const preference = useSyncExternalStore(coreVoicePreferences.subscribe, coreVoicePreferences.getSnapshot, coreVoicePreferences.getSnapshot);
   const voiceResources = getVoiceResources(resolveVoiceLanguage(typeof document === 'undefined' ? undefined : document.documentElement.lang));
+  const [decisionSnapshot, setDecisionSnapshot] = useState<{ factory: NonNullable<CommandPaletteProps['decisionContext']>; context: DecisionContext } | null>(null);
   const [voiceReply, setVoiceReply] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [voiceState, setVoiceState] = useState<VoiceState>('IDLE');
@@ -269,6 +270,16 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     void knowledgeVersion;
     return getAdaptiveCorePrompts(memory.session.recentDestinations);
   }, [knowledgeVersion, memory.session.recentDestinations]);
+  useEffect(() => {
+    if (!open || atlas || !decisionContext) return;
+    let active = true;
+    void Promise.resolve().then(() => decisionContext()).then((context) => {
+      if (active) setDecisionSnapshot({ factory: decisionContext, context });
+    }).catch(() => {
+      // Search and direct navigation still work if the recommendation data chunk is unavailable.
+    });
+    return () => { active = false; };
+  }, [open, atlas, decisionContext]);
 
   const destinations = useMemo(() => atlasDestinations(admin), [admin]);
   // This list belongs to the current tab and account, not the browser-wide Flight Log.
@@ -278,7 +289,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     .filter((page): page is SitePage => Boolean(page)).slice(0, 4);
   const charted = useMemo(() => new Set(progress?.state.seen ?? []), [progress?.state.seen]);
   const searchCandidates = hits.filter(({ score, page }) => score === CORE_RECOMMENDATION_SCORE && (admin || page.id !== 'users-admin')).map(({ page }) => page.id);
-  const context = open && !atlas ? decisionContext?.() : undefined;
+  const context = open && !atlas && decisionSnapshot?.factory === decisionContext ? decisionSnapshot?.context : undefined;
   const request = query.trim() ? { type: 'search' as const, candidates: searchCandidates, contentIds: context ? searchContent(buildContentIndex(context.catalog), query) : [] } : { type: 'next' as const };
   const decision = context ? decideCore(context, request) : undefined;
   const action = decision?.action;
@@ -291,9 +302,10 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     (decision.kind === 'PRACTICE' || decision.kind === 'EXPLORE' || decision.kind === 'REVIEW' || decision.kind === 'CREATE')
     ? JSON.stringify([decision.kind, nextAction.route, decision.content ?? null, context?.location ?? null, coreMemory.getScope()]) : '';
   const ratingIdentity = coreMemory.captureIdentity();
-  const rate = (response: 'helpful' | 'not-for-me') => {
+  const rate = async (response: 'helpful' | 'not-for-me') => {
     if (!ratingKey || ratedRef.current === ratingKey || !decision || !nextAction || nextAction.type !== 'open-route' || !decisionContext) return;
-    const latestContext = decisionContext();
+    let latestContext: DecisionContext;
+    try { latestContext = await decisionContext(); } catch { return; }
     const current = decideCore(latestContext);
     if (latestContext.location !== context?.location || current.kind !== decision.kind || current.action?.type !== 'open-route' || current.action.route !== nextAction.route || JSON.stringify(current.content ?? null) !== JSON.stringify(decision.content ?? null) || !ratingIdentity()) return;
     if (decision.kind !== 'PRACTICE' && decision.kind !== 'EXPLORE' && decision.kind !== 'REVIEW' && decision.kind !== 'CREATE') return;
@@ -349,14 +361,18 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     onClose();
   };
 
-  const choose = (page: SitePage | undefined) => {
+  const choose = async (page: SitePage | undefined) => {
     microphone.cancel(); stopReply();
     rememberSearch(page?.id);
     if (!page) return;
     if (query.trim()) coreAdaptiveVocabulary.learn(query, page.id);
     if (query.trim() && decision?.content && page.id === suggestedPage?.id && decisionContext) {
-      const latest = decideCore(decisionContext(), request);
-      if (JSON.stringify(latest.content ?? null) !== JSON.stringify(decision.content) || latest.action?.type !== 'open-route' || latest.action.route !== page.id) return;
+      try {
+        const latest = decideCore(await decisionContext(), request);
+        if (JSON.stringify(latest.content ?? null) !== JSON.stringify(decision.content) || latest.action?.type !== 'open-route' || latest.action.route !== page.id) return;
+      } catch {
+        return;
+      }
     }
     if (!(suggestedPage?.id === page.id && context?.location === page.id && action?.type !== 'view-access')) {
       selectUniverseRoute(page.id, atlas ? 'atlas' : 'core');
@@ -364,10 +380,11 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     }
     onClose();
   };
-  const acceptNext = () => {
+  const acceptNext = async () => {
     if (!nextAction || !decisionContext) return;
     // Re-run the application rule against current access/memory before using a CTA.
-    const latestDecision = decideCore(decisionContext());
+    let latestDecision;
+    try { latestDecision = decideCore(await decisionContext()); } catch { return; }
     const latest = latestDecision.action;
     if (!latest || latest.type !== nextAction.type || JSON.stringify(latestDecision.content ?? null) !== JSON.stringify(decision?.content ?? null)) return;
     if (latest.type === 'show-survey' && nextAction.type === 'show-survey' && latest.ring === nextAction.ring && latest.signal === nextAction.signal && onShowSurvey) {
