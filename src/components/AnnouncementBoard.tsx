@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
-  CalendarDays, ChevronDown, ChevronUp, ImagePlus, Loader2, LockKeyhole, Megaphone, Pencil, Pin, PinOff,
-  Plus, ShieldCheck, Trash2, Upload, Users, Video, X, Link2,
+  CalendarDays, ChevronDown, ChevronUp, Expand, ImagePlus, Loader2, LockKeyhole, Megaphone, Pencil, Pin, PinOff,
+  Plus, ShieldCheck, Trash2, Upload, Users, Video, X, Link2, ZoomIn,
 } from 'lucide-react';
 import { FIREBASE_PROJECT_ID, getValidIdToken, isAdminUid, tokenEmailVerified } from '../lib/firebaseAuth';
 import { useSignedInSession } from '../hooks/useSignedInSession';
-import { LINK_LABEL_MAX, URL_MAX, hostLabel, parseVideo, postIdFromSearch, safeHttpUrl } from '../lib/announcementMedia';
+import { LINK_LABEL_MAX, URL_MAX, documentPreviewUrl, hostLabel, parseVideo, postIdFromSearch, safeHttpUrl } from '../lib/announcementMedia';
 import { uploadAnnouncementVideo } from '../lib/announcementVideo';
 import { PostBody, PostLink, PostVideo, ShareMenu } from './AnnouncementExtras';
 
@@ -369,6 +369,9 @@ export async function fileToPostImage(file: File): Promise<string> {
 // ── UI ───────────────────────────────────────────────────────────────
 
 type DraftState = PostContent;
+type AnnouncementViewer =
+  | { kind: 'post' | 'image'; post: Announcement }
+  | { kind: 'document'; post: Announcement; src: string };
 
 const EMPTY_DRAFT: DraftState = { title: '', body: '', imageUrl: '', pinned: false, videoUrl: '', linkUrl: '', linkLabel: '' };
 
@@ -400,6 +403,31 @@ export function AnnouncementBoard() {
   const [focusId, setFocusId] = useState(() => (typeof window === 'undefined' ? '' : postIdFromSearch(window.location.search)));
   const [extraPost, setExtraPost] = useState<Announcement | null>(null);
   const focusDone = useRef(false);
+  const [viewer, setViewer] = useState<AnnouncementViewer | null>(null);
+  const viewerCloseRef = useRef<HTMLButtonElement>(null);
+  const viewerTriggerRef = useRef<HTMLElement | null>(null);
+
+  const openViewer = (next: AnnouncementViewer, trigger: HTMLElement) => {
+    viewerTriggerRef.current = trigger;
+    setViewer(next);
+  };
+  const openDocumentViewer = (post: Announcement, src: string, trigger: HTMLElement) => {
+    openViewer({ kind: 'document', post, src }, trigger);
+  };
+
+  useEffect(() => {
+    if (!viewer) return;
+    const focusFrame = window.requestAnimationFrame(() => viewerCloseRef.current?.focus());
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setViewer(null);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.removeEventListener('keydown', closeOnEscape);
+      window.requestAnimationFrame(() => viewerTriggerRef.current?.focus());
+    };
+  }, [viewer]);
 
   const canPost = !!localId && (isOwner || approvedUids.includes(localId));
   // Why the composer is missing — the three reasons an admin can actually
@@ -676,12 +704,23 @@ export function AnnouncementBoard() {
       {post.videoUrl && <PostVideo url={post.videoUrl} title={post.title} />}
       <PostFold>
         {post.imageUrl && (
-          <img
-            src={post.imageUrl}
-            alt={post.title}
-            loading="lazy"
-            className="max-h-96 w-full border-b border-white/10 object-cover"
-          />
+          <button
+            type="button"
+            onClick={(event) => openViewer({ kind: 'image', post }, event.currentTarget)}
+            className="group relative block w-full cursor-zoom-in border-b border-white/10 bg-black/30 text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-cyan-300"
+            aria-label={`View full image for ${post.title}`}
+            data-testid="post-image-open"
+          >
+            <img
+              src={post.imageUrl}
+              alt={post.title}
+              loading="lazy"
+              className="max-h-96 w-full object-cover transition duration-300 group-hover:brightness-90"
+            />
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/80 px-3 py-1.5 text-[11px] font-semibold text-white opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100">
+              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" /> View full image
+            </span>
+          </button>
         )}
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -712,7 +751,14 @@ export function AnnouncementBoard() {
             {post.title}
           </h3>
           <PostBody text={post.body} className="mt-2 text-sm leading-relaxed text-slate-300" />
-          {post.linkUrl && <PostLink url={post.linkUrl} label={post.linkLabel} />}
+          {post.linkUrl && (
+            <PostLink
+              url={post.linkUrl}
+              label={post.linkLabel}
+              previewUrl={documentPreviewUrl(post.linkUrl)}
+              onPreview={(src, trigger) => openDocumentViewer(post, src, trigger)}
+            />
+          )}
         </div>
       </PostFold>
       </div>
@@ -720,6 +766,15 @@ export function AnnouncementBoard() {
       {/* Share is for every reader; Edit, Pin and Delete are for admins. */}
       <div className="px-5 pb-5 sm:px-6 sm:pb-6">
         <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
+          <button
+            type="button"
+            onClick={(event) => openViewer({ kind: 'post', post }, event.currentTarget)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300/15 px-2.5 py-1.5 text-[11px] font-semibold text-violet-100 transition hover:border-violet-300/40 hover:bg-violet-300/[0.06]"
+            aria-label={`Open full post: ${post.title}`}
+            data-testid="post-expand-open"
+          >
+            <Expand className="h-3 w-3" aria-hidden="true" /> Expand post
+          </button>
           <ShareMenu postId={post.id} title={post.title} />
           {canPost && (<>
             <button
@@ -1089,6 +1144,95 @@ export function AnnouncementBoard() {
           </p>
         )}
       </div>
+
+      {viewer && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 p-3 backdrop-blur-md sm:p-6"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setViewer(null); }}
+          data-testid="announcement-viewer-backdrop"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="announcement-viewer-title"
+            className="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#08111f] shadow-2xl shadow-black/60 sm:rounded-3xl"
+            data-testid="announcement-viewer"
+          >
+            <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-6">
+              <div className="min-w-0 flex-1">
+                <h2 id="announcement-viewer-title" className="truncate text-sm font-bold text-white sm:text-base">
+                  {viewer.kind === 'image' ? 'Full image' : viewer.kind === 'document' ? 'Document preview' : 'Full post'}
+                </h2>
+                <p className="truncate text-[11px] text-slate-400">{viewer.post.title}</p>
+              </div>
+              {viewer.kind === 'document' && (
+                <a href={viewer.post.linkUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 rounded-lg border border-white/10 px-2.5 py-2 text-[10px] font-semibold text-cyan-200 hover:bg-white/[0.05] sm:px-3 sm:text-[11px]">
+                  Open source
+                </a>
+              )}
+              <button
+                ref={viewerCloseRef}
+                type="button"
+                onClick={() => setViewer(null)}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+                aria-label="Close expanded view"
+                data-testid="announcement-viewer-close"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+              {viewer.kind === 'image' && (
+                <div className="flex min-h-[45vh] items-center justify-center bg-black/25 p-2 sm:p-5">
+                  <img src={viewer.post.imageUrl} alt={viewer.post.title} className="max-h-[calc(94dvh-6rem)] max-w-full object-contain" data-testid="announcement-full-image" />
+                </div>
+              )}
+              {viewer.kind === 'document' && (
+                <iframe
+                  src={viewer.src}
+                  title={`Document preview: ${viewer.post.linkLabel || viewer.post.title}`}
+                  className="h-[calc(94dvh-6rem)] min-h-[55vh] w-full bg-white"
+                  allow="fullscreen"
+                  allowFullScreen
+                  referrerPolicy="no-referrer"
+                  data-testid="announcement-document-frame"
+                />
+              )}
+              {viewer.kind === 'post' && (
+                <article className="mx-auto w-full max-w-4xl p-5 sm:p-8" data-testid="announcement-full-post">
+                  <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                    <span className="font-semibold text-cyan-100">{viewer.post.authorName}</span>
+                    <time dateTime={new Date(viewer.post.createdAt).toISOString()}>{dateLabel(viewer.post.createdAt)}</time>
+                    {viewer.post.pinned && <span className="rounded-full bg-amber-300/10 px-2 py-0.5 font-bold text-amber-200">Pinned</span>}
+                  </div>
+                  <h3 className="text-xl font-bold leading-tight text-white sm:text-3xl">{viewer.post.title}</h3>
+                  {viewer.post.videoUrl && <div className="mt-5"><PostVideo url={viewer.post.videoUrl} title={viewer.post.title} /></div>}
+                  {viewer.post.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={(event) => openViewer({ kind: 'image', post: viewer.post }, event.currentTarget)}
+                      className="mt-5 block w-full cursor-zoom-in rounded-xl bg-black/30 p-2 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                      aria-label={`View full image for ${viewer.post.title}`}
+                    >
+                      <img src={viewer.post.imageUrl} alt={viewer.post.title} className="mx-auto max-h-[65dvh] max-w-full object-contain" />
+                    </button>
+                  )}
+                  <PostBody text={viewer.post.body} className="mt-5 text-sm leading-7 text-slate-200 sm:text-base" />
+                  {viewer.post.linkUrl && (
+                    <PostLink
+                      url={viewer.post.linkUrl}
+                      label={viewer.post.linkLabel}
+                      previewUrl={documentPreviewUrl(viewer.post.linkUrl)}
+                      onPreview={(src, trigger) => openDocumentViewer(viewer.post, src, trigger)}
+                    />
+                  )}
+                </article>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
