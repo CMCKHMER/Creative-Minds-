@@ -53,6 +53,12 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit tests (vitest)
         run: npx vitest run
+      # Answer-seal integrity: every bi-week test page must still be sealed
+      # (no plaintext answer key anywhere in public/) and the committed
+      # question counts must match the pages. Runs on every build so an
+      # unsealed page can never reach GitHub Pages.
+      - name: Answer-seal integrity check
+        run: npm run seal:check
       # Every Brain Lounge cartridge: the launch target, the account gate, the
       # score sync, the way back to CMC, and that every local image it points
       # at really exists (scripts/check_brain_lounge_games.mjs).
