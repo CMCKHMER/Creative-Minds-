@@ -1,7 +1,7 @@
 import { buildContentIndex, contentStatus, type ContentItem } from './coreContent';
 import type { CoreMemorySnapshot, RecommendationFeedback } from './coreMemory';
-import { memoryPathway } from './coreMemoryCatalog';
-import { knownRoute, readUniverseMemory } from './coreMemoryCatalog';
+import { memoryPathway, knownRoute } from './coreMemoryCatalog';
+import { readUniverseMemory } from './coreUniverseCatalog';
 import { graphActivityRoute, graphActivitySkills, graphKey } from './universeGraph';
 
 export type CoreGate = 'teacher' | 'member' | 'account' | 'planner' | 'admin' | 'classroom';
