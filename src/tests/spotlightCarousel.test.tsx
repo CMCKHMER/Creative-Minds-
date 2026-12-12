@@ -227,7 +227,8 @@ describe('home spotlight', () => {
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('cmc-spotlight-veil');
     expect(css).toContain('pointer-events: none');
-    expect(css).toContain('opacity: .44');
+    expect(css).toContain('opacity: .78');
+    expect(css).toContain('#0813274d 67%');
     const app = readFileSync('src/App.tsx', 'utf8');
     expect(app).toContain('!page && !isTeacherCommandCenter && <SpotlightCarousel');
   });
