@@ -29,4 +29,12 @@ describe('immersive sphere vortex and pointer response', () => {
     expect(spherePage).toContain('view.followPitch = damp(view.followPitch, follow ? -ty * 0.055 : 0, 1.15, dt)');
     expect(spherePage).toContain('view.followRoll + Math.sin(time * 0.27 + 1.2)');
   });
+
+  it('adds slow 360-degree orbiting lights around category planets while keeping their labels separate', () => {
+    expect(spherePage).toContain('orbitRing = new THREE.Mesh(torusGeo(0.205, 0.0045), orbitRingMat)');
+    expect(spherePage).toContain('n.orbit.rotateZ((REDUCED ? 0 : time * (0.19 + (i % 3) * 0.018)) + n.orbitPhase)');
+    expect(spherePage).toContain('n.orbitLight.position.set(0.205, 0, 0.012)');
+    expect(spherePage).toContain("el.className = 'node-label'");
+    expect(spherePage).toContain("d.el.style.transform = 'translate3d('");
+  });
 });
