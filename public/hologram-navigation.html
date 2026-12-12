@@ -1417,17 +1417,20 @@ function resetPoly(p) {
 for (var pi = 0; pi < N_POLYS; pi++) { var p = {}; resetPoly(p); p.life = -pi * 1.3; POLYS.push(p); }
 
 /* ---------------------------------------------------------- materials */
-function pointsMaterial(refl, opacity, fixedPositions, reactive) {
+function pointsMaterial(refl, opacity, fixedPositions, reactive, interactive) {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uScale: { value: 500 }, uOpacity: { value: opacity }, uReflect: { value: refl }, uWarp: { value: 0 }, uTint: { value: new THREE.Color(CYAN) }, uTintMix: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 500 }, uOpacity: { value: opacity }, uReflect: { value: refl }, uWarp: { value: 0 }, uTint: { value: new THREE.Color(CYAN) }, uTintMix: { value: 0 }, uPointer: { value: new THREE.Vector2(-2, -2) }, uPointerActive: { value: 0 } },
     vertexShader: [
       'attribute float aSize;attribute vec3 aColor;attribute float aSpeed;attribute float aPhase;attribute float aTwinkle;',
-      'uniform float uTime,uScale,uOpacity,uReflect,uWarp,uTintMix;uniform vec3 uTint;varying vec3 vColor;varying float vAlpha;varying float vWY;',
+      'uniform float uTime,uScale,uOpacity,uReflect,uWarp,uTintMix,uPointerActive;uniform vec2 uPointer;uniform vec3 uTint;varying vec3 vColor;varying float vAlpha;varying float vWY;',
       'void main(){vec3 p=position;',
       fixedPositions ? '' : 'float a=uTime*aSpeed+aPhase;float c=cos(a),s=sin(a);p=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);',
       reactive ? 'p+=uWarp*vec3(sin(p.y*4.0+uTime*.85+aPhase),cos(p.z*5.0-uTime*.52+aPhase),sin(p.x*4.0-uTime*.68+aPhase));' : '',
-      'vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=min(aSize*uScale/max(-mv.z,0.001),90.0);gl_Position=projectionMatrix*mv;',
+      'vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=min(aSize*uScale/max(-mv.z,0.001),90.0);vec4 clip=projectionMatrix*mv;',
+      interactive ? 'vec2 screen=clip.xy/max(clip.w,0.001);vec2 away=screen-uPointer;float disperse=uPointerActive*(1.0-smoothstep(0.018,0.31,length(away)));clip.xy+=normalize(away+vec2(0.00001))*disperse*0.27*clip.w;gl_PointSize=min(gl_PointSize*(1.0+disperse*2.2),90.0);' : '',
+      'gl_Position=clip;',
       'vColor=mix(aColor,uTint,uTintMix);float tw=aTwinkle>0.0?0.6+0.4*sin(uTime*aTwinkle+aPhase*13.0):1.0;vAlpha=tw*uOpacity;',
+      interactive ? 'vAlpha*=1.0+disperse*1.6;' : '',
       'vec4 wp=modelMatrix*vec4(p,1.0);vWY=wp.y;}'
     ].join('\n'),
     fragmentShader: [
@@ -1715,7 +1718,7 @@ var geoStars = pointsGeometry(N_STARS, function (i, a) {
   writeColor(a.col, i, c, 0.35 + Math.pow(rnd(), 2.5) * 1.1);
   a.size[i] = 0.24 + Math.pow(rnd(), 3.4) * 0.47; a.speed[i] = 0; a.phase[i] = rnd() * TAU; a.tw[i] = 0.2 + rnd() * 1.4;
 });
-var stars = new THREE.Points(geoStars, pointsMaterial(0, 1, true));
+var stars = new THREE.Points(geoStars, pointsMaterial(0, 1, true, false, true));
 stars.frustumCulled = false; stars.renderOrder = -900; env.add(stars);
 
 /* Deep-sky bodies share one quad and use the existing scene pass. They are
@@ -3033,7 +3036,7 @@ var nearStars = new THREE.Points(pointsGeometry(MOBILE ? 480 : 900, function (i,
   writeColor(a.col, i, new THREE.Color(tint), 0.56 + rnd() * 0.64);
   a.size[i] = 0.11 + Math.pow(rnd(), 3.0) * 0.22;
   a.phase[i] = rnd() * TAU; a.tw[i] = 0.45 + rnd() * 0.7;
-}), pointsMaterial(0, 1, true));
+}), pointsMaterial(0, 1, true, false, true));
 nearStars.renderOrder = -875;
 nearStars.frustumCulled = false;
 env.add(nearStars);
@@ -4044,6 +4047,11 @@ function updateEnv(dt) {
   streak.material.opacity = 0.4 + 0.035 * Math.sin(time * .45); shaftGlow.material.opacity = 0.3 + 0.035 * Math.sin(time * .45);
   stars.material.uniforms.uTime.value = skyTime;
   nearStars.material.uniforms.uTime.value = skyTime;
+  var starDisperseTarget = mouse.active && !view.dragging && !REDUCED ? 1 : 0;
+  stars.material.uniforms.uPointer.value.copy(mouse.ndc);
+  nearStars.material.uniforms.uPointer.value.copy(mouse.ndc);
+  stars.material.uniforms.uPointerActive.value = damp(stars.material.uniforms.uPointerActive.value, starDisperseTarget, 7.2, dt);
+  nearStars.material.uniforms.uPointerActive.value = damp(nearStars.material.uniforms.uPointerActive.value, starDisperseTarget, 8.5, dt);
   stars.material.uniforms.uScale.value = nearStars.material.uniforms.uScale.value = pointsScale;
   dust.material.uniforms.uTime.value = skyTime * .55; dust.material.uniforms.uScale.value = pointsScale;
 }
