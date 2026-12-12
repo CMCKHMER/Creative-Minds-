@@ -4,7 +4,7 @@
 
 ## User-facing behavior
 
-A floating language selector is injected by `public/subjects/archive-language-toggle.js` on every route in `public/data/khmer-archive-translations.json`. It offers English and Khmer draft mode, persists the selection in `localStorage` (`cm-archive-language`), and defaults to English. English text is restored when switching back. Existing Preah Vihear, Royal Palace, and Memory Archive language controls are synchronized with the collection selector where present.
+A floating language selector is injected by `public/subjects/archive-language-toggle.js` on every route in `public/data/khmer-archive-translations.json`. It offers English and Khmer draft mode, persists the selection in `localStorage` (`cm-archive-language`), and defaults to English. The panel can be collapsed with its close button; a small `Lang` / `ភាសា` launcher reopens it, and the collapsed state persists in `cm-archive-language-panel-hidden`. English text is restored when switching back. Existing Preah Vihear, Royal Palace, and Memory Archive language controls are synchronized with the collection selector where present.
 
 The selector always discloses that Khmer is draft copy and coverage is incomplete. In Khmer mode, exact English text nodes and accessibility attributes that have matching catalog entries are translated; unknown/uncovered text remains in English. A mutation observer applies known pairs to dynamically inserted text and watched attributes, but it cannot translate uncataloged phrases. The site must not imply that Khmer mode is complete or reviewed.
 
