@@ -1724,7 +1724,7 @@ stars.frustumCulled = false; stars.renderOrder = -900; env.add(stars);
 var skyQuad = new THREE.PlaneGeometry(2, 2);
 var skyVertex = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
 var skyHeader = [
-  'uniform float uTime,uTilt,uSpin,uStrength;uniform vec3 uCool,uHot;varying vec2 vUv;',
+  'uniform float uTime,uTilt,uSpin,uStrength,uPointerActive;uniform vec2 uPointer;uniform vec3 uCool,uHot;varying vec2 vUv;',
   'vec2 rotateSky(vec2 p,float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c)*p;}',
   'float sparkHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'
 ].join('\n');
@@ -1743,8 +1743,14 @@ var galaxyShader = [skyHeader,
   'float cloud=0.64+0.21*sin(q.x*43.0+sin(q.y*29.0))+0.15*cos(q.y*55.0-q.x*18.0);',
   'float fade=1.0-smoothstep(0.28,0.99,r);',
   'float bulge=exp(-r*r*72.0),haze=exp(-r*r*4.5);',
-  'vec2 cell=q*69.0;vec2 dotPos=fract(cell)-0.5;',
-  'float star=step(0.82,sparkHash(floor(cell)))*(1.0-smoothstep(0.06,0.35,length(dotPos)));',
+  /* Cursor hover bends nearby star positions away from the pointer. Gas and
+     spiral arms remain intact, while only the glittering star layer scatters. */
+  'vec2 pointerQ=rotateSky((uPointer-0.5)*2.0,uTilt);pointerQ.y*=1.65;pointerQ=rotateSky(pointerQ,uTime*uSpin);',
+  'vec2 away=q-pointerQ;float mouseRadius=length(away);float scatter=uPointerActive*(1.0-smoothstep(0.025,0.39,mouseRadius));',
+  'float swirl=sin(uTime*2.1+atan(away.y,away.x)*3.0+mouseRadius*17.0);',
+  'vec2 starQ=q-normalize(away+vec2(0.00001))*scatter*(0.105+0.032*swirl);',
+  'vec2 cell=starQ*69.0;vec2 dotPos=fract(cell)-0.5;',
+  'float star=step(0.82,sparkHash(floor(cell)))*(1.0-smoothstep(0.06,0.35,length(dotPos)))*(1.0+scatter*0.85);',
   'float knot=arms*lanes*cloud*fade;',
   'vec3 gas=mix(uCool,uHot,0.16+0.47*bulge+0.22*cloud);',
   'vec3 col=uCool*haze*0.17+gas*knot*0.76+uHot*bulge*0.81+vec3(0.70,0.83,1.0)*star*(knot*0.62+bulge*0.50);',
@@ -1805,7 +1811,8 @@ function makeSkyBody(shader, style, order, blending) {
     uniforms: {
       uTime: { value: 0 }, uTilt: { value: style.tilt }, uSpin: { value: style.spin },
       uCool: { value: new THREE.Vector3().fromArray(style.cool) },
-      uHot: { value: new THREE.Vector3().fromArray(style.hot) }, uStrength: { value: style.strength }, uShield: { value: 0 }
+      uHot: { value: new THREE.Vector3().fromArray(style.hot) }, uStrength: { value: style.strength }, uShield: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0.5, 0.5) }, uPointerActive: { value: 0 }
     },
     vertexShader: skyVertex, fragmentShader: shader, transparent: true,
     blending: blending, depthWrite: false, depthTest: true
@@ -1831,6 +1838,25 @@ var crownNebula = makeSkyBody(crownNebulaShader, {
 }, -910, THREE.AdditiveBlending);
 var skyBodies = [crownNebula].concat(galaxies, blackHoles);
 var skyPitch = new THREE.Quaternion(), skyAxis = new THREE.Vector3(1, 0, 0);
+var galaxyPointerRaycaster = new THREE.Raycaster();
+function updateGalaxyPointer(dt) {
+  var activeBody = null, activeUv = null, nearest = Infinity;
+  if (mouse.active && !view.dragging && !REDUCED && mouse.ndc.x > -1.5) {
+    galaxyPointerRaycaster.setFromCamera(mouse.ndc, camera);
+    galaxies.forEach(function (body) {
+      if (!body.mesh.visible) return;
+      var hit = galaxyPointerRaycaster.intersectObject(body.mesh, false)[0];
+      if (hit && hit.uv && hit.distance < nearest) {
+        nearest = hit.distance; activeBody = body; activeUv = hit.uv;
+      }
+    });
+  }
+  galaxies.forEach(function (body) {
+    var uniforms = body.mesh.material.uniforms;
+    if (body === activeBody && activeUv) uniforms.uPointer.value.copy(activeUv);
+    uniforms.uPointerActive.value = damp(uniforms.uPointerActive.value, body === activeBody ? 1 : 0, 7.5, dt);
+  });
+}
 function layoutDeepSky() {
   /* Place against the reference camera on resize only. The bodies then stay
      anchored in the world as zoom, pointer parallax and focus move the camera. */
@@ -4003,13 +4029,14 @@ function applyHolo(h, dt, hoverAmt) {
   });
 }
 
-function updateEnv() {
+function updateEnv(dt) {
   var skyTime = REDUCED ? 0 : time;
   nebulaMat.uniforms.uTime.value = skyTime; gridMat.uniforms.uTime.value = time; gridMat.uniforms.uCursor.value.copy(_floorPt);
   pedestalMat.uniforms.uTime.value = time; shaftMat.uniforms.uTime.value = time;
   stars.rotation.y = skyTime * 0.004;
   nearStars.rotation.y = skyTime * -0.0015;
   skyBodies.forEach(function (body) { body.mesh.material.uniforms.uTime.value = skyTime; });
+  updateGalaxyPointer(dt);
   updateGalaxyWorlds(skyTime);
   FOG_SPRITES.forEach(function (f) { var a = f.a + skyTime * f.speed * .3; f.sp.position.set(Math.cos(a) * f.r, f.y + Math.sin(skyTime * .035 + f.a) * .22, Math.sin(a) * f.r); });
   halo.material.opacity = 0.055 + 0.009 * Math.sin(skyTime * .23); halo2.material.opacity = 0.043 + 0.008 * Math.sin(skyTime * .31 + 2);
@@ -4223,7 +4250,7 @@ function frame(now) {
   holo.group.scale.setScalar(s); holoRefl.group.scale.setScalar(s);
   scene.updateMatrixWorld();
   updateWorld(); updateHover(); updateShared(dt);
-  applyHolo(holo, dt, hoverAmt); applyHolo(holoRefl, dt, hoverAmt); updateEnv();
+  applyHolo(holo, dt, hoverAmt); applyHolo(holoRefl, dt, hoverAmt); updateEnv(dt);
   updateLabels(dt); updateUi(dt);
   renderFrame(time);
 }

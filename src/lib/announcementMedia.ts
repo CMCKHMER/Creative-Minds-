@@ -39,6 +39,31 @@ export function hostLabel(url: string): string {
   try { return new URL(url).hostname.replace(/^www\./i, ''); } catch { return ''; }
 }
 
+/**
+ * A safe in-page preview address for documents attached as a post link.
+ * PDFs can render directly; Google Drive/Docs links use their own preview
+ * endpoint. Other file links remain ordinary external links.
+ */
+export function documentPreviewUrl(raw: string | null | undefined): string | null {
+  const href = safeHttpUrl(raw);
+  if (!href) return null;
+  const url = new URL(href);
+  const hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+  if (/\.pdf$/i.test(url.pathname)) return href;
+  if (hostname === 'drive.google.com') {
+    const fileId = url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{6,64})(?:\/|$)/)?.[1]
+      ?? url.searchParams.get('id');
+    return fileId && /^[A-Za-z0-9_-]{6,64}$/.test(fileId)
+      ? `https://drive.google.com/file/d/${fileId}/preview`
+      : null;
+  }
+  if (hostname === 'docs.google.com') {
+    const match = url.pathname.match(/^\/(document|spreadsheets|presentation)\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{6,64})(?:\/|$)/);
+    return match ? `https://docs.google.com/${match[1]}/d/${match[2]}/preview` : null;
+  }
+  return null;
+}
+
 // ── video ───────────────────────────────────────────────────────────────
 
 export type VideoProvider = 'youtube' | 'vimeo' | 'facebook' | 'tiktok' | 'drive' | 'file';
