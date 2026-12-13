@@ -3,7 +3,7 @@ import {
   Menu, X, Sparkles,
   ExternalLink, ArrowRight,
   Compass, GraduationCap,
-  User as UserIcon, LogOut, ChevronDown, ImagePlus, Search,
+  User as UserIcon, LogOut, ChevronDown, ImagePlus, Search, Palette,
 } from 'lucide-react';
 import { useSignedInSession } from '../hooks/useSignedInSession';
 import { clearPersistedSession } from '../lib/firebaseAuth';
@@ -15,9 +15,13 @@ import { KnowledgeProfile } from './KnowledgeProfile';
 import { AvatarBadge } from './AvatarBadge';
 import { useAvatar } from '../hooks/useAvatar';
 import { useHomeHeaderClearance } from '../hooks/useHomeHeaderClearance';
+import { useUserCustomization } from '../hooks/useUserCustomization';
+import { PROFILE_CARD_THEMES } from '../lib/userCustomization';
+import './profile-card.css';
 
-// The profile-picture panel is opened rarely: keep it out of the first load.
+// Profile editing panels are opened rarely: keep them out of the first load.
 const ProfilePhotoModal = lazy(() => import('./ProfilePhotoModal').then((m) => ({ default: m.ProfilePhotoModal })));
+const ProfileCardModal = lazy(() => import('./ProfileCardModal').then((m) => ({ default: m.ProfileCardModal })));
 
 interface NavbarProps {
   onOpenQuickLinks: () => void;
@@ -45,7 +49,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   // Profile picture: a photo or a built-in avatar, chosen from the account menu.
   const [photoPanelOpen, setPhotoPanelOpen] = useState(false);
+  const [profilePanelOpen, setProfilePanelOpen] = useState(false);
   const avatar = useAvatar(session?.localId, Boolean(session?.emailVerified));
+  const customization = useUserCustomization(session?.localId, Boolean(session?.emailVerified));
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,11 +89,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // First-name greeting — display name might be "First Last" or just an
   // email, so grab the first chunk to keep the pill compact.
-  const firstName = session?.displayName
-    ? session.displayName.split(' ')[0].split('@')[0]
-    : session?.email
-      ? session.email.split('@')[0]
-      : '';
+  const fallbackAccountName = session?.displayName && !session.displayName.includes('@')
+    ? session.displayName
+    : session?.email?.split('@')[0] ?? '';
+  const profileDisplayName = customization.displayName || fallbackAccountName;
+  const firstName = profileDisplayName ? profileDisplayName.split(' ')[0].split('@')[0] : '';
+  const profileTheme = PROFILE_CARD_THEMES.find((theme) => theme.id === customization.cardTheme) ?? PROFILE_CARD_THEMES[0];
+  const profileCardStyle = {
+    background: `linear-gradient(135deg, ${profileTheme.from}, ${profileTheme.to})`,
+    borderColor: `${profileTheme.accent}55`,
+  };
   const isTeacher = session?.role === 'teacher';
   const isAdmin = Boolean(session?.isAdmin);
   const badgeLabel = session
@@ -263,16 +274,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                       role="menu"
                       className="cmc-account-menu absolute right-0 mt-2 w-64 max-h-[75dvh] overflow-y-auto max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl z-50"
                     >
-                      <div className="px-3 py-2 border-b border-slate-700/60 mb-1">
+                      <div className="cmc-user-card mb-1 rounded-lg border px-3 py-2" data-keep-dark data-profile-card-theme={customization.cardTheme} style={profileCardStyle} data-testid="account-profile-card">
                         <div className="flex items-center gap-2.5">
                           <AvatarBadge avatar={avatar} initial={firstName} size={36} toneClass={avatarTone} />
                           <div className="min-w-0">
-                            <span className="block text-xs font-semibold text-white truncate">{session.displayName || session.email}</span>
-                            {session.email && session.email !== session.displayName && (
-                              <p className="text-[10px] text-slate-500 truncate">{session.email}</p>
-                            )}
+                            <span className="block truncate text-xs font-semibold text-white">{profileDisplayName || 'Your account'}</span>
+                            {session.email && <p className="truncate text-[10px] text-white/65">{session.email}</p>}
                           </div>
                         </div>
+                        {customization.bio && <p className="mt-2 whitespace-pre-wrap break-words text-[10px] leading-relaxed text-white/80">{customization.bio}</p>}
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeTone}`}>
                             {accountTitle}
@@ -285,6 +295,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </div>
                       </div>
                       <KnowledgeProfile />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setUserMenuOpen(false); setProfilePanelOpen(true); }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                        data-testid="profile-card-open"
+                      >
+                        <Palette className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
+                        Customize profile card
+                      </button>
                       <button
                         type="button"
                         role="menuitem"
@@ -465,16 +485,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {/* Signed-in mobile card — shows name + email + role,
                       then quick links, then Sign out. Mirrors the desktop
                       dropdown menu's content. */}
-                  <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 p-3">
+                  <div className="cmc-user-card rounded-xl border p-3" data-keep-dark data-profile-card-theme={customization.cardTheme} style={profileCardStyle} data-testid="account-profile-card-mobile">
                     <div className="flex items-center gap-2">
                       <AvatarBadge avatar={avatar} initial={firstName} size={36} toneClass={avatarTone} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-white">{session.displayName || session.email}</p>
-                        {session.email && session.email !== session.displayName && (
-                          <p className="truncate text-[10px] text-slate-500">{session.email}</p>
-                        )}
+                        <p className="truncate text-sm font-semibold text-white">{profileDisplayName || 'Your account'}</p>
+                        {session.email && <p className="truncate text-[10px] text-white/65">{session.email}</p>}
                       </div>
                     </div>
+                    {customization.bio && <p className="mt-2 whitespace-pre-wrap break-words text-[10px] leading-relaxed text-white/80">{customization.bio}</p>}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeTone}`}>
                         {accountTitle}
@@ -486,6 +505,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                       )}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => { setMobileMenuOpen(false); setProfilePanelOpen(true); }}
+                    className="flex w-full items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-800/40 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800/80"
+                    data-testid="profile-card-open-mobile"
+                  >
+                    <Palette className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+                    Customize profile card
+                  </button>
                   <button
                     type="button"
                     onClick={() => { setMobileMenuOpen(false); setPhotoPanelOpen(true); }}
@@ -552,10 +580,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         <Suspense fallback={null}>
           <ProfilePhotoModal
             uid={session.localId}
-            name={session.displayName && !session.displayName.includes('@') ? session.displayName : firstName}
+            name={profileDisplayName || firstName}
             current={avatar}
             toneClass={avatarTone}
             onClose={() => setPhotoPanelOpen(false)}
+          />
+        </Suspense>
+      )}
+      {profilePanelOpen && session && (
+        <Suspense fallback={null}>
+          <ProfileCardModal
+            uid={session.localId}
+            fallbackName={profileDisplayName}
+            avatar={avatar}
+            current={customization}
+            onClose={() => setProfilePanelOpen(false)}
           />
         </Suspense>
       )}

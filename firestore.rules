@@ -468,6 +468,52 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());
     }
 
+    // PRIVATE USER-CARD CUSTOMIZATION. These fields are intentionally separate
+    // from users/{uid} (the admin directory) and user_avatars/{uid} (the
+    // existing private picture record). No public profile reads are enabled.
+    match /user_customizations/{uid} {
+      allow get: if isVerifiedUser() && request.auth.uid == uid;
+      // Do not grant collection listing, including to admins: bio text is user-private.
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bio', 'cardTheme', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 160
+        && request.resource.data.cardTheme in ['cosmic', 'nebula', 'aurora', 'solar']
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    // STAR DUST WALLET. Balances and ledger entries are readable only by the
+    // verified account owner. Client writes are never allowed: only Admin-SDK
+    // Cloud Functions can mint or adjust balances. The ledger is append-only.
+    match /star_dust_accounts/{uid} {
+      allow get: if isVerifiedUser() && request.auth.uid == uid;
+      allow list: if isCmcAdmin();
+      allow create, update, delete: if false;
+
+      match /transactions/{transactionId} {
+        allow get, list: if isVerifiedUser() && request.auth.uid == uid;
+        allow create, update, delete: if false;
+      }
+    }
+
+    // Completion receipts are a server-to-server contract. Client SDK and REST
+    // clients cannot read or write them; only trusted graders/validators may
+    // create a receipt for the Star Dust trigger.
+    match /verified_activity_completions/{uid}/activities/{completionId} {
+      allow read, write: if false;
+    }
+
+    // The reward schedule remains private and off by default until rates and
+    // eligibility are announced. Only the site owner may configure it.
+    match /star_dust_config/{configId} {
+      allow read, write: if isCmcAdmin();
+    }
+
     match /students/{uid} {
       // CREATE with just sign-in: the signup flow writes the profile doc
       // while the brand-new (still unverified) auth context exists. Every

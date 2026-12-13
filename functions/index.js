@@ -32,8 +32,11 @@
 //   server-only — the Admin SDK used here bypasses security rules.)
 
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+const { FieldValue, getFirestore } = require('firebase-admin/firestore');
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { rewardForVerifiedCompletion, validWalletBalance } = require('./lib/starDust.cjs');
 const { computeTickerStats, weekStartMs } = require('./lib/aggregate.cjs');
 const {
   KID11_HOMEWORK_SLUGS,
@@ -45,6 +48,72 @@ initializeApp();
 const db = getFirestore();
 
 const WEEK_LIMIT = 1000; // same cap as the client's week-window query
+
+// STAR DUST — inert until the owner configures star_dust_config/current AND
+// a trusted server-side activity grader writes a verified completion receipt.
+// No client callable or client-writable collection can mint points. The
+// transaction id is the completion id, so Cloud Functions retries are safe.
+exports.mintStarDustForVerifiedCompletion = onDocumentCreated(
+  {
+    document: 'verified_activity_completions/{uid}/activities/{completionId}',
+    region: 'us-central1',
+    retry: true,
+    maxInstances: 10,
+  },
+  async (event) => {
+    const { uid, completionId } = event.params;
+    if (!uid || !completionId || !/^[a-zA-Z0-9_-]{1,128}$/.test(completionId)) return;
+    const completion = event.data?.data();
+    if (!completion || completion.uid !== uid) return;
+
+    const [user, policySnap] = await Promise.all([
+      getAuth().getUser(uid).catch(() => null),
+      db.doc('star_dust_config/current').get(),
+    ]);
+    if (!user || !user.emailVerified || user.disabled || !policySnap.exists) return;
+    const reward = rewardForVerifiedCompletion(completion, policySnap.data());
+    if (!reward) return; // reward rates are intentionally unset until approved
+
+    const accountRef = db.doc(`star_dust_accounts/${uid}`);
+    const ledgerRef = accountRef.collection('transactions').doc(completionId);
+    await db.runTransaction(async (transaction) => {
+      const [ledgerSnap, accountSnap] = await Promise.all([
+        transaction.get(ledgerRef),
+        transaction.get(accountRef),
+      ]);
+      if (ledgerSnap.exists) return; // idempotent on event retries / duplicate deliveries
+
+      const account = accountSnap.exists ? accountSnap.data() : {};
+      const balance = account.balance === undefined ? 0 : account.balance;
+      const lifetimeEarned = account.lifetimeEarned === undefined ? 0 : account.lifetimeEarned;
+      if (!validWalletBalance(balance) || !validWalletBalance(lifetimeEarned)) {
+        throw new Error(`Invalid Star Dust wallet numbers for ${uid}`);
+      }
+      if (!validWalletBalance(balance + reward.amount) || !validWalletBalance(lifetimeEarned + reward.amount)) {
+        throw new Error(`Star Dust wallet limit exceeded for ${uid}`);
+      }
+
+      const now = FieldValue.serverTimestamp();
+      transaction.set(accountRef, {
+        uid,
+        balance: balance + reward.amount,
+        lifetimeEarned: lifetimeEarned + reward.amount,
+        schemaVersion: 1,
+        updatedAt: now,
+        ...(accountSnap.exists ? {} : { createdAt: now }),
+      }, { merge: true });
+      transaction.create(ledgerRef, {
+        type: 'earned',
+        amount: reward.amount,
+        activityType: reward.activityType,
+        activityId: reward.activityId,
+        completionId,
+        policyVersion: reward.policyVersion,
+        createdAt: now,
+      });
+    });
+  },
+);
 
 exports.rollupTicker = onSchedule(
   {
