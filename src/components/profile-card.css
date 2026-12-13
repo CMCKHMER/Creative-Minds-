@@ -1,0 +1,10 @@
+.cmc-user-card {
+  background-color: #0b1930;
+  background-image: linear-gradient(135deg, #0b1930, #123848);
+  border-color: rgba(103, 232, 249, .34);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .1), 0 12px 28px -22px rgba(0, 0, 0, .8);
+}
+.cmc-user-card[data-profile-card-theme='nebula'] { background-image: linear-gradient(135deg, #20143b, #392255); border-color: rgba(196, 181, 253, .38); }
+.cmc-user-card[data-profile-card-theme='aurora'] { background-image: linear-gradient(135deg, #102d2d, #17443f); border-color: rgba(110, 231, 183, .38); }
+.cmc-user-card[data-profile-card-theme='solar'] { background-image: linear-gradient(135deg, #382313, #50311b); border-color: rgba(252, 211, 77, .38); }
+.cmc-user-card :is(p, span) { overflow-wrap: anywhere; }
