@@ -224,6 +224,35 @@ service cloud.firestore {
               && request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$')));
       allow delete: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());
     }
+    match /user_customizations/{uid} {
+      allow get: if isVerifiedUser() && request.auth.uid == uid;
+      allow create, update: if isVerifiedUser()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bio', 'cardTheme', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 160
+        && request.resource.data.cardTheme in ['cosmic', 'nebula', 'aurora', 'solar']
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if isVerifiedUser() && request.auth.uid == uid;
+    }
+    match /star_dust_accounts/{uid} {
+      allow get: if isVerifiedUser() && request.auth.uid == uid;
+      allow list: if isCmcAdmin();
+      allow create, update, delete: if false;
+      match /transactions/{transactionId} {
+        allow get, list: if isVerifiedUser() && request.auth.uid == uid;
+        allow create, update, delete: if false;
+      }
+    }
+    match /verified_activity_completions/{uid}/activities/{completionId} {
+      allow read, write: if false;
+    }
+    match /star_dust_config/{configId} {
+      allow read, write: if isCmcAdmin();
+    }
     match /students/{uid} {
       allow create: if request.auth != null && request.auth.uid == uid;
       allow read, update, delete: if isVerifiedUser() && request.auth.uid == uid;
