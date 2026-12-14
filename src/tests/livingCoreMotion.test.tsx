@@ -26,10 +26,12 @@ describe('living core presentation', () => {
     expect(html).toContain('aria-labelledby="pathway-label-teacher-tools"');
     expect(html).toContain('cmc-intelligence-dust-trail');
     expect(motion).toContain('@keyframes cmc-pathway-world-spin');
-    expect(motion).toContain('38s linear');
+    expect(motion).toContain('34s linear');
+    expect(motion).toContain('background-position: 76px 0,76px 0,76px 0,76px 0,0 0');
+    expect(motion).toContain('background: transparent');
     expect(motion).toContain('@keyframes cmc-pathway-star-dust');
     expect(motion).toContain('user-select: text');
-    expect(motion).toContain('background-size: 5px 6px,7px 8px');
+    expect(motion).toContain('background-size: 76px 100%,76px 100%,76px 100%,76px 100%,100% 22px');
     expect(motion).toContain('prefers-reduced-motion: reduce');
   });
 
