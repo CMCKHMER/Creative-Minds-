@@ -113,43 +113,51 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
 .cmc-app[data-route='home'] .cmc-intelligence-orb-button {
   position: relative; isolation: isolate; display: grid; place-items: center;
   width: 54px; height: 54px; border: 1px solid #b4a0ffb5; border-radius: 50%;
-  color: #f7f2ff; background-color: #3e2b78;
-  background-image: radial-gradient(circle at 29% 20%,#d8ccffbd 0 2%,transparent 18%),
-    radial-gradient(circle at 37% 34%,#8067c8 0 4%,transparent 5%),
-    radial-gradient(circle at 68% 61%,#19142e 0 3%,transparent 4%),
-    radial-gradient(circle at 52% 28%,#b69aff 0 1px,transparent 1.8px),
-    radial-gradient(circle at 24% 69%,#c7b5ff 0 1px,transparent 2px),
-    radial-gradient(circle at 77% 35%,#19102f 0 2px,transparent 3px),
-    radial-gradient(circle at 32% 29%,#7257b4,#49347f 49%,#171329 100%);
-  box-shadow: inset 2px 3px 7px #f4edff69, inset -7px -9px 13px #090719a8,
+  color: #f7f2ff; background-color: #21183f;
+  background-image: radial-gradient(circle at 31% 23%,#dfd5ff 0%,#9778df 17%,#5e479f 43%,#31255f 76%,#19142f 100%);
+  box-shadow: inset 2px 3px 8px #f4edff8c, inset -8px -9px 13px #090719a8,
     0 8px 17px #0009, 0 0 18px #9d7af84a;
+  overflow: hidden;
   transition: filter .2s ease, box-shadow .2s ease;
 }
+.cmc-app[data-route='home'] .cmc-intelligence-orb-button::before,
 .cmc-app[data-route='home'] .cmc-intelligence-orb-button::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  opacity: .3; mix-blend-mode: screen;
-  background-image: radial-gradient(#fff 0.55px,transparent .8px),radial-gradient(#120b28 0.7px,transparent 1px);
-  background-size: 5px 6px,7px 8px; background-position: 0 0,2px 3px;
+}
+/* Move the globe's surface texture, not the circular control itself: this
+   reads as a rotating world instead of a flat wheel turning on its face. */
+.cmc-app[data-route='home'] .cmc-intelligence-orb-button::before {
+  opacity: .66;
+  background-image:
+    radial-gradient(ellipse at 18% 36%,#d9caff 0 2px,transparent 3px),
+    radial-gradient(ellipse at 42% 63%,#bba5f6 0 3px,transparent 4px),
+    radial-gradient(ellipse at 72% 32%,#a88ee9 0 2px,transparent 3px),
+    repeating-linear-gradient(90deg,transparent 0 12px,#c5b1ff7a 13px 14px,transparent 15px 28px),
+    repeating-linear-gradient(0deg,transparent 0 10px,#c5b1ff52 11px 12px,transparent 13px 22px);
+  background-size: 76px 100%,76px 100%,76px 100%,76px 100%,100% 22px;
+  background-repeat: repeat-x,repeat-x,repeat-x,repeat-x,repeat-y;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-orb-button::after {
+  background: radial-gradient(ellipse at 29% 22%,#fff8 0%,#fff2 16%,transparent 37%),
+    radial-gradient(ellipse at 50% 48%,transparent 45%,#0907191a 70%,#080617bd 100%);
+  box-shadow: inset 0 0 0 1px #ded2ff8c;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-orb-button__icon { width: 19px; height: 19px; z-index: 1; filter: drop-shadow(0 1px 3px #130d2b); }
-.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-orb-button {
-  animation: cmc-pathway-world-spin 38s linear calc(var(--destination-delay) + 1.9s) infinite;
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-orb-button::before {
+  animation: cmc-pathway-world-spin 34s linear calc(var(--destination-delay) + 1.9s) infinite;
 }
-@keyframes cmc-pathway-world-spin { to { transform: rotate(360deg); } }
+@keyframes cmc-pathway-world-spin { to { background-position: 76px 0,76px 0,76px 0,76px 0,0 0; } }
 .cmc-app[data-route='home'] .cmc-intelligence-destination > .cmc-intelligence-node:is(:hover,:focus-visible) .cmc-intelligence-orb-button {
   filter: brightness(1.2); box-shadow: inset 2px 3px 7px #f4edff75,inset -7px -9px 13px #090719a8,0 9px 20px #000a,0 0 24px #bd9cff9c;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-floating-label {
-  position: absolute; z-index: 3; top: 50%; width: 128px; min-height: 38px;
-  display: grid; align-content: center; gap: 3px; padding: 5px 8px;
-  color: #f2efff; border: 1px solid #b3a2e944; border-radius: 10px;
-  background: linear-gradient(135deg,#161127e8,#20183be8);
-  box-shadow: 0 4px 12px #0008; text-shadow: 0 1px 4px #080611;
-  transform: translateY(-50%); user-select: text; -webkit-user-select: text;
-  pointer-events: auto; cursor: text;
+  position: absolute; z-index: 3; top: calc(50% + 31px); left: 50%; width: 128px; min-height: 30px;
+  display: grid; align-content: start; justify-items: center; gap: 3px; padding: 2px 0;
+  color: #f2efff; border: 0; border-radius: 0; background: transparent;
+  box-shadow: none; text-shadow: 0 1px 5px #02040c,0 0 10px #090617;
+  transform: translateX(-50%); text-align: center;
+  user-select: text; -webkit-user-select: text; pointer-events: auto; cursor: text;
 }
-.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='left'] .cmc-intelligence-floating-label { left: calc(100% + 7px); text-align: left; }
-.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='right'] .cmc-intelligence-floating-label { right: calc(100% + 7px); text-align: right; }
 .cmc-app[data-route='home'] .cmc-intelligence-floating-label__eyebrow { color: #c4b6f4; font: 700 8px/1.1 var(--holo-mono,monospace); letter-spacing: .1em; text-transform: uppercase; }
 .cmc-app[data-route='home'] .cmc-intelligence-floating-label__title { color: #fff; font-size: 12px; font-weight: 700; line-height: 1.15; }
 .cmc-app[data-route='home'] .cmc-intelligence-dust-trail { position: absolute; z-index: 1; top: 50%; left: 50%; width: 2px; height: 2px; pointer-events: none; }
@@ -178,11 +186,12 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
   18% { opacity: .95; }
   100% { opacity: 0; transform: translate(var(--dust-x,0),var(--dust-y,0)) scale(.08); }
 }
-html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label { color: #1f2142; background: linear-gradient(135deg,#f8f4ffff,#e9e3fbf5); border-color: #8872bd; text-shadow: none; }
+html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label { color: #1f2142; background: transparent; border: 0; box-shadow: none; text-shadow: 0 1px 3px #fff,0 0 8px #fff; }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label__eyebrow { color: #58458b; }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label__title { color: #201b3a; }
 @media (prefers-reduced-motion: reduce) {
   .cmc-app[data-route='home'] .cmc-intelligence-destinations [data-pathway-destination] { transition: none !important; animation: none !important; translate: none !important; }
   .cmc-app[data-route='home'] .cmc-intelligence-orb-button,
+  .cmc-app[data-route='home'] .cmc-intelligence-orb-button::before,
   .cmc-app[data-route='home'] .cmc-intelligence-dust-trail i { animation: none !important; }
 }

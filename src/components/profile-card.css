@@ -8,3 +8,51 @@
 .cmc-user-card[data-profile-card-theme='aurora'] { background-image: linear-gradient(135deg, #102d2d, #17443f); border-color: rgba(110, 231, 183, .38); }
 .cmc-user-card[data-profile-card-theme='solar'] { background-image: linear-gradient(135deg, #382313, #50311b); border-color: rgba(252, 211, 77, .38); }
 .cmc-user-card :is(p, span) { overflow-wrap: anywhere; }
+
+/* The profile editor is a true opaque dialog, not a glass window over the
+   home sphere. Scope above the global holographic resets that clear panels. */
+html:not(.light) .cmc-app [role='dialog'].cmc-profile-modal__scrim {
+  background: rgba(2, 7, 16, .97) !important;
+}
+html:not(.light) .cmc-app [role='dialog'] > .cmc-profile-modal__panel {
+  opacity: 1 !important;
+  color: #e7f0fb !important;
+  background: #0a1421 !important;
+  background-image: linear-gradient(155deg, #111d2b 0%, #0a1421 54%, #080f19 100%) !important;
+  border-color: #53697c !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.72), inset 0 1px rgba(255,255,255,.08) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not(.light) .cmc-app [role='dialog'] .cmc-profile-field {
+  color: #f1f7fc !important;
+  background: #101b29 !important;
+  border-color: #526779 !important;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.46), 0 1px rgba(255,255,255,.04) !important;
+}
+html:not(.light) .cmc-app [role='dialog'] .cmc-profile-field::placeholder { color: #9aafc1 !important; opacity: 1; }
+html:not(.light) .cmc-app [role='dialog'] .cmc-profile-field:focus { border-color: #49c8df !important; box-shadow: 0 0 0 3px rgba(34,211,238,.15) !important; }
+
+html.light .cmc-app [role='dialog'].cmc-profile-modal__scrim {
+  background: rgba(17, 30, 43, .78) !important;
+}
+html.light .cmc-app [role='dialog'] > .cmc-profile-modal__panel {
+  opacity: 1 !important;
+  color: #18344b !important;
+  background: #eaf1f5 !important;
+  background-image: linear-gradient(155deg, #f7fafc 0%, #eaf1f5 56%, #e1ebf0 100%) !important;
+  border-color: #a9c0d0 !important;
+  box-shadow: 0 28px 80px rgba(28,55,76,.34), inset 0 1px #fff !important;
+}
+html.light .cmc-app .cmc-profile-modal__panel :is(.text-white,.text-white\/80) { color: #18344b !important; }
+html.light .cmc-app .cmc-profile-modal__panel .text-slate-300 { color: #315069 !important; }
+html.light .cmc-app .cmc-profile-modal__panel .text-slate-400 { color: #48647a !important; }
+html.light .cmc-app .cmc-profile-modal__panel .text-slate-500 { color: #5b7488 !important; }
+html.light .cmc-app [role='dialog'] .cmc-profile-field {
+  color: #18344b !important;
+  background: #fff !important;
+  border-color: #9bb3c4 !important;
+  box-shadow: inset 0 1px 3px rgba(36,73,98,.09), 0 1px #fff !important;
+}
+html.light .cmc-app [role='dialog'] .cmc-profile-field::placeholder { color: #627b8e !important; }
+html.light .cmc-app [role='dialog'] .cmc-profile-field:focus { border-color: #087a9d !important; box-shadow: 0 0 0 3px rgba(8,122,157,.15) !important; }
