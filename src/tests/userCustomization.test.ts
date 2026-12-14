@@ -47,8 +47,11 @@ describe('private user-card customization', () => {
     expect(modal).toContain('role="dialog"');
     expect(cardCss).toContain('html.light .cmc-profile-modal__panel');
     expect(cardCss).toContain('html.light .cmc-profile-card-preview');
-    expect(cardCss).toContain('background: #0b1724');
-    expect(cardCss).toContain('background: #f6faff');
+    expect(cardCss).toContain('background-color: #09111d !important');
+    expect(cardCss).toContain('background-color: #e8eef2 !important');
+    expect(cardCss).toContain('.cmc-app [role=\'dialog\'] .cmc-profile-field');
+    expect(cardCss).toContain('background-color: #101b29 !important');
+    expect(cardCss).toContain('html.light .cmc-app [role=\'dialog\'] .cmc-profile-field');
     for (const theme of ['cosmic', 'nebula', 'aurora', 'solar']) {
       expect(cardCss).toContain(`data-profile-card-theme='${theme}'`);
       expect(cardCss).toContain(`.cmc-profile-theme-choice[data-profile-card-theme='${theme}']`);
