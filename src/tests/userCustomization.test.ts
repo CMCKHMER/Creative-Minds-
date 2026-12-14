@@ -9,6 +9,7 @@ const rules = readFileSync('firestore.rules', 'utf8');
 const block = rules.slice(rules.indexOf('match /user_customizations/{uid}'), rules.indexOf('match /star_dust_accounts/{uid}'));
 const navbar = readFileSync('src/components/Navbar.tsx', 'utf8');
 const modal = readFileSync('src/components/ProfileCardModal.tsx', 'utf8');
+const cardCss = readFileSync('src/components/profile-card.css', 'utf8');
 
 describe('private user-card customization', () => {
   it('provides a safe default and a stable set of card themes', () => {
@@ -44,5 +45,11 @@ describe('private user-card customization', () => {
     expect(modal).toContain('data-testid="profile-card-bio"');
     expect(modal).toContain('data-testid="profile-card-save"');
     expect(modal).toContain('role="dialog"');
+    expect(modal).toContain('cmc-profile-field mt-1.5 w-full');
+    expect(cardCss).toContain("html:not(.light) .cmc-app [role='dialog'] > .cmc-profile-modal__panel");
+    expect(cardCss).toContain('background-image: linear-gradient(155deg, #111d2b 0%, #0a1421 54%, #080f19 100%) !important');
+    expect(cardCss).toContain('html.light .cmc-app [role=\'dialog\'] > .cmc-profile-modal__panel');
+    expect(cardCss).toContain('background: #101b29 !important');
+    expect(cardCss).toContain('html.light .cmc-app [role=\'dialog\'] .cmc-profile-field');
   });
 });
