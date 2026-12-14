@@ -16,7 +16,6 @@ import { AvatarBadge } from './AvatarBadge';
 import { useAvatar } from '../hooks/useAvatar';
 import { useHomeHeaderClearance } from '../hooks/useHomeHeaderClearance';
 import { useUserCustomization } from '../hooks/useUserCustomization';
-import { PROFILE_CARD_THEMES } from '../lib/userCustomization';
 import './profile-card.css';
 
 // Profile editing panels are opened rarely: keep them out of the first load.
@@ -94,11 +93,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     : session?.email?.split('@')[0] ?? '';
   const profileDisplayName = customization.displayName || fallbackAccountName;
   const firstName = profileDisplayName ? profileDisplayName.split(' ')[0].split('@')[0] : '';
-  const profileTheme = PROFILE_CARD_THEMES.find((theme) => theme.id === customization.cardTheme) ?? PROFILE_CARD_THEMES[0];
-  const profileCardStyle = {
-    background: `linear-gradient(135deg, ${profileTheme.from}, ${profileTheme.to})`,
-    borderColor: `${profileTheme.accent}55`,
-  };
   const isTeacher = session?.role === 'teacher';
   const isAdmin = Boolean(session?.isAdmin);
   const badgeLabel = session
@@ -274,7 +268,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       role="menu"
                       className="cmc-account-menu absolute right-0 mt-2 w-64 max-h-[75dvh] overflow-y-auto max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-700/80 bg-slate-900/95 backdrop-blur-xl p-2 shadow-2xl z-50"
                     >
-                      <div className="cmc-user-card mb-1 rounded-lg border px-3 py-2" data-keep-dark data-profile-card-theme={customization.cardTheme} style={profileCardStyle} data-testid="account-profile-card">
+                      <div className="cmc-user-card cmc-profile-card-surface mb-1 rounded-lg border px-3 py-2" data-profile-card-theme={customization.cardTheme} data-testid="account-profile-card">
                         <div className="flex items-center gap-2.5">
                           <AvatarBadge avatar={avatar} initial={firstName} size={36} toneClass={avatarTone} />
                           <div className="min-w-0">
@@ -485,7 +479,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {/* Signed-in mobile card — shows name + email + role,
                       then quick links, then Sign out. Mirrors the desktop
                       dropdown menu's content. */}
-                  <div className="cmc-user-card rounded-xl border p-3" data-keep-dark data-profile-card-theme={customization.cardTheme} style={profileCardStyle} data-testid="account-profile-card-mobile">
+                  <div className="cmc-user-card cmc-profile-card-surface rounded-xl border p-3" data-profile-card-theme={customization.cardTheme} data-testid="account-profile-card-mobile">
                     <div className="flex items-center gap-2">
                       <AvatarBadge avatar={avatar} initial={firstName} size={36} toneClass={avatarTone} />
                       <div className="min-w-0 flex-1">
