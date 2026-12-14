@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowUpRight, BookOpen, ClipboardCheck, GraduationCap, Layers3 } from 'lucide-react';
+import { Activity, BookOpen, ClipboardCheck, GraduationCap, Layers3 } from 'lucide-react';
 import { PAGE_GROUPS, SITE_PAGES } from '../lib/sitePages';
 
 const pathways = [
@@ -148,27 +148,42 @@ export function IntelligenceOverlay() {
       </svg>
 
       <div id="cmc-intelligence-destinations" className="cmc-intelligence-destinations" role="group" aria-label="Six destination shortcuts" aria-hidden={!pathwaysOpen}>
-        {pathways.map(({ id, label, layer, Icon }) => (
-          <a key={id} data-pathway-destination="" className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`} {...connectionHandlers(label)} onClick={() => setPathwaysOpen(false)}>
-            <span className="cmc-intelligence-node__icon"><Icon aria-hidden="true" /></span>
-            <span className="cmc-intelligence-node__copy">
-              <span className="cmc-intelligence-node__layer">{layer}</span>
-              <span className="cmc-intelligence-node__label">{label}</span>
-            </span>
-            <ArrowUpRight className="cmc-intelligence-node__arrow" aria-hidden="true" />
-          </a>
-        ))}
+        {pathways.map(({ id, label, layer, Icon }) => {
+          const side = layer === 'teacher' || layer === 'learning' ? 'left' : 'right';
+          return (
+            <div key={id} data-pathway-destination="" data-orbit-side={side} className={`cmc-intelligence-destination cmc-intelligence-destination--${layer}`}>
+              <a className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`} aria-labelledby={`pathway-label-${id}`} {...connectionHandlers(label)} onClick={() => setPathwaysOpen(false)}>
+                <span className="cmc-intelligence-orb-button"><Icon className="cmc-intelligence-orb-button__icon" aria-hidden="true" /></span>
+              </a>
+              <span id={`pathway-label-${id}`} className="cmc-intelligence-floating-label">
+                <span className="cmc-intelligence-floating-label__eyebrow">{layer}</span>
+                <span className="cmc-intelligence-floating-label__title">{label}</span>
+              </span>
+              <span className="cmc-intelligence-dust-trail" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>
+            </div>
+          );
+        })}
 
-        <a data-pathway-destination="" className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock" {...connectionHandlers("TOEFL iBT")} onClick={() => setPathwaysOpen(false)}>
-          <span className="cmc-intelligence-module__icon"><ClipboardCheck aria-hidden="true" /></span>
-          <span className="cmc-intelligence-module__copy"><small>ASSESSMENT MODULE</small><strong>TOEFL iBT · 4 skills</strong></span>
-          <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
-        </a>
-        <a data-pathway-destination="" className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results" {...connectionHandlers("Live results")} onClick={() => setPathwaysOpen(false)}>
-          <span className="cmc-intelligence-module__icon"><Activity aria-hidden="true" /></span>
-          <span className="cmc-intelligence-module__copy"><small>CLASS ANALYTICS</small><strong>Live results</strong></span>
-          <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
-        </a>
+        <div data-pathway-destination="" data-orbit-side="left" className="cmc-intelligence-destination cmc-intelligence-destination--module-assessment">
+          <a className="cmc-intelligence-node cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock" aria-labelledby="pathway-label-toefl" {...connectionHandlers("TOEFL iBT")} onClick={() => setPathwaysOpen(false)}>
+            <span className="cmc-intelligence-orb-button"><ClipboardCheck className="cmc-intelligence-orb-button__icon" aria-hidden="true" /></span>
+          </a>
+          <span id="pathway-label-toefl" className="cmc-intelligence-floating-label">
+            <span className="cmc-intelligence-floating-label__eyebrow">ASSESSMENT MODULE</span>
+            <span className="cmc-intelligence-floating-label__title">TOEFL iBT · 4 skills</span>
+          </span>
+          <span className="cmc-intelligence-dust-trail" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>
+        </div>
+        <div data-pathway-destination="" data-orbit-side="right" className="cmc-intelligence-destination cmc-intelligence-destination--module-analytics">
+          <a className="cmc-intelligence-node cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results" aria-labelledby="pathway-label-live-results" {...connectionHandlers("Live results")} onClick={() => setPathwaysOpen(false)}>
+            <span className="cmc-intelligence-orb-button"><Activity className="cmc-intelligence-orb-button__icon" aria-hidden="true" /></span>
+          </a>
+          <span id="pathway-label-live-results" className="cmc-intelligence-floating-label">
+            <span className="cmc-intelligence-floating-label__eyebrow">CLASS ANALYTICS</span>
+            <span className="cmc-intelligence-floating-label__title">Live results</span>
+          </span>
+          <span className="cmc-intelligence-dust-trail" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>
+        </div>
       </div>
 
       <a
