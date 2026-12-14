@@ -13,7 +13,6 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
   const [draft, setDraft] = useState<UserCustomization>(current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const selectedTheme = PROFILE_CARD_THEMES.find((theme) => theme.id === draft.cardTheme) ?? PROFILE_CARD_THEMES[0];
   const shownName = draft.displayName || fallbackName || 'Learner';
 
   useEffect(() => {
@@ -35,12 +34,12 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
     }
   };
 
-  const field = 'mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/50';
-  const ghost = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50';
+  const field = 'cmc-profile-field mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition';
+  const ghost = 'cmc-profile-secondary inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition disabled:opacity-50';
 
   return (
-    <div className="fixed inset-0 z-[91] grid place-items-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="profile-card-title" data-testid="profile-card-modal" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-      <div className="w-full max-w-lg rounded-2xl border border-cyan-300/20 bg-[#0b1724] p-5 shadow-2xl sm:p-6">
+    <div className="cmc-profile-modal__scrim fixed inset-0 z-[91] grid place-items-center overflow-y-auto p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="profile-card-title" data-testid="profile-card-modal" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+      <div className="cmc-profile-modal__panel w-full max-w-lg rounded-2xl border p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-cyan-300"><Palette className="h-3 w-3" aria-hidden="true" /> Your profile</p>
@@ -50,12 +49,12 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
           <button type="button" onClick={onClose} disabled={busy} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white disabled:opacity-50" aria-label="Close profile customization"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-white/15 p-4" data-profile-card-theme={selectedTheme.id} style={{ background: `linear-gradient(135deg, ${selectedTheme.from}, ${selectedTheme.to})` }} data-testid="profile-card-preview">
+        <div className="cmc-profile-card-surface cmc-profile-card-preview mt-5 rounded-2xl border p-4" data-profile-card-theme={draft.cardTheme} data-testid="profile-card-preview">
           <div className="flex items-center gap-3">
             <AvatarBadge avatar={avatar} initial={shownName} size={48} />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{shownName}</p>
-              <p className="text-[10px] font-semibold" style={{ color: selectedTheme.accent }}>Creative Minds member</p>
+              <p className="cmc-profile-card-member text-[10px] font-semibold">Creative Minds member</p>
             </div>
           </div>
           <p className="mt-3 min-h-8 whitespace-pre-wrap break-words text-xs leading-relaxed text-white/80">{draft.bio || 'Your bio will appear here.'}</p>
@@ -76,8 +75,8 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
             <legend className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">Card theme</legend>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Profile card theme">
               {PROFILE_CARD_THEMES.map((theme) => (
-                <button key={theme.id} type="button" role="radio" aria-checked={draft.cardTheme === theme.id} onClick={() => setDraft((old) => ({ ...old, cardTheme: theme.id }))} className="flex min-h-14 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-[10px] font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300" style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`, borderColor: draft.cardTheme === theme.id ? theme.accent : 'rgba(255,255,255,.14)' }} data-testid={`profile-theme-${theme.id}`}>
-                  {theme.label}{draft.cardTheme === theme.id && <Check className="h-3.5 w-3.5 shrink-0" style={{ color: theme.accent }} aria-hidden="true" />}
+                <button key={theme.id} type="button" role="radio" aria-checked={draft.cardTheme === theme.id} onClick={() => setDraft((old) => ({ ...old, cardTheme: theme.id }))} className="cmc-profile-theme-choice flex min-h-14 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-[10px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2" data-profile-card-theme={theme.id} data-selected={draft.cardTheme === theme.id} data-testid={`profile-theme-${theme.id}`}>
+                  {theme.label}{draft.cardTheme === theme.id && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 </button>
               ))}
             </div>
