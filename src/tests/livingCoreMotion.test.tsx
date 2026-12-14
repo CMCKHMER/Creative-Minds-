@@ -20,6 +20,19 @@ describe('living core presentation', () => {
     expect(overlay).toContain('project(engine.camera)');
     expect(motion).toContain('pointer-events: none');
   });
+  it('deploys textured spinning worlds with separate, selectable labels and a launch dust trail', () => {
+    const html = renderToStaticMarkup(createElement(IntelligenceOverlay));
+    expect(html).toContain('cmc-intelligence-floating-label');
+    expect(html).toContain('aria-labelledby="pathway-label-teacher-tools"');
+    expect(html).toContain('cmc-intelligence-dust-trail');
+    expect(motion).toContain('@keyframes cmc-pathway-world-spin');
+    expect(motion).toContain('38s linear');
+    expect(motion).toContain('@keyframes cmc-pathway-star-dust');
+    expect(motion).toContain('user-select: text');
+    expect(motion).toContain('background-size: 5px 6px,7px 8px');
+    expect(motion).toContain('prefers-reduced-motion: reduce');
+  });
+
   it('freezes ambient motion when reduced motion is requested and maintains light styling', () => {
     expect(motion).toContain('prefers-reduced-motion: reduce');
     expect(motion).toContain('html.light');
