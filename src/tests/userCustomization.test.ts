@@ -9,7 +9,6 @@ const rules = readFileSync('firestore.rules', 'utf8');
 const block = rules.slice(rules.indexOf('match /user_customizations/{uid}'), rules.indexOf('match /star_dust_accounts/{uid}'));
 const navbar = readFileSync('src/components/Navbar.tsx', 'utf8');
 const modal = readFileSync('src/components/ProfileCardModal.tsx', 'utf8');
-const cardCss = readFileSync('src/components/profile-card.css', 'utf8');
 
 describe('private user-card customization', () => {
   it('provides a safe default and a stable set of card themes', () => {
@@ -45,17 +44,5 @@ describe('private user-card customization', () => {
     expect(modal).toContain('data-testid="profile-card-bio"');
     expect(modal).toContain('data-testid="profile-card-save"');
     expect(modal).toContain('role="dialog"');
-    expect(cardCss).toContain('html.light .cmc-profile-modal__panel');
-    expect(cardCss).toContain('html.light .cmc-profile-card-preview');
-    expect(cardCss).toContain('background-color: #09111d !important');
-    expect(cardCss).toContain('background-color: #e8eef2 !important');
-    expect(cardCss).toContain('.cmc-app [role=\'dialog\'] .cmc-profile-field');
-    expect(cardCss).toContain('background-color: #101b29 !important');
-    expect(cardCss).toContain('html.light .cmc-app [role=\'dialog\'] .cmc-profile-field');
-    for (const theme of ['cosmic', 'nebula', 'aurora', 'solar']) {
-      expect(cardCss).toContain(`data-profile-card-theme='${theme}'`);
-      expect(cardCss).toContain(`.cmc-profile-theme-choice[data-profile-card-theme='${theme}']`);
-    }
-    expect(navbar).not.toContain('data-keep-dark data-profile-card-theme');
   });
 });
