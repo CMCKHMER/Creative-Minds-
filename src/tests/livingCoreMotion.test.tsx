@@ -20,22 +20,23 @@ describe('living core presentation', () => {
     expect(overlay).toContain('project(engine.camera)');
     expect(motion).toContain('pointer-events: none');
   });
-  it('deploys textured spinning worlds with separate, selectable labels and a launch dust trail', () => {
+  it('restores the original pathway buttons while keeping their laser-like launch dust trail', () => {
     const html = renderToStaticMarkup(createElement(IntelligenceOverlay));
-    expect(html).toContain('cmc-intelligence-floating-label');
-    expect(html).toContain('aria-labelledby="pathway-label-teacher-tools"');
+    expect(html).not.toContain('cmc-intelligence-floating-label');
+    expect(html).toContain('cmc-intelligence-node__icon');
+    expect(html).toContain('cmc-intelligence-node__copy');
+    expect(html).toContain('cmc-intelligence-module__copy');
     expect(html).toContain('cmc-intelligence-dust-trail');
-    expect(motion).toContain('@keyframes cmc-pathway-world-spin');
-    expect(motion).toContain('34s linear');
-    expect(motion).toContain('background-position: 76px 0,76px 0,76px 0,76px 0,0 0');
-    expect(motion).toContain('background: transparent');
+    expect(motion).not.toContain('cmc-pathway-world-spin');
+    expect(motion).toContain('width: var(--cmc-rail-size,88px)');
+    expect(motion).toContain('@keyframes cmc-planet-drift');
+    expect(motion).toContain('background:radial-gradient(circle at 29% 20%');
     expect(motion).toContain('@keyframes cmc-pathway-star-dust');
     expect(motion).toContain('cmc-pathway-dust-trail 2.35s');
     expect(motion).toContain('--dust-x: 91%');
     expect(motion).toContain('width: 5px; height: 5px');
     expect(motion).toContain('prefers-reduced-motion: reduce');
-    expect(motion).toContain('user-select: text');
-    expect(motion).toContain('background-size: 76px 100%,76px 100%,76px 100%,76px 100%,100% 22px');
+    expect(motion).toContain('--dust-trail-length: calc(50vw - clamp(22px, 18vw, 300px) - var(--dust-button-half))');
     expect(motion).toContain('prefers-reduced-motion: reduce');
   });
 

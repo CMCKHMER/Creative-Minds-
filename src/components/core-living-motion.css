@@ -100,78 +100,27 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] :is(.cmc-intelligence-destination--learning, .cmc-intelligence-destination--module-analytics) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step)); }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] :is(.cmc-intelligence-destination--assessment, .cmc-intelligence-destination--module-assessment) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step) * 2); }
 
-.cmc-app[data-route='home'] .cmc-intelligence-destination > .cmc-intelligence-node {
-  pointer-events: auto;
-  position: absolute;
-  top: 50%; left: 50%; right: auto; bottom: auto;
-  width: 60px; height: 60px; min-width: 60px; min-height: 60px; max-width: none;
-  padding: 0; border: 0; border-radius: 50%; background: none !important;
-  box-shadow: none !important; display: grid; place-items: center;
-  transform: translate(-50%, -50%); translate: none; animation: none;
-  overflow: visible; z-index: 2;
+/* Restore the original full shortcut buttons and their in-button labels; only
+   their wrapper travels, so the visible comet can stay behind the button. */
+.cmc-app[data-route='home'] .cmc-intelligence-destination > :is(.cmc-intelligence-node,.cmc-intelligence-module) {
+  position: absolute; top: 50%; left: 50%; right: auto; bottom: auto;
+  width: var(--cmc-rail-size,88px); height: var(--cmc-rail-size,88px);
+  min-height: 0; max-width: none; margin: -44px 0 0 -44px;
+  z-index: 2; pointer-events: auto;
 }
-.cmc-app[data-route='home'] .cmc-intelligence-orb-button {
-  position: relative; isolation: isolate; display: grid; place-items: center;
-  width: 54px; height: 54px; border: 1px solid #b4a0ffb5; border-radius: 50%;
-  color: #f7f2ff; background-color: #21183f;
-  background-image: radial-gradient(circle at 31% 23%,#dfd5ff 0%,#9778df 17%,#5e479f 43%,#31255f 76%,#19142f 100%);
-  box-shadow: inset 2px 3px 8px #f4edff8c, inset -8px -9px 13px #090719a8,
-    0 8px 17px #0009, 0 0 18px #9d7af84a;
-  overflow: hidden;
-  transition: filter .2s ease, box-shadow .2s ease;
-}
-.cmc-app[data-route='home'] .cmc-intelligence-orb-button::before,
-.cmc-app[data-route='home'] .cmc-intelligence-orb-button::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-}
-/* Move the globe's surface texture, not the circular control itself: this
-   reads as a rotating world instead of a flat wheel turning on its face. */
-.cmc-app[data-route='home'] .cmc-intelligence-orb-button::before {
-  opacity: .66;
-  background-image:
-    radial-gradient(ellipse at 18% 36%,#d9caff 0 2px,transparent 3px),
-    radial-gradient(ellipse at 42% 63%,#bba5f6 0 3px,transparent 4px),
-    radial-gradient(ellipse at 72% 32%,#a88ee9 0 2px,transparent 3px),
-    repeating-linear-gradient(90deg,transparent 0 12px,#c5b1ff7a 13px 14px,transparent 15px 28px),
-    repeating-linear-gradient(0deg,transparent 0 10px,#c5b1ff52 11px 12px,transparent 13px 22px);
-  background-size: 76px 100%,76px 100%,76px 100%,76px 100%,100% 22px;
-  background-repeat: repeat-x,repeat-x,repeat-x,repeat-x,repeat-y;
-}
-.cmc-app[data-route='home'] .cmc-intelligence-orb-button::after {
-  background: radial-gradient(ellipse at 29% 22%,#fff8 0%,#fff2 16%,transparent 37%),
-    radial-gradient(ellipse at 50% 48%,transparent 45%,#0907191a 70%,#080617bd 100%);
-  box-shadow: inset 0 0 0 1px #ded2ff8c;
-}
-.cmc-app[data-route='home'] .cmc-intelligence-orb-button__icon { width: 19px; height: 19px; z-index: 1; filter: drop-shadow(0 1px 3px #130d2b); }
-.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-orb-button::before {
-  animation: cmc-pathway-world-spin 34s linear calc(var(--destination-delay) + 1.9s) infinite;
-}
-@keyframes cmc-pathway-world-spin { to { background-position: 76px 0,76px 0,76px 0,76px 0,0 0; } }
-.cmc-app[data-route='home'] .cmc-intelligence-destination > .cmc-intelligence-node:is(:hover,:focus-visible) .cmc-intelligence-orb-button {
-  filter: brightness(1.2); box-shadow: inset 2px 3px 7px #f4edff75,inset -7px -9px 13px #090719a8,0 9px 20px #000a,0 0 24px #bd9cff9c;
-}
-.cmc-app[data-route='home'] .cmc-intelligence-floating-label {
-  position: absolute; z-index: 3; top: calc(50% + 31px); left: 50%; width: 128px; min-height: 30px;
-  display: grid; align-content: start; justify-items: center; gap: 3px; padding: 2px 0;
-  color: #f2efff; border: 0; border-radius: 0; background: transparent;
-  box-shadow: none; text-shadow: 0 1px 5px #02040c,0 0 10px #090617;
-  transform: translateX(-50%); text-align: center;
-  user-select: text; -webkit-user-select: text; pointer-events: auto; cursor: text;
-}
-.cmc-app[data-route='home'] .cmc-intelligence-floating-label__eyebrow { color: #c4b6f4; font: 700 8px/1.1 var(--holo-mono,monospace); letter-spacing: .1em; text-transform: uppercase; }
-.cmc-app[data-route='home'] .cmc-intelligence-floating-label__title { color: #fff; font-size: 12px; font-weight: 700; line-height: 1.15; }
 /* A clearly visible comet of star dust draws the actual left/right launch
    path: it grows behind each orb as the destination wrapper travels away from
    the center, then fades only after the staggered deployment finishes. */
 .cmc-app[data-route='home'] .cmc-intelligence-dust-trail {
-  --dust-trail-length: calc(50vw - clamp(22px, 18vw, 300px) - 44px);
-  position: absolute; z-index: 1; top: 50%; left: calc(50% + 44px);
+  --dust-button-half: 44px;
+  --dust-trail-length: calc(50vw - clamp(22px, 18vw, 300px) - var(--dust-button-half));
+  position: absolute; z-index: 1; top: 50%; left: calc(50% + var(--dust-button-half));
   width: var(--dust-trail-length); height: 64px; margin-top: -32px;
   pointer-events: none; transform: rotate(var(--trail-angle, 0deg));
   transform-origin: left center;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='right'] .cmc-intelligence-dust-trail {
-  left: auto; right: calc(50% + 44px); transform-origin: right center;
+  left: auto; right: calc(50% + var(--dust-button-half)); transform-origin: right center;
 }
 .cmc-app[data-route='home'] .cmc-intelligence-destination--teacher .cmc-intelligence-dust-trail,
 .cmc-app[data-route='home'] .cmc-intelligence-destination--module-assessment .cmc-intelligence-dust-trail { --trail-angle: 32deg; }
@@ -236,13 +185,11 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
   62% { opacity: .9; transform: translateY(var(--dust-y)) scale(.8); }
   100% { opacity: 0; transform: translateY(var(--dust-y)) scale(.1); }
 }
-html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label { color: #1f2142; background: transparent; border: 0; box-shadow: none; text-shadow: 0 1px 3px #fff,0 0 8px #fff; }
-html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label__eyebrow { color: #58458b; }
-html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label__title { color: #201b3a; }
 @media (prefers-reduced-motion: reduce) {
   .cmc-app[data-route='home'] .cmc-intelligence-destinations [data-pathway-destination] { transition: none !important; animation: none !important; translate: none !important; }
-  .cmc-app[data-route='home'] .cmc-intelligence-orb-button,
-  .cmc-app[data-route='home'] .cmc-intelligence-orb-button::before,
   .cmc-app[data-route='home'] .cmc-intelligence-dust-trail::before,
   .cmc-app[data-route='home'] .cmc-intelligence-dust-trail i { animation: none !important; }
+}
+@media (max-height:700px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-dust-trail { --dust-button-half: 35px; }
 }
