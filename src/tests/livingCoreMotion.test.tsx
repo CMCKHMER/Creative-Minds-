@@ -30,6 +30,10 @@ describe('living core presentation', () => {
     expect(motion).toContain('background-position: 76px 0,76px 0,76px 0,76px 0,0 0');
     expect(motion).toContain('background: transparent');
     expect(motion).toContain('@keyframes cmc-pathway-star-dust');
+    expect(motion).toContain('cmc-pathway-dust-trail 2.35s');
+    expect(motion).toContain('--dust-x: 91%');
+    expect(motion).toContain('width: 5px; height: 5px');
+    expect(motion).toContain('prefers-reduced-motion: reduce');
     expect(motion).toContain('user-select: text');
     expect(motion).toContain('background-size: 76px 100%,76px 100%,76px 100%,76px 100%,100% 22px');
     expect(motion).toContain('prefers-reduced-motion: reduce');
