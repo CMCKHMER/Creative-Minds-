@@ -160,31 +160,81 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
 }
 .cmc-app[data-route='home'] .cmc-intelligence-floating-label__eyebrow { color: #c4b6f4; font: 700 8px/1.1 var(--holo-mono,monospace); letter-spacing: .1em; text-transform: uppercase; }
 .cmc-app[data-route='home'] .cmc-intelligence-floating-label__title { color: #fff; font-size: 12px; font-weight: 700; line-height: 1.15; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail { position: absolute; z-index: 1; top: 50%; left: 50%; width: 2px; height: 2px; pointer-events: none; }
+/* A clearly visible comet of star dust draws the actual left/right launch
+   path: it grows behind each orb as the destination wrapper travels away from
+   the center, then fades only after the staggered deployment finishes. */
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail {
+  --dust-trail-length: calc(50vw - clamp(22px, 18vw, 300px) - 44px);
+  position: absolute; z-index: 1; top: 50%; left: calc(50% + 44px);
+  width: var(--dust-trail-length); height: 64px; margin-top: -32px;
+  pointer-events: none; transform: rotate(var(--trail-angle, 0deg));
+  transform-origin: left center;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='right'] .cmc-intelligence-dust-trail {
+  left: auto; right: calc(50% + 44px); transform-origin: right center;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-destination--teacher .cmc-intelligence-dust-trail,
+.cmc-app[data-route='home'] .cmc-intelligence-destination--module-assessment .cmc-intelligence-dust-trail { --trail-angle: 32deg; }
+.cmc-app[data-route='home'] .cmc-intelligence-destination--learning .cmc-intelligence-dust-trail { --trail-angle: 25deg; }
+.cmc-app[data-route='home'] .cmc-intelligence-destination--assessment .cmc-intelligence-dust-trail { --trail-angle: 17deg; }
+.cmc-app[data-route='home'] .cmc-intelligence-destination--knowledge .cmc-intelligence-dust-trail { --trail-angle: -32deg; }
+.cmc-app[data-route='home'] .cmc-intelligence-destination--module-analytics .cmc-intelligence-dust-trail { --trail-angle: -25deg; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail::before {
+  content: ""; position: absolute; top: 31px; left: 0; width: 100%; height: 2px;
+  border-radius: 999px; opacity: 0; transform: scaleX(0);
+  transform-origin: left center;
+  background-image:
+    radial-gradient(circle at 12% 50%,#fff 0 1.6px,transparent 2.8px),
+    radial-gradient(circle at 29% 50%,#e5d1ff 0 1.4px,transparent 2.7px),
+    radial-gradient(circle at 47% 50%,#fff 0 1.8px,transparent 3px),
+    radial-gradient(circle at 64% 50%,#a8efff 0 1.5px,transparent 2.8px),
+    radial-gradient(circle at 82% 50%,#fff 0 1.5px,transparent 2.7px),
+    linear-gradient(90deg,#fff 0%,#e4ceff 18%,#a6eaff 47%,#bf93ff80 76%,transparent 100%);
+  filter: drop-shadow(0 0 4px #c5a4ff) drop-shadow(0 0 8px #67dfff80);
+}
+.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='right'] .cmc-intelligence-dust-trail::before {
+  transform-origin: right center;
+  background-image:
+    radial-gradient(circle at 12% 50%,#fff 0 1.6px,transparent 2.8px),
+    radial-gradient(circle at 29% 50%,#e5d1ff 0 1.4px,transparent 2.7px),
+    radial-gradient(circle at 47% 50%,#fff 0 1.8px,transparent 3px),
+    radial-gradient(circle at 64% 50%,#a8efff 0 1.5px,transparent 2.8px),
+    radial-gradient(circle at 82% 50%,#fff 0 1.5px,transparent 2.7px),
+    linear-gradient(270deg,#fff 0%,#e4ceff 18%,#a6eaff 47%,#bf93ff80 76%,transparent 100%);
+}
 .cmc-app[data-route='home'] .cmc-intelligence-dust-trail i {
-  position: absolute; display: block; width: 3px; height: 3px; border-radius: 50%;
-  background: #e9ddff; box-shadow: 0 0 6px 2px #bd93ffb8;
+  position: absolute; z-index: 1; display: block; left: var(--dust-x,50%);
+  top: calc(50% + var(--dust-y,0px)); width: 5px; height: 5px;
+  border: 1px solid #fff; border-radius: 50%;
+  background: #f8f5ff; box-shadow: 0 0 5px 2px #c4a2ff,0 0 10px 3px #74dcff80;
   opacity: 0; animation: none;
 }
-.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='left'] .cmc-intelligence-dust-trail i { --dust-x: 46px; }
-.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='right'] .cmc-intelligence-dust-trail i { --dust-x: -46px; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(2) { --dust-y: -10px; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(3) { --dust-y: 10px; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(4) { --dust-y: -19px; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(5) { --dust-y: 19px; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(6) { --dust-y: -4px; }
-.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-dust-trail i {
-  animation: cmc-pathway-star-dust 1.45s ease-out calc(var(--destination-delay) + var(--dust-delay, 0ms)) 1 both;
+.cmc-app[data-route='home'] .cmc-intelligence-destination[data-orbit-side='right'] .cmc-intelligence-dust-trail i {
+  left: calc(100% - var(--dust-x,50%));
 }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(2) { --dust-delay: 35ms; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(3) { --dust-delay: 70ms; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(4) { --dust-delay: 105ms; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(5) { --dust-delay: 140ms; }
-.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(6) { --dust-delay: 175ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(1) { --dust-x: 11%; --dust-y: -12px; --dust-delay: 0ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(2) { --dust-x: 27%; --dust-y: 9px; --dust-delay: 55ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(3) { --dust-x: 44%; --dust-y: -5px; --dust-delay: 110ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(4) { --dust-x: 61%; --dust-y: 14px; --dust-delay: 165ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(5) { --dust-x: 77%; --dust-y: -10px; --dust-delay: 220ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-dust-trail i:nth-child(6) { --dust-x: 91%; --dust-y: 4px; --dust-delay: 275ms; }
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-dust-trail::before {
+  animation: cmc-pathway-dust-trail 2.35s cubic-bezier(.2,.75,.2,1) var(--destination-delay) 1 both;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-dust-trail i {
+  animation: cmc-pathway-star-dust 2.1s ease-out calc(var(--destination-delay) + var(--dust-delay)) 1 both;
+}
+@keyframes cmc-pathway-dust-trail {
+  0% { opacity: 0; transform: scaleX(0); }
+  20% { opacity: .95; transform: scaleX(.3); }
+  62% { opacity: .88; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
 @keyframes cmc-pathway-star-dust {
-  0% { opacity: 0; transform: translate(0,0) scale(.3); }
-  18% { opacity: .95; }
-  100% { opacity: 0; transform: translate(var(--dust-x,0),var(--dust-y,0)) scale(.08); }
+  0% { opacity: 0; transform: translateY(0) scale(.25); }
+  28% { opacity: 1; transform: translateY(var(--dust-y)) scale(1.2); }
+  62% { opacity: .9; transform: translateY(var(--dust-y)) scale(.8); }
+  100% { opacity: 0; transform: translateY(var(--dust-y)) scale(.1); }
 }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label { color: #1f2142; background: transparent; border: 0; box-shadow: none; text-shadow: 0 1px 3px #fff,0 0 8px #fff; }
 html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label__eyebrow { color: #58458b; }
@@ -193,5 +243,6 @@ html.light .cmc-app[data-route='home'] .cmc-intelligence-floating-label__title {
   .cmc-app[data-route='home'] .cmc-intelligence-destinations [data-pathway-destination] { transition: none !important; animation: none !important; translate: none !important; }
   .cmc-app[data-route='home'] .cmc-intelligence-orb-button,
   .cmc-app[data-route='home'] .cmc-intelligence-orb-button::before,
+  .cmc-app[data-route='home'] .cmc-intelligence-dust-trail::before,
   .cmc-app[data-route='home'] .cmc-intelligence-dust-trail i { animation: none !important; }
 }
