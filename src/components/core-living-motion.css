@@ -89,12 +89,12 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destination--teacher,
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destination--learning,
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destination--module-assessment {
-  left: clamp(12px, 4.6vw, 70px);
+  left: clamp(22px, 18vw, 300px);
 }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destination--knowledge,
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destination--assessment,
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] .cmc-intelligence-destination--module-analytics {
-  left: calc(100% - clamp(12px, 4.6vw, 70px) - var(--cmc-rail-size, 88px));
+  left: calc(100% - clamp(22px, 18vw, 300px) - var(--cmc-rail-size, 88px));
 }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] :is(.cmc-intelligence-destination--teacher, .cmc-intelligence-destination--knowledge) { top: var(--cmc-rail-top); }
 .cmc-app[data-route='home'] .cmc-intelligence-overlay[data-pathways-open='true'] :is(.cmc-intelligence-destination--learning, .cmc-intelligence-destination--module-analytics) { top: calc(var(--cmc-rail-top) + var(--cmc-rail-step)); }
