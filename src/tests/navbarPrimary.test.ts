@@ -66,4 +66,10 @@ describe('desktop primary navbar stays decluttered', () => {
     expect(THEME_CSS).toContain('border-radius: var(--cmc-pill) !important;');
     expect(THEME_CSS).toContain('backdrop-filter: none !important;');
   });
+
+  it('slims desktop chrome while preserving 44px navigation targets for touch', () => {
+    expect(THEME_CSS).toMatch(/@media \(min-width: 768px\) and \(hover: hover\) and \(pointer: fine\)[\s\S]*?\.cmc-nav-primary \.cmc-nav-link\s*\{[^}]*min-height: 34px;/);
+    expect(THEME_CSS).toMatch(/\.cmc-nav-primary \.cmc-nav-link\s*\{[^}]*min-height: 44px;/);
+    expect(THEME_CSS).toMatch(/\.cmc-nav-brand > a > :first-child\s*\{[^}]*width: 42px/);
+  });
 });

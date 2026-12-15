@@ -3087,3 +3087,54 @@ html.light .cmc-atlas-entry { background:#f4f8ff; color:#172d50; }
 /* Optional, non-modal feedback belongs to the recommendation, not navigation. */
 .cmc-core-next-step > .cmc-core-feedback { flex: 1 0 100%; display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; font-size:.7rem; opacity:.85; }
 .cmc-core-next-step .cmc-core-feedback button { min-height: 32px; padding:.2rem .5rem; font-weight:600; }
+
+/* Slim the desktop chrome without squeezing the nav or the account controls.
+   The destination row remains separate; touch-width links keep their 44px
+   hit targets in the mobile rules above. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .cmc-nav { padding-block: .35rem !important; }
+  .cmc-nav.cmc-nav-scrolled { padding-block: .25rem !important; }
+  .cmc-nav .cmc-nav-row { column-gap: .75rem; row-gap: 0; }
+  .cmc-nav .cmc-nav-brand { gap: .6rem; flex: 0 1 auto; }
+  .cmc-nav .cmc-nav-brand > button {
+    height: 34px;
+    min-height: 34px;
+    padding-block: 0;
+    padding-inline: .7rem;
+    border-radius: 999px;
+  }
+  .cmc-nav .cmc-nav-brand > a { gap: .5rem; }
+  .cmc-nav .cmc-nav-brand > a > :first-child {
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .cmc-nav .cmc-nav-actions { gap: .35rem; }
+  .cmc-nav .cmc-nav-actions > .cmc-nav-search,
+  .cmc-nav .cmc-nav-actions > button[aria-label^='Switch to '] {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .cmc-nav .cmc-nav-actions > button[title='View student experience demo'] {
+    height: 34px;
+    min-height: 34px;
+    padding-block: 0;
+    padding-inline: .6rem;
+  }
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] {
+    height: 34px;
+    min-height: 34px !important;
+    gap: .3rem;
+    padding-block: 0 !important;
+    padding-inline: .5rem !important;
+    font-size: .75rem;
+  }
+  .cmc-nav-primary .cmc-nav-link {
+    min-height: 34px;
+    padding-inline: .6rem;
+    font-size: .68rem;
+    letter-spacing: .09em;
+  }
+}
