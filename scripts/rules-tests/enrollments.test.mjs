@@ -14,6 +14,12 @@ const otherTeacher = () => env.authenticatedContext('other-teacher', { email: 'o
 const student = () => env.authenticatedContext('student', { email: 'student@example.test', email_verified: true }).firestore();
 const otherStudent = () => env.authenticatedContext('other-student', { email: 'other@example.test', email_verified: true }).firestore();
 const unverified = () => env.authenticatedContext('student', { email: 'student@example.test', email_verified: false }).firestore();
+const legacyStudent = () => env.authenticatedContext('student', {
+  email: 'student@example.test', email_verified: false, legacy_email_verified: true,
+}).firestore();
+const revokedLegacyStudent = () => env.authenticatedContext('revoked-student', {
+  email: 'revoked@example.test', email_verified: false, legacy_email_verified: true,
+}).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
 const enrollment = (db, uid = 'student') => doc(db, 'classes', 'class-a', 'enrollments', uid);
 const enrollmentData = { studentName: 'Student', teacherUid: 'teacher', enrolledAt: Timestamp.now() };
@@ -27,6 +33,8 @@ before(async () => {
       setDoc(doc(db, 'teachers', 'other-teacher'), { uid: 'other-teacher' }),
       setDoc(doc(db, 'classes', 'class-a'), { teacherUid: 'teacher', name: 'Class A' }),
       setDoc(enrollment(db), enrollmentData),
+      setDoc(enrollment(db, 'revoked-student'), { studentName: 'Revoked', teacherUid: 'teacher', enrolledAt: Timestamp.now() }),
+      setDoc(doc(db, 'legacy_email_revocations', 'revoked-student'), { uid: 'revoked-student' }),
       // A legacy record with a forged stamp must not grant deletion rights.
       setDoc(enrollment(db, 'legacy'), { studentName: 'Legacy', teacherUid: 'other-teacher', enrolledAt: Timestamp.now() }),
     ]);
@@ -48,6 +56,13 @@ test('students can read only their own enrollment and cannot list the roster', a
   await assertFails(getDoc(enrollment(guest())));
   await assertFails(getDocs(collection(student(), 'classes', 'class-a', 'enrollments')));
   await assertFails(getDocs(collection(guest(), 'classes', 'class-a', 'enrollments')));
+});
+
+test('trusted legacy claims pass student activity access, but revoked and unclaimed accounts do not', async () => {
+  await assertSucceeds(getDoc(enrollment(legacyStudent())));
+  // A post-cutoff unverified account has no server-minted legacy claim.
+  await assertFails(getDoc(enrollment(unverified())));
+  await assertFails(getDoc(enrollment(revokedLegacyStudent())));
 });
 
 test('only the parent class owner can read the roster', async () => {

@@ -64,12 +64,13 @@ rules_version = '2';
 //     all records.
 //   - Everything else: denied.
 //
-// EMAIL VERIFICATION GATE (Oct 2026): every account must verify its email
-// address (Firebase sends the link at sign-up; sign-in is blocked until it
-// is clicked). isVerifiedUser() enforces this server-side: unverified
-// sessions can authenticate NOTHING except creating their own students/
-// {uid} profile doc at sign-up. This is defense in depth — the client
-// already refuses to hold or mint sessions for unverified accounts.
+// EMAIL VERIFICATION POLICY (introduced 2026-10-25): accounts created on or
+// after the cutoff must verify email before student/game/activity access.
+// Older accounts are grandfathered only with a legacy_email_verified custom
+// claim minted from Firebase Auth creation metadata by Cloud Functions; an
+// explicit legacy_email_revoked claim and server-only revocation tombstone
+// remove that exception immediately. Client profile timestamps are never
+// trusted. isVerifiedUser() is the shared enforcement.
 // ⚠️ PUBLISH REQUIRED: these rules take effect only after pasting this
 // file into Firebase Console → Firestore → Rules and clicking Publish.
 //
@@ -181,11 +182,16 @@ service cloud.firestore {
         && request.auth.token.email.lower().matches('^[^@]+@(' + schoolDomainPattern() + ')$');
     }
 
-    // A signed-in account that proved its email address by clicking the
-    // verification link. Required for every student-reachable write.
+    // A signed-in account that proved its email address, OR a server-verified
+    // pre-policy account whose creation time came from Firebase Auth metadata.
+    // The legacy claim is minted only by resolveLegacyEmailVerification in
+    // Cloud Functions; client profile timestamps are not trusted here.
     function isVerifiedUser() {
       return request.auth != null
-        && request.auth.token.email_verified == true;
+        && (request.auth.token.email_verified == true
+            || (request.auth.token.legacy_email_verified == true
+                && request.auth.token.legacy_email_revoked != true
+                && !exists(/databases/$(database)/documents/legacy_email_revocations/$(request.auth.uid))));
     }
 
     match /drill_attempts/{attemptId} {
@@ -421,6 +427,13 @@ service cloud.firestore {
     match /site_config/{configId} {
       allow read: if true; // approved admins read the list to check their own status
       allow write: if isCmcAdmin(); // only the owner grants/revokes admin access
+    }
+
+    // Revocation tombstones are server-written by the owner-only Cloud
+    // Function. Rules consult this path so an already-issued legacy token
+    // loses access immediately instead of waiting for its one-hour expiry.
+    match /legacy_email_revocations/{uid} {
+      allow read, write: if false;
     }
 
     // CMC USER DIRECTORY (Nov 2026): one document per account recording the
