@@ -4,6 +4,13 @@ import { describe, expect, it } from 'vitest';
 const page = readFileSync('public/mafia.html', 'utf8');
 
 describe('Mafia Noir online access and recovery', () => {
+  it('keeps leave controls reachable in the lobby and avoids covering Exit with a floating link', () => {
+    expect(page).toContain('id="leaveLobbyBtn"');
+    expect(page).toContain('$("#leaveLobbyBtn").onclick=exitApp');
+    expect(page).toContain('id="cmc-back-to-site" href="./#top"');
+    expect(page).not.toContain('z-index:2147483647');
+  });
+
   it('returns Exit to the mode hub for local as well as online games', () => {
     const exit = page.slice(page.indexOf('function exitApp()'), page.indexOf('/* ---------- listeners ---------- */'));
     expect(exit).toContain('app.screen="hub"');
