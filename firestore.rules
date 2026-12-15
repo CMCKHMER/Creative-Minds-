@@ -189,8 +189,8 @@ service cloud.firestore {
     function isVerifiedUser() {
       return request.auth != null
         && (request.auth.token.email_verified == true
-            || (request.auth.token.legacy_email_verified == true
-                && request.auth.token.legacy_email_revoked != true
+            || (request.auth.token.get('legacy_email_verified', false) == true
+                && request.auth.token.get('legacy_email_revoked', false) != true
                 && !exists(/databases/$(database)/documents/legacy_email_revocations/$(request.auth.uid))));
     }
 
