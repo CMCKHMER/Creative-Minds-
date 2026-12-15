@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Check, Loader2, Palette, X } from 'lucide-react';
 import { AvatarBadge } from './AvatarBadge';
 import { PROFILE_CARD_THEMES, PROFILE_BIO_MAX, PROFILE_DISPLAY_NAME_MAX, saveUserCustomization, type UserCustomization } from '../lib/userCustomization';
+import { getValidIdToken, sendEmailVerification } from '../lib/firebaseAuth';
 
-export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }: {
+export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avatar, current, onClose }: {
   uid: string;
+  email: string;
+  emailVerified: boolean;
   fallbackName: string;
   avatar: Parameters<typeof AvatarBadge>[0]['avatar'];
   current: UserCustomization;
@@ -13,6 +16,8 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
   const [draft, setDraft] = useState<UserCustomization>(current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [verificationNotice, setVerificationNotice] = useState('');
+  const [sendingVerification, setSendingVerification] = useState(false);
   const selectedTheme = PROFILE_CARD_THEMES.find((theme) => theme.id === draft.cardTheme) ?? PROFILE_CARD_THEMES[0];
   const shownName = draft.displayName || fallbackName || 'Learner';
 
@@ -32,6 +37,22 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Your profile could not be saved. Try again.');
       setBusy(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    if (sendingVerification) return;
+    setSendingVerification(true);
+    setVerificationNotice('');
+    try {
+      const idToken = await getValidIdToken({ keepSessionOnUnverified: true });
+      if (!idToken) throw new Error('Your sign-in has expired. Sign in again, then request a new verification link.');
+      await sendEmailVerification(idToken, `${window.location.origin}${window.location.pathname}`);
+      setVerificationNotice(`A fresh verification link was sent to ${email}. Check your inbox and spam folder.`);
+    } catch (cause) {
+      setVerificationNotice(cause instanceof Error ? cause.message : 'Could not send a new verification link. Try again.');
+    } finally {
+      setSendingVerification(false);
     }
   };
 
@@ -84,6 +105,15 @@ export function ProfileCardModal({ uid, fallbackName, avatar, current, onClose }
           </fieldset>
         </div>
 
+        {!emailVerified && (
+          <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2.5">
+            <p className="text-xs leading-relaxed text-amber-100">Your email is not verified. If the original verification link expired, you can request a fresh one.</p>
+            <button type="button" onClick={() => void resendVerification()} disabled={sendingVerification || busy} className="mt-2 text-xs font-bold text-cyan-200 underline underline-offset-2 hover:text-white disabled:opacity-50" data-testid="resend-verification-link">
+              {sendingVerification ? 'Sending verification link…' : 'Send a new verification link'}
+            </button>
+            {verificationNotice && <p role="status" className="mt-2 text-xs leading-relaxed text-slate-200">{verificationNotice}</p>}
+          </div>
+        )}
         {error && <p role="alert" className="mt-4 rounded-xl border border-rose-300/25 bg-rose-400/10 px-3 py-2.5 text-xs leading-relaxed text-rose-100">{error}</p>}
         <div className="mt-5 flex justify-end gap-2 border-t border-white/8 pt-4">
           <button type="button" className={ghost} onClick={onClose} disabled={busy}>Cancel</button>

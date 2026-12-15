@@ -591,6 +591,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         <Suspense fallback={null}>
           <ProfileCardModal
             uid={session.localId}
+            email={session.email}
+            emailVerified={Boolean(session.emailVerified)}
             fallbackName={profileDisplayName}
             avatar={avatar}
             current={customization}
