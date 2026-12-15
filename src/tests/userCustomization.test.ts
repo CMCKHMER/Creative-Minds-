@@ -44,6 +44,10 @@ describe('private user-card customization', () => {
     expect(navbar).toContain('data-testid="account-profile-card-mobile"');
     expect(modal).toContain('data-testid="profile-card-bio"');
     expect(modal).toContain('data-testid="profile-card-save"');
+    expect(modal).toContain('data-testid="resend-verification-link"');
+    expect(modal).toContain('If the original verification link expired');
+    expect(modal).toContain('sendEmailVerification(idToken');
+    expect(modal).toContain('keepSessionOnUnverified: true');
     expect(modal).toContain('role="dialog"');
     expect(modal).toContain('cmc-profile-field mt-1.5 w-full');
     expect(cardCss).toContain("html:not(.light) .cmc-app [role='dialog'] > .cmc-profile-modal__panel");
