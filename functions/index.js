@@ -36,8 +36,6 @@ const { getAuth } = require('firebase-admin/auth');
 const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { onRequest } = require('firebase-functions/v2/https');
-const { isEligibleLegacyAccount } = require('./lib/legacyAccountAccess.cjs');
 const { rewardForVerifiedCompletion, validWalletBalance } = require('./lib/starDust.cjs');
 const { computeTickerStats, weekStartMs } = require('./lib/aggregate.cjs');
 const {
@@ -50,88 +48,6 @@ initializeApp();
 const db = getFirestore();
 
 const WEEK_LIMIT = 1000; // same cap as the client's week-window query
-
-// Existing accounts were required to verify email starting with the
-// 2026-10-25 policy deployment. This endpoint checks Firebase Auth's
-// server-owned creation metadata and places a short, rules-readable custom
-// claim on eligible accounts. Client profile timestamps are never consulted.
-exports.resolveLegacyEmailVerification = onRequest(
-  { region: 'us-central1', cors: true, maxInstances: 10 },
-  async (req, res) => {
-    if (req.method !== 'POST') {
-      res.status(405).json({ error: 'method-not-allowed' });
-      return;
-    }
-    const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
-    if (!match) {
-      res.status(401).json({ error: 'unauthenticated' });
-      return;
-    }
-
-    try {
-      const decoded = await getAuth().verifyIdToken(match[1], true);
-      const [user, revocation] = await Promise.all([
-        getAuth().getUser(decoded.uid),
-        db.doc(`legacy_email_revocations/${decoded.uid}`).get(),
-      ]);
-      const claims = { ...(user.customClaims || {}) };
-      const eligible = isEligibleLegacyAccount(user) && !revocation.exists;
-      const hasClaim = claims.legacy_email_verified === true;
-      if (hasClaim !== eligible) {
-        if (eligible) claims.legacy_email_verified = true;
-        else delete claims.legacy_email_verified;
-        await getAuth().setCustomUserClaims(user.uid, claims);
-      }
-      res.status(200).json({ legacyEmailVerified: eligible });
-    } catch (error) {
-      // Revoked tokens and disabled/missing accounts must fail closed.
-      console.warn('[legacy-email-verification] denied request:', error?.code || 'auth-error');
-      res.status(401).json({ error: 'unauthenticated' });
-    }
-  },
-);
-
-// Explicit account-level legacy-access revocation for the site owner. The
-// persistent marker prevents later resolver calls from re-grandfathering the
-// account; refresh tokens are revoked so the change reaches the next token.
-exports.revokeLegacyEmailVerification = onRequest(
-  { region: 'us-central1', cors: true, maxInstances: 2 },
-  async (req, res) => {
-    if (req.method !== 'POST') {
-      res.status(405).json({ error: 'method-not-allowed' });
-      return;
-    }
-    const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
-    const uid = typeof req.body?.uid === 'string' ? req.body.uid.trim() : '';
-    if (!match || !uid || uid.length > 128) {
-      res.status(400).json({ error: 'invalid-request' });
-      return;
-    }
-    try {
-      const auth = getAuth();
-      const caller = await auth.verifyIdToken(match[1], true);
-      if (caller.uid !== '5iLvnjzmV8QY7WFZhyTq6PIgcI63') {
-        res.status(403).json({ error: 'permission-denied' });
-        return;
-      }
-      const target = await auth.getUser(uid);
-      const claims = { ...(target.customClaims || {}) };
-      delete claims.legacy_email_verified;
-      claims.legacy_email_revoked = true;
-      await db.doc(`legacy_email_revocations/${uid}`).set({
-        uid,
-        revokedBy: caller.uid,
-        revokedAt: FieldValue.serverTimestamp(),
-      });
-      await auth.setCustomUserClaims(uid, claims);
-      await auth.revokeRefreshTokens(uid);
-      res.status(200).json({ revoked: true });
-    } catch (error) {
-      console.warn('[legacy-email-verification] revoke failed:', error?.code || 'auth-error');
-      res.status(400).json({ error: 'account-not-found-or-token-invalid' });
-    }
-  },
-);
 
 // STAR DUST — inert until the owner configures star_dust_config/current AND
 // a trusted server-side activity grader writes a verified completion receipt.

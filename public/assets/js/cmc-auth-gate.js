@@ -93,22 +93,6 @@
     }
   }
 
-  /** The server-minted pre-policy claim is equally authoritative. */
-  function tokenHasLegacyEmailVerification(token) {
-    try {
-      var payload = String(token || '').split('.')[1] || '';
-      var padded = payload.replace(/-/g, '+').replace(/_/g, '/');
-      while (padded.length % 4) padded += '=';
-      var json = decodeURIComponent(atob(padded).split('').map(function (c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-      }).join(''));
-      var claims = JSON.parse(json);
-      return claims.legacy_email_verified === true && claims.legacy_email_revoked !== true;
-    } catch (e) {
-      return false;
-    }
-  }
-
   /** The current session, resolved exactly like the React app does. */
   function session() {
     var token = ls(LS_TOKEN);
@@ -117,8 +101,7 @@
     var email = ls(LS_EMAIL);
     var expiresAt = Number(ls(LS_EXPIRES) || '0');
     var claimed = tokenEmailVerified(token);
-    var verified = tokenHasLegacyEmailVerification(token)
-      || (claimed === null ? ls(LS_VERIFIED) === '1' : claimed);
+    var verified = claimed === null ? ls(LS_VERIFIED) === '1' : claimed;
     var isAdmin = ADMIN_UIDS.indexOf(uid) !== -1;
     var role = ls(LS_ROLE) === 'teacher' ? 'teacher' : 'student';
     var accountType = ls(LS_TYPE) || (role === 'teacher' ? 'teacher' : 'student');
@@ -205,8 +188,8 @@
           lsSet(LS_TOKEN, data.id_token);
           lsSet(LS_EXPIRES, String(Date.now() + expiresInMs - 60000));
           if (data.refresh_token) lsSet(LS_REFRESH, data.refresh_token);
-          var verified = tokenHasLegacyEmailVerification(data.id_token) || tokenEmailVerified(data.id_token) === true;
-          lsSet(LS_VERIFIED, verified ? '1' : '0');
+          var claimed = tokenEmailVerified(data.id_token);
+          if (typeof claimed === 'boolean') lsSet(LS_VERIFIED, claimed ? '1' : '0');
           try {
             if (typeof global.CustomEvent === 'function' && global.dispatchEvent) {
               global.dispatchEvent(new global.CustomEvent('cmc-auth-changed'));
@@ -394,61 +377,11 @@
    *   CMC_GATE.guard('teacher')  — verified teacher (or admin)
    *   CMC_GATE.guard('admin')    — site owner only
    */
-  function resolveLegacyAccess(done, alreadyRefreshed) {
-    var current = session();
-    if (!alreadyRefreshed && current && current.isExpired && ls(LS_REFRESH)) {
-      refreshSession(function (ok) {
-        var fresh = session();
-        if (fresh && fresh.emailVerified) done(true);
-        else if (ok && fresh && fresh.token) resolveLegacyAccess(done, true);
-        else done(false);
-      });
-      return;
-    }
-    if (!current || current.emailVerified || !current.token || typeof global.fetch !== 'function') {
-      done(false);
-      return;
-    }
-    global.fetch('https://us-central1-creative-minds-cambodia.cloudfunctions.net/resolveLegacyEmailVerification', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + current.token, 'Content-Type': 'application/json' },
-      body: '{}'
-    }).then(function (res) {
-      return res && res.ok ? res.json() : null;
-    }).then(function (data) {
-      if (!data || data.legacyEmailVerified !== true) {
-        done(false);
-        return;
-      }
-      // The endpoint has updated the custom claims. Exchange the existing
-      // refresh token so both Firestore and this page see that trusted claim.
-      refreshSession(function (refreshed) { done(Boolean(refreshed)); });
-    }).catch(function () { done(false); });
-  }
-
   function guard(mode, reason) {
     mode = mode || 'account';
     var allowed = checkAllowed(mode);
     if (!allowed) {
       var s = session();
-      if (mode === 'account' && s && !s.emailVerified && s.token) {
-        showOverlay(mode, reason || '', { refreshing: true, expired: Boolean(s.isExpired) });
-        try {
-          document.documentElement.setAttribute('data-cmc-gate', mode);
-          var hide = document.getElementById('cmc-gate-hide-style');
-          if (!hide) {
-            hide = document.createElement('style');
-            hide.id = 'cmc-gate-hide-style';
-            hide.textContent = 'html[data-cmc-gate] body > *:not(#' + OVERLAY_ID + '){visibility:hidden!important}html[data-cmc-gate] body{overflow:hidden}';
-            (document.head || document.documentElement).appendChild(hide);
-          }
-        } catch (e) { /* cosmetic only */ }
-        resolveLegacyAccess(function () {
-          if (checkAllowed(mode)) unlock();
-          else showOverlay(mode, reason || '', { refreshing: false, expired: false });
-        });
-        return false;
-      }
       var isExpired = Boolean(s && s.isExpired && s.uid);
       var canRefresh = Boolean(isExpired && ls(LS_REFRESH) && typeof global.fetch === 'function');
       showOverlay(mode, reason || '', { refreshing: canRefresh, expired: isExpired });

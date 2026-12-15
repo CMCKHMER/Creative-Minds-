@@ -3,7 +3,7 @@ import {
   CheckCircle2, GraduationCap, RefreshCw, Search, ShieldCheck, ShieldX, UserRound, Users,
 } from 'lucide-react';
 import { useSignedInSession } from '../hooks/useSignedInSession';
-import { FIREBASE_PROJECT_ID, getValidIdToken } from '../lib/firebaseAuth';
+import { getValidIdToken } from '../lib/firebaseAuth';
 import {
   applyTeacherDecision,
   DEFAULT_TEACHER_EMAIL_DOMAINS,
@@ -49,14 +49,6 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyUid, setBusyUid] = useState<string | null>(null);
-  const [legacyRevokedUids, setLegacyRevokedUids] = useState<Set<string>>(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem('cmc-legacy-access-revoked') || '[]');
-      return new Set(Array.isArray(stored) ? stored.filter((uid): uid is string => typeof uid === 'string') : []);
-    } catch {
-      return new Set();
-    }
-  });
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [domainInput, setDomainInput] = useState('');
@@ -139,40 +131,6 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
       window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the teacher decision.');
-    } finally {
-      setBusyUid(null);
-    }
-  };
-
-  const revokeLegacyAccess = async (uid: string) => {
-    if (uid === session?.localId || legacyRevokedUids.has(uid)) return;
-    const target = users.find((user) => user.uid === uid);
-    const label = target?.displayName || target?.email || uid;
-    if (!window.confirm(`Revoke the pre-verification access exception for ${label}? They will need to verify their email to join games and activities.`)) return;
-    setBusyUid(uid);
-    setError(null);
-    setNotice(null);
-    try {
-      const token = await getValidIdToken();
-      if (!token) throw new Error('Your admin session expired — sign in again.');
-      const response = await fetch(
-        `https://us-central1-${FIREBASE_PROJECT_ID}.cloudfunctions.net/revokeLegacyEmailVerification`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ uid }),
-        },
-      );
-      const result = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) throw new Error(result?.error || 'Could not revoke legacy access.');
-      setLegacyRevokedUids((previous) => {
-        const next = new Set(previous).add(uid);
-        try { localStorage.setItem('cmc-legacy-access-revoked', JSON.stringify([...next])); } catch { /* UI hint only */ }
-        return next;
-      });
-      setNotice(`Revoked the legacy verification exception for ${label}. Existing ID tokens may remain valid for up to one hour.`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not revoke legacy access.');
     } finally {
       setBusyUid(null);
     }
@@ -291,8 +249,7 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
               Every account appears here with the type it chose at sign-up. Teachers with a verified
               school address on the school domain (name@aii.edu.kh) are auto-verified; approve Gmail
               teachers below, and revoke anyone who should lose teacher access. Revoking never removes
-              their student access. Use “Revoke legacy exception” on an account to require email
-              verification for games and activities. Add more school domains at the bottom.
+              their student access. Add more school domains at the bottom of the page.
             </p>
           </div>
           <button
@@ -439,18 +396,6 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
                       <span className="shrink-0 rounded-full bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-400">
                         {user.accountType === 'user' ? 'General user access' : 'Student access'}
                       </span>
-                    )}
-                    {session?.isAdmin && user.uid !== session.localId && (
-                      <button
-                        type="button"
-                        disabled={busyUid === user.uid || legacyRevokedUids.has(user.uid)}
-                        onClick={() => void revokeLegacyAccess(user.uid)}
-                        title="Requires email verification for this account to join games and activities"
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/25 bg-rose-300/5 px-2.5 py-1.5 text-[10px] font-semibold text-rose-100 transition hover:bg-rose-300/15 disabled:opacity-50"
-                      >
-                        <ShieldX className="h-3 w-3" aria-hidden="true" />
-                        {legacyRevokedUids.has(user.uid) ? 'Legacy exception revoked' : 'Revoke legacy exception'}
-                      </button>
                     )}
                   </li>
                 );

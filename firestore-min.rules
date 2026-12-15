@@ -47,10 +47,7 @@ service cloud.firestore {
     }
     function isVerifiedUser() {
       return request.auth != null
-        && (request.auth.token.email_verified == true
-            || (request.auth.token.legacy_email_verified == true
-                && request.auth.token.legacy_email_revoked != true
-                && !exists(/databases/$(database)/documents/legacy_email_revocations/$(request.auth.uid))));
+        && request.auth.token.email_verified == true;
     }
     match /drill_attempts/{attemptId} {
       allow read: if true;
@@ -197,9 +194,6 @@ service cloud.firestore {
     match /site_config/{configId} {
       allow read: if true;
       allow write: if isCmcAdmin();
-    }
-    match /legacy_email_revocations/{uid} {
-      allow read, write: if false;
     }
     match /users/{uid} {
       allow create: if request.auth != null

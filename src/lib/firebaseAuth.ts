@@ -117,8 +117,8 @@ export type FirebaseAuthErrorCode =
 export interface FirebaseAuthError extends Error {
   code: FirebaseAuthErrorCode;
   rawMessage: string;
-  /** Post-cutoff sign-ins blocked by the verification gate carry the
-   *  (unpersisted) session so the UI can offer a working "Resend verification" button. */
+  /** Sign-ins blocked by the verification gate carry the (unpersisted)
+   *  session so the UI can offer a working "Resend verification" button. */
   pendingSession?: FirebaseSession;
 }
 
@@ -387,14 +387,15 @@ async function finalizeAuthenticatedSession(
 }
 
 export async function signInWithEmail(input: SignInInput): Promise<FirebaseSession> {
-  let session = await authFetch('/accounts:signInWithPassword', {
+  const session = await authFetch('/accounts:signInWithPassword', {
     email: input.email.trim().toLowerCase(),
     password: input.password,
     returnSecureToken: true,
   });
-  if (!session.emailVerified) session = await refreshLegacyEmailSession(session);
-  // New accounts still require email confirmation. Pre-policy accounts pass
-  // only after the trusted endpoint mints a claim from Auth creation metadata.
+  // SECURITY GATE: only accounts with a verified email may hold a session.
+  // Unverified attempts are refused BEFORE anything is persisted or
+  // mirrored into the SDK, and a fresh verification link is sent so the
+  // user is never stuck with a dead one.
   if (!session.emailVerified) {
     if (isAccountType(input.accountType)) {
       savePendingSignupMeta(session.email, { accountType: input.accountType });
@@ -783,8 +784,10 @@ export async function refreshIdToken(): Promise<string | null> {
       // Mark expiry 1 minute early so getValidIdToken refreshes preemptively.
       localStorage.setItem('cmc-student-token-expires', String(Date.now() + expiresInMs - 60_000));
       if (data.refresh_token) localStorage.setItem('cmc-student-refresh-token', data.refresh_token);
-      const verifiedClaim = tokenHasVerifiedEmail(data.id_token as string);
-      localStorage.setItem('cmc-student-verified', verifiedClaim ? '1' : '0');
+      const verifiedClaim = tokenEmailVerified(data.id_token as string);
+      if (typeof verifiedClaim === 'boolean') {
+        localStorage.setItem('cmc-student-verified', verifiedClaim ? '1' : '0');
+      }
     } catch { /* best-effort */ }
     try { window.dispatchEvent(new CustomEvent('cmc-auth-changed')); } catch { /* non-DOM */ }
     return data.id_token as string;
@@ -823,13 +826,7 @@ export async function getValidIdToken(opts: ValidIdTokenOptions = {}): Promise<s
   let current = token && expiresAt > Date.now() + 5 * 60_000 ? token : await refreshIdToken();
   if (!current && sdkFallback) current = await sdkFallbackIdToken();
   if (!current) return null;
-  if (tokenEmailVerified(current) === false && !tokenHasLegacyEmailVerification(current)) {
-    const legacyGranted = await requestLegacyEmailClaim(current);
-    if (legacyGranted) current = await refreshIdToken();
-  }
-  // Preserve the historic fallback for undecodable/test tokens; Firestore
-  // still validates the Firebase signature and will reject an invalid token.
-  if (!current || (tokenEmailVerified(current) === false && !tokenHasLegacyEmailVerification(current))) {
+  if (tokenEmailVerified(current) === false) {
     if (!keepSessionOnUnverified) clearPersistedSession();
     return null;
   }
@@ -858,11 +855,8 @@ async function sdkFallbackIdToken(): Promise<string | null> {
     }
     const user = auth.currentUser;
     if (!user) return null;
-    let idToken = await user.getIdToken(true);
+    const idToken = await user.getIdToken(true);
     if (!idToken) return null;
-    if (!tokenHasVerifiedEmail(idToken) && await requestLegacyEmailClaim(idToken)) {
-      idToken = await user.getIdToken(true);
-    }
     const claims = decodeIdTokenClaims(idToken);
     const expSec = typeof claims.exp === 'number' ? claims.exp : Math.floor(Date.now() / 1000) + 3600;
     try {
@@ -871,7 +865,7 @@ async function sdkFallbackIdToken(): Promise<string | null> {
       // guarantees that in the flows that mint SDK sessions).
       localStorage.setItem('cmc-student-token', idToken);
       localStorage.setItem('cmc-student-token-expires', String(expSec * 1000 - 60_000));
-      localStorage.setItem('cmc-student-verified', tokenHasVerifiedEmail(idToken) ? '1' : '0');
+      localStorage.setItem('cmc-student-verified', claims.email_verified ? '1' : '0');
       if (user.refreshToken) localStorage.setItem('cmc-student-refresh-token', user.refreshToken);
       if (!localStorage.getItem('cmc-student-uid') && user.uid) localStorage.setItem('cmc-student-uid', user.uid);
       if (!localStorage.getItem('cmc-student-email') && user.email) localStorage.setItem('cmc-student-email', user.email);
@@ -888,9 +882,10 @@ async function sdkFallbackIdToken(): Promise<string | null> {
 }
 
 /** Boot-time session self-heal: silently refresh an expired/near-expiry
- *  token so worksheet submissions keep working without re sign-in. Restored
- *  pre-cutoff accounts are resolved through the trusted Auth-metadata check;
- *  any other unverified session is dropped. */
+ *  token so worksheet submissions keep working without re sign-in.
+ *  Also the verification enforcement point for restored sessions: any
+ *  session whose (refreshed) token says email_verified=false is dropped —
+ *  this cleans up sessions minted before the requirement existed. */
 export async function ensureFreshSession(): Promise<RestoredSession | null> {
   const session = restoreSession();
   if (!session) return null;
@@ -899,14 +894,7 @@ export async function ensureFreshSession(): Promise<RestoredSession | null> {
     const refreshed = await refreshIdToken();
     if (!refreshed) await sdkFallbackIdToken();
   }
-  let current = restoreSession() ?? session;
-  if (!current.emailVerified) {
-    const granted = await requestLegacyEmailClaim(current.idToken);
-    if (granted) {
-      await refreshIdToken();
-      current = restoreSession() ?? current;
-    }
-  }
+  const current = restoreSession() ?? session;
   if (!current.emailVerified) {
     clearPersistedSession();
     return null;
@@ -1005,75 +993,6 @@ export function tokenEmailVerified(idToken: string): boolean | null {
   }
 }
 
-/** Read the server-minted grandfathering claim. */
-export function tokenHasLegacyEmailVerification(idToken: string): boolean {
-  try {
-    const payload = idToken.split('.')[1] || '';
-    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const json = decodeURIComponent(
-      atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
-    );
-    const claims = JSON.parse(json) as { legacy_email_verified?: boolean; legacy_email_revoked?: boolean };
-    return claims.legacy_email_verified === true && claims.legacy_email_revoked !== true;
-  } catch {
-    return false;
-  }
-}
-
-export function tokenHasVerifiedEmail(idToken: string): boolean {
-  return tokenEmailVerified(idToken) === true || tokenHasLegacyEmailVerification(idToken);
-}
-
-/** Ask the trusted endpoint to classify an authenticated account by its
- *  Firebase Auth creation metadata. The request is deliberately safe to fail:
- *  new accounts remain subject to the normal verification requirement. */
-export async function requestLegacyEmailClaim(idToken: string): Promise<boolean> {
-  if (!idToken) return false;
-  try {
-    const response = await fetch(
-      `https://us-central1-${FIREBASE_PROJECT_ID}.cloudfunctions.net/resolveLegacyEmailVerification`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
-        body: '{}',
-      },
-    );
-    if (!response.ok) return false;
-    const result = await response.json().catch(() => null) as { legacyEmailVerified?: unknown } | null;
-    return result?.legacyEmailVerified === true;
-  } catch {
-    return false;
-  }
-}
-
-/** For REST-auth sessions, refresh once after the server has set the claim so
- *  Firestore receives it in the ID token (not merely in client state). */
-async function refreshLegacyEmailSession(session: FirebaseSession): Promise<FirebaseSession> {
-  if (session.emailVerified || tokenHasLegacyEmailVerification(session.idToken)) return session;
-  const granted = await requestLegacyEmailClaim(session.idToken);
-  if (!granted || !API_KEY) return session;
-  try {
-    const response = await fetch(`https://securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}`,
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok || typeof data?.id_token !== 'string' || !tokenHasLegacyEmailVerification(data.id_token)) return session;
-    const expiresIn = Number(data.expires_in) || 3600;
-    return {
-      ...session,
-      idToken: data.id_token,
-      refreshToken: typeof data.refresh_token === 'string' ? data.refresh_token : session.refreshToken,
-      emailVerified: true,
-      expiresIn,
-      expiresAt: Date.now() + expiresIn * 1000,
-    };
-  } catch {
-    return session;
-  }
-}
-
 export function restoreSession(): RestoredSession | null {
   try {
     // Boot-time self-heal: sessions created before the no-email-as-name fix
@@ -1093,8 +1012,7 @@ export function restoreSession(): RestoredSession | null {
     // after clicking the verification link flips to true); the localStorage
     // flag is only a fallback for tokens we can't decode.
     const claimedVerified = tokenEmailVerified(idToken);
-    const emailVerified = tokenHasLegacyEmailVerification(idToken)
-      || (claimedVerified ?? localStorage.getItem('cmc-student-verified') === '1');
+    const emailVerified = claimedVerified ?? localStorage.getItem('cmc-student-verified') === '1';
     const expiresAtRaw = localStorage.getItem('cmc-student-token-expires');
     const expiresAt = expiresAtRaw ? Number(expiresAtRaw) : 0;
     // Prefer the stored role; fall back to detecting from the email so the

@@ -12,12 +12,7 @@
 // score submission because they only look at localStorage.
 
 import { firebaseConfigured, getFirebaseAuth } from './firebase';
-import {
-  clearPersistedSession,
-  requestLegacyEmailClaim,
-  restoreSession,
-  tokenHasVerifiedEmail,
-} from './firebaseAuth';
+import { clearPersistedSession, restoreSession } from './firebaseAuth';
 import { createStudentProfile } from './firebaseDb';
 import {
   fetchTeacherAccessConfig,
@@ -123,9 +118,9 @@ export async function studentSignUp(
 }
 
 /** Sign in an existing student.
- *  SECURITY GATE: accounts created after the verification cutoff need a
- *  verified email; a fresh link and typed result are returned otherwise.
- *  Pre-cutoff accounts are checked server-side using Firebase Auth metadata. */
+ *  SECURITY GATE: email/password accounts without a verified email get no
+ *  session — a fresh verification link is sent and a typed result is
+ *  returned so the UI can show the check-your-inbox state. */
 export async function studentSignIn(
   email: string,
   password: string,
@@ -136,11 +131,7 @@ export async function studentSignIn(
   const { signInWithEmailAndPassword, sendEmailVerification, signOut } = await import('firebase/auth');
   try {
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    let idToken = await cred.user.getIdToken();
-    if (!tokenHasVerifiedEmail(idToken) && await requestLegacyEmailClaim(idToken)) {
-      idToken = await cred.user.getIdToken(true);
-    }
-    if (!tokenHasVerifiedEmail(idToken)) {
+    if (!cred.user.emailVerified) {
       try {
         await sendEmailVerification(cred.user, {
           url: `${window.location.origin}${window.location.pathname}`,
@@ -218,15 +209,12 @@ async function persistSessionFromSdkUser(
   displayNameOverride?: string,
   explicitAccountType?: AccountType,
 ): Promise<void> {
-  // Verification gate — only Firebase's email claim or the trusted
-  // pre-policy claim may bridge into the shared session mirror.
+  // Verification gate — an unverified SDK account must never bridge into
+  // the localStorage session the worksheets use for authenticated writes
+  // (covers the onAuthStateChanged self-heal path too).
+  if (!user.emailVerified) { clearPersistedSession(); return; }
   try {
-    let idToken = await user.getIdToken();
-    if (!tokenHasVerifiedEmail(idToken) && await requestLegacyEmailClaim(idToken)) {
-      idToken = await user.getIdToken(true);
-    }
-    const emailVerified = tokenHasVerifiedEmail(idToken);
-    if (!emailVerified) { clearPersistedSession(); return; }
+    const idToken = await user.getIdToken();
     const email = user.email || '';
     const previous = restoreSession();
     const previousType = previous && previous.localId === user.uid ? previous.accountType : null;
@@ -247,7 +235,7 @@ async function persistSessionFromSdkUser(
     const access = resolveEffectiveAccess({
       uid: user.uid,
       email,
-      emailVerified,
+      emailVerified: user.emailVerified,
       accountType: chosen,
       teacherAccess,
     });
@@ -265,7 +253,7 @@ async function persistSessionFromSdkUser(
     localStorage.setItem('cmc-teacher-verified', access.isVerifiedTeacher ? '1' : '0');
     if (!chosen && !access.isAdmin) localStorage.removeItem('cmc-account-type');
     localStorage.setItem('cmc-student-token-expires', String(idTokenExpiryMs(idToken) - 60_000));
-    localStorage.setItem('cmc-student-verified', emailVerified ? '1' : '0');
+    localStorage.setItem('cmc-student-verified', user.emailVerified ? '1' : '0');
     // The SDK user's own refresh token works with the securetoken REST grant
     // (firebaseAuth.refreshIdToken) — persisting it lets the static
     // worksheets silently renew after the 1-hour ID token expires.
@@ -279,7 +267,7 @@ async function persistSessionFromSdkUser(
         email,
         displayName: displayNameOverride || user.displayName || undefined,
         accountType: access.accountType,
-        emailVerified,
+        emailVerified: user.emailVerified,
         isNewSignup: !previous || previous.localId !== user.uid,
       });
     }
