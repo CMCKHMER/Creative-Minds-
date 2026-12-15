@@ -462,21 +462,13 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
         {/* ── Owner-managed school-domain list (the teacher policy) ── */}
         <div className="mt-6 rounded-2xl border border-slate-700/70 bg-slate-950/60 p-4 sm:p-5">
           <h2 className="font-[var(--font-display)] text-sm font-bold text-white">School email domains</h2>
-          <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-slate-400">
-            Teachers sign up as <code className="rounded bg-white/10 px-1">name@aii.edu.kh</code>. The school
-            domain below always counts; add a domain here to accept a partner school too. ONLY the listed
-            domains (subdomains not included — list them too) count as school addresses, and every other
-            address needs your one-click approval above. Removing every entry leaves just the school
-            domain — it never opens the door to other .edu addresses. Enforced in firestore.rules, so it
-            holds even for tampered clients.
-          </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <label className="flex min-w-0 flex-1 items-center rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 sm:max-w-xs">
               <input
                 value={domainInput}
                 onChange={(event) => { setDomainInput(event.target.value); setDomainError(null); }}
                 onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addDomain(); } }}
-                placeholder="partner-school.edu.kh"
+                placeholder="School domain"
                 aria-label="Add an extra school email domain"
                 className="w-full min-w-0 bg-transparent text-xs text-white outline-none placeholder:text-slate-600"
               />
