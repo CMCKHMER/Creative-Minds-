@@ -688,7 +688,7 @@ function saveO(s){O.session=s;try{localStorage.setItem("mnSession",JSON.stringif
 function clearO(){O.session=null;try{localStorage.removeItem("mnSession")}catch(e){}}
 function sendO(o){MN_FS.send(o)}
 function setConn(s){$("#connDot").className="dot "+(s==="live"?"live":s==="off"?"off":"");$("#connText").textContent=s==="live"?"LIVE":s==="off"?"RECONNECTING":"CONNECTING"}
-function connectO(){O._cfgKey=null;MN_FS.connect()}
+function connectO(){O._cfgKey=null;return MN_FS.connect()}
 function handleO(m){
  if(m.type==="joined"){saveO({token:m.token,playerId:m.playerId,roomCode:m.roomCode});O.sel=null;O.prevPhase=null;O.hadState=false;O.lastResultKey="";O.revealedGame=null;O.endKey="";app.mode="online";clearFeed();return}
  if(m.type==="log"){clearFeed();m.messages.forEach(appendChat);return}
@@ -803,7 +803,7 @@ function chipFly(voter,target){return new Promise(res=>{const a=voter.el?.getBou
 
 /* ---------- exit / navigation ---------- */
 function exitApp(){
- if(app.mode==="local"){L.token++;if(L.pending){const p=L.pending;L.pending=null;p.resolve(null)}closeModal();FX.stop();app.mode=null;app.V=null;app.screen="localSetup";render();toast("Local case abandoned.");return}
+ if(app.mode==="local"){L.token++;if(L.pending){const p=L.pending;L.pending=null;p.resolve(null)}closeModal();FX.stop();app.mode=null;app.V=null;app.screen="hub";render();toast("Game closed.");return}
  if(app.mode==="online"){sendO({type:"leave"});clearO();app.mode=null;app.V=null;app.screen="hub";closeModal();FX.stop();render();return}
  closeModal();app.screen="hub";render();
 }
@@ -822,8 +822,8 @@ $("#roster").onclick=e=>{const t=e.target;if(t.dataset.d!==undefined&&L.roster.l
 $("#roster").oninput=e=>{if(e.target.dataset.i!==undefined){L.roster[+e.target.dataset.i].name=e.target.value;renderSetupMeta()}};
 $$(".preset").onclick=null;$$(".preset").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;AU.deal();while(L.roster.length>n&&L.roster.length>5)L.roster.pop();while(L.roster.length<n){const used=L.roster.map(p=>p.name);L.roster.push({name:shuffle(AI_NAMES).find(x=>!used.includes(x))||"Stranger",human:false,seed:randi(2,9999)})}renderSetup()});
 $("#paceSel").onchange=e=>{L.pace=+e.target.value;AU.tick()};
-$("#createBtn").onclick=()=>{AU.init();connectO();const name=($("#nameInput").value.trim()||"Stranger").slice(0,16);sendO({type:"create",name})};
-$("#joinBtn").onclick=()=>{AU.init();connectO();const code=$("#joinCode").value.trim().toUpperCase();if(code.length!==4)return toast("Enter the four-letter room code.");sendO({type:"join",code,name:($("#nameInput").value.trim()||"Stranger").slice(0,16)})};
+$("#createBtn").onclick=async()=>{AU.init();if(!await connectO()||app.screen!=="onlineHome")return;const name=($("#nameInput").value.trim()||"Stranger").slice(0,16);sendO({type:"create",name})};
+$("#joinBtn").onclick=async()=>{AU.init();if(!await connectO()||app.screen!=="onlineHome")return;const code=$("#joinCode").value.trim().toUpperCase();if(code.length!==4)return toast("Enter the four-letter room code.");sendO({type:"join",code,name:($("#nameInput").value.trim()||"Stranger").slice(0,16)})};
 $("#joinCode").oninput=e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,4);
 $("#startBtn").onclick=()=>sendO({type:"start"});
 $$("[data-copy]").forEach(b=>b.onclick=()=>{if(!app.V)return;const t=b.dataset.copy==="code"?app.V.room.code:`${location.origin}/?room=${app.V.room.code}`;navigator.clipboard?.writeText(t).then(()=>toast("Copied.")).catch(()=>toast(t))});
@@ -1180,10 +1180,28 @@ const MN_FS = (function () {
     const alias = (($('#nameInput') || {}).value || '').trim();
     return (alias || n || 'Stranger').slice(0, 16);
   }
+  function tokenClaims(token) {
+    try {
+      let part = String(token || '').split('.')[1];
+      if (!part) return {};
+      part = part.replace(/-/g, '+').replace(/_/g, '/');
+      while (part.length % 4) part += '=';
+      return JSON.parse(atob(part));
+    } catch (e) { return {}; }
+  }
+  function tokenExpiry(token) { return Number(tokenClaims(token).exp || 0) * 1000; }
+  function rememberVerification(token) {
+    const verified = tokenClaims(token).email_verified;
+    if (typeof verified === 'boolean') lsSet('cmc-student-verified', verified ? '1' : '0');
+  }
   async function idToken() {
-    let tok = ls('cmc-student-token');
-    let exp = Number(ls('cmc-student-token-expires') || '0');
-    if (tok && exp && exp > Date.now() + 30000) return tok;
+    const tok = ls('cmc-student-token');
+    const storedExpiry = Number(ls('cmc-student-token-expires') || '0');
+    const claimExpiry = tokenExpiry(tok);
+    const expiry = storedExpiry && claimExpiry ? Math.min(storedExpiry, claimExpiry) : (storedExpiry || claimExpiry);
+    // Some sign-in paths leave the expiry key blank; trust the JWT's own exp
+    // claim, and only refresh when the token is actually near expiry.
+    if (tok && (!expiry || expiry > Date.now() + 30000)) { rememberVerification(tok); return tok; }
     const rt = ls('cmc-student-refresh-token');
     if (!rt) return null;
     try {
@@ -1196,14 +1214,14 @@ const MN_FS = (function () {
       if (d.id_token) {
         lsSet('cmc-student-token', d.id_token);
         lsSet('cmc-student-token-expires', String(Date.now() + (Number(d.expires_in) || 3600) * 1000 - 60000));
-        if (d.user_id && !ls('cmc-student-uid')) lsSet('cmc-student-uid', d.user_id);
+        if (d.refresh_token) lsSet('cmc-student-refresh-token', d.refresh_token);
+        if (d.user_id) lsSet('cmc-student-uid', d.user_id);
+        rememberVerification(d.id_token);
         return d.id_token;
       }
     } catch (e) {}
     return null;
   }
-  function authed() { return !!(ls('cmc-student-uid') && (ls('cmc-student-token') || ls('cmc-student-refresh-token'))); }
-
   // ── REST plumbing ──
   async function api(method, path, body) {
     const tok = await idToken();
@@ -1305,7 +1323,7 @@ const MN_FS = (function () {
   }
 
   // ═══════════════ HOST — the authoritative table ═══════════════
-  const H = { code: null, uid: null, E: null, key: null, tickT: null, actT: null, seenActions: {}, busy: false };
+  const H = { code: null, uid: null, E: null, key: null, tickT: null, actT: null, seenActions: {}, generation: 0 };
 
   function newSeat(id, uid, name) {
     return { id: String(id), uid, name: name.slice(0, 16) || 'Stranger', color: COLORS[id % COLORS.length], seed: 1 + Math.floor(Math.random() * 9999),
@@ -1443,10 +1461,12 @@ const MN_FS = (function () {
     pushFeed(feed);
     applyState(st);
   }
-  async function broadcast(E) {
+  async function broadcast(E, key = H.key, applyToClient = true) {
+    const generation = H.generation;
     E.seq = (E.seq || 0) + 1;
     E.log.forEach((m) => { if (!m.n) m.n = nextN(E); }); // a table resumed from an older build
-    const blob = await sealEngine(H.key, E);
+    const blob = await sealEngine(key, E);
+    if (applyToClient && (H.E !== E || generation !== H.generation)) return;
     const mask = ['engine', 'seq', 'phase', 'gameId', 'updatedAt', 'config', 'status', 'seats'];
     try {
       await patchRoom(E.code, {
@@ -1461,14 +1481,15 @@ const MN_FS = (function () {
       const { st, feed } = buildView(E, s);
       return upsert(roomPath(E.code) + '/views', s.uid, { seq: IV(E.seq), state: SV(json(st)), feed: { arrayValue: { values: feed.map((m) => ({ mapValue: { fields: { n: IV(m.n || 0), channel: SV(m.channel), text: SV(m.channel === 'system' ? m.text : m.msg), fromId: SV(m.from ? m.from.id : ''), fromName: SV(m.from ? m.from.name : ''), fromColor: SV(m.from ? m.from.color : '') } } })) } } }).catch(() => {});
     }));
-    applyLocal(E);
+    if (applyToClient && H.E === E && C.code === E.code) applyLocal(E);
   }
 
   // host loop: phase timers + reconcile the room doc (new lobby seats) + actions
   function startHostLoops() {
     stopHostLoops();
+    const generation = H.generation;
     H.tickT = setInterval(() => {
-      const E = H.E; if (!E) return;
+      const E = H.E; if (!E || H.generation !== generation) return;
       E.seats.forEach((s) => { s.connected = (Date.now() - (s.lastSeen || 0)) < 16000; });
       const now = Date.now();
       if (E.phase === 'reveal' && now >= E.phaseEndsAt) {
@@ -1487,17 +1508,18 @@ const MN_FS = (function () {
       }
       if (E.phase === 'day' && now >= E.phaseEndsAt) { E.phase = 'vote'; E.phaseDuration = E.config.vote; E.phaseEndsAt = now + E.config.vote * 1000; logSys(E, 'The ballot is open. One name. Or none.'); broadcast(E); }
     }, 1000);
-    H.actT = setInterval(pollHost, 1100);
+    H.actT = setInterval(() => pollHost(generation), 1100);
   }
-  function stopHostLoops() { clearInterval(H.tickT); clearInterval(H.actT); H.tickT = H.actT = null; }
+  function stopHostLoops() { H.generation++; clearInterval(H.tickT); clearInterval(H.actT); H.tickT = H.actT = null; }
 
-  async function pollHost() {
-    const E = H.E; if (!E || H.busy) return;
-    H.busy = true;
+  async function pollHost(generation = H.generation) {
+    const E = H.E; if (!E || generation !== H.generation || E._pollBusy) return;
+    E._pollBusy = true;
     try {
       // reconcile the room doc (host-only writes) + claim seats from actions
       const room = await getRoom(E.code);
-      if (!room) { E.statusClosed = true; E.phase = 'end'; await broadcast(E); resetClient(); return; }
+      if (H.E !== E || generation !== H.generation) return;
+      if (!room) { E.statusClosed = true; E.phase = 'end'; await broadcast(E); if (H.E === E) resetClient(); return; }
       let seatsChanged = false, acted = false;
       for (const rs of room.seats) {
         if (!E.seats.some((s) => s.uid === rs.uid)) {
@@ -1508,6 +1530,7 @@ const MN_FS = (function () {
         }
       }
       const docs = await listActions(E.code);
+      if (H.E !== E || generation !== H.generation) return;
       for (const d of docs) {
         const uid = (d.name || '').split('/').pop();
         const f = d.fields || {};
@@ -1570,10 +1593,9 @@ const MN_FS = (function () {
       // only went out when the HOST next did something or the phase ended.
       if (seatsChanged || acted) await broadcast(E);
     } catch (e) { if (!/denied|signed-out/.test(String(e.message))) {} }
-    // `finally`: the "table is gone" branch above returns early; without this
-    // the busy flag stayed up and the next table opened from the same tab
-    // never ran its host loop
-    finally { H.busy = false; }
+    // Clear the per-engine lock even on the early "table is gone" return;
+    // a late poll from an exited room cannot hold up a newly opened table.
+    finally { E._pollBusy = false; }
   }
   function nightEligible(E, seat, kind) {
     const live = aliveSeats(E);
@@ -1664,13 +1686,38 @@ const MN_FS = (function () {
       const me = identity();
       if (o.type === 'create') return await doCreate(me);
       if (o.type === 'join') return await doJoin(me, o.code);
+      if (o.type === 'leave') {
+        // Snapshot and detach this room before the first network await. The
+        // player can return to the hub and create again immediately; cleanup
+        // for this old room must never touch the next room's shared state.
+        const leavingCode = C.code, leavingUid = C.uid || (me && me.uid);
+        const leavingEngine = H.E && H.code === leavingCode ? H.E : null;
+        const leavingKey = leavingEngine ? H.key : null;
+        const leavingSeat = leavingEngine && leavingEngine.seats.find((s) => s.uid === leavingUid);
+        stopPoll();
+        if (leavingEngine) stopHostLoops();
+        clearO();
+        if (H.E === leavingEngine) { H.E = null; H.code = null; H.uid = null; H.key = null; }
+        C.code = null; C.uid = null; C.seatId = null; C.lastSeq = -1;
+        C.fedLog = false; C.feedN = 0; C.busy = false; C.joinWait = null;
+        if (!leavingCode || !leavingUid) return;
+        if (leavingEngine && leavingSeat && leavingEngine.hostUid === leavingUid) {
+          seatLeave(leavingEngine, leavingSeat);
+          leavingEngine.statusClosed = true;
+          leavingEngine.phase = 'end';
+          leavingEngine.phaseEndsAt = null;
+          await broadcast(leavingEngine, leavingKey, false).catch(() => {});
+        } else {
+          try {
+            await upsert(roomPath(leavingCode) + '/actions', leavingUid, {
+              action: SV('leave'), at: { timestampValue: new Date().toISOString() },
+            });
+          } catch (e) {}
+        }
+        return;
+      }
       if (!me) { clearO(); onlineUnavailable(); return; }
       if (!C.code) return;
-      if (o.type === 'leave') { // both hosts and guests leave through the actions doc
-        try { await upsert(roomPath(C.code) + '/actions', me.uid, { action: SV('leave'), at: { timestampValue: new Date().toISOString() } }); } catch (e) {}
-        if (H.E && H.code === C.code) hostApply(H.E.seats.find((s) => s.uid === me.uid) || H.E.seats[0], o, me.uid);
-        clearO(); resetClient(); return;
-      }
       if (H.E && H.code === C.code) { applyHostAction(me.uid, o); return; } // the host device resolves locally
       const fields = { action: SV(o.action || o.type), at: { timestampValue: new Date().toISOString() } };
       if (o.targetId !== undefined) fields.targetId = o.targetId == null ? NV() : SV(o.targetId);
@@ -1717,7 +1764,9 @@ const MN_FS = (function () {
   async function hostUidOf(code) { const r = await getRoom(code); return r ? r.hostUid : null; }
 
   async function doCreate(me) {
-    if (!me) { onlineUnavailable(); return; }
+    const token = await idToken();
+    me = identity();
+    if (!me || !token) { onlineUnavailable(); return; }
     let code = '';
     for (let tries = 0; tries < 8; tries++) {
       code = Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
@@ -1746,7 +1795,9 @@ const MN_FS = (function () {
   // (the page passes "Stranger" when the name box is empty, so the seat name
   // comes from seatName(): typed alias, else the CMC account name)
   async function doJoin(me, code) {
-    if (!me) { onlineUnavailable(); return; }
+    const token = await idToken();
+    me = identity();
+    if (!me || !token) { onlineUnavailable(); return; }
     code = (code || '').toUpperCase();
     if (!/^[A-Z2-9]{4}$/.test(code)) { toast('Enter the four-letter room code.'); return; }
     try {
@@ -1779,19 +1830,27 @@ const MN_FS = (function () {
       gameId: IV(E.gameId), seq: IV(E.seq), engine: SV(blob), updatedAt: { timestampValue: new Date().toISOString() } };
   }
   function enterRoom(code, uid, playerId) {
-    C.code = code; C.uid = uid; C.lastSeq = -1; C.fedLog = false; C.feedN = 0; C.gone = false; C.lastHb = 0; C.endSent = null;
+    C.code = code; C.uid = uid; C.seatId = playerId || null; C.lastSeq = -1; C.fedLog = false; C.feedN = 0; C.gone = false; C.lastHb = 0; C.endSent = null; C.busy = false; C.joinWait = null;
     O.sel = null; O.prevPhase = null; O.hadState = false; O.lastResultKey = ''; O.revealedGame = null; O.endKey = '';
     app.mode = 'online'; clearFeed();
     handleO({ type: 'joined', token: code + ':' + uid, playerId: playerId || '0', roomCode: code });
     setConn('live');
   }
-  function resetClient() { stopPoll(); stopHostLoops(); H.E = null; H.code = null; C.code = null; C.uid = null; C.lastSeq = -1; C.fedLog = false; C.feedN = 0; }
+  function resetClient() {
+    stopPoll(); stopHostLoops(); H.E = null; H.code = null; H.uid = null; H.key = null; H.seenActions = {};
+    C.code = null; C.uid = null; C.seatId = null; C.lastSeq = -1; C.fedLog = false; C.feedN = 0;
+    C.busy = false; C.gone = false; C.joinWait = null; C.lastHb = 0; C.endSent = null;
+  }
   function startPoll() { stopPoll(); C.pollT = setInterval(poll, 1500); poll(); }
 
   async function connect() {
     setConn('connecting');
+    // Refresh an expired account token before declaring the room service
+    // available. Signed-in students should not be mistaken for guests just
+    // because their one-hour ID token expired in another tab.
+    const token = await idToken();
     const me = identity();
-    if (!me || !authed()) { setConn('off'); onlineUnavailable(); return; }
+    if (!me || !token) { setConn('off'); onlineUnavailable(); return false; }
     setConn('live');
     const sess = O.session;
     if (sess && sess.roomCode) {
@@ -1807,16 +1866,17 @@ const MN_FS = (function () {
               E.seats.forEach((s) => { s.lastSeen = Date.now(); });
               H.code = sess.roomCode; H.uid = me.uid; H.E = E; H.key = key;
               saveO({ token: sess.token, playerId: seat.id, roomCode: sess.roomCode });
-              enterRoom(sess.roomCode, me.uid, seat.id); startHostLoops(); startPoll(); broadcast(E); return;
+              enterRoom(sess.roomCode, me.uid, seat.id); applyLocal(E); startHostLoops(); startPoll(); broadcast(E); return true;
             }
           }
           H.code = null; H.E = null; stopHostLoops();
           saveO({ token: sess.token, playerId: seat.id, roomCode: sess.roomCode });
-          enterRoom(sess.roomCode, me.uid, seat.id); startPoll(); return;
+          enterRoom(sess.roomCode, me.uid, seat.id); app.screen = 'onlineLobby'; startPoll(); return true;
         }
-      } catch (e) { if (/denied/.test(String(e.message))) { setConn('off'); onlineUnavailable('denied'); return; } }
+      } catch (e) { if (/denied/.test(String(e.message))) { setConn('off'); onlineUnavailable('denied'); return false; } }
     }
-    // fresh visit — nothing to resume; the create/join buttons take it from here
+    // Fresh visit — nothing to resume; create/join may proceed.
+    return true;
   }
 
   return { send, connect, resetClient };
