@@ -141,6 +141,15 @@ describe('where the panel is offered', () => {
     expect(nav).toContain('<ProfilePhotoModal');
   });
 
+  it('uses the same opaque dialog surfaces as profile-card customization', () => {
+    const modal = read('src/components/ProfilePhotoModal.tsx');
+    const styles = read('src/components/profile-card.css');
+    expect(modal).toContain('cmc-profile-modal__scrim');
+    expect(modal).toContain('cmc-profile-modal__panel');
+    expect(styles).toContain("html:not(.light) .cmc-app [role='dialog'] > .cmc-profile-modal__panel");
+    expect(styles).toContain('background-image: linear-gradient(155deg, #111d2b 0%, #0a1421 54%, #080f19 100%) !important');
+  });
+
   it('shows the picture in the account button', () => {
     expect(nav).toContain('<AvatarBadge avatar={avatar} initial={firstName} size={24}');
   });

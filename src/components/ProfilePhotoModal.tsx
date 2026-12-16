@@ -99,12 +99,12 @@ export function ProfilePhotoModal({ uid, name, current, toneClass, onClose }: {
 
   return (
     <div
-      className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="cmc-profile-modal__scrim fixed inset-0 z-[90] grid place-items-center overflow-y-auto p-4 backdrop-blur-sm"
       role="dialog" aria-modal="true" aria-labelledby="profile-photo-title"
       onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}
       data-testid="profile-photo-modal"
     >
-      <div className="w-full max-w-md rounded-2xl border border-cyan-300/20 bg-[#0b1724] p-5 shadow-2xl sm:p-6">
+      <div className="cmc-profile-modal__panel w-full max-w-md rounded-2xl border border-cyan-300/20 p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-cyan-300">Your account</p>

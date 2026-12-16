@@ -9,6 +9,7 @@ const rules = readFileSync('firestore.rules', 'utf8');
 const block = rules.slice(rules.indexOf('match /user_customizations/{uid}'), rules.indexOf('match /star_dust_accounts/{uid}'));
 const navbar = readFileSync('src/components/Navbar.tsx', 'utf8');
 const modal = readFileSync('src/components/ProfileCardModal.tsx', 'utf8');
+const customizationSource = readFileSync('src/lib/userCustomization.ts', 'utf8');
 const cardCss = readFileSync('src/components/profile-card.css', 'utf8');
 
 describe('private user-card customization', () => {
@@ -26,6 +27,11 @@ describe('private user-card customization', () => {
     expect(parsed.bio).toHaveLength(PROFILE_BIO_MAX);
     expect(parsed.cardTheme).toBe('cosmic');
     expect(parseUserCustomization(null)).toEqual(DEFAULT_USER_CUSTOMIZATION);
+  });
+
+  it('does not mislabel every Firestore permission denial as an email verification failure', () => {
+    expect(customizationSource).toContain('The server denied this profile update.');
+    expect(customizationSource).not.toContain('Profile changes are available after you confirm your email.');
   });
 
   it('stores private text with a strict allowlist and only owner access', () => {
