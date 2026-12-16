@@ -48,6 +48,7 @@ import { SPEAKING_PRACTICE } from './lib/coreSearch';
 import { EventHorizon } from './components/EventHorizon';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, KHMER_SUBJECT_PAGES, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import { navigateToRegisteredVoicePage } from './lib/voiceCore/registeredRouteNavigation';
+import type { NexusActionHandler, NexusContextState, NexusDestination } from './lib/voiceCore/nexusBridge';
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 
@@ -145,6 +146,15 @@ function AppBody() {
   const [quickDrawerOpen, setQuickDrawerOpen] = useState(false);
   const [atlasMode, setAtlasMode] = useState(() => new URLSearchParams(window.location.search).get('atlas') === '1');
   const [paletteOpen, setPaletteOpen] = useState(() => ['core', 'atlas'].some((key) => new URLSearchParams(window.location.search).get(key) === '1'));
+  const [nexusDestinations, setNexusDestinations] = useState<readonly NexusDestination[]>([]);
+  const [nexusContext, setNexusContext] = useState<NexusContextState>({ destinationId: null, cardOpen: false });
+  const nexusActionHandler = useRef<NexusActionHandler | null>(null);
+  const registerNexusActionHandler = useCallback((handler: NexusActionHandler) => {
+    nexusActionHandler.current = handler;
+    return () => { if (nexusActionHandler.current === handler) nexusActionHandler.current = null; };
+  }, []);
+  const performNexusAction = useCallback((request: Parameters<NexusActionHandler>[0], signal?: AbortSignal) =>
+    nexusActionHandler.current?.(request, signal) ?? Promise.resolve(false), []);
   const openCore = useCallback(() => { setAtlasMode(false); setPaletteOpen(true); }, []);
   const openAtlas = useCallback(() => { setAtlasMode(true); setPaletteOpen(true); }, []);
   const closeCore = useCallback(() => setPaletteOpen(false), []);
@@ -279,13 +289,6 @@ function AppBody() {
     window.location.hash = id;
   }, []);
 
-  // Application action acknowledgements wait for the existing hash router to commit a registered route.
-  const navigateVoiceRoute = useCallback((targetId: string, signal: AbortSignal): Promise<boolean> =>
-    navigateToRegisteredVoicePage(targetId, signal, {
-      getCurrentRoute: () => resolveRoute(window.location.hash),
-      openPage: (routeId) => openPage(routeId === 'home' ? DIRECTORY_HASH : routeId),
-    }), [openPage]);
-
   // Capture ordinary catalog anchors without taking ownership of their navigation.
   useEffect(() => {
     const capture = (event: MouseEvent) => {
@@ -364,6 +367,21 @@ function AppBody() {
       }
     });
   }, [startFlight, recordDiscovery]);
+
+  // Use the existing hash router for in-app pages and the existing transit handler for registered 3D exhibits.
+  const navigateVoiceRoute = useCallback((targetId: string, signal: AbortSignal): Promise<boolean> => {
+    if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, targetId) || targetId === TEACHER_COMMAND_CENTER_ROUTE) {
+      if (signal.aborted) return Promise.resolve(false);
+      const title = Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, targetId)
+        ? KHMER_SUBJECT_PAGES[targetId].title : 'Teacher Command Center';
+      flyToPage(targetId, title);
+      return Promise.resolve(true);
+    }
+    return navigateToRegisteredVoicePage(targetId, signal, {
+      getCurrentRoute: () => resolveRoute(window.location.hash),
+      openPage: (routeId) => openPage(routeId === 'home' ? DIRECTORY_HASH : routeId),
+    });
+  }, [flyToPage, openPage]);
 
   const [coreDialogueReady, setCoreDialogueReady] = useState(false);
   const [coreDestination, setCoreDestination] = useState<{ route: string; title: string } | null>(null);
@@ -635,7 +653,7 @@ function AppBody() {
   // same transparent floating panel as the regular section routes.
   const standaloneFrame = (content: ReactNode) => (
     <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100" data-route={route}>
-      <SectionDirectory immersive galaxyActive={false} transiting={Boolean(flight)} />
+      <SectionDirectory immersive galaxyActive={false} transiting={Boolean(flight)} onNexusDestinations={setNexusDestinations} onNexusContextChange={setNexusContext} registerNexusActionHandler={registerNexusActionHandler} />
       <GalaxyTransit flight={flight} />
       <div className="cmc-standalone-shell__content" role="group" aria-label={page?.title} data-galaxy-arrival tabIndex={-1}>
         <div className="cmc-world-panel cmc-world-panel--page cmc-world-panel--standalone" data-learning-surface={LEARNING_SURFACE_ROUTES.has(route) ? 'true' : undefined}>
@@ -656,7 +674,7 @@ function AppBody() {
       {paletteOpen && (
         <ErrorBoundary variant="silent" label="command-palette">
           <Suspense fallback={null}>
-            <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} onNavigateVoice={navigateVoiceRoute} onOpenVoicePanel={openCore} decisionContext={decisionContext} />
+            <CommandPalette open={paletteOpen} atlas={atlasMode} admin={firebaseAuth.isAdmin} onAtlas={openAtlas} onClose={closeCore} onOpenPage={flyToPage} onNavigateVoice={navigateVoiceRoute} onOpenVoicePanel={openCore} decisionContext={decisionContext} nexusDestinations={nexusDestinations} nexusContext={nexusContext} onNexusAction={performNexusAction} />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -878,6 +896,7 @@ function AppBody() {
         teacher={teacher} member={member} account={account} planner={planner} admin={admin}
         coreDestination={coreDestination} onCoreDialogueReady={markCoreDialogueReady}
         decideSelectedRoute={decideSelectedRoute} decisionScope={memoryScope} coreSurvey={coreSurvey}
+        onNexusDestinations={setNexusDestinations} onNexusContextChange={setNexusContext} registerNexusActionHandler={registerNexusActionHandler}
       />
 
       <GalaxyTransit flight={flight} />
@@ -940,6 +959,7 @@ function AppBody() {
               onNavigateVoice={navigateVoiceRoute}
               onOpenVoicePanel={openCore}
               decisionContext={decisionContext} onShowSurvey={showSurvey}
+              nexusDestinations={nexusDestinations} nexusContext={nexusContext} onNexusAction={performNexusAction}
             />
           </Suspense>
         </ErrorBoundary>

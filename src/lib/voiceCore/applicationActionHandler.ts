@@ -1,5 +1,6 @@
 import { getRegisteredVoicePage, VOICE_ACTIONS } from './registries';
-import type { VoiceActionAcknowledgement, VoiceActionRequest, VoiceMode } from './types';
+import type { NexusActionRequest } from './nexusBridge';
+import type { VoiceActionAcknowledgement, VoiceActionRequest, VoiceMode, VoicePage } from './types';
 
 /** Hash routing is synchronous, but the app commits its route from hashchange. */
 export const APPLICATION_ACTION_TIMEOUT_MS = 4000;
@@ -14,6 +15,9 @@ export interface VoiceApplicationOperations {
   getVoiceMode?(): VoiceMode;
   setVoiceMode?(mode: VoiceMode): boolean;
   stopSpeaking?(): boolean;
+  getVoicePage?(id: string): VoicePage | undefined;
+  getNexusDestinations?(): readonly string[];
+  performNexusAction?(request: NexusActionRequest, signal: AbortSignal): Promise<boolean>;
 }
 
 function ack(
@@ -59,21 +63,23 @@ export function createVoiceApplicationActionHandler(
 
     if (actionId === 'NAVIGATE_PAGE') {
       const pageId = payload.pageId;
-      const page = pageId ? getRegisteredVoicePage(pageId) : undefined;
+      const page = pageId ? operations.getVoicePage?.(pageId) ?? getRegisteredVoicePage(pageId) : undefined;
       if (!page) {
         return ack(request, 'UNAVAILABLE', 'That destination is not available through voice navigation.', {
           errorCode: 'UNREGISTERED_DESTINATION',
         });
       }
-      if (operations.getCurrentRoute() === page.id) {
+      if (operations.getCurrentRoute() === page.route) {
         return ack(request, 'NO_CHANGE', `You're already on ${page.title}.`, {
-          targetId: page.id, resultingContext: { currentRoute: page.id },
+          targetId: page.route, resultingContext: { currentRoute: page.route },
         });
       }
       const navigated = await operations.navigateTo(page.route, signal);
       if (signal.aborted) return ack(request, 'CANCELED', 'Action canceled.', { errorCode: 'INTERRUPTED' });
       return navigated
-        ? ack(request, 'SUCCESS', `${page.title} is open.`, { targetId: page.id, resultingContext: { currentRoute: page.id } })
+        ? ack(request, 'SUCCESS', page.nexusNodeId
+          ? `${page.title} is ready in its existing NEXUS route.`
+          : `${page.title} is open.`, { targetId: page.nexusModuleRoute ?? page.nexusNodeId ?? page.route, resultingContext: { currentRoute: page.route } })
         : ack(request, 'FAILURE', `I couldn't open ${page.title}. You can try again or use the navigation menu.`, { errorCode: 'HANDLER_FAILED' });
     }
 
@@ -135,6 +141,38 @@ export function createVoiceApplicationActionHandler(
       return operations.stopSpeaking()
         ? ack(request, 'SUCCESS', 'Speech stopped.', { shouldSpeak: false })
         : ack(request, 'NO_CHANGE', 'There is no speech to stop.', { shouldSpeak: false });
+    }
+
+    if (actionId === 'LIST_NEXUS_DESTINATIONS') {
+      const names = operations.getNexusDestinations?.() ?? [];
+      return names.length
+        ? ack(request, 'SUCCESS', `CMC NEXUS destinations include ${names.slice(0, 8).join(', ')}${names.length > 8 ? ', and more' : ''}.`)
+        : ack(request, 'UNAVAILABLE', 'The live NEXUS destination list is not available right now.', { errorCode: 'NO_HANDLER' });
+    }
+
+    if (actionId === 'RESET_NEXUS_GLOBE') {
+      const done = await operations.performNexusAction?.({ action: 'reset' }, signal) ?? false;
+      if (signal.aborted) return ack(request, 'CANCELED', 'Action canceled.', { errorCode: 'INTERRUPTED' });
+      return done
+        ? ack(request, 'SUCCESS', 'The NEXUS globe view has been reset.')
+        : ack(request, 'UNAVAILABLE', 'The NEXUS globe is not available to reset on this page.', { errorCode: 'NO_HANDLER' });
+    }
+
+    if (['PREVIEW_NEXUS_DESTINATION', 'HIGHLIGHT_NEXUS_DESTINATION', 'NAVIGATE_NEXUS_DESTINATION'].includes(actionId)) {
+      const pageId = payload.pageId;
+      const page = pageId ? operations.getVoicePage?.(pageId) ?? getRegisteredVoicePage(pageId) : undefined;
+      if (!page?.nexusNodeId || page.nexusNodeId !== payload.destinationId) {
+        return ack(request, 'UNAVAILABLE', 'That destination is not available in the live NEXUS registry.', { errorCode: 'UNREGISTERED_DESTINATION' });
+      }
+      const action: NexusActionRequest['action'] = actionId === 'PREVIEW_NEXUS_DESTINATION' ? 'preview'
+        : actionId === 'HIGHLIGHT_NEXUS_DESTINATION' ? 'highlight' : 'navigate';
+      const done = await operations.performNexusAction?.({ action, destinationId: page.nexusNodeId, route: page.route }, signal) ?? false;
+      if (signal.aborted) return ack(request, 'CANCELED', 'Action canceled.', { errorCode: 'INTERRUPTED' });
+      if (!done) return ack(request, 'UNAVAILABLE', 'The NEXUS globe is not available for that action right now.', { errorCode: 'NO_HANDLER' });
+      const safeUserMessage = action === 'preview' ? `${page.title} is displayed in its NEXUS destination card.`
+        : action === 'highlight' ? `${page.title} is highlighted on the NEXUS globe.`
+          : `The existing NEXUS route for ${page.title} has been activated.`;
+      return ack(request, 'SUCCESS', safeUserMessage, { targetId: page.nexusNodeId });
     }
 
     return ack(request, 'UNAVAILABLE', 'That action is not connected yet.', { errorCode: 'NO_HANDLER' });

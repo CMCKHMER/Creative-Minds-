@@ -75,9 +75,33 @@ describe('sphere readability over the live canvas', () => {
   it('keeps names from stacking on each other', () => {
     // Two overlapping names read as one broken line, so a name that would
     // collide takes a higher slot (or below its star) and is otherwise hidden.
-    expect(spherePage).toContain('order.sort(function (a, b) { return nodes[b].facing - nodes[a].facing; });');
-    expect(spherePage).toContain("var slots = [");
+    expect(spherePage).toContain('return pb - pa || nodes[b].facing - nodes[a].facing;');
+    expect(spherePage).toContain('new Array(nodes.length)');
+    expect(spherePage).toContain('var slots = [');
+    expect(spherePage).toContain('var step = th + 6;');
     expect(spherePage).toContain('if (clash) continue;');
+  });
+
+  it('keeps selected labels discoverable and wraps them for narrow screens', () => {
+    expect(spherePage).toContain("if (d.el.getAttribute('aria-pressed') !== pressed) d.el.setAttribute('aria-pressed', pressed)");
+    expect(spherePage).toContain("el.addEventListener('focus', function () { labelFocus = d.i; });");
+    expect(spherePage).toContain('if (labelFocus >= 0) hn = labelFocus;');
+    expect(spherePage).toContain('var safeEdge = 8;');
+    expect(spherePage).toContain('.node-label{max-width:min(72vw,250px);white-space:normal;padding-bottom:8px;text-align:center}');
+    expect(spherePage).toContain('-webkit-text-stroke:.25px rgba(2,6,16,.82)');
+  });
+
+  it('adds lightweight holographic destination-card styling without canvas blur', () => {
+    const card = rulesFor('.destination-card');
+    expect(card).toContain('background:linear-gradient(145deg');
+    expect(card).toContain('border:1px solid rgba(0,229,255,.48)');
+    expect(card).not.toContain('backdrop-filter');
+    expect(spherePage).toContain('@keyframes destination-scan');
+    expect(spherePage).toContain('@keyframes destination-particle');
+    expect(spherePage).toContain('.node-label:focus-visible{outline:2px solid rgba(0,229,255,.82)');
+    expect(spherePage).toContain('.experience-link:focus-visible');
+    expect(spherePage).toContain('bottom:calc(116px + env(safe-area-inset-bottom))');
+    expect(spherePage).toContain('Math.max(126, headerClearance + 18)');
   });
 
   it('shows orbiting page names only for the category that is lit', () => {

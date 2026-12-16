@@ -19,6 +19,7 @@ import {
 import { readPortalOrigin, type PortalOrigin } from '../lib/portalFlight';
 import { chartedSector, SECTOR_CHARTED_SIGNAL } from '../lib/universeSignals';
 import { PAGE_ICONS } from './pageIcons';
+import { parseNexusDestinations, type NexusActionHandler, type NexusContextState, type NexusDestination } from '../lib/voiceCore/nexusBridge';
 
 function setDirectoryCardTilt(event: ReactPointerEvent<HTMLAnchorElement>, reset = false) {
   const card = event.currentTarget;
@@ -67,7 +68,7 @@ function PageCard({ page, flyToPage }: { page: SitePage; flyToPage?: FlyToPage }
   );
 }
 
-export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, decideSelectedRoute, decisionScope, coreSurvey, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas }: {
+export function SectionDirectory({ immersive = false, galaxyActive = true, teacher = false, member = false, account = false, planner = false, admin = false, coreDestination, onCoreDialogueReady, decideSelectedRoute, decisionScope, coreSurvey, transiting = false, flyToPage, cancelFlight, onOpenCore, onOpenAtlas, onNexusDestinations, onNexusContextChange, registerNexusActionHandler }: {
   immersive?: boolean;
   galaxyActive?: boolean;
   teacher?: boolean;
@@ -85,6 +86,9 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
   cancelFlight?: () => void;
   onOpenCore?: () => void;
   onOpenAtlas?: () => void;
+  onNexusDestinations?: (destinations: readonly NexusDestination[]) => void;
+  onNexusContextChange?: (context: NexusContextState) => void;
+  registerNexusActionHandler?: (handler: NexusActionHandler) => () => void;
 }) {
   const sphereFrame = useRef<HTMLIFrameElement>(null);
   const sphereFrameReady = useRef(false);
@@ -223,6 +227,31 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
 
   useEffect(() => {
     let scrollInertiaFrame = 0;
+    let latestRegistry: readonly NexusDestination[] = [];
+    let actionSequence = 0;
+    const pendingVoiceActions = new Map<string, { resolve: (ok: boolean) => void; timer: number; abort?: () => void }>();
+    const settleVoiceAction = (requestId: string, ok: boolean) => {
+      const pending = pendingVoiceActions.get(requestId);
+      if (!pending) return;
+      pendingVoiceActions.delete(requestId);
+      window.clearTimeout(pending.timer);
+      pending.abort?.();
+      pending.resolve(ok);
+    };
+    const performNexusAction: NexusActionHandler = (request, signal) => new Promise((resolve) => {
+      if (!galaxyActive || transiting || !sphereFrameReady.current || signal?.aborted) { resolve(false); return; }
+      const destination = request.destinationId ? latestRegistry.find((item) => item.id === request.destinationId) : undefined;
+      if (request.destinationId && !destination) { resolve(false); return; }
+      if (request.action !== 'reset' && !destination) { resolve(false); return; }
+      if (request.route && destination && request.route !== destination.route && !destination.modules.some((module) => module.route === request.route)) { resolve(false); return; }
+      const requestId = `nexus-voice-${Date.now()}-${++actionSequence}`;
+      const timer = window.setTimeout(() => settleVoiceAction(requestId, false), 2500);
+      const onAbort = () => settleVoiceAction(requestId, false);
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      pendingVoiceActions.set(requestId, { resolve, timer, abort: () => signal?.removeEventListener('abort', onAbort) });
+      sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-holo-voice-action', requestId, ...request }, window.location.origin);
+    });
+    const unregisterNexusActions = registerNexusActionHandler?.(performNexusAction);
     const stopScrollInertia = () => {
       if (scrollInertiaFrame) cancelAnimationFrame(scrollInertiaFrame);
       scrollInertiaFrame = 0;
@@ -230,7 +259,21 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     const handleSphereMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== sphereFrame.current?.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
-      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown; requestId?: unknown; mode?: unknown };
+      const message = event.data as { type?: unknown; route?: unknown; title?: unknown; origin?: unknown; deltaY?: unknown; velocity?: unknown; open?: unknown; requestId?: unknown; mode?: unknown; destinations?: unknown; ok?: unknown; destinationId?: unknown; cardOpen?: unknown };
+      if (message.type === 'cmc-holo-ready') {
+        latestRegistry = parseNexusDestinations(message.destinations);
+        onNexusDestinations?.(latestRegistry);
+        return;
+      }
+      if (message.type === 'cmc-holo-context') {
+        const destinationId = typeof message.destinationId === 'string' && latestRegistry.some((item) => item.id === message.destinationId) ? message.destinationId : null;
+        onNexusContextChange?.({ destinationId, cardOpen: destinationId !== null && message.cardOpen === true });
+        return;
+      }
+      if (message.type === 'cmc-holo-voice-result') {
+        if (typeof message.requestId === 'string') settleVoiceAction(message.requestId, message.ok === true);
+        return;
+      }
       if (message.type === 'cmc-core-voice-mode') {
         if (typeof message.mode === 'string' && ['SILENT', 'ESSENTIAL', 'GUIDE'].includes(message.mode)) coreVoicePreferences.setMode(message.mode as CoreVoiceMode);
         return;
@@ -449,6 +492,9 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     }
     return () => {
       stopScrollInertia();
+      unregisterNexusActions?.();
+      for (const requestId of pendingVoiceActions.keys()) settleVoiceAction(requestId, false);
+      latestRegistry = [];
       window.removeEventListener('message', handleSphereMessage);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointermove', onPointerMove, true);
@@ -456,7 +502,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       window.removeEventListener('pointercancel', finishGesture, true);
       window.removeEventListener('click', onClick, true);
     };
-  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady, decideSelectedRoute, transiting, syncCatalogToSphere]);
+  }, [immersive, galaxyActive, flyToPage, cancelFlight, recordDiscovery, onOpenCore, onOpenAtlas, onCoreDialogueReady, decideSelectedRoute, transiting, syncCatalogToSphere, onNexusDestinations, onNexusContextChange, registerNexusActionHandler]);
 
   return (
     <section
@@ -467,7 +513,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
         <iframe
           ref={sphereFrame}
-          onLoad={() => { sphereFrameReady.current = true; syncGalaxy(); syncHeaderClearance(); syncVoice(); }}
+          onLoad={() => { sphereFrameReady.current = true; syncGalaxy(); syncHeaderClearance(); syncVoice(); sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-holo-registry-request' }, window.location.origin); }}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
           src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"

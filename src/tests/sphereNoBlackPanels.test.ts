@@ -4,19 +4,13 @@ import { describe, expect, it } from 'vitest';
 const spherePage = readFileSync('public/hologram-navigation.html', 'utf8');
 
 /**
- * The sphere is a full-viewport `<canvas>`. Two cards float directly on it:
- * the hover tooltip (`#tooltip`) and the category panel (`#panel`) — the card
- * grid of that section's pages. Both used to be dark glass, which read as a
- * black box on the globe.
- *
- * They are now *transparent*: no fill, no blur, no shadow, no border, no
- * corner brackets — only their lettering touches the scene, with the same
- * tight halo the node labels use. This is pinned here because every earlier
- * attempt at "remove the dark glass" was undone by a rule further down the
- * cascade putting the fill back.
+ * The live sphere's floating shells must remain transparent and avoid
+ * backdrop sampling. Phase 2 adds one deliberate, restrained child card with
+ * its own non-blurred translucent fill; the underlying shell stays clear so
+ * there is no full-width opaque panel over the canvas.
  */
 describe('no black panels over the sphere', () => {
-  it('paints no fill, blur, shadow, border or filter on either card', () => {
+  it('keeps the floating shell transparent and free of backdrop sampling', () => {
     const block = /#panel,\s*#panel\.glass,[^{]+\{([^}]*)\}/.exec(spherePage)?.[1] ?? '';
     expect(block).not.toBe('');
     for (const decl of [
@@ -41,15 +35,18 @@ describe('no black panels over the sphere', () => {
     expect(spherePage).toMatch(/#panel \.btn-primary \{[^}]*color: var\(--cmc-primary-ink\)/);
   });
 
-  it('keeps the panel shown, but only transparently', () => {
-    // The panel is a real overlay surface again (not display:none), so the host
-    // is told when it opens; flip PANEL_SHOWN to hide it for good.
+  it('shows one holographic child card inside the transparent panel shell', () => {
     expect(spherePage).toContain('var PANEL_SHOWN = true;');
     expect(spherePage).toContain('if (!PANEL_SHOWN) open = false;');
+    expect(spherePage).toContain('.destination-card{');
+    expect(spherePage).toContain('background:linear-gradient(145deg,rgba(5,16,34,.94)');
+    expect(spherePage).toContain('backdrop-filter: none !important');
     expect(spherePage).not.toContain('#panel,\n#tooltip,\n.panel {\n  display: none !important;\n}');
   });
 
-  it('navigates straight to the section on a node click', () => {
-    expect(spherePage).toContain('if (hit && hit.route) { navigateToRoute(hit.route); return; }');
+  it('pins a card on node activation and leaves navigation to its Explore action', () => {
+    expect(spherePage).toContain('if (hovered.node >= 0) { focusNode(hovered.node, hovered.sat); return; }');
+    expect(spherePage).toContain('function enterSection(i)');
+    expect(spherePage).toContain("if (route) { navigateToRoute(route); return; }");
   });
 });

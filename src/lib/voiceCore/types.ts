@@ -3,7 +3,7 @@ export type VoiceConfidence = 'HIGH' | 'MEDIUM' | 'LOW';
 export type VoiceIntentCategory = 'NAVIGATE' | 'PAGE_QUESTION' | 'SITE_HELP' | 'EXPLORE' | 'ACCESSIBILITY' | 'VOICE_CONTROL' | 'SYSTEM_STATUS' | 'OPEN_PANEL' | 'CLOSE_PANEL' | 'SEARCH_LOCAL_CONTENT' | 'UNKNOWN';
 export type VoiceMode = 'ESSENTIAL' | 'GUIDED' | 'SILENT';
 export type VoiceLanguage = 'en-US' | 'km-KH';
-export type VoiceActionId = 'NAVIGATE_PAGE' | 'NAVIGATE_HOME' | 'GO_BACK' | 'SET_VOICE_MODE' | 'STOP_SPEECH' | 'READ_PAGE_SUMMARY' | 'OPEN_HELP' | 'CLOSE_PANEL';
+export type VoiceActionId = 'NAVIGATE_PAGE' | 'NAVIGATE_HOME' | 'GO_BACK' | 'SET_VOICE_MODE' | 'STOP_SPEECH' | 'READ_PAGE_SUMMARY' | 'OPEN_HELP' | 'CLOSE_PANEL' | 'PREVIEW_NEXUS_DESTINATION' | 'HIGHLIGHT_NEXUS_DESTINATION' | 'NAVIGATE_NEXUS_DESTINATION' | 'RESET_NEXUS_GLOBE' | 'LIST_NEXUS_DESTINATIONS';
 export type VoiceActionStatus = 'SUCCESS' | 'FAILURE' | 'CLARIFICATION_REQUIRED' | 'UNAVAILABLE' | 'CANCELED' | 'NO_CHANGE';
 
 export interface VoicePage {
@@ -18,6 +18,9 @@ export interface VoicePage {
   readonly category?: string;
   readonly requiresConfirmation?: boolean;
   readonly languageAliases?: readonly string[];
+  /** Present only for data mirrored from the live CMC NEXUS iframe registry. */
+  readonly nexusNodeId?: string;
+  readonly nexusModuleRoute?: string;
 }
 
 export interface VoiceContext {

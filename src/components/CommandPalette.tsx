@@ -10,6 +10,9 @@ import { coreSpokenReply } from '../lib/coreSpokenReply';
 import { CORE_VOICE_PROSODY, selectNaturalEnglishVoice } from '../lib/coreVoiceSelector';
 import { coreVoicePreferences } from '../lib/coreVoicePreferences';
 import { createVoicePipeline } from '../lib/voiceCore/pipeline';
+import { createNexusVoicePages, VOICE_PAGES } from '../lib/voiceCore/registries';
+import { resolveVoiceIntent } from '../lib/voiceCore/intentResolver';
+import type { NexusActionHandler, NexusContextState, NexusDestination } from '../lib/voiceCore/nexusBridge';
 import { fromCoreVoiceMode } from '../lib/voiceCore/modeAdapter';
 import { adaptVoiceResponseLength } from '../lib/voiceCore/responseComposer';
 import { createVoiceApplicationActionHandler } from '../lib/voiceCore/applicationActionHandler';
@@ -44,6 +47,9 @@ import { ATLAS_SECTORS, atlasDestinations, CORE_RECOMMENDATION_SCORE, corePathLa
 import { PAGE_GROUPS, type SitePage } from '../lib/sitePages';
 import { useProgress } from '../hooks/useProgress';
 
+const EMPTY_NEXUS_DESTINATIONS: readonly NexusDestination[] = Object.freeze([]);
+const EMPTY_NEXUS_CONTEXT: NexusContextState = Object.freeze({ destinationId: null, cardOpen: false });
+
 interface CommandPaletteProps {
   open: boolean;
   atlas?: boolean;
@@ -53,6 +59,9 @@ interface CommandPaletteProps {
   onOpenPage: (id: string) => void;
   onNavigateVoice?: (routeId: string, signal: AbortSignal) => Promise<boolean>;
   onOpenVoicePanel?: () => void;
+  nexusDestinations?: readonly NexusDestination[];
+  nexusContext?: NexusContextState;
+  onNexusAction?: NexusActionHandler;
   decisionContext?: () => DecisionContext | Promise<DecisionContext>;
   onShowSurvey?: (bearing: SurveyBearing) => void;
 }
@@ -62,7 +71,7 @@ function groupLabel(page: SitePage): string {
   return PAGE_GROUPS.find((g) => g.id === page.group)?.title ?? '';
 }
 
-export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage, onNavigateVoice, onOpenVoicePanel, decisionContext, onShowSurvey }: CommandPaletteProps) {
+export function CommandPalette({ open, atlas = false, admin = false, onAtlas, onClose, onOpenPage, onNavigateVoice, onOpenVoicePanel, nexusDestinations = EMPTY_NEXUS_DESTINATIONS, nexusContext = EMPTY_NEXUS_CONTEXT, onNexusAction, decisionContext, onShowSurvey }: CommandPaletteProps) {
   const progress = useProgress();
   const memory = useSyncExternalStore(coreMemory.subscribe, coreMemory.getSnapshot, coreMemory.getSnapshot);
   const knowledgeVersion = useSyncExternalStore(subscribeCoreKnowledge, getKnowledgeVersion, getKnowledgeVersion);
@@ -76,11 +85,14 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   const restoreFocusTo = useRef<HTMLElement | null>(null);
   const listId = useId();
   const preference = useSyncExternalStore(coreVoicePreferences.subscribe, coreVoicePreferences.getSnapshot, coreVoicePreferences.getSnapshot);
+  const nexusVoicePages = useMemo(() => createNexusVoicePages(nexusDestinations), [nexusDestinations]);
+  const registeredVoicePages = useMemo(() => [...nexusVoicePages, ...VOICE_PAGES], [nexusVoicePages]);
   const voiceResources = getVoiceResources(resolveVoiceLanguage(typeof document === 'undefined' ? undefined : document.documentElement.lang));
   const [decisionSnapshot, setDecisionSnapshot] = useState<{ factory: NonNullable<CommandPaletteProps['decisionContext']>; context: DecisionContext } | null>(null);
   const [voiceReply, setVoiceReply] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [voiceState, setVoiceState] = useState<VoiceState>('IDLE');
+  const [voiceOutcome, setVoiceOutcome] = useState<'success' | 'error' | null>(null);
   const [voiceIntentLabel, setVoiceIntentLabel] = useState('');
   const [lastFinalTranscript, setLastFinalTranscript] = useState('—');
   const [diagnosticIntent, setDiagnosticIntent] = useState('—');
@@ -109,7 +121,18 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
   }, []);
   const voiceApplicationHandler = useMemo(() => createVoiceApplicationActionHandler({
     getCurrentRoute: () => resolveRoute(window.location.hash),
-    navigateTo: (routeId, signal) => onNavigateVoice?.(routeId, signal) ?? Promise.resolve(false),
+    getVoicePage: (id) => registeredVoicePages.find((page) => page.id === id),
+    getNexusDestinations: () => nexusDestinations.map((destination) => destination.name),
+    performNexusAction: (action, signal) => onNexusAction?.(action, signal) ?? Promise.resolve(false),
+    navigateTo: async (routeId, signal) => {
+      const parentDestination = nexusDestinations.find((destination) => destination.route === routeId || destination.modules.some((module) => module.route === routeId));
+      if (parentDestination) {
+        if (!onNexusAction || signal.aborted) return false;
+        // Let the live globe validate and enter its existing route/dialogue flow; a card preview is not navigation.
+        return onNexusAction({ action: 'navigate', destinationId: parentDestination.id, route: routeId }, signal);
+      }
+      return signal.aborted ? false : onNavigateVoice?.(routeId, signal) ?? false;
+    },
     isVoicePanelOpen: () => open && !atlas,
     openVoicePanel: () => { if (onOpenVoicePanel) { onOpenVoicePanel(); return true; } return false; },
     closeVoicePanel: () => { if (open && !atlas) { onClose(); return true; } return false; },
@@ -124,15 +147,22 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       if (active) requestStopReply();
       return active;
     },
-  }), [open, atlas, onNavigateVoice, onOpenVoicePanel, onClose, preference.ready, requestStopReply]);
+  }), [open, atlas, onNavigateVoice, onOpenVoicePanel, onClose, preference.ready, requestStopReply, registeredVoicePages, nexusDestinations, onNexusAction]);
   const voicePipeline = useMemo(() => createVoicePipeline({
-    getContext: () => ({
-      currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
-      currentSection: null, currentSphereNode: null, activePanel: 'command-palette',
-      selectedStructure: null, selectedActivity: null, previousRoute: null, availableActions: [],
+    getContext: () => {
+      const currentRoute = typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash);
+      const currentPage = registeredVoicePages.find((page) => page.route === currentRoute);
+      return {
+      currentRoute,
+      currentSection: currentPage?.category ?? null, currentSphereNode: nexusContext.destinationId,
+      activePanel: nexusContext.cardOpen ? 'destination-card' : 'command-palette',
+      selectedStructure: null, selectedActivity: null, previousRoute: null,
+      availableActions: nexusDestinations.length ? ['preview', 'highlight', 'navigate', 'reset'] : [],
       speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
-      recentDestination: null, lastClarification: null,
-    }),
+      recentDestination: nexusContext.destinationId, lastClarification: null,
+      };
+    },
+    getPages: () => registeredVoicePages,
     getMode: () => fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode),
     onStateChange: setVoiceState,
     onAction: (request, signal) => voiceApplicationHandler(request, signal),
@@ -143,20 +173,27 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       setVoiceResponseId('');
       setReplySequence(sequence => sequence + 1);
     },
-  }), [requestStopReply, voiceApplicationHandler]);
-  const microphone = useCoreVoiceConversation(open && !atlas, text => {
+  }), [requestStopReply, voiceApplicationHandler, registeredVoicePages, nexusContext, nexusDestinations]);
+  const voiceContext = useCallback(() => {
+    const currentRoute = typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash);
+    const currentPage = registeredVoicePages.find((page) => page.route === currentRoute);
+    return {
+      currentRoute,
+      currentSection: currentPage?.category ?? null, currentSphereNode: nexusContext.destinationId,
+      activePanel: nexusContext.cardOpen ? 'destination-card' : open && !atlas ? 'command-palette' : null,
+      selectedStructure: null, selectedActivity: null, previousRoute: null,
+      availableActions: nexusDestinations.length ? ['preview', 'highlight', 'navigate', 'reset'] : [],
+      speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
+      recentDestination: turnRef.current.lastHits[0]?.id ?? nexusContext.destinationId, lastClarification: null,
+    };
+  }, [open, atlas, nexusContext, nexusDestinations, registeredVoicePages]);
+  const processVoiceRequest = useCallback((text: string, recognitionId: string) => {
     setLastFinalTranscript(text);
     stopReply();
     setVoiceError('');
+    setVoiceOutcome(null);
     setVoiceResponseId('');
-    const recognitionId = `palette-final-${++finalSequence.current}`;
-    voicePipeline.setContext({
-      currentRoute: typeof window === 'undefined' ? 'home' : resolveRoute(window.location.hash),
-      currentSection: null, currentSphereNode: null, activePanel: 'command-palette',
-      selectedStructure: null, selectedActivity: null, previousRoute: null, availableActions: [],
-      speechMuted: coreVoicePreferences.getSnapshot().mode === 'SILENT', recentIntent: null,
-      recentDestination: turnRef.current.lastHits[0]?.id ?? null, lastClarification: null,
-    });
+    voicePipeline.setContext(voiceContext());
     const matchedPages = searchCore(text).map((h) => h.page).filter((page) => admin || page.id !== 'users-admin');
     const previous = turnRef.current;
     turnRef.current = {
@@ -171,17 +208,22 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
       setDiagnosticIntent(`${turn.resolution.intent.category} (${turn.resolution.intent.id})`);
       setDiagnosticDestination(turn.acknowledgement?.targetId ?? turn.resolution.entities.pageId ?? '—');
       if (turn.acknowledgement) {
+        setVoiceOutcome(turn.acknowledgement.ok ? 'success' : 'error');
         setLastActionId(turn.acknowledgement.actionId ?? '—');
         setLastActionAcknowledgement(`${turn.acknowledgement.status} — ${turn.acknowledgement.safeUserMessage}`);
       }
       const legacyReply = adaptVoiceResponseLength(coreSpokenReply(text, admin, {
         turnIndex: previous.count, previousQuery: previous.lastQuery, previousHits: previous.lastHits,
       }), fromCoreVoiceMode(coreVoicePreferences.getSnapshot().mode));
-      setVoiceReply(turn.resolution.intent.actionId ? turn.response : legacyReply);
+      const groundedVoiceTurn = Boolean(turn.resolution.intent.actionId || turn.resolution.approvedAnswer);
+      setVoiceReply(groundedVoiceTurn ? turn.response : legacyReply);
       setReplyShouldSpeak(turn.shouldSpeak);
       setVoiceResponseId(turn.responseId);
       setReplySequence(sequence => sequence + 1);
     });
+  }, [admin, stopReply, voicePipeline, open, atlas, nexusContext, nexusDestinations, voiceContext]);
+  const microphone = useCoreVoiceConversation(open && !atlas, text => {
+    processVoiceRequest(text, `palette-final-${++finalSequence.current}`);
   }, text => { setQuery(text); setActive(0); setVoiceReply(''); setVoiceResponseId(''); });
 
   useEffect(() => {
@@ -414,6 +456,16 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
     }
     if (event.key === 'Enter') {
       event.preventDefault();
+      const text = query.trim();
+      if (!atlas && text) {
+        const resolution = resolveVoiceIntent(text, voiceContext(), registeredVoicePages);
+        const commandLike = Boolean(resolution.intent.actionId || resolution.approvedAnswer)
+          || /^(show|highlight|open|go to|take me|visit|navigate|where|what can|what is available|tell me about|reset|list|go back to nexus)\b/i.test(text);
+        if (commandLike) {
+          processVoiceRequest(text, `palette-text-${++finalSequence.current}`);
+          return;
+        }
+      }
       if (!rows[active] && nextAction) acceptNext();
       else choose(rows[active]);
     }
@@ -477,7 +529,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             spellCheck={false}
             maxLength={180}
           />
-          {!atlas && <button type="button" className="cmc-core-mic" aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); voicePipeline.interrupt(); setVoiceReply(''); setVoiceResponseId(''); setReplyShouldSpeak(false); if (microphone.listening) microphone.cancel(); else microphone.start(); }}>
+          {!atlas && <button type="button" className="cmc-core-mic" data-voice-state={microphone.listening ? 'listening' : voiceState.toLowerCase()} aria-label={microphone.listening ? 'Stop listening' : 'Talk to Core'} aria-pressed={microphone.listening} disabled={!microphone.supported} onClick={() => { stopReply(); voicePipeline.interrupt(); setVoiceReply(''); setVoiceResponseId(''); setReplyShouldSpeak(false); if (microphone.listening) microphone.cancel(); else microphone.start(); }}>
             {microphone.listening ? <MicOff size={19} aria-hidden="true" /> : <Mic size={19} aria-hidden="true" />}
           </button>}
           {query ? (
@@ -489,7 +541,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
           )}
         </div>
 
-        {!atlas && <div className="cmc-core-voice-info">
+        {!atlas && <div className="cmc-core-voice-info" data-voice-state={voiceState.toLowerCase()} data-response-mode={preference.mode.toLowerCase()} data-action-outcome={voiceOutcome ?? undefined}>
           <p lang={resolveVoiceLanguage(typeof document === 'undefined' ? undefined : document.documentElement.lang)}>{voiceResources.listen}</p>
           <p role="status">{microphone.supported ? microphone.status : voiceResources.typeFallback}{voiceIntentLabel ? ` Request type: ${voiceIntentLabel} (${voiceState.toLowerCase()}).` : ''}</p>
           <div className="cmc-core-voice-settings">
@@ -501,6 +553,7 @@ export function CommandPalette({ open, atlas = false, admin = false, onAtlas, on
             </div>
             <button type="button" disabled={!preference.ready} onClick={() => coreVoicePreferences.toggle()} aria-pressed={preference.mode !== 'SILENT'}>{preference.mode === 'SILENT' ? 'Unmute voice response' : 'Mute voice response'}</button>
           </div>
+          {['PROCESSING', 'ACTING', 'RESPONDING', 'SPEAKING'].includes(voiceState) && <button type="button" className="cmc-core-cancel" onClick={() => { microphone.cancel(); stopReply(); voicePipeline.interrupt(); setVoiceReply(''); setVoiceResponseId(''); setReplyShouldSpeak(false); }}>Cancel pending request</button>}
           {voiceReply && <p ref={replyRef} className="cmc-core-voice-reply" role="status">{voiceReply}</p>}
           {voiceError && <p role="status">{voiceError}</p>}
           {import.meta.env.DEV && <VoiceDiagnostics

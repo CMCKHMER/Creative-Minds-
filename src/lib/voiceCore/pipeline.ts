@@ -2,11 +2,13 @@ import { createVoiceStateMachine } from './voiceStateMachine';
 import { resolveVoiceIntent } from './intentResolver';
 import { executeVoiceResolution, type VoiceActionHandler } from './safeExecutor';
 import { composePendingVoiceResponse, composeVoiceResponse } from './responseComposer';
-import type { VoiceActionAcknowledgement, VoiceActionRequest, VoiceContext, VoiceMode, VoiceState, VoiceTurn } from './types';
+import { VOICE_PAGES } from './registries';
+import type { VoiceActionAcknowledgement, VoiceActionRequest, VoiceContext, VoiceMode, VoicePage, VoiceState, VoiceTurn } from './types';
 
 export interface VoicePipelineOptions {
   readonly getContext: () => VoiceContext;
   readonly getMode: () => VoiceMode;
+  readonly getPages?: () => readonly VoicePage[];
   readonly onStateChange?: (state: VoiceState) => void;
   readonly onAction?: VoiceActionHandler;
   readonly onActionPending?: (request: VoiceActionRequest, resolution: VoiceTurn['resolution'], text: string) => void;
@@ -69,7 +71,8 @@ export function createVoicePipeline(options: VoicePipelineOptions) {
       const controller = new AbortController();
       active = { generation: activeGeneration, requestId, controller };
       machine.transition('PROCESSING', true);
-      const resolution = resolveVoiceIntent(originalTranscript, currentContext);
+      const registeredPages = options.getPages?.() ?? VOICE_PAGES;
+      const resolution = resolveVoiceIntent(originalTranscript, currentContext, registeredPages);
       const isNoMatch = resolution.confidence === 'LOW' || resolution.intent.category === 'UNKNOWN';
       const needsClarification = !isNoMatch && resolution.candidates.length > 1
         && (resolution.entities.ambiguous === 'true' || resolution.confidence === 'MEDIUM');
@@ -93,7 +96,7 @@ export function createVoicePipeline(options: VoicePipelineOptions) {
         if (options.onAction) machine.transition('ACTING', true);
         options.onActionPending?.(provisionalRequest, resolution,
           composePendingVoiceResponse(resolution, options.getMode()).text);
-        execution = await executeVoiceResolution(resolution, options.onAction, provisionalRequest.requestId, controller.signal);
+        execution = await executeVoiceResolution(resolution, options.onAction, provisionalRequest.requestId, controller.signal, registeredPages);
         if (active?.generation !== activeGeneration || controller.signal.aborted || execution.status === 'CANCELED') return null;
         if (execution.status === 'SUCCESS' || execution.status === 'NO_CHANGE') {
           state = 'SUCCESS';
