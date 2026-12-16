@@ -11,6 +11,7 @@ import { reportUniverse, selectUniverseRoute, universeRoute } from './lib/univer
 
 import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Navbar } from './components/Navbar';
+import WorldExplorer from './components/WorldExplorer';
 import { TestThanksOverlay } from './components/TestThanksOverlay';
 import { TickerBanner } from './components/TickerBanner';
 import { QuickDrawer } from './components/QuickDrawer';
@@ -48,6 +49,7 @@ import { SPEAKING_PRACTICE } from './lib/coreSearch';
 import { EventHorizon } from './components/EventHorizon';
 import { DIRECTORY_HASH, findPage, hashKey, isInPageAnchor, KHMER_SUBJECT_PAGES, resolveRoute, TEACHER_COMMAND_CENTER_PAGE, TEACHER_COMMAND_CENTER_ROUTE } from './lib/sitePages';
 import { navigateToRegisteredVoicePage } from './lib/voiceCore/registeredRouteNavigation';
+import { getWorldPrimaryDestination } from './lib/educationalWorlds';
 import type { NexusActionHandler, NexusContextState, NexusDestination } from './lib/voiceCore/nexusBridge';
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
@@ -370,6 +372,19 @@ function AppBody() {
 
   // Use the existing hash router for in-app pages and the existing transit handler for registered 3D exhibits.
   const navigateVoiceRoute = useCallback((targetId: string, signal: AbortSignal): Promise<boolean> => {
+    if (targetId.startsWith('world-')) {
+      if (signal.aborted) return Promise.resolve(false);
+      const destination = getWorldPrimaryDestination(targetId.slice('world-'.length));
+      if (!destination) return Promise.resolve(false);
+      if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, destination.id)) {
+        flyToPage(destination.id, destination.title);
+      } else if (destination.kind === 'page') {
+        flyToPage(destination.id, destination.title);
+      } else {
+        window.location.assign(destination.href);
+      }
+      return Promise.resolve(true);
+    }
     if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, targetId) || targetId === TEACHER_COMMAND_CENTER_ROUTE) {
       if (signal.aborted) return Promise.resolve(false);
       const title = Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, targetId)
@@ -666,6 +681,7 @@ function AppBody() {
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
       />
       <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />
+      <WorldExplorer />
       <QuickDrawer
         isOpen={quickDrawerOpen}
         onClose={() => setQuickDrawerOpen(false)}
@@ -939,6 +955,7 @@ function AppBody() {
         />
       )}
       <TickerBanner onOpenTeacherPass={() => openMemberAuth('sign-up')} />
+      <WorldExplorer />
 
       {/* Slide-out Quick Links Drawer (matching the user's screenshot) */}
       <QuickDrawer

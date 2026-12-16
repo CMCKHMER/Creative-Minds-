@@ -1,4 +1,5 @@
 import { KHMER_SUBJECT_PAGES, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE } from '../sitePages';
+import { EDUCATIONAL_WORLDS } from '../educationalWorlds';
 import type { NexusDestination } from './nexusBridge';
 import type { VoiceActionId, VoiceIntentDefinition, VoicePage } from './types';
 
@@ -27,6 +28,18 @@ const subjectVoicePages: readonly VoicePage[] = Object.entries(KHMER_SUBJECT_PAG
   category: 'khmer-history',
 }));
 
+const worldVoicePages: readonly VoicePage[] = EDUCATIONAL_WORLDS.map((world) => Object.freeze({
+  id: `world-${world.id}`,
+  title: `${world.title} world`,
+  route: `world-${world.id}`,
+  href: `#world-${world.id}`,
+  aliases: Object.freeze([world.title, ...world.aliases, `open ${world.title}`, `explore ${world.title}`]),
+  summary: world.summary,
+  relatedPages: Object.freeze([...world.destinationIds]),
+  voiceActions: Object.freeze(['NAVIGATE_PAGE', 'READ_PAGE_SUMMARY']),
+  category: 'educational-world',
+}));
+
 const teacherCorePage: VoicePage = Object.freeze({
   id: TEACHER_COMMAND_CENTER_ROUTE,
   title: 'Teacher Command Center',
@@ -42,6 +55,7 @@ const teacherCorePage: VoicePage = Object.freeze({
 export const VOICE_PAGES: readonly VoicePage[] = Object.freeze([
   ...siteVoicePages,
   ...subjectVoicePages,
+  ...worldVoicePages,
   teacherCorePage,
 ]);
 export const VOICE_PAGE_BY_ID: ReadonlyMap<string, VoicePage> = new Map(VOICE_PAGES.map((page) => [page.id, page]));
