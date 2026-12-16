@@ -17,6 +17,8 @@ import {
   type WordCreatorEntry,
 } from '../lib/brainLoungeStats';
 import { useSignedInPlayerName } from './GameLeaderboard';
+import { useSignedInSession } from '../hooks/useSignedInSession';
+import { MemberAvatar } from './MemberAvatar';
 
 /**
  * Brain Lounge leaderboard — player stats for the arcade cartridges.
@@ -51,6 +53,7 @@ async function fetchLoungeAttempts(): Promise<LoungeAttempt[]> {
     const submittedAtRaw = f.submittedAt?.timestampValue;
     return {
       studentName: f.studentName?.stringValue || 'Anonymous',
+      studentUid: typeof f.studentUid?.stringValue === 'string' ? f.studentUid.stringValue.slice(0, 128) : '',
       drillSlug: f.drillSlug?.stringValue || 'unknown',
       drillSource: f.drillSource?.stringValue || 'unknown',
       scorePct: Number(f.scorePct?.integerValue || '0'),
@@ -133,7 +136,7 @@ function rankColor(index: number): string {
   return index === 0 ? 'text-amber-300' : index === 1 ? 'text-slate-300' : index === 2 ? 'text-orange-400' : 'text-slate-500';
 }
 
-function BrickBoard({ entries, you, loading, lastFetch }: { entries: BrickEntry[]; you: string | null; loading: boolean; lastFetch: number }) {
+function BrickBoard({ entries, you, youUid, canViewMemberAvatars, loading, lastFetch }: { entries: BrickEntry[]; you: string | null; youUid: string | null; canViewMemberAvatars: boolean; loading: boolean; lastFetch: number }) {
   return (
     <BoardShell
       icon={<Flame className="h-4.5 w-4.5" aria-hidden="true" />}
@@ -148,10 +151,10 @@ function BrickBoard({ entries, you, loading, lastFetch }: { entries: BrickEntry[
       ) : (
         <ol className="space-y-1.5">
           {entries.slice(0, MAX_ROWS).map((entry, index) => {
-            const isYou = you && entry.name === you;
+            const isYou = entry.studentUid ? entry.studentUid === youUid : Boolean(you && entry.name === you);
             return (
               <li
-                key={entry.name}
+                key={entry.studentUid || entry.name}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition ${
                   isYou
                     ? 'border-orange-300/40 bg-orange-300/[0.06] shadow-[0_0_0_1px_rgba(251,146,60,0.25)]'
@@ -161,6 +164,7 @@ function BrickBoard({ entries, you, loading, lastFetch }: { entries: BrickEntry[
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${rankColor(index)} ${index < 3 ? 'bg-white/5' : ''}`}>
                   {index < 3 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
                 </span>
+                {entry.studentUid && <MemberAvatar uid={entry.studentUid} name={entry.name} size={28} canView={canViewMemberAvatars} />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-white">
                     {entry.name}
@@ -180,7 +184,7 @@ function BrickBoard({ entries, you, loading, lastFetch }: { entries: BrickEntry[
   );
 }
 
-function ChessBoard({ records, you, loading, lastFetch }: { records: ChessRecord[]; you: string | null; loading: boolean; lastFetch: number }) {
+function ChessBoard({ records, you, youUid, canViewMemberAvatars, loading, lastFetch }: { records: ChessRecord[]; you: string | null; youUid: string | null; canViewMemberAvatars: boolean; loading: boolean; lastFetch: number }) {
   return (
     <BoardShell
       icon={<Swords className="h-4.5 w-4.5" aria-hidden="true" />}
@@ -195,10 +199,10 @@ function ChessBoard({ records, you, loading, lastFetch }: { records: ChessRecord
       ) : (
         <ol className="space-y-1.5">
           {records.slice(0, MAX_ROWS).map((record, index) => {
-            const isYou = you && record.name === you;
+            const isYou = record.studentUid ? record.studentUid === youUid : Boolean(you && record.name === you);
             return (
               <li
-                key={record.name}
+                key={record.studentUid || record.name}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition ${
                   isYou
                     ? 'border-emerald-300/40 bg-emerald-300/[0.06] shadow-[0_0_0_1px_rgba(52,211,153,0.25)]'
@@ -208,6 +212,7 @@ function ChessBoard({ records, you, loading, lastFetch }: { records: ChessRecord
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${rankColor(index)} ${index < 3 ? 'bg-white/5' : ''}`}>
                   {index < 3 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
                 </span>
+                {record.studentUid && <MemberAvatar uid={record.studentUid} name={record.name} size={28} canView={canViewMemberAvatars} />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-white">
                     {record.name}
@@ -228,7 +233,7 @@ function ChessBoard({ records, you, loading, lastFetch }: { records: ChessRecord
   );
 }
 
-function GalicaBoard({ entries, you, loading, lastFetch }: { entries: GalicaEntry[]; you: string | null; loading: boolean; lastFetch: number }) {
+function GalicaBoard({ entries, you, youUid, canViewMemberAvatars, loading, lastFetch }: { entries: GalicaEntry[]; you: string | null; youUid: string | null; canViewMemberAvatars: boolean; loading: boolean; lastFetch: number }) {
   return (
     <BoardShell
       icon={<Rocket className="h-4.5 w-4.5" aria-hidden="true" />}
@@ -243,10 +248,10 @@ function GalicaBoard({ entries, you, loading, lastFetch }: { entries: GalicaEntr
       ) : (
         <ol className="space-y-1.5">
           {entries.slice(0, MAX_ROWS).map((entry, index) => {
-            const isYou = you && entry.name === you;
+            const isYou = entry.studentUid ? entry.studentUid === youUid : Boolean(you && entry.name === you);
             return (
               <li
-                key={entry.name}
+                key={entry.studentUid || entry.name}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition ${
                   isYou
                     ? 'border-cyan-300/40 bg-cyan-300/[0.06] shadow-[0_0_0_1px_rgba(103,232,249,0.25)]'
@@ -256,6 +261,7 @@ function GalicaBoard({ entries, you, loading, lastFetch }: { entries: GalicaEntr
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${rankColor(index)} ${index < 3 ? 'bg-white/5' : ''}`}>
                   {index < 3 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
                 </span>
+                {entry.studentUid && <MemberAvatar uid={entry.studentUid} name={entry.name} size={28} canView={canViewMemberAvatars} />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-white">
                     {entry.name}
@@ -275,7 +281,7 @@ function GalicaBoard({ entries, you, loading, lastFetch }: { entries: GalicaEntr
   );
 }
 
-function WordCreatorBoard({ entries, you, loading, lastFetch }: { entries: WordCreatorEntry[]; you: string | null; loading: boolean; lastFetch: number }) {
+function WordCreatorBoard({ entries, you, youUid, canViewMemberAvatars, loading, lastFetch }: { entries: WordCreatorEntry[]; you: string | null; youUid: string | null; canViewMemberAvatars: boolean; loading: boolean; lastFetch: number }) {
   return (
     <BoardShell
       icon={<SpellCheck className="h-4.5 w-4.5" aria-hidden="true" />}
@@ -290,10 +296,10 @@ function WordCreatorBoard({ entries, you, loading, lastFetch }: { entries: WordC
       ) : (
         <ol className="space-y-1.5">
           {entries.slice(0, MAX_ROWS).map((entry, index) => {
-            const isYou = you && entry.name === you;
+            const isYou = entry.studentUid ? entry.studentUid === youUid : Boolean(you && entry.name === you);
             return (
               <li
-                key={entry.name}
+                key={entry.studentUid || entry.name}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition ${
                   isYou
                     ? 'border-sky-300/40 bg-sky-300/[0.06] shadow-[0_0_0_1px_rgba(125,211,252,0.25)]'
@@ -303,6 +309,7 @@ function WordCreatorBoard({ entries, you, loading, lastFetch }: { entries: WordC
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${rankColor(index)} ${index < 3 ? 'bg-white/5' : ''}`}>
                   {index < 3 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
                 </span>
+                {entry.studentUid && <MemberAvatar uid={entry.studentUid} name={entry.name} size={28} canView={canViewMemberAvatars} />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-white">
                     {entry.name}
@@ -322,7 +329,7 @@ function WordCreatorBoard({ entries, you, loading, lastFetch }: { entries: WordC
   );
 }
 
-function MafiaBoard({ records, you, loading, lastFetch }: { records: MafiaRecord[]; you: string | null; loading: boolean; lastFetch: number }) {
+function MafiaBoard({ records, you, youUid, canViewMemberAvatars, loading, lastFetch }: { records: MafiaRecord[]; you: string | null; youUid: string | null; canViewMemberAvatars: boolean; loading: boolean; lastFetch: number }) {
   return (
     <BoardShell
       icon={<VenetianMask className="h-4.5 w-4.5" aria-hidden="true" />}
@@ -337,10 +344,10 @@ function MafiaBoard({ records, you, loading, lastFetch }: { records: MafiaRecord
       ) : (
         <ol className="space-y-1.5">
           {records.slice(0, MAX_ROWS).map((record, index) => {
-            const isYou = you && record.name === you;
+            const isYou = record.studentUid ? record.studentUid === youUid : Boolean(you && record.name === you);
             return (
               <li
-                key={record.name}
+                key={record.studentUid || record.name}
                 className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition ${
                   isYou
                     ? 'border-rose-300/40 bg-rose-300/[0.06] shadow-[0_0_0_1px_rgba(253,164,175,0.25)]'
@@ -350,6 +357,7 @@ function MafiaBoard({ records, you, loading, lastFetch }: { records: MafiaRecord
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${rankColor(index)} ${index < 3 ? 'bg-white/5' : ''}`}>
                   {index < 3 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
                 </span>
+                {record.studentUid && <MemberAvatar uid={record.studentUid} name={record.name} size={28} canView={canViewMemberAvatars} />}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-white">
                     {record.name}
@@ -372,9 +380,12 @@ function MafiaBoard({ records, you, loading, lastFetch }: { records: MafiaRecord
 
 export function LoungeLeaderboard() {
   const [attempts, setAttempts] = useState<LoungeAttempt[]>([]);
+  const session = useSignedInSession();
+  const canViewMemberAvatars = Boolean(session);
   const [error, setError] = useState<string | null>(null);
   const [lastFetch, setLastFetch] = useState(0);
   const you = useSignedInPlayerName();
+  const youUid = session?.localId || null;
 
   useEffect(() => {
     let cancelled = false;
@@ -449,11 +460,11 @@ export function LoungeLeaderboard() {
       )}
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
-        <BrickBoard entries={brick} you={you} loading={firstLoad} lastFetch={lastFetch} />
-        <ChessBoard records={chess} you={you} loading={firstLoad} lastFetch={lastFetch} />
-        <GalicaBoard entries={galica} you={you} loading={firstLoad} lastFetch={lastFetch} />
-        <MafiaBoard records={mafia} you={you} loading={firstLoad} lastFetch={lastFetch} />
-        <WordCreatorBoard entries={word} you={you} loading={firstLoad} lastFetch={lastFetch} />
+        <BrickBoard entries={brick} you={you} youUid={youUid} canViewMemberAvatars={canViewMemberAvatars} loading={firstLoad} lastFetch={lastFetch} />
+        <ChessBoard records={chess} you={you} youUid={youUid} canViewMemberAvatars={canViewMemberAvatars} loading={firstLoad} lastFetch={lastFetch} />
+        <GalicaBoard entries={galica} you={you} youUid={youUid} canViewMemberAvatars={canViewMemberAvatars} loading={firstLoad} lastFetch={lastFetch} />
+        <MafiaBoard records={mafia} you={you} youUid={youUid} canViewMemberAvatars={canViewMemberAvatars} loading={firstLoad} lastFetch={lastFetch} />
+        <WordCreatorBoard entries={word} you={you} youUid={youUid} canViewMemberAvatars={canViewMemberAvatars} loading={firstLoad} lastFetch={lastFetch} />
       </div>
 
       {!you && (

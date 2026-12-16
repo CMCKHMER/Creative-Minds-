@@ -10,15 +10,15 @@
 //          uploaded at its original size, and no file storage is involved.
 //   preset the id of a built-in avatar (see AVATAR_PRESETS)
 //
-// Who can see it: only the account itself (and the site owner, who can remove
-// a picture). Many users are children, so a photo is private until the owner
-// decides where else it should appear. See the user_avatars block in
-// firestore.rules.
+// Who can see it: signed-in CMC members (who can fetch a single image by UID,
+// but cannot enumerate the collection). The fixed site
+// owner can moderate the collection and bypass verification/Pro feature gates.
+// See the user_avatars block in firestore.rules.
 //
 // The pure parts (presets, validation, sizing math) have no DOM and no
 // network, so they are unit-tested; the canvas and REST parts sit below.
 
-import { getProjectId, getValidIdToken } from './firebaseAuth';
+import { getProjectId, getValidIdToken, isAdminUid, restoreSession } from './firebaseAuth';
 
 export interface AvatarPreset {
   id: string;
@@ -183,8 +183,9 @@ export class AvatarError extends Error {
 const docUrl = (uid: string) =>
   `https://firestore.googleapis.com/v1/projects/${getProjectId()}/databases/(default)/documents/user_avatars/${encodeURIComponent(uid)}`;
 
-async function call(uid: string, init?: RequestInit): Promise<Response> {
-  const token = await getValidIdToken();
+async function call(uid: string, init?: RequestInit, allowUnverifiedRead = false): Promise<Response> {
+  const callerUid = restoreSession()?.localId;
+  const token = await getValidIdToken({ keepSessionOnUnverified: isAdminUid(callerUid) || allowUnverifiedRead });
   if (!token) throw new AvatarError(401, 'Your session has ended. Sign in again, then choose your picture.');
   try {
     return await fetch(docUrl(uid), {
@@ -204,7 +205,7 @@ function explain(status: number): string {
 
 /** The picture stored for this account, or null. Also refreshes this device's copy. */
 export async function loadAvatar(uid: string): Promise<Avatar | null> {
-  const res = await call(uid);
+  const res = await call(uid, undefined, true);
   if (res.status === 404) { writeCachedAvatar(uid, null); return null; }
   if (!res.ok) throw new AvatarError(res.status, explain(res.status));
   const doc = await res.json() as { fields?: Record<string, { stringValue?: string }> };

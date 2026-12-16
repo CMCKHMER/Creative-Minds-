@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, Trophy, Users, Clock3, Award, TrendingUp } from 'lucide-react';
 import { FIREBASE_PROJECT_ID, restoreSession } from '../lib/firebaseAuth';
+import { useSignedInSession } from '../hooks/useSignedInSession';
+import { MemberAvatar } from './MemberAvatar';
 import { submitScore } from '../lib/submitScore';
 import { displayStudentName } from '../lib/studentName';
 
@@ -25,6 +27,7 @@ const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_
 
 interface Attempt {
   studentName: string;
+  studentUid: string;
   drillSlug: string;
   drillTitle: string;
   drillSource: string;
@@ -36,6 +39,7 @@ interface Attempt {
 
 interface LeaderEntry {
   name: string;
+  studentUid: string;
   plays: number;
   bestPct: number;
   lastPlayed: number; // epoch ms
@@ -135,6 +139,7 @@ async function fetchGameAttempts(): Promise<Attempt[]> {
     return {
       // Pre-fix rows may carry the account address — prettify for display.
       studentName: displayStudentName(f.studentName?.stringValue) || 'Anonymous',
+      studentUid: typeof f.studentUid?.stringValue === 'string' ? f.studentUid.stringValue.slice(0, 128) : '',
       drillSlug: f.drillSlug?.stringValue || 'unknown',
       drillTitle: f.drillTitle?.stringValue || '',
       drillSource: f.drillSource?.stringValue || '',
@@ -174,23 +179,25 @@ async function fetchGameAttempts(): Promise<Attempt[]> {
 }
 
 function aggregateLeaderboard(attempts: Attempt[]): LeaderEntry[] {
-  const byName: Record<string, LeaderEntry> = {};
+  const byPlayer: Record<string, LeaderEntry> = {};
   for (const a of attempts) {
-    if (!byName[a.studentName]) {
-      byName[a.studentName] = {
+    const key = a.studentUid ? `uid:${a.studentUid}` : `name:${a.studentName}`;
+    if (!byPlayer[key]) {
+      byPlayer[key] = {
         name: a.studentName,
+        studentUid: a.studentUid,
         plays: 0,
         bestPct: 0,
         lastPlayed: 0,
       };
     }
-    const entry = byName[a.studentName];
+    const entry = byPlayer[key];
     entry.plays += 1;
     entry.bestPct = Math.max(entry.bestPct, a.scorePct);
     entry.lastPlayed = Math.max(entry.lastPlayed, a.submittedAt);
   }
   // Sort by best % desc, then by plays desc, then by most-recent asc
-  return Object.values(byName)
+  return Object.values(byPlayer)
     .sort((a, b) => b.bestPct - a.bestPct || b.plays - a.plays || b.lastPlayed - a.lastPlayed)
     .slice(0, MAX_LEADERBOARD);
 }
@@ -220,6 +227,8 @@ export function GameLeaderboard({ highlightPlayer }: GameLeaderboardProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastFetch, setLastFetch] = useState<number>(0);
+  const session = useSignedInSession();
+  const canViewMemberAvatars = Boolean(session);
 
   useEffect(() => {
     let cancelled = false;
@@ -349,6 +358,7 @@ export function GameLeaderboard({ highlightPlayer }: GameLeaderboardProps) {
                       index + 1
                     )}
                   </span>
+                  {entry.studentUid && <MemberAvatar uid={entry.studentUid} name={entry.name} size={30} canView={canViewMemberAvatars} />}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-white">
                       {entry.name}
@@ -384,9 +394,9 @@ export function GameLeaderboard({ highlightPlayer }: GameLeaderboardProps) {
           <ul className="space-y-1.5">
             {recent.map((a, i) => (
               <li key={`${a.studentName}-${a.submittedAt}-${i}`} className="flex items-start gap-2 text-[11px]">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/5 text-[9px] font-bold text-cyan-200">
-                  {a.studentName.charAt(0).toUpperCase()}
-                </span>
+                {a.studentUid
+                  ? <MemberAvatar uid={a.studentUid} name={a.studentName} size={20} canView={canViewMemberAvatars} />
+                  : <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/5 text-[9px] font-bold text-cyan-200">{a.studentName.charAt(0).toUpperCase()}</span>}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-slate-300">
                     <span className="font-semibold text-white">{a.studentName}</span>{' '}

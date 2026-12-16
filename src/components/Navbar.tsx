@@ -16,7 +16,7 @@ import { AvatarBadge } from './AvatarBadge';
 import { useAvatar } from '../hooks/useAvatar';
 import { useHomeHeaderClearance } from '../hooks/useHomeHeaderClearance';
 import { useUserCustomization } from '../hooks/useUserCustomization';
-import { PROFILE_CARD_THEMES } from '../lib/userCustomization';
+import { profileCardVisuals } from '../lib/userCustomization';
 import './profile-card.css';
 
 // Profile editing panels are opened rarely: keep them out of the first load.
@@ -50,8 +50,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   // Profile picture: a photo or a built-in avatar, chosen from the account menu.
   const [photoPanelOpen, setPhotoPanelOpen] = useState(false);
   const [profilePanelOpen, setProfilePanelOpen] = useState(false);
-  const avatar = useAvatar(session?.localId, Boolean(session?.emailVerified));
-  const customization = useUserCustomization(session?.localId, Boolean(session?.emailVerified));
+  const avatar = useAvatar(session?.localId, Boolean(session));
+  const customization = useUserCustomization(session?.localId, Boolean(session?.emailVerified || session?.isAdmin));
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -94,11 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     : session?.email?.split('@')[0] ?? '';
   const profileDisplayName = customization.displayName || fallbackAccountName;
   const firstName = profileDisplayName ? profileDisplayName.split(' ')[0].split('@')[0] : '';
-  const profileTheme = PROFILE_CARD_THEMES.find((theme) => theme.id === customization.cardTheme) ?? PROFILE_CARD_THEMES[0];
-  const profileCardStyle = {
-    background: `linear-gradient(135deg, ${profileTheme.from}, ${profileTheme.to})`,
-    borderColor: `${profileTheme.accent}55`,
-  };
+  const profileCardStyle = profileCardVisuals(customization);
   const isTeacher = session?.role === 'teacher';
   const isAdmin = Boolean(session?.isAdmin);
   const badgeLabel = session
@@ -592,7 +588,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <ProfileCardModal
             uid={session.localId}
             email={session.email}
-            emailVerified={Boolean(session.emailVerified)}
+            emailVerified={Boolean(session.emailVerified || session.isAdmin)}
             fallbackName={profileDisplayName}
             avatar={avatar}
             current={customization}

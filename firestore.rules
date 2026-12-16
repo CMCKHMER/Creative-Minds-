@@ -91,10 +91,16 @@ service cloud.firestore {
     // isVerifiedTeacher() waives the teachers/{uid} allowlist doc for it.
     // The same UID is hardcoded client-side (src/lib/firebaseAuth.ts
     // ADMIN_UIDS) — keep the two in sync.
-    function isCmcAdmin() {
+    // Immutable site-owner identity used for the narrow profile feature
+    // bypasses the owner requested. This does not grant general admin powers.
+    function isSiteOwnerAccount() {
       return request.auth != null
-        && request.auth.token.email_verified == true
         && request.auth.uid == '5iLvnjzmV8QY7WFZhyTq6PIgcI63';
+    }
+
+    function isCmcAdmin() {
+      return isSiteOwnerAccount()
+        && request.auth.token.email_verified == true;
     }
 
     // SECURITY FIX (Nov 2026): the pattern is now TLD-ANCHORED — it matches
@@ -457,14 +463,16 @@ service cloud.firestore {
     // ── PROFILE PICTURE (Nov 2026) ──
     // One small document per account: a built-in avatar id, or a photo the
     // browser has already shrunk to a 160 px square (a base64 data: URL, a
-    // few kilobytes — src/lib/avatar.ts). Many users are children, so the
-    // picture is PRIVATE: only the account itself reads it. The site owner
-    // can read and remove one (moderation) but cannot write one.
+    // USER AVATARS. Signed-in members may fetch a single account's avatar by
+    // known UID for shared leaderboards; collection enumeration stays owner-only.
+    // Photos are resized in-browser and capped at 90 KB. The site owner bypasses
+    // verification/feature gates for their own account and can moderate avatars.
     match /user_avatars/{uid} {
-      allow get: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());
-      allow list: if isCmcAdmin();
-      allow create, update: if isVerifiedUser()
+      allow get: if request.auth != null;
+      allow list: if isSiteOwnerAccount();
+      allow create, update: if request.auth != null
         && request.auth.uid == uid
+        && (isVerifiedUser() || isSiteOwnerAccount())
         && request.resource.data.keys().hasOnly(['uid', 'kind', 'photo', 'preset', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.kind in ['photo', 'preset']
@@ -478,26 +486,33 @@ service cloud.firestore {
             || (request.resource.data.kind == 'photo'
               && request.resource.data.preset == ''
               && request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$')));
-      allow delete: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());
+      allow delete: if isSiteOwnerAccount()
+        || (isVerifiedUser() && request.auth.uid == uid)
+        || (isCmcAdmin() && request.auth.uid == uid);
     }
 
-    // PRIVATE USER-CARD CUSTOMIZATION. These fields are intentionally separate
-    // from users/{uid} (the admin directory) and user_avatars/{uid} (the
-    // existing private picture record). No public profile reads are enabled.
+    // PRIVATE USER-CARD CUSTOMIZATION. Bio and personal display name remain
+    // owner-only; the fixed site owner bypasses verification for their account.
     match /user_customizations/{uid} {
-      allow get: if isVerifiedUser() && request.auth.uid == uid;
-      // Do not grant collection listing, including to admins: bio text is user-private.
-      allow create, update: if isVerifiedUser()
+      allow get: if request.auth != null && request.auth.uid == uid
+        && (isVerifiedUser() || isSiteOwnerAccount());
+      allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bio', 'cardTheme', 'updatedAt'])
+        && (isVerifiedUser() || isSiteOwnerAccount())
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bio', 'cardTheme', 'customStart', 'customEnd', 'customAccent', 'cardPattern', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 40
         && request.resource.data.bio is string
         && request.resource.data.bio.size() <= 160
-        && request.resource.data.cardTheme in ['cosmic', 'nebula', 'aurora', 'solar']
+        && request.resource.data.cardTheme in ['cosmic', 'nebula', 'aurora', 'solar', 'custom']
+        && request.resource.data.customStart.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.customEnd.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.customAccent.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.cardPattern in ['stars', 'orbit', 'grid', 'waves', 'bloom']
         && request.resource.data.updatedAt is timestamp;
-      allow delete: if isVerifiedUser() && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && (isVerifiedUser() || isSiteOwnerAccount());
     }
 
     // STAR DUST WALLET. Balances and ledger entries are readable only by the

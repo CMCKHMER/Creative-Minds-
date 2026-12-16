@@ -1,10 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isCmcAdmin() {
+    function isSiteOwnerAccount() {
       return request.auth != null
-        && request.auth.token.email_verified == true
         && request.auth.uid == '5iLvnjzmV8QY7WFZhyTq6PIgcI63';
+    }
+    function isCmcAdmin() {
+      return isSiteOwnerAccount()
+        && request.auth.token.email_verified == true;
     }
     function isCmcTeacher() {
       return request.auth != null
@@ -211,10 +214,11 @@ service cloud.firestore {
       allow delete: if isCmcAdmin() || (isVerifiedUser() && request.auth.uid == uid);
     }
     match /user_avatars/{uid} {
-      allow get: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());
-      allow list: if isCmcAdmin();
-      allow create, update: if isVerifiedUser()
+      allow get: if request.auth != null;
+      allow list: if isSiteOwnerAccount();
+      allow create, update: if request.auth != null
         && request.auth.uid == uid
+        && (isVerifiedUser() || isSiteOwnerAccount())
         && request.resource.data.keys().hasOnly(['uid', 'kind', 'photo', 'preset', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.kind in ['photo', 'preset']
@@ -228,21 +232,30 @@ service cloud.firestore {
             || (request.resource.data.kind == 'photo'
               && request.resource.data.preset == ''
               && request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$')));
-      allow delete: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());
+      allow delete: if isSiteOwnerAccount()
+        || (isVerifiedUser() && request.auth.uid == uid)
+        || (isCmcAdmin() && request.auth.uid == uid);
     }
     match /user_customizations/{uid} {
-      allow get: if isVerifiedUser() && request.auth.uid == uid;
-      allow create, update: if isVerifiedUser()
+      allow get: if request.auth != null && request.auth.uid == uid
+        && (isVerifiedUser() || isSiteOwnerAccount());
+      allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bio', 'cardTheme', 'updatedAt'])
+        && (isVerifiedUser() || isSiteOwnerAccount())
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'bio', 'cardTheme', 'customStart', 'customEnd', 'customAccent', 'cardPattern', 'updatedAt'])
         && request.resource.data.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 40
         && request.resource.data.bio is string
         && request.resource.data.bio.size() <= 160
-        && request.resource.data.cardTheme in ['cosmic', 'nebula', 'aurora', 'solar']
+        && request.resource.data.cardTheme in ['cosmic', 'nebula', 'aurora', 'solar', 'custom']
+        && request.resource.data.customStart.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.customEnd.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.customAccent.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.cardPattern in ['stars', 'orbit', 'grid', 'waves', 'bloom']
         && request.resource.data.updatedAt is timestamp;
-      allow delete: if isVerifiedUser() && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid
+        && (isVerifiedUser() || isSiteOwnerAccount());
     }
     match /star_dust_accounts/{uid} {
       allow get: if isVerifiedUser() && request.auth.uid == uid;

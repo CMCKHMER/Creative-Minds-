@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Loader2, Palette, X } from 'lucide-react';
 import { AvatarBadge } from './AvatarBadge';
-import { PROFILE_CARD_THEMES, PROFILE_BIO_MAX, PROFILE_DISPLAY_NAME_MAX, saveUserCustomization, type UserCustomization } from '../lib/userCustomization';
+import { PROFILE_CARD_THEMES, PROFILE_CARD_PATTERNS, PROFILE_BIO_MAX, PROFILE_DISPLAY_NAME_MAX, profileCardVisuals, saveUserCustomization, type UserCustomization } from '../lib/userCustomization';
 import { getValidIdToken, sendEmailVerification } from '../lib/firebaseAuth';
 
 export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avatar, current, onClose }: {
@@ -18,7 +18,8 @@ export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avat
   const [error, setError] = useState('');
   const [verificationNotice, setVerificationNotice] = useState('');
   const [sendingVerification, setSendingVerification] = useState(false);
-  const selectedTheme = PROFILE_CARD_THEMES.find((theme) => theme.id === draft.cardTheme) ?? PROFILE_CARD_THEMES[0];
+  const previewVisuals = profileCardVisuals(draft);
+  const customPreview = profileCardVisuals({ ...draft, cardTheme: 'custom' });
   const shownName = draft.displayName || fallbackName || 'Learner';
 
   useEffect(() => {
@@ -71,12 +72,12 @@ export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avat
           <button type="button" onClick={onClose} disabled={busy} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white disabled:opacity-50" aria-label="Close profile customization"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-white/15 p-4" data-profile-card-theme={selectedTheme.id} style={{ background: `linear-gradient(135deg, ${selectedTheme.from}, ${selectedTheme.to})` }} data-testid="profile-card-preview">
+        <div className="mt-5 rounded-2xl border p-4" data-profile-card-theme={draft.cardTheme} style={{ backgroundImage: previewVisuals.backgroundImage, borderColor: previewVisuals.borderColor }} data-testid="profile-card-preview">
           <div className="flex items-center gap-3">
             <AvatarBadge avatar={avatar} initial={shownName} size={48} />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{shownName}</p>
-              <p className="text-[10px] font-semibold" style={{ color: selectedTheme.accent }}>Creative Minds member</p>
+              <p className="text-[10px] font-semibold" style={{ color: previewVisuals.accent }}>Creative Minds member</p>
             </div>
           </div>
           <p className="mt-3 min-h-8 whitespace-pre-wrap break-words text-xs leading-relaxed text-white/80">{draft.bio || 'Your bio will appear here.'}</p>
@@ -95,13 +96,40 @@ export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avat
           </label>
           <fieldset>
             <legend className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-300">Card theme</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Profile card theme">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Profile card theme">
               {PROFILE_CARD_THEMES.map((theme) => (
                 <button key={theme.id} type="button" role="radio" aria-checked={draft.cardTheme === theme.id} onClick={() => setDraft((old) => ({ ...old, cardTheme: theme.id }))} className="flex min-h-14 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-[10px] font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300" style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`, borderColor: draft.cardTheme === theme.id ? theme.accent : 'rgba(255,255,255,.14)' }} data-testid={`profile-theme-${theme.id}`}>
                   {theme.label}{draft.cardTheme === theme.id && <Check className="h-3.5 w-3.5 shrink-0" style={{ color: theme.accent }} aria-hidden="true" />}
                 </button>
               ))}
+              <button type="button" role="radio" aria-checked={draft.cardTheme === 'custom'} onClick={() => setDraft((old) => ({ ...old, cardTheme: 'custom' }))} className="flex min-h-14 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-[10px] font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300" style={{ backgroundImage: customPreview.backgroundImage, borderColor: draft.cardTheme === 'custom' ? customPreview.accent : 'rgba(255,255,255,.14)' }} data-testid="profile-theme-custom">
+                Custom{draft.cardTheme === 'custom' ? <Check className="h-3.5 w-3.5 shrink-0" style={{ color: customPreview.accent }} aria-hidden="true" /> : <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              </button>
             </div>
+            {draft.cardTheme === 'custom' && (
+              <div className="mt-3 rounded-xl border border-white/10 bg-black/15 p-3" data-testid="profile-custom-theme-editor">
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    ['customStart', 'Start color'], ['customEnd', 'End color'], ['customAccent', 'Pattern color'],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} className="grid gap-1 text-[9px] font-bold text-slate-400">
+                      {label}
+                      <input type="color" value={draft[key]} aria-label={label} onChange={(event) => setDraft((old) => ({ ...old, cardTheme: 'custom', [key]: event.target.value }))} className="h-9 w-full cursor-pointer rounded-lg border border-white/15 bg-slate-950 p-1" data-testid={`profile-color-${key}`} />
+                    </label>
+                  ))}
+                </div>
+                <div className="mt-3">
+                  <p className="mb-1.5 text-[9px] font-bold text-slate-400">Design pattern</p>
+                  <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Custom card pattern">
+                    {PROFILE_CARD_PATTERNS.map((pattern) => (
+                      <button key={pattern.id} type="button" role="radio" aria-checked={draft.cardPattern === pattern.id} onClick={() => setDraft((old) => ({ ...old, cardTheme: 'custom', cardPattern: pattern.id }))} className="min-h-9 rounded-lg border px-1.5 py-1 text-[8px] font-semibold text-white transition hover:border-cyan-200/50 focus-visible:outline-2 focus-visible:outline-cyan-200" style={{ backgroundImage: `linear-gradient(135deg, ${draft.customStart}, ${draft.customEnd})`, borderColor: draft.cardPattern === pattern.id ? draft.customAccent : 'rgba(255,255,255,.14)' }} data-testid={`profile-pattern-${pattern.id}`}>
+                        {pattern.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </fieldset>
         </div>
 
