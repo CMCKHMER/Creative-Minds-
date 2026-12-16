@@ -13,10 +13,10 @@ const fetched = new Set<string>();
  */
 export function useAvatar(uid: string | null | undefined, canFetch = true): Avatar | null {
   const id = uid || '';
-  const [avatar, setAvatar] = useState<Avatar | null>(() => readCachedAvatar(id));
+  const [avatar, setAvatar] = useState<Avatar | null>(() => canFetch ? readCachedAvatar(id) : null);
 
   useEffect(() => {
-    const sync = () => setAvatar(readCachedAvatar(id));
+    const sync = () => setAvatar(canFetch ? readCachedAvatar(id) : null);
     sync();
     window.addEventListener(AVATAR_EVENT, sync);
     window.addEventListener('storage', sync);

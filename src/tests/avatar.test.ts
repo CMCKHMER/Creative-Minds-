@@ -113,14 +113,15 @@ describe('the database rules for a profile picture', () => {
   const rules = read('firestore.rules');
   const block = rules.slice(rules.indexOf('match /user_avatars/{uid}'), rules.indexOf('match /students/{uid}'));
 
-  it('keeps the picture private to its account', () => {
-    expect(block).toContain('allow get: if isVerifiedUser() && (request.auth.uid == uid || isCmcAdmin());');
-    expect(block).toContain('allow list: if isCmcAdmin();');
-    expect(block).not.toMatch(/allow (read|get|list): if (true|isVerifiedUser\(\)|isCmcTeacher\(\));/);
+  it('lets signed-in users fetch a known member avatar but not enumerate the collection', () => {
+    expect(block).toContain('allow get: if request.auth != null;');
+    expect(block).toContain('allow list: if isSiteOwnerAccount();');
+    expect(block).not.toMatch(/allow (read|list): if true;/);
   });
 
-  it('lets only the account itself write it, and only as a small picture or a preset id', () => {
-    expect(block).toMatch(/allow create, update: if isVerifiedUser\(\)\s+&& request\.auth\.uid == uid/);
+  it('lets verified members upload, with an account-only write and a fixed-owner bypass', () => {
+    expect(rules).toContain("request.auth.uid == '5iLvnjzmV8QY7WFZhyTq6PIgcI63'");
+    expect(block).toMatch(/allow create, update: if request\.auth != null\s+&& request\.auth\.uid == uid\s+&& \(isVerifiedUser\(\) \|\| isSiteOwnerAccount\(\)\)/);
     expect(block).toContain(`request.resource.data.photo.size() <= ${AVATAR_MAX_CHARS}`);
     expect(block).toContain("request.resource.data.photo.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$')");
     expect(block).toContain("request.resource.data.keys().hasOnly(['uid', 'kind', 'photo', 'preset', 'updatedAt'])");

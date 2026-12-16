@@ -214,7 +214,7 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
       return;
     }
     if (DEFAULT_TEACHER_EMAIL_DOMAINS.includes(d)) {
-      setDomainError(`@${d} is the school domain and always counts — add a partner school instead.`);
+      setDomainError(`@${d} is a protected domain and cannot be changed here.`);
       return;
     }
     if (access.allowedEmailDomains.includes(d)) {
@@ -226,13 +226,13 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
       return;
     }
     setDomainInput('');
-    void saveDomains([...extraDomains, d], `School domain added: only @${d}, the school domain and your other listed domains now count as verified school addresses.`);
+    void saveDomains([...extraDomains, d], 'Domain list updated.');
   };
 
   const removeDomain = (d: string) => {
     void saveDomains(
       extraDomains.filter((x) => x !== d),
-      `School domain removed: @${d}. Its addresses now need your one-click approval above.`,
+      'Domain list updated.',
     );
   };
 
@@ -288,11 +288,7 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
               Users &amp; teacher verification
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-              Every account appears here with the type it chose at sign-up. Teachers with a verified
-              school address on the school domain (name@aii.edu.kh) are auto-verified; approve Gmail
-              teachers below, and revoke anyone who should lose teacher access. Revoking never removes
-              their student access. Use “Revoke legacy exception” on an account to require email
-              verification for games and activities. Add more school domains at the bottom.
+              Review account status and manage teacher access. Revoking teacher access does not remove student access.
             </p>
           </div>
           <button
@@ -459,17 +455,17 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
           )}
         </div>
 
-        {/* ── Owner-managed school-domain list (the teacher policy) ── */}
+        {/* ── Owner-managed domain list ── */}
         <div className="mt-6 rounded-2xl border border-slate-700/70 bg-slate-950/60 p-4 sm:p-5">
-          <h2 className="font-[var(--font-display)] text-sm font-bold text-white">School email domains</h2>
+          <h2 className="font-[var(--font-display)] text-sm font-bold text-white">Domain settings</h2>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <label className="flex min-w-0 flex-1 items-center rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 sm:max-w-xs">
               <input
                 value={domainInput}
                 onChange={(event) => { setDomainInput(event.target.value); setDomainError(null); }}
                 onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addDomain(); } }}
-                placeholder="School domain"
-                aria-label="Add an extra school email domain"
+                placeholder="Domain"
+                aria-label="Add a domain"
                 className="w-full min-w-0 bg-transparent text-xs text-white outline-none placeholder:text-slate-600"
               />
             </label>
@@ -489,11 +485,10 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
             {DEFAULT_TEACHER_EMAIL_DOMAINS.map((d) => (
               <span
                 key={`default-${d}`}
-                title="The school's own domain — always accepted, cannot be removed"
+                title="Protected domain"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold text-white/80"
               >
                 @{d}
-                <span className="text-[9px] font-semibold tracking-wide text-white/40 uppercase">school</span>
               </span>
             ))}
             {extraDomains.map((d) => (
@@ -506,7 +501,7 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
                   type="button"
                   onClick={() => removeDomain(d)}
                   disabled={domainBusy}
-                  aria-label={`Remove ${d} from the school domain list`}
+                  aria-label={`Remove ${d} from the domain list`}
                   className="text-cyan-300/70 transition hover:text-rose-200 disabled:opacity-50"
                 >
                   ×
@@ -515,7 +510,7 @@ export function AdminUsersPanel({ embedded = false }: AdminUsersPanelProps) {
             ))}
           </div>
           {extraDomains.length === 0 && (
-            <p className="mt-2 text-[11px] italic text-slate-500">No extra domains — only the school domain above counts as a school address.</p>
+            <p className="mt-2 text-[11px] italic text-slate-500">No additional domains configured.</p>
           )}
         </div>
 

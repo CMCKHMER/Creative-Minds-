@@ -26,6 +26,7 @@
 
 export interface LoungeAttempt {
   studentName: string;
+  studentUid?: string;
   drillSlug: string;
   drillSource: string;
   scorePct: number;
@@ -36,6 +37,7 @@ export interface LoungeAttempt {
 
 export interface BrickEntry {
   name: string;
+  studentUid?: string;
   plays: number;
   bestLevel: number; // 0-10 milestone stages cleared
   bestPct: number;
@@ -44,6 +46,7 @@ export interface BrickEntry {
 
 export interface ChessRecord {
   name: string;
+  studentUid?: string;
   wins: number;
   draws: number;
   losses: number;
@@ -52,6 +55,7 @@ export interface ChessRecord {
 
 export interface GalicaEntry {
   name: string;
+  studentUid?: string;
   plays: number;
   bestScore: number; // highest single-run raw score (points)
   bestPct: number; // 0-100, every 100 points = 1%
@@ -61,6 +65,10 @@ export interface GalicaEntry {
 /** Points on the chess ladder: 2 per win, 1 per draw (loss = 0). */
 export function chessPoints(record: ChessRecord): number {
   return record.wins * 2 + record.draws;
+}
+
+function playerKey(attempt: LoungeAttempt): string {
+  return attempt.studentUid ? `uid:${attempt.studentUid}` : `name:${attempt.studentName}`;
 }
 
 export function isBrickforgeAttempt(a: LoungeAttempt): boolean {
@@ -77,6 +85,7 @@ export function isGalicaAttempt(a: LoungeAttempt): boolean {
 
 export interface MafiaRecord {
   name: string;
+  studentUid?: string;
   cases: number;
   wins: number; // your team won the case
   losses: number;
@@ -91,11 +100,12 @@ export function aggregateMafia(attempts: LoungeAttempt[]): MafiaRecord[] {
   const byName = new Map<string, MafiaRecord>();
   for (const a of attempts) {
     if (!isMafiaAttempt(a)) continue;
-    let entry = byName.get(a.studentName);
+    let entry = byName.get(playerKey(a));
     if (!entry) {
-      entry = { name: a.studentName, cases: 0, wins: 0, losses: 0, lastPlayed: 0 };
-      byName.set(a.studentName, entry);
+      entry = { name: a.studentName, ...(a.studentUid ? { studentUid: a.studentUid } : {}), cases: 0, wins: 0, losses: 0, lastPlayed: 0 };
+      byName.set(playerKey(a), entry);
     }
+    if (a.studentUid) { entry.studentUid = a.studentUid; entry.name = a.studentName; }
     entry.cases += 1;
     // Decode the outcome from the correct/total pair (team win 1/1, loss 0/1).
     if (a.totalCount === 1 && a.correctCount === 1) entry.wins += 1;
@@ -109,6 +119,7 @@ export function aggregateMafia(attempts: LoungeAttempt[]): MafiaRecord[] {
 
 export interface WordCreatorEntry {
   name: string;
+  studentUid?: string;
   matches: number;
   wins: number;
   /** Highest single-match raw score (match points). */
@@ -125,11 +136,12 @@ export function aggregateWordCreator(attempts: LoungeAttempt[]): WordCreatorEntr
   const byName = new Map<string, WordCreatorEntry>();
   for (const a of attempts) {
     if (!isWordCreatorAttempt(a)) continue;
-    let entry = byName.get(a.studentName);
+    let entry = byName.get(playerKey(a));
     if (!entry) {
-      entry = { name: a.studentName, matches: 0, wins: 0, bestScore: 0, bestPct: 0, lastPlayed: 0 };
-      byName.set(a.studentName, entry);
+      entry = { name: a.studentName, ...(a.studentUid ? { studentUid: a.studentUid } : {}), matches: 0, wins: 0, bestScore: 0, bestPct: 0, lastPlayed: 0 };
+      byName.set(playerKey(a), entry);
     }
+    if (a.studentUid) { entry.studentUid = a.studentUid; entry.name = a.studentName; }
     entry.matches += 1;
     // A win is totalCount 1 (+ correctCount is the raw score, so never read
     // the pair the mafia/chess way — a 1-point match would look like a win).
@@ -147,11 +159,12 @@ export function aggregateBrickforge(attempts: LoungeAttempt[]): BrickEntry[] {
   const byName = new Map<string, BrickEntry>();
   for (const a of attempts) {
     if (!isBrickforgeAttempt(a)) continue;
-    let entry = byName.get(a.studentName);
+    let entry = byName.get(playerKey(a));
     if (!entry) {
-      entry = { name: a.studentName, plays: 0, bestLevel: 0, bestPct: 0, lastPlayed: 0 };
-      byName.set(a.studentName, entry);
+      entry = { name: a.studentName, ...(a.studentUid ? { studentUid: a.studentUid } : {}), plays: 0, bestLevel: 0, bestPct: 0, lastPlayed: 0 };
+      byName.set(playerKey(a), entry);
     }
+    if (a.studentUid) { entry.studentUid = a.studentUid; entry.name = a.studentName; }
     entry.plays += 1;
     if (a.scorePct > entry.bestPct) {
       entry.bestPct = a.scorePct;
@@ -168,11 +181,12 @@ export function aggregateChess(attempts: LoungeAttempt[]): ChessRecord[] {
   const byName = new Map<string, ChessRecord>();
   for (const a of attempts) {
     if (!isChessAttempt(a)) continue;
-    let entry = byName.get(a.studentName);
+    let entry = byName.get(playerKey(a));
     if (!entry) {
-      entry = { name: a.studentName, wins: 0, draws: 0, losses: 0, lastPlayed: 0 };
-      byName.set(a.studentName, entry);
+      entry = { name: a.studentName, ...(a.studentUid ? { studentUid: a.studentUid } : {}), wins: 0, draws: 0, losses: 0, lastPlayed: 0 };
+      byName.set(playerKey(a), entry);
     }
+    if (a.studentUid) { entry.studentUid = a.studentUid; entry.name = a.studentName; }
     // Decode the outcome from the correct/total pair (win 1/1, draw 1/2, loss 0/1).
     if (a.totalCount === 1 && a.correctCount === 1) entry.wins += 1;
     else if (a.totalCount === 2 && a.correctCount === 1) entry.draws += 1;
@@ -192,11 +206,12 @@ export function aggregateGalica(attempts: LoungeAttempt[]): GalicaEntry[] {
   const byName = new Map<string, GalicaEntry>();
   for (const a of attempts) {
     if (!isGalicaAttempt(a)) continue;
-    let entry = byName.get(a.studentName);
+    let entry = byName.get(playerKey(a));
     if (!entry) {
-      entry = { name: a.studentName, plays: 0, bestScore: 0, bestPct: 0, lastPlayed: 0 };
-      byName.set(a.studentName, entry);
+      entry = { name: a.studentName, ...(a.studentUid ? { studentUid: a.studentUid } : {}), plays: 0, bestScore: 0, bestPct: 0, lastPlayed: 0 };
+      byName.set(playerKey(a), entry);
     }
+    if (a.studentUid) { entry.studentUid = a.studentUid; entry.name = a.studentName; }
     entry.plays += 1;
     // Raw score lives in correctCount (totalCount is always 0 for galica).
     entry.bestScore = Math.max(entry.bestScore, a.correctCount);

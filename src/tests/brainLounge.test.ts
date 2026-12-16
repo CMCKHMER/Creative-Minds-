@@ -341,6 +341,17 @@ describe('mafia lounge aggregation', () => {
     expect(rows[0]).toMatchObject({ name: 'Dara', cases: 3, wins: 1, losses: 2, lastPlayed: 2000 });
   });
 
+  it('keeps signed-in players with the same display name separate by UID', () => {
+    const rows = aggregateMafia([
+      attempt({ studentName: 'Dara', studentUid: 'uid-a' }),
+      attempt({ studentName: 'Dara', studentUid: 'uid-b', correctCount: 0 }),
+      attempt({ studentName: 'Dara', studentUid: 'uid-a', submittedAt: 2000 }),
+    ]);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.studentUid === 'uid-a')).toMatchObject({ cases: 2, wins: 2 });
+    expect(rows.find((row) => row.studentUid === 'uid-b')).toMatchObject({ cases: 1, losses: 1 });
+  });
+
   it('ignores other cartridges and sorts by wins, then losses, then cases', () => {
     const rows = aggregateMafia([
       attempt({ studentName: 'B', correctCount: 0 }),
