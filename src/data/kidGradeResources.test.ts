@@ -46,6 +46,7 @@ describe('Kid Program grade resource pathway', () => {
     // links into the Unit 2, Unit 13, Unit 14 and Unit 15 files) whose pages
     // carry the student \"Submit to Teacher\" completion button.
     expect(kid11?.materials.map((material) => material.href)).toEqual([
+      './rfc3/kid11-reading-future-create-3a-syllabus.pdf',
       'https://cmckhmer.github.io/Creative-Minds-/rfc3/word-list.html',
       'https://cmckhmer.github.io/Creative-Minds-/rfc3/dictation.html',
       'https://cmckhmer.github.io/Creative-Minds-/rfc3/review-tests.html',

@@ -1,4 +1,4 @@
-export type KidMaterialKind = 'Vocabulary list' | 'Dictation worksheet' | 'Review test' | 'Unscramble sheet' | 'Sentence unscramble' | 'Online homework';
+export type KidMaterialKind = 'Course syllabus' | 'Vocabulary list' | 'Dictation worksheet' | 'Review test' | 'Unscramble sheet' | 'Sentence unscramble' | 'Online homework';
 
 export interface KidGradeMaterial {
   id: string;
@@ -161,6 +161,13 @@ const kid8Resources: KidGradeMaterial[] = [
 // time, and hideUntilShared keeps every unshared homework completely
 // invisible to students.
 const kid11Resources: KidGradeMaterial[] = [
+  {
+    id: 'kid-11-rfc3-syllabus',
+    title: 'Reading Future Create 3A · Course Syllabus',
+    kind: 'Course syllabus',
+    description: 'Nine-page course plan with clickable Drive folders for writing, listening, reading, speaking, grammar, readers, and test-taking resources.',
+    href: './rfc3/kid11-reading-future-create-3a-syllabus.pdf',
+  },
   {
     id: 'kid-11-rfc3-word-list',
     title: 'Reading Future Create 3 · Word List',
