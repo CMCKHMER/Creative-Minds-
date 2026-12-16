@@ -1,7 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KID_GRADE_RESOURCES } from './kidGradeResources';
 
+const kidGradeHubSource = readFileSync('src/components/KidGradeHub.tsx', 'utf8');
+
 describe('Kid Program grade resource pathway', () => {
+  it('highlights the syllabus on the Kid 11 card with a dark burgundy surface', () => {
+    const kid11 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 11);
+    expect(kid11?.materials[0]).toMatchObject({ id: 'kid-11-rfc3-syllabus', kind: 'Course syllabus' });
+    expect(kidGradeHubSource).toContain('data-kid-syllabus-card={isSyllabus ?');
+    expect(kidGradeHubSource).toContain('bg-[#2b101d] hover:border-rose-200/55 hover:bg-[#351323]');
+  });
+
   it('has one clearly identified space for every grade from 5 through 12', () => {
     expect(KID_GRADE_RESOURCES.map((grade) => grade.grade)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
   });

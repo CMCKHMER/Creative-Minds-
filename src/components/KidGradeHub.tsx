@@ -429,6 +429,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                         // students open their links before the quiz was shared — gate on the
                         // material's own share gate instead.
                         const isSecureQuiz = Boolean(material.shareDoc && material.hideUntilShared);
+                        const isSyllabus = material.kind === 'Course syllabus';
                         const sDoc = material.shareDoc ?? '';
                         const sStatus: HomeworkShareStatus = (sDoc && shareStatus[sDoc]) || 'pending';
                         const sOpen = sStatus === 'open';
@@ -446,24 +447,25 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                           role="link"
                           aria-disabled={!canOpen || (isSecureQuiz && !sOpen && !isTeacher)}
                           aria-label={canOpen ? `Open Kid ${resource.grade}: ${material.title}` : `Sign up to open Kid ${resource.grade}: ${material.title}`}
-                          className={`group/link flex items-start gap-2 rounded-lg border p-2.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${isSecureQuiz ? (sOpen ? 'border-amber-200/20 bg-amber-200/[0.06] hover:border-amber-100/40 hover:bg-amber-200/[0.10]' : 'border-white/10 bg-slate-950/50') : 'border-white/7 bg-slate-950/50 hover:border-cyan-200/25 hover:bg-cyan-200/[0.035]'}`}
+                          data-kid-syllabus-card={isSyllabus ? '' : undefined}
+                          className={`group/link flex items-start gap-2 rounded-lg border p-2.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${isSecureQuiz ? (sOpen ? 'border-amber-200/20 bg-amber-200/[0.06] hover:border-amber-100/40 hover:bg-amber-200/[0.10]' : 'border-white/10 bg-slate-950/50') : isSyllabus ? 'border-rose-300/30 bg-[#2b101d] hover:border-rose-200/55 hover:bg-[#351323]' : 'border-white/7 bg-slate-950/50 hover:border-cyan-200/25 hover:bg-cyan-200/[0.035]'}`}
                         >
-                          <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border ${isSecureQuiz ? 'border-amber-200/25 bg-amber-200/10 text-amber-200' : 'border-cyan-200/15 bg-cyan-200/5 text-cyan-200'}`}>
+                          <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border ${isSecureQuiz ? 'border-amber-200/25 bg-amber-200/10 text-amber-200' : isSyllabus ? 'border-rose-200/25 bg-rose-200/10 text-rose-200' : 'border-cyan-200/15 bg-cyan-200/5 text-cyan-200'}`}>
                             {isSecureQuiz ? <Lock className="h-3 w-3" aria-hidden="true" /> : <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
-                              <span className="block text-[10px] font-semibold leading-snug text-slate-200 group-hover/link:text-cyan-100">{material.title}</span>
+                              <span className={`block text-[10px] font-semibold leading-snug ${isSyllabus ? 'text-rose-50 group-hover/link:text-white' : 'text-slate-200 group-hover/link:text-cyan-100'}`}>{material.title}</span>
                               {isTeacherOnly && <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/30 bg-amber-200/10 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-amber-100 uppercase"><Lock className="h-2.5 w-2.5" /> Teacher only</span>}
                               {isSecureQuiz && sOpen && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/30 bg-emerald-200/10 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-emerald-100 uppercase"><CheckCircle2 className="h-2.5 w-2.5" /> Live</span>}
                               {isSecureQuiz && !sOpen && !isTeacher && sPending && <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-slate-400 uppercase"><Clock3 className="h-2.5 w-2.5" /> Checking</span>}
                             </span>
-                            <span className="mt-1 block text-[9px] leading-relaxed text-slate-500">{material.kind}{material.units ? ` · ${material.units} units` : ''} {isSecureQuiz ? '· Timed · Secure · Leaderboard' : ''}</span>
-                            <span className="mt-1 block text-[9px] leading-relaxed text-slate-600">{material.description}</span>
+                            <span className={`mt-1 block text-[9px] leading-relaxed ${isSyllabus ? 'text-rose-200/80' : 'text-slate-500'}`}>{material.kind}{material.units ? ` · ${material.units} units` : ''} {isSecureQuiz ? '· Timed · Secure · Leaderboard' : ''}</span>
+                            <span className={`mt-1 block text-[9px] leading-relaxed ${isSyllabus ? 'text-rose-100/75' : 'text-slate-600'}`}>{material.description}</span>
                             {isSecureQuiz && !sOpen && isTeacher && <span className="mt-1 block text-[9px] font-semibold text-amber-200">Not shared — students can’t see or open this quiz until you share it (key button).</span>}
                           </span>
                           {(canOpen && (isSecureQuiz ? sOpen || isTeacher : true))
-                            ? <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-200/75" aria-hidden="true" />
+                            ? <ArrowUpRight className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${isSyllabus ? 'text-rose-200' : 'text-cyan-200/75'}`} aria-hidden="true" />
                             : <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />}
                         </a>
                         {isSecureQuiz && isTeacher && (
