@@ -1,12 +1,11 @@
 import { coreSpokenReply, type CoreSpokenContext } from '../coreSpokenReply';
-import { getRegisteredVoicePage } from './registries';
 import type { VoiceActionAcknowledgement, VoiceMode, VoiceResolution } from './types';
 
 export interface ComposedVoiceResponse { readonly text: string; readonly shouldSpeak: boolean; readonly mode: VoiceMode; }
 
 export function composePendingVoiceResponse(resolution: VoiceResolution, mode: VoiceMode): ComposedVoiceResponse {
   const actionId = resolution.intent.actionId;
-  const page = resolution.entities.pageId ? getRegisteredVoicePage(resolution.entities.pageId) : undefined;
+  const page = resolution.entities.pageId ? resolution.candidates.find((candidate) => candidate.id === resolution.entities.pageId) : undefined;
   const text = actionId === 'NAVIGATE_PAGE' && page ? `Opening ${page.title}…`
     : actionId === 'NAVIGATE_HOME' || actionId === 'GO_BACK' ? 'Returning home…'
       : actionId === 'CLOSE_PANEL' ? 'Closing the voice panel…'

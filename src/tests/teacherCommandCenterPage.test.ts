@@ -122,7 +122,7 @@ describe('a selection resets the sphere', () => {
     expect(reset).toContain('focus.node = -1; focus.sat = -1;');
     expect(reset).toContain('clearTrail();');
     expect(reset).toContain('returnToRestingOrbit();');
-    expect(reset).toContain('panelEl.classList.remove(\'show\');');
+    expect(reset).toContain('hideDestinationCard(false);');
     expect(reset).toContain('hovered.node = -1; hovered.sat = -1;');
   });
 

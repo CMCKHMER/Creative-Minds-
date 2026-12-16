@@ -1259,5 +1259,16 @@ html.light .cmc-core-voice-settings button { color:#162d49; background:#f6faff; 
 .cmc-voice-diagnostics dt { color:#a9bfd0; }
 .cmc-voice-diagnostics dd { margin:0; overflow-wrap:anywhere; }
 .cmc-voice-diagnostics__note { font-size:10px; color:#a9bfd0; }
+@keyframes cmc-core-listening-pulse { 0%,100% { box-shadow:0 0 0 0 rgba(70,219,255,.16),0 0 8px rgba(70,219,255,.25); } 50% { box-shadow:0 0 0 5px rgba(70,219,255,.05),0 0 18px rgba(70,219,255,.58); } }
+@keyframes cmc-core-processing-glow { 0%,100% { box-shadow:0 0 8px rgba(155,92,255,.16); } 50% { box-shadow:0 0 18px rgba(155,92,255,.44); } }
+@keyframes cmc-core-speaking-wave { 0%,100% { background-size:18px 4px; opacity:.62; } 50% { background-size:18px 9px; opacity:1; } }
+.cmc-core-mic[data-voice-state="listening"] { border-color:#71edff; animation:cmc-core-listening-pulse 1.6s ease-in-out infinite; }
+.cmc-core-voice-info[data-voice-state="processing"],.cmc-core-voice-info[data-voice-state="acting"] { border-radius:8px; animation:cmc-core-processing-glow 1.8s ease-in-out infinite; }
+.cmc-core-voice-info[data-action-outcome="success"] .cmc-core-voice-reply { border-color:#70f0c3; }
+.cmc-core-voice-info[data-action-outcome="error"] .cmc-core-voice-reply { border-color:#ff9c9c; }
+.cmc-core-voice-info[data-voice-state="speaking"] .cmc-core-voice-reply::before { content:""; display:inline-block; width:18px; height:10px; margin-right:7px; vertical-align:middle; background:linear-gradient(90deg,#a78bfa 0 2px,transparent 2px 4px,#a78bfa 4px 7px,transparent 7px 9px,#a78bfa 9px 11px,transparent 11px 13px,#a78bfa 13px 16px,transparent 16px); background-repeat:no-repeat; animation:cmc-core-speaking-wave .55s ease-in-out infinite alternate; }
+.cmc-core-cancel { margin-top:6px; color:inherit; border:1px solid #80afd0; border-radius:5px; padding:5px 8px; background:transparent; }
+.cmc-core-cancel:focus-visible { outline:2px solid #82d9ff; outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) { .cmc-core-mic[data-voice-state="listening"],.cmc-core-voice-info[data-voice-state="processing"],.cmc-core-voice-info[data-voice-state="acting"],.cmc-core-voice-info[data-voice-state="speaking"] .cmc-core-voice-reply::before { animation:none; } }
 html.light .cmc-voice-diagnostics > summary { color:#155274; }
 @media (max-width:480px) { .cmc-voice-diagnostics dl { grid-template-columns:1fr; gap:1px; } .cmc-voice-diagnostics dd { margin-bottom:5px; } }

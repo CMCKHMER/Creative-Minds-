@@ -169,6 +169,7 @@ button{background:none;border:0;cursor:pointer}
 .node-label .nl-name{
   background:none;border:0;border-radius:0;box-shadow:none;padding:2px 4px;
   font-weight:850;font-size:clamp(14px,1.18vw,17px);letter-spacing:.14em;text-transform:uppercase;color:#fff;line-height:1.1;
+  -webkit-text-stroke:.25px rgba(2,6,16,.82);paint-order:stroke fill;
   text-shadow:
     0 0 2px rgba(2,6,16,.95),
     0 1px 3px rgba(2,6,16,.95),
@@ -186,6 +187,7 @@ button{background:none;border:0;cursor:pointer}
 }
 .node-label.hover .nl-name,.node-label:focus-visible .nl-name{transform:scale(1.06);text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.95),0 0 18px currentColor,0 0 34px currentColor}
 .node-label .nl-name{transition:transform .25s,color .25s,text-shadow .25s}
+.node-label:focus-visible{outline:2px solid rgba(0,229,255,.82);outline-offset:4px;border-radius:4px}
 .node-label.focused .nl-name{font-weight:900;color:#fff;text-shadow:0 0 2px rgba(2,6,16,1),0 1px 4px rgba(2,6,16,1),0 0 20px currentColor,0 0 40px currentColor}
 /* Khmer History floating flag + bold Cambodian flag tricolor text (bare glyphs, no plate). */
 .khmer-flag-float{
@@ -268,6 +270,42 @@ button{background:none;border:0;cursor:pointer}
 .panel-close{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid rgba(170,215,255,.2);display:grid;place-items:center;color:var(--dim);transition:all .2s;flex:none}
 .panel-close:hover{color:#fff;border-color:rgba(0,229,255,.6);box-shadow:0 0 12px rgba(0,229,255,.3)}
 .panel-close svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+.panel-close:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;color:#fff}
+.destination-card{
+  position:relative;isolation:isolate;overflow:hidden;padding:16px;border:1px solid rgba(0,229,255,.48);border-radius:18px;
+  background:linear-gradient(145deg,rgba(5,16,34,.94),rgba(12,11,38,.91) 58%,rgba(5,24,39,.94));
+  box-shadow:inset 0 0 24px rgba(0,229,255,.07),0 0 24px rgba(0,229,255,.13),0 0 34px rgba(155,92,255,.09);
+  color:var(--ink);text-shadow:none;
+}
+.destination-card::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--card-accent,#00e5ff),#9b5cff,transparent);opacity:.9;animation:destination-scan 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes destination-scan{0%,100%{transform:translateX(-32%);opacity:.35}50%{transform:translateX(32%);opacity:1}}
+.destination-card-head{display:flex;align-items:flex-start;gap:10px;position:relative;z-index:1}
+.destination-card-head .p-icon{width:38px;height:38px;border-radius:11px}
+.destination-card-head h2{font-size:clamp(16px,1.4vw,20px);letter-spacing:.12em;line-height:1.15}
+.destination-card-head .p-tag{font-size:9px;letter-spacing:.13em;line-height:1.45}
+.destination-card-preview{height:112px;margin:14px 0 12px;position:relative;overflow:hidden;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--card-accent,#00e5ff) 38%,transparent);border-radius:12px;background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--card-accent,#00e5ff) 19%,transparent),transparent 67%),linear-gradient(135deg,rgba(0,229,255,.05),rgba(155,92,255,.10));}
+.destination-card-preview::before,.destination-card-preview::after{content:"";position:absolute;inset:0;pointer-events:none}
+.destination-card-preview::before{background:linear-gradient(rgba(0,229,255,.09) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(0,229,255,.08) 1px,transparent 1px) 0 0/24px 24px;mask-image:radial-gradient(ellipse at center,#000 14%,transparent 82%);opacity:.55}
+.destination-card-preview::after{inset:8px;border:1px solid rgba(180,235,255,.18);border-radius:8px;clip-path:polygon(0 0,18% 0,18% 2px,2px 2px,2px 18%,0 18%,0 0,100% 0,100% 18%,calc(100% - 2px) 18%,calc(100% - 2px) 2px,82% 2px,82% 0,100% 0,100% 100%,82% 100%,82% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 82%,100% 82%,100% 100%,0 100%,0 82%,2px 82%,2px calc(100% - 2px),18% calc(100% - 2px),18% 100%)}
+.destination-particles{position:absolute;inset:0;z-index:1;pointer-events:none}
+.destination-particles i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--card-accent,#00e5ff);box-shadow:0 0 7px var(--card-accent,#00e5ff);animation:destination-particle 3.8s ease-in-out infinite}
+.destination-particles i:nth-child(1){left:24%;top:68%}
+.destination-particles i:nth-child(2){left:72%;top:30%;animation-delay:-1.2s}
+.destination-particles i:nth-child(3){left:83%;top:70%;animation-delay:-2.4s}
+@keyframes destination-particle{0%,100%{opacity:.18;transform:translateY(4px) scale(.75)}50%{opacity:.8;transform:translateY(-5px) scale(1)}}
+.destination-card-preview svg{position:relative;z-index:1;width:54px;height:54px;stroke:var(--card-accent,#00e5ff);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--card-accent,#00e5ff) 75%,transparent));}
+.destination-card-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
+.destination-card-preview img+svg{display:none}
+.destination-card-description{margin:0;color:rgba(232,244,255,.9);font-size:13px;line-height:1.55;letter-spacing:.01em;text-shadow:none}
+.destination-experiences{margin-top:14px}
+.destination-experiences-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(193,222,245,.76)}
+.destination-experiences-list{display:flex;flex-wrap:wrap;gap:6px;max-height:100px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(0,229,255,.35) transparent}
+.experience-link{max-width:100%;padding:6px 8px;border:1px solid rgba(105,173,205,.23);border-radius:8px;background:rgba(0,229,255,.055);color:rgba(232,244,255,.88);font-size:10px;line-height:1.25;text-align:left;text-shadow:none;transition:border-color .18s,background .18s,transform .18s}
+.experience-link:hover,.experience-link:focus-visible{border-color:rgba(0,229,255,.65);background:rgba(0,229,255,.12);transform:translateY(-1px)}
+.experience-link:focus-visible,.destination-explore:focus-visible{outline:2px solid #b59aff;outline-offset:2px}
+.destination-explore{width:100%;min-height:44px;margin-top:14px;padding:11px 14px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid rgba(92,244,255,.72);border-radius:10px;background:linear-gradient(100deg,rgba(0,229,255,.18),rgba(155,92,255,.19));color:#fff;font-family:var(--mono);font-size:10px;font-weight:750;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 0 10px rgba(0,229,255,.4);box-shadow:inset 0 0 18px rgba(0,229,255,.08),0 0 14px rgba(0,229,255,.12);transition:background .2s,box-shadow .2s,transform .2s}
+.destination-explore:hover{background:linear-gradient(100deg,rgba(0,229,255,.3),rgba(155,92,255,.28));box-shadow:inset 0 0 20px rgba(0,229,255,.12),0 0 20px rgba(0,229,255,.24);transform:translateY(-1px)}
+.destination-explore svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .panel-desc{margin-top:14px;font-size:14px;line-height:1.6;color:rgba(225,240,255,.88);letter-spacing:.02em;font-weight:500}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .stat{padding:10px 10px 9px;border-radius:10px;background:rgba(0,229,255,.05);border:1px solid rgba(170,215,255,.12);position:relative;overflow:hidden}
@@ -333,18 +371,21 @@ html.embedded .panel {
   max-height:min(58dvh,520px);
   transform-origin:top left;
 }
-/* Embedded categories are a quick directory: keep the linked page list above
-   the fold instead of repeating the long standalone description and metrics. */
-html.embedded .panel-desc,
-html.embedded .panel .stats { display:none !important; }
-html.embedded .panel-actions { display:none !important; }
-html.embedded .panel .mods { margin-top:14px; }
-html.embedded .panel .mods li { font-size:14px; font-weight:650; min-height:42px; }
-html.embedded .panel .mods-title .kicker:first-child { color:rgba(225,240,255,.9); font-weight:700; }
-@media(max-width:620px){
-  html.embedded .panel { left:12px; top:clamp(142px,20vh,170px); width:calc(100vw - 24px); max-height:min(48dvh,360px); padding:16px 14px; }
-  html.embedded .panel-actions { flex-wrap:wrap; }
-  html.embedded .panel-actions .btn { min-width:120px; }
+/* Destination cards now reuse the existing panel shell in both standalone and
+   embedded modes; geometry is set from the live viewport and projected node. */
+#panel.destination-card-panel{padding:0;overflow:auto;max-width:calc(100vw - 24px);max-height:min(72dvh,620px)}
+@media(max-width:700px){
+  #panel.destination-card-panel{left:12px;right:12px;top:auto;bottom:calc(116px + env(safe-area-inset-bottom));width:auto;max-height:min(45dvh,390px);padding:0;transform-origin:bottom center}
+  .panel-close{width:44px;height:44px}
+  .destination-card{padding:14px;border-radius:16px}
+  .destination-card-preview{height:86px;margin:11px 0 10px}
+  .destination-experiences-list{max-height:76px}
+}
+@media (prefers-reduced-motion:reduce){
+  #panel.destination-card-panel.show{animation:none}
+  .destination-card::before,.destination-particles i{animation:none}
+  .destination-card,.destination-card *{scroll-behavior:auto;transition:none!important}
+  .experience-link:hover,.destination-explore:hover{transform:none}
 }
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
@@ -422,7 +463,8 @@ html.embedded .hud .read-br { display:none; }
   .crumbs{top:calc(clamp(12px,2.2vw,26px) + 58px);max-width:calc(100vw - 24px)}
   .crumb{padding:5px 9px;font-size:9.5px}
   .node-label .nl-sub{display:none}
-  .node-label{padding-bottom:8px}
+  .node-label{max-width:min(72vw,250px);white-space:normal;padding-bottom:8px;text-align:center}
+  .node-label .nl-name{font-size:clamp(12px,3.4vw,14px);letter-spacing:.08em;line-height:1.15}
   .khmer-flag-float{width:21px}
   .kh-title{letter-spacing:.08em;gap:.26em}
   .tooltip{display:none}
@@ -460,12 +502,10 @@ html.embedded .hud .read-br { display:none; }
 }
 
 /* ---------- no dark glass over the scene ---------- */
-/* The tooltip and the category panel are the only two glass surfaces that ever
-   appear on top of the sphere (the .glass utility paints a dark rgba fill plus
-   a blur). Nothing is lost by dropping them: the sphere has no sections on the
-   rendered pages, so the panel was empty, and a tooltip is a dark rectangle on
-   a globe however it is styled. Node labels keep their own text-only rule (see
-   the note above .node-label) - they already carry no fill to remove. */
+/* Keep the floating panel shell and legacy tooltip transparent and free of
+   backdrop sampling over the live scene. The reusable destination card is an
+   intentional child surface with its own restrained translucent fill; node
+   labels remain text-only for the Phase 1 canvas-readability fix. */
 #panel,
 #tooltip,
 #labels .node-label,
@@ -519,18 +559,12 @@ html.embedded .hud .read-br { display:none; }
   color: #ffb547;
   text-shadow: 0 0 2px rgba(2, 6, 16, .95), 0 0 12px rgba(255, 181, 71, .75);
 }
-/* ---------- the two cards over the sphere are TRANSPARENT, not hidden -------
-   These are the only two surfaces that float directly on the globe: #tooltip
-   on hover and #panel when a category is focused. They must never paint a
-   plate, a blur or a shadow. Only the individual link buttons carry a fill.
-
-   This is deliberately blunt and repeated BELOW the .glass, .panel and
-   .tooltip rules and with !important on every property a card could use to
-   paint itself, because every earlier attempt at "remove the dark glass"
-   failed for the same reason: something further down the cascade (or a GPU
-   layer) put the fill straight back. Properties are spelled out one by one
-   rather than relying on `background: transparent` alone, since a shorthand
-   can be overridden by a later longhand. */
+/* ---------- transparent floating shells, deliberate child card ----------
+   The old tooltip and the #panel shell must remain transparent and must not
+   sample the animated canvas. The new .destination-card is a single child
+   surface with its own non-blurred dark gradient and cyan/purple edge. This
+   override stays intentionally blunt so the shared shell cannot regain a
+   .glass plate through a later cascade rule. */
 #panel,
 #panel.glass,
 #panel.glass.show,
@@ -631,6 +665,10 @@ html.embedded .hud .read-br { display:none; }
 @media (prefers-reduced-motion: reduce) {
   #panel :is(.mods li, .btn) { transition: none; }
   #panel :is(.mods li, .btn):is(:hover, :focus-visible) { transform: none; }
+}
+#panel .destination-card .p-icon {
+  background: color-mix(in srgb,var(--card-accent,#00e5ff) 12%,transparent) !important;
+  box-shadow: 0 0 16px color-mix(in srgb,var(--card-accent,#00e5ff) 22%,transparent) !important;
 }
 
 </style>
@@ -1203,6 +1241,7 @@ function resize() {
   matComposite.uniforms.uRes.value.set(W, H);
   matComposite.uniforms.uAspect.value = cssW / cssH;
   layoutDeepSky();
+  if (activeCardNode >= 0) { cardWidth = 0; cardHeight = 0; positionDestinationCard(activeCardNode); }
 }
 
 function renderFrame(time) {
@@ -1922,7 +1961,7 @@ var presence = window.CMCCorePresence.create(function () { return performance.no
   // Sound adapters can subscribe locally later. The hook carries no user data or autoplay.
   window.dispatchEvent(new CustomEvent('cmc-core-presencechange', { detail: Object.freeze({ state: cue.state }) }));
 });
-var voiceMode = 'SILENT', voiceLast = 'ESSENTIAL', voiceWelcomed = false, voiceReady = false, microphoneActive = false;
+var voiceMode = 'SILENT', voiceLast = 'ESSENTIAL', voiceWelcomed = false, voiceReady = false, microphoneActive = false, suppressGuideSpeechOnce = false;
 var voicePanel = document.getElementById('core-voice-panel');
 var voiceDisclosure = document.getElementById('core-voice-disclosure');
 function setVoicePanelExpanded(expanded) {
@@ -2722,8 +2761,9 @@ window.addEventListener('message', function (event) {
   if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
   if (event.data?.type === 'cmc-galaxy-header') {
     if (Number.isFinite(event.data.clearance)) {
+      headerClearance = Math.max(0, Math.min(innerHeight, event.data.clearance));
       dialogueTop = Math.max(12, Math.min(innerHeight - 82, event.data.clearance + 9));
-      document.documentElement.style.setProperty('--galaxy-header-clearance', Math.max(0, Math.min(innerHeight, event.data.clearance)) + 'px');
+      document.documentElement.style.setProperty('--galaxy-header-clearance', headerClearance + 'px');
       orbitNeedsLayout = true;
     }
     return;
@@ -2811,6 +2851,44 @@ window.addEventListener('message', function (event) {
       presence.show('DISCOVERY');
       announceMap('Signal detected in the ' + window.CMCGalaxy.rings[activeRing].name + '.');
     }
+    return;
+  }
+  if (event.data?.type === 'cmc-holo-voice-action') {
+    var requestId = typeof event.data.requestId === 'string' && event.data.requestId.length <= 100 ? event.data.requestId : '';
+    var action = event.data.action;
+    var ok = false;
+    if (requestId && galaxyActive && !galaxyTransiting) {
+      if (action === 'reset') { resetView(); ok = true; }
+      else if (['preview', 'highlight', 'navigate'].includes(action) && typeof event.data.destinationId === 'string') {
+        var destinationIndex = SECTIONS.findIndex(function (section) { return section.id === event.data.destinationId; });
+        var destination = destinationIndex >= 0 ? SECTIONS[destinationIndex] : null;
+        if (destination && action !== 'navigate') {
+          suppressGuideSpeechOnce = true;
+          focusNode(destinationIndex, -1);
+          ok = true;
+        } else if (destination && action === 'navigate' && event.data.route === destination.route) {
+          suppressGuideSpeechOnce = true;
+          focusNode(destinationIndex, -1);
+          enterSection(destinationIndex);
+          ok = true;
+        } else if (action === 'navigate' && typeof event.data.route === 'string' && event.data.route !== 'users-admin') {
+          var moduleOwner = -1;
+          var moduleMatch = null;
+          SECTIONS.some(function (section, sectionIndex) {
+            var match = section.modules.find(function (module) { return module[2] === event.data.route && module[2] !== 'users-admin'; });
+            if (!match) return false;
+            moduleOwner = sectionIndex; moduleMatch = match; return true;
+          });
+          if (moduleOwner >= 0 && moduleMatch) {
+            suppressGuideSpeechOnce = true;
+            focusNode(moduleOwner, -1);
+            navigateToRoute(moduleMatch[2]);
+            ok = true;
+          }
+        }
+      }
+    }
+    if (requestId) parent.postMessage({ type: 'cmc-holo-voice-result', requestId: requestId, ok: ok }, location.origin);
     return;
   }
   if (event.data?.type === 'cmc-core-destination') {
@@ -3185,7 +3263,9 @@ var mouse = { px: innerWidth / 2, py: innerHeight / 2, ndc: new THREE.Vector2(-2
 // than growing the sphere from a tiny intro scale on the first few frames.
 var camAnim = null, warpT = 0, introT = 1, introScale = 1;
 var focus = { node: -1, sat: -1, amount: 0 };
-var hovered = { node: -1, sat: -1 }, labelHover = -1;
+var hovered = { node: -1, sat: -1 }, labelHover = -1, labelFocus = -1;
+var activeCardNode = -1, cardPinned = false, cardPointerInside = false, cardDismissTimer = 0, dismissedHoverNode = -1;
+var cardWidth = 0, cardHeight = 0, cardLeft = -1, cardTop = -1, headerClearance = 0;
 var search = { active: false, q: '', scores: SECTIONS.map(function () { return 0; }) };
 var trail = [], trailArcs = [], trailRings = [];
 var pointers = new Map(), pinchDist = 0, touchMode = 'rotate', touchScrollVelocity = 0;
@@ -3221,7 +3301,7 @@ nodes.forEach(function (d) {
   var sec = SECTIONS[d.i];
   var isKhmer = sec.id === 'khmer';
   var el = document.createElement('div');
-  el.className = 'node-label'; el.style.color = sec.css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Open ' + sec.name + ' category pages');
+  el.className = 'node-label'; el.style.color = sec.css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Show details for ' + sec.name); el.setAttribute('aria-controls', 'panel'); el.setAttribute('aria-expanded', 'false'); el.setAttribute('aria-pressed', 'false');
   if (isKhmer) {
     el.dataset.section = 'khmer';
     el.innerHTML = khmerFlagSvg('khmer-flag-float') + '<div class="nl-name">' + KHMER_TITLE_HTML + '</div><div class="nl-sub">' + sec.modules.length + ' explorers · public</div><div class="nl-line"></div>';
@@ -3230,8 +3310,10 @@ nodes.forEach(function (d) {
   }
   el.addEventListener('pointerenter', function () { labelHover = d.i; });
   el.addEventListener('pointerleave', function () { if (labelHover === d.i) labelHover = -1; });
-  el.addEventListener('click', function (e) { e.stopPropagation(); focusNode(d.i, -1); });
-  el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusNode(d.i, -1); } });
+  el.addEventListener('focus', function () { labelFocus = d.i; });
+  el.addEventListener('blur', function () { if (labelFocus === d.i) labelFocus = -1; });
+  el.addEventListener('click', function (e) { e.stopPropagation(); activateNodeLabel(d.i); });
+  el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateNodeLabel(d.i); } });
   labelsEl.appendChild(el); d.el = el;
   d.sats.forEach(function (s, j) {
     var sl = document.createElement('div');
@@ -3264,31 +3346,40 @@ function setHostMode(mode) {
   if (stage) { unfocus(); clearTrail(); }
   else {
     focus.node = -1; focus.sat = -1;
-    panelEl.classList.remove('show');
+    hideDestinationCard(false);
     clearTrail();
     returnToRestingOrbit();
     hovered.node = -1; hovered.sat = -1;
     legendEl.querySelectorAll('button').forEach(function (b) { b.classList.remove('sel'); });
   }
 }
+function nexusRegistrySnapshot() {
+  return SECTIONS.map(function (section) {
+    return {
+      id: section.id, name: section.name, route: section.route, tag: section.tag,
+      description: section.desc, aliases: section.keys,
+      modules: section.modules.map(function (module) { return { title: module[0], route: module[2] }; })
+    };
+  });
+}
+function postNexusRegistry(type) {
+  if (window.parent !== window) window.parent.postMessage({ type: type, destinations: nexusRegistrySnapshot() }, window.location.origin);
+}
 window.addEventListener('message', function (event) {
   if (event.origin !== window.location.origin) return;
   var data = event.data;
-  if (!data || data.type !== 'cmc-holo-mode') return;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'cmc-holo-registry-request') { postNexusRegistry('cmc-holo-ready'); return; }
+  if (data.type !== 'cmc-holo-mode') return;
   setHostMode(data.mode);
 });
-try {
-  parent.postMessage({ type: 'cmc-holo-ready' }, window.location.origin);
-} catch (e) { /* opened standalone */ }
+try { postNexusRegistry('cmc-holo-ready'); } catch (e) { /* opened standalone */ }
 
 /* ------------------------------------------------------------ DOM: panel */
-/* The panel is transparent (see "the two cards over the sphere are
-   TRANSPARENT" above): the container has no plate. The controls carry their
-   own material. It is still shown
-   for a focused category, so the host is told when it opens - it then keeps
-   the frame above its own chrome and clears the home overlay out of the way
-   so every row stays readable. Set this to false if the panel is ever hidden
-   again, so a panel nobody can see never blanks the page. */
+/* The panel shell stays transparent; renderPanel supplies one reusable inner
+   card for either a short-lived hover preview or a pinned selection. In the
+   embedded homepage the host raises the iframe and clears the competing hero
+   overlay while that card is open, keeping the card interactive and readable. */
 var PANEL_SHOWN = true;
 function notifyPanelState(open) {
   if (!PANEL_SHOWN) open = false;
@@ -3296,52 +3387,122 @@ function notifyPanelState(open) {
     window.parent.postMessage({ type: 'cmc-holo-panel', open: !!open }, window.location.origin);
   }
 }
-function renderPanel() {
-  var i = focus.node; if (i < 0) { lastSpokenSectionId = null; panelEl.classList.remove('show'); notifyPanelState(false); return; }
-  var s = SECTIONS[i], c = s.css, isKhmer = s.id === 'khmer';
-  var mods = s.modules.map(function (m, j) {
-    return '<li data-sat="' + j + '" class="' + (focus.sat === j ? 'sel' : '') + '" role="link" tabindex="0" aria-label="Open ' + m[0] + '"><span class="m-dot"></span><span>' + m[0] + '</span><span class="m-state ' + (m[1] === 'Online' || m[1] === 'Open' ? 'ok' : '') + '">' + m[1] + '</span></li>';
+function publishNexusContext() {
+  if (window.parent && window.parent !== window && document.documentElement.classList.contains('embedded')) {
+    var selected = activeCardNode >= 0 ? SECTIONS[activeCardNode] : null;
+    window.parent.postMessage({ type: 'cmc-holo-context', destinationId: selected ? selected.id : null, cardOpen: !!selected && panelEl.classList.contains('show') }, window.location.origin);
+  }
+}
+function safePreviewPath(path) {
+  return typeof path === 'string' && /^(?:\.\/|\/)[\w./-]+\.(?:png|jpe?g|webp|avif)$/i.test(path) ? path : '';
+}
+function renderPanel(i, transient) {
+  var s = SECTIONS[i];
+  if (!s) { panelEl.classList.remove('show'); notifyPanelState(false); return; }
+  var isKhmer = s.id === 'khmer', title = s.displayTitle || s.name, category = s.category || s.tag || 'Destination';
+  var image = safePreviewPath(s.previewImage), experiences = s.modules.filter(function (module) { return Array.isArray(module) && module[0] && module[2]; });
+  var icon = '<svg viewBox="0 0 24 24" aria-hidden="true">' + s.icon + '</svg>';
+  var moduleLinks = experiences.map(function (module, j) {
+    return '<button type="button" class="experience-link" data-module-index="' + s.modules.indexOf(module) + '" aria-label="Explore ' + module[0] + '">' + module[0] + '</button>';
   }).join('');
-  panelEl.style.color = c;
-  panelEl.setAttribute('aria-label', s.name + ' category pages');
+  panelEl.style.color = s.css;
+  panelEl.classList.add('destination-card-panel');
+  panelEl.dataset.transient = transient ? 'true' : 'false';
+  panelEl.setAttribute('role', 'region');
+  panelEl.setAttribute('aria-labelledby', 'destination-card-title');
+  panelEl.setAttribute('aria-label', title + ' destination details');
   panelEl.innerHTML =
-    '<div class="panel-head"><div class="p-icon">' + (isKhmer ? khmerFlagSvg('khmer-flag-panel') : '<svg viewBox="0 0 24 24">' + s.icon + '</svg>') + '</div>' +
-    '<div><h2>' + (isKhmer ? KHMER_TITLE_HTML : s.name) + '</h2><div class="p-tag">' + s.tag + ' · system ' + String(i + 1).padStart(2, '0') + ' / ' + String(SECTIONS.length).padStart(2, '0') + '</div></div>' +
-    '<button class="panel-close" aria-label="Back to sphere"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-    '<p class="panel-desc">' + s.desc + '</p>' +
-    '<div class="stats">' + s.stats.map(function (st) { return '<div class="stat"><b>' + st[0] + '</b><span>' + st[1] + '</span></div>'; }).join('') + '</div>' +
-    '<div class="mods"><div class="mods-title"><span class="kicker">Available in this category</span><span class="kicker">' + s.modules.length + ' pages</span></div><ul>' + mods + '</ul></div>' +
-    '<div class="panel-actions"><button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Open section</button><button class="btn btn-ghost">Back to sphere</button></div>';
-  panelEl.querySelector('.panel-close').addEventListener('click', unfocus);
-  panelEl.querySelector('.btn-ghost').addEventListener('click', unfocus);
-  panelEl.querySelector('.btn-primary').addEventListener('click', function () { enterSection(i); });
-  panelEl.querySelectorAll('.mods li').forEach(function (li) {
-    function openModule() {
-      var module = s.modules[+li.dataset.sat];
-      if (module && module[2]) navigateToRoute(module[2]);
-      else { focus.sat = +li.dataset.sat; renderPanel(); }
-    }
-    li.addEventListener('click', openModule);
-    li.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openModule(); }
-    });
-    li.addEventListener('pointerenter', function () { hovered.node = i; hovered.sat = +li.dataset.sat; });
-    li.addEventListener('pointerleave', function () { if (hovered.node === i) hovered.sat = -1; });
-  });
+    '<article class="destination-card" style="--card-accent:' + (s.css || '#00e5ff') + '">' +
+      '<header class="destination-card-head"><div class="p-icon">' + (isKhmer ? khmerFlagSvg('khmer-flag-panel') : icon) + '</div>' +
+        '<div><h2 id="destination-card-title">' + (isKhmer ? KHMER_TITLE_HTML : title) + '</h2><div class="p-tag">' + category + '</div></div>' +
+        '<button class="panel-close" type="button" data-card-action="close" aria-label="Close destination details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
+      '<div class="destination-card-preview" aria-hidden="true">' + (image ? '<img src="' + image + '" alt="" loading="lazy" decoding="async">' : '') + '<span class="destination-particles"><i></i><i></i><i></i></span>' + icon + '</div>' +
+      '<p class="destination-card-description">' + (s.cardDescription || s.desc || 'Explore the destinations available in this section.') + '</p>' +
+      '<section class="destination-experiences" aria-label="Available experiences"><div class="destination-experiences-title"><span>Available experiences</span><span>' + experiences.length + '</span></div>' +
+        '<div class="destination-experiences-list">' + (moduleLinks || '<span class="card-desc">No linked experiences are configured yet.</span>') + '</div></section>' +
+      (s.route ? '<button type="button" class="destination-explore" data-card-action="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>EXPLORE DESTINATION</button>' : '') +
+    '</article>';
   panelEl.classList.remove('show'); void panelEl.offsetWidth; panelEl.classList.add('show');
+  var previewImage = panelEl.querySelector('.destination-card-preview img');
+  if (previewImage) previewImage.addEventListener('error', function () { this.remove(); }, { once: true });
+  cardWidth = panelEl.offsetWidth; cardHeight = panelEl.offsetHeight; cardLeft = cardTop = -1;
+  positionDestinationCard(i);
   notifyPanelState(true);
-  if (lastSpokenSectionId !== s.id) {
+  publishNexusContext();
+  var allowGuideSpeech = !suppressGuideSpeechOnce;
+  suppressGuideSpeechOnce = false;
+  if (!transient && allowGuideSpeech && lastSpokenSectionId !== s.id) {
     lastSpokenSectionId = s.id;
     if (voiceMode === 'GUIDE' && !microphoneActive && galaxyActive && !galaxyTransiting && !activeDialogue && !voicePanel.hidden && window.CMCCoreDialogue && typeof window.CMCCoreDialogue.describeSection === 'function') {
       var intro = window.CMCCoreDialogue.describeSection(s);
-      if (intro) {
-        voiceCaption.textContent = intro;
-        voiceCaption.hidden = false;
-        coreSpeech.speak(voiceCaption, 'guide');
-      }
+      if (intro) { voiceCaption.textContent = intro; voiceCaption.hidden = false; coreSpeech.speak(voiceCaption, 'guide'); }
     }
   }
 }
+function positionDestinationCard(i) {
+  if (activeCardNode !== i || i < 0 || !panelEl.classList.contains('show')) return;
+  if (IS_NARROW) {
+    panelEl.style.left = '12px'; panelEl.style.right = '12px'; panelEl.style.top = 'auto';
+    panelEl.style.bottom = 'calc(116px + env(safe-area-inset-bottom))'; panelEl.style.width = 'auto';
+    panelEl.style.maxHeight = 'min(45dvh,390px)';
+    return;
+  }
+  var d = nodes[i], w = innerWidth, h = innerHeight;
+  var safeTop = document.documentElement.classList.contains('embedded') ? Math.max(126, headerClearance + 18) : 88, safeBottom = 112;
+  var width = cardWidth || panelEl.offsetWidth || 360;
+  var maxHeight = Math.max(180, h - safeTop - safeBottom);
+  panelEl.style.maxHeight = maxHeight + 'px';
+  if (!cardHeight) cardHeight = panelEl.offsetHeight || 400;
+  if (!cardWidth) cardWidth = panelEl.offsetWidth || width;
+  var height = Math.min(cardHeight, maxHeight);
+  var minX = 12, maxX = Math.max(minX, w - width - 12), minY = safeTop, maxY = Math.max(minY, h - safeBottom - height);
+  var candidates = [
+    { x: d.sx + 30, y: d.sy - height / 2 },
+    { x: d.sx - width - 30, y: d.sy - height / 2 },
+    { x: d.sx - width / 2, y: d.sy + 30 },
+    { x: d.sx - width / 2, y: d.sy - height - 30 }
+  ];
+  var choice = candidates.find(function (p) { return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY; }) || candidates[0];
+  var left = Math.round(clamp(choice.x, minX, maxX)), top = Math.round(clamp(choice.y, minY, maxY));
+  if (Math.abs(left - cardLeft) > 1 || Math.abs(top - cardTop) > 1) {
+    panelEl.style.left = left + 'px'; panelEl.style.right = 'auto'; panelEl.style.top = top + 'px'; panelEl.style.bottom = 'auto'; panelEl.style.width = 'min(360px, calc(100vw - 24px))';
+    cardLeft = left; cardTop = top;
+  }
+}
+function hideDestinationCard(suppressHover) {
+  if (cardDismissTimer) { clearTimeout(cardDismissTimer); cardDismissTimer = 0; }
+  if (suppressHover && activeCardNode >= 0) dismissedHoverNode = activeCardNode;
+  activeCardNode = -1; cardPinned = false; cardPointerInside = false; cardWidth = cardHeight = 0; lastSpokenSectionId = null;
+  panelEl.classList.remove('show'); panelEl.dataset.transient = 'false';
+  hovered.node = -1; hovered.sat = -1; canvas.classList.remove('hover');
+  notifyPanelState(false);
+  publishNexusContext();
+}
+function scheduleCardDismiss() {
+  if (cardPinned || cardPointerInside || cardDismissTimer) return;
+  cardDismissTimer = setTimeout(function () {
+    cardDismissTimer = 0;
+    if (!cardPinned && !cardPointerInside && hovered.node < 0) hideDestinationCard(false);
+  }, 220);
+}
+panelEl.addEventListener('pointerenter', function () {
+  cardPointerInside = true;
+  if (cardDismissTimer) { clearTimeout(cardDismissTimer); cardDismissTimer = 0; }
+  if (activeCardNode >= 0 && !cardPinned) { hovered.node = activeCardNode; hovered.sat = -1; }
+});
+panelEl.addEventListener('pointerleave', function () { cardPointerInside = false; scheduleCardDismiss(); });
+panelEl.addEventListener('click', function (event) {
+  var action = event.target.closest('[data-card-action]');
+  if (action) {
+    if (action.dataset.cardAction === 'close') { unfocus(); return; }
+    if (action.dataset.cardAction === 'explore' && activeCardNode >= 0) { enterSection(activeCardNode); return; }
+  }
+  var experience = event.target.closest('[data-module-index]');
+  if (experience && activeCardNode >= 0) {
+    var module = SECTIONS[activeCardNode].modules[+experience.dataset.moduleIndex];
+    if (module && module[2]) navigateToRoute(module[2]);
+  }
+});
 
 /* ----------------------------------------------------------- DOM: crumbs */
 function renderCrumbs() {
@@ -3476,8 +3637,14 @@ function clearTrail() {
 }
 
 /* ----------------------------------------------------------- focus logic */
+function activateNodeLabel(i) {
+  if (!SECTIONS[i]) return;
+  focusNode(i, -1);
+}
 function focusNode(i, sat) {
   if (i < 0 || i >= nodes.length) return;
+  if (cardDismissTimer) { clearTimeout(cardDismissTimer); cardDismissTimer = 0; }
+  dismissedHoverNode = -1; activeCardNode = i; cardPinned = true; cardPointerInside = false;
   clearGalaxyRoute();
   var same = focus.node === i;
   var section = SECTIONS[i];
@@ -3496,12 +3663,18 @@ function focusNode(i, sat) {
     view.yawVel = view.pitchVel = 0;
     hovered.node = -1; hovered.sat = -1;
   }
-  renderPanel();
+  renderPanel(i, false);
 }
 function unfocus() {
-  if (focus.node < 0) return;
-  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
-  camAnim = { t: 0, dur: 1.0, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw, toPitch: view.pitch, toDist: DIST_DEFAULT };
+  var cardNode = focus.node >= 0 ? focus.node : activeCardNode;
+  var restoreFocus = panelEl.contains(document.activeElement);
+  var wasFocused = focus.node >= 0;
+  hideDestinationCard(true);
+  if (wasFocused) {
+    focus.node = -1; focus.sat = -1;
+    camAnim = { t: 0, dur: 1.0, fromYaw: view.yaw, fromPitch: view.pitch, fromDist: view.dist, toYaw: view.yaw, toPitch: view.pitch, toDist: DIST_DEFAULT };
+  }
+  if (restoreFocus && cardNode >= 0) nodes[cardNode].el.focus();
 }
 /* A selection hands the page over to the host (or to a hash change), but the
    sphere behind it must not stay lit, breadcrumbed or zoomed under the page
@@ -3511,7 +3684,7 @@ function unfocus() {
 function resetAfterSelection() {
   focus.node = -1; focus.sat = -1;
   hovered.node = -1; hovered.sat = -1;
-  panelEl.classList.remove('show');
+  hideDestinationCard(false);
   clearTrail();
   if (typeof search !== 'undefined' && search.active) {
     search.active = false;
@@ -3593,7 +3766,7 @@ function returnToRestingOrbit() {
 function resetView() {
   clearGalaxyRoute();
   var wasFocused = focus.node >= 0;
-  focus.node = -1; focus.sat = -1; panelEl.classList.remove('show'); notifyPanelState(false);
+  focus.node = -1; focus.sat = -1; hideDestinationCard(false);
   clearTrail();
   returnToRestingOrbit();
   if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); }
@@ -3602,6 +3775,9 @@ function resetView() {
 
 /* --------------------------------------------------------------- input */
 function updateNdc(e) { mouse.ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); mouse.px = e.clientX; mouse.py = e.clientY; mouse.active = true; }
+// Track movement over the interactive card as well as the canvas, so leaving
+// its surface correctly resumes node hit-testing without extra render loops.
+document.addEventListener('pointermove', function (event) { if (activeCardNode >= 0) updateNdc(event); }, { passive: true });
 // Mirror the host page's cursor into the iframe so the sphere follows the
 // pointer over hero copy and cards as well as over its own unobstructed canvas.
 window.addEventListener('message', function (event) {
@@ -3738,14 +3914,9 @@ canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); s
 
 function handleClick(e) {
   updateNdc(e); updateHover(true);
-  /* The panel and tooltip are transparent override surfaces, so a click on a
-     node opens the Core's confirmation. A category without a route still
-     focuses the node and opens its panel. */
-  if (hovered.node >= 0) {
-    var hit = SECTIONS[hovered.node];
-    if (hit && hit.route) { navigateToRoute(hit.route); return; }
-    focusNode(hovered.node, hovered.sat); return;
-  }
+  /* Selecting a node pins its information card; its Explore control keeps the
+     existing CMC Core route confirmation and navigation flow. */
+  if (hovered.node >= 0) { focusNode(hovered.node, hovered.sat); return; }
   if (focus.node >= 0) { unfocus(); return; }
 }
 document.addEventListener('keydown', function (e) {
@@ -3763,7 +3934,12 @@ document.addEventListener('keydown', function (e) {
   }
   if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core, #galaxy-route-controls, #core-voice-panel')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
-  if (e.key === 'Escape') { if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); } else if (focus.node >= 0) unfocus(); else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); } return; }
+  if (e.key === 'Escape') {
+    if (activeCardNode >= 0 || focus.node >= 0) { e.preventDefault(); unfocus(); return; }
+    if (search.active) { searchInput.value = ''; searchInput.dispatchEvent(new Event('input')); }
+    else if (trail.length) { clearTrail(); showToast('Orbital path cleared'); }
+    return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
     e.preventDefault(); var n = nodes.length, from = focus.node, dir = e.key === 'ArrowRight' ? 1 : -1;
     var next = from < 0 ? (dir > 0 ? 0 : n - 1) : (from + dir + n) % n; focusNode(next, -1);
@@ -3776,7 +3952,9 @@ window.addEventListener('orientationchange', function () { setTimeout(resize, 25
 /* --------------------------------------------------------------- hover */
 function updateHover(force) {
   var hn = -1, hs = -1;
-  if (labelHover >= 0) hn = labelHover;
+  if (cardPointerInside && activeCardNode >= 0) hn = activeCardNode;
+  else if (labelFocus >= 0) hn = labelFocus;
+  else if (labelHover >= 0) hn = labelHover;
   else if (mouse.active && !view.dragging && mouse.ndc.x > -1.5) {
     raycaster.setFromCamera(mouse.ndc, camera);
     var hits = raycaster.intersectObjects(hitList, false);
@@ -3786,17 +3964,21 @@ function updateHover(force) {
       hn = ni; hs = hits[k].object.userData.satIndex; if (hs === undefined) hs = -1; break;
     }
   }
+  if (dismissedHoverNode >= 0) {
+    if (hn === dismissedHoverNode) { hn = -1; hs = -1; }
+    else dismissedHoverNode = -1;
+  }
+  if (focus.node >= 0) { activeCardNode = focus.node; cardPinned = true; }
+  else if (hn >= 0) {
+    if (cardDismissTimer) { clearTimeout(cardDismissTimer); cardDismissTimer = 0; }
+    if (activeCardNode !== hn || cardPinned) {
+      activeCardNode = hn; cardPinned = false;
+      renderPanel(hn, true);
+    }
+  } else if (activeCardNode >= 0 && !cardPinned) scheduleCardDismiss();
   if (hn !== hovered.node || hs !== hovered.sat || force) {
     hovered.node = hn; hovered.sat = hs;
     canvas.classList.toggle('hover', hn >= 0);
-    if (hn >= 0 && focus.node !== hn) {
-      var s = SECTIONS[hn];
-      tooltipEl.style.color = s.css;
-      tooltipEl.innerHTML = '<div class="card-title">' + (s.id === 'khmer' ? khmerFlagSvg('khmer-flag-inline') + '<h3>' + KHMER_TITLE_HTML + '</h3>' : '<span class="swatch"></span><h3>' + s.name + '</h3>') + '<span class="idx">0' + (hn + 1) + '</span></div>' +
-        (hs >= 0 ? '<p class="card-desc"><b>' + s.modules[hs][0] + '</b> — orbiting module, ' + s.modules[hs][1].toLowerCase() + '.</p>' : '<p class="card-desc">' + s.desc + '</p>') +
-        '<div class="card-cta"><span class="key">CLICK</span> view category pages</div>';
-      tooltipEl.classList.add('show');
-    } else tooltipEl.classList.remove('show');
   }
 }
 
@@ -4101,7 +4283,7 @@ function updateCamera(dt) {
    projected once, then ordered by how squarely it faces the camera; the ones
    that are most directly in front win the space and any name whose line would
    collide is simply not drawn. */
-var labelBoxes = new Array(8).fill(0).map(function () { return { x1: 0, y1: 0, x2: 0, y2: 0, w: 1, h: 1 }; });
+var labelBoxes = new Array(nodes.length).fill(0).map(function () { return { x1: 0, y1: 0, x2: 0, y2: 0, w: 1, h: 1 }; });
 
 function updateLabels(dt) {
   var w = innerWidth, hgt = innerHeight, k = clamp(3.4 / view.dist, 0.55, 1.6);
@@ -4119,7 +4301,11 @@ function updateLabels(dt) {
     d.surface = smoothstep(-0.06, 0.16, d.facing);
     if (!d.behind && d.surface > 0.02) order.push(i);
   });
-  order.sort(function (a, b) { return nodes[b].facing - nodes[a].facing; });
+  order.sort(function (a, b) {
+    var pa = focus.node === a ? 3 : hovered.node === a ? 2 : search.active && search.scores[a] > 0 ? 1 : 0;
+    var pb = focus.node === b ? 3 : hovered.node === b ? 2 : search.active && search.scores[b] > 0 ? 1 : 0;
+    return pb - pa || nodes[b].facing - nodes[a].facing;
+  });
   var placed = 0;
   nodes.forEach(function (d) { d.nameShown = false; });
   order.forEach(function (i) {
@@ -4130,21 +4316,25 @@ function updateLabels(dt) {
     var tw = d.el.offsetWidth || Math.max(90, d.el.textContent.length * 10);
     var th = d.el.offsetHeight || 22;
     var gap = 14 * k + 8;
-    // A name prefers to sit just above its star. Neighbouring categories on a
-    // phone-sized sphere are close enough to collide, so a second and a third
-    // slot are tried (a line higher, then just below the star) before the name
-    // is dropped for this frame.
+    // A name prefers the nearest clear slot above or below its star. On a
+    // narrow viewport, a few progressively offset rows are tried on each side
+    // before dropping a label; the focused, hovered and searched destinations
+    // are placed first so they remain discoverable.
+    var step = th + 6;
     var slots = [
       { y: d.sy - gap, anchor: '-100%' },
-      { y: d.sy - gap - th - 5, anchor: '-100%' },
       { y: d.sy + gap * 0.8, anchor: '0' },
-      { y: d.sy + gap * 0.8 + th + 5, anchor: '0' },
+      { y: d.sy - gap - step, anchor: '-100%' },
+      { y: d.sy + gap * 0.8 + step, anchor: '0' },
+      { y: d.sy - gap - step * 2, anchor: '-100%' },
+      { y: d.sy + gap * 0.8 + step * 2, anchor: '0' },
     ];
+    var safeEdge = 8;
     for (var c = 0; c < slots.length; c++) {
       var slot = slots[c];
       var top = slot.anchor === '-100%' ? slot.y - th : slot.y;
       var box = { x1: d.sx - tw / 2, y1: top, x2: d.sx + tw / 2, y2: top + th };
-      if (box.x1 < 2 || box.x2 > w - 2 || box.y1 < 2 || box.y2 > hgt - 2) continue;
+      if (box.x1 < safeEdge || box.x2 > w - safeEdge || box.y1 < safeEdge || box.y2 > hgt - safeEdge) continue;
       var clash = false;
       for (var p = 0; p < placed; p++) {
         var o = labelBoxes[p];
@@ -4162,6 +4352,10 @@ function updateLabels(dt) {
   nodes.forEach(function (d, i) {
     var op = !d.nameShown ? 0 : d.surface * d.fade * (1 - 0.8 * d.dim) * (focus.node >= 0 && focus.node !== i ? 0.3 : 1);
     d.el.style.opacity = op.toFixed(3);
+    var pressed = focus.node === i ? 'true' : 'false';
+    var expanded = activeCardNode === i && panelEl.classList.contains('show') ? 'true' : 'false';
+    if (d.el.getAttribute('aria-pressed') !== pressed) d.el.setAttribute('aria-pressed', pressed);
+    if (d.el.getAttribute('aria-expanded') !== expanded) d.el.setAttribute('aria-expanded', expanded);
     d.el.classList.toggle('hover', hovered.node === i && hovered.sat < 0); d.el.classList.toggle('focused', focus.node === i);
   });
   /* Orbiting page names belong to one category at a time: the one under the
@@ -4196,11 +4390,7 @@ function updateLabels(dt) {
   orbit.forEach(function (o) {
     o.el.style.transform = 'translate3d(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px,0) translate(' + (o.flip ? '-100%' : '0') + ',-50%)';
   });
-  if (hovered.node >= 0 && focus.node !== hovered.node) {
-    var d = nodes[hovered.node], tw = tooltipEl.offsetWidth || 240, left = d.sx + 22, top = d.sy - 10;
-    if (left + tw > w - 12) left = d.sx - 22 - tw; if (left < 12) left = 12; if (top + 150 > hgt) top = hgt - 150;
-    tooltipEl.style.transform = 'translate3d(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
-  }
+  if (activeCardNode >= 0) positionDestinationCard(activeCardNode);
 }
 
 function updateUi(dt) {

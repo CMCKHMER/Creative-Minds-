@@ -22,22 +22,41 @@ describe('home navigation sphere', () => {
     expect(holoCss).toContain('cmc-world-panel-rise');
   });
 
-  it('shows a glass module list when a sphere system is selected in embedded mode', () => {
+  it('shows a reusable destination information card driven by the sphere registry', () => {
     expect(sphereSrc).toContain('<aside class="panel glass" id="panel" role="region" aria-live="polite"');
-    expect(sphereSrc).toContain("'<div class=\"mods\"><div class=\"mods-title\">");
-    expect(sphereSrc).toContain('Available in this category');
-    expect(sphereSrc).toContain('function renderPanel()');
+    expect(sphereSrc).toContain('function renderPanel(i, transient)');
+    expect(sphereSrc).toContain('s.modules.filter(function (module)');
+    expect(sphereSrc).toContain('Available experiences');
+    expect(sphereSrc).toContain('EXPLORE DESTINATION');
+    expect(sphereSrc).toContain('function positionDestinationCard(i)');
     expect(sphereSrc).toContain('panelEl.classList.add(\'show\')');
-    expect(sphereSrc).toContain('html.embedded .panel {');
-    expect(sphereSrc).toContain('html.embedded .panel-actions { display:none !important; }');
-    expect(sphereSrc).not.toContain('html.embedded .panel,');
+    expect(sphereSrc).toContain('.destination-card::before');
+    expect(sphereSrc).toContain('safePreviewPath(s.previewImage)');
+    expect(sphereSrc).not.toContain('html.embedded .panel-actions { display:none !important; }');
   });
 
   it('makes the orbiting category names clear and emphasizes the selected system', () => {
     expect(sphereSrc).toContain('font-weight:850;font-size:clamp(14px,1.18vw,17px)');
     expect(sphereSrc).toContain('.node-label.focused .nl-name{font-weight:900;color:#fff');
     expect(sphereSrc).toContain('font-size:clamp(10px,.78vw,12px);font-weight:750');
-    expect(sphereSrc).toContain("el.addEventListener('click', function (e) { e.stopPropagation(); focusNode(d.i, -1); });");
+    expect(sphereSrc).toContain("el.addEventListener('click', function (e) { e.stopPropagation(); activateNodeLabel(d.i); });");
+    expect(sphereSrc).toContain("el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateNodeLabel(d.i); } });");
+    expect(sphereSrc).toContain('function activateNodeLabel(i)');
+    expect(sphereSrc).toContain('function activateNodeLabel(i) {\n  if (!SECTIONS[i]) return;\n  focusNode(i, -1);');
+    expect(sphereSrc).toContain('function enterSection(i)');
+    expect(sphereSrc).toContain("if (route) { navigateToRoute(route); return; }");
+  });
+
+  it('supports hover-to-card travel, pinning, touch selection, and keyboard dismissal', () => {
+    expect(sphereSrc).toContain("panelEl.addEventListener('pointerenter'");
+    expect(sphereSrc).toContain("panelEl.addEventListener('pointerleave'");
+    expect(sphereSrc).toContain('}, 220);');
+    expect(sphereSrc).toContain('if (hovered.node >= 0) { focusNode(hovered.node, hovered.sat); return; }');
+    expect(sphereSrc).toContain("if (e.key === 'Escape') {\n    if (activeCardNode >= 0 || focus.node >= 0) { e.preventDefault(); unfocus(); return; }");
+    expect(sphereSrc).toContain("el.setAttribute('aria-controls', 'panel')");
+    expect(sphereSrc).toContain('aria-expanded');
+    expect(sphereSrc).toContain('@media (prefers-reduced-motion:reduce)');
+    expect(sphereSrc).toContain('#panel.destination-card-panel.show{animation:none}');
   });
 
   it('uses the uploaded holographic navigation in place of the old card chart', () => {

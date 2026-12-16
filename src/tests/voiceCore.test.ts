@@ -42,11 +42,14 @@ describe('CMC Voice Core pipeline', () => {
   });
 
   it('routes natural navigation variations and uses approved page descriptions for questions', () => {
-    for (const request of ['open pricing', 'go to pricing', 'take me to the reading room', 'show me games']) {
+    for (const request of ['open pricing', 'go to pricing', 'take me to the reading room']) {
       const result = resolveVoiceIntent(request, context);
       expect(result.intent.category, request).toBe('NAVIGATE');
       expect(result.entities.pageId, request).toBeTruthy();
     }
+    const preview = resolveVoiceIntent('show me games', context);
+    expect(preview.intent.id).toBe('unknown');
+    expect(preview.approvedAnswer).toContain('registered CMC destinations');
     expect(resolveVoiceIntent('what is in the reading room', context).approvedAnswer).toContain('Reading room:');
     expect(resolveVoiceIntent('run some arbitrary javascript', context).intent.category).toBe('UNKNOWN');
   });
@@ -55,11 +58,11 @@ describe('CMC Voice Core pipeline', () => {
     const result = resolveVoiceIntent('open', context);
     expect(result.intent.category).toBe('UNKNOWN');
     expect(result.confidence).toBe('LOW');
-    expect(result.approvedAnswer).toMatch(/Which page should I open/);
+    expect(result.approvedAnswer).toMatch(/Which CMC destination should I open/);
     const handler = vi.fn(async (request: VoiceActionRequest) => acknowledged(request));
     const pipeline = createVoicePipeline({ getContext: () => context, getMode: () => 'SILENT', onAction: handler });
     const turn = await pipeline.processFinal({ transcript: 'open', recognitionId: 'incomplete-open' });
-    expect(turn).toMatchObject({ state: 'NO_MATCH', response: expect.stringMatching(/Which page should I open/) });
+    expect(turn).toMatchObject({ state: 'NO_MATCH', response: expect.stringMatching(/Which CMC destination should I open/) });
     expect(handler).not.toHaveBeenCalled();
   });
 
