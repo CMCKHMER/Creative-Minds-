@@ -104,7 +104,7 @@ export async function saveUserCustomization(uid: string, input: UserCustomizatio
     body: JSON.stringify({ fields }),
   });
   if (!res.ok) throw new Error(res.status === 403
-    ? 'Profile changes are available after you confirm your email.'
+    ? 'The server denied this profile update. Your account may not have permission to save profile changes yet. Refresh and try again; if it continues, contact the site administrator.'
     : 'Your profile could not be saved. Try again.');
   remember(uid, value);
   return value;
