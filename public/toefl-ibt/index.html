@@ -1715,6 +1715,41 @@ html:not([data-theme="light"]) :is(#login-screen .login-card h1,#dashboard-scree
 html[data-theme="light"] :is(#login-screen .login-card h1,#dashboard-screen .glass-frame h1) {
   color:#155f9b!important;
 }
+/* The dashboard has several legacy ID-scoped dark rules and inline colors;
+   these higher-specificity light rules keep every dashboard label readable. */
+html[data-theme="light"] #dashboard-screen p,
+html[data-theme="light"] #dashboard-screen .text-slate-400,
+html[data-theme="light"] #dashboard-screen .text-slate-500,
+html[data-theme="light"] #dashboard-screen .text-slate-600 {
+  color:#475569!important;
+}
+html[data-theme="light"] #dashboard-screen .glass-frame p { color:#475569!important; }
+html[data-theme="light"] #dashboard-screen #next-step-banner {
+  background:linear-gradient(135deg,#fff 0%,#edf4fc 100%)!important;
+  border-color:rgba(37,99,235,.2)!important;
+  box-shadow:0 8px 22px rgba(15,23,42,.07)!important;
+}
+html[data-theme="light"] #dashboard-screen #next-step-label { color:#0e7490!important; }
+html[data-theme="light"] #dashboard-screen #next-step-text { color:#334155!important; }
+html[data-theme="light"] #dashboard-screen .section-card {
+  background:linear-gradient(145deg,#fff,#f3f7fb)!important;
+  border:1px solid rgba(15,23,42,.1)!important;
+  border-left:4px solid var(--section-color,#0284c7)!important;
+  box-shadow:0 8px 22px rgba(15,23,42,.08)!important;
+}
+html[data-theme="light"] #dashboard-screen .section-card:hover {
+  background:#fff!important;
+  border-color:rgba(15,23,42,.14)!important;
+  border-left:4px solid var(--section-color,#0284c7)!important;
+  box-shadow:0 14px 30px rgba(15,23,42,.12)!important;
+}
+html[data-theme="light"] #dashboard-screen .section-card::after { display:none!important; }
+html[data-theme="light"] #dashboard-screen .section-card h3,
+html[data-theme="light"] #dashboard-screen .section-card h2,
+html[data-theme="light"] #dashboard-screen .section-card .font-bold { color:#1e293b!important; }
+html[data-theme="light"] #dashboard-screen .section-card p,
+html[data-theme="light"] #dashboard-screen .section-card .text-slate-400,
+html[data-theme="light"] #dashboard-screen .section-card .text-slate-500 { color:#475569!important; }
 </style>
 
 <!-- Google Analytics 4 (gtag.js) -->
@@ -1959,7 +1994,7 @@ try{window.addEventListener('storage',function(e){if(e.key!=='cmc-theme'||e.newV
                     <i class="fas fa-lightbulb" style="color: #0f172a; font-size: 20px;"></i>
                 </div>
                 <div style="flex: 1;">
-                    <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #67e8f9; font-weight: 700; margin-bottom: 4px;">Next Step</div>
+                    <div id="next-step-label" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: #67e8f9; font-weight: 700; margin-bottom: 4px;">Next Step</div>
                     <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; color: #f1f5f9; font-weight: 600;" id="next-step-text">Start with the Reading section — it's the first part of the TOEFL iBT and has no time pressure until you begin.</div>
                 </div>
                 <button onclick="enterSection('reading')" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; padding: 10px 22px; border-radius: 10px; background: linear-gradient(135deg, #38bdf8, #6366f1); color: #0f172a; border: none; cursor: pointer; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25); transition: all 0.2s; flex-shrink: 0;" onmouseover="this.style.filter='brightness(1.12)';this.style.transform='translateY(-2px)'" onmouseout="this.style.filter='none';this.style.transform=''">
