@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SITE_PAGES } from '../lib/sitePages';
-import { IntelligenceOverlay } from '../components/IntelligenceOverlay';
+import { PAGE_GROUPS, SITE_PAGES } from '../lib/sitePages';
+import { Phase1NexusHome } from '../components/Phase1NexusHome';
 import { Footer } from '../components/Footer';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,32 +16,33 @@ const htmlSource = readFileSync(join(sourceRoot, '..', 'index.html'), 'utf8');
 describe('living education network shell', () => {
   it('keeps the navigation sphere mounted and adds the intelligence layer only on home', () => {
     expect(appSource).toContain('<SectionDirectory immersive galaxyActive={!page');
-    // The intelligence layer belongs to the home world only; the command-centre
-    // route is a hand-off to its own page and must not double the overlay.
-    expect(appSource).toContain('{!page && <IntelligenceOverlay />}');
+    // The interactive cockpit belongs only to the home world; the command-centre
+    // route is a hand-off to its own page and must not render a second home UI.
+    expect(appSource).toContain('{!page && !isTeacherCommandCenter && (');
+    expect(appSource).toContain('<Phase1NexusHome');
     expect(appSource).not.toContain('<TeacherCommandCenter />');
     expect(appSource).toContain('<NewsSidePanel onSeeAll={openNewsPage} />');
   });
 
-  it('provides accessible, real pathways around the navigation sphere', () => {
-    const markup = renderToStaticMarkup(createElement(IntelligenceOverlay));
-    expect(markup).toContain('aria-label="Creative Minds Network intelligence layer"');
+  it('renders the accessible four-node cockpit with live destination totals and real app actions', () => {
+    const markup = renderToStaticMarkup(createElement(Phase1NexusHome, {
+      onOpenCore: vi.fn(),
+      onOpenQuickLinks: vi.fn(),
+      onOpenWorldExplorer: vi.fn(),
+      onNavigate: vi.fn(),
+    }));
+    expect(markup).toContain('aria-label="CMC NEXUS home cockpit"');
     expect(markup).toContain('THE EDUCATION INTERNET');
-    expect(markup).toContain('cmc-intelligence-brand-name');
     expect(markup).toContain('NEXUS');
-    expect(markup).toContain('Drag to explore');
-    expect(markup).toContain('cmc-intelligence-orbit--cyan');
-    expect(markup).toContain('cmc-intelligence-orbit--violet');
-    expect(markup).toContain('ASSESSMENT MODULE');
-    expect(markup).toContain('CLASS ANALYTICS');
-    expect(markup).toContain('aria-expanded="false"');
-    expect(markup).toContain('aria-controls="cmc-intelligence-destinations"');
-    expect(markup.match(/data-pathway-destination=/g)).toHaveLength(6);
-    expect(markup).toContain('href="#features"');
-    expect(markup).toContain(`${SITE_PAGES.length}</strong> linked destinations`);
-    const hrefs = [...markup.matchAll(/href="#([a-z0-9-]+)"/g)].map((match) => match[1]);
-    expect(hrefs.length).toBeGreaterThanOrEqual(5);
-    for (const href of hrefs) expect(SITE_PAGES.some((page) => page.id === href), href).toBe(true);
+    expect(markup).toContain('KHMER HISTORY ARCHIVE');
+    expect(markup).toContain('ABOUT CMC');
+    expect(markup).toContain('CMC AI CORE');
+    expect(markup).toContain('INTELLIGENCE SYSTEMS');
+    expect(markup).toContain('aria-label="Live network telemetry"');
+    expect(markup).toContain(`${SITE_PAGES.length} <small>nodes</small>`);
+    expect(markup).toContain(`${String(PAGE_GROUPS.length).padStart(2, '0')} <small>tracks</small>`);
+    expect(markup).toContain('nexus-node-plate nexus-touch-target');
+    expect(markup).toContain('aria-label="Galaxy view controls"');
   });
 
   it('keeps Universe Activity above the sphere on home and standalone pages', () => {

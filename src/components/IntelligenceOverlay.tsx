@@ -121,12 +121,12 @@ export function IntelligenceOverlay() {
       </div>
 
       <svg className="cmc-intelligence-routes" viewBox="0 0 1440 780" preserveAspectRatio="none" aria-hidden="true">
-        <g className="cmc-intelligence-orbit cmc-intelligence-orbit--cyan">
+        <g className="cmc-intelligence-orbit cmc-intelligence-orbit--cyan orbit-animate">
           <ellipse cx="720" cy="390" rx="336" ry="118" />
           <circle cx="720" cy="272" r="3" />
           <circle cx="1054" cy="424" r="2" />
         </g>
-        <g className="cmc-intelligence-orbit cmc-intelligence-orbit--violet">
+        <g className="cmc-intelligence-orbit cmc-intelligence-orbit--violet orbit-animate">
           <ellipse cx="720" cy="390" rx="405" ry="158" transform="rotate(-18 720 390)" />
           <circle cx="353" cy="319" r="2.5" />
           <circle cx="1088" cy="461" r="2.5" />
@@ -152,11 +152,11 @@ export function IntelligenceOverlay() {
           const side = layer === 'teacher' || layer === 'learning' ? 'left' : 'right';
           return (
             <div key={id} data-pathway-destination="" data-orbit-side={side} className={`cmc-intelligence-destination cmc-intelligence-destination--${layer}`}>
-              <a className={`cmc-intelligence-node cmc-intelligence-node--${layer}`} href={`#${id}`} {...connectionHandlers(label)} onClick={() => setPathwaysOpen(false)}>
+              <a className={`cmc-intelligence-node nexus-node-plate nexus-touch-target cmc-intelligence-node--${layer}`} href={`#${id}`} {...connectionHandlers(label)} onClick={() => setPathwaysOpen(false)}>
                 <span className="cmc-intelligence-node__icon"><Icon aria-hidden="true" /></span>
                 <span className="cmc-intelligence-node__copy">
-                  <span className="cmc-intelligence-node__layer">{layer}</span>
-                  <span className="cmc-intelligence-node__label">{label}</span>
+                  <span className="cmc-intelligence-node__layer nexus-glow-text">{layer}</span>
+                  <span className="cmc-intelligence-node__label nexus-glow-text">{label}</span>
                 </span>
                 <ArrowUpRight className="cmc-intelligence-node__arrow" aria-hidden="true" />
               </a>
@@ -166,17 +166,17 @@ export function IntelligenceOverlay() {
         })}
 
         <div data-pathway-destination="" data-orbit-side="left" className="cmc-intelligence-destination cmc-intelligence-destination--module-assessment">
-          <a className="cmc-intelligence-module cmc-intelligence-module--assessment" href="#toefl-ibt-mock" {...connectionHandlers("TOEFL iBT")} onClick={() => setPathwaysOpen(false)}>
+          <a className="cmc-intelligence-module nexus-node-plate nexus-touch-target cmc-intelligence-module--assessment" href="#toefl-ibt-mock" {...connectionHandlers("TOEFL iBT")} onClick={() => setPathwaysOpen(false)}>
             <span className="cmc-intelligence-module__icon"><ClipboardCheck aria-hidden="true" /></span>
-            <span className="cmc-intelligence-module__copy"><small>ASSESSMENT MODULE</small><strong>TOEFL iBT · 4 skills</strong></span>
+            <span className="cmc-intelligence-module__copy"><small className="nexus-glow-text">ASSESSMENT MODULE</small><strong className="nexus-glow-text">TOEFL iBT · 4 skills</strong></span>
             <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
           </a>
           <span className="cmc-intelligence-dust-trail" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>
         </div>
         <div data-pathway-destination="" data-orbit-side="right" className="cmc-intelligence-destination cmc-intelligence-destination--module-analytics">
-          <a className="cmc-intelligence-module cmc-intelligence-module--analytics" href="#live-results" {...connectionHandlers("Live results")} onClick={() => setPathwaysOpen(false)}>
+          <a className="cmc-intelligence-module nexus-node-plate nexus-touch-target cmc-intelligence-module--analytics" href="#live-results" {...connectionHandlers("Live results")} onClick={() => setPathwaysOpen(false)}>
             <span className="cmc-intelligence-module__icon"><Activity aria-hidden="true" /></span>
-            <span className="cmc-intelligence-module__copy"><small>CLASS ANALYTICS</small><strong>Live results</strong></span>
+            <span className="cmc-intelligence-module__copy"><small className="nexus-glow-text">CLASS ANALYTICS</small><strong className="nexus-glow-text">Live results</strong></span>
             <ArrowUpRight className="cmc-intelligence-module__arrow" aria-hidden="true" />
           </a>
           <span className="cmc-intelligence-dust-trail" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>
@@ -185,7 +185,7 @@ export function IntelligenceOverlay() {
 
       <a
         ref={launcher}
-        className="cmc-intelligence-node cmc-intelligence-node--ai"
+        className="cmc-intelligence-node nexus-node-plate nexus-touch-target cmc-intelligence-node--ai"
         href="#features"
         aria-expanded={pathwaysOpen}
         aria-controls="cmc-intelligence-destinations"
@@ -203,15 +203,15 @@ export function IntelligenceOverlay() {
       >
         <span className="cmc-intelligence-node__icon"><Layers3 aria-hidden="true" /></span>
         <span className="cmc-intelligence-node__copy">
-          <span className="cmc-intelligence-node__layer">AI · 6 PATHWAYS</span>
-          <span className="cmc-intelligence-node__label">Intelligence systems</span>
+          <span className="cmc-intelligence-node__layer nexus-glow-text">AI · 6 PATHWAYS</span>
+          <span className="cmc-intelligence-node__label nexus-glow-text">Intelligence systems</span>
         </span>
         <span className="sr-only" id="cmc-ai-launcher-help">On desktop, activate to unfold six destination shortcuts. Activate again to open Intelligence systems. On phones and tablets the six shortcuts are hidden so the sphere stays clear and touchable.</span>
       </a>
-      <div className="cmc-intelligence-telemetry" aria-label="Network map coverage">
-        <span><strong>{SITE_PAGES.length}</strong> linked destinations</span>
+      <div className="cmc-intelligence-telemetry nexus-node-plate" aria-label="Network map coverage">
+        <span className="nexus-glow-text"><strong>{SITE_PAGES.length}</strong> linked destinations</span>
         <i aria-hidden="true" />
-        <span><strong>{PAGE_GROUPS.length}</strong> pathways</span>
+        <span className="nexus-glow-text"><strong>{PAGE_GROUPS.length}</strong> pathways</span>
       </div>
 
       <div className="cmc-intelligence-prompt" aria-hidden="true">

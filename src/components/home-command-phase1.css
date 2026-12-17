@@ -1,0 +1,230 @@
+/* ========================================================================
+   CMC NEXUS — PHASE 1 DESIGN SYSTEM PATCH
+   Shared cockpit chrome, readable node plates and reduced-motion utilities.
+   Imported last from main.tsx so it can safely finish the existing HUD skin.
+   ======================================================================== */
+
+/* 1. Compact announcement + one-row command bar. */
+.cmc-app[data-route='home'] .cmc-topbar {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 44px;
+  padding: 0 10px !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+  font-size: 11px !important;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cmc-app[data-route='home'] .cmc-topbar > span:first-child {
+  flex: none;
+  padding: 3px 7px;
+  font-size: 9px;
+}
+.cmc-app[data-route='home'] .cmc-topbar > a { flex: none; margin-left: 2px; }
+.cmc-app[data-route='home'] .cmc-topbar-close {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(2,6,23,.2);
+}
+.cmc-app[data-route='home'] header.cmc-nav {
+  box-sizing: border-box;
+  height: 60px;
+  min-height: 60px;
+  padding-block: 0 !important;
+}
+.cmc-app[data-route='home'] header.cmc-nav > .max-w-7xl,
+.cmc-app[data-route='home'] .cmc-nav-row { height: 100%; min-height: 60px; }
+.cmc-app[data-route='home'] .cmc-nav-row { flex-wrap: nowrap !important; gap: 8px; }
+.cmc-app[data-route='home'] .cmc-nav-brand { min-width: 0; flex: 0 1 auto; gap: 8px; }
+.cmc-app[data-route='home'] .cmc-nav-actions { flex: none; gap: 5px; }
+.cmc-app[data-route='home'] .cmc-nav-primary {
+  order: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  justify-content: center;
+  gap: 2px;
+  overflow-x: auto;
+}
+.cmc-app[data-route='home'] .cmc-nav-primary .cmc-nav-link {
+  min-height: 40px;
+  padding-inline: clamp(5px, .7vw, 10px);
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+@media (max-width: 1279px) {
+  .cmc-app[data-route='home'] .cmc-nav-primary { display: none !important; }
+}
+@media (min-width: 1280px) {
+  .cmc-app[data-route='home'] .cmc-nav-primary { display: flex !important; }
+}
+@media (max-width: 620px) {
+  .cmc-app[data-route='home'] .cmc-topbar { gap: 4px; padding-inline: 6px !important; font-size: 10px !important; }
+  .cmc-app[data-route='home'] .cmc-topbar { min-height: 44px; gap: 4px; font-size: 9px !important; }
+  .cmc-app[data-route='home'] .cmc-topbar-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .cmc-app[data-route='home'] .cmc-nav-row { gap: 4px; }
+}
+
+/* 2. Phase 1 utility classes: translucent node plates and optical text. */
+.nexus-node-plate {
+  background: rgba(3, 7, 18, 0.85);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.7),
+              0 0 0 1px rgba(14, 165, 233, 0.2);
+}
+.nexus-node-plate:hover,
+.nexus-node-plate:focus-visible {
+  background: rgba(8, 15, 30, 0.95);
+  box-shadow: 0 8px 25px -2px rgba(0, 0, 0, 0.8),
+              0 0 15px rgba(6, 182, 212, 0.4),
+              0 0 0 1px rgba(56, 189, 248, 0.5);
+}
+.nexus-glow-text {
+  text-shadow: 0 0 10px rgba(6, 182, 212, 0.5), 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.nexus-touch-target { min-height: 44px; min-width: 44px; }
+
+/* Apply plates to live sphere labels even where legacy rules remove their fill. */
+.cmc-app[data-route='home'] .nexus-node-plate {
+  position: relative;
+  z-index: 2;
+  border: 1px solid rgba(56,189,248,.24) !important;
+  border-radius: 999px !important;
+  color: #e2e8f0 !important;
+  background: rgba(3,7,18,.85) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: 0 4px 20px -2px rgba(0,0,0,.7), 0 0 0 1px rgba(14,165,233,.2) !important;
+}
+.cmc-app[data-route='home'] .nexus-node-plate:hover,
+.cmc-app[data-route='home'] .nexus-node-plate:focus-visible {
+  background: rgba(8,15,30,.95) !important;
+  box-shadow: 0 8px 25px -2px rgba(0,0,0,.8), 0 0 15px rgba(6,182,212,.4), 0 0 0 1px rgba(56,189,248,.5) !important;
+}
+.cmc-app[data-route='home'] .nexus-glow-text { color: #e2e8f0 !important; }
+.cmc-app[data-route='home'] .cmc-intelligence-node__label,
+.cmc-app[data-route='home'] .cmc-intelligence-module__copy strong { font-size: 11px !important; }
+.cmc-app[data-route='home'] .cmc-intelligence-node__layer,
+.cmc-app[data-route='home'] .cmc-intelligence-module__copy small { font-size: 9px !important; }
+
+/* 3. Radial HUD placement: mission wing left, telemetry/news wing right. */
+.cmc-app[data-route='home'] .cmc-intelligence-identity {
+  top: calc(var(--cmc-home-header-bottom, 92px) + 12px);
+  left: clamp(16px, 4.6vw, 70px);
+  width: min(230px, 35vw);
+}
+.cmc-app[data-route='home'] .cmc-intelligence-telemetry {
+  top: calc(var(--cmc-home-header-bottom, 92px) + 8px);
+  right: clamp(18px, 4.6vw, 70px);
+  min-height: 36px;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: #e2e8f0 !important;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-shadow: none;
+  translate: none;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-telemetry strong { color: #67e8f9 !important; font-size: 12px; }
+.cmc-app[data-route='home'] .cmc-news-earth-slot--sphere {
+  top: calc(var(--cmc-home-header-bottom, 92px) + 50px);
+  right: clamp(18px, 4.6vw, 70px);
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch {
+  min-width: 44px;
+  min-height: 44px;
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border: 1px solid rgba(56,189,248,.24);
+  border-radius: 999px;
+  background: rgba(3,7,18,.85);
+  box-shadow: 0 4px 20px -2px rgba(0,0,0,.7), 0 0 0 1px rgba(14,165,233,.2);
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 48px; flex-basis: 48px; }
+.cmc-app[data-route='home'] .cmc-news-earth-launch__meta {
+  align-items: flex-start;
+  gap: 3px;
+  padding: 0;
+  color: #e2e8f0 !important;
+  font-size: 11px !important;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 3px rgba(0,0,0,.9);
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch__count {
+  color: #cbd5e1 !important;
+  font: 700 11px/1.2 var(--holo-mono);
+}
+.cmc-app[data-route='home'] .cmc-news-earth-launch__meta > svg { display: none; }
+html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__meta,
+html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__count { color: #e2e8f0 !important; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+.cmc-app[data-route='home'] { --cmc-rail-top: max(190px, calc(var(--cmc-home-header-bottom, 92px) + 154px)); --cmc-rail-step: clamp(90px, 9vh, 98px); }
+@media (max-width: 900px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { width: 165px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-telemetry { right: 12px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { right: 12px; }
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(190px, calc(var(--cmc-home-header-bottom, 92px) + 148px)); --cmc-rail-step: 90px; }
+}
+@media (max-width: 620px) {
+  .cmc-app[data-route='home'] .cmc-intelligence-identity { left: 14px; width: 135px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-telemetry { display: flex !important; top: calc(var(--cmc-home-header-bottom, 92px) + 6px); right: 8px; gap: 6px; padding: 5px 7px; font-size: 11px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-slot--sphere { top: calc(var(--cmc-home-header-bottom, 92px) + 46px); right: 8px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch { gap: 4px; padding: 3px 6px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__planet { width: 38px; flex-basis: 38px; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__meta { font-size: 11px !important; }
+  .cmc-app[data-route='home'] .cmc-news-earth-launch__count { font-size: 11px; }
+  .cmc-app[data-route='home'] .cmc-intelligence-prompt { display: none !important; }
+  .cmc-app[data-route='home'] { --cmc-rail-top: max(165px, calc(var(--cmc-home-header-bottom, 92px) + 145px)); }
+}
+
+/* 4. One bottom dock: the existing live ticker hosts the World Explorer launch.
+   Keep the separate instruction prompt off the dock so controls do not collide. */
+.cmc-app[data-route='home'] .cmc-intelligence-prompt { display: none !important; }
+.cmc-app[data-route='home'] .cmc-universe-feed { padding-left: max(68px, calc(env(safe-area-inset-left) + 62px)) !important; }
+.cmc-app[data-route='home'] .cmc-world-explorer-launch {
+  z-index: 67;
+  left: max(6px, env(safe-area-inset-left));
+  bottom: env(safe-area-inset-bottom);
+  width: 52px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: rgba(3,7,18,.72);
+}
+.cmc-app[data-route='home'] .cmc-world-explorer-launch__hole { width: 36px; height: 36px; }
+.cmc-app[data-route='home'] .cmc-world-explorer-launch__caption { bottom: -1px; font-size: 6px; }
+
+/* 5. Reduced-motion support for orbit, pulse and utility animations. */
+@media (prefers-reduced-motion: reduce) {
+  .orbit-animate,
+  .animate-pulse,
+  .animate-ping,
+  .cmc-intelligence-orbit,
+  .cmc-intelligence-routes path,
+  .cmc-intelligence-kicker i,
+  .cmc-intelligence-pulse {
+    animation: none !important;
+  }
+  .cmc-app[data-route='home'] .cmc-world-explorer-launch__disk { animation: none !important; }
+  .nexus-node-plate,
+  .cmc-app[data-route='home'] .cmc-intelligence-node { transition: none !important; }
+}
