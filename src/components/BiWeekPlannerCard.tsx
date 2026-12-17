@@ -65,9 +65,9 @@ const previewSvg = `data:image/svg+xml,${encodeURIComponent(`
  * teachers of Aii CAP Campus (they receive direct links to this area,
  * so everything the section says is addressed to them).
  *
- * The section shell (Aii Language Center logo watermark + glows) always
- * renders so the homepage layout never shifts, but the planner content
- * (8-week plan, "Open the planner" link, preview card) only renders for
+ * The section shell stays image-free so the planner copy stays clear, but
+ * the planner content (8-week plan, "Open the planner" link, preview card)
+ * only renders for
  * signed-in teachers (RoleGate). Signed-out visitors and
  * students see a locked "Teacher access required" prompt.
  *
@@ -82,14 +82,9 @@ export function BiWeekPlannerCard({ onOpenAuth }: { onOpenAuth?: () => void }) {
 
   return (
     <section id="toefl-itp-planner" aria-labelledby="biweek-title" className="cmc-section relative scroll-mt-24 overflow-hidden border-y border-violet-100/10 bg-[#0a0f1f] py-20 sm:py-24 lg:py-28">
-      {/* Aii Language Center logo watermark (white bg removed to PNG alpha)
-          — replaces the old classroom photo background at the owner's
-          request so the section reads as Aii CAP Campus branded. */}
-      <img src="./images/aii-language-center-logo.png" alt="" aria-hidden="true" loading="lazy" decoding="async" className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-40" />
-      {/* Veil between the logo and the text. Dark here; the light theme swaps
-          it for a pale one (.cmc-planner-veil in index.css) — the gradient
-          stops are not covered by the theme's colour remaps, and a dark veil
-          under the light theme's dark text made the section unreadable. */}
+      {/* Subtle contrast veil over the section's color washes. The light theme
+          swaps this for a pale version (.cmc-planner-veil in index.css) so
+          the copy remains legible in both themes. */}
       <div aria-hidden="true" className="cmc-planner-veil pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/60 to-slate-950/85 lg:bg-gradient-to-r lg:from-slate-950/95 lg:via-slate-950/55 lg:to-slate-950/25" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-[-12rem] h-[34rem] w-[34rem] rounded-full bg-violet-400/[0.11] blur-[125px]" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 bottom-[-14rem] h-[35rem] w-[35rem] rounded-full bg-cyan-400/[0.10] blur-[135px]" />
