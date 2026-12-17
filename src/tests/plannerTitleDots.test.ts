@@ -32,6 +32,8 @@ describe('TOEFL ITP planner hero branding', () => {
     expect(page).toContain('<img class="bp-hero-photo" src="./img/aii-biweekly-hero.jpg"');
     expect(page).toContain('.bp-hero-photo');
     expect(page).toContain('object-position:right 35%');
+    expect(page).toContain('.bp-hero-photo { width:52%; }');
+    expect(page).toContain('margin-left:clamp(1rem,calc((100% - 88rem)/2),6rem)');
     expect(page).toContain('linear-gradient(90deg,var(--hero-bg)');
     expect(page).toContain('.bp-hero::before,html[data-theme="light"] .bp-hero::before');
     expect(page).toContain('html[data-theme="light"] .bp-hero::before { display:block;');
