@@ -207,3 +207,41 @@ html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-page .cmc-boa
   color:#d6eef8; background:rgba(7,25,40,.75); border-color:rgba(83,219,237,.25); box-shadow:inset 0 1px rgba(183,241,255,.12),0 5px 18px -10px rgba(22,189,219,.23);
 }
 html:not(.light) .cmc-app[data-route="brain-lounge"] .brain-lounge-page .cmc-subbar-back:focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
+
+/* Matching daylight finish for the Brain Lounge network/infrastructure footer. */
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #33435c;
+  background: radial-gradient(ellipse 55% 35% at 15% 17%, rgba(77, 170, 202, .11), transparent 75%), radial-gradient(ellipse 45% 38% at 84% 44%, rgba(134, 112, 198, .1), transparent 75%), linear-gradient(180deg, #f8fbff, #eaf1f8 55%, #f2f6fb) !important;
+  border-color: rgba(75, 133, 174, .28) !important;
+  box-shadow: 0 -12px 30px rgba(24, 50, 82, .12) !important;
+}
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(70vw, 850px);
+  aspect-ratio: 1;
+  right: -8%;
+  top: 3%;
+  border-radius: 50%;
+  opacity: .45;
+  background: radial-gradient(circle, transparent 46%, rgba(47, 143, 177, .16) 46.2%, transparent 46.6%, transparent 56%, rgba(126, 102, 189, .14) 56.2%, transparent 56.6%, rgba(53, 124, 188, .06) 59%, transparent 68%);
+}
+html.light .cmc-app[data-route="brain-lounge"] :is(.cmc-network-hub__node,.cmc-footer-link-card,.cmc-footer-brand-card,.cmc-footer-legal,.cmc-footer-privacy) {
+  color: #263e58;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .96), rgba(239, 246, 252, .94)) !important;
+  border-color: rgba(91, 139, 179, .25) !important;
+  box-shadow: inset 0 1px #fff, 0 12px 26px -20px rgba(24, 50, 82, .32), 0 0 18px rgba(49, 135, 170, .06) !important;
+}
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-hub__node { border-left-color: var(--node-color) !important; }
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-hub__node strong,
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-hub__head h2,
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-footer h3 { color: #203752 !important; }
+html.light .cmc-app[data-route="brain-lounge"] :is(.cmc-network-hub__head p,.cmc-network-footer .text-slate-400,.cmc-footer-brand-card p,.cmc-footer-link-card ul,.cmc-footer-legal,.cmc-footer-privacy p) { color: #4a617b !important; }
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-hub__node-icon { background: #fff; }
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-footer a:hover,
+html.light .cmc-app[data-route="brain-lounge"] .cmc-network-footer button:hover { color: #087d99 !important; }
