@@ -10,7 +10,7 @@ describe('Kid 12 worksheet card', () => {
   it('shows the shared Drive folder as the Kid 12 worksheet resource', () => {
     const kid12 = KID_GRADE_RESOURCES.find(({ grade }) => grade === 12);
     expect(kid12?.status).toBe('available');
-    expect(kid12?.materials).toHaveLength(2);
+    expect(kid12?.materials).toHaveLength(6);
     expect(kid12?.materials[0]).toMatchObject({
       title: 'Kid 12 Worksheet',
       kind: 'Worksheet folder',
@@ -21,6 +21,28 @@ describe('Kid 12 worksheet card', () => {
       kind: 'Worksheet folder',
       href: 'https://drive.google.com/drive/folders/14fWnF73JIm3XzI-RUE9dhefIoxhOURbY?usp=drive_link',
     });
+    expect(kid12?.materials.slice(2).map(({ id, kind, href }) => ({ id, kind, href }))).toEqual([
+      {
+        id: 'kid-12-extended-writing-1',
+        kind: 'Extended Writing',
+        href: 'https://docs.google.com/document/d/1Syihp-CWzaPByoHQg2fboqhRE54aoSjFPsC-PocH_xM/edit',
+      },
+      {
+        id: 'kid-12-extended-writing-2',
+        kind: 'Extended Writing',
+        href: 'https://docs.google.com/document/d/1Eq59B_qTJVcGhiyWSNwgOnvExF79lk_4c_F7Ltn7rRY/edit',
+      },
+      {
+        id: 'kid-12-extended-writing-3',
+        kind: 'Extended Writing',
+        href: 'https://docs.google.com/document/d/1QbeOxOJb3Ipw9ayrwBCSlEVc-ynW-02Sfa_cAWf0R6s/edit',
+      },
+      {
+        id: 'kid-12-extended-writing-4',
+        kind: 'Extended Writing',
+        href: 'https://docs.google.com/document/d/150FyTr-JVsF6IPwjxFqXnXxw9TSriHA3UR0wreQBfe0/edit',
+      },
+    ]);
   });
 
   it('opens external worksheet resources directly in a safe new tab', () => {

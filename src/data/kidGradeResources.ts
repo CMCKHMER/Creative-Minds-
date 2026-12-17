@@ -1,4 +1,4 @@
-export type KidMaterialKind = 'Course syllabus' | 'Vocabulary list' | 'Dictation worksheet' | 'Review test' | 'Unscramble sheet' | 'Sentence unscramble' | 'Online homework' | 'Worksheet folder';
+export type KidMaterialKind = 'Course syllabus' | 'Vocabulary list' | 'Dictation worksheet' | 'Review test' | 'Unscramble sheet' | 'Sentence unscramble' | 'Online homework' | 'Worksheet folder' | 'Extended Writing';
 
 export interface KidGradeMaterial {
   id: string;
@@ -444,6 +444,34 @@ const kid11Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid11-u16-quiz',
     hideUntilShared: true,
   },
+  {
+    id: 'kid-11-extended-writing-1',
+    title: 'Kid 11 Extended Writing 1 — Corrected Copy',
+    kind: 'Extended Writing',
+    description: 'Open the corrected Kid 11 Extended Writing 1 document in Google Docs.',
+    href: 'https://docs.google.com/document/d/1D5BS5kqMJXr3GUZY4C0DRpi_gBLzNzXNYNB_yWsgY60/edit',
+  },
+  {
+    id: 'kid-11-extended-writing-2',
+    title: 'Kid 11 Extended Writing 2 — Corrected Copy',
+    kind: 'Extended Writing',
+    description: 'Open the corrected Kid 11 Extended Writing 2 document in Google Docs.',
+    href: 'https://docs.google.com/document/d/1TEi8lP-NIcPE8vU46MpMH97QQ02TWXoXl7YjZPNqlAw/edit',
+  },
+  {
+    id: 'kid-11-extended-writing-3',
+    title: 'Kid 11 Extended Writing 3 — Corrected Copy',
+    kind: 'Extended Writing',
+    description: 'Open the corrected Kid 11 Extended Writing 3 document in Google Docs.',
+    href: 'https://docs.google.com/document/d/1WQP6vw_LC1QBd2ykaIRLxhG88mrDReihik19f8LR-qU/edit',
+  },
+  {
+    id: 'kid-11-extended-writing-4',
+    title: 'Kid 11 Extended Writing 4 — Corrected Copy',
+    kind: 'Extended Writing',
+    description: 'Open the corrected Kid 11 Extended Writing 4 document in Google Docs.',
+    href: 'https://docs.google.com/document/d/1GKma0l7-7CvqML-ykDN-iUT79HxRhgWIj4bXMvk4Fak/edit',
+  },
 ];
 
 const kidGradeResources = ([
@@ -469,6 +497,30 @@ const kidGradeResources = ([
       kind: 'Worksheet folder',
       description: 'Open the shared folder of Kid 12 speaking tests in Google Drive.',
       href: 'https://drive.google.com/drive/folders/14fWnF73JIm3XzI-RUE9dhefIoxhOURbY?usp=drive_link',
+    }, {
+      id: 'kid-12-extended-writing-1',
+      title: 'Kid 12 Extended Writing 1 — Corrected Copy',
+      kind: 'Extended Writing',
+      description: 'Open the corrected Kid 12 Extended Writing 1 document in Google Docs.',
+      href: 'https://docs.google.com/document/d/1Syihp-CWzaPByoHQg2fboqhRE54aoSjFPsC-PocH_xM/edit',
+    }, {
+      id: 'kid-12-extended-writing-2',
+      title: 'Kid 12 Extended Writing 2 — Corrected Copy',
+      kind: 'Extended Writing',
+      description: 'Open the corrected Kid 12 Extended Writing 2 document in Google Docs.',
+      href: 'https://docs.google.com/document/d/1Eq59B_qTJVcGhiyWSNwgOnvExF79lk_4c_F7Ltn7rRY/edit',
+    }, {
+      id: 'kid-12-extended-writing-3',
+      title: 'Kid 12 Extended Writing 3 — Corrected Copy',
+      kind: 'Extended Writing',
+      description: 'Open the corrected Kid 12 Extended Writing 3 document in Google Docs.',
+      href: 'https://docs.google.com/document/d/1QbeOxOJb3Ipw9ayrwBCSlEVc-ynW-02Sfa_cAWf0R6s/edit',
+    }, {
+      id: 'kid-12-extended-writing-4',
+      title: 'Kid 12 Extended Writing 4 — Corrected Copy',
+      kind: 'Extended Writing',
+      description: 'Open the corrected Kid 12 Extended Writing 4 document in Google Docs.',
+      href: 'https://docs.google.com/document/d/150FyTr-JVsF6IPwjxFqXnXxw9TSriHA3UR0wreQBfe0/edit',
     }],
   },
 ].sort((a, b) => a.grade - b.grade)) as KidGradeResource[];
