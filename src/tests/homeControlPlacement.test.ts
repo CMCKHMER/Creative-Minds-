@@ -58,6 +58,8 @@ describe('home control placement', () => {
     expect(home).toContain('line-height: 1.4;');
     expect(home).toContain('bottom: calc(64px + env(safe-area-inset-bottom));');
     expect(home).toContain('left: max(20px, env(safe-area-inset-left));');
+    expect(home).toContain(".cmc-app[data-route='home'] .cmc-spotlight--parked {");
+    expect(home).toContain('52px + 24px');
     expect(sphere).toContain('-webkit-text-stroke:.45px rgba(2,6,16,.95)');
     expect(spotlight).toContain('.cmc-spotlight--parked { left: 90px; }');
     expect(spotlight).toContain('white-space: normal;');

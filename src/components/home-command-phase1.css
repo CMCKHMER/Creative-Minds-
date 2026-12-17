@@ -222,6 +222,10 @@ html.light .cmc-app[data-route='home'] .cmc-news-earth-launch__count { color: #e
 }
 .cmc-app[data-route='home'] .cmc-world-explorer-launch__hole { width: 36px; height: 36px; }
 .cmc-app[data-route='home'] .cmc-world-explorer-launch__caption { bottom: -1px; font-size: 6px; }
+/* Keep a deliberate 24px dock gap after the 52px Worlds control, including safe-area insets. */
+.cmc-app[data-route='home'] .cmc-spotlight--parked {
+  left: calc(max(20px, env(safe-area-inset-left)) + 52px + 24px);
+}
 
 /* 5. Reduced-motion support for orbit, pulse and utility animations. */
 @media (prefers-reduced-motion: reduce) {
