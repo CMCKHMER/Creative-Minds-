@@ -51,6 +51,7 @@
     </script>
     <link rel="stylesheet" href="./science-lab-utilities.css">
     <script src="../assets/vendor/three-r128.min.js"></script>
+    <script src="./science-thermal-physics.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" data-async-css>
     <link rel="stylesheet" href="./science-lab.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" data-async-css>
@@ -1031,11 +1032,12 @@
                 liquidMesh.renderOrder = 1;
                 root.add(liquidMesh);
 
+                const condRadius = vesselType === 'flask' ? radius * 0.41 : radius * 0.97;
                 const condMesh = new THREE.Mesh(
-                    new THREE.CylinderGeometry(vesselType === 'flask' ? radius * 0.41 : radius * 0.97, radius * 0.97, height * 0.85, 20, 1, true),
-                    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false })
+                    new THREE.CylinderGeometry(condRadius, condRadius, height * 0.32, 20, 1, true),
+                    new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.0, depthWrite: false })
                 );
-                condMesh.position.y = height * 0.5;
+                condMesh.position.y = height * 0.78;
                 condMesh.renderOrder = 4;
                 condMesh.userData.ignoreRaycast = true;
                 root.add(condMesh);
@@ -1050,7 +1052,9 @@
                     initialMl, initialPh: ph, initialColorHex: liquidColor,
                     initialDensity: densityGPerMl, densityGPerMl,
                     initialHasIndicator: startsWithIndicator,
-                    tempC: 22.0, ph, hasIndicator: startsWithIndicator,
+                    tempC: 22.0, surfaceTempC: 22.0, ph, hasIndicator: startsWithIndicator,
+                    specificHeatJPerKgK: 4180, boilingPointC: 100,
+                    boilProgress: 0, boiling: false, steamRateGPerSec: 0, condensationLevel: 0,
                     baseMassGrams: typeof baseMassGrams === 'number' ? baseMassGrams : defaultTare,
                     vesselHeight: height, vesselRadius: radius, liquidMesh, condMesh,
                     lastFlaskFillKey: '',
@@ -1101,7 +1105,7 @@
                     }
                 }
                 if (vessel.condMesh) {
-                    vessel.condMesh.material.opacity = THREE.MathUtils.clamp((vessel.tempC - 55) / 45, 0, 0.28);
+                    vessel.condMesh.material.opacity = THREE.MathUtils.clamp(vessel.condensationLevel || 0, 0, 1) * 0.28;
                 }
             }
 
@@ -1631,7 +1635,7 @@
                     mesh.visible = false;
                     mesh.userData.ignoreRaycast = true;
                     scene.add(mesh);
-                    steamParticles.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 1.4 });
+                    steamParticles.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 1.4, age: 0 });
                 }
 
                 const bubbleGeo = new THREE.SphereGeometry(0.0055, 8, 8);
@@ -1756,18 +1760,12 @@
 
                 state.equipmentRegistry.forEach(item => {
                     if (!item.isVessel) return;
-                    const onLitBurner = (state.labEntered && item === activeTripodVessel && state.burnerOn && item.volumeMl > 5);
-                    if (onLitBurner) {
-                        const heatRate = (350 / Math.max(80, item.volumeMl)) * 4.2;
-                        item.tempC = Math.min(100.0, item.tempC + heatRate * dt);
-                        if (item.tempC >= 99.95) {
-                            item.tempC = 100.0;
-                            item.volumeMl = Math.max(25, item.volumeMl - 0.8 * dt);
-                            markDiscoveryTask('boil_water');
-                        }
-                    } else if (item.tempC > state.ambientTempC) {
-                        item.tempC = Math.max(state.ambientTempC, item.tempC - (item.tempC - state.ambientTempC) * 0.08 * dt);
-                    }
+                    const onLitBurner = state.labEntered && item === activeTripodVessel && state.burnerOn && item.volumeMl > 5;
+                    const thermal = window.ScienceThermalPhysics.advanceVesselThermalState(item, dt, {
+                        heated: onLitBurner,
+                        ambientTempC: state.ambientTempC
+                    });
+                    if (onLitBurner && thermal.boiling) markDiscoveryTask('boil_water');
 
                     if (item.currentPad && item.currentPad.type === 'sink' && state.faucetOn) {
                         const addedMl = 45 * dt;
@@ -1777,13 +1775,13 @@
                         if (item.volumeMl < item.maxMl * 0.9) {
                             item.volumeMl = Math.min(item.maxMl * 0.9, item.volumeMl + addedMl);
                         }
-                        item.tempC = THREE.MathUtils.lerp(item.tempC, 22.0, 2.2 * dt);
+                        const exchangedFraction = THREE.MathUtils.clamp(addedMl / prevVol, 0, 1);
+                        item.tempC = THREE.MathUtils.lerp(item.tempC, state.ambientTempC, exchangedFraction);
                     }
                 });
 
                 let probeTemp = state.ambientTempC;
-                if (activeTripodVessel) probeTemp = activeTripodVessel.tempC;
-                else if (state.burnerOn) probeTemp = 74.5 + Math.sin(elapsed * 3) * 1.2;
+                if (activeTripodVessel && activeTripodVessel.isVessel) probeTemp = activeTripodVessel.tempC;
                 if (Math.abs(probeTemp - state.tripodTempC) > 0.05) {
                     state.tripodTempC = probeTemp;
                     updateThermometerDisplay(probeTemp);
@@ -1831,55 +1829,94 @@
                     updateVesselLiquidVisuals(item);
                 });
 
-                const hottestVessel = state.equipmentRegistry
-                    .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 62)
-                    .sort((a, b) => b.tempC - a.tempC)[0];
+                const steamSources = state.equipmentRegistry
+                    .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 60 && e.steamRateGPerSec > 0.0003)
+                    .sort((a, b) => b.steamRateGPerSec - a.steamRateGPerSec);
+                const steamSource = steamSources[0] || null;
+                const boilingVessel = state.equipmentRegistry
+                    .filter(e => e.isVessel && e.volumeMl > 5 && e.boilProgress > 0.02)
+                    .sort((a, b) => b.boilProgress - a.boilProgress)[0] || null;
+
+                // Condensation appears only where emitted vapor reaches cooler glass nearby.
+                state.equipmentRegistry.forEach(target => {
+                    if (!target.isVessel || !target.condMesh) return;
+                    let condensationTarget = 0;
+                    if (target !== steamSource && steamSource) {
+                        const sourcePos = steamSource.root.getWorldPosition(new THREE.Vector3());
+                        const targetPos = target.root.getWorldPosition(new THREE.Vector3());
+                        const distance = sourcePos.distanceTo(targetPos);
+                        const surfaceTemp = Number.isFinite(target.surfaceTempC) ? target.surfaceTempC : state.ambientTempC;
+                        if (distance < 0.95 && surfaceTemp < steamSource.tempC - 8) {
+                            const proximity = THREE.MathUtils.clamp((0.95 - distance) / 0.55, 0, 1);
+                            const vaporStrength = THREE.MathUtils.clamp(steamSource.steamRateGPerSec / 0.035, 0.08, 1);
+                            const coolSurface = THREE.MathUtils.clamp((steamSource.tempC - surfaceTemp - 8) / 42, 0, 1);
+                            condensationTarget = proximity * vaporStrength * coolSurface;
+                        }
+                    }
+                    const response = 1 - Math.exp(-dt * (condensationTarget > target.condensationLevel ? 1.8 : 0.24));
+                    target.condensationLevel += (condensationTarget - target.condensationLevel) * response;
+                });
 
                 if (state.graphicsQuality !== 'low') {
                     steamParticles.forEach(sp => {
                         if (sp.life > 0) {
                             sp.life -= dt;
+                            sp.age += dt;
+                            sp.vel.x += Math.sin(elapsed * 2.1 + sp.age * 3) * 0.012 * dt;
+                            sp.vel.z += Math.cos(elapsed * 1.7 + sp.age * 2.4) * 0.012 * dt;
+                            sp.vel.x *= Math.exp(-dt * 0.18);
+                            sp.vel.z *= Math.exp(-dt * 0.18);
                             sp.mesh.position.addScaledVector(sp.vel, dt);
-                            const progress = 1 - (sp.life / sp.maxLife);
-                            sp.mesh.scale.setScalar(0.6 + progress * 1.4);
-                            sp.mesh.material.opacity = Math.sin(progress * Math.PI) * 0.32;
+                            const progress = THREE.MathUtils.clamp(1 - (sp.life / sp.maxLife), 0, 1);
+                            const fade = Math.sin(progress * Math.PI);
+                            sp.mesh.scale.setScalar(0.55 + progress * 1.8);
+                            sp.mesh.material.opacity = fade * (0.12 + Math.min(0.12, (steamSource?.steamRateGPerSec || 0) * 0.8));
                             if (sp.life <= 0) sp.mesh.visible = false;
-                        } else if (hottestVessel && Math.random() < ((hottestVessel.tempC - 60) / 40) * 0.42) {
-                            const wp = new THREE.Vector3();
-                            hottestVessel.root.getWorldPosition(wp);
-                            sp.mesh.position.set(
-                                wp.x + (Math.random() - 0.5) * hottestVessel.vesselRadius * 0.9,
-                                wp.y + hottestVessel.vesselHeight + 0.01,
-                                wp.z + (Math.random() - 0.5) * hottestVessel.vesselRadius * 0.9
-                            );
-                            sp.vel.set((Math.random() - 0.5) * 0.06, 0.22 + Math.random() * 0.16, (Math.random() - 0.5) * 0.06);
-                            sp.maxLife = 1.1 + Math.random() * 0.5;
-                            sp.life = sp.maxLife;
-                            sp.mesh.scale.setScalar(0.6);
-                            sp.mesh.material.opacity = 0.0;
-                            sp.mesh.visible = true;
+                        } else if (steamSource) {
+                            const spawnRate = 0.4 + THREE.MathUtils.clamp((steamSource.tempC - 55) / 45, 0, 1) * 2.5
+                                + Math.min(4, steamSource.steamRateGPerSec * 25);
+                            if (Math.random() < spawnRate * dt / steamParticles.length) {
+                                const wp = steamSource.root.getWorldPosition(new THREE.Vector3());
+                                sp.mesh.position.set(
+                                    wp.x + (Math.random() - 0.5) * steamSource.vesselRadius * 0.85,
+                                    wp.y + steamSource.vesselHeight + 0.015,
+                                    wp.z + (Math.random() - 0.5) * steamSource.vesselRadius * 0.85
+                                );
+                                sp.vel.set((Math.random() - 0.5) * 0.045, 0.12 + Math.random() * 0.12, (Math.random() - 0.5) * 0.045);
+                                sp.age = 0;
+                                sp.maxLife = 1.6 + Math.random() * 1.1;
+                                sp.life = sp.maxLife;
+                                sp.mesh.scale.setScalar(0.55);
+                                sp.mesh.material.opacity = 0;
+                                sp.mesh.visible = true;
+                            }
                         }
                     });
+                } else {
+                    steamParticles.forEach(sp => { sp.mesh.visible = false; sp.life = 0; });
                 }
 
                 bubbleParticles.forEach(bp => {
-                    if (hottestVessel && hottestVessel.tempC >= 96.0) {
-                        const wp = new THREE.Vector3();
-                        hottestVessel.root.getWorldPosition(wp);
-                        const liqH = hottestVessel.vesselType === 'flask'
-                            ? THREE.MathUtils.clamp(hottestVessel.volumeMl / hottestVessel.maxMl, 0.04, 0.95) * (hottestVessel.vesselHeight * 0.86)
-                            : hottestVessel.liquidMesh.scale.y;
-                        if (!bp.mesh.visible) {
+                    const activity = boilingVessel ? boilingVessel.boilProgress : 0;
+                    if (boilingVessel && activity > 0.02 && boilingVessel.volumeMl > 5) {
+                        const wp = boilingVessel.root.getWorldPosition(new THREE.Vector3());
+                        const liqH = boilingVessel.vesselType === 'flask'
+                            ? THREE.MathUtils.clamp(boilingVessel.volumeMl / boilingVessel.maxMl, 0.04, 0.95) * (boilingVessel.vesselHeight * 0.86)
+                            : boilingVessel.liquidMesh.scale.y;
+                        if (!bp.mesh.visible && Math.random() < (0.35 + activity * 3.2) * dt) {
                             bp.mesh.visible = true;
-                            bp.yRel = Math.random() * liqH;
-                            const maxBubbleR = hottestVessel.vesselType === 'flask' ? hottestVessel.vesselRadius * 0.36 : hottestVessel.vesselRadius * 0.72;
+                            bp.yRel = Math.random() * liqH * 0.75;
+                            const maxBubbleR = boilingVessel.vesselType === 'flask' ? boilingVessel.vesselRadius * 0.36 : boilingVessel.vesselRadius * 0.72;
                             const r = Math.random() * maxBubbleR;
                             const a = Math.random() * Math.PI * 2;
                             bp.offset.set(Math.cos(a) * r, Math.sin(a) * r);
                         }
-                        bp.yRel += bp.speed * dt;
-                        if (bp.yRel >= liqH) bp.yRel = 0.01;
-                        bp.mesh.position.set(wp.x + bp.offset.x, wp.y + 0.015 + bp.yRel, wp.z + bp.offset.y);
+                        if (bp.mesh.visible) {
+                            bp.speed = 0.06 + activity * 0.34;
+                            bp.yRel += bp.speed * dt;
+                            if (bp.yRel >= liqH) bp.mesh.visible = false;
+                            else bp.mesh.position.set(wp.x + bp.offset.x, wp.y + 0.015 + bp.yRel, wp.z + bp.offset.y);
+                        }
                     } else {
                         bp.mesh.visible = false;
                     }
@@ -2101,7 +2138,7 @@
                 if (!box) return;
                 let html = '';
                 if (eq.isVessel) {
-                    const stateStr = eq.tempC >= 99.95 ? 'Boiling (Liquid → Vapor)' : (eq.tempC > 60 ? 'Hot Solution (Steaming)' : 'Liquid Aqueous');
+                    const stateStr = eq.boiling ? 'Boiling (Liquid → Vapor)' : (eq.tempC > 60 ? 'Hot Solution (Evaporating)' : 'Liquid Aqueous');
                     html = `
                         <div class="flex justify-between"><span>Volume:</span><span class="text-sky-300 font-bold">${eq.volumeMl.toFixed(0)} / ${eq.maxMl} mL</span></div>
                         <div class="flex justify-between"><span>Temperature:</span><span class="text-amber-300 font-bold">${eq.tempC.toFixed(1)} °C</span></div>
@@ -2199,7 +2236,12 @@
                         eq.ph = eq.initialPh;
                         eq.densityGPerMl = eq.initialDensity || 0.998;
                         eq.hasIndicator = Boolean(eq.initialHasIndicator);
-                        eq.tempC = 22.0;
+                        eq.tempC = state.ambientTempC;
+                        eq.surfaceTempC = state.ambientTempC;
+                        eq.boilProgress = 0;
+                        eq.boiling = false;
+                        eq.steamRateGPerSec = 0;
+                        eq.condensationLevel = 0;
                         eq.liquidMesh.material.color.setHex(eq.initialColorHex);
                         eq.liquidMesh.material.opacity = 0.78;
                         updateVesselLiquidVisuals(eq);
