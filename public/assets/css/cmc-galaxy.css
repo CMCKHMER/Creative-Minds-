@@ -694,3 +694,34 @@ html.light .galaxy-flight :is(#galaxy-toggle, #galaxy-log > summary) {
 @media (prefers-reduced-motion: reduce) {
   .galaxy-flight :is(#galaxy-toggle, #galaxy-log > summary) { transition: none; }
 }
+
+/* Keep the Worlds destinations and flight controls on the white light-theme
+   surface. These overrides come after the shared black-hole treatment above. */
+html.light #galaxy-map .cmc-galaxy-link__caption,
+html.light .galaxy-rings button {
+  color: #142b49;
+  border-color: #d2deec;
+  background: linear-gradient(180deg, #ffffff, #f1f6fc);
+  box-shadow: 0 8px 22px rgba(18, 43, 73, .2), inset 0 1px 0 #fff;
+}
+html.light .galaxy-flight :is(#galaxy-toggle, #galaxy-log > summary) {
+  color: #142b49;
+  border-color: #d2deec;
+  background: linear-gradient(180deg, #ffffff, #edf4fb);
+  box-shadow: 0 8px 22px rgba(18, 43, 73, .22), inset 0 1px 0 #fff;
+  text-shadow: none;
+}
+html.light .galaxy-flight :is(#galaxy-toggle, #galaxy-log > summary)::before {
+  border-top-color: rgba(22, 139, 219, .55);
+  border-bottom-color: rgba(155, 102, 255, .35);
+  box-shadow: 0 -2px 7px rgba(22, 139, 219, .12), 0 2px 8px rgba(155, 102, 255, .1);
+}
+html.light .galaxy-flight :is(#galaxy-toggle, #galaxy-log > summary)::after {
+  --flight-stars: rgba(49, 105, 157, .65);
+}
+html.light .galaxy-flight :is(#galaxy-toggle, #galaxy-log > summary):hover {
+  color: #0f4f80;
+  border-color: #8abce0;
+  background: linear-gradient(180deg, #ffffff, #e3f1fc);
+  box-shadow: 0 10px 25px rgba(18, 43, 73, .25), inset 0 1px 0 #fff;
+}

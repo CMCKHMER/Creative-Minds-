@@ -184,3 +184,24 @@ html.light .cmc-world-explorer__footer { color: #5b7086; }
   .cmc-world-explorer-launch, .cmc-world-explorer-launch__hole, .cmc-world-explorer__world, .cmc-world-explorer__destination { transition: none; }
   .cmc-world-explorer-launch__disk { animation: none; }
 }
+
+/* Light-theme counterpart to the dark-scene Worlds black-hole launcher. */
+html.light .cmc-world-explorer-launch {
+  color: #142b49;
+  border: 1px solid rgba(255, 255, 255, .86);
+  background: linear-gradient(145deg, #ffffff, #e7f2fc);
+  box-shadow: 0 8px 22px rgba(14, 43, 76, .28), inset 0 1px 0 #fff;
+}
+html.light .cmc-world-explorer-launch__hole {
+  background:
+    radial-gradient(circle at 50% 50%, #08111f 0 19%, #122440 21% 27%, transparent 30%),
+    radial-gradient(circle at 48% 48%, rgba(255,255,255,.98), rgba(224,239,252,.95) 52%, rgba(191,216,240,.68) 70%, transparent 74%);
+  filter: drop-shadow(0 0 7px rgba(58, 133, 190, .3));
+}
+html.light .cmc-world-explorer-launch__disk {
+  background: conic-gradient(from 205deg, transparent 0 14%, rgba(49,145,205,.58) 20%, rgba(112,99,255,.1) 29% 60%, rgba(198,138,70,.42) 71%, transparent 82% 100%);
+}
+html.light .cmc-world-explorer-launch__caption {
+  color: #173451;
+  text-shadow: 0 1px 3px rgba(255,255,255,.95), 0 0 7px rgba(255,255,255,.85);
+}

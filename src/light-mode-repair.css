@@ -603,3 +603,91 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node__label, .cmc-i
 html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node__arrow, .cmc-intelligence-module__arrow) {
   color: #d5f7ff !important;
 }
+
+/* Learning Games has a full-page footer over the living sphere. Give the
+   footer its own theme-aware surface so it stays distinct in both modes. */
+html:not(.light) body .cmc-app[data-route='games'] > footer.cmc-network-footer {
+  color: #c5d3ea;
+  border-top: 1px solid rgba(73, 233, 255, .3) !important;
+  background: linear-gradient(180deg, rgba(5, 14, 31, .97), rgba(2, 7, 18, .99)) !important;
+  box-shadow: 0 -14px 34px rgba(0, 0, 0, .28) !important;
+}
+html:not(.light) body .cmc-app[data-route='games'] .cmc-network-hub__head h2 { color: #edf5ff; }
+html:not(.light) body .cmc-app[data-route='games'] .cmc-network-hub__head p { color: #b8c9df; }
+html:not(.light) body .cmc-app[data-route='games'] .cmc-network-hub__node { color: #d7e4f4; }
+html:not(.light) body .cmc-app[data-route='games'] .cmc-network-hub__node-icon { background: #09162a; }
+html.light body .cmc-app[data-route='games'] > footer.cmc-network-footer {
+  color: #33435c;
+  border-top: 1px solid rgba(76, 121, 166, .28) !important;
+  background: linear-gradient(180deg, #f5f8fc, #eaf1f8) !important;
+  box-shadow: 0 -12px 30px rgba(24, 50, 82, .12) !important;
+}
+html.light body .cmc-app[data-route='games'] .cmc-network-hub__head h2 { color: #16233a; }
+html.light body .cmc-app[data-route='games'] .cmc-network-hub__head p { color: #465c75; }
+html.light body .cmc-app[data-route='games'] .cmc-network-hub__node { color: #263d58; }
+html.light body .cmc-app[data-route='games'] .cmc-network-hub__node-icon { background: #fff; }
+
+/* TOEFL iBT's page footer follows the mock-test's blue/cyan assessment palette. */
+html:not(.light) body .cmc-app[data-route='toefl-ibt-mock'] > footer.cmc-network-footer {
+  color: #c5d8ed;
+  border-top: 1px solid rgba(64, 199, 235, .3) !important;
+  background: linear-gradient(180deg, rgba(4, 16, 34, .98), rgba(3, 9, 22, .99)) !important;
+  box-shadow: 0 -14px 34px rgba(0, 0, 0, .3) !important;
+}
+html:not(.light) body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__head h2 { color: #edf7ff; }
+html:not(.light) body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__head p { color: #b7cbe0; }
+html:not(.light) body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__node { color: #d9e8f6; }
+html:not(.light) body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__node-icon { background: #08182d; }
+html.light body .cmc-app[data-route='toefl-ibt-mock'] > footer.cmc-network-footer {
+  color: #334b66;
+  border-top: 1px solid rgba(50, 122, 166, .28) !important;
+  background: linear-gradient(180deg, #f7fbff, #e8f2f9 55%, #f1f7fb) !important;
+  box-shadow: 0 -12px 30px rgba(22, 59, 91, .13) !important;
+}
+html.light body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__head h2 { color: #19334d; }
+html.light body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__head p { color: #4d657e; }
+html.light body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__node { color: #2d4660; }
+html.light body .cmc-app[data-route='toefl-ibt-mock'] .cmc-network-hub__node-icon { background: #fff; }
+html.light body .cmc-app[data-route='toefl-ibt-mock'] :is(.cmc-footer-link-card,.cmc-footer-brand-card,.cmc-footer-legal,.cmc-footer-privacy) {
+  color: #304a64;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .96), rgba(238, 246, 251, .94)) !important;
+  border-color: rgba(66, 131, 173, .24) !important;
+  box-shadow: inset 0 1px #fff, 0 12px 26px -20px rgba(22, 59, 91, .3) !important;
+}
+
+/* One reliable theme contract for the shared footer on every page route. */
+html:not(.light) body .cmc-app > footer.cmc-network-footer {
+  color: #d5e2f2;
+  border-top: 1px solid rgba(73, 205, 235, .28) !important;
+  background: linear-gradient(180deg, rgba(5, 13, 29, .98), rgba(3, 8, 20, .99)) !important;
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, .28) !important;
+}
+html:not(.light) body .cmc-app > footer.cmc-network-footer .cmc-network-hub__head h2,
+html:not(.light) body .cmc-app > footer.cmc-network-footer h3 { color: #edf5ff !important; }
+html:not(.light) body .cmc-app > footer.cmc-network-footer :is(.cmc-network-hub__head p,.cmc-footer-brand-card p,.cmc-footer-link-card ul,.cmc-footer-legal,.cmc-footer-privacy p) { color: #b8c9df !important; }
+html:not(.light) body .cmc-app > footer.cmc-network-footer :is(.cmc-network-hub__node,.cmc-footer-link-card,.cmc-footer-brand-card,.cmc-footer-legal,.cmc-footer-privacy) {
+  background: linear-gradient(145deg, rgba(15, 34, 53, .94), rgba(7, 17, 32, .97)) !important;
+  border-color: rgba(89, 178, 211, .22) !important;
+  box-shadow: inset 0 1px rgba(213, 239, 255, .09), 0 10px 25px -18px rgba(0, 0, 0, .8) !important;
+}
+html:not(.light) body .cmc-app > footer.cmc-network-footer .cmc-network-hub__node { border-left-color: var(--node-color) !important; }
+html:not(.light) body .cmc-app > footer.cmc-network-footer .cmc-network-hub__node strong { color: #e7f2ff !important; }
+html:not(.light) body .cmc-app > footer.cmc-network-footer .cmc-network-hub__node-icon { background: #091629; }
+html.light body .cmc-app > footer.cmc-network-footer {
+  color: #334b66;
+  border-top: 1px solid rgba(76, 121, 166, .28) !important;
+  background: linear-gradient(180deg, #f6f9fd, #eaf1f8) !important;
+  box-shadow: 0 -12px 28px rgba(24, 50, 82, .12) !important;
+}
+html.light body .cmc-app > footer.cmc-network-footer .cmc-network-hub__head h2,
+html.light body .cmc-app > footer.cmc-network-footer h3 { color: #203752 !important; }
+html.light body .cmc-app > footer.cmc-network-footer :is(.cmc-network-hub__head p,.cmc-footer-brand-card p,.cmc-footer-link-card ul,.cmc-footer-legal,.cmc-footer-privacy p) { color: #4a617b !important; }
+html.light body .cmc-app > footer.cmc-network-footer :is(.cmc-network-hub__node,.cmc-footer-link-card,.cmc-footer-brand-card,.cmc-footer-legal,.cmc-footer-privacy) {
+  color: #2d4660;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .97), rgba(239, 246, 252, .95)) !important;
+  border-color: rgba(91, 139, 179, .25) !important;
+  box-shadow: inset 0 1px #fff, 0 10px 25px -18px rgba(24, 50, 82, .24) !important;
+}
+html.light body .cmc-app > footer.cmc-network-footer .cmc-network-hub__node { border-left-color: var(--node-color) !important; }
+html.light body .cmc-app > footer.cmc-network-footer .cmc-network-hub__node strong { color: #203752 !important; }
+html.light body .cmc-app > footer.cmc-network-footer .cmc-network-hub__node-icon { background: #fff; }
