@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Activity, ChevronRight, Pause, Play, X } from 'lucide-react';
 import { TICKER_HIGHLIGHTS } from '../data/tickerHighlights';
+import { correctKnownTitleTypos } from '../lib/correctKnownTitleTypos';
 import { fetchTeasers, type AnnouncementTeaser } from '../lib/announcementTeaser';
 import { ANNOUNCEMENTS_SYNC_EVENT, UNIVERSE_STATS_SYNC_EVENT } from '../lib/spotlightFeed';
 import { chartedSector, CLASSROOM_CREATED_SIGNAL, fetchUniverseSignal, SECTOR_CHARTED_SIGNAL, SIGNAL_FRESH_MS, type UniverseSignal } from '../lib/universeSignals';
@@ -32,7 +33,7 @@ function renderSignalTitle(item: Signal) {
   if (item.statValue !== undefined && item.statLabel !== undefined) {
     return <span><strong className="cmc-universe-feed__stat">{item.statValue}</strong> {item.statLabel}</span>;
   }
-  return <span>{item.title}</span>;
+  return <span>{correctKnownTitleTypos(item.title)}</span>;
 }
 
 function formatRollupAge(updatedAt: number, now: number): string {

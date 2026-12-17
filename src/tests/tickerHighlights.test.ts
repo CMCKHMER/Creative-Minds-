@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TickerBanner } from '../components/TickerBanner';
 import { TICKER_HIGHLIGHTS } from '../data/tickerHighlights';
+import { correctKnownTitleTypos } from '../lib/correctKnownTitleTypos';
 import { findPage } from '../lib/sitePages';
 
 const publicDir = resolve(process.cwd(), 'public');
@@ -14,6 +15,12 @@ const libraryCatalog = JSON.parse(
 const libraryIds = new Set(libraryCatalog.books.map((b) => b.id));
 
 describe('Homepage ticker feature promotions', () => {
+  it('corrects the known legacy dispatch title typos in live ticker and Spotlight copy', () => {
+    expect(correctKnownTitleTypos('seecurity patches')).toBe('Security Patches');
+    expect(correctKnownTitleTypos('added funtions')).toBe('Added Functions');
+    expect(correctKnownTitleTypos('Wat hnom 3D Exhibit')).toBe('Wat Phnom 3D Exhibit');
+  });
+
   it('lists unique, valid promoted features whose links all resolve to real pages or assets', () => {
     expect(TICKER_HIGHLIGHTS.length).toBeGreaterThanOrEqual(6);
     const ids = new Set<string>();

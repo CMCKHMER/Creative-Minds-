@@ -48,12 +48,16 @@ describe('home control placement', () => {
   it('keeps galaxy labels and home launchers readable without changing their interactions', () => {
     expect(sphere).toContain('.node-label[data-section="classroom"] .nl-name');
     expect(sphere).toContain('-webkit-text-stroke:.55px rgba(2,6,16,.98)');
-    expect(galaxy).toContain('justify-content: flex-end;');
-    expect(galaxy).toContain('.galaxy-flight { justify-content: center; padding-inline: 8px; }');
+    expect(galaxy).toContain('justify-content: flex-start;');
+    expect(galaxy).toContain('.galaxy-flight { justify-content: flex-start; padding-inline: 12px; }');
     expect(galaxy).toContain('text-shadow: 0 1px 3px #021121, 0 0 5px #021121, 0 0 6px #14659a;');
-    expect(theme).toContain('.cmc-news-earth-launch__count { display: block; flex-basis: 100%;');
-    expect(readFileSync('src/components/home-command-phase1.css', 'utf8')).toContain('.cmc-news-earth-launch__meta {\n  flex-direction: column;');
-    expect(theme).toContain('.cmc-news-earth-launch__meta .cmc-news-matrix { display: inline; white-space: normal; }');
+    expect(theme).toContain('.cmc-news-earth-launch__eyebrow { display: inline-flex; align-items: center; gap: 4px; }');
+    expect(theme).toContain('white-space: nowrap;');
+    const home = readFileSync('src/components/home-command-phase1.css', 'utf8');
+    expect(home).toContain('.cmc-news-earth-launch__meta {\n  flex-direction: column;');
+    expect(home).toContain('bottom: calc(64px + env(safe-area-inset-bottom));');
+    expect(home).toContain('left: max(20px, env(safe-area-inset-left));');
+    expect(sphere).toContain('-webkit-text-stroke:.45px rgba(2,6,16,.95)');
     expect(spotlight).toContain('white-space: normal;');
     expect(spotlight).toContain('overflow-wrap: anywhere;');
     expect(readFileSync('src/components/mobile-home.css', 'utf8')).toContain('width:min(320px, calc(100vw - 24px))');
