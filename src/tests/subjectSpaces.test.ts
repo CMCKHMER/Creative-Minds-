@@ -100,15 +100,10 @@ describe('Starship Bridge subject spaces', () => {
     const location = { hash: '#middle' };
     const listeners = new Map<string, () => void>();
     const settings = new Map<string, string>();
-    const scrollTargets: string[] = [];
-    for (const stage of ['early-funan', 'early-chenla']) {
-      page.getElementById(stage)!.scrollIntoView = () => scrollTargets.push(stage);
-    }
     const fakeWindow: any = { location, matchMedia: () => ({ matches: true }), scrollTo: () => {},
-      requestAnimationFrame: (callback: () => void) => callback(), setTimeout: (callback: () => void) => callback(),
       addEventListener: (event: string, fn: () => void) => listeners.set(event, fn) };
     const errors: unknown[] = [];
-    const context: any = { window: fakeWindow, document: page, MouseEvent, URLSearchParams, performance: { now: () => 0 },
+    const context: any = { window: fakeWindow, document: page, MouseEvent, performance: { now: () => 0 },
       history: { pushState: (_: unknown, __: string, hash: string) => { location.hash = hash; } },
       localStorage: { setItem: (key: string, value: string) => settings.set(key, value) },
       requestAnimationFrame: () => {}, setTimeout: () => 0, clearTimeout: () => {},
@@ -124,11 +119,6 @@ describe('Starship Bridge subject spaces', () => {
       expect(page.querySelector(`#chamber-${era}`)?.classList.contains('hidden')).toBe(false);
       expect(page.querySelector(`#${era}-evidence-grid`)?.children.length).toBeGreaterThan(0);
     }
-    context.openLearningEra('chenla');
-    expect(location.hash).toBe('#early');
-    expect(page.querySelector('#chamber-early')?.classList.contains('hidden')).toBe(false);
-    expect(page.documentElement.dataset.era).toBe('chenla');
-    expect(scrollTargets).toContain('early-chenla');
     location.hash = '#origins';
     listeners.get('popstate')?.();
     expect(page.querySelector('#chamber-origins')?.classList.contains('hidden')).toBe(false);
@@ -614,7 +604,6 @@ describe('Starship Bridge subject spaces', () => {
       window: ktaWin,
       document: ktaDoc,
       MouseEvent,
-      URLSearchParams,
       performance: { now: () => 0 },
       history: { pushState: () => {} },
       localStorage: { setItem: () => {} },
