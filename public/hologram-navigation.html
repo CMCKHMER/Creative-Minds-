@@ -3333,9 +3333,8 @@ nodes.forEach(function (d) {
   var sec = SECTIONS[d.i];
   var isKhmer = sec.id === 'khmer';
   var el = document.createElement('div');
-  el.className = 'node-label'; el.style.color = sec.css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Show details for ' + sec.name); el.setAttribute('aria-controls', 'panel'); el.setAttribute('aria-expanded', 'false'); el.setAttribute('aria-pressed', 'false');
+  el.className = 'node-label'; el.dataset.section = sec.id; el.style.color = sec.css; el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Show details for ' + sec.name); el.setAttribute('aria-controls', 'panel'); el.setAttribute('aria-expanded', 'false'); el.setAttribute('aria-pressed', 'false');
   if (isKhmer) {
-    el.dataset.section = 'khmer';
     el.innerHTML = khmerFlagSvg('khmer-flag-float') + '<div class="nl-name">' + KHMER_TITLE_HTML + '</div><div class="nl-sub">' + sec.modules.length + ' explorers · public</div><div class="nl-line"></div>';
   } else {
     el.innerHTML = '<div class="nl-name">' + sec.name + '</div><div class="nl-sub">' + sec.modules.length + ' modules · online</div><div class="nl-line"></div>';
@@ -4343,7 +4342,9 @@ function updateLabels(dt) {
     // Quantised facing keeps near-equal labels from swapping collision
     // priority on every tiny camera/animation change.
     var faceA = Math.round(nodes[a].facing * 20), faceB = Math.round(nodes[b].facing * 20);
-    return pb - pa || faceB - faceA || a - b;
+    var priorityA = SECTIONS[a].id === 'classroom' ? 1 : 0;
+    var priorityB = SECTIONS[b].id === 'classroom' ? 1 : 0;
+    return pb - pa || priorityB - priorityA || faceB - faceA || a - b;
   });
   var placed = 0;
   nodes.forEach(function (d) { d.nameShown = false; });
@@ -4373,7 +4374,14 @@ function updateLabels(dt) {
       { x: d.sx, y: d.sy - gap - step, anchor: '-100%' },
       { x: d.sx, y: d.sy + gap * 0.8 + step, anchor: '0' },
       { x: d.sx, y: d.sy - gap - step * 2, anchor: '-100%' },
-      { x: d.sx, y: d.sy + gap * 0.8 + step * 2, anchor: '0' }
+      { x: d.sx, y: d.sy + gap * 0.8 + step * 2, anchor: '0' },
+      // A final left/right lane keeps a foreground category label available
+      // when the star is near the lower platform or another name takes its
+      // vertical slots. The normal box test still prevents any text collision.
+      { x: d.sx - (tw * 0.5 + gap), y: d.sy, anchor: '-50%' },
+      { x: d.sx + (tw * 0.5 + gap), y: d.sy, anchor: '-50%' },
+      { x: d.sx, y: d.sy - gap - step * 3, anchor: '-100%' },
+      { x: d.sx, y: d.sy + gap * 0.8 + step * 3, anchor: '0' }
     );
     var safeEdge = 10;
     for (var c = 0; c < slots.length; c++) {

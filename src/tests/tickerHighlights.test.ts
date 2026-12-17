@@ -19,6 +19,7 @@ describe('Homepage ticker feature promotions', () => {
     expect(correctKnownTitleTypos('seecurity patches')).toBe('Security Patches');
     expect(correctKnownTitleTypos('added funtions')).toBe('Added Functions');
     expect(correctKnownTitleTypos('Wat hnom 3D Exhibit')).toBe('Wat Phnom 3D Exhibit');
+    expect(correctKnownTitleTypos('0 public assignment submissios in the last 7 days')).toBe('0 public assignment submissions in the last 7 days');
   });
 
   it('lists unique, valid promoted features whose links all resolve to real pages or assets', () => {

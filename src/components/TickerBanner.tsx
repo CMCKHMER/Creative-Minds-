@@ -31,7 +31,7 @@ function statSignal(id: string, value: number, singular: string, plural: string,
 
 function renderSignalTitle(item: Signal) {
   if (item.statValue !== undefined && item.statLabel !== undefined) {
-    return <span><strong className="cmc-universe-feed__stat">{item.statValue}</strong> {item.statLabel}</span>;
+    return <span><strong className="cmc-universe-feed__stat">{item.statValue}</strong> {correctKnownTitleTypos(item.statLabel)}</span>;
   }
   return <span>{correctKnownTitleTypos(item.title)}</span>;
 }
