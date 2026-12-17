@@ -205,3 +205,67 @@ html.light .cmc-world-explorer-launch__caption {
   color: #173451;
   text-shadow: 0 1px 3px rgba(255,255,255,.95), 0 0 7px rgba(255,255,255,.85);
 }
+
+/* In light mode, replace the dark-scene gradients themselves, not just their
+   background-color. The old translucent navy image remained over the pale
+   surface and made the ink-colored world descriptions nearly disappear. */
+html.light .cmc-world-explorer__eyebrow,
+html.light .cmc-world-explorer__match-note { color: #0E7490; }
+html.light .cmc-world-explorer__close,
+html.light .cmc-world-explorer__back {
+  color: #20364F;
+  border-color: #D5E1EE;
+  background: linear-gradient(145deg, #FFFFFF, #F1F6FC);
+}
+html.light .cmc-world-explorer__close:hover,
+html.light .cmc-world-explorer__back:hover {
+  color: #124F91;
+  border-color: #8CB7E2;
+  background: #EAF3FC;
+}
+html.light .cmc-world-explorer__world,
+html.light .cmc-world-explorer__destination {
+  color: #17263C;
+  border-color: #DCE5F0;
+  background: linear-gradient(110deg, #FFFFFF, #F3F7FC);
+}
+html.light .cmc-world-explorer__world:hover,
+html.light .cmc-world-explorer__destination:hover {
+  color: #17263C;
+  border-color: #8CB7E2;
+  background: linear-gradient(110deg, #FFFFFF, #EAF3FC);
+}
+html.light .cmc-world-explorer__world strong,
+html.light .cmc-world-explorer__destination strong,
+html.light .cmc-world-explorer__primary strong { color: #17263C; }
+html.light .cmc-world-explorer__world small,
+html.light .cmc-world-explorer__destination small,
+html.light .cmc-world-explorer__summary,
+html.light .cmc-world-explorer__primary span span { color: #52657D; }
+html.light .cmc-world-explorer__count {
+  color: #15576E;
+  border-color: #C7E2EA;
+  background: #EAF6F9;
+}
+html.light .cmc-world-explorer__arrow { color: #1769C2; }
+html.light .cmc-world-explorer__search {
+  color: #20364F;
+  border-color: #DCE5F0;
+  background: #FFFFFF;
+}
+html.light .cmc-world-explorer__search input { color: #17263C; }
+html.light .cmc-world-explorer__search input::placeholder { color: #52657D; }
+html.light .cmc-world-explorer__primary {
+  color: #17263C;
+  border-color: #9CC3E9;
+  background: linear-gradient(110deg, #E9F3FC, #F5F8FD);
+}
+html.light .cmc-world-explorer__primary small { color: #0E7490; }
+html.light .cmc-world-explorer__list-title { color: #52657D; }
+html.light .cmc-world-explorer__related { color: #52657D; border-left-color: #1769C2; }
+html.light .cmc-world-explorer__empty { color: #52657D; }
+html.light .cmc-world-explorer__footer { color: #52657D; border-top-color: #DCE5F0; }
+html.light .cmc-world-explorer :is(button, a, input):focus-visible,
+html.light .cmc-world-explorer-launch:focus-visible {
+  outline-color: #1769C2;
+}

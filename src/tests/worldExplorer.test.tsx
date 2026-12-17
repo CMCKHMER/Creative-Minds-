@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import WorldExplorer from '../components/WorldExplorer';
+
+const explorerCss = readFileSync(resolve('src/components/WorldExplorer.css'), 'utf8');
 
 afterEach(cleanup);
 
@@ -51,5 +55,13 @@ describe('CMC NEXUS World Explorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open World Explorer' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'unlisted topic' } });
     expect(screen.getByRole('status').textContent).toContain('No worlds or destinations match');
+  });
+
+  it('replaces dark world-card gradients with readable solid pale surfaces in light mode', () => {
+    expect(explorerCss).toContain('html.light .cmc-world-explorer__world,');
+    expect(explorerCss).toContain('background: linear-gradient(110deg, #FFFFFF, #F3F7FC)');
+    expect(explorerCss).toContain('html.light .cmc-world-explorer__world:hover');
+    expect(explorerCss).toContain('color: #52657D');
+    expect(explorerCss).toContain('outline-color: #1769C2');
   });
 });

@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, FileText, Play } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, FileText, Play } from 'lucide-react';
 import { useCountUp } from '../hooks/useReveal';
 import { useMagneticTilt } from '../hooks/useMagneticTilt';
 import { HeroSceneV2 } from './HeroSceneV2';
@@ -126,6 +126,10 @@ export const Hero = ({
                   Create a teacher account
                   <ArrowRight className="h-4 w-4 text-cyan-200 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                 </button>
+                <a href="./biweek-planner/" aria-label="Open TOEFL ITP Bi-Weekly Planner" className="cmc-btn-ghost group">
+                  TOEFL ITP Bi-Weekly Planner
+                  <CalendarDays className="h-4 w-4 transition-transform group-hover:-translate-y-0.5" aria-hidden="true" />
+                </a>
               </div>
 
               {/* The bookshelf — two products in progress. They render as full
