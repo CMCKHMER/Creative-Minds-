@@ -18,7 +18,7 @@ function applyTheme(light: boolean) {
     localStorage.setItem(STORAGE_KEY, light ? 'light' : 'dark');
   } catch { /* private mode — session-only choice */ }
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', light ? '#ffffff' : '#0d1b2a');
+  if (meta) meta.setAttribute('content', light ? '#f4f7fc' : '#0d1b2a');
 }
 
 export function ThemeToggle({ className = '' }: { className?: string }) {

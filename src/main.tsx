@@ -26,6 +26,10 @@ import "./deep-space-command.css";
 import "./components/core-living-motion.css";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+// Light-mode repair (Dec 2026 contract): finishing skin loaded after App so
+// component-level CSS (universe-activity, spotlight-carousel, ...) cannot
+// out-cascade it on a specificity tie. Light theme only; dark mode untouched.
+import "./light-mode-repair.css";
 
 // /?motion=demo — the one page where every button behaviour can be seen and
 // tapped without a login. Lazy, so it costs nothing on the real site.
