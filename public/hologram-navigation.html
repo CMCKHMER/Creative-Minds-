@@ -231,6 +231,23 @@ button{background:none;border:0;cursor:pointer}
 .sat-label.on{opacity:.92}
 .sat-label.flip{text-align:right}
 .sat-label.hot{opacity:1;color:#fff;text-shadow:0 0 2px rgba(2,6,16,.95),0 1px 3px rgba(2,6,16,.9),0 0 14px currentColor,0 0 24px currentColor}
+/* Light mode changes the host chrome, not the galaxy. Keep the scene's
+   labels bright and sharply edged without adding plates over the canvas. */
+html.light .node-label .nl-name,
+html.light .sat-label {
+  -webkit-text-stroke: .4px rgba(2, 6, 16, .92);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 4px rgba(2, 6, 16, .98), 0 0 9px rgba(2, 6, 16, .9), 0 0 14px currentColor;
+  filter: brightness(1.22);
+}
+html.light .node-label .nl-sub {
+  color: #f1f7ff;
+  font-size: clamp(10px, .76vw, 11px);
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-shadow: 0 1px 4px rgba(2, 6, 16, .98), 0 0 9px rgba(2, 6, 16, .92);
+}
+html.light .sat-label.on { opacity: 1; }
 
 /* ---------- info panel (hover tooltip + focus panel share the card look) ---------- */
 .card-title{display:flex;align-items:center;gap:10px}
@@ -1367,7 +1384,9 @@ function writeColor(col, i, c, k) { col[i * 3] = c.r * k; col[i * 3 + 1] = c.g *
 var N_SHELL = MOBILE ? 900 : 1500;
 var geoShell = pointsGeometry(N_SHELL, function (i, a) {
   var d = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize();
-  var r = 1.02 + Math.pow(rnd(), 1.6) * 0.5;
+  // Keep the luminous particle shell close to the spherical surface; the old
+  // 0.5-unit radial spread made its silhouette look swollen and irregular.
+  var r = 1.02 + Math.pow(rnd(), 1.6) * 0.06;
   a.pos[i * 3] = d.x * r; a.pos[i * 3 + 1] = d.y * r; a.pos[i * 3 + 2] = d.z * r;
   writeColor(a.col, i, pickColor(PALETTE_LIST), 0.45 + rnd() * 0.5);
   a.size[i] = 0.012 + rnd() * 0.026;
@@ -4095,6 +4114,8 @@ var presencePalette = {
   LOCKED:        [0xb48a60, 0x524568, .21, 0, .65, 0],
   UNLOCKED:      [0xbbfaff, 0x4dc9ff, .49, .36, 1.25, 0]
 };
+// Preserve a soft living shimmer while keeping every Core state visibly spherical.
+var HOLO_SURFACE_WARP = 0.012;
 var presenceLight = { a: new THREE.Color(CYAN), b: new THREE.Color(VIOLET), spin: .44, neural: 0, signalSpeed: 1, warp: 0, tint: 0 };
 var lightTarget = new THREE.Color();
 function updatePresenceLight(dt) {
@@ -4118,7 +4139,7 @@ function applyHolo(h, dt, hoverAmt) {
   var wave = state === 'SPEAKING' ? (REDUCED ? .08 : .10 + .08 * Math.sin(coreTime * 2)) : inward || outward ? (REDUCED ? .22 : Math.pow(Math.sin(PI * phase), 1.25)) : 0;
   var cu = h.coreMat.uniforms; cu.uTime.value = coreTime; cu.uCamPos.value.copy(cam); cu.uCursor.value.copy(cursorLocal);
   cu.uColorA.value.copy(light.a); cu.uColorB.value.copy(light.b);
-  cu.uDistortion.value = light.warp * .58;
+  cu.uDistortion.value = light.warp * HOLO_SURFACE_WARP * .58;
   if (focus.node >= 0) cu.uFocusDir.value.copy(nodes[focus.node].dir); cu.uFocus.value = focus.amount;
   h.rings.forEach(function (r, k) {
     var def = r.def, ang = RING_ANGLES[k], m = r.mesh; m.rotation.order = 'YXZ';
@@ -4144,7 +4165,7 @@ function applyHolo(h, dt, hoverAmt) {
     u.uColor.value.copy(i ? light.b : light.a);
   });
   h.nucGlow.material.color.copy(light.b); h.nucGlow2.material.color.copy(light.a);
-  h.shell.material.uniforms.uWarp.value = light.warp;
+  h.shell.material.uniforms.uWarp.value = light.warp * HOLO_SURFACE_WARP;
   h.shell.material.uniforms.uTint.value.copy(light.b);
   h.shell.material.uniforms.uTintMix.value = light.tint * .58;
   h.signals.material.uniforms.uTint.value.copy(light.a);
@@ -4287,7 +4308,9 @@ var labelBoxes = new Array(nodes.length).fill(0).map(function () { return { x1: 
 
 function updateLabels(dt) {
   var w = innerWidth, hgt = innerHeight, k = clamp(3.4 / view.dist, 0.55, 1.6);
-  var order = [];
+  var order = [], lightTheme = document.documentElement.classList.contains('light');
+  var sceneCenter = _tmp.set(0, 0, 0).applyMatrix4(holo.group.matrixWorld).project(camera);
+  var sceneCenterX = (sceneCenter.x * 0.5 + 0.5) * w, sceneCenterY = (-sceneCenter.y * 0.5 + 0.5) * hgt;
   nodes.forEach(function (d, i) {
     var v = _tmp.copy(d.worldPos).project(camera), sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * hgt;
     d.sx = sx; d.sy = sy;
@@ -4304,7 +4327,10 @@ function updateLabels(dt) {
   order.sort(function (a, b) {
     var pa = focus.node === a ? 3 : hovered.node === a ? 2 : search.active && search.scores[a] > 0 ? 1 : 0;
     var pb = focus.node === b ? 3 : hovered.node === b ? 2 : search.active && search.scores[b] > 0 ? 1 : 0;
-    return pb - pa || nodes[b].facing - nodes[a].facing;
+    // Quantised facing keeps near-equal labels from swapping collision
+    // priority on every tiny camera/animation change.
+    var faceA = Math.round(nodes[a].facing * 20), faceB = Math.round(nodes[b].facing * 20);
+    return pb - pa || faceB - faceA || a - b;
   });
   var placed = 0;
   nodes.forEach(function (d) { d.nameShown = false; });
@@ -4316,41 +4342,52 @@ function updateLabels(dt) {
     var tw = d.el.offsetWidth || Math.max(90, d.el.textContent.length * 10);
     var th = d.el.offsetHeight || 22;
     var gap = 14 * k + 8;
-    // A name prefers the nearest clear slot above or below its star. On a
-    // narrow viewport, a few progressively offset rows are tried on each side
-    // before dropping a label; the focused, hovered and searched destinations
-    // are placed first so they remain discoverable.
-    var step = th + 6;
-    var slots = [
-      { y: d.sy - gap, anchor: '-100%' },
-      { y: d.sy + gap * 0.8, anchor: '0' },
-      { y: d.sy - gap - step, anchor: '-100%' },
-      { y: d.sy + gap * 0.8 + step, anchor: '0' },
-      { y: d.sy - gap - step * 2, anchor: '-100%' },
-      { y: d.sy + gap * 0.8 + step * 2, anchor: '0' },
-    ];
-    var safeEdge = 8;
+    // On desktop, first try a nearby slot radiating away from the projected
+    // sphere center so labels avoid its brightest core. Keep the established
+    // above/below anchors as fallbacks, especially on narrow screens.
+    var step = th + 10;
+    var radialX = d.sx - sceneCenterX, radialY = d.sy - sceneCenterY;
+    var radialLength = Math.hypot(radialX, radialY) || 1;
+    var outwardX = radialX / radialLength, outwardY = radialY / radialLength;
+    var slots = [];
+    if (w >= 700 && radialLength > 1) {
+      var outwardGap = Math.abs(outwardX) * tw * 0.5 + Math.abs(outwardY) * th * 0.5 + gap;
+      slots.push({ x: d.sx + outwardX * outwardGap, y: d.sy + outwardY * outwardGap, anchor: '-50%' });
+    }
+    slots.push(
+      { x: d.sx, y: d.sy - gap, anchor: '-100%' },
+      { x: d.sx, y: d.sy + gap * 0.8, anchor: '0' },
+      { x: d.sx, y: d.sy - gap - step, anchor: '-100%' },
+      { x: d.sx, y: d.sy + gap * 0.8 + step, anchor: '0' },
+      { x: d.sx, y: d.sy - gap - step * 2, anchor: '-100%' },
+      { x: d.sx, y: d.sy + gap * 0.8 + step * 2, anchor: '0' }
+    );
+    var safeEdge = 10;
     for (var c = 0; c < slots.length; c++) {
-      var slot = slots[c];
-      var top = slot.anchor === '-100%' ? slot.y - th : slot.y;
-      var box = { x1: d.sx - tw / 2, y1: top, x2: d.sx + tw / 2, y2: top + th };
+      var slot = slots[c], slotX = slot.x;
+      var top = slot.anchor === '-100%' ? slot.y - th : slot.anchor === '0' ? slot.y : slot.y - th * 0.5;
+      var box = { x1: slotX - tw / 2, y1: top, x2: slotX + tw / 2, y2: top + th };
       if (box.x1 < safeEdge || box.x2 > w - safeEdge || box.y1 < safeEdge || box.y2 > hgt - safeEdge) continue;
       var clash = false;
       for (var p = 0; p < placed; p++) {
         var o = labelBoxes[p];
-        if (box.x1 < o.x2 + 6 && box.x2 > o.x1 - 6 && box.y1 < o.y2 + 4 && box.y2 > o.y1 - 4) { clash = true; break; }
+        // Leave breathing room for the text shadow as well as glyph bounds.
+        if (box.x1 < o.x2 + 12 && box.x2 > o.x1 - 12 && box.y1 < o.y2 + 8 && box.y2 > o.y1 - 8) { clash = true; break; }
       }
       if (clash) continue;
       labelBoxes[placed].x1 = box.x1; labelBoxes[placed].y1 = box.y1;
       labelBoxes[placed].x2 = box.x2; labelBoxes[placed].y2 = box.y2;
       placed++;
       d.nameShown = true;
-      d.el.style.transform = 'translate3d(' + d.sx.toFixed(1) + 'px,' + slot.y.toFixed(1) + 'px,0) translate(-50%,' + slot.anchor + ')';
+      d.el.style.transform = 'translate3d(' + slotX.toFixed(1) + 'px,' + slot.y.toFixed(1) + 'px,0) translate(-50%,' + slot.anchor + ')';
       break;
     }
   });
   nodes.forEach(function (d, i) {
     var op = !d.nameShown ? 0 : d.surface * d.fade * (1 - 0.8 * d.dim) * (focus.node >= 0 && focus.node !== i ? 0.3 : 1);
+    // Preserve the face-angle fade, but stop dim/focus effects from washing
+    // foreground labels below readable contrast in the light shell.
+    if (lightTheme && d.nameShown) op = Math.max(op, d.surface * (focus.node >= 0 && focus.node !== i ? 0.72 : 0.9));
     d.el.style.opacity = op.toFixed(3);
     var pressed = focus.node === i ? 'true' : 'false';
     var expanded = activeCardNode === i && panelEl.classList.contains('show') ? 'true' : 'false';
