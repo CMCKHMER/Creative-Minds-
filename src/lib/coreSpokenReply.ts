@@ -81,7 +81,7 @@ function answerInventoryQuestion(norm: string): string | null {
     return `You have ${counts.learningGames} skill-building learning games plus ${counts.arcadeGames} live arcade games inside The Brain Lounge.`;
   }
   if (/\bhow many\b/.test(norm) && /\b(khmer|cambodia|history|3d|explorer|explorers)\b/.test(norm)) {
-    return `The Khmer History Archive includes ${counts.khmerExplorers} interactive destinations. Its Time Archive has five historical chambers and nine focused learning threads, with connected maps and landmark exhibits.`;
+    return `The Khmer History Archive includes ${counts.khmerExplorers} interactive explorers spanning five eras, including Angkor Wat 3D, Phnom Penh 3D, the 3D Spatial Map, and the 3D Flag.`;
   }
   if (/\bhow many\b/.test(norm) && /\b(page|pages|destination|destinations|section|sections|resource|resources)\b/.test(norm)) {
     return `I'm tracking ${counts.pages} main sections, ${counts.khmerExplorers} Khmer heritage explorers, ${counts.books} library books, and ${counts.learningGames + counts.arcadeGames} games right now.`;

@@ -1,11 +1,12 @@
-// Verify the light-grey site-wide background (owner request, Nov 2026).
-// Stage 3: the palette is DEEPENED one slate step (owner: "can't tell the
-// difference") — page canvas #cbd5e1 (slate-300), sheets #e2e8f0 (slate-200).
-// Static: every light --bg / light body background in public/ is #cbd5e1 and
-// the pre-paint layers match. Browser: toggling light mode computes
-// rgb(203,213,225) on the page element for each family (React home, games
-// page, biweek planner, a biweek test, an rfc worksheet, TOEFL iBT), and dark
-// mode is untouched (still its own dark base).
+// Verify the site-wide light-mode background contracts.
+// Nov 2026 (owner request): the public/ worksheet pages standardised on a grey
+// canvas — #cbd5e1 (slate-300) page, #e2e8f0 (slate-200) sheets.
+// Dec 2026 (light-mode repair): the React shell moved to the silver-white
+// contract — page #f4f7fc, cards rgba(255,255,255,.92) glass, bg-white
+// surfaces #fbfcfe. Both families are asserted below; dark mode is untouched.
+// Static: light --bg / body backgrounds in public/ match the grey palette and
+// the pre-paint layers match. Browser: the React shell computes rgb(244,247,252)
+// and the worksheet families compute rgb(203,213,225) in light mode.
 import { chromium } from 'playwright';
 import { readFile, readdir } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
@@ -18,6 +19,10 @@ const PORT = 8965; const BASE = `http://127.0.0.1:${PORT}`;
 mkdirSync('/home/z/my-project/tmp/cmc-site/scripts/qa', { recursive: true });
 const SHOTS = '/home/z/my-project/tmp/cmc-site/scripts/qa';
 const GREY_RGB = 'rgb(203, 213, 225)';
+// Dec 2026 light contract: the React shell page base is silver-white
+// #f4f7fc (was slate grey); the public/ worksheet pages keep #cbd5e1.
+const PAGE_RGB = 'rgb(244, 247, 252)';
+const NEAR_WHITE = ['rgb(251, 252, 254)', 'rgb(255, 255, 255)', 'rgb(255, 254, 249)'];
 
 let pass = 0, fail = 0;
 const ok = (cond, label, extra = '') => {
@@ -61,26 +66,30 @@ for (const [f, needle, label] of pins) {
   ok(t.includes(needle), label);
 }
 
-// ── 2. built bundle: React light page base unchanged at slate-200 ─────────
+// ── 2. built bundle: React light page base (Dec 2026: silver #f4f7fc) ─────
 {
   const css = assets => assets.filter(a => a.endsWith('.css'));
   const assets = await readdir(join(DIST, 'assets'));
   let found = false;
   for (const f of css(assets) ) {
     const t = await readFile(join(DIST, 'assets', f), 'utf8');
-    if (t.includes('#cbd5e1') && t.includes('html.light')) { found = true; break; }
+    if (t.includes('#f4f7fc') && t.includes('html.light')) { found = true; break; }
   }
-  ok(found, 'built CSS keeps the html.light #cbd5e1 page base');
-  // stage 2: solid Tailwind bg-white greys under the light theme (assignment
-  // paper, toggle knob, hover states) + the raised-card token is tinted
+  ok(found, 'built CSS keeps the html.light #f4f7fc page base');
+  // Dec 2026: solid Tailwind bg-white surfaces turn cool near-white under the
+  // light theme (assignment paper, toggle knob, hover states) and the
+  // raised-card token carries translucent white glass
   let sheetOverride = false, cardToken = false;
   for (const f of css(assets)) {
     const t = await readFile(join(DIST, 'assets', f), 'utf8');
-    if (t.includes('html.light .bg-white{background-color:#e2e8f0}')) sheetOverride = true;
-    if (t.includes('--cmc-l-card:#e2e8f0') || t.includes('--cmc-l-card:rgba(226')) cardToken = true;
+    // minifiers keep custom-property values verbatim (spaces intact) while
+    // collapsing ordinary declarations — match on a fully flattened copy
+    const flat = t.replace(/\s+/g, '');
+    if (flat.includes('html.light.bg-white{background-color:#fbfcfe}')) sheetOverride = true;
+    if (flat.includes('--cmc-l-card:rgba(255,255,255,.92)')) cardToken = true;
   }
-  ok(sheetOverride, 'built CSS greys solid bg-white under the light theme (slate-200)');
-  ok(cardToken, 'built CSS carries the tinted raised-card token');
+  ok(sheetOverride, 'built CSS re-skins solid bg-white under the light theme (near-white)');
+  ok(cardToken, 'built CSS carries the glass raised-card token');
 }
 
 // ── 3. browser: computed page background in light mode ───────────────────
@@ -109,7 +118,7 @@ const browser = await chromium.launch();
     await page.goto(`${BASE}${path}`, { waitUntil: 'load' });
     await page.waitForTimeout(900);
     const bg = await bgOf();
-    ok(bg === GREY_RGB, `${label}: light body = ${GREY_RGB}`, bg);
+    ok(bg === PAGE_RGB, `${label}: light body = silver page base ${PAGE_RGB}`, bg);
     // the Developer's Picks memorial card must keep DARK card + LIGHT text
     // in light mode (owner report: description invisible on light theme)
     if (path === '/index.html#games') {
@@ -160,7 +169,7 @@ const browser = await chromium.launch();
     }
     await page.screenshot({ path: join(SHOTS, `grey-${label.toLowerCase().replace(/\s+/g, '-')}.png`) });
   }
-  // stage 2: any solid bg-white element computes grey under the light theme
+  // Dec 2026: any solid bg-white element computes a cool near-white under the light theme
   {
     await page.goto(`${BASE}/index.html#games`, { waitUntil: 'load' });
     await page.waitForTimeout(900);
@@ -172,7 +181,7 @@ const browser = await chromium.launch();
       el.remove();
       return c;
     });
-    ok(probe === 'rgb(226, 232, 240)', 'React light: solid bg-white computes slate-200 grey (assignment paper family)', probe);
+    ok(NEAR_WHITE.includes(probe), 'React light: solid bg-white computes a cool near-white (assignment paper family)', probe);
   }
   // stage 4 (owner screenshot: the Bi-Weekly Test Scores spreadsheet grid
   // rendered dark in light mode with hard-to-see text — "change the area to

@@ -4,6 +4,11 @@
    Owner request (Nov 2026): "in light theme, I want you to add a gold
    trimming to all cards."
 
+   Dec 2026 light-mode contract: the metal is re-toned to the
+   silver-blue family (hairline #C9D8E8) so every card edge sits in
+   the one contracted palette; the trim mechanism below is unchanged
+   and dark mode is still deliberately untouched.
+
    Three groups of surface, three ways of wearing the metal.
 
    A. The named card skins — .cmc-card (game cards), .cmc-quick (hero
@@ -36,15 +41,16 @@
 
 :root {
   /* The metal. Light catches the top-left of the card, deep bronze sits on
-     the bottom-right, the way a polished frame would. */
-  --cmc-gold: linear-gradient(135deg, #efe0b8 0%, #dcc286 18%, #c9a44c 46%, #ac8235 72%, #e0c88f 100%);
-  --cmc-gold-hot: linear-gradient(135deg, #f7eccd 0%, #e5cd92 18%, #d8b04a 46%, #b98c37 72%, #eddba8 100%);
+     the bottom-right, the way a polished frame would. Dec 2026: silver-blue. */
+  --cmc-gold: linear-gradient(135deg, #eef4fb 0%, #d8e4f0 18%, #c9d8e8 46%, #afcade 72%, #e4eef8 100%);
+  --cmc-gold-hot: linear-gradient(135deg, #f6fafd 0%, #e2ecf6 18%, #b7cfe4 46%, #8fb2d2 72%, #dcebf8 100%);
   /* Flat hairline for the ad-hoc cards, and its hover step. */
-  --cmc-gold-hairline: rgba(176, 141, 63, 0.5);
-  --cmc-gold-hairline-hot: rgba(154, 116, 42, 0.75);
+  --cmc-gold-hairline: rgba(127, 150, 178, 0.5);
+  --cmc-gold-hairline-hot: rgba(15, 111, 179, 0.6);
 
   /* The neuron field (src/lib/neurons.ts reads these). A dark-gold
-     constellation on the midnight canvas. */
+     constellation on the midnight canvas. Dec 2026: blue constellation
+     under the light theme, midnight canvas unchanged in dark mode. */
   --neuron-body: #b3af8f;
   --neuron-mote: #c8a44c;
   --neuron-web: #978c5b;
@@ -52,10 +58,10 @@
 }
 
 html.light {
-  --neuron-body: rgba(163, 129, 45, 0.85);
-  --neuron-mote: rgba(176, 141, 63, 0.9);
-  --neuron-web: rgba(138, 118, 66, 0.85);
-  --neuron-reach: rgba(184, 146, 50, 0.95);
+  --neuron-body: rgba(15, 111, 179, 0.8);
+  --neuron-mote: rgba(22, 139, 219, 0.85);
+  --neuron-web: rgba(90, 120, 160, 0.8);
+  --neuron-reach: rgba(22, 139, 219, 0.9);
 }
 
 /* ---- A. the trim: an inset gold ring on the named card skins ---------- */

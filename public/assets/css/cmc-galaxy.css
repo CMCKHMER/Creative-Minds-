@@ -513,3 +513,100 @@ html #core-voice-panel[data-mobile-collapsed='true'] { width:auto; max-width:cal
 }
 
 @media (max-width:620px) { html.embedded #core-voice-panel[data-mobile-collapsed='true'] { width:auto; } #core-voice-disclosure { min-height:44px; } }
+
+/* ---- LIGHT SHELL FINISHING (light-mode repair, Dec 2026) ------------
+   The host shell wears the silver-blue light theme while this scene
+   stays dark and immersive. The HUD chrome below is the part of the
+   iframe users compare against that light shell, so it now gets the
+   same milk-glass / gel treatment as the React shell pills, in the
+   contract palette (page #f4f7fc, ink #142b49, accent #168bdb).
+
+   · Every rule is scoped to html.light (synced from the shared
+     cmc-theme key) — dark-theme styling is untouched. The dark skin
+     above never carries html.light, so these higher-specificity
+     rules win regardless of source order.
+   · No new animation, no layout, no logic: faces, borders, shadows.
+   · Lives at the END of cmc-galaxy.css so it also sits after the
+     older html.light rules in this file (ties go to the last one). */
+html.light {
+  --l-gel: linear-gradient(180deg, #2aa2e6, #168bdb 46%, #0f6fb3);
+  --l-glass: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(238, 244, 251, .9));
+  --l-lift: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(255, 255, 255, .35),
+    0 16px 38px -12px rgba(3, 14, 30, .6), 0 0 14px rgba(22, 139, 219, .2);
+}
+/* Explore galaxy becomes the gel-blue primary launch action; the Flight
+   log stays milk glass — hierarchy instead of two equal white slabs.
+   Both previously rendered flat via --cmc-marble-face with no lift. */
+html.light .galaxy-flight :is(button, summary) {
+  color: #142b49;
+  border-color: rgba(255, 255, 255, .6);
+  background:
+    linear-gradient(177deg, rgba(255, 255, 255, .95) 0%, rgba(255, 255, 255, .55) 26%, rgba(255, 255, 255, 0) 55%),
+    var(--cmc-marble-face, var(--l-glass));
+  box-shadow: var(--l-lift);
+}
+html.light #galaxy-toggle {
+  color: #fff;
+  border-color: #0f6fb3;
+  background: var(--l-gel);
+  box-shadow: 0 14px 32px -10px rgba(13, 80, 134, .65), inset 0 1px 0 rgba(255, 255, 255, .4),
+    inset 0 -2px 5px rgba(9, 54, 92, .22), 0 0 20px rgba(22, 139, 219, .32);
+  text-shadow: 0 1px 2px rgba(9, 54, 92, .35);
+}
+html.light #galaxy-toggle:hover { filter: brightness(1.08); }
+html.light #galaxy-energy-chip { color: #0f6fb3; }
+html.light #galaxy-discovery {
+  color: #142b49;
+  border-color: #c9d8e8;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(233, 240, 249, .92));
+  box-shadow: var(--l-lift);
+}
+/* Zoom rail: milk-glass steps with navy glyphs — the same floating-chip
+   treatment the shell uses — instead of dark neon tiles. */
+html.light .zoom-label { color: #b9d4ec; text-shadow: 0 1px 4px rgba(6, 22, 44, .8); }
+html.light .zoom-step {
+  color: #142b49;
+  border-color: rgba(255, 255, 255, .55);
+  background: var(--l-glass);
+  box-shadow: var(--l-lift);
+}
+html.light .zoom-step:hover, html.light .zoom-step:focus-visible {
+  color: #0f6fb3;
+  border-color: rgba(22, 139, 219, .65);
+  background: linear-gradient(180deg, #ffffff, #dcebf9 70%, #c9def2);
+  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -12px rgba(3, 14, 30, .65), 0 0 18px rgba(22, 139, 219, .4);
+}
+html.light .zoom-step:active { box-shadow: inset 0 2px 6px rgba(20, 43, 73, .28), 0 6px 14px -6px rgba(3, 14, 30, .5); }
+html.light .reset {
+  color: #142b49;
+  border-color: rgba(255, 255, 255, .55);
+  background: var(--l-glass);
+  box-shadow: var(--l-lift);
+}
+html.light .reset:hover {
+  color: #0f6fb3;
+  border-color: rgba(22, 139, 219, .7);
+  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -12px rgba(3, 14, 30, .65), 0 0 18px rgba(22, 139, 219, .4);
+}
+/* Hint chips: keep dark-scene readability, shift cyan → shell blue. */
+html.light .hint {
+  color: #dbeeff;
+  border-color: rgba(22, 139, 219, .45);
+  background: linear-gradient(180deg, rgba(14, 34, 62, .72), rgba(9, 24, 46, .6));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 8px 20px -10px rgba(3, 14, 30, .8);
+}
+html.light .hint kbd { color: #e8f2fc; border-color: rgba(22, 139, 219, .5); background: rgba(22, 139, 219, .14); }
+html.light .hint svg { stroke: #6db9e8; filter: drop-shadow(0 0 5px rgba(22, 139, 219, .65)); }
+/* Command-bar hairlines: neon cyan → shell blue. */
+html.light .hud .hud-line { background: linear-gradient(90deg, transparent, rgba(22, 139, 219, .55), transparent); }
+/* CMC AI CORE voice chip: ink contract + gel "Show voice" button. */
+html.light .core-voice-head { color: #142b49; border-bottom-color: rgba(201, 216, 232, .8); }
+html.light .core-voice-head > span { background: #168bdb; box-shadow: 0 0 8px rgba(22, 139, 219, .6); }
+html.light .core-voice-head small { color: #526681; }
+html.light #core-voice-disclosure {
+  color: #fff;
+  border-color: #0f6fb3;
+  background: var(--l-gel);
+  box-shadow: 0 6px 16px -6px rgba(13, 80, 134, .55), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+/* ---- END LIGHT SHELL FINISHING ---- */

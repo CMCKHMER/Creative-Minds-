@@ -85,21 +85,11 @@ describe('Kid Program grade resource pathway', () => {
       './rfc3/unit12-13-quiz.html',
       './rfc3/unit15-quiz.html',
       './rfc3/unit16-quiz.html',
-      'https://docs.google.com/document/d/1D5BS5kqMJXr3GUZY4C0DRpi_gBLzNzXNYNB_yWsgY60/edit',
-      'https://docs.google.com/document/d/1TEi8lP-NIcPE8vU46MpMH97QQ02TWXoXl7YjZPNqlAw/edit',
-      'https://docs.google.com/document/d/1WQP6vw_LC1QBd2ykaIRLxhG88mrDReihik19f8LR-qU/edit',
-      'https://docs.google.com/document/d/1GKma0l7-7CvqML-ykDN-iUT79HxRhgWIj4bXMvk4Fak/edit',
-    ]);
-    expect(kid11?.materials.filter((material) => material.kind === 'Extended Writing').map((material) => material.id)).toEqual([
-      'kid-11-extended-writing-1',
-      'kid-11-extended-writing-2',
-      'kid-11-extended-writing-3',
-      'kid-11-extended-writing-4',
     ]);
     // The online-homework entries are the teacher's Unit 14 (Doctor Fish),
     // Unit 13, Unit 15, Unit 2 (Leonardo da Vinci), Unit 3 (Pocahontas) and
-    // Unit 4 (Walt Disney) and Unit 16 three-homework files (one row per homework).
-    // Extended Writing copies are supplemental Google Docs, not Reading Future worksheets.
+    // Unit 4 (Walt Disney) three-homework files (one row per homework) — the
+    // only materials allowed outside the grade's Reading Future book naming.
     const kid11Homework = kid11?.materials.filter((material) => material.kind === 'Online homework') ?? [];
     expect(kid11Homework.map((material) => material.id)).toEqual([
       'kid-11-homework-u14-hw1',
@@ -197,7 +187,7 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid11SecureU16?.description.toLowerCase()).toContain('teacher-only');
     expect(kid11SecureU16?.description.toLowerCase()).toContain('violation report');
     expect(kid11SecureU16?.description.toLowerCase()).toContain('leaderboard');
-    expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 11, 12].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
+    expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 11].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
   });
 
   it('uses the published Reading Future book name per available grade', async () => {
@@ -208,7 +198,7 @@ describe('Kid Program grade resource pathway', () => {
       if (grade.status === 'available' && grade.materials.length > 0) {
         expect(GRADE_BOOK_NAMES[grade.grade], `grade ${grade.grade} missing book name`).toBeDefined();
         for (const material of grade.materials) {
-          if (['Online homework', 'Extended Writing', 'Worksheet folder'].includes(material.kind)) continue; // standalone, supplemental or folder resources
+          if (material.kind === 'Online homework') continue; // standalone homework, not a book worksheet
           expect(material.title).toContain(GRADE_BOOK_NAMES[grade.grade]);
         }
       }
