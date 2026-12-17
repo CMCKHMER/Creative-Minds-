@@ -1753,12 +1753,14 @@ html.light [data-keep-dark] .text-rose-300 { color: #fda4af; }
    data-keep-dark (stayed dark in light mode); they now follow
    the light theme like every other section. The global light
    block already converts their hex surfaces (#07131f, #061018,
-   #0b1724/90), the slate-950/55 photo veils and the core text/
-   border utilities — the ID-scoped rules below only fill the
+   #0b1724/90), the dark surface overlays and the core text/border
+   utilities — the ID-scoped rules below only fill the
    remaining utility gaps (accent chips, teal/sky/emerald text,
    hairline borders). Scoped by ID so nearby keep-dark artwork
    zones are untouched.
    ============================================================ */
+#toefl-ibt-mock .cmc-ibt-brand-title { color: #3a8fce; }
+html.light #toefl-ibt-mock .cmc-ibt-brand-title { color: #155f9b; }
 html.light #toefl-ibt-mock { border-color: rgba(8, 145, 178, 0.14); }
 html.light #toefl-ibt-mock .border-white\/8 { border-color: rgba(15, 23, 42, 0.1); }
 html.light #toefl-ibt-mock .bg-white\/\[0\.03\] { background-color: rgba(15, 23, 42, 0.04); }

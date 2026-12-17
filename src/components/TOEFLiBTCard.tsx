@@ -80,19 +80,16 @@ export function TOEFLiBTCard() {
   const session = useSignedInSession();
   const open = hasActiveAccount(session);
   return (
-    <section id="toefl-ibt-mock" aria-labelledby="toefl-ibt-title" className="cmc-section relative scroll-mt-24 overflow-hidden border-y border-cyan-100/10 bg-[#07131f] py-20 sm:py-24 lg:py-28">
+    <section id="toefl-ibt-mock" aria-labelledby="toefl-ibt-title" className="cmc-section relative scroll-mt-24 overflow-hidden border-y border-cyan-100/10 bg-[#0a0f1f] py-20 sm:py-24 lg:py-28">
 
-      {/* No full-bleed background photo here: the sphere environment is
-          behind this panel and an opaque-ish image painted over it. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-950/55" />
+      {/* Keep the feature surface solid and image-free to match the planner. */}
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-[-12rem] h-[34rem] w-[34rem] rounded-full bg-cyan-400/[0.11] blur-[125px]" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 bottom-[-14rem] h-[35rem] w-[35rem] rounded-full bg-violet-500/[0.13] blur-[135px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.026)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.026)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_66%_45%,black,transparent_72%)]" />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-[1fr_.86fr] lg:gap-16">
         <div>
           <span className="cmc-eyebrow"><span className="h-px w-8 bg-cyan-300" aria-hidden="true" />Full-length practice exam</span>
-          <h2 id="toefl-ibt-title" className="cmc-h2">TOEFL iBT<br /><span className="cmc-gradient-text">Full Mock Test.</span></h2>
+          <h2 id="toefl-ibt-title" className="cmc-h2">TOEFL iBT<br /><span className="cmc-ibt-brand-title">Full Mock Test.</span></h2>
           <p className="cmc-lead">Run the complete four-section TOEFL iBT mock test in your browser — Reading, Listening, Speaking (with microphone recording), and Writing. Includes audio playback, a per-section timer, progress tracking, and a security-notice flow that simulates the real exam experience.</p>
           <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
             {open ? (
