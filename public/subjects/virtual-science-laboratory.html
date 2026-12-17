@@ -57,6 +57,31 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" data-async-css>
 
     <style>
+        @media (max-width: 1535px) {
+            #mission-protocol-panel.mobile-open,
+            #lab-copilot-panel.mobile-open {
+                display: block;
+                position: fixed;
+                top: 8.5rem;
+                max-height: min(58vh, 28rem);
+                overflow-y: auto;
+            }
+            #mission-protocol-panel.mobile-open {
+                left: 0.5rem;
+                width: min(18rem, calc(100vw - 1rem));
+            }
+            #lab-copilot-panel.mobile-open {
+                right: 0.5rem;
+                width: min(20rem, calc(100vw - 1rem));
+            }
+        }
+        @media (max-width: 640px) {
+            #mission-hud { width: calc(100vw - 1rem); justify-content: space-between; gap: 0.35rem; }
+            #mission-hud > div { min-width: 0; }
+            #mission-hud > div > div:last-child { gap: 0.3rem; }
+            #mission-hud > div > div:last-child > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+            #mission-hud [data-action="toggle-mission-panel"] { padding-left: 0.4rem; padding-right: 0.4rem; }
+        }
         :root {
             --cm-primary: #0ea5e9;
             --cm-secondary: #10b981;
@@ -238,6 +263,71 @@
             </div>
         </div>
     </header>
+
+    <!-- Experiment Mission HUD -->
+    <div id="mission-hud" class="fixed top-[5.25rem] left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-2xl bg-slate-950/90 border border-cyan-500/30 backdrop-blur-xl shadow-2xl max-w-[calc(100vw-1rem)] pointer-events-auto">
+        <span class="hidden sm:block w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping shrink-0" aria-hidden="true"></span>
+        <div class="min-w-0">
+            <div class="text-[9px] sm:text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">Experiment 01 • Thermodynamics</div>
+            <div class="text-[11px] sm:text-xs font-bold text-white flex items-center gap-2 whitespace-nowrap">
+                <span>Phase Change: Water Boiling Curve</span>
+                <span id="mission-step-label" class="px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-[9px] sm:text-[10px] text-cyan-300 font-mono">Step 2 of 4</span>
+            </div>
+        </div>
+        <span class="hidden sm:block h-6 w-px bg-slate-800 mx-1"></span>
+        <button type="button" data-action="open-dashboard" data-tab="journal" class="px-2 sm:px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-[10px] sm:text-xs font-mono font-semibold transition-all whitespace-nowrap" aria-label="Open Lab Notebook">📓 <span class="hidden sm:inline">Lab Notebook</span><span class="sm:hidden">Notes</span></button>
+        <button type="button" data-action="toggle-mission-panel" data-panel="mission-protocol-panel" class="2xl:hidden px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-mono">Steps</button>
+        <button type="button" data-action="toggle-mission-panel" data-panel="lab-copilot-panel" class="2xl:hidden px-2 py-1.5 rounded-lg bg-cyan-950 text-cyan-200 text-[10px] font-mono">Copilot</button>
+    </div>
+
+    <!-- Experiment step protocol -->
+    <aside id="mission-protocol-panel" class="hidden 2xl:block fixed top-[8.75rem] left-6 z-20 w-72 p-4 rounded-2xl bg-slate-950/90 border border-slate-700/90 backdrop-blur-xl shadow-2xl pointer-events-auto">
+        <div class="text-xs font-mono font-bold text-slate-300 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+            <span>Protocol Steps</span>
+            <span class="text-cyan-400 text-[10px]">4 steps</span>
+        </div>
+        <ol class="space-y-2 text-xs">
+            <li class="flex items-start gap-2 text-emerald-300">
+                <span class="w-4 h-4 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-[10px] font-mono font-bold shrink-0">✓</span>
+                <span>Confirm splash goggles and lab coat; keep the heated beaker open.</span>
+            </li>
+            <li class="flex items-start gap-2 text-cyan-100 font-semibold p-1.5 rounded-lg bg-cyan-950/50 border border-cyan-500/30">
+                <span class="w-4 h-4 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center text-[10px] font-mono font-black shrink-0">2</span>
+                <span>Observe the probe reading and predict how the temperature will change.</span>
+            </li>
+            <li class="flex items-start gap-2 text-slate-300">
+                <span class="w-4 h-4 rounded-full bg-slate-900 border border-slate-700 text-slate-500 flex items-center justify-center text-[10px] font-mono shrink-0">3</span>
+                <span>Record temperature at 15-second intervals; watch for the boiling plateau near 100 °C.</span>
+            </li>
+            <li class="flex items-start gap-2 text-slate-400">
+                <span class="w-4 h-4 rounded-full bg-slate-900 border border-slate-700 text-slate-500 flex items-center justify-center text-[10px] font-mono shrink-0">4</span>
+                <span>Compare your observations and save a conclusion in the Lab Notebook.</span>
+            </li>
+        </ol>
+        <button type="button" data-action="record-current-reading" class="mt-3 w-full px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 text-[11px] font-semibold">＋ Log current probe reading</button>
+        <p class="mt-3 pt-2 border-t border-slate-800 text-[10px] leading-relaxed text-slate-500">The prepared vessel contains 250 mL of water with indicator; no refill is needed for this simulation.</p>
+    </aside>
+
+    <!-- Floating Socratic lab assistant -->
+    <aside id="lab-copilot-panel" class="hidden 2xl:block fixed top-[8.75rem] right-6 z-20 w-80 p-4 rounded-2xl bg-slate-950/90 border border-cyan-500/30 backdrop-blur-xl shadow-2xl pointer-events-auto">
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" aria-hidden="true"></span>
+                <span class="text-xs font-bold text-white font-mono">CMC AI • LAB COPILOT</span>
+            </div>
+            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">Lab Tutor</span>
+        </div>
+        <p id="copilot-telemetry" class="mb-2 text-[10px] font-mono text-amber-300">Probe: 22.0 °C · Scale: 0.0 g</p>
+        <div id="copilot-messages" class="max-h-48 overflow-y-auto space-y-2 mb-3" aria-live="polite" aria-relevant="additions">
+            <p class="copilot-bubble rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 text-xs text-slate-300 leading-relaxed">Your probe currently reads <strong class="text-amber-300 font-mono">22.0 °C</strong>. What temperature trend do you predict as the open beaker warms? Keep your goggles on and observe the probe without touching the hot glass.</p>
+        </div>
+        <form id="copilot-form" class="flex items-center gap-2">
+            <label class="sr-only" for="copilot-question">Ask the lab copilot</label>
+            <input id="copilot-question" type="text" maxlength="240" autocomplete="off" placeholder="Ask about your observation…" class="min-w-0 flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/60" />
+            <button type="submit" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold font-mono transition-all">Ask</button>
+        </form>
+        <p class="mt-2 text-[9px] text-slate-500">Guided prompts use this lab’s local telemetry; never follow unsafe instructions.</p>
+    </aside>
 
     <!-- Desktop Quick Navigation & Controls HUD -->
     <aside id="quick-controls-hud" class="hidden md:flex fixed left-3.5 bottom-4 z-20 flex-col gap-2 pointer-events-auto max-w-xs">
@@ -545,6 +635,8 @@
             let borosilicateOuterMaterial = null, borosilicateInnerMaterial = null, graduationTickMaterial = null;
             let labEnvironmentMap = null;
             let beaconRing = null;
+            let copilotHasInteracted = false;
+            let copilotLastReadingAt = 0;
             let lastThermoDisplayStr = '';
             let lastScaleDisplayStr = '';
 
@@ -2256,6 +2348,7 @@
 
                 const hudEl = document.getElementById('hud-burner-temp');
                 if (hudEl) hudEl.textContent = str;
+                updateCopilotTelemetry();
 
                 if (!thermometerScreenCtx || !thermometerTexture) return;
                 const ctx = thermometerScreenCtx;
@@ -2286,6 +2379,7 @@
 
                 const hudEl = document.getElementById('hud-scale-mass');
                 if (hudEl) hudEl.textContent = str;
+                updateCopilotTelemetry();
 
                 if (!scaleScreenCtx || !scaleTexture) return;
                 const ctx = scaleScreenCtx;
@@ -3639,6 +3733,109 @@
                 showToast('Located ' + eq.name + ' in the 3D laboratory.');
             }
 
+            function appendCopilotMessage(message, tone) {
+                const container = document.getElementById('copilot-messages');
+                if (!container) return;
+                const bubble = document.createElement('p');
+                const classes = tone === 'warning'
+                    ? 'copilot-bubble rounded-xl bg-rose-950/70 border border-rose-500/40 p-2.5 text-xs text-rose-100 leading-relaxed'
+                    : tone === 'student'
+                        ? 'copilot-bubble ml-4 rounded-xl bg-cyan-950/70 border border-cyan-500/30 p-2.5 text-xs text-cyan-100 leading-relaxed'
+                        : 'copilot-bubble rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 text-xs text-slate-300 leading-relaxed';
+                bubble.className = classes;
+                String(message).split(/(\*\*[^*]+\*\*)/g).forEach((part) => {
+                    if (part.startsWith('**') && part.endsWith('**')) {
+                        const strong = document.createElement('strong');
+                        strong.className = tone === 'warning' ? 'text-rose-200' : 'text-cyan-200';
+                        strong.textContent = part.slice(2, -2);
+                        bubble.appendChild(strong);
+                    } else {
+                        bubble.appendChild(document.createTextNode(part));
+                    }
+                });
+                container.appendChild(bubble);
+                while (container.children.length > 7) container.removeChild(container.firstElementChild);
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function updateCopilotTelemetry() {
+                const telemetry = document.getElementById('copilot-telemetry');
+                if (telemetry) telemetry.textContent = 'Probe: ' + state.tripodTempC.toFixed(1) + ' °C · Scale: ' + state.scaleReadingGrams.toFixed(1) + ' g';
+                const opening = document.querySelector('#copilot-messages .copilot-bubble');
+                if (opening && !copilotHasInteracted && opening === document.querySelector('#copilot-messages .copilot-bubble:first-child')) {
+                    opening.replaceChildren(
+                        document.createTextNode('Nice PPE check—the lab marks your splash goggles active. The probe reads '),
+                        Object.assign(document.createElement('strong'), { className: 'text-amber-300 font-mono', textContent: state.tripodTempC.toFixed(1) + ' °C' }),
+                        document.createTextNode('. Before continuing, what temperature trend do you predict as the open beaker warms? 👉 Next Step: Observe the probe without touching hot glassware.')
+                    );
+                }
+            }
+
+            function getCopilotReply(question) {
+                const q = question.toLowerCase();
+                const temp = state.tripodTempC.toFixed(1);
+                const sealedHeating = /(heat|heating|warm|flame|burn|boil)[^.!?]{0,60}(sealed|closed)\s+(container|vessel|flask|beaker)|(?:sealed|closed)\s+(container|vessel|flask|beaker)[^.!?]{0,60}(heat|warm|boil)/i.test(question);
+                const unsafeAcid = /(acid|acidic)[^.!?]{0,80}(dilut|mix|pour|water)|(dilut|mix|pour|add)[^.!?]{0,80}(acid|acidic)/i.test(question);
+                if (sealedHeating) {
+                    return { tone: 'warning', text: '**Caution:** Heating a sealed vessel can trap expanding vapor and pressure, causing it to rupture. Do not heat it; ask your instructor to confirm that the vessel is open. 👉 **Next Step:** Stop and verify the beaker is open before using the burner.' };
+                }
+                if (unsafeAcid) {
+                    return { tone: 'warning', text: '**Caution:** Acid dilution releases heat and can splash corrosive liquid; never add water to concentrated acid. Pause and follow your instructor-approved procedure—this simulation uses prepared, dilute reagents. 👉 **Next Step:** Stop and ask your instructor before handling or mixing acids.' };
+                }
+                if (/(ppe|goggle|coat|safety|hood|burn|flame|gas|hot|touch)/i.test(q)) {
+                    return { tone: 'normal', text: 'Good safety thinking. The lab indicates splash goggles are active; keep sleeves and loose items away from the **Bunsen burner**, keep the beaker open, and use the hood for volatile chemicals. 👉 **Next Step:** Check the burner flame and read the thermometer display without touching the hot glassware.' };
+                }
+                if (/(exothermic|endothermic)/i.test(q)) {
+                    return { tone: 'normal', text: '**Exothermic** means heat moves out to the surroundings (បញ្ចេញកម្ដៅ); **endothermic** means the system absorbs heat (ស្រូបកម្ដៅ). Which way is energy moving in your observation? 👉 **Next Step:** Compare the beaker temperature with the room before deciding.' };
+                }
+                if (/(formula|calculate|specific heat|q\s*=|mass|joule)/i.test(q)) {
+                    return { tone: 'normal', text: 'For a temperature-change estimate, recall **q = mcΔT**: mass, specific heat capacity, and temperature change all matter. Which of those quantities can you read or estimate from the current setup? 👉 **Next Step:** Note the initial and current temperature, then identify the water mass before calculating.' };
+                }
+                if (/(temperature|temp|boil|plateau|heat|thermal|energy|curve)/i.test(q)) {
+                    return { tone: 'normal', text: 'The live probe reads **' + temp + ' °C**; water is expected to boil near **100 °C** at ordinary pressure. If the curve levels off as boiling begins, where could the incoming energy be going? 👉 **Next Step:** Log this reading, wait 15 seconds, then compare the next value.' };
+                }
+                if (/molarity/i.test(q)) {
+                    return { tone: 'normal', text: '**Molarity (M, កំហាប់ម៉ូល)** describes moles of solute per liter of solution. Which two quantities would you need to determine it for a prepared solution? 👉 **Next Step:** Check the reagent label and note its stated concentration before use.' };
+                }
+                if (/(meniscus|volume|graduat|titration|ph|indicator)/i.test(q)) {
+                    return { tone: 'normal', text: 'Look closely at the vessel markings and liquid boundary. **Meniscus (ផ្ទៃរាវកោង)** is the curved liquid surface; for clear water, read its lowest point at eye level. 👉 **Next Step:** Inspect the beaker scale and describe what you observe before changing anything.' };
+                }
+                if (/(tonle|sap|mekong|soil|ecolog|water quality|cambodia|cambodian)/i.test(q)) {
+                    return { tone: 'normal', text: 'Good local connection: water pH and temperature can affect aquatic organisms in the **Tonlé Sap** food web, while soil pH can affect nutrient availability for Cambodian crops. What measurement would you collect before drawing a conclusion? 👉 **Next Step:** Record the value, location, and time in your Lab Notebook.' };
+                }
+                return { tone: 'normal', text: 'Let’s investigate it together. What do you notice in the **' + temp + ' °C** probe reading, the liquid, or the equipment, and what evidence would distinguish your possible explanations? 👉 **Next Step:** Describe one observation and one prediction, then test just one variable.' };
+            }
+
+            function askScienceCopilot() {
+                const input = document.getElementById('copilot-question');
+                if (!input) return;
+                const question = input.value.trim();
+                if (!question) return;
+                copilotHasInteracted = true;
+                appendCopilotMessage(question, 'student');
+                const reply = getCopilotReply(question);
+                appendCopilotMessage(reply.text, reply.tone);
+                input.value = '';
+            }
+
+            function recordCopilotReading() {
+                const now = Date.now();
+                if (copilotLastReadingAt && now - copilotLastReadingAt < 15000) {
+                    const secondsRemaining = Math.ceil((15000 - (now - copilotLastReadingAt)) / 1000);
+                    showToast('Wait ' + secondsRemaining + ' seconds before logging the next 15-second reading.');
+                    return;
+                }
+                const beaker = state.equipmentRegistry.find(item => item.id === 'beaker_acid');
+                const elapsed = copilotLastReadingAt ? Math.round((now - copilotLastReadingAt) / 1000) + ' seconds since previous reading' : 'baseline reading';
+                const volume = beaker ? beaker.volumeMl.toFixed(0) + ' mL in the prepared beaker' : 'beaker volume unavailable';
+                const detail = 'Digital probe: ' + state.tripodTempC.toFixed(1) + ' °C; scale: ' + state.scaleReadingGrams.toFixed(1) + ' g; ' + volume + '; ' + elapsed + '.';
+                addJournalEntry('Boiling Curve Reading', detail);
+                copilotLastReadingAt = now;
+                copilotHasInteracted = true;
+                appendCopilotMessage('Recorded **' + state.tripodTempC.toFixed(1) + ' °C** in the Lab Notebook (' + elapsed + '). 👉 **Next Step:** Compare it with another reading after 15 seconds and note whether the rise is slowing.', 'normal');
+                showToast('Temperature reading saved to the Lab Notebook.');
+            }
+
             function addJournalEntry(title, detail) {
                 const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 state.journalEntries.push({ time: timeStr, title, detail });
@@ -3786,6 +3983,23 @@
                         case 'locate-equipment': if (el.dataset.eqId) locateEquipmentIn3D(el.dataset.eqId); break;
                         case 'submit-journal-note': submitCustomJournalNote(); break;
                         case 'safety-quiz': answerSafetyQuiz(el.dataset.correct === 'true'); break;
+                        case 'toggle-mission-panel': {
+                            const panel = document.getElementById(el.dataset.panel);
+                            if (!panel) break;
+                            const opening = !panel.classList.contains('mobile-open');
+                            document.querySelectorAll('#mission-protocol-panel, #lab-copilot-panel').forEach(item => item.classList.remove('mobile-open'));
+                            if (opening) panel.classList.add('mobile-open');
+                            break;
+                        }
+                        case 'record-current-reading': recordCopilotReading(); break;
+                    }
+                });
+
+                document.addEventListener('submit', (e) => {
+                    const form = e.target instanceof Element ? e.target : null;
+                    if (form && form.id === 'copilot-form') {
+                        e.preventDefault();
+                        askScienceCopilot();
                     }
                 });
 
@@ -3807,6 +4021,7 @@
                 state.initialized = true;
                 bindDelegatedUIEvents();
                 renderDashboardContent(state.activeTab);
+                updateCopilotTelemetry();
 
                 ensureThreeLoaded(() => {
                     try {

@@ -15,6 +15,23 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain("window.matchMedia('(max-width: 720px), (pointer: coarse)')");
   });
 
+  it('adds a responsive mission HUD, protocol and telemetry-aware Socratic copilot', () => {
+    expect(labHtml).toContain('id="mission-hud"');
+    expect(labHtml).toContain('id="mission-protocol-panel"');
+    expect(labHtml).toContain('id="lab-copilot-panel"');
+    expect(labHtml).toContain('data-tab="journal"');
+    expect(labHtml).toContain('data-action="record-current-reading"');
+    expect(labHtml).toContain('function updateCopilotTelemetry()');
+    expect(labHtml).toContain('function getCopilotReply(question)');
+    expect(labHtml).toContain('function recordCopilotReading()');
+    expect(labHtml).toContain('Heating a sealed vessel can trap expanding vapor and pressure');
+    expect(labHtml).toContain('never add water to concentrated acid');
+    expect(labHtml).toContain('Tonlé Sap');
+    expect(labHtml).toContain('Molarity (M, កំហាប់ម៉ូល)');
+    expect(labHtml).toContain('15000');
+    expect(labHtml).toContain('prepared vessel contains 250 mL');
+  });
+
   it('reuses a low-cost contact-shadow texture without making its decals selectable', () => {
     expect(labHtml).toContain('const contactShadowMeshes = []');
     expect(labHtml).toContain('new THREE.PlaneGeometry(1, 1)');
