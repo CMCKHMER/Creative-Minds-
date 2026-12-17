@@ -30,7 +30,7 @@ const ok = (cond, label, extra = '') => {
   else { fail++; console.log(`FAIL  ${label}${extra ? ' — ' + extra : ''}`); }
 };
 
-// ── 1. static sweep across every public page ──────────────────────────────────────────
+// ── 1. static sweep across every public page ──────────────────────────────
 console.log('static · light backgrounds');
 const RE = /--bg:\s*#f8fafc|--bg:\s*#eef2f7|background(-color)?:\s*#eef2f7|background(-color)?:\s*#f8fafc|--bg:\s*#e2e8f0|--s2:\s*#eef2f7|--surface-2:\s*#eef2f7/;
 let off = 0, withLight = 0, prePaint = 0;
@@ -82,8 +82,11 @@ for (const [f, needle, label] of pins) {
   let sheetOverride = false, cardToken = false;
   for (const f of css(assets)) {
     const t = await readFile(join(DIST, 'assets', f), 'utf8');
-    if (t.includes('html.light .bg-white{background-color:#fbfcfe}')) sheetOverride = true;
-    if (t.includes('--cmc-l-card:rgba(255,255,255,.92)')) cardToken = true;
+    // minifiers keep custom-property values verbatim (spaces intact) while
+    // collapsing ordinary declarations — match on a fully flattened copy
+    const flat = t.replace(/\s+/g, '');
+    if (flat.includes('html.light.bg-white{background-color:#fbfcfe}')) sheetOverride = true;
+    if (flat.includes('--cmc-l-card:rgba(255,255,255,.92)')) cardToken = true;
   }
   ok(sheetOverride, 'built CSS re-skins solid bg-white under the light theme (near-white)');
   ok(cardToken, 'built CSS carries the glass raised-card token');
