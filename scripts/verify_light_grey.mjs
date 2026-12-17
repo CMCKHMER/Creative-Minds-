@@ -30,7 +30,7 @@ const ok = (cond, label, extra = '') => {
   else { fail++; console.log(`FAIL  ${label}${extra ? ' — ' + extra : ''}`); }
 };
 
-// ── 1. static sweep across every public page ──────────────────────────────
+// ── 1. static sweep across every public page ──────────────────────────────────────────
 console.log('static · light backgrounds');
 const RE = /--bg:\s*#f8fafc|--bg:\s*#eef2f7|background(-color)?:\s*#eef2f7|background(-color)?:\s*#f8fafc|--bg:\s*#e2e8f0|--s2:\s*#eef2f7|--surface-2:\s*#eef2f7/;
 let off = 0, withLight = 0, prePaint = 0;

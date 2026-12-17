@@ -1,0 +1,509 @@
+/* ============================================================
+   CMC LIGHT MODE REPAIR — finishing light-theme layer
+   ------------------------------------------------------------
+   Owner contract (Dec 2026): one light palette for the whole
+   shell, while the central 3D sphere stays dark and immersive.
+
+     page      #f4f7fc   soft silver-white
+     surface   #e8eff8   pale blue-grey
+     ink       #142b49   deep navy (headings + primary text)
+     secondary #526681   slate blue (muted text)
+     accent    #168bdb   electric blue (fills, borders, focus)
+     accent-ink#0f6fb3   deeper blue for small accent TEXT (AA)
+     border    #c9d8e8   pale blue-grey hairline
+     glass     translucent white + a soft shadow (no flat slabs)
+
+   WHY THIS FILE EXISTS
+   Three light palettes had accumulated over time and fought in
+   the cascade: the cream/gold "CMC LIGHT THEME" tokens in
+   index.css, the teal accent era in holographic-theme.css and
+   spotlight-carousel.css, and the blue-grey tokens in
+   cmc-system.css. This finishing skin re-anchors every light
+   token to the contract above and re-skins the components that
+   still carried off-palette hard-coded values.
+
+   RULES OF ENGAGEMENT
+   · Dark mode untouched: EVERY rule is scoped to html.light.
+     Nothing here matches html:not(.light), and the sphere
+     iframe, its page and deep-space-command.css are never
+     referenced.
+   · No new theme system: same mechanism as space-neon.css and
+     gold.css — an unlayered finishing sheet imported LAST from
+     main.tsx (after `import App`, so component-level CSS from
+     App's graph cannot out-cascade it on a tie).
+   · The sphere stays dark: nothing paints over the sphere
+     environment. Chips that float on it (rail orbs, identity)
+     keep the established milk-glass treatment with dark ink.
+   · No new animation, no layout, no logic — colors, borders,
+     backgrounds and shadows only.
+   ============================================================ */
+
+/* ---- 1. token re-anchor ------------------------------------------- */
+/* Later declaration wins the cascade for every var() consumer.
+   --iri-* is the master accent family (iridescent cards, holo
+   signals, marble veining); the holographic/spatial tokens are
+   re-pinned here because holographic-theme.css hard-codes them
+   in its own html.light block; --cmc-l-* retires the cream/gold
+   era from index.css's CMC LIGHT THEME block. */
+html.light {
+  --iri-a: #168bdb;
+  --iri-b: #0f6fb3;
+  --iri-c: #5a6fd6;
+  --iri-d: #0e9bb5;
+
+  --holo-cyan: #168bdb;
+  --holo-blue: #0f6fb3;
+  --holo-violet: #5a6fd6;
+  --holo-teal: #0e9bb5;
+  --holo-grid: rgba(22, 139, 219, .08);
+  --holo-line: rgba(22, 139, 219, .26);
+  --holo-learning: #168bdb;
+  --holo-ai: #5a6fd6;
+  --holo-achievement: #a86815;
+  --holo-community: #177e68;
+  --holo-danger: #b04455;
+
+  --spatial-cyan: #168bdb;
+  --spatial-blue: #0f6fb3;
+  --spatial-violet: #5a6fd6;
+  --spatial-magenta: #a9489d;
+  --spatial-wire: rgba(22, 139, 219, .3);
+
+  /* cream/gold era (index.css CMC LIGHT THEME block) */
+  --cmc-l-page: #f4f7fc;
+  --cmc-l-surface: #e8eff8;
+  --cmc-l-surface-2: #dce6f2;
+  --cmc-l-card: rgba(255, 255, 255, .92);
+  --cmc-l-border: #c9d8e8;
+  --cmc-l-ink: #142b49;
+  --cmc-l-text: #142b49;
+  --cmc-l-text-mid: #526681;
+  --cmc-l-text-soft: #526681;
+  --cmc-l-text-dim: #6e82a0;
+  --cmc-l-accent: #0f6fb3;
+}
+
+/* ---- 2. page base -------------------------------------------------- */
+/* future-learning.css paints body white in light mode; this later
+   sheet re-anchors the canvas to the contract page color. */
+html.light body {
+  background-color: #f4f7fc;
+  color: #142b49;
+}
+/* Solid Tailwind surfaces: cool near-white instead of warm cream,
+   so assignment paper and modal bodies sit in the silver family. */
+html.light .bg-white {
+  background-color: #fbfcfe;
+}
+html.light ::-webkit-scrollbar-track { background: #e1e9f3; }
+html.light ::-webkit-scrollbar-thumb { background: #b4c8dc; }
+html.light ::-webkit-scrollbar-thumb:hover { background: #8fb2d2; }
+/* Keep protected dark artwork zones exactly as they were. */
+html.light [data-keep-dark].bg-slate-950,
+html.light [data-keep-dark] .bg-slate-950 {
+  background-color: #020617;
+}
+
+/* ---- 3. main navigation header (component 1) ----------------------- */
+html.light .cmc-app .cmc-nav,
+html.light .cmc-app .cmc-nav.cmc-nav-scrolled {
+  color: #142b49 !important;
+  background: linear-gradient(145deg, rgba(250, 253, 255, .99), rgba(232, 239, 248, .98)) !important;
+  border-bottom: 1px solid #c9d8e8 !important;
+  box-shadow: 0 6px 22px rgba(20, 43, 73, .08), inset 0 1px #fff !important;
+}
+html.light .cmc-app .cmc-nav-link { color: #142b49; }
+html.light .cmc-app .cmc-nav-link:hover,
+html.light .cmc-app .cmc-nav-link:focus-visible {
+  color: #0f6fb3;
+  background: rgba(22, 139, 219, .09);
+  text-shadow: none;
+}
+html.light .cmc-app .cmc-nav-wordmark { color: #142b49 !important; text-shadow: none !important; }
+/* Search, icon buttons and the account pill: white glass on the rail. */
+html.light .cmc-app .cmc-nav :is([class*="bg-slate-900/90"], [class*="bg-slate-800/80"]) {
+  color: #142b49 !important;
+  background: rgba(255, 255, 255, .92) !important;
+  border-color: #c9d8e8 !important;
+  box-shadow: 0 3px 10px rgba(20, 43, 73, .08) !important;
+}
+html.light .cmc-app .cmc-nav .cmc-nav-search {
+  color: #142b49 !important;
+  background: #fbfcfe !important;
+  border-color: #c9d8e8 !important;
+}
+html.light .cmc-app .cmc-nav .cmc-nav-search:hover { background: #fff !important; }
+/* Primary CTA: deep electric blue with white label (AA at both stops). */
+html.light .cmc-app .cmc-nav .cmc-nav-signup,
+html.light .cmc-app .cmc-btn-primary {
+  background: linear-gradient(120deg, #0f6fb3, #1371c7) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px -8px rgba(15, 111, 179, .55), inset 0 1px rgba(255, 255, 255, .25) !important;
+}
+html.light .cmc-app .cmc-btn-primary:hover,
+html.light .cmc-app .cmc-btn-primary:focus-visible {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 20px -8px rgba(15, 111, 179, .65), inset 0 1px rgba(255, 255, 255, .3) !important;
+}
+/* Ghost + page-bar secondary actions: white faces, contract borders. */
+html.light .cmc-app :is(.cmc-page-bar-back, .cmc-page-bar-steps :where(a), .cmc-page-more-all):not(.cmc-btn-primary) {
+  border-color: #c9d8e8 !important;
+  background: rgba(255, 255, 255, .9) !important;
+  color: #142b49 !important;
+}
+
+/* ---- 4. announcement banner (component 2) -------------------------- */
+/* The top bar was marked data-keep-dark with a cyan→purple neon
+   gradient — the loudest light-mode clash. It now wears the blue
+   family; white text stays ≥ 4.5:1 on every stop. */
+html.light .cmc-app .cmc-topbar {
+  background: linear-gradient(100deg, #0d62a8, #1371c7 60%, #168bdb) !important;
+  color: #fff !important;
+}
+html.light .cmc-app .cmc-topbar .text-white\/75 { color: rgba(255, 255, 255, .85) !important; }
+html.light .cmc-app .cmc-topbar a:hover { color: #dbeeff !important; }
+html.light .cmc-app .cmc-topbar [class*="bg-white/20"] {
+  background: rgba(255, 255, 255, .22) !important;
+  color: #fff !important;
+}
+
+/* ---- 5. knowledge galaxy chrome: Explore Galaxy + zoom/reset ------- */
+/* (components 3 and 8). Only UI chrome changes; the map's own
+   constellation hues (--hue-*) are sector colors and stay. */
+html.light .cmc-app .cmc-galaxy {
+  --gal-gold: #168bdb;
+  --gal-gold-soft: rgba(22, 139, 219, .13);
+  --gal-line: rgba(20, 43, 73, .16);
+  --gal-line-2: rgba(20, 43, 73, .32);
+  --gal-glass: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(232, 239, 248, .88));
+}
+/* The Explore Galaxy / map toggle: gold → electric blue, white label. */
+html.light .cmc-app .cmc-galaxy-controls button:first-child {
+  color: #fff;
+  border-color: #0f6fb3;
+  background-color: #168bdb;
+}
+html.light .cmc-app .cmc-galaxy-controls button:first-child:hover {
+  color: #fff;
+  background-color: #0f6fb3;
+  border-color: #0b5c9c;
+}
+html.light .cmc-app .cmc-galaxy-controls {
+  background-color: rgba(255, 255, 255, .9);
+  border-color: #c9d8e8;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 14px -12px rgba(20, 43, 73, .4);
+}
+html.light .cmc-app .cmc-galaxy-controls button:hover {
+  background-color: rgba(22, 139, 219, .13);
+  color: #142b49;
+}
+html.light .cmc-app .cmc-galaxy-empty-cta:hover,
+html.light .cmc-app .cmc-galaxy-open:hover { color: #fff; }
+html.light .cmc-app .cmc-galaxy-trail {
+  border-color: rgba(22, 139, 219, .32);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .96), rgba(240, 246, 252, .96));
+  box-shadow: 0 14px 30px -26px rgba(20, 43, 73, .4), inset 0 1px 0 #fff;
+}
+html.light .cmc-app .cmc-galaxy-trail button[data-last] { color: #0f6fb3; }
+html.light .cmc-app .cmc-galaxy-band-chip {
+  background: rgba(255, 255, 255, .92);
+  border-color: #c9d8e8;
+  color: #142b49;
+}
+html.light .cmc-app .cmc-galaxy-tip,
+html.light .cmc-app .cmc-galaxy-minimap,
+html.light .cmc-app .cmc-galaxy-no-hit {
+  border-color: #c9d8e8;
+}
+
+/* ---- 6. CMC Spotlight panel (component 5) -------------------------- */
+/* Retires the teal era (#1684a8 / #11677e / #175c76 …) for the
+   contract palette, keeping the holographic geometry. */
+html.light .cmc-spotlight__panel {
+  background: #f4f7fc;
+  box-shadow: 0 18px 46px rgba(20, 43, 73, .18), 0 0 22px rgba(22, 139, 219, .16);
+}
+html.light .cmc-spotlight__art-shade {
+  background: linear-gradient(90deg, rgba(244, 247, 252, 1) 0%, rgba(232, 239, 248, .82) 40%, rgba(232, 239, 248, .4) 72%, rgba(211, 231, 249, .2) 100%);
+}
+html.light .cmc-spotlight__panel::before { border-color: rgba(22, 139, 219, .32); box-shadow: inset 0 0 16px rgba(22, 139, 219, .14); }
+html.light .cmc-spotlight__frame { filter: drop-shadow(0 0 2px rgba(22, 139, 219, .4)); }
+html.light .cmc-spotlight__frame polygon { stroke: #168bdb; }
+html.light .cmc-spotlight__header {
+  background: rgba(255, 255, 255, .94);
+  border-color: #c9d8e8;
+  color: #142b49;
+}
+html.light .cmc-spotlight__header > span:first-child { color: #142b49; }
+html.light .cmc-spotlight__header .cmc-spotlight__position {
+  background: #e8eff8;
+  border-color: #c9d8e8;
+  color: #142b49;
+}
+html.light .cmc-spotlight__header button { color: #142b49; }
+html.light .cmc-spotlight__header button:hover,
+html.light .cmc-spotlight__controls button:hover { background: rgba(22, 139, 219, .12); }
+html.light .cmc-spotlight__eyebrow { color: #0f6fb3; }
+html.light .cmc-spotlight__eyebrow--fresh { color: #a86815; }
+html.light .cmc-spotlight__eyebrow--fresh i { background: #a86815; box-shadow: 0 0 8px rgba(168, 104, 21, .4); }
+html.light .cmc-spotlight__slide h2 { color: #142b49; text-shadow: none; }
+html.light .cmc-spotlight__slide p { color: #526681; }
+html.light .cmc-spotlight__controls { background: rgba(244, 247, 252, .92); }
+html.light .cmc-spotlight__controls button { color: #142b49; }
+html.light .cmc-spotlight__dots span { background: #a9bcd2; }
+html.light .cmc-spotlight__dots button[aria-pressed='true'] span { background: #168bdb; box-shadow: 0 0 9px rgba(22, 139, 219, .5); }
+html.light .cmc-spotlight__cta {
+  border-color: rgba(15, 111, 179, .5);
+  background: linear-gradient(120deg, #1371c7, #0f6fb3);
+  box-shadow: 0 0 17px rgba(22, 139, 219, .35), inset 0 1px rgba(255, 255, 255, .35);
+  color: #fff;
+}
+html.light .cmc-spotlight__dock {
+  color: #142b49;
+  background: linear-gradient(110deg, #fbfcfe, #e8eff8);
+  border-color: #c9d8e8;
+}
+html.light .cmc-spotlight__dock-copy small,
+html.light .cmc-spotlight__discover { color: #0f6fb3; }
+html.light .cmc-spotlight__spark {
+  color: #0f6fb3;
+  background: #e8eff8;
+  border-color: #c9d8e8;
+  box-shadow: none;
+}
+html.light .cmc-spotlight__spark--fresh { color: #a86815; background: #f6ecdc; border-color: #d8b98c; }
+html.light .cmc-spotlight__dock-tag { color: #a86815; }
+html.light .cmc-spotlight button:focus-visible { outline-color: #0f6fb3; }
+
+/* ---- 7. AI Core voice control (component 6) ------------------------- */
+/* .cmc-palette had a dark-only skin in motion.css: in light mode it
+   stayed a dark slab over the dark sphere. Give it the glass panel
+   the rest of the shell uses. */
+html.light .cmc-palette-backdrop { background: rgba(24, 43, 73, .38); }
+html.light .cmc-palette {
+  border-color: #c9d8e8;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .97), rgba(240, 246, 252, .97));
+  color: #142b49;
+  box-shadow: 0 30px 90px -30px rgba(20, 43, 73, .4), 0 0 0 1px rgba(255, 255, 255, .6), inset 0 1px 0 #fff;
+}
+html.light .cmc-palette-input { border-bottom-color: #c9d8e8; color: #142b49; }
+html.light .cmc-palette-input input::placeholder { color: rgba(82, 102, 129, .65); }
+html.light .cmc-palette-clear { color: #526681; background: #e8eff8; }
+html.light .cmc-palette-clear:hover { background: #dce6f2; color: #142b49; }
+html.light .cmc-palette-kbd,
+html.light .cmc-palette-foot kbd { border-color: #c9d8e8; color: #526681; }
+html.light .cmc-palette-heading { color: #526681; }
+html.light .cmc-palette-row { color: #142b49; }
+html.light .cmc-palette-row:hover { background: #e8eff8; }
+html.light .cmc-palette-row.is-active {
+  background: rgba(22, 139, 219, .1);
+  box-shadow: inset 2px 0 0 #168bdb;
+}
+html.light .cmc-palette-row-title mark {
+  background: rgba(22, 139, 219, .18);
+  color: #0f5a8f;
+}
+html.light .cmc-palette-row-sub { color: #526681; }
+html.light .cmc-palette-empty { color: #526681; }
+html.light .cmc-palette-foot { border-top-color: #c9d8e8; color: #526681; }
+/* Core guide header + mic row inside the palette. */
+html.light .cmc-core-guide strong { color: #142b49; }
+html.light .cmc-core-guide p { color: #526681; }
+html.light .cmc-core-guide button { border: 1px solid #c9d8e8; color: #526681; }
+html.light .cmc-core-guide button:hover { background: #e8eff8; color: #142b49; }
+html.light .cmc-core-prompts button { border-color: #c9d8e8; color: #0f6fb3; background: rgba(255, 255, 255, .85); }
+html.light .cmc-core-prompts button:hover { background: #e8eff8; color: #142b49; }
+
+/* ---- 8. Universe Activity ticker (component 7) ---------------------- */
+html.light .cmc-universe-feed {
+  --signal-ink: #142b49;
+  --signal-muted: #526681;
+  --signal-stat: #0f6fb3;
+  --signal-panel: rgba(255, 255, 255, .96);
+  --signal-border: #c9d8e8;
+}
+html.light .cmc-app [aria-label='Live activity ticker'] {
+  color: #142b49 !important;
+  border-top-color: #c9d8e8 !important;
+  background: linear-gradient(90deg, rgba(250, 252, 255, .98), rgba(232, 239, 248, .98) 52%, rgba(250, 252, 255, .98)) !important;
+  box-shadow: 0 -10px 28px rgba(20, 43, 73, .1), 0 -1px 0 #fff inset !important;
+}
+html.light .cmc-app [aria-label='Live activity ticker'] [class*="border-white/10"] { border-color: rgba(20, 43, 73, .12) !important; }
+
+/* ---- 9. floating rail orbs + sphere labels (components 9, step 4) --- */
+/* core-living-motion.css paints these planets with !important in
+   both themes; this later block wins the tie and re-skins them as
+   pale glass orbs with navy ink — readable chips on the dark scene. */
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) {
+  border: 1px solid rgba(20, 43, 73, .2) !important;
+  background:
+    radial-gradient(circle at 30% 24%, #fff 0%, rgba(255, 255, 255, 0) 32%),
+    linear-gradient(150deg, rgba(255, 255, 255, .97), rgba(228, 238, 249, .92) 62%, rgba(201, 216, 232, .94)) !important;
+  box-shadow: inset 0 1px 2px #fff, inset -7px -10px 16px rgba(20, 43, 73, .1), 0 10px 20px -10px rgba(20, 43, 73, .4), 0 0 14px rgba(22, 139, 219, .22) !important;
+  color: #142b49 !important;
+  text-shadow: none;
+}
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):is(:hover, :focus-visible) {
+  border-color: rgba(22, 139, 219, .55) !important;
+  box-shadow: inset 0 1px 2px #fff, inset -7px -10px 16px rgba(20, 43, 73, .08), 0 10px 22px -10px rgba(20, 43, 73, .42), 0 0 20px rgba(22, 139, 219, .4) !important;
+}
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node__icon, .cmc-intelligence-module__icon) {
+  color: #0f6fb3 !important;
+}
+/* Step 4: identity, layer kickers and telemetry keep their white halo
+   so every word stays legible over the moving scene — ink unified. */
+html.light .cmc-app[data-route='home'] .cmc-intelligence-identity,
+html.light .cmc-app[data-route='home'] .cmc-intelligence-identity :is(.cmc-intelligence-title, .cmc-intelligence-subtitle, .cmc-intelligence-kicker) {
+  color: #142b49 !important;
+  text-shadow: 0 1px 4px rgba(255, 255, 255, .98), 0 0 14px rgba(255, 255, 255, .9), 0 0 26px rgba(255, 255, 255, .7) !important;
+}
+html.light .cmc-app[data-route='home'] .cmc-intelligence-telemetry {
+  color: #526681;
+  text-shadow: 0 1px 4px rgba(255, 255, 255, .95), 0 0 12px rgba(255, 255, 255, .85);
+}
+html.light .cmc-app[data-route='home'] .cmc-intelligence-telemetry strong { color: #0f6fb3; }
+html.light .cmc-app .cmc-intelligence-node__layer { color: #0f6fb3; }
+html.light .cmc-app .cmc-intelligence-node__label {
+  color: #142b49;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, .95), 0 0 8px rgba(255, 255, 255, .8);
+}
+html.light .cmc-app .cmc-intelligence-prompt { color: #526681; text-shadow: 0 1px 6px rgba(255, 255, 255, .9); }
+html.light .cmc-app .cmc-intelligence-prompt b { color: #0f6fb3; }
+/* Live-news Earth chip floats on the sphere too. */
+html.light .cmc-news-earth-launch { color: #142b49; text-shadow: 0 1px 5px rgba(255, 255, 255, .95), 0 0 12px rgba(255, 255, 255, .85); }
+html.light .cmc-news-earth-launch__meta { color: #142b49; }
+html.light .cmc-news-earth-launch__count { color: #526681; }
+
+/* ---- 10. dropdowns, menus and dialogs (component 10) ----------------- */
+/* Account menu (holds the Flight Log) — readable-shell.css light rules
+   re-anchored to the contract. */
+html.light .cmc-app .cmc-account-menu {
+  background: linear-gradient(145deg, rgba(252, 254, 255, .98), rgba(232, 239, 248, .97)) !important;
+  border-color: #c9d8e8 !important;
+  color: #142b49;
+  box-shadow: inset 0 1px #fff, 0 18px 42px rgba(20, 43, 73, .16), 0 3px 9px rgba(20, 43, 73, .1) !important;
+}
+html.light .cmc-app .cmc-account-menu > :is(a, button) { color: #142b49 !important; }
+html.light .cmc-app .cmc-account-menu > :is(a, button):is(:hover, :focus-visible) {
+  background: rgba(22, 139, 219, .1) !important;
+  color: #142b49 !important;
+  border-color: rgba(22, 139, 219, .35) !important;
+}
+html.light .cmc-app .cmc-account-menu .cmc-knowledge-profile {
+  background: linear-gradient(150deg, #fff, #e8eff8) !important;
+  border-color: #c9d8e8 !important;
+  color: #142b49;
+  box-shadow: inset 0 1px #fff, 0 4px 12px rgba(20, 43, 73, .08);
+}
+html.light .cmc-app .cmc-account-menu .cmc-knowledge-profile :is(dt, p) { color: #526681; }
+html.light .cmc-app .cmc-account-menu .cmc-knowledge-profile a { color: #0f6fb3; }
+html.light .cmc-app .cmc-account-menu :is(a, button):focus-visible { outline-color: #0f6fb3; }
+html.light .cmc-app .cmc-account-menu .text-emerald-300 { color: #177e68 !important; }
+/* Quick drawer (quick navigation panel). */
+html.light .cmc-app .cmc-qdrawer-panel {
+  background: linear-gradient(165deg, rgba(252, 254, 255, .99), rgba(236, 242, 249, .99)) !important;
+  border-right-color: #c9d8e8 !important;
+  box-shadow: 24px 0 64px -28px rgba(20, 43, 73, .22) !important;
+}
+html.light .cmc-app .cmc-qdrawer-header,
+html.light .cmc-app .cmc-qdrawer-search-wrap {
+  border-color: #c9d8e8 !important;
+  background: rgba(255, 255, 255, .6) !important;
+}
+html.light .cmc-app .cmc-qdrawer-search {
+  border-color: #c9d8e8 !important;
+  background: #fbfcfe !important;
+  box-shadow: inset 0 1px 3px rgba(20, 43, 73, .06) !important;
+}
+html.light .cmc-app .cmc-qdrawer-icon,
+html.light .cmc-app .cmc-qdrawer-logo {
+  border-color: rgba(22, 139, 219, .4) !important;
+  background: linear-gradient(145deg, #fff, #e8eff8 58%, rgba(22, 139, 219, .12)) !important;
+  color: #0f6fb3 !important;
+  box-shadow: inset 0 1px #fff, 0 4px 14px rgba(22, 139, 219, .14) !important;
+}
+html.light .cmc-app .cmc-qdrawer-pill {
+  border-color: rgba(22, 139, 219, .35) !important;
+  background: linear-gradient(120deg, rgba(22, 139, 219, .1), rgba(90, 111, 214, .1)) !important;
+  color: #0f6fb3 !important;
+}
+html.light .cmc-app .cmc-qdrawer-btn .cmc-qdrawer-arrow {
+  color: #0f6fb3;
+  border-color: rgba(22, 139, 219, .45);
+  background: rgba(255, 255, 255, .85);
+  box-shadow: 0 2px 8px rgba(20, 43, 73, .1);
+}
+html.light .cmc-app .cmc-qdrawer-btn:hover .cmc-qdrawer-arrow { color: #fff; background: #168bdb; border-color: #0f6fb3; }
+/* Modals and dropdown dialogs: the spatial skin stripped their fill;
+   light mode gets it back as translucent white glass so dark ink never
+   sits directly on the dark sphere. */
+html.light .cmc-app [role='dialog'] > .relative[class*='rounded-'],
+html.light .cmc-app [role='dialog'] > div.relative[class*='border'] {
+  border-color: #c9d8e8 !important;
+  background-color: rgba(252, 254, 255, .97) !important;
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, .98), rgba(240, 246, 252, .97)) !important;
+  box-shadow: inset 0 1px #fff, 0 28px 80px rgba(20, 43, 73, .3), 0 0 28px rgba(22, 139, 219, .1) !important;
+}
+/* Star Atlas entry chips + teacher tool cards. */
+html.light .cmc-atlas-entry { background: #fbfcfe; border-color: #c9d8e8; color: #142b49; }
+html.light .cmc-atlas-filter select { background: #fbfcfe; border-color: #c9d8e8; color: #142b49; }
+html.light .cmc-teacher-tool-card { border-color: #c9d8e8; }
+html.light .cmc-teacher-tool-card > div:first-child p { color: #526681; }
+
+/* ---- 11. accent leftovers sweep -------------------------------------- */
+/* Hard-coded teal/gold literals from earlier eras that don't flow
+   through the tokens re-anchored in section 1. */
+html.light .cmc-app .cmc-intelligence-orbit circle { fill: #168bdb; }
+html.light .cmc-app .cmc-intelligence-orbit--cyan { stroke: rgba(22, 139, 219, .36); }
+html.light .cmc-app .cmc-intelligence-orbit--violet { stroke: rgba(90, 111, 214, .34); }
+html.light .cmc-app .cmc-intelligence-routes path { stroke: rgba(22, 139, 219, .36); }
+html.light .cmc-core-node--ai { --core-accent: #168bdb; }
+html.light .cmc-core-node--teacher { --core-accent: #0e9bb5; }
+html.light .cmc-core-node--core { --core-accent: #5a6fd6; }
+html.light .cmc-core-node--student { --core-accent: #1371c7; }
+html.light .cmc-core-node--content { --core-accent: #a86815; }
+html.light .cmc-core-map__eyebrow { color: #0f6fb3; }
+html.light .cmc-core-map__heading h2 span { color: #0f6fb3; }
+html.light #toefl-junior-assessments {
+  --assessment-cyan: #0f6fb3;
+  --assessment-violet: #5a6fd6;
+  --assessment-magenta: #a9489d;
+}
+html.light .cmc-app .cmc-game-card-3d .text-cyan-200 { color: #0f6fb3 !important; }
+/* Neon-blue marble small links: same hue family, AA ink. */
+html.light .cmc-marble-btn {
+  border-color: rgba(15, 111, 179, .45);
+  color: #0b2e4c;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 45%),
+    radial-gradient(130% 190% at 12% 16%, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, 0) 42%),
+    conic-gradient(from 210deg at 70% 80%, rgba(22, 139, 219, .4), rgba(15, 111, 179, .25) 90deg, rgba(90, 111, 214, .2) 180deg, rgba(22, 139, 219, .4) 360deg),
+    linear-gradient(158deg, #6fb6e8 0%, #3d92d4 40%, #2e82c6 75%, #5fa8e0 100%);
+}
+html.light .cmc-marble-btn:hover { box-shadow: 0 16px 34px -10px rgba(15, 111, 179, .6), inset 0 1px 0 rgba(255, 255, 255, .85); }
+html.light .cmc-marble-btn:focus-visible { outline-color: #0f6fb3; }
+html.light .cmc-network-footer a.cmc-marble-btn,
+html.light .cmc-network-footer a.cmc-marble-btn:hover { color: #0b2e4c !important; }
+html.light .cmc-network-footer div.flex.items-center.gap-4 > a[href="#privacy-notice"],
+html.light .cmc-network-footer div.flex.items-center.gap-4 > a[href="#toefl-mini-test"] {
+  border-color: rgba(15, 111, 179, .45);
+  color: #0b2e4c !important;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(158deg, #6fb6e8 0%, #3d92d4 40%, #2e82c6 75%, #5fa8e0 100%);
+}
+/* Core connection captions + assessment open links. */
+html.light .cmc-app[data-route='home'] .cmc-core-connection__line { stroke: rgba(15, 111, 179, .6); }
+html.light .cmc-app[data-route='home'] .cmc-core-connection__caption { fill: #142b49; stroke: rgba(255, 255, 255, .95); }
+html.light .cmc-app[data-route='home'] .cmc-core-connection__caption tspan + tspan { fill: #526681; }
+html.light .cmc-app .cmc-assessment-open { color: #0f6fb3 !important; }
+html.light .cmc-app .cmc-assessment-skill--listening { color: #0f6fb3; }
+html.light .cmc-app .cmc-assessment-skill--speaking { color: #5a6fd6; }
+
+/* ---- 12. focus + contrast guardrails ---------------------------------- */
+html.light .cmc-app :focus-visible { outline-color: #168bdb; }
+/* [data-keep-dark] artwork keeps dark-surface text tones in light mode. */
+html.light [data-keep-dark] .text-slate-200,
+html.light [data-keep-dark] .text-slate-300 { color: #cbd5e1; }
+html.light [data-keep-dark] .text-slate-700 { color: #cbd5e1; }
