@@ -10,6 +10,7 @@
  * Never invents student names, fictitious activity counts, or fake awards.
  */
 import { TICKER_HIGHLIGHTS, type TickerHighlight } from '../data/tickerHighlights';
+import { correctKnownTitleTypos } from './correctKnownTitleTypos';
 import { teaserAge, type AnnouncementTeaser } from './announcementTeaser';
 import type { Achievement } from './progress';
 import { findPage, KHMER_SUBJECT_PAGES } from './sitePages';
@@ -237,7 +238,7 @@ export function buildSpotlightDeck(input: SpotlightFeedInput = {}): SpotlightSli
   const push = (slide: SpotlightSlide) => {
     if (deck.length >= maxSlides || usedIds.has(slide.id)) return;
     usedIds.add(slide.id);
-    deck.push(slide);
+    deck.push({ ...slide, title: correctKnownTitleTypos(slide.title) });
   };
 
   // 1. Brand-new learner achievements unlocked during this session.

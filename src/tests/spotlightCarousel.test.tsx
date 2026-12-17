@@ -175,6 +175,13 @@ describe('home spotlight', () => {
     expect(deck[0].fresh).toBe(true);
   });
 
+  it('corrects legacy dispatch typos before showing Spotlight titles', () => {
+    const deck = buildSpotlightDeck({
+      announcements: [{ id: 'dispatch-typo', title: 'seecurity patches', pinned: true, createdAt: Date.now() }],
+    });
+    expect(deck[0].title).toBe('Security Patches');
+  });
+
   it('skips duplicate fallback fetches when TickerBanner already synced live data', async () => {
     vi.useFakeTimers();
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);

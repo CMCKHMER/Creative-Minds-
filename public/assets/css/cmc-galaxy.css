@@ -70,10 +70,10 @@ html.light .cmc-galaxy-link[data-discovered] strong::after { color:#116543; }
   inset: var(--galaxy-controls-top) 0 auto;
   z-index: 8;
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   align-items: start;
   gap: 7px;
-  padding-inline: clamp(12px, 3vw, 36px);
+  padding-inline: clamp(16px, 3vw, 36px) 12px;
   pointer-events: none;
 }
 html.light .galaxy-flight { --flight-face: #f7faff; --flight-ink: #132747; --flight-copy: #334b66; }
@@ -240,7 +240,7 @@ html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: v
 #galaxy-core:focus-visible { outline: 2px solid #99e9ff; outline-offset: 3px; }
 @media (max-width: 699px) {
   html.galaxy-exploring #galaxy-core span { top: 64%; width: 57px; white-space: normal; text-align: center; letter-spacing: .1em; }
-  .galaxy-flight { justify-content: center; padding-inline: 8px; }
+  .galaxy-flight { justify-content: flex-start; padding-inline: 12px; }
 }
 html.light #galaxy-core:focus-visible { outline-color: #164477; }
 

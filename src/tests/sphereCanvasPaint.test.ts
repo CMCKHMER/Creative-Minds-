@@ -100,7 +100,7 @@ describe('sphere readability over the live canvas', () => {
     expect(spherePage).toContain('var sceneCenterX = (sceneCenter.x * 0.5 + 0.5) * w');
     expect(spherePage).toContain('if (lightTheme && d.nameShown) op = Math.max(op, d.surface');
     expect(spherePage).toContain('.node-label{max-width:min(72vw,250px);white-space:normal;padding-bottom:8px;text-align:center}');
-    expect(spherePage).toContain('-webkit-text-stroke:.25px rgba(2,6,16,.82)');
+    expect(spherePage).toContain('-webkit-text-stroke:.45px rgba(2,6,16,.95)');
   });
 
   it('adds lightweight holographic destination-card styling without canvas blur', () => {
