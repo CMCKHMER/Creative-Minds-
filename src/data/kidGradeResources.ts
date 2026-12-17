@@ -1,4 +1,4 @@
-export type KidMaterialKind = 'Course syllabus' | 'Vocabulary list' | 'Dictation worksheet' | 'Review test' | 'Unscramble sheet' | 'Sentence unscramble' | 'Online homework';
+export type KidMaterialKind = 'Course syllabus' | 'Vocabulary list' | 'Dictation worksheet' | 'Review test' | 'Unscramble sheet' | 'Sentence unscramble' | 'Online homework' | 'Worksheet folder';
 
 export interface KidGradeMaterial {
   id: string;
@@ -454,7 +454,23 @@ const kidGradeResources = ([
   plannedGrade(9),
   plannedGrade(10),
   { grade: 11, status: 'available', materials: kid11Resources },
-  plannedGrade(12),
+  {
+    grade: 12,
+    status: 'available',
+    materials: [{
+      id: 'kid-12-reading-test-folder',
+      title: 'Kid 12 Worksheet',
+      kind: 'Worksheet folder',
+      description: 'Open the shared folder of Kid 12 reading tests in Google Drive.',
+      href: 'https://drive.google.com/drive/folders/1p2-06oELUIEqi_cUkb3uJmDrO9zUkZsr?usp=sharing',
+    }, {
+      id: 'kid-12-speaking-test-folder',
+      title: 'Kid 12 Speaking Test',
+      kind: 'Worksheet folder',
+      description: 'Open the shared folder of Kid 12 speaking tests in Google Drive.',
+      href: 'https://drive.google.com/drive/folders/14fWnF73JIm3XzI-RUE9dhefIoxhOURbY?usp=drive_link',
+    }],
+  },
 ].sort((a, b) => a.grade - b.grade)) as KidGradeResource[];
 
 export const KID_GRADE_RESOURCES: KidGradeResource[] = kidGradeResources;

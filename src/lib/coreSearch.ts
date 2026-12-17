@@ -31,12 +31,12 @@ const bridgePage: SitePage = {
 const khmerArchivePages = {
   hub: {
     id: 'khmer-history', title: 'Khmer History Archive',
-    blurb: 'Explore Cambodia through five eras from Origins to Modern Cambodia with 3D reconstructions.',
+    blurb: 'Explore five historical chambers and nine focused learning threads, linked to existing maps, evidence, archives, and landmark exhibits.',
     group: 'programs', icon: 'library', kind: 'standalone',
   },
   timeline: {
     id: 'khmer-time-archive', title: 'Khmer Time Archive',
-    blurb: 'Interactive 5-era timeline chamber covering Origins, Early Kingdoms, Angkor, Middle Period, and Modern Cambodia.',
+    blurb: 'Interactive archive with five historical chambers and nine focused learning threads, plus linked evidence, maps, and exhibits.',
     group: 'programs', icon: 'book', kind: 'standalone',
   },
   origins: {
@@ -103,7 +103,9 @@ const extraPagesById: Readonly<Record<string, SitePage>> = (() => {
       map[id] = {
         id,
         title: spec.title,
-        blurb: 'Interactive public exhibit in the Khmer History Archive.',
+        blurb: id === 'memory-archive'
+          ? 'Historical records and remembrance resources for Cambodia 1975–1979.'
+          : 'Interactive public exhibit in the Khmer History Archive.',
         group: 'programs',
         icon: 'library',
         kind: 'standalone',
@@ -154,6 +156,7 @@ function highlightTargetRoute(href: string): string {
 export function searchCore(query: string): SearchHit[] {
   if (!query.trim()) return [];
   const normalized = normalizeCoreQuery(query);
+  const isCambodiaMemoryQuery = /\b(khmer rouge|genocide|eccc|tuol sleng|s-?21|democratic kampuchea|memory archive)\b/.test(normalized);
   const vocab = getCoreVocabulary();
   const rawWords: string[] = normalized ? normalized.split(' ').filter(Boolean) : [];
   const words = rawWords.map((w) => snapTokenToVocabulary(w, vocab));
@@ -195,6 +198,18 @@ export function searchCore(query: string): SearchHit[] {
   } else if (has('game', 'games', 'arcade') && has('learning', 'recommend', 'arcade', 'challenge', 'play', 'fun', 'vocabulary', 'grammar', 'reading', 'memory', 'logic', 'reflex', 'reflexes')) {
     recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'brain-lounge' : 'games');
     recommend(has('arcade', 'memory', 'logic', 'reflex', 'reflexes') ? 'games' : 'brain-lounge');
+  } else if (isCambodiaMemoryQuery || has('rouge', 'genocide', 'eccc', 'tuol', 'sleng', 's21', 'kampuchea') || (has('memory') && has('archive', 'cambodia', 'khmer', '1975', '1979'))) {
+    curated.push(findAnyCorePage('memory-archive')!, khmerArchivePages.timeline, khmerArchivePages.hub);
+  } else if (has('civilization', 'civilizations') && has('cambodia', 'cambodian', 'khmer')) {
+    curated.push(khmerArchivePages.timeline, khmerArchivePages.origins, khmerArchivePages.map3d, khmerArchivePages.hub);
+  } else if (has('independence') && has('political', 'change')) {
+    curated.push(khmerArchivePages.timeline, khmerArchivePages.independenceMonument, khmerArchivePages.hub);
+  } else if (has('post') && has('angkor')) {
+    curated.push(khmerArchivePages.timeline, khmerArchivePages.hub, khmerArchivePages.map3d);
+  } else if (has('french', 'colonial', 'protectorate') && has('cambodia', 'cambodian', 'khmer', 'history', 'archive', 'independence', 'protectorate')) {
+    curated.push(khmerArchivePages.timeline, khmerArchivePages.hub, khmerArchivePages.phnomPenh);
+  } else if (has('recovery', 'contemporary', 'peace') && has('cambodia', 'cambodian', 'khmer', 'history', 'archive', '1991', '1993')) {
+    curated.push(khmerArchivePages.timeline, khmerArchivePages.hub, khmerArchivePages.map3d);
   } else if (has('preah', 'vihear', 'sikharesvara', 'dangrek', 'escarpment')) {
     curated.push(khmerArchivePages.preahVihear, khmerArchivePages.timeline, khmerArchivePages.hub);
   } else if (has('angkor', 'prasat', 'devata', 'bayon', 'apsara', 'quincunx', 'baray', 'laterite', 'lidar', 'suryavarman', 'jayavarman', 'moat')) {
@@ -217,7 +232,7 @@ export function searchCore(query: string): SearchHit[] {
     curated.push(khmerArchivePages.origins, khmerArchivePages.timeline, khmerArchivePages.map3d, khmerArchivePages.hub);
   } else if (has('khmer', 'cambodian', 'funan', 'chenla', 'oudong', 'lovek') || (has('cambodia') && has('history', 'archive', 'origins', 'prehistoric', 'heritage', 'temple', 'temples', 'ruins', '3d', 'timeline', 'flag', 'map', 'eras'))) {
     curated.push(
-      has('timeline', 'eras', 'chamber') ? khmerArchivePages.timeline : khmerArchivePages.hub,
+      has('timeline', 'eras', 'chamber', 'funan', 'chenla', 'oudong', 'lovek') ? khmerArchivePages.timeline : khmerArchivePages.hub,
       khmerArchivePages.watPhnom,
       khmerArchivePages.independenceMonument,
       khmerArchivePages.timeline,

@@ -10,7 +10,6 @@ import { clearPersistedSession } from '../lib/firebaseAuth';
 import { sessionAccountTitle, sessionBadgeLabel } from '../lib/userProfile';
 import { requestAuth } from '../lib/authPrompt';
 import { ThemeToggle } from './ThemeToggle';
-import { SpinLogo } from './SpinLogo';
 import { KnowledgeProfile } from './KnowledgeProfile';
 import { AvatarBadge } from './AvatarBadge';
 import { useAvatar } from '../hooks/useAvatar';
@@ -192,17 +191,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="text-xs font-semibold tracking-wide uppercase text-slate-300 group-hover:text-cyan-300 hidden lg:inline">Menu</span>
               </button>
 
-              {/* Official CMC logo — the spinning coin (teacher's 360° spin video) */}
-              <a href="#top" aria-label="CMC NEXUS home" className="flex min-w-0 items-center gap-2 sm:gap-2.5 group">
-                <SpinLogo size={56} className="shrink-0 w-11 h-11 sm:w-[56px] sm:h-[56px]" />
-                <div className="min-w-0 flex flex-col leading-none">
-                  <span className="cmc-nav-wordmark hidden truncate font-bold text-base sm:inline sm:text-lg tracking-tight text-white group-hover:text-cyan-200 transition">
-                    CMC NEXUS
-                  </span>
-                  <span className="truncate text-[10px] text-slate-500 font-medium hidden xl:inline">
-                    Creative Minds Network
-                  </span>
-                </div>
+              {/* School identity supplied for the updated header. */}
+              <a href="#top" aria-label="Aii Language Center home" className="flex min-w-0 items-center group">
+                <img
+                  src="./images/aii-language-center-logo.jpg"
+                  alt="Aii Language Center — A Mengly J. Quach Education School"
+                  className="h-auto w-[112px] shrink-0 sm:w-[150px]"
+                  decoding="async"
+                />
               </a>
             </div>
 

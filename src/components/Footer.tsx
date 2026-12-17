@@ -249,6 +249,10 @@ export const Footer: React.FC<FooterProps> = ({ onOpenQuickLinks, onOpenTeacherP
 
         </div>
 
+        <div className="mb-8 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.04] px-4 py-3 text-center text-[11px] font-semibold leading-relaxed tracking-wide text-cyan-100/90 sm:text-xs" aria-label="Teacher and class schedule">
+          Teacher Ry Mam | Time: 9:30 -10:30 AM | 3:30 - 4:30 PM | RFC3 | LISTENING 6 | ROOM: 214
+        </div>
+
         {/* Bottom copyright */}
         <div className="pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div className="flex items-center gap-1">
