@@ -74,7 +74,9 @@ export function StudentAuthModal({
       // SECURITY: the account exists but has NO session until the email is
       // verified (the profile doc was already created by studentSignUp).
       // Show the check-your-inbox state and keep the modal open.
-      setNotice(`Account created! We sent a verification link to ${res.email || email}. Open the email, tap “Verify”, then sign in — accounts that never verify can't sign in.`);
+      setNotice(res.verificationSent
+        ? `Account created! We sent a verification link to ${res.email || email}. Open the email, tap “Verify”, then sign in — accounts that never verify can't sign in. If it is not in your inbox, check spam or switch to Sign in and try again to request another link.`
+        : `Your account was created, but Firebase could not send the verification link${res.verificationError ? ` (${res.verificationError})` : ''}. Check your email address and spam folder. Switch to Sign in and try again later to request another link.`);
       setBusy(false);
       return;
     } else {

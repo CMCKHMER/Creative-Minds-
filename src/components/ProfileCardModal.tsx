@@ -48,7 +48,7 @@ export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avat
     try {
       const idToken = await getValidIdToken({ keepSessionOnUnverified: true });
       if (!idToken) throw new Error('Your sign-in has expired. Sign in again, then request a new verification link.');
-      await sendEmailVerification(idToken, `${window.location.origin}${window.location.pathname}`);
+      await sendEmailVerification(idToken);
       setVerificationNotice(`A fresh verification link was sent to ${email}. Check your inbox and spam folder.`);
     } catch (cause) {
       setVerificationNotice(cause instanceof Error ? cause.message : 'Could not send a new verification link. Try again.');
