@@ -1813,14 +1813,9 @@ html.light #toefl-itp-planner .border-amber-200\/20 { border-color: rgba(180, 83
 html.light #toefl-itp-planner .bg-amber-100\/\[0\.03\] { background-color: rgba(180, 83, 9, 0.04); }
 html.light #toefl-itp-planner .bg-amber-200\/\[0\.05\] { background-color: rgba(180, 83, 9, 0.07); }
 
-/* The band is: section colour → Aii Language Center logo watermark → veil →
-   text. The veil (.cmc-planner-veil) is a Tailwind gradient of slate-950
-   stops. Colour remaps do not reach gradient stops, and the old scrim rule
-   further down matched a class this veil no longer has — so under the light
-   theme the veil stayed near-black while the text on it turned dark ink:
-   dark on dark (owner report, Nov 2026). Here the veil becomes pale —
-   strongest behind the copy (left on desktop, everywhere on a phone),
-   thinner on the right so the logo still shows beside the preview card. */
+/* The image-free planner band uses a restrained contrast veil over its
+   solid section surface. Keep the veil pale in light mode so the copy and
+   schedule preview remain readable without a watermark behind them. */
 html.light #toefl-itp-planner .cmc-planner-veil {
   background-image: linear-gradient(
     to bottom,
