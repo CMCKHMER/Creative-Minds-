@@ -820,6 +820,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 /* The "N LIVE STORIES" chip floats on the sphere too: lettering, not a pill. */
 .cmc-news-earth-launch__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 5px 8px;
@@ -834,10 +835,14 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
   font: 700 8px/1.2 'Arial Narrow', 'Roboto Condensed', var(--font-display), sans-serif;
   letter-spacing: .1em;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-shadow: 0 0 8px rgba(0, 214, 255, .28);
 }
-.cmc-news-earth-launch__eyebrow { display: inline-flex; align-items: center; gap: 4px; }
+.cmc-news-earth-launch__eyebrow { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.cmc-news-earth-launch__count { display: block; flex-basis: 100%; line-height: 1.35; }
+.cmc-news-earth-launch__meta .cmc-news-matrix { display: inline; white-space: normal; }
+.cmc-news-earth-launch__meta .cmc-news-matrix__glyph { overflow-wrap: anywhere; }
 .cmc-news-earth-launch__eyebrow > span {
   width: 4px;
   height: 4px;
