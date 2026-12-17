@@ -72,21 +72,33 @@ describe('sphere readability over the live canvas', () => {
     expect(spherePage).toContain('if (!d.behind && d.surface > 0.02) order.push(i);');
   });
 
+  it('keeps the surface particle shell close to the round Core', () => {
+    expect(spherePage).toContain('var r = 1.02 + Math.pow(rnd(), 1.6) * 0.06;');
+    expect(spherePage).not.toContain('var r = 1.02 + Math.pow(rnd(), 1.6) * 0.5;');
+    expect(spherePage).toContain('var HOLO_SURFACE_WARP = 0.012;');
+    expect(spherePage).toContain('cu.uDistortion.value = light.warp * HOLO_SURFACE_WARP * .58;');
+    expect(spherePage).toContain('h.shell.material.uniforms.uWarp.value = light.warp * HOLO_SURFACE_WARP;');
+    expect(spherePage).not.toContain('h.shell.material.uniforms.uWarp.value = light.warp;');
+  });
+
   it('keeps names from stacking on each other', () => {
     // Two overlapping names read as one broken line, so a name that would
     // collide takes a higher slot (or below its star) and is otherwise hidden.
-    expect(spherePage).toContain('return pb - pa || nodes[b].facing - nodes[a].facing;');
+    expect(spherePage).toContain('return pb - pa || faceB - faceA || a - b;');
     expect(spherePage).toContain('new Array(nodes.length)');
-    expect(spherePage).toContain('var slots = [');
-    expect(spherePage).toContain('var step = th + 6;');
+    expect(spherePage).toContain('if (w >= 700 && radialLength > 1)');
+    expect(spherePage).toContain('var step = th + 10;');
     expect(spherePage).toContain('if (clash) continue;');
+    expect(spherePage).toContain('if (box.x1 < o.x2 + 12');
   });
 
   it('keeps selected labels discoverable and wraps them for narrow screens', () => {
     expect(spherePage).toContain("if (d.el.getAttribute('aria-pressed') !== pressed) d.el.setAttribute('aria-pressed', pressed)");
     expect(spherePage).toContain("el.addEventListener('focus', function () { labelFocus = d.i; });");
     expect(spherePage).toContain('if (labelFocus >= 0) hn = labelFocus;');
-    expect(spherePage).toContain('var safeEdge = 8;');
+    expect(spherePage).toContain('var safeEdge = 10;');
+    expect(spherePage).toContain('var sceneCenterX = (sceneCenter.x * 0.5 + 0.5) * w');
+    expect(spherePage).toContain('if (lightTheme && d.nameShown) op = Math.max(op, d.surface');
     expect(spherePage).toContain('.node-label{max-width:min(72vw,250px);white-space:normal;padding-bottom:8px;text-align:center}');
     expect(spherePage).toContain('-webkit-text-stroke:.25px rgba(2,6,16,.82)');
   });
