@@ -539,6 +539,9 @@
             const steamParticles = [];
             const bubbleParticles = [];
             const splashParticles = [];
+            const contactShadowMeshes = [];
+            let contactShadowTexture = null, contactShadowMaterial = null, contactShadowGeometry = null;
+            let labSurfaceTexture = null, wallTexture = null;
             let beaconRing = null;
             let lastThermoDisplayStr = '';
             let lastScaleDisplayStr = '';
@@ -590,6 +593,49 @@
                 tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
                 tex.repeat.set(6, 5);
                 return tex;
+            }
+
+            function createFineSurfaceTexture(baseColor, speckleColor, count, repeatX, repeatY) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256; canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = baseColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < count; i++) {
+                    const size = 0.35 + Math.random() * 1.1;
+                    ctx.fillStyle = speckleColor;
+                    ctx.globalAlpha = 0.12 + Math.random() * 0.16;
+                    ctx.fillRect(Math.random() * 256, Math.random() * 256, size, size);
+                }
+                ctx.globalAlpha = 1;
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.encoding = THREE.sRGBEncoding;
+                texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+                texture.repeat.set(repeatX, repeatY);
+                texture.anisotropy = Math.min(4, renderer ? renderer.capabilities.getMaxAnisotropy() : 1);
+                return texture;
+            }
+
+            function setupVisualResources() {
+                labSurfaceTexture = createFineSurfaceTexture('#758188', '#dce4e6', 1900, 3, 3);
+                wallTexture = createFineSurfaceTexture('#f7f8f8', '#7e8b91', 450, 3, 2);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                const gradient = ctx.createRadialGradient(64, 64, 4, 64, 64, 63);
+                gradient.addColorStop(0, 'rgba(8,16,24,0.34)');
+                gradient.addColorStop(0.42, 'rgba(8,16,24,0.19)');
+                gradient.addColorStop(1, 'rgba(8,16,24,0)');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 128, 128);
+                contactShadowTexture = new THREE.CanvasTexture(canvas);
+                contactShadowMaterial = new THREE.MeshBasicMaterial({
+                    map: contactShadowTexture, transparent: true, opacity: 0.72,
+                    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+                    side: THREE.DoubleSide, toneMapped: false
+                });
+                contactShadowGeometry = new THREE.PlaneGeometry(1, 1);
             }
 
             function createGraduationTexture(maxMl) {
@@ -711,6 +757,14 @@
 
                 state.player.pos = new THREE.Vector3(state.player.pos.x, state.player.pos.y, state.player.pos.z);
                 state.player.vel = new THREE.Vector3(0, 0, 0);
+                const isMobileViewport = window.matchMedia
+                    ? window.matchMedia('(max-width: 720px), (pointer: coarse)').matches
+                    : window.innerWidth <= 720;
+                if (isMobileViewport) {
+                    state.graphicsQuality = 'medium';
+                    const qualitySelect = document.getElementById('quality-select');
+                    if (qualitySelect) qualitySelect.value = 'medium';
+                }
                 clock = new THREE.Clock();
 
                 const container = document.getElementById('canvas-container');
@@ -723,13 +777,14 @@
 
                 renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
                 renderer.setSize(window.innerWidth, window.innerHeight);
-                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                renderer.shadowMap.enabled = true;
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, state.graphicsQuality === 'high' ? 2 : 1.5));
+                renderer.shadowMap.enabled = state.graphicsQuality !== 'low';
                 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 renderer.outputEncoding = THREE.sRGBEncoding;
                 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                renderer.toneMappingExposure = 1.08;
+                renderer.toneMappingExposure = 0.96;
                 container.appendChild(renderer.domElement);
+                setupVisualResources();
 
                 raycaster = new THREE.Raycaster();
 
@@ -747,28 +802,34 @@
             }
 
             function setupLighting() {
-                hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.72);
+                hemiLight = new THREE.HemisphereLight(0xf5f8fc, 0x68747d, 0.52);
                 hemiLight.position.set(0, 4.0, 0);
                 scene.add(hemiLight);
 
-                mainDirLight = new THREE.DirectionalLight(0xffffff, 0.88);
+                mainDirLight = new THREE.DirectionalLight(0xfff8ee, 0.92);
                 mainDirLight.position.set(3.5, 5.5, 4.0);
                 mainDirLight.castShadow = true;
-                mainDirLight.shadow.mapSize.width = 2048;
-                mainDirLight.shadow.mapSize.height = 2048;
+                const shadowResolution = state.graphicsQuality === 'high' ? 1024 : 768;
+                mainDirLight.shadow.mapSize.set(shadowResolution, shadowResolution);
                 mainDirLight.shadow.camera.near = 0.5;
-                mainDirLight.shadow.camera.far = 18;
-                const d = 6.5;
+                mainDirLight.shadow.camera.far = 16;
+                mainDirLight.shadow.radius = 2;
+                mainDirLight.shadow.normalBias = 0.018;
+                const d = 5.8;
                 mainDirLight.shadow.camera.left = -d;
                 mainDirLight.shadow.camera.right = d;
                 mainDirLight.shadow.camera.top = d;
                 mainDirLight.shadow.camera.bottom = -d;
-                mainDirLight.shadow.bias = -0.0005;
+                mainDirLight.shadow.bias = -0.0003;
+                mainDirLight.shadow.camera.updateProjectionMatrix();
                 scene.add(mainDirLight);
 
-                const windowFill = new THREE.PointLight(0xe0f2fe, 0.45, 12);
+                const windowFill = new THREE.PointLight(0xdce8f0, 0.28, 12);
                 windowFill.position.set(-4.5, 2.4, 0);
                 scene.add(windowFill);
+                const ceilingFill = new THREE.PointLight(0xfff3df, 0.22, 9);
+                ceilingFill.position.set(0, 3.05, 0);
+                scene.add(ceilingFill);
             }
 
             function addCollider(minX, maxX, minZ, maxZ, label) {
@@ -792,7 +853,7 @@
                 ceiling.position.y = 3.7;
                 scene.add(ceiling);
 
-                const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const ledMat = new THREE.MeshBasicMaterial({ color: 0xfff6e8 });
                 const frameMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.3 });
                 for (let x = -2.8; x <= 2.8; x += 2.8) {
                     for (let z = -2.4; z <= 2.4; z += 2.4) {
@@ -806,7 +867,7 @@
                     }
                 }
 
-                const wallMat = new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.72 });
+                const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f3f2, map: wallTexture, roughness: 0.84 });
                 const wainscotMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
 
                 const backWall = new THREE.Mesh(new THREE.BoxGeometry(11, 3.7, 0.25), wallMat);
@@ -862,15 +923,19 @@
             function createLabWorkbench(x, z, width, depth) {
                 const group = new THREE.Group();
                 group.position.set(x, 0, z);
-                const topMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.26, metalness: 0.12 });
-                const cabinetMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.15 });
-                const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 });
+                const topMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: labSurfaceTexture, roughness: 0.44, metalness: 0.06 });
+                const cabinetMat = new THREE.MeshStandardMaterial({ color: 0xd9e0e3, roughness: 0.62, metalness: 0.04 });
+                const steelMat = new THREE.MeshStandardMaterial({ color: 0x89959b, roughness: 0.34, metalness: 0.72 });
 
                 const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.07, depth), topMat);
                 top.position.y = 0.9;
                 top.castShadow = true;
                 top.receiveShadow = true;
                 group.add(top);
+                const frontBullnose = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, Math.max(0.1, width - 0.06), 10), topMat);
+                frontBullnose.rotation.z = Math.PI / 2;
+                frontBullnose.position.set(0, 0.923, depth / 2 - 0.006);
+                group.add(frontBullnose);
 
                 const body = new THREE.Mesh(new THREE.BoxGeometry(width - 0.16, 0.76, depth - 0.18), cabinetMat);
                 body.position.y = 0.46;
@@ -946,13 +1011,13 @@
 
                 const westBench = new THREE.Group();
                 westBench.position.set(-4.65, 0, -0.8);
-                const wTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 4.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.1 }));
+                const wTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 4.6), new THREE.MeshStandardMaterial({ color: 0xffffff, map: labSurfaceTexture, roughness: 0.44, metalness: 0.06 }));
                 wTop.position.y = 0.9;
                 wTop.castShadow = true;
                 wTop.receiveShadow = true;
                 westBench.add(wTop);
 
-                const wBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.86, 4.5), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.2 }));
+                const wBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.86, 4.5), new THREE.MeshStandardMaterial({ color: 0xd9e0e3, roughness: 0.62, metalness: 0.04 }));
                 wBody.position.y = 0.43;
                 wBody.receiveShadow = true;
                 westBench.add(wBody);
@@ -968,6 +1033,31 @@
             // =================================================================
             // 5. SCIENTIFIC EQUIPMENT REGISTRY & 3D INSTRUMENTS
             // =================================================================
+            function addEquipmentContactShadow(root) {
+                if (!contactShadowGeometry || !contactShadowMaterial) return;
+                root.updateMatrixWorld(true);
+                const bounds = new THREE.Box3().setFromObject(root);
+                if (bounds.isEmpty()) return;
+                const size = bounds.getSize(new THREE.Vector3());
+                const center = bounds.getCenter(new THREE.Vector3());
+                center.y = bounds.min.y;
+                root.worldToLocal(center);
+
+                const shadow = new THREE.Mesh(contactShadowGeometry, contactShadowMaterial);
+                shadow.rotation.x = -Math.PI / 2;
+                shadow.position.set(center.x, center.y + 0.002, center.z);
+                shadow.scale.set(
+                    THREE.MathUtils.clamp(size.x * 1.3, 0.12, 1.25),
+                    THREE.MathUtils.clamp(size.z * 1.3, 0.12, 1.25),
+                    1
+                );
+                shadow.userData.ignoreRaycast = true;
+                shadow.castShadow = false;
+                shadow.receiveShadow = false;
+                root.add(shadow);
+                contactShadowMeshes.push(shadow);
+            }
+
             function registerEquipment(config) {
                 state.equipmentRegistry.push(config);
                 config.root.traverse((child) => {
@@ -976,6 +1066,7 @@
                         state.interactableMeshes.push(child);
                     }
                 });
+                addEquipmentContactShadow(config.root);
                 return config;
             }
 
@@ -988,8 +1079,9 @@
                 root.position.copy(pos);
 
                 const glassMat = new THREE.MeshPhysicalMaterial({
-                    color: 0xe0f2fe, transparent: true, opacity: 0.34, roughness: 0.06,
-                    metalness: 0.05, reflectivity: 0.95, clearcoat: 1.0, side: THREE.DoubleSide, depthWrite: false
+                    color: 0xd9eaf2, transparent: true, opacity: 0.32, roughness: 0.12,
+                    metalness: 0, reflectivity: 0.68, clearcoat: 0.42, clearcoatRoughness: 0.18,
+                    envMapIntensity: 0.72, side: THREE.DoubleSide, depthWrite: false
                 });
 
                 if (vesselType === 'flask') {
@@ -1023,7 +1115,8 @@
                 root.add(rim);
 
                 const liqMat = new THREE.MeshPhysicalMaterial({
-                    color: liquidColor, transparent: true, opacity: 0.78, roughness: 0.12, clearcoat: 0.8, depthWrite: false
+                    color: liquidColor, transparent: true, opacity: 0.68, roughness: 0.18,
+                    metalness: 0, clearcoat: 0.42, clearcoatRoughness: 0.2, depthWrite: false
                 });
                 const liqGeo = new THREE.CylinderGeometry(radius * 0.91, radius * 0.91, 1, 24);
                 liqGeo.translate(0, 0.5, 0);
@@ -1110,9 +1203,9 @@
             }
 
             function buildScientificEquipment() {
-                const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.22 });
-                const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 });
-                const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+                const steelMat = new THREE.MeshStandardMaterial({ color: 0x89959b, metalness: 0.72, roughness: 0.34 });
+                const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x27323a, metalness: 0.58, roughness: 0.42 });
+                const brassMat = new THREE.MeshStandardMaterial({ color: 0x9c7845, metalness: 0.72, roughness: 0.36 });
 
                 // 1. Bunsen Burner & Tripod
                 const burnerGroup = new THREE.Group();
@@ -1130,6 +1223,18 @@
                 gasTube.rotation.z = Math.PI / 2;
                 gasTube.position.set(-0.05, 0.03, 0);
                 burnerGroup.add(gasTube);
+                const airCollar = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.002, 6, 18), steelMat);
+                airCollar.rotation.x = Math.PI / 2;
+                airCollar.position.y = 0.085;
+                burnerGroup.add(airCollar);
+                const valveStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.035, 10), darkMetalMat);
+                valveStem.rotation.z = Math.PI / 2;
+                valveStem.position.set(-0.058, 0.052, 0);
+                burnerGroup.add(valveStem);
+                const valveKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 12), darkMetalMat);
+                valveKnob.rotation.z = Math.PI / 2;
+                valveKnob.position.set(-0.078, 0.052, 0);
+                burnerGroup.add(valveKnob);
 
                 const tripodRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 10, 28), darkMetalMat);
                 tripodRing.rotation.x = Math.PI / 2;
@@ -1301,7 +1406,7 @@
                 // 5. Compound Microscope
                 const microGroup = new THREE.Group();
                 microGroup.position.set(1.05, 0.935, 0.25);
-                const enamelWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.15 });
+                const enamelWhite = new THREE.MeshStandardMaterial({ color: 0xe8edef, roughness: 0.38, metalness: 0.05 });
                 const mBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.24), enamelWhite);
                 mBase.position.y = 0.0175;
                 microGroup.add(mBase);
@@ -1315,7 +1420,15 @@
                 const stage = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.14), darkMetalMat);
                 stage.position.set(0, 0.14, 0.03);
                 microGroup.add(stage);
-                const slide = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.004, 0.026), new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.6 }));
+                const coarseFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.018, 18), steelMat);
+                coarseFocus.rotation.z = Math.PI / 2;
+                coarseFocus.position.set(-0.043, 0.17, -0.07);
+                microGroup.add(coarseFocus);
+                const fineFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 16), darkMetalMat);
+                fineFocus.rotation.z = Math.PI / 2;
+                fineFocus.position.set(0.052, 0.17, -0.07);
+                microGroup.add(fineFocus);
+                const slide = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.004, 0.026), new THREE.MeshPhysicalMaterial({ color: 0xc9dce4, transparent: true, opacity: 0.52, roughness: 0.16, clearcoat: 0.36 }));
                 slide.position.set(0, 0.15, 0.03);
                 microGroup.add(slide);
                 const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16), steelMat);
@@ -1464,7 +1577,7 @@
                 // 9. Chemical Storage Cabinet
                 const cabGroup = new THREE.Group();
                 cabGroup.position.set(-3.1, 0, -4.45);
-                const cabBox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.05, 0.65), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4, metalness: 0.25 }));
+                const cabBox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.05, 0.65), new THREE.MeshStandardMaterial({ color: 0xb99a59, roughness: 0.58, metalness: 0.08 }));
                 cabBox.position.y = 1.025;
                 cabBox.castShadow = true;
                 cabGroup.add(cabBox);
@@ -3011,17 +3124,25 @@
                 if (level === 'high') {
                     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                     renderer.shadowMap.enabled = true;
-                    if (mainDirLight) mainDirLight.castShadow = true;
                 } else if (level === 'medium') {
                     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
                     renderer.shadowMap.enabled = true;
-                    if (mainDirLight) mainDirLight.castShadow = true;
                 } else {
                     renderer.setPixelRatio(1);
                     renderer.shadowMap.enabled = false;
-                    if (mainDirLight) mainDirLight.castShadow = false;
                     steamParticles.forEach(p => { p.mesh.visible = false; p.life = 0; });
                 }
+
+                if (mainDirLight) {
+                    const shadowResolution = level === 'high' ? 1024 : 768;
+                    mainDirLight.castShadow = level !== 'low';
+                    if (level !== 'low' && mainDirLight.shadow.mapSize.width !== shadowResolution) {
+                        if (mainDirLight.shadow.map) mainDirLight.shadow.map.dispose();
+                        mainDirLight.shadow.map = null;
+                        mainDirLight.shadow.mapSize.set(shadowResolution, shadowResolution);
+                    }
+                }
+                contactShadowMeshes.forEach(mesh => { mesh.visible = level !== 'low'; });
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 showToast('Graphics quality set to ' + level.toUpperCase() + '.');
             }
