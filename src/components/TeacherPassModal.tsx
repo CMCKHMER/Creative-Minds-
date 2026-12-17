@@ -42,10 +42,6 @@ export interface TeacherPassModalProps {
   returnUrl?: string | null;
 }
 
-function emailRedirectUrl(): string {
-  return `${window.location.origin}${window.location.pathname}#toefl-mini-test`;
-}
-
 /** Official four-color Google "G" — kept as a tiny inline SVG so no icon
  *  package or network fetch is involved. */
 function GoogleIcon() {
@@ -207,7 +203,6 @@ export const TeacherPassModal = ({
         accountType,
         // Free-text teaching role is profile metadata only.
         teachingRole: accountType === 'teacher' ? role : undefined,
-        continueUrl: emailRedirectUrl(),
       });
       // SECURITY: no session is persisted until the email is verified.
       // The session object lives in React state only (powering "Resend").
@@ -268,7 +263,10 @@ export const TeacherPassModal = ({
           setResendAvailable(true);
         }
         setMode('check-email');
-        setMessage(`We just sent a fresh verification link to ${normalizedEmail}. Open the email, click “Verify”, then sign in again. Didn't get it? Use “Resend verification link” below.`);
+        setResendAvailable(Boolean(authErr.pendingSession));
+        setMessage(authErr.verificationSent
+          ? `We just sent a fresh verification link to ${normalizedEmail}. Open the email, click “Verify”, then sign in again. Didn't get it? Use “Resend verification link” below.`
+          : `Your email is still unverified, and we could not send a new link just now. Use “Resend verification link” below to try again, or check the address and contact the site administrator.`);
         return;
       }
       setError(authErr instanceof Error ? authErr.message : 'Sign-in failed. Please check your email and password.');
@@ -304,7 +302,7 @@ export const TeacherPassModal = ({
     resetFeedback();
     setBusy(true);
     try {
-      await sendEmailVerification(activeSession.idToken, emailRedirectUrl());
+      await sendEmailVerification(activeSession.idToken);
       setMessage('A new verification link has been sent to your email.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not resend verification email.');

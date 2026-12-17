@@ -61,7 +61,7 @@ export async function studentSignUp(
   password: string,
   displayName: string,
   profile?: { grade?: number; school?: string; accountType?: AccountType; teachingRole?: string },
-): Promise<{ ok: boolean; error?: string; pendingVerification?: boolean; uid?: string; email?: string }> {
+): Promise<{ ok: boolean; error?: string; pendingVerification?: boolean; verificationSent?: boolean; verificationError?: string; uid?: string; email?: string }> {
   const auth = await getFirebaseAuth();
   if (!auth) return { ok: false, error: 'Firebase not configured' };
   const { createUserWithEmailAndPassword, updateProfile, sendEmailVerification, signOut } = await import('firebase/auth');
@@ -107,16 +107,28 @@ export async function studentSignUp(
       });
     } catch { /* profile is re-creatable; verification flow must not block */ }
     // Send the proof-of-ownership link.
+    let verificationSent = true;
+    let verificationError: string | undefined;
     try {
-      await sendEmailVerification(cred.user, {
-        url: `${window.location.origin}${window.location.pathname}`,
-        handleCodeInApp: false,
-      });
-    } catch { /* best-effort — sign-in resends automatically */ }
+      // Omit ActionCodeSettings.url so Firebase uses its configured action
+      // handler. A custom continue URL fails unless every deploy hostname is
+      // allowlisted in Firebase Auth; that failure used to be hidden here.
+      await sendEmailVerification(cred.user);
+    } catch (error) {
+      verificationSent = false;
+      verificationError = error instanceof Error ? error.message : 'Firebase could not send the verification email.';
+    }
     // Tear the session down: no usable session exists until verified.
     await signOut(auth);
     clearPersistedSession();
-    return { ok: true, pendingVerification: true, uid: cred.user.uid, email: cred.user.email || email };
+    return {
+      ok: true,
+      pendingVerification: true,
+      verificationSent,
+      verificationError,
+      uid: cred.user.uid,
+      email: cred.user.email || email,
+    };
   } catch (err: any) {
     return { ok: false, error: err?.message ?? 'Sign up failed' };
   }
@@ -130,7 +142,7 @@ export async function studentSignIn(
   email: string,
   password: string,
   accountType?: AccountType,
-): Promise<{ ok: boolean; error?: string; needsVerification?: boolean }> {
+): Promise<{ ok: boolean; error?: string; needsVerification?: boolean; verificationSent?: boolean }> {
   const auth = await getFirebaseAuth();
   if (!auth) return { ok: false, error: 'Firebase not configured' };
   const { signInWithEmailAndPassword, sendEmailVerification, signOut } = await import('firebase/auth');
@@ -141,18 +153,21 @@ export async function studentSignIn(
       idToken = await cred.user.getIdToken(true);
     }
     if (!tokenHasVerifiedEmail(idToken)) {
+      let verificationSent = true;
       try {
-        await sendEmailVerification(cred.user, {
-          url: `${window.location.origin}${window.location.pathname}`,
-          handleCodeInApp: false,
-        });
-      } catch { /* best-effort — the user can retry */ }
+        await sendEmailVerification(cred.user);
+      } catch {
+        verificationSent = false;
+      }
       await signOut(auth);
       clearPersistedSession();
       return {
         ok: false,
         needsVerification: true,
-        error: `Please verify your email before signing in. We just sent a fresh verification link to ${cred.user.email || email} — open it, tap “Verify”, then sign in again.`,
+        verificationSent,
+        error: verificationSent
+          ? `Please verify your email before signing in. We just sent a fresh verification link to ${cred.user.email || email} — open it, tap “Verify”, then sign in again.`
+          : 'Your email is not verified, and Firebase could not send another verification link. Check your email address and try again later or contact the site administrator.',
       };
     }
     await persistSessionFromSdkUser(cred.user, undefined, accountType);

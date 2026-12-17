@@ -120,6 +120,8 @@ export interface FirebaseAuthError extends Error {
   /** Post-cutoff sign-ins blocked by the verification gate carry the
    *  (unpersisted) session so the UI can offer a working "Resend verification" button. */
   pendingSession?: FirebaseSession;
+  /** Whether a fresh verification message was successfully dispatched. */
+  verificationSent?: boolean;
 }
 
 /**
@@ -217,8 +219,6 @@ export interface SignUpInput {
   accountType?: AccountType;
   /** Legacy fallback role — prefer `accountType`. */
   role?: 'teacher' | 'student';
-  /** Where the email-verification link should send the user. */
-  continueUrl?: string;
   /** Free-text teaching role for the stored profile (e.g. "ESL / TOEFL
    *  Teacher"). Profile metadata only — never used for gating. */
   teachingRole?: string;
@@ -268,7 +268,7 @@ export async function signUpWithEmail(input: SignUpInput): Promise<FirebaseSessi
   // the user must first prove the address is theirs by clicking the
   // verification link in their inbox.
   try {
-    await sendEmailVerification(session.idToken, input.continueUrl);
+    await sendEmailVerification(session.idToken);
     session.verificationSent = true;
   } catch {
     session.verificationSent = false; // UI steers the user to "Resend"
@@ -294,9 +294,6 @@ export interface SignInInput {
   password: string;
   /** User type selected in the sign-in prompt ('student' | 'teacher' | 'user'). */
   accountType?: AccountType;
-  /** Where a fresh verification email should land the user (unverified
-   *  sign-ins only). */
-  continueUrl?: string;
 }
 
 /** Resolve account type + live teacher verification status, persist localStorage,
@@ -399,9 +396,15 @@ export async function signInWithEmail(input: SignInInput): Promise<FirebaseSessi
     if (isAccountType(input.accountType)) {
       savePendingSignupMeta(session.email, { accountType: input.accountType });
     }
-    void sendEmailVerification(session.idToken, input.continueUrl).catch(() => { /* best-effort */ });
+    let verificationSent = true;
+    try {
+      await sendEmailVerification(session.idToken);
+    } catch {
+      verificationSent = false;
+    }
     const err = toAuthError({ error: { message: 'EMAIL_NOT_VERIFIED' } });
     err.pendingSession = session;
+    err.verificationSent = verificationSent;
     throw err;
   }
   const enriched = await finalizeAuthenticatedSession(session, input.accountType);
@@ -619,16 +622,14 @@ export async function updateSessionAccountType(
   return restoreSession();
 }
 
-export async function sendEmailVerification(idToken: string, continueUrl?: string): Promise<void> {
-  if (!API_KEY) return;
+export async function sendEmailVerification(idToken: string): Promise<void> {
+  if (!API_KEY) throw new Error('Firebase is not configured. Set VITE_FIREBASE_API_KEY.');
   const url = `${BASE}/accounts:sendOobCode?key=${API_KEY}`;
+  // Use Firebase's configured action handler instead of a per-deployment
+  // continue URL. A continue URL must be allowlisted in Firebase Auth; when
+  // a deployed host is missing from that list Firebase rejects the request,
+  // and the previous signup flows silently swallowed that failure.
   const body: Record<string, unknown> = { requestType: 'VERIFY_EMAIL', idToken };
-  // Land the user back on the mini-mock anchor after they click the
-  // verification link in their email.
-  if (continueUrl) {
-    body.continueUrl = continueUrl;
-    body.handleCodeInApp = false;
-  }
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
