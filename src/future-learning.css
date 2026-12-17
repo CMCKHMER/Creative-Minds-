@@ -273,27 +273,29 @@ html.light .cmc-quick .cmc-stat-row > .cmc-stat { border-left-color: rgba(24, 68
 }
 
 html.light {
-  --cmc-l-page: #ffffff;
-  --cmc-l-surface: #fbfaf6;
-  --cmc-l-surface-2: #f3f0e5;
-  --cmc-l-card: #ffffff;
-  --cmc-l-border: rgba(179, 175, 143, 0.38);
-  --cmc-l-ink: #0d1b2a;
-  --cmc-l-text: #1b263b;
-  --cmc-l-text-mid: #415a77;
-  --cmc-l-text-soft: #5f6470;
-  --cmc-l-text-dim: #6f6c58;
-  --cmc-l-accent: #786f4b;
-  --g-page: #ffffff;
-  --g-page-2: #fbfaf6;
-  --g-ink: #0d1b2a;
-  --g-body: #1b263b;
-  --g-mute: #6f6c58;
-  --g-accent: #8b8057;
-  --g-accent-deep: #6f6544;
-  --g-warm: #b3af8f;
-  --g-pill: #b3af8f;
-  --g-pill-ink: #0d1b2a;
+  /* Dec 2026 light contract (re-anchored from the cream/gold era; the
+     finishing sheet src/light-mode-repair.css stays authoritative). */
+  --cmc-l-page: #f4f7fc;
+  --cmc-l-surface: #e8eff8;
+  --cmc-l-surface-2: #dce6f2;
+  --cmc-l-card: rgba(255, 255, 255, .92);
+  --cmc-l-border: #c9d8e8;
+  --cmc-l-ink: #142b49;
+  --cmc-l-text: #142b49;
+  --cmc-l-text-mid: #526681;
+  --cmc-l-text-soft: #526681;
+  --cmc-l-text-dim: #6e82a0;
+  --cmc-l-accent: #0f6fb3;
+  --g-page: #f4f7fc;
+  --g-page-2: #e8eff8;
+  --g-ink: #142b49;
+  --g-body: #142b49;
+  --g-mute: #526681;
+  --g-accent: #168bdb;
+  --g-accent-deep: #0f6fb3;
+  --g-warm: #168bdb;
+  --g-pill: #0f6fb3;
+  --g-pill-ink: #ffffff;
 }
 
 html.light body { background-color: #fff; color: #1b263b; }

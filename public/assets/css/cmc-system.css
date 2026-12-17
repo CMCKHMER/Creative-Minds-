@@ -48,26 +48,28 @@
 
 html.light,
 body.light {
-  --cmc-ink: #12233B;
-  --cmc-copy: #263D56;
-  --cmc-muted: #435B76;
-  --cmc-faint: #5C6F88;
-  --cmc-card-face: rgba(239, 247, 255, .94);
-  --cmc-card-raised: rgba(247, 251, 255, .98);
-  --cmc-card-edge: rgba(29, 101, 155, .32);
-  --cmc-card-glow: 0 0 40px rgba(16, 100, 174, .10);
-  --cmc-card-glow-hover: 0 0 60px rgba(16, 100, 174, .18);
-  --cmc-specular: inset 0 1px 0 rgba(255, 255, 255, .95);
-  --cmc-secondary-face: rgba(238, 247, 255, .88);
-  --cmc-secondary-edge: #6884A1;
-  --cmc-focus: #1257A0;
-  --cmc-marble-ink: #0B284B;
+  /* Dec 2026 light contract: ink #142B49 · secondary #526681 · accent
+     #168BDB · border #C9D8E8 · glass = translucent white + soft shadow. */
+  --cmc-ink: #142B49;
+  --cmc-copy: #142B49;
+  --cmc-muted: #526681;
+  --cmc-faint: #6E82A0;
+  --cmc-card-face: rgba(255, 255, 255, .9);
+  --cmc-card-raised: rgba(255, 255, 255, .97);
+  --cmc-card-edge: #C9D8E8;
+  --cmc-card-glow: 0 10px 30px -18px rgba(20, 43, 73, .18);
+  --cmc-card-glow-hover: 0 14px 36px -16px rgba(22, 139, 219, .22);
+  --cmc-specular: inset 0 1px 0 rgba(255, 255, 255, .9);
+  --cmc-secondary-face: rgba(232, 239, 248, .88);
+  --cmc-secondary-edge: #C9D8E8;
+  --cmc-focus: #168BDB;
+  --cmc-marble-ink: #142B49;
   --cmc-marble-vein: var(--iri-b);
-  --cmc-marble-edge: #3D79BF;
-  --cmc-marble-top: #ECF9FF;
-  --cmc-marble-mid: #C0E4FF;
-  --cmc-marble-base: #8DC3F4;
-  --cmc-marble-bevel: #619BD1;
+  --cmc-marble-edge: #9FBBD6;
+  --cmc-marble-top: #FFFFFF;
+  --cmc-marble-mid: #E8EFF8;
+  --cmc-marble-base: #C9D8E8;
+  --cmc-marble-bevel: #AFC8DE;
 }
 
 /* Resolve theme-dependent layers at both theme roots. */
@@ -85,9 +87,9 @@ body.light {
    cool bevel. Keep dark ink even when a specular band crosses the label. */
 html.light, body.light {
   --cmc-marble-top: #fff;
-  --cmc-marble-mid: #eff4fb;
-  --cmc-marble-base: #cbd9eb;
-  --cmc-marble-bevel: #afc2dc;
+  --cmc-marble-mid: #e8eff8;
+  --cmc-marble-base: #c9d8e8;
+  --cmc-marble-bevel: #afc8de;
   --cmc-marble-face:
     linear-gradient(177deg, #fff 0%, #fff9 21%, transparent 55%),
     repeating-radial-gradient(ellipse at 5% -120%, transparent 0 22%, #a7bcd344 24%, transparent 25% 42%, #93afd03d 43%, transparent 45% 61%),
