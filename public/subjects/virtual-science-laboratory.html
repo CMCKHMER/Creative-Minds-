@@ -542,6 +542,7 @@
             const contactShadowMeshes = [];
             let contactShadowTexture = null, contactShadowMaterial = null, contactShadowGeometry = null;
             let labSurfaceTexture = null, wallTexture = null;
+            let borosilicateOuterMaterial = null, borosilicateInnerMaterial = null;
             let beaconRing = null;
             let lastThermoDisplayStr = '';
             let lastScaleDisplayStr = '';
@@ -631,11 +632,24 @@
                 ctx.fillRect(0, 0, 128, 128);
                 contactShadowTexture = new THREE.CanvasTexture(canvas);
                 contactShadowMaterial = new THREE.MeshBasicMaterial({
-                    map: contactShadowTexture, transparent: true, opacity: 0.72,
+                    map: contactShadowTexture, transparent: true, opacity: 0.78,
                     depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
                     side: THREE.DoubleSide, toneMapped: false
                 });
                 contactShadowGeometry = new THREE.PlaneGeometry(1, 1);
+
+                // Share the glass response across vessels; only the graduated beaker
+                // needs a per-vessel material clone for its canvas scale markings.
+                borosilicateOuterMaterial = new THREE.MeshPhysicalMaterial({
+                    color: 0xe5f3f8, transparent: true, opacity: 0.34, roughness: 0.1,
+                    metalness: 0, reflectivity: 0.82, clearcoat: 0.72, clearcoatRoughness: 0.12,
+                    envMapIntensity: 0.9, side: THREE.DoubleSide, depthWrite: false
+                });
+                borosilicateInnerMaterial = new THREE.MeshPhysicalMaterial({
+                    color: 0xd9eaf2, transparent: true, opacity: 0.16, roughness: 0.16,
+                    metalness: 0, reflectivity: 0.7, clearcoat: 0.5, clearcoatRoughness: 0.18,
+                    side: THREE.DoubleSide, depthWrite: false
+                });
             }
 
             function createGraduationTexture(maxMl) {
@@ -1078,21 +1092,28 @@
                 const root = new THREE.Group();
                 root.position.copy(pos);
 
-                const glassMat = new THREE.MeshPhysicalMaterial({
-                    color: 0xd9eaf2, transparent: true, opacity: 0.32, roughness: 0.12,
-                    metalness: 0, reflectivity: 0.68, clearcoat: 0.42, clearcoatRoughness: 0.18,
-                    envMapIntensity: 0.72, side: THREE.DoubleSide, depthWrite: false
-                });
+                const glassMat = borosilicateOuterMaterial;
 
                 if (vesselType === 'flask') {
                     const cone = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.42, radius, height * 0.68, 28, 1, true), glassMat);
                     cone.position.y = height * 0.34;
                     cone.renderOrder = 3;
                     root.add(cone);
-                    const neck = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.42, radius * 0.42, height * 0.32, 24, 1, true), glassMat);
+                    const innerCone = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.418, radius - 0.0025, height * 0.675, 28, 1, true), borosilicateInnerMaterial);
+                    innerCone.position.y = height * 0.34;
+                    innerCone.renderOrder = 3;
+                    innerCone.userData.ignoreRaycast = true;
+                    root.add(innerCone);
+                    const neckRadius = radius * 0.42;
+                    const neck = new THREE.Mesh(new THREE.CylinderGeometry(neckRadius, neckRadius, height * 0.32, 24, 1, true), glassMat);
                     neck.position.y = height * 0.84;
                     neck.renderOrder = 3;
                     root.add(neck);
+                    const innerNeck = new THREE.Mesh(new THREE.CylinderGeometry(neckRadius - 0.0025, neckRadius - 0.0025, height * 0.315, 24, 1, true), borosilicateInnerMaterial);
+                    innerNeck.position.y = height * 0.84;
+                    innerNeck.renderOrder = 3;
+                    innerNeck.userData.ignoreRaycast = true;
+                    root.add(innerNeck);
                 } else {
                     const gradMat = glassMat.clone();
                     gradMat.map = createGraduationTexture(maxMl);
@@ -1100,6 +1121,11 @@
                     cyl.position.y = height / 2;
                     cyl.renderOrder = 3;
                     root.add(cyl);
+                    const innerWall = new THREE.Mesh(new THREE.CylinderGeometry(radius - 0.0025, radius - 0.0025, height - 0.003, 28, 1, true), borosilicateInnerMaterial);
+                    innerWall.position.y = height / 2;
+                    innerWall.renderOrder = 3;
+                    innerWall.userData.ignoreRaycast = true;
+                    root.add(innerWall);
                 }
 
                 const base = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.014, 28), glassMat);
@@ -1108,15 +1134,15 @@
                 root.add(base);
 
                 const topR = vesselType === 'flask' ? radius * 0.43 : radius;
-                const rim = new THREE.Mesh(new THREE.TorusGeometry(topR, 0.006, 10, 28), glassMat);
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(topR, 0.0075, 10, 28), glassMat);
                 rim.rotation.x = Math.PI / 2;
                 rim.position.y = height;
                 rim.renderOrder = 3;
                 root.add(rim);
 
                 const liqMat = new THREE.MeshPhysicalMaterial({
-                    color: liquidColor, transparent: true, opacity: 0.68, roughness: 0.18,
-                    metalness: 0, clearcoat: 0.42, clearcoatRoughness: 0.2, depthWrite: false
+                    color: liquidColor, transparent: true, opacity: 0.72, roughness: 0.16,
+                    metalness: 0, clearcoat: 0.62, clearcoatRoughness: 0.14, depthWrite: false
                 });
                 const liqGeo = new THREE.CylinderGeometry(radius * 0.91, radius * 0.91, 1, 24);
                 liqGeo.translate(0, 0.5, 0);
@@ -1190,7 +1216,7 @@
                 if (vessel.hasIndicator) {
                     if (vessel.ph < 8.2) {
                         vessel.liquidMesh.material.color.setHex(0xdbeafe);
-                        vessel.liquidMesh.material.opacity = 0.48;
+                        vessel.liquidMesh.material.opacity = 0.56;
                     } else {
                         const t = THREE.MathUtils.clamp((vessel.ph - 8.2) / 1.8, 0.12, 1.0);
                         vessel.liquidMesh.material.color.copy(new THREE.Color(0xdbeafe)).lerp(new THREE.Color(0xec4899), t);
@@ -1420,6 +1446,12 @@
                 const stage = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.14), darkMetalMat);
                 stage.position.set(0, 0.14, 0.03);
                 microGroup.add(stage);
+                const slideClipGeometry = new THREE.BoxGeometry(0.035, 0.006, 0.012);
+                for (const clipX of [-0.045, 0.045]) {
+                    const slideClip = new THREE.Mesh(slideClipGeometry, steelMat);
+                    slideClip.position.set(clipX, 0.151, 0.03);
+                    microGroup.add(slideClip);
+                }
                 const coarseFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.018, 18), steelMat);
                 coarseFocus.rotation.z = Math.PI / 2;
                 coarseFocus.position.set(-0.043, 0.17, -0.07);
