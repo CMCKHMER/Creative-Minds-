@@ -33,6 +33,8 @@ describe('TOEFL ITP planner hero branding', () => {
     expect(page).toContain('.bp-hero-photo');
     expect(page).toContain('object-position:right 35%');
     expect(page).toContain('linear-gradient(90deg,var(--hero-bg)');
+    expect(page).toContain('.bp-hero::before,html[data-theme="light"] .bp-hero::before');
+    expect(page).toContain('html[data-theme="light"] .bp-hero::before { display:block;');
     expect(page).not.toContain('glass-hero-dark.jpg');
     expect(page).not.toContain('glass-hero-light.jpg');
     expect(page).not.toContain('img/dashboard-bg.png');

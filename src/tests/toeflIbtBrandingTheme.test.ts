@@ -16,6 +16,15 @@ describe('TOEFL iBT Aii-blue theme', () => {
     expect(appCss).toContain('html.light #toefl-ibt-mock .cmc-ibt-brand-title { color: #155f9b; }');
   });
 
+  it('overrides legacy dark dashboard rules in light mode', () => {
+    expect(page).toContain('id="next-step-label"');
+    expect(page).toContain('html[data-theme="light"] #dashboard-screen #next-step-banner');
+    expect(page).toContain('html[data-theme="light"] #dashboard-screen #next-step-text { color:#334155!important; }');
+    expect(page).toContain('html[data-theme="light"] #dashboard-screen .section-card {');
+    expect(page).toContain('html[data-theme="light"] #dashboard-screen .section-card h3');
+    expect(page).toContain('html[data-theme="light"] #dashboard-screen .section-card::after { display:none!important; }');
+  });
+
   it('removes page-level login/dashboard background images and themes entry headings blue', () => {
     expect(page).not.toContain("url('img/login-bg.png')");
     expect(page).not.toContain("url('img/hero-bg.jpg')");
