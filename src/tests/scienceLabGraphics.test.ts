@@ -52,6 +52,31 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain("id: 'use_microscope'");
   });
 
+  it('adds shared fine geometry to microscope optics, burner gauze, rounded tubes and digital instruments', () => {
+    for (const detail of [
+      'objectiveBarrelGeometry', 'ocularLensGeometry', 'focusCapRingGeometry', 'condenser',
+      'gauzeWireGeometry', 'valvePointer', 'tubeBodyGeometry', 'tubeBottomGeometry',
+      'tubeRimGeometry', 'scaleScreenFrame', 'panRim', 'modeButtonGeometry'
+    ]) {
+      expect(labHtml).toContain(detail);
+    }
+    expect(labHtml).toContain('new THREE.LineSegments(tickGeometry, graduationTickMaterial)');
+    expect(labHtml).toContain('burnerFlameGroup.scale.set(1, flicker, 1)');
+  });
+
+  it('adds cabinet, drawer, hood and sink fixture details without changing room anchors', () => {
+    for (const detail of ['drawerFaceGeometry', 'westDoorGeometry', 'cabinetCrossbarGeometry', 'exhaustDuct', 'sashHandle', 'drainRim', 'faucetLeverGeometry']) {
+      expect(labHtml).toContain(detail);
+    }
+    for (const id of ['bunsen_burner', 'test_tube_rack', 'digital_thermometer', 'compound_microscope', 'electronic_scale', 'laboratory_sink', 'chemical_cabinet', 'fume_hood']) {
+      expect(labHtml).toContain(`id: '${id}'`);
+    }
+    expect(labHtml).toContain('burnerGroup.position.set(-1.55, 0.935, 0.52)');
+    expect(labHtml).toContain('rackGroup.position.set(-2.25, 0.935, 0.45)');
+    expect(labHtml).toContain('microGroup.position.set(1.05, 0.935, 0.25)');
+    expect(labHtml).toContain('scaleGroup.position.set(-4.5, 0.935, -0.95)');
+  });
+
   it('leaves Phase 2B thermal calculations and the five experiments present', () => {
     expect(thermalModel).toContain('WATER_LATENT_HEAT_J_KG');
     for (const id of ['boil_water', 'chemical_indicator', 'weigh_vessel', 'use_microscope', 'inspect_safety']) {
