@@ -57,6 +57,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" data-async-css>
 
     <style>
+        #mission-hud { top: 84px; z-index: 31; }
+        #mission-protocol-panel,
+        #lab-copilot-panel { top: 148px; }
         @media (max-width: 1535px) {
             #mission-protocol-panel.mobile-open,
             #lab-copilot-panel.mobile-open {
@@ -617,6 +620,7 @@
             let currentStationIdx = 0;
 
             let scene = null, camera = null, renderer = null, raycaster = null, clock = null;
+            let missionHeaderResizeObserver = null;
             let hemiLight = null, mainDirLight = null;
             let burnerFlameGroup = null, burnerPointLight = null;
             let thermometerScreenCtx = null, thermometerTexture = null;
@@ -3907,7 +3911,22 @@
                 }, 3400);
             }
 
+            function positionMissionOverlays() {
+                const header = document.querySelector('body > header');
+                const mission = document.getElementById('mission-hud');
+                if (!header || !mission) return;
+                const headerBottom = Math.ceil(header.getBoundingClientRect().bottom);
+                const missionTop = headerBottom + 10;
+                mission.style.top = missionTop + 'px';
+                const panelTop = missionTop + Math.ceil(mission.getBoundingClientRect().height) + 8;
+                ['mission-protocol-panel', 'lab-copilot-panel'].forEach((id) => {
+                    const panel = document.getElementById(id);
+                    if (panel) panel.style.top = panelTop + 'px';
+                });
+            }
+
             function onWindowResize() {
+                positionMissionOverlays();
                 if (!camera || !renderer) return;
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
@@ -4022,6 +4041,12 @@
                 bindDelegatedUIEvents();
                 renderDashboardContent(state.activeTab);
                 updateCopilotTelemetry();
+                positionMissionOverlays();
+                const header = document.querySelector('body > header');
+                if (header && typeof ResizeObserver !== 'undefined') {
+                    missionHeaderResizeObserver = new ResizeObserver(positionMissionOverlays);
+                    missionHeaderResizeObserver.observe(header);
+                }
 
                 ensureThreeLoaded(() => {
                     try {
