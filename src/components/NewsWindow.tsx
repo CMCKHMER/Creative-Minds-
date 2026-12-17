@@ -127,7 +127,7 @@ function useHeadlines(refreshKey = 0) {
 /** Decorative staggered glyphs; the launcher's aria-label remains plain text. */
 function MatrixText({ text }: { text: string }) {
   return <span className="cmc-news-matrix" aria-hidden="true">{Array.from(text, (char, index) => (
-    <span className="cmc-news-matrix__glyph" key={index} style={{ '--glyph-index': index } as CSSProperties}>{char === ' ' ? '\u00a0' : char}</span>
+    <span className="cmc-news-matrix__glyph" key={index} style={{ '--glyph-index': index } as CSSProperties}>{char === ' ' ? ' ' : char}</span>
   ))}</span>;
 }
 

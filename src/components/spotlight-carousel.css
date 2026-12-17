@@ -28,7 +28,14 @@
 .cmc-spotlight__dock-copy small, .cmc-spotlight__header, .cmc-spotlight__eyebrow { font: 700 10px/1.2 system-ui, sans-serif; letter-spacing: .14em; color: #a7e5fc; }
 .cmc-spotlight__dock-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmc-spotlight__dock-tag { color: #ffda83; letter-spacing: .1em; }
-.cmc-spotlight__dock-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.cmc-spotlight__dock-copy strong {
+  display: block;
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 13px;
+}
 .cmc-spotlight__discover { display: flex; align-items: center; gap: 3px; color: #c4eaff; font-size: 11px; font-weight: 700; }
 .cmc-spotlight__panel {
   position: relative; overflow: hidden; isolation: isolate;

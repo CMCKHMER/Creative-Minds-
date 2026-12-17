@@ -70,9 +70,10 @@ html.light .cmc-galaxy-link[data-discovered] strong::after { color:#116543; }
   inset: var(--galaxy-controls-top) 0 auto;
   z-index: 8;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: start;
   gap: 7px;
+  padding-inline: clamp(12px, 3vw, 36px);
   pointer-events: none;
 }
 html.light .galaxy-flight { --flight-face: #f7faff; --flight-ink: #132747; --flight-copy: #334b66; }
@@ -230,12 +231,16 @@ html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: v
 #galaxy-core[hidden] { display: none; }
 #galaxy-core span {
   pointer-events: none; position: absolute; top: 72%; white-space: nowrap;
-  font: 800 clamp(9px, 1.1vw, 12px)/1.2 system-ui, sans-serif; letter-spacing: .19em;
-  text-shadow: 0 1px 3px #021121, 0 0 5px #021121, 0 0 12px #14659a;
+  font: 800 clamp(9px, 1.1vw, 12px)/1.2 system-ui, sans-serif; letter-spacing: .16em;
+  color: #fff;
+  -webkit-text-stroke: .25px rgba(2, 6, 16, .9);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 3px #021121, 0 0 5px #021121, 0 0 6px #14659a;
 }
 #galaxy-core:focus-visible { outline: 2px solid #99e9ff; outline-offset: 3px; }
 @media (max-width: 699px) {
   html.galaxy-exploring #galaxy-core span { top: 64%; width: 57px; white-space: normal; text-align: center; letter-spacing: .1em; }
+  .galaxy-flight { justify-content: center; padding-inline: 8px; }
 }
 html.light #galaxy-core:focus-visible { outline-color: #164477; }
 

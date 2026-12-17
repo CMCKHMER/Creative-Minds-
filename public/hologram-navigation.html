@@ -189,6 +189,19 @@ button{background:none;border:0;cursor:pointer}
 .node-label .nl-name{transition:transform .25s,color .25s,text-shadow .25s}
 .node-label:focus-visible{outline:2px solid rgba(0,229,255,.82);outline-offset:4px;border-radius:4px}
 .node-label.focused .nl-name{font-weight:900;color:#fff;text-shadow:0 0 2px rgba(2,6,16,1),0 1px 4px rgba(2,6,16,1),0 0 20px currentColor,0 0 40px currentColor}
+/* The cyan Teacher Command Center name stays crisp against the animated sphere:
+   rely on a dark glyph edge rather than a larger coloured halo. */
+.node-label[data-section="classroom"] .nl-name{
+  color:#fff;
+  -webkit-text-stroke:.55px rgba(2,6,16,.98);
+  text-shadow:0 0 2px rgba(2,6,16,1),0 1px 4px rgba(2,6,16,1),0 0 7px rgba(2,6,16,.9);
+}
+.node-label[data-section="classroom"].hover .nl-name,
+.node-label[data-section="classroom"]:focus-visible .nl-name,
+.node-label[data-section="classroom"].focused .nl-name{
+  color:#fff;
+  text-shadow:0 0 2px rgba(2,6,16,1),0 1px 4px rgba(2,6,16,1),0 0 10px rgba(72,234,255,.7);
+}
 /* Khmer History floating flag + bold Cambodian flag tricolor text (bare glyphs, no plate). */
 .khmer-flag-float{
   display:block;width:clamp(24px,1.9vw,30px);height:auto;margin-bottom:2px;border-radius:2px;pointer-events:none;
