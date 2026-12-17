@@ -37,6 +37,8 @@ export interface KidGradeHubProps {
   onOpenAuth?: () => void;
 }
 
+const KID_12_TEACHER_FOLDER_URL = 'https://drive.google.com/drive/folders/1-r7mtVF8AabgZ4a_zUXJjYTlvbhQEyzr';
+
 export const GRADE_BOOK_NAMES: Record<number, string> = {
   6: 'Reading Future Connect 2',
   7: 'Reading Future Change 1',
@@ -386,6 +388,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
         <Reveal stagger className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {KID_GRADE_RESOURCES.map((resource) => {
             const isAvailable = resource.status === 'available' && resource.materials.length > 0;
+            const hasKid12TeacherFolder = resource.grade === 12 && isTeacher;
             const sheets = resource.materials.filter((material) => material.kind !== 'Online homework');
             const homework = resource.materials.filter((material) => material.kind === 'Online homework');
             // Fold math. Collapsed shows the first two rows PLUS every
@@ -586,6 +589,21 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                 ) : (
                   <>
                     <div className="mt-4 min-h-[66px]"><h3 className="text-sm font-semibold leading-snug text-slate-300">Kid {resource.grade} learning materials</h3><p className="mt-2 text-[11px] leading-relaxed text-slate-500">Worksheets and created materials will be added here.</p></div>
+                    {hasKid12TeacherFolder && (
+                      <a
+                        href={KID_12_TEACHER_FOLDER_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open teacher-only Kid 11 and Kid 12 speaking tests and rubric copies in Google Drive"
+                        className="mt-3 inline-flex items-start gap-2 rounded-lg border border-amber-200/25 bg-amber-200/[0.06] p-2.5 text-amber-50 transition hover:border-amber-100/45 hover:bg-amber-200/[0.10] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                      >
+                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5 text-[10px] font-semibold">Speaking tests &amp; rubric copies <ArrowUpRight className="h-3 w-3" aria-hidden="true" /></span>
+                          <span className="mt-1 block text-[9px] leading-relaxed text-amber-100/65">Kid 11 + Kid 12 · Teacher only</span>
+                        </span>
+                      </a>
+                    )}
                     <div className="mt-5 flex items-center justify-between border-t border-white/8 pt-3"><span className="inline-flex items-center gap-1.5 text-[9px] font-medium text-slate-500"><BookOpen className="h-3 w-3" aria-hidden="true" /> Collection space reserved</span><span className="text-[9px] font-semibold text-slate-600">Coming later</span></div>
                   </>
                 )}
