@@ -15,6 +15,15 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain("window.matchMedia('(max-width: 720px), (pointer: coarse)')");
   });
 
+  it('positions mission overlays below the variable-height header to prevent HUD overlap', () => {
+    expect(labHtml).toContain('#mission-hud { top: 84px; z-index: 31; }');
+    expect(labHtml).toContain('function positionMissionOverlays()');
+    expect(labHtml).toContain('header.getBoundingClientRect().bottom');
+    expect(labHtml).toContain('mission.style.top = missionTop + \'px\'');
+    expect(labHtml).toContain('new ResizeObserver(positionMissionOverlays)');
+    expect(labHtml).toContain('positionMissionOverlays();');
+  });
+
   it('adds a responsive mission HUD, protocol and telemetry-aware Socratic copilot', () => {
     expect(labHtml).toContain('id="mission-hud"');
     expect(labHtml).toContain('id="mission-protocol-panel"');
