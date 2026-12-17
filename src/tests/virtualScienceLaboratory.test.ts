@@ -26,6 +26,7 @@ describe('standalone Virtual Science Laboratory integration', () => {
 
   it('uses local Three.js, keeps zoom available and reports WebGL failures accessibly', () => {
     expect(lab).toContain('src="../assets/vendor/three-r128.min.js"');
+    expect(lab).toContain('src="./science-thermal-physics.js"');
     expect(lab).not.toContain('cdnjs.cloudflare.com/ajax/libs/three.js');
     expect(lab).toContain('href="./science-lab-utilities.css"');
     expect(lab).not.toContain('cdn.tailwindcss.com');
