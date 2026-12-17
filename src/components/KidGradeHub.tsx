@@ -42,6 +42,7 @@ export const GRADE_BOOK_NAMES: Record<number, string> = {
   7: 'Reading Future Change 1',
   8: 'Reading Future Change 3',
   11: 'Reading Future Create 3',
+  12: 'Reading & Speaking Tests',
 };
 
 // AI-generated card artwork (public/images) for the grades that have live
@@ -429,6 +430,8 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                         // students open their links before the quiz was shared — gate on the
                         // material's own share gate instead.
                         const isSecureQuiz = Boolean(material.shareDoc && material.hideUntilShared);
+                        const isExternalResource = /^https:\/\//i.test(material.href);
+                        const canAccessResource = canOpen || isExternalResource;
                         const isSyllabus = material.kind === 'Course syllabus';
                         const sDoc = material.shareDoc ?? '';
                         const sStatus: HomeworkShareStatus = (sDoc && shareStatus[sDoc]) || 'pending';
@@ -439,14 +442,16 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                         return (
                         <Fragment key={material.id}>
                         <a
-                          href={canOpen && (isSecureQuiz ? sOpen || isTeacher : true) ? material.href : undefined}
-                          onClick={canOpen && (isSecureQuiz ? sOpen || isTeacher : true) ? undefined : (event) => {
+                          href={canAccessResource && (isSecureQuiz ? sOpen || isTeacher : true) ? material.href : undefined}
+                          target={isExternalResource ? '_blank' : undefined}
+                          rel={isExternalResource ? 'noopener noreferrer' : undefined}
+                          onClick={canAccessResource && (isSecureQuiz ? sOpen || isTeacher : true) ? undefined : (event) => {
                             event.preventDefault();
                             if (!canOpen) requestAuth({ mode: 'sign-up', contextPrompt: 'Sign up free to open Kid grade worksheets.' });
                           }}
                           role="link"
-                          aria-disabled={!canOpen || (isSecureQuiz && !sOpen && !isTeacher)}
-                          aria-label={canOpen ? `Open Kid ${resource.grade}: ${material.title}` : `Sign up to open Kid ${resource.grade}: ${material.title}`}
+                          aria-disabled={!canAccessResource || (isSecureQuiz && !sOpen && !isTeacher)}
+                          aria-label={canAccessResource ? `Open Kid ${resource.grade}: ${material.title}` : `Sign up to open Kid ${resource.grade}: ${material.title}`}
                           data-kid-syllabus-card={isSyllabus ? '' : undefined}
                           className={`group/link flex items-start gap-2 rounded-lg border p-2.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 ${isSecureQuiz ? (sOpen ? 'border-amber-200/20 bg-amber-200/[0.06] hover:border-amber-100/40 hover:bg-amber-200/[0.10]' : 'border-white/10 bg-slate-950/50') : isSyllabus ? 'border-rose-300/30 bg-[#2b101d] hover:border-rose-200/55 hover:bg-[#351323]' : 'border-white/7 bg-slate-950/50 hover:border-cyan-200/25 hover:bg-cyan-200/[0.035]'}`}
                         >

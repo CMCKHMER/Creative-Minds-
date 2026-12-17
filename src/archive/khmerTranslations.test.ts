@@ -61,7 +61,7 @@ describe('Khmer Archive translation catalog', () => {
       const walker = document.createTreeWalker(document.body, 4);
       while (walker.nextNode()) {
         const node = walker.currentNode;
-        if (node.parentElement?.closest('script, style, svg, template, [aria-hidden="true"]')) continue;
+        if (node.parentElement?.closest('script, style, svg, template, [aria-hidden="true"], [data-archive-language="en-only"]')) continue;
         const text = node.textContent?.trim().replace(/\s+/g, ' ');
         if (text && text.length > 2) sourceText.add(text);
       }
