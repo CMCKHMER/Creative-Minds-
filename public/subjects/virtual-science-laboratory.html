@@ -57,9 +57,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" data-async-css>
 
     <style>
-        #mission-hud { top: 84px; z-index: 31; }
+        #mission-hud {
+            top: 96px;
+            z-index: 31;
+            background: rgba(2, 6, 23, 0.98);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+        }
         #mission-protocol-panel,
-        #lab-copilot-panel { top: 148px; }
+        #lab-copilot-panel { top: 160px; }
+        #lab-copilot-panel.copilot-collapsed { width: auto; min-width: 15rem; padding: 0.65rem 0.8rem; }
+        #lab-copilot-panel.copilot-collapsed .copilot-content { display: none; }
+        #ar-hover-tooltip {
+            position: fixed;
+            z-index: 35;
+            width: max-content;
+            max-width: calc(100vw - 1rem);
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            transition: opacity 150ms ease;
+        }
+        #ar-hover-tooltip > div:first-child { max-width: calc(100vw - 1rem); flex-wrap: wrap; justify-content: center; }
+        #ar-tooltip-title { max-width: 100%; text-align: center; overflow-wrap: anywhere;
+        }
+        #notebook-modal { overscroll-behavior: contain; }
+        #boiling-curve-chart { display: block; width: 100%; height: 260px; }
+        @media (max-width: 640px) {
+            #boiling-curve-chart { height: 210px; }
+        }
         @media (max-width: 1535px) {
             #mission-protocol-panel.mobile-open,
             #lab-copilot-panel.mobile-open {
@@ -197,6 +222,16 @@
         </div>
     </div>
 
+    <!-- In-world AR hover tooltip, positioned from the current raycast hit -->
+    <div id="ar-hover-tooltip" class="hidden fixed pointer-events-none z-30 -translate-x-1/2 -translate-y-full pb-3 transition-opacity duration-150" role="status" aria-live="polite">
+        <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/95 border border-cyan-400/50 backdrop-blur-md shadow-[0_0_15px_rgba(6,182,212,0.3)] flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" aria-hidden="true"></span>
+            <span id="ar-tooltip-title" class="font-mono text-xs font-bold text-white uppercase tracking-wider">Lab Equipment</span>
+            <span id="ar-tooltip-action" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">Click to Inspect</span>
+        </div>
+        <div class="w-2 h-2 bg-slate-950 border-r border-b border-cyan-400/50 rotate-45 mx-auto -mt-1" aria-hidden="true"></div>
+    </div>
+
     <!-- Custom Toast Banner -->
     <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
 
@@ -278,7 +313,7 @@
             </div>
         </div>
         <span class="hidden sm:block h-6 w-px bg-slate-800 mx-1"></span>
-        <button type="button" data-action="open-dashboard" data-tab="journal" class="px-2 sm:px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-[10px] sm:text-xs font-mono font-semibold transition-all whitespace-nowrap" aria-label="Open Lab Notebook">📓 <span class="hidden sm:inline">Lab Notebook</span><span class="sm:hidden">Notes</span></button>
+        <button type="button" data-action="open-notebook" class="px-2 sm:px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-[10px] sm:text-xs font-mono font-semibold transition-all whitespace-nowrap" aria-label="Open Lab Notebook">📓 <span class="hidden sm:inline">Lab Notebook</span><span class="sm:hidden">Notes</span></button>
         <button type="button" data-action="toggle-mission-panel" data-panel="mission-protocol-panel" class="2xl:hidden px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-[10px] font-mono">Steps</button>
         <button type="button" data-action="toggle-mission-panel" data-panel="lab-copilot-panel" class="2xl:hidden px-2 py-1.5 rounded-lg bg-cyan-950 text-cyan-200 text-[10px] font-mono">Copilot</button>
     </div>
@@ -318,18 +353,22 @@
                 <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" aria-hidden="true"></span>
                 <span class="text-xs font-bold text-white font-mono">CMC AI • LAB COPILOT</span>
             </div>
-            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">Lab Tutor</span>
+            <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">Lab Tutor</span>
+                <button id="copilot-collapse-toggle" type="button" data-action="toggle-copilot-collapse" class="w-7 h-7 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 font-mono text-base leading-none" aria-label="Minimize Lab Copilot" aria-expanded="true" title="Minimize">−</button>
+            </div>
         </div>
-        <p id="copilot-telemetry" class="mb-2 text-[10px] font-mono text-amber-300">Probe: 22.0 °C · Scale: 0.0 g</p>
-        <div id="copilot-messages" class="max-h-48 overflow-y-auto space-y-2 mb-3" aria-live="polite" aria-relevant="additions">
-            <p class="copilot-bubble rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 text-xs text-slate-300 leading-relaxed">Your probe currently reads <strong class="text-amber-300 font-mono">22.0 °C</strong>. What temperature trend do you predict as the open beaker warms? Keep your goggles on and observe the probe without touching the hot glass.</p>
+        <div class="copilot-content">
+            <div id="copilot-messages" class="max-h-48 overflow-y-auto space-y-2 mb-3" aria-live="polite" aria-relevant="additions">
+                <p class="copilot-bubble rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 text-xs text-slate-300 leading-relaxed">Your probe currently reads <strong class="text-amber-300 font-mono">22.0 °C</strong>. What temperature trend do you predict as the open beaker warms? Keep your goggles on and observe the probe without touching the hot glass.</p>
+            </div>
+            <form id="copilot-form" class="flex items-center gap-2">
+                <label class="sr-only" for="copilot-question">Ask the lab copilot</label>
+                <input id="copilot-question" type="text" maxlength="240" autocomplete="off" placeholder="Ask about your observation…" class="min-w-0 flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/60" />
+                <button type="submit" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold font-mono transition-all">Ask</button>
+            </form>
+            <p class="mt-2 text-[9px] text-slate-500">Guided prompts use this lab’s local telemetry; never follow unsafe instructions.</p>
         </div>
-        <form id="copilot-form" class="flex items-center gap-2">
-            <label class="sr-only" for="copilot-question">Ask the lab copilot</label>
-            <input id="copilot-question" type="text" maxlength="240" autocomplete="off" placeholder="Ask about your observation…" class="min-w-0 flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/60" />
-            <button type="submit" class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold font-mono transition-all">Ask</button>
-        </form>
-        <p class="mt-2 text-[9px] text-slate-500">Guided prompts use this lab’s local telemetry; never follow unsafe instructions.</p>
     </aside>
 
     <!-- Desktop Quick Navigation & Controls HUD -->
@@ -494,6 +533,54 @@
         </div>
     </div>
 
+    <!-- Digital lab notebook and live boiling curve -->
+    <div id="notebook-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="notebook-title">
+        <section class="w-full max-w-4xl max-h-[94vh] overflow-y-auto bg-slate-950 border border-cyan-500/40 rounded-3xl p-4 sm:p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-800">
+                <div>
+                    <span class="text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold">Experiment 01 Protocol</span>
+                    <h2 id="notebook-title" class="text-lg sm:text-xl font-black text-white">📓 Digital Lab Notebook: Boiling Curve</h2>
+                    <p class="mt-1 text-xs text-slate-400">Record a baseline, then log observations at 15-second intervals to build your temperature curve.</p>
+                </div>
+                <button type="button" data-action="close-notebook" class="p-2 text-slate-400 hover:text-white rounded-lg" aria-label="Close Lab Notebook">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div class="text-[10px] font-mono text-slate-400">Current Probe</div>
+                    <div id="notebook-current-temp" class="text-xl font-mono font-bold text-amber-300">22.0 °C</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div class="text-[10px] font-mono text-slate-400">Elapsed Experiment Time</div>
+                    <div id="notebook-elapsed-time" class="text-xl font-mono font-bold text-cyan-300">00:00</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div class="text-[10px] font-mono text-slate-400">Water Boiling Reference</div>
+                    <div class="text-xl font-mono font-bold text-emerald-300">~100 °C</div>
+                </div>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-2 sm:p-3">
+                <canvas id="boiling-curve-chart" width="900" height="300" aria-label="Recorded temperature versus elapsed time boiling curve"></canvas>
+            </div>
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-900 text-slate-400 font-mono">
+                        <tr><th class="px-3 py-2">Point</th><th class="px-3 py-2">Elapsed</th><th class="px-3 py-2">Temperature</th><th class="px-3 py-2">Scale</th></tr>
+                    </thead>
+                    <tbody id="boiling-curve-rows" class="divide-y divide-slate-800 text-slate-200">
+                        <tr id="boiling-curve-empty"><td colspan="4" class="px-3 py-3 text-center text-slate-500">No measurements yet. Record the current probe reading to start the curve.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 mt-4 border-t border-slate-800">
+                <span id="notebook-record-hint" class="text-xs text-slate-400 font-mono">Record a baseline now; subsequent readings are spaced at least 15 seconds apart.</span>
+                <div class="flex flex-wrap gap-2 sm:justify-end">
+                    <button type="button" data-action="open-dashboard" data-tab="journal" class="px-3 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-mono">Full Journal</button>
+                    <button type="button" data-action="record-notebook-reading" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs font-mono shadow-lg transition-all">＋ Record Data Point</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
     <!-- Main 6-Tab Laboratory Dashboard Modal -->
     <div id="dashboard-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
         <div class="glass-panel rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden border-slate-700/80">
@@ -555,6 +642,7 @@
                 initialized: false,
                 engineReady: false,
                 dashboardOpen: true,
+                notebookOpen: false,
                 labEntered: false,
                 activeTab: 'explore',
                 microscopeOpen: false,
@@ -641,6 +729,9 @@
             let beaconRing = null;
             let copilotHasInteracted = false;
             let copilotLastReadingAt = 0;
+            let experimentStartedAt = 0;
+            let notebookClockTimer = null;
+            const boilingCurveSamples = [];
             let lastThermoDisplayStr = '';
             let lastScaleDisplayStr = '';
 
@@ -664,6 +755,7 @@
                 state.touchLook.y = 0;
                 const hoverLabel = document.getElementById('hover-label');
                 if (hoverLabel) hoverLabel.classList.add('hidden');
+                hideArHoverTooltip();
                 const reticle = document.getElementById('reticle');
                 if (reticle) reticle.classList.remove('reticle-active');
             }
@@ -1284,6 +1376,9 @@
                 config.root.traverse((child) => {
                     if (child.isMesh && !child.userData.ignoreRaycast) {
                         child.userData.equipmentId = config.id;
+                        child.userData.interactive = true;
+                        child.userData.name = config.name;
+                        child.userData.actionHint = getEquipmentActionHint(config);
                         state.interactableMeshes.push(child);
                     }
                 });
@@ -2635,7 +2730,7 @@
             // 8. FIRST-PERSON MOVEMENT & COLLISION
             // =================================================================
             function updatePlayerMovement(dt) {
-                if (state.dashboardOpen || state.microscopeOpen) return;
+                if (state.dashboardOpen || state.notebookOpen || state.microscopeOpen) return;
                 const p = state.player;
 
                 if (state.touchLook.active) {
@@ -2718,29 +2813,72 @@
                 return null;
             }
 
+            function getEquipmentActionHint(eq) {
+                if (eq.id === 'bunsen_burner') return state.burnerOn ? 'Inspect Flame Controls' : 'Inspect / Ignite';
+                if (eq.id === 'compound_microscope') return 'Inspect / Focus';
+                if (eq.id === 'laboratory_sink') return 'Inspect / Use Faucet';
+                if (eq.isVessel || eq.portable) return 'Inspect / Move';
+                return 'Click to Inspect';
+            }
+
+            function showArHoverTooltip(eq, hit) {
+                const tooltip = document.getElementById('ar-hover-tooltip');
+                const title = document.getElementById('ar-tooltip-title');
+                const action = document.getElementById('ar-tooltip-action');
+                if (!tooltip || !title || !action || !hit || !hit.point) return;
+                hit.object.userData.actionHint = getEquipmentActionHint(eq);
+                const equipmentName = hit.object.userData.name || eq.name || 'Lab Equipment';
+                const actionHint = hit.object.userData.actionHint || 'Click to Inspect';
+                if (title.textContent !== equipmentName) title.textContent = equipmentName;
+                if (action.textContent !== actionHint) action.textContent = actionHint;
+                tooltip.classList.remove('hidden');
+                const projected = hit.point.clone().project(camera);
+                const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+                const halfWidth = Math.max(tooltip.offsetWidth / 2, 80);
+                const clampedX = THREE.MathUtils.clamp(x, halfWidth + 8, window.innerWidth - halfWidth - 8);
+                const clampedY = THREE.MathUtils.clamp(y, tooltip.offsetHeight + 10, window.innerHeight - 8);
+                const left = clampedX + 'px';
+                const top = clampedY + 'px';
+                if (tooltip.style.left !== left) tooltip.style.left = left;
+                if (tooltip.style.top !== top) tooltip.style.top = top;
+                const hoverLabel = document.getElementById('hover-label');
+                if (hoverLabel) hoverLabel.classList.add('hidden');
+            }
+
+            function hideArHoverTooltip() {
+                const tooltip = document.getElementById('ar-hover-tooltip');
+                if (tooltip) tooltip.classList.add('hidden');
+            }
+
             function updateHoverRaycast() {
-                if (state.dashboardOpen || state.microscopeOpen || !state.pointerLocked) return;
+                if (state.dashboardOpen || state.notebookOpen || state.microscopeOpen) {
+                    hideArHoverTooltip();
+                    return;
+                }
+                if (!state.pointerLocked) return;
                 raycaster.setFromCamera({ x: 0, y: 0 }, camera);
                 const hits = raycaster.intersectObjects(state.interactableMeshes, false);
                 const reticle = document.getElementById('reticle');
                 const hoverLabel = document.getElementById('hover-label');
-                const hoverText = document.getElementById('hover-label-text');
 
                 const eq = findFirstSelectableEquipment(hits, 4.5);
                 if (eq) {
                     state.hoveredEquipment = eq;
                     reticle.classList.add('reticle-active');
-                    hoverLabel.classList.remove('hidden');
-                    hoverText.textContent = eq.name;
+                    const equipmentHit = hits.find(hit => hit.object.userData.equipmentId === eq.id);
+                    showArHoverTooltip(eq, equipmentHit);
+                    if (hoverLabel) hoverLabel.classList.add('hidden');
                     return;
                 }
                 state.hoveredEquipment = null;
                 reticle.classList.remove('reticle-active');
-                hoverLabel.classList.add('hidden');
+                if (hoverLabel) hoverLabel.classList.add('hidden');
+                hideArHoverTooltip();
             }
 
             function handleViewportTapOrClick(clientX, clientY) {
-                if (state.dashboardOpen || state.microscopeOpen || !raycaster) return;
+                if (state.dashboardOpen || state.notebookOpen || state.microscopeOpen || !raycaster) return;
                 const ndc = state.pointerLocked
                     ? { x: 0, y: 0 }
                     : { x: (clientX / window.innerWidth) * 2 - 1, y: -(clientY / window.innerHeight) * 2 + 1 };
@@ -2766,6 +2904,7 @@
 
             function selectEquipment(eq) {
                 state.selectedEquipment = eq;
+                hideArHoverTooltip();
                 if (beaconRing) beaconRing.visible = false;
 
                 if (!state.inspectedIds.has(eq.id)) {
@@ -3180,6 +3319,7 @@
             // 11. 6-MODULE LABORATORY DASHBOARD
             // =================================================================
             function openDashboard(tab) {
+                closeNotebook();
                 if (document.pointerLockElement) {
                     try { document.exitPointerLock(); } catch (err) { /* ignore */ }
                 }
@@ -3194,6 +3334,7 @@
             function closeDashboard() {
                 state.dashboardOpen = false;
                 state.labEntered = true;
+                if (!experimentStartedAt) experimentStartedAt = Date.now();
                 const modal = document.getElementById('dashboard-modal');
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
@@ -3424,6 +3565,7 @@
                     state.keys[e.code] = true;
                     if (e.code === 'KeyR' && state.carriedEquipment) returnCarriedObject();
                     if (e.code === 'Escape' && state.selectedEquipment) closeInspector();
+                    if (e.code === 'Escape') closeNotebook();
                 });
                 window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
 
@@ -3444,7 +3586,8 @@
                     const hoverLabel = document.getElementById('hover-label');
                     const hoverText = document.getElementById('hover-label-text');
 
-                    if (state.isDraggingLook && !state.dashboardOpen && !state.microscopeOpen) {
+                    if (state.isDraggingLook && !state.dashboardOpen && !state.notebookOpen && !state.microscopeOpen) {
+                        hideArHoverTooltip();
                         const dx = e.clientX - state.prevMouse.x;
                         const dy = e.clientY - state.prevMouse.y;
                         state.dragDistance += Math.hypot(dx, dy);
@@ -3452,7 +3595,7 @@
                         state.player.pitch = THREE.MathUtils.clamp(state.player.pitch - dy * 0.0042, -1.38, 1.3);
                         state.prevMouse.x = e.clientX;
                         state.prevMouse.y = e.clientY;
-                    } else if (!state.dashboardOpen && !state.microscopeOpen && e.target === dom) {
+                    } else if (!state.dashboardOpen && !state.notebookOpen && !state.microscopeOpen && e.target === dom) {
                         raycaster.setFromCamera({
                             x: (e.clientX / window.innerWidth) * 2 - 1,
                             y: -(e.clientY / window.innerHeight) * 2 + 1
@@ -3464,6 +3607,7 @@
                                 const pad = state.snapPads.find(p => p.mesh === padHits[0].object);
                                 if (pad) {
                                     dom.style.cursor = 'pointer';
+                                    hideArHoverTooltip();
                                     hoverLabel.classList.remove('hidden');
                                     hoverText.textContent = 'Place on ' + pad.label;
                                     return;
@@ -3474,14 +3618,17 @@
                         const eq = findFirstSelectableEquipment(hits, 5.5);
                         if (eq) {
                             dom.style.cursor = 'pointer';
-                            hoverLabel.classList.remove('hidden');
-                            hoverText.textContent = eq.name;
+                            const equipmentHit = hits.find(hit => hit.object.userData.equipmentId === eq.id);
+                            showArHoverTooltip(eq, equipmentHit);
+                            hoverLabel.classList.add('hidden');
                             return;
                         }
                         dom.style.cursor = 'grab';
                         hoverLabel.classList.add('hidden');
+                        hideArHoverTooltip();
                     } else if (hoverLabel) {
                         hoverLabel.classList.add('hidden');
+                        hideArHoverTooltip();
                     }
                 });
 
@@ -3496,7 +3643,7 @@
                 });
 
                 dom.addEventListener('wheel', (e) => {
-                    if (!state.dashboardOpen && !state.microscopeOpen) adjustZoom(e.deltaY * 0.04);
+                    if (!state.dashboardOpen && !state.notebookOpen && !state.microscopeOpen) adjustZoom(e.deltaY * 0.04);
                 }, { passive: true });
 
                 document.addEventListener('pointerlockchange', () => {
@@ -3528,7 +3675,7 @@
                 }, { passive: true });
 
                 dom.addEventListener('touchmove', (e) => {
-                    if (state.dashboardOpen || state.microscopeOpen) return;
+                    if (state.dashboardOpen || state.notebookOpen || state.microscopeOpen) return;
                     if (e.touches.length === 1) {
                         const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
                         if (Math.hypot(tx - touchStartPos.x, ty - touchStartPos.y) > 9) touchStartPos.moved = true;
@@ -3763,8 +3910,6 @@
             }
 
             function updateCopilotTelemetry() {
-                const telemetry = document.getElementById('copilot-telemetry');
-                if (telemetry) telemetry.textContent = 'Probe: ' + state.tripodTempC.toFixed(1) + ' °C · Scale: ' + state.scaleReadingGrams.toFixed(1) + ' g';
                 const opening = document.querySelector('#copilot-messages .copilot-bubble');
                 if (opening && !copilotHasInteracted && opening === document.querySelector('#copilot-messages .copilot-bubble:first-child')) {
                     opening.replaceChildren(
@@ -3773,6 +3918,7 @@
                         document.createTextNode('. Before continuing, what temperature trend do you predict as the open beaker warms? 👉 Next Step: Observe the probe without touching hot glassware.')
                     );
                 }
+                updateNotebookLiveMetrics();
             }
 
             function getCopilotReply(question) {
@@ -3822,6 +3968,126 @@
                 input.value = '';
             }
 
+            function formatExperimentTime(totalSeconds) {
+                const seconds = Math.max(0, Math.floor(totalSeconds));
+                const minutes = Math.floor(seconds / 60);
+                return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+            }
+
+            function updateNotebookLiveMetrics() {
+                const tempEl = document.getElementById('notebook-current-temp');
+                if (tempEl) tempEl.textContent = state.tripodTempC.toFixed(1) + ' °C';
+                const elapsedEl = document.getElementById('notebook-elapsed-time');
+                if (elapsedEl) elapsedEl.textContent = formatExperimentTime(experimentStartedAt ? (Date.now() - experimentStartedAt) / 1000 : 0);
+            }
+
+            function drawBoilingCurveChart() {
+                const canvas = document.getElementById('boiling-curve-chart');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const width = canvas.width;
+                const height = canvas.height;
+                const left = 58, right = width - 18, top = 18, bottom = height - 42;
+                const plotWidth = right - left, plotHeight = bottom - top;
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, width, height);
+                ctx.font = '12px monospace';
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+                ctx.fillStyle = '#94a3b8';
+                ctx.textAlign = 'right';
+                for (let temp = 20; temp <= 100; temp += 20) {
+                    const y = bottom - ((temp - 20) / 85) * plotHeight;
+                    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+                    ctx.fillText(temp + '°C', left - 8, y + 4);
+                }
+                const lastElapsed = boilingCurveSamples.length ? boilingCurveSamples[boilingCurveSamples.length - 1].elapsedSeconds : 0;
+                const maxElapsed = Math.max(60, Math.ceil(lastElapsed / 60) * 60);
+                ctx.textAlign = 'center';
+                for (let tick = 0; tick <= 4; tick++) {
+                    const x = left + plotWidth * (tick / 4);
+                    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+                    ctx.fillText(formatExperimentTime(maxElapsed * tick / 4), x, bottom + 20);
+                }
+                ctx.save();
+                ctx.translate(15, top + plotHeight / 2);
+                ctx.rotate(-Math.PI / 2);
+                ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'center'; ctx.fillText('Temperature (°C)', 0, 0);
+                ctx.restore();
+                ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'center'; ctx.fillText('Elapsed time (mm:ss)', left + plotWidth / 2, height - 7);
+                if (!boilingCurveSamples.length) {
+                    ctx.fillStyle = '#64748b'; ctx.textAlign = 'center'; ctx.font = '14px sans-serif';
+                    ctx.fillText('Record a probe reading to start the boiling curve', left + plotWidth / 2, top + plotHeight / 2);
+                    return;
+                }
+                const pointX = sample => left + (Math.min(maxElapsed, sample.elapsedSeconds) / maxElapsed) * plotWidth;
+                const pointY = sample => bottom - (Math.max(20, Math.min(105, sample.temperatureC)) - 20) / 85 * plotHeight;
+                ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3; ctx.beginPath();
+                boilingCurveSamples.forEach((sample, index) => {
+                    if (index === 0) ctx.moveTo(pointX(sample), pointY(sample));
+                    else ctx.lineTo(pointX(sample), pointY(sample));
+                });
+                ctx.stroke();
+                boilingCurveSamples.forEach(sample => {
+                    ctx.beginPath(); ctx.arc(pointX(sample), pointY(sample), 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fbbf24'; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+                });
+            }
+
+            function renderBoilingCurveSamples() {
+                const body = document.getElementById('boiling-curve-rows');
+                if (!body) return;
+                body.replaceChildren();
+                if (!boilingCurveSamples.length) {
+                    const row = document.createElement('tr');
+                    row.innerHTML = '<td colspan="4" class="px-3 py-3 text-center text-slate-500">No measurements yet. Record the current probe reading to start the curve.</td>';
+                    body.appendChild(row);
+                    return;
+                }
+                boilingCurveSamples.slice(-12).forEach((sample, index, visibleSamples) => {
+                    const absoluteIndex = boilingCurveSamples.length - visibleSamples.length + index;
+                    const row = document.createElement('tr');
+                    [String(absoluteIndex + 1), formatExperimentTime(sample.elapsedSeconds), sample.temperatureC.toFixed(1) + ' °C', sample.massGrams.toFixed(1) + ' g'].forEach(value => {
+                        const cell = document.createElement('td');
+                        cell.className = 'px-3 py-2';
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+                    body.appendChild(row);
+                });
+            }
+
+            function openNotebook() {
+                if (document.pointerLockElement) {
+                    try { document.exitPointerLock(); } catch (err) { /* ignore */ }
+                }
+                clearActiveInputs();
+                const modal = document.getElementById('notebook-modal');
+                if (!modal) return;
+                state.notebookOpen = true;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                updateNotebookLiveMetrics();
+                renderBoilingCurveSamples();
+                drawBoilingCurveChart();
+                if (!notebookClockTimer) notebookClockTimer = window.setInterval(updateNotebookLiveMetrics, 1000);
+            }
+
+            function closeNotebook() {
+                state.notebookOpen = false;
+                const modal = document.getElementById('notebook-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+                if (notebookClockTimer) {
+                    window.clearInterval(notebookClockTimer);
+                    notebookClockTimer = null;
+                }
+            }
+
             function recordCopilotReading() {
                 const now = Date.now();
                 if (copilotLastReadingAt && now - copilotLastReadingAt < 15000) {
@@ -3829,14 +4095,25 @@
                     showToast('Wait ' + secondsRemaining + ' seconds before logging the next 15-second reading.');
                     return;
                 }
+                if (!experimentStartedAt) experimentStartedAt = now;
                 const beaker = state.equipmentRegistry.find(item => item.id === 'beaker_acid');
                 const elapsed = copilotLastReadingAt ? Math.round((now - copilotLastReadingAt) / 1000) + ' seconds since previous reading' : 'baseline reading';
+                const elapsedSeconds = Math.max(0, (now - experimentStartedAt) / 1000);
                 const volume = beaker ? beaker.volumeMl.toFixed(0) + ' mL in the prepared beaker' : 'beaker volume unavailable';
-                const detail = 'Digital probe: ' + state.tripodTempC.toFixed(1) + ' °C; scale: ' + state.scaleReadingGrams.toFixed(1) + ' g; ' + volume + '; ' + elapsed + '.';
+                const sample = {
+                    elapsedSeconds,
+                    temperatureC: state.tripodTempC,
+                    massGrams: state.scaleReadingGrams
+                };
+                boilingCurveSamples.push(sample);
+                const detail = 'Digital probe: ' + sample.temperatureC.toFixed(1) + ' °C; scale: ' + sample.massGrams.toFixed(1) + ' g; ' + volume + '; elapsed ' + formatExperimentTime(elapsedSeconds) + '; ' + elapsed + '.';
                 addJournalEntry('Boiling Curve Reading', detail);
                 copilotLastReadingAt = now;
                 copilotHasInteracted = true;
-                appendCopilotMessage('Recorded **' + state.tripodTempC.toFixed(1) + ' °C** in the Lab Notebook (' + elapsed + '). 👉 **Next Step:** Compare it with another reading after 15 seconds and note whether the rise is slowing.', 'normal');
+                appendCopilotMessage('Recorded **' + sample.temperatureC.toFixed(1) + ' °C** in the Lab Notebook (' + elapsed + '). 👉 **Next Step:** Compare it with another reading after 15 seconds and note whether the rise is slowing.', 'normal');
+                updateNotebookLiveMetrics();
+                renderBoilingCurveSamples();
+                drawBoilingCurveChart();
                 showToast('Temperature reading saved to the Lab Notebook.');
             }
 
@@ -3916,7 +4193,7 @@
                 const mission = document.getElementById('mission-hud');
                 if (!header || !mission) return;
                 const headerBottom = Math.ceil(header.getBoundingClientRect().bottom);
-                const missionTop = headerBottom + 10;
+                const missionTop = headerBottom + 22;
                 mission.style.top = missionTop + 'px';
                 const panelTop = missionTop + Math.ceil(mission.getBoundingClientRect().height) + 8;
                 ['mission-protocol-panel', 'lab-copilot-panel'].forEach((id) => {
@@ -4010,7 +4287,21 @@
                             if (opening) panel.classList.add('mobile-open');
                             break;
                         }
-                        case 'record-current-reading': recordCopilotReading(); break;
+                        case 'record-current-reading':
+                        case 'record-notebook-reading': recordCopilotReading(); break;
+                        case 'open-notebook': openNotebook(); break;
+                        case 'close-notebook': closeNotebook(); break;
+                        case 'toggle-copilot-collapse': {
+                            const panel = document.getElementById('lab-copilot-panel');
+                            const toggle = document.getElementById('copilot-collapse-toggle');
+                            if (!panel || !toggle) break;
+                            const collapsed = panel.classList.toggle('copilot-collapsed');
+                            toggle.textContent = collapsed ? '+' : '−';
+                            toggle.setAttribute('aria-expanded', String(!collapsed));
+                            toggle.setAttribute('aria-label', collapsed ? 'Expand Lab Copilot' : 'Minimize Lab Copilot');
+                            toggle.title = collapsed ? 'Expand' : 'Minimize';
+                            break;
+                        }
                     }
                 });
 

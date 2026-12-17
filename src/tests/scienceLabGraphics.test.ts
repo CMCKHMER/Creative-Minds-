@@ -16,9 +16,11 @@ describe('Science Laboratory graphics upgrades', () => {
   });
 
   it('positions mission overlays below the variable-height header to prevent HUD overlap', () => {
-    expect(labHtml).toContain('#mission-hud { top: 84px; z-index: 31; }');
+    expect(labHtml).toContain('top: 96px');
+    expect(labHtml).toContain('background: rgba(2, 6, 23, 0.98)');
     expect(labHtml).toContain('function positionMissionOverlays()');
     expect(labHtml).toContain('header.getBoundingClientRect().bottom');
+    expect(labHtml).toContain('const missionTop = headerBottom + 22');
     expect(labHtml).toContain('mission.style.top = missionTop + \'px\'');
     expect(labHtml).toContain('new ResizeObserver(positionMissionOverlays)');
     expect(labHtml).toContain('positionMissionOverlays();');
@@ -28,6 +30,7 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('id="mission-hud"');
     expect(labHtml).toContain('id="mission-protocol-panel"');
     expect(labHtml).toContain('id="lab-copilot-panel"');
+    expect(labHtml).toContain('data-action="open-notebook"');
     expect(labHtml).toContain('data-tab="journal"');
     expect(labHtml).toContain('data-action="record-current-reading"');
     expect(labHtml).toContain('function updateCopilotTelemetry()');
@@ -39,6 +42,37 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('Molarity (M, កំហាប់ម៉ូល)');
     expect(labHtml).toContain('15000');
     expect(labHtml).toContain('prepared vessel contains 250 mL');
+  });
+
+  it('supports a compact Copilot pill and removes duplicate telemetry from its card', () => {
+    expect(labHtml).toContain('id="copilot-collapse-toggle"');
+    expect(labHtml).toContain('data-action="toggle-copilot-collapse"');
+    expect(labHtml).toContain('.copilot-collapsed .copilot-content { display: none; }');
+    expect(labHtml).toContain('toggle.setAttribute(\'aria-expanded\', String(!collapsed))');
+    expect(labHtml).not.toContain('id="copilot-telemetry"');
+  });
+
+  it('shows equipment-specific AR tooltips at current raycast hits', () => {
+    expect(labHtml).toContain('id="ar-hover-tooltip"');
+    expect(labHtml).toContain('function showArHoverTooltip(eq, hit)');
+    expect(labHtml).toContain('hit.point.clone().project(camera)');
+    expect(labHtml).toContain('child.userData.interactive = true');
+    expect(labHtml).toContain('child.userData.equipmentId = config.id');
+    expect(labHtml).toContain('showArHoverTooltip(eq, equipmentHit)');
+    expect(labHtml).toContain('Inspect Flame Controls');
+  });
+
+  it('tracks and charts recorded phase-change readings in the digital notebook', () => {
+    expect(labHtml).toContain('id="notebook-modal"');
+    expect(labHtml).toContain('id="boiling-curve-chart"');
+    expect(labHtml).toContain('function drawBoilingCurveChart()');
+    expect(labHtml).toContain('function renderBoilingCurveSamples()');
+    expect(labHtml).toContain('data-action="record-notebook-reading"');
+    expect(labHtml).toContain('boilingCurveSamples.push(sample)');
+    expect(labHtml).toContain('sample.temperatureC');
+    expect(labHtml).toContain('formatExperimentTime(elapsedSeconds)');
+    expect(labHtml).toContain('state.notebookOpen = true');
+    expect(labHtml).toContain('state.notebookOpen = false');
   });
 
   it('reuses a low-cost contact-shadow texture without making its decals selectable', () => {
