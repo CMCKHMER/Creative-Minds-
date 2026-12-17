@@ -21,13 +21,8 @@ const subjectVoicePages: readonly VoicePage[] = Object.entries(KHMER_SUBJECT_PAG
   title: page.title,
   route: id,
   href: page.href,
-  aliases: Object.freeze([
-    id.replace(/-/g, ' '), page.title,
-    ...(id === 'memory-archive' ? ['Khmer Rouge', 'Democratic Kampuchea', '1975 to 1979', 'ECCC', 'Tuol Sleng'] : []),
-  ]),
-  summary: id === 'memory-archive'
-    ? 'Cambodia Memory Archive covering 1975 to 1979, with historical records and remembrance materials.'
-    : `${page.title} is an available Khmer History Archive destination.`,
+  aliases: Object.freeze([id.replace(/-/g, ' '), page.title]),
+  summary: `${page.title} is an available Khmer History Archive destination.`,
   relatedPages: Object.freeze([]),
   voiceActions: Object.freeze(['NAVIGATE_PAGE', 'READ_PAGE_SUMMARY']),
   category: 'khmer-history',
