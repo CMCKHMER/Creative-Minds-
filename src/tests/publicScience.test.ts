@@ -11,7 +11,7 @@ describe('public science collection', () => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     expect(html).not.toMatch(/CMC_GATE\.guard\s*\(/);
     expect(doc.querySelector('h1')?.textContent).toContain('Science');
-    expect(doc.querySelectorAll('#explore article')).toHaveLength(5);
+    expect(doc.querySelectorAll('#explore article')).toHaveLength(6);
     expect(doc.querySelector('form')).toBeNull();
     expect(doc.querySelector('a.back')?.getAttribute('href')).toBe('../');
     expect(doc.querySelector('a.hero-link')?.getAttribute('href')).toBe('#explore');

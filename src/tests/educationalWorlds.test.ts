@@ -60,10 +60,13 @@ describe('educational worlds organization layer', () => {
     const science = getWorldDestination('science');
     const observatory = getWorldDestination('solar-system-observatory');
     const studio = getWorldDestination('nova3d-studio');
+    const virtualLab = getWorldDestination('virtual-science-laboratory');
     expect(science?.href).toContain('subjects/science.html');
     expect(observatory?.href).toContain('subjects/solar-system-observatory.html');
     expect(observatory?.targetBlank).toBe(true);
     expect(studio?.href).toContain('subjects/science.html#studio-3d');
+    expect(virtualLab?.href).toContain('subjects/virtual-science-laboratory.html');
+    expect(getWorldDestinations(EDUCATIONAL_WORLDS.find(({ id }) => id === 'science-discovery')!)).toContain(virtualLab);
     expect(EDUCATIONAL_WORLDS.every((world) => getWorldDestinations(world).length > 0)).toBe(true);
   });
 });

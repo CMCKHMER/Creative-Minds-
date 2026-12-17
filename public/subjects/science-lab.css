@@ -1,0 +1,79 @@
+/* CMC theme-aware surfaces and accessibility fixes for the standalone virtual lab. */
+#canvas-container { background:#dbeafe; }
+#canvas-container canvas { touch-action:none; user-select:none; -webkit-user-select:none; }
+#lab-renderer-fallback {
+  position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center;
+  padding:24px; background:rgba(4,11,22,.78); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+}
+#lab-renderer-fallback.hidden { display:none; }
+#lab-renderer-fallback .glass-panel { width:100%; }
+:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
+#lab-theme-toggle:focus-visible, a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline:3px solid #38bdf8; outline-offset:3px;
+}
+
+html.light { color-scheme:light; }
+html.light body { color:#17263c; background:#eaf1f8; }
+html.light .glass-panel {
+  color:#17263c; background:rgba(247,251,255,.95); border-color:#cbd9e8;
+  box-shadow:0 16px 36px -24px rgba(28,55,89,.28),inset 0 1px #fff;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+html.light .glass-card {
+  color:#17263c; background:linear-gradient(145deg,#fff,#f2f7fc);
+  border-color:#d7e2ee; box-shadow:0 10px 24px -20px rgba(28,55,89,.25);
+}
+html.light .glass-card:hover { border-color:#8cb8e4; box-shadow:0 15px 28px -20px rgba(28,84,140,.28); }
+html.light .glass-panel :not(i):is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500,.text-slate-600),
+html.light .glass-card :not(i):is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500,.text-slate-600) {
+  color:#263b53!important;
+}
+html.light .glass-panel :is(.text-sky-100,.text-sky-200,.text-sky-300,.text-sky-400,.text-cyan-100,.text-cyan-200,.text-cyan-300,.text-cyan-400),
+html.light .glass-card :is(.text-sky-100,.text-sky-200,.text-sky-300,.text-sky-400,.text-cyan-100,.text-cyan-200,.text-cyan-300,.text-cyan-400) {
+  color:#075985!important;
+}
+html.light .glass-panel :is(.text-emerald-100,.text-emerald-200,.text-emerald-300,.text-emerald-400,.text-teal-300),
+html.light .glass-card :is(.text-emerald-100,.text-emerald-200,.text-emerald-300,.text-emerald-400,.text-teal-300) {
+  color:#08664f!important;
+}
+html.light .glass-panel :is(.text-amber-100,.text-amber-200,.text-amber-300,.text-amber-400),
+html.light .glass-card :is(.text-amber-100,.text-amber-200,.text-amber-300,.text-amber-400) {
+  color:#814b08!important;
+}
+html.light .glass-panel :is(.text-violet-100,.text-violet-200,.text-violet-300,.text-indigo-200),
+html.light .glass-card :is(.text-violet-100,.text-violet-200,.text-violet-300,.text-indigo-200) {
+  color:#5b3aa1!important;
+}
+html.light .glass-panel [class*="bg-slate-950"],
+html.light .glass-panel [class*="bg-slate-900"],
+html.light .glass-panel [class*="bg-slate-800"],
+html.light .glass-card [class*="bg-slate-950"],
+html.light .glass-card [class*="bg-slate-900"],
+html.light .glass-card [class*="bg-slate-800"] {
+  background-color:#eaf1f8!important;
+}
+html.light .glass-panel [class*="border-slate-800"],
+html.light .glass-panel [class*="border-slate-700"],
+html.light .glass-card [class*="border-slate-800"],
+html.light .glass-card [class*="border-slate-700"] { border-color:#d5e0eb!important; }
+html.light .glass-panel .dash-tab { color:#52657d!important; }
+html.light .glass-panel .dash-tab.text-sky-300 { color:#155ba0!important; border-bottom-color:#1769c2!important; background:#eaf3fc!important; }
+html.light #reticle { border-color:rgba(23,105,194,.82)!important; }
+html.light #reticle .bg-sky-400 { background-color:#1769c2!important; }
+html.light #lab-renderer-fallback { background:rgba(230,239,248,.86); }
+html.light #lab-renderer-fallback .glass-panel { background:#fff; }
+html.light #lab-theme-toggle { color:#17436d; border-color:#bfd1e3; background:rgba(255,255,255,.94); }
+html.light #lab-theme-toggle:hover { border-color:#1769c2; background:#edf6ff; }
+html.light :focus-visible { outline-color:#1769c2; }
+html.light #lab-theme-toggle:focus-visible, html.light a:focus-visible, html.light button:focus-visible,
+html.light select:focus-visible, html.light input:focus-visible, html.light textarea:focus-visible { outline-color:#1769c2; }
+
+@media (max-width:640px) {
+  #lab-renderer-fallback { padding:16px; }
+  #dashboard-modal { padding:8px; }
+  #dashboard-modal > .glass-panel { max-height:94dvh; }
+  #microscope-modal > .glass-panel { max-height:92dvh; overflow-y:auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+}
