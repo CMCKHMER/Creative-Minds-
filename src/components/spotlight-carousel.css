@@ -8,6 +8,7 @@
 .cmc-spotlight-veil { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 48%, #020b1d80 0%, #020b1d38 35%, transparent 72%); transition: opacity .7s ease; }
 .cmc-spotlight-veil--visible { opacity: 1; }
 .cmc-app:is([data-galaxy-map-open], [data-sphere-panel-open], [data-core-dialogue-open]) .cmc-spotlight-veil { opacity: 0; }
+.cmc-spotlight--parked { left: 90px; }
 .cmc-spotlight--centered { left: 50%; top: 48%; bottom: auto; width: min(760px, 68vw); transform: translate(-50%, -50%); }
 .cmc-spotlight--centered .cmc-spotlight__panel { max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; }
 .cmc-spotlight--centered .cmc-spotlight__slide { min-height: 250px; padding: 24px 44px; }

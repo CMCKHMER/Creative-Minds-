@@ -84,7 +84,10 @@ describe('sphere readability over the live canvas', () => {
   it('keeps names from stacking on each other', () => {
     // Two overlapping names read as one broken line, so a name that would
     // collide takes a higher slot (or below its star) and is otherwise hidden.
-    expect(spherePage).toContain('return pb - pa || faceB - faceA || a - b;');
+    expect(spherePage).toContain('return pb - pa || priorityB - priorityA || faceB - faceA || a - b;');
+    expect(spherePage).toContain("SECTIONS[a].id === 'classroom' ? 1 : 0");
+    expect(spherePage).toContain("{ x: d.sx - (tw * 0.5 + gap), y: d.sy, anchor: '-50%' }");
+    expect(spherePage).toContain("el.className = 'node-label'; el.dataset.section = sec.id;");
     expect(spherePage).toContain('new Array(nodes.length)');
     expect(spherePage).toContain('if (w >= 700 && radialLength > 1)');
     expect(spherePage).toContain('var step = th + 10;');

@@ -54,13 +54,15 @@ describe('home control placement', () => {
     expect(theme).toContain('.cmc-news-earth-launch__eyebrow { display: inline-flex; align-items: center; gap: 4px; }');
     expect(theme).toContain('white-space: nowrap;');
     const home = readFileSync('src/components/home-command-phase1.css', 'utf8');
-    expect(home).toContain('.cmc-news-earth-launch__meta {\n  flex-direction: column;');
+    expect(home).toContain('.cmc-news-earth-launch__meta {\n  display: grid !important;');
+    expect(home).toContain('line-height: 1.4;');
     expect(home).toContain('bottom: calc(64px + env(safe-area-inset-bottom));');
     expect(home).toContain('left: max(20px, env(safe-area-inset-left));');
     expect(sphere).toContain('-webkit-text-stroke:.45px rgba(2,6,16,.95)');
+    expect(spotlight).toContain('.cmc-spotlight--parked { left: 90px; }');
     expect(spotlight).toContain('white-space: normal;');
     expect(spotlight).toContain('overflow-wrap: anywhere;');
-    expect(readFileSync('src/components/mobile-home.css', 'utf8')).toContain('width:min(320px, calc(100vw - 24px))');
+    expect(readFileSync('src/components/mobile-home.css', 'utf8')).toContain('width:min(320px, calc(100vw - 110px))');
   });
   it('keeps embedded voice controls above the ticker and zoom rail', () => {
     expect(sphere).toContain('bottom:calc(72px + env(safe-area-inset-bottom))');
