@@ -66,13 +66,24 @@ export default function WorldExplorer() {
   };
   const closeExplorer = () => { setOpen(false); setSelectedWorldId(null); };
 
+  useEffect(() => {
+    const openFromCockpit = () => {
+      returnFocusRef.current = launchRef.current;
+      setQuery('');
+      setSelectedWorldId(null);
+      setOpen(true);
+    };
+    window.addEventListener('cmc-open-world-explorer', openFromCockpit);
+    return () => window.removeEventListener('cmc-open-world-explorer', openFromCockpit);
+  }, []);
+
   return (
     <>
       <button
         ref={launchRef}
         type="button"
         onClick={showExplorer}
-        className="cmc-world-explorer-launch"
+        className="cmc-world-explorer-launch nexus-touch-target"
         aria-haspopup="dialog"
         aria-label="Open World Explorer"
         title="World Explorer"

@@ -158,9 +158,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             Try it now <ArrowRight className="w-3.5 h-3.5 inline" />
           </a>
           <button
+            type="button"
             onClick={() => setBannerVisible(false)}
             aria-label="Close notification"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-white/75 hover:text-white min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg"
+            className="cmc-topbar-close nexus-touch-target text-white/75 hover:text-white flex items-center justify-center rounded-lg transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -206,8 +207,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               </a>
             </div>
 
-            {/* Primary destinations share a second row so the brand and account
-                controls stay clear. On small screens the row scrolls sideways. */}
+            {/* Primary destinations share the command row on desktop. At narrower
+                widths the mobile menu keeps the single-row command bar compact. */}
             <nav className="cmc-nav-primary" aria-label="Primary">
               <a href="#toefl-junior-assessments" className="cmc-nav-link">Assessments</a>
               <a href="#toefl-ibt-mock" className="cmc-nav-link" title="TOEFL iBT Full Mock Test">TOEFL iBT</a>

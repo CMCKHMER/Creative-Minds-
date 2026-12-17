@@ -139,7 +139,7 @@ export function NewsSidePanel({ onSeeAll }: { onSeeAll: () => void }) {
     <button
       type="button"
       onClick={onSeeAll}
-      className="cmc-news-earth-launch"
+      className="cmc-news-earth-launch nexus-node-plate nexus-touch-target"
       aria-label={`Open Cambodia education news, ${countLabel.toLowerCase()}`}
       title="Open Cambodia education news"
     >
@@ -194,9 +194,9 @@ export function NewsSidePanel({ onSeeAll }: { onSeeAll: () => void }) {
         </svg>
         <span className="cmc-news-earth-launch__satellite" />
       </span>
-      <span className="cmc-news-earth-launch__meta">
+      <span className="cmc-news-earth-launch__meta nexus-glow-text">
         <span className="cmc-news-earth-launch__eyebrow"><span /><MatrixText text="Cambodia · Education" /></span>
-        <span className="cmc-news-earth-launch__count"><MatrixText text={countLabel} /></span>
+        <span className="cmc-news-earth-launch__count nexus-glow-text"><MatrixText text={countLabel} /></span>
         <ArrowUpRight aria-hidden="true" />
       </span>
     </button>

@@ -41,7 +41,7 @@ import { hasActiveAccount, hasVerifiedTeacherAccess, isAwaitingTeacherVerificati
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { GalaxyTransit } from './components/GalaxyTransit';
 import { useGalaxyTransit } from './hooks/useGalaxyTransit';
-import { IntelligenceOverlay } from './components/IntelligenceOverlay';
+import Phase1NexusHome from './components/Phase1NexusHome';
 import { SpotlightCarousel } from './components/SpotlightCarousel';
 import { TeacherCommandCenterHandoff } from './components/TeacherCommandCenterHandoff';
 import { ProgressProvider, useProgress } from './hooks/useProgress';
@@ -928,7 +928,14 @@ function AppBody() {
         onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
       {!page && !isTeacherCommandCenter && <SpotlightCarousel onNavigate={flyToPage} />}
-      {!page && <IntelligenceOverlay />}
+      {!page && !isTeacherCommandCenter && (
+        <Phase1NexusHome
+          onOpenCore={openCore}
+          onOpenQuickLinks={() => setQuickDrawerOpen(true)}
+          onOpenWorldExplorer={() => window.dispatchEvent(new CustomEvent('cmc-open-world-explorer'))}
+          onNavigate={flyToPage}
+        />
+      )}
       {!page && (
         <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
           <NewsSidePanel onSeeAll={openNewsPage} />
