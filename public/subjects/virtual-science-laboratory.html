@@ -1,0 +1,3274 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore a virtual science laboratory with interactive 3D equipment, safe experiments, microscopy, and a learning journal.">
+    <title>Virtual Science Laboratory · Creative Minds Cambodia</title>
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('cmc-theme');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.add('light');
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        } catch (_) { /* Storage may be unavailable in private browsing. */ }
+    </script>
+    <script>
+        // Synchronous global binding before any external resources load
+        var LabApp = window.LabApp = globalThis.LabApp = (function () {
+            var queue = [];
+            var stub = {
+                _isStub: true,
+                _flush: function (realApp) {
+                    while (queue.length > 0) {
+                        var item = queue.shift();
+                        if (realApp && typeof realApp[item.method] === 'function') {
+                            try { realApp[item.method].apply(realApp, item.args); } catch (err) { console.error(err); }
+                        }
+                    }
+                }
+            };
+            var methods = [
+                'init', 'openDashboard', 'closeDashboard', 'switchTab', 'teleportTo',
+                'adjustZoom', 'togglePointerLock', 'setGraphicsQuality', 'closeInspector',
+                'returnCarriedObject', 'openMicroscope', 'closeMicroscope', 'setMicroscopeMag',
+                'updateMicroscopeFocus', 'locateEquipmentIn3D', 'submitCustomJournalNote', 'answerSafetyQuiz'
+            ];
+            for (var i = 0; i < methods.length; i++) {
+                (function (m) {
+                    stub[m] = function () {
+                        var cur = window.LabApp;
+                        if (cur && !cur._isStub && typeof cur[m] === 'function') {
+                            return cur[m].apply(cur, arguments);
+                        }
+                        queue.push({ method: m, args: Array.prototype.slice.call(arguments) });
+                    };
+                })(methods[i]);
+            }
+            return stub;
+        })();
+    </script>
+    <link rel="stylesheet" href="./science-lab-utilities.css">
+    <script src="../assets/vendor/three-r128.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" data-async-css>
+    <link rel="stylesheet" href="./science-lab.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" data-async-css>
+
+    <style>
+        :root {
+            --cm-primary: #0ea5e9;
+            --cm-secondary: #10b981;
+            --cm-accent: #6366f1;
+            --cm-dark: #0f172a;
+        }
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-card:hover {
+            border-color: rgba(56, 189, 248, 0.5);
+            transform: translateY(-2px);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.7); }
+
+        #reticle {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 15;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        #reticle.reticle-active {
+            transform: translate(-50%, -50%) scale(1.35);
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+        }
+        .cm-btn {
+            transition: all 0.18s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+        }
+        .cm-btn:active { transform: scale(0.96); }
+        .microscope-lens {
+            border-radius: 50%;
+            box-shadow: inset 0 0 50px #000000, 0 0 0 12px #1e293b, 0 0 40px rgba(14, 165, 233, 0.3);
+            overflow: hidden;
+            position: relative;
+        }
+        .joystick-zone { touch-action: none; }
+    </style>
+</head>
+<body>
+
+    <!-- 3D WebGL Viewport -->
+    <div id="canvas-container">
+        <section id="lab-renderer-fallback" class="lab-renderer-fallback hidden" role="alert" aria-live="assertive">
+            <div class="glass-panel max-w-lg rounded-2xl p-5 text-center">
+                <h2 class="text-lg font-bold text-white">3D view unavailable</h2>
+                <p id="lab-renderer-fallback-copy" class="mt-2 text-sm text-slate-300">This browser could not start WebGL. Try enabling hardware acceleration or use the Science collection links to continue learning.</p>
+                <a class="mt-4 inline-flex rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white" href="./science.html">Back to Science</a>
+            </div>
+        </section>
+    </div>
+
+    <!-- Center Reticle -->
+    <div id="reticle" class="w-5 h-5 rounded-full border-2 border-white/60 flex items-center justify-center">
+        <div class="w-1 h-1 bg-sky-400 rounded-full"></div>
+    </div>
+
+    <!-- Hover Tooltip Pill -->
+    <div id="hover-label" class="fixed top-[54%] left-1/2 -translate-x-1/2 pointer-events-none z-20 hidden">
+        <div class="glass-panel px-3.5 py-1.5 rounded-full flex items-center gap-2 text-xs font-medium text-sky-100 border-sky-400/40">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            <span id="hover-label-text">Inspect Equipment</span>
+            <span class="text-[10px] text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded">Click / Tap</span>
+        </div>
+    </div>
+
+    <!-- Custom Toast Banner -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- Top Header Bar -->
+    <header class="fixed top-0 inset-x-0 z-30 p-2.5 sm:p-3.5 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="glass-panel px-3.5 py-2 rounded-2xl flex items-center gap-3 pointer-events-auto">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <i class="fa-solid fa-flask-vial text-white text-sm"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-sm sm:text-base tracking-tight text-white">CREATIVE MINDS</span>
+                        <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Phase 1 Lab</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 hidden sm:block">Virtual Science Laboratory • 3D Discovery Engine</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 pointer-events-auto">
+                <a href="./science.html" class="cm-btn glass-panel px-3 py-2.5 rounded-xl text-slate-200 text-xs sm:text-sm flex items-center gap-1.5" aria-label="Back to the Science collection" title="Back to Science">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    <span class="hidden sm:inline">Science</span>
+                </a>
+                <button id="lab-theme-toggle" type="button" class="cm-btn glass-panel px-3 py-2.5 rounded-xl text-slate-200 text-xs sm:text-sm flex items-center gap-1.5" aria-label="Switch to light theme" aria-pressed="false" title="Use light theme">
+                    <i id="lab-theme-icon" class="fa-solid fa-sun" aria-hidden="true"></i>
+                    <span id="lab-theme-label">Light</span>
+                </button>
+
+                <!-- Carried Labware Indicator -->
+                <div id="carried-hud" class="hidden glass-panel px-3 py-2 rounded-xl flex items-center gap-2.5 border-amber-400/40">
+                    <i class="fa-solid fa-hand-holding-droplet text-amber-400 text-sm"></i>
+                    <div class="text-xs">
+                        <span class="text-slate-400 block text-[10px] leading-none">Holding</span>
+                        <span id="carried-name" class="font-semibold text-amber-200">250mL Beaker</span>
+                    </div>
+                    <button id="btn-drop-carried" type="button" data-action="return-carried" class="ml-1 px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-medium cm-btn" title="Return to Bench (R)">
+                        Return
+                    </button>
+                </div>
+
+                <!-- FPS & Graphics Quality Selector -->
+                <div class="hidden lg:flex glass-panel px-3 py-2 rounded-xl items-center gap-2.5 text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="fps-counter" class="font-mono-tech text-slate-200">60 FPS</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <select id="quality-select" data-change="set-quality" class="bg-slate-800/90 text-slate-200 text-xs rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:border-sky-400">
+                        <option value="high">Quality: High (PBR)</option>
+                        <option value="medium">Quality: Balanced</option>
+                        <option value="low">Quality: Mobile Fast</option>
+                    </select>
+                </div>
+
+                <!-- Dashboard Trigger -->
+                <button type="button" data-action="open-dashboard" data-tab="explore" class="cm-btn px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-table-columns"></i>
+                    <span>Lab Dashboard</span>
+                </button>
+
+                <!-- Safety Status Trigger -->
+                <button type="button" data-action="open-dashboard" data-tab="safety" class="cm-btn glass-panel px-3 py-2.5 rounded-xl hover:border-emerald-400/50 text-emerald-300 text-xs sm:text-sm flex items-center gap-1.5" title="Safety Training & PPE">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span class="hidden md:inline font-medium">PPE Active</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Desktop Quick Navigation & Controls HUD -->
+    <aside id="quick-controls-hud" class="hidden md:flex fixed left-3.5 bottom-4 z-20 flex-col gap-2 pointer-events-auto max-w-xs">
+        <div class="glass-panel p-3 rounded-2xl text-xs space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="font-semibold text-sky-300 uppercase tracking-wider text-[10px]">Navigation & Controls</span>
+                <button type="button" data-action="toggle-pointer-lock" id="fps-lock-btn" class="px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-medium border border-sky-400/30 cursor-pointer">
+                    <i class="fa-solid fa-crosshairs mr-1"></i>FPS Mouse Look
+                </button>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-slate-300 text-[11px]">
+                <div><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono-tech text-[10px]">W A S D</kbd> Walk</div>
+                <div><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono-tech text-[10px]">Drag</kbd> Rotate View</div>
+                <div><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono-tech text-[10px]">Click</kbd> Select / Use</div>
+                <div><kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono-tech text-[10px]">Scroll</kbd> Camera Zoom</div>
+            </div>
+            <div class="pt-1.5 border-t border-slate-700/70 flex flex-wrap gap-1.5">
+                <button type="button" data-action="teleport" data-station="overview" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-sky-500/20 text-slate-200 text-[11px] border border-slate-700 cursor-pointer">Center</button>
+                <button type="button" data-action="teleport" data-station="thermal" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-sky-500/20 text-slate-200 text-[11px] border border-slate-700 cursor-pointer">Thermal Bench</button>
+                <button type="button" data-action="teleport" data-station="microscopy" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-sky-500/20 text-slate-200 text-[11px] border border-slate-700 cursor-pointer">Microscope</button>
+                <button type="button" data-action="teleport" data-station="analytical" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-sky-500/20 text-slate-200 text-[11px] border border-slate-700 cursor-pointer">Scale & Sink</button>
+                <button type="button" data-action="teleport" data-station="safety" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-sky-500/20 text-slate-200 text-[11px] border border-slate-700 cursor-pointer">Safety Wall</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Live Sensor Telemetry Widget -->
+    <div id="live-telemetry-card" class="fixed right-3.5 bottom-4 z-20 hidden sm:flex flex-col gap-2 pointer-events-auto w-64">
+        <div class="glass-panel p-3 rounded-2xl text-xs space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="font-semibold text-emerald-300 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    Live Lab Conditions
+                </span>
+                <span id="zoom-indicator" class="font-mono-tech text-[10px] text-slate-400">FOV 65°</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                    <span class="text-[10px] text-slate-400 block">Bunsen Tripod</span>
+                    <span id="hud-burner-temp" class="font-mono-tech text-sm font-bold text-amber-300">22.0 °C</span>
+                </div>
+                <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800">
+                    <span class="text-[10px] text-slate-400 block">Digital Scale</span>
+                    <span id="hud-scale-mass" class="font-mono-tech text-sm font-bold text-sky-300">0.0 g</span>
+                </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-300 pt-0.5">
+                <span>Equipment Inspected:</span>
+                <span id="hud-progress-count" class="font-semibold text-white">0 / 16</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Dual Virtual Joysticks -->
+    <div id="mobile-controls" class="md:hidden fixed inset-x-0 bottom-3 z-20 px-4 flex items-end justify-between pointer-events-none">
+        <div id="touch-move-pad" class="joystick-zone pointer-events-auto w-28 h-28 rounded-full glass-panel border-2 border-sky-400/30 relative flex items-center justify-center">
+            <div class="text-[9px] uppercase tracking-wider text-slate-400 absolute top-2">Walk</div>
+            <div id="touch-move-knob" class="w-11 h-11 rounded-full bg-sky-500/50 border border-sky-300 shadow-lg"></div>
+        </div>
+
+        <div class="pointer-events-auto flex flex-col items-center gap-2 mb-1">
+            <div class="flex items-center gap-1.5">
+                <button type="button" data-action="adjust-zoom" data-delta="-10" class="cm-btn glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-sky-300" aria-label="Zoom In">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+                <button type="button" data-action="adjust-zoom" data-delta="10" class="cm-btn glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-slate-200" aria-label="Zoom Out">
+                    <i class="fa-solid fa-magnifying-glass-minus"></i>
+                </button>
+                <button type="button" data-action="teleport" data-station="next" class="cm-btn glass-panel px-3 h-10 rounded-xl flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                    <i class="fa-solid fa-location-arrow"></i> Station
+                </button>
+            </div>
+        </div>
+
+        <div id="touch-look-pad" class="joystick-zone pointer-events-auto w-28 h-28 rounded-full glass-panel border-2 border-indigo-400/30 relative flex items-center justify-center">
+            <div class="text-[9px] uppercase tracking-wider text-slate-400 absolute top-2">Look</div>
+            <div id="touch-look-knob" class="w-11 h-11 rounded-full bg-indigo-500/50 border border-indigo-300 shadow-lg"></div>
+        </div>
+    </div>
+
+    <!-- Interactive Equipment Inspector Drawer -->
+    <section id="inspector-panel" class="fixed right-3.5 top-20 z-30 w-[calc(100%-1.75rem)] sm:w-96 glass-panel rounded-2xl p-4 sm:p-5 hidden transition-all duration-200 max-h-[calc(100vh-7rem)] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-700/70">
+            <div>
+                <span id="insp-category" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 mb-1">Glassware</span>
+                <h2 id="insp-title" class="text-lg font-bold text-white leading-snug">250 mL Borosilicate Beaker</h2>
+            </div>
+            <button type="button" data-action="close-inspector" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="insp-live-metrics" class="mt-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 font-mono-tech text-xs space-y-1"></div>
+        <div id="insp-actions" class="mt-3 flex flex-wrap gap-2"></div>
+
+        <div class="mt-4 space-y-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60">
+                <h3 class="font-semibold text-sky-300 text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-bullseye"></i> Scientific Purpose
+                </h3>
+                <p id="insp-purpose" class="text-slate-200 leading-relaxed text-xs"></p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/50 border border-slate-700/60">
+                <h3 class="font-semibold text-emerald-300 text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-check"></i> Instructions for Use
+                </h3>
+                <p id="insp-instructions" class="text-slate-200 leading-relaxed text-xs"></p>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-500/30">
+                <h3 class="font-semibold text-amber-300 text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Safety Information
+                </h3>
+                <p id="insp-safety" class="text-amber-100/90 leading-relaxed text-xs"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Optical Microscope Eyepiece Modal -->
+    <div id="microscope-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-xl w-full p-5 sm:p-6 flex flex-col items-center gap-4 border-sky-400/30">
+            <div class="w-full flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Compound Optical Microscope</span>
+                    <h3 class="text-lg font-bold text-white">Specimen: <em>Elodea canadensis</em> Leaf Cells</h3>
+                </div>
+                <button type="button" data-action="close-microscope" class="cm-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+                    Exit Eyepiece
+                </button>
+            </div>
+
+            <div class="microscope-lens w-64 h-64 sm:w-80 sm:h-80 bg-emerald-950 flex items-center justify-center">
+                <canvas id="microscope-canvas" width="320" height="320" class="w-full h-full"></canvas>
+                <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                    <div class="w-40 h-[1px] bg-black/40 relative">
+                        <span id="micro-scale-bar" class="absolute -bottom-5 right-0 text-[10px] font-mono-tech text-slate-900 font-bold bg-white/60 px-1 rounded">500 µm</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                <div>
+                    <label class="text-xs font-semibold text-slate-300 block mb-1.5">Objective Lens Magnification</label>
+                    <div class="flex gap-1.5">
+                        <button type="button" data-action="set-micro-mag" data-mag="40" id="mag-40" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer">40x</button>
+                        <button type="button" data-action="set-micro-mag" data-mag="100" id="mag-100" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">100x</button>
+                        <button type="button" data-action="set-micro-mag" data-mag="400" id="mag-400" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">400x</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label class="font-semibold text-slate-300">Fine Focus Knob</label>
+                        <span id="focus-status" class="text-emerald-400 font-mono-tech">Sharp Focus</span>
+                    </div>
+                    <input id="micro-focus-slider" type="range" min="0" max="100" value="50" data-input="micro-focus" class="w-full accent-sky-400 cursor-pointer">
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-300 text-center leading-relaxed">
+                Observe rectangular plant cell walls and green <strong>chloroplasts</strong> streaming inside the cytoplasm (cyclosis) under transmitted LED illumination.
+            </p>
+        </div>
+    </div>
+
+    <!-- Main 6-Tab Laboratory Dashboard Modal -->
+    <div id="dashboard-modal" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+        <div class="glass-panel rounded-3xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden border-slate-700/80">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/70">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-atom text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">Creative Minds: Laboratory Dashboard</h1>
+                        <p class="text-xs text-slate-400">Phase 1 Interactive 3D Science Environment • Clear English (ELL Friendly)</p>
+                    </div>
+                </div>
+                <button type="button" data-action="close-dashboard" class="cm-btn px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Enter 3D Laboratory</span>
+                </button>
+            </div>
+
+            <nav class="flex overflow-x-auto border-b border-slate-800 bg-slate-900/40 px-3 pt-2 gap-1.5 shrink-0">
+                <button type="button" data-action="switch-tab" data-tab="explore" class="dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-sky-400 text-sky-300 bg-slate-800/70 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-compass"></i> Explore Laboratory
+                </button>
+                <button type="button" data-action="switch-tab" data-tab="experiment" class="dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-vial-circle-check"></i> Start Experiment
+                </button>
+                <button type="button" data-action="switch-tab" data-tab="equipment" class="dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-microscope"></i> Scientific Equipment
+                </button>
+                <button type="button" data-action="switch-tab" data-tab="journal" class="dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-book-open"></i> Experiment Journal
+                </button>
+                <button type="button" data-action="switch-tab" data-tab="progress" class="dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-chart-line"></i> Student Progress
+                </button>
+                <button type="button" data-action="switch-tab" data-tab="safety" class="dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-user-shield"></i> Safety Training
+                </button>
+            </nav>
+
+            <div id="dashboard-content" class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5"></div>
+        </div>
+    </div>
+
+    <script>
+        // Activate non-blocking font/icon stylesheets
+        (function () {
+            var links = document.querySelectorAll('link[data-async-css]');
+            for (var i = 0; i < links.length; i++) links[i].media = 'all';
+        })();
+
+        var __earlyStub = window.LabApp;
+
+        var realLabApp = (function () {
+            // =================================================================
+            // 1. STATE & CONFIGURATION
+            // =================================================================
+            const state = {
+                initialized: false,
+                engineReady: false,
+                dashboardOpen: true,
+                labEntered: false,
+                activeTab: 'explore',
+                microscopeOpen: false,
+                microMag: 40,
+                microFocus: 50,
+                graphicsQuality: 'high',
+                pointerLocked: false,
+
+                player: {
+                    pos: { x: 0, y: 1.62, z: 4.2 },
+                    vel: { x: 0, y: 0, z: 0 },
+                    yaw: 0,
+                    pitch: -0.08,
+                    height: 1.62,
+                    radius: 0.36,
+                    speed: 3.4,
+                    fov: 65,
+                    targetFov: 65
+                },
+
+                keys: {},
+                isDraggingLook: false,
+                prevMouse: { x: 0, y: 0 },
+                dragDistance: 0,
+                touchMove: { active: false, x: 0, y: 0 },
+                touchLook: { active: false, x: 0, y: 0 },
+
+                equipmentRegistry: [],
+                interactableMeshes: [],
+                colliders: [],
+                snapPads: [],
+                selectedEquipment: null,
+                hoveredEquipment: null,
+                carriedEquipment: null,
+
+                burnerOn: true,
+                faucetOn: false,
+                fumeHoodOpen: true,
+                scaleReadingGrams: 0.0,
+                ambientTempC: 22.0,
+                tripodTempC: 22.0,
+
+                inspectedIds: new Set(),
+                completedDiscoveryTasks: new Set(),
+                safetyQuizPassed: false,
+                journalEntries: [
+                    {
+                        time: 'Lab Start',
+                        title: 'Entered Creative Minds 3D Science Laboratory',
+                        detail: 'PPE verified (splash goggles & lab coat active). Ready for scientific discovery.'
+                    }
+                ]
+            };
+
+            const STATIONS = {
+                overview: { label: 'Laboratory Center Overview', pos: { x: 0, y: 1.62, z: 3.8 }, yaw: 0, pitch: -0.08 },
+                thermal: { label: 'Thermal & Chemistry Bench', pos: { x: -1.55, y: 1.62, z: 1.85 }, yaw: 0, pitch: -0.22 },
+                microscopy: { label: 'Microscopy & Data Bench', pos: { x: 1.45, y: 1.62, z: 1.85 }, yaw: 0, pitch: -0.20 },
+                analytical: { label: 'Analytical Scale & Wet Sink', pos: { x: -3.1, y: 1.62, z: -1.45 }, yaw: Math.PI / 2, pitch: -0.18 },
+                safety: { label: 'Emergency Safety & Fume Hood', pos: { x: 3.4, y: 1.62, z: -1.2 }, yaw: -0.75, pitch: -0.08 }
+            };
+            const stationKeys = Object.keys(STATIONS);
+            let currentStationIdx = 0;
+
+            let scene = null, camera = null, renderer = null, raycaster = null, clock = null;
+            let hemiLight = null, mainDirLight = null;
+            let burnerFlameGroup = null, burnerPointLight = null;
+            let thermometerScreenCtx = null, thermometerTexture = null;
+            let scaleScreenCtx = null, scaleTexture = null;
+            let faucetStreamMesh = null, fumeHoodSashMesh = null;
+            let fpsFrames = 0, fpsTimer = 0;
+
+            const pouringEffect = { active: false, timer: 0, mesh: null, source: null, target: null };
+
+            const steamParticles = [];
+            const bubbleParticles = [];
+            const splashParticles = [];
+            let beaconRing = null;
+            let lastThermoDisplayStr = '';
+            let lastScaleDisplayStr = '';
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function clearActiveInputs() {
+                state.keys = {};
+                state.isDraggingLook = false;
+                state.touchMove.active = false;
+                state.touchMove.x = 0;
+                state.touchMove.y = 0;
+                state.touchLook.active = false;
+                state.touchLook.x = 0;
+                state.touchLook.y = 0;
+                const hoverLabel = document.getElementById('hover-label');
+                if (hoverLabel) hoverLabel.classList.add('hidden');
+                const reticle = document.getElementById('reticle');
+                if (reticle) reticle.classList.remove('reticle-active');
+            }
+
+            // =================================================================
+            // 2. PROCEDURAL PBR CANVAS TEXTURES
+            // =================================================================
+            function createFloorTileTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#dce4ec';
+                ctx.fillRect(0, 0, 512, 512);
+                for (let i = 0; i < 1400; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(100,116,139,0.12)' : 'rgba(255,255,255,0.22)';
+                    ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+                }
+                ctx.strokeStyle = '#b6c3d1';
+                ctx.lineWidth = 4;
+                for (let x = 0; x <= 512; x += 128) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, x); ctx.lineTo(512, x); ctx.stroke();
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(6, 5);
+                return tex;
+            }
+
+            function createGraduationTexture(maxMl) {
+                const c = document.createElement('canvas');
+                c.width = 256; c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.font = 'bold 16px monospace';
+                ctx.lineWidth = 2;
+                for (let i = 1; i <= 5; i++) {
+                    const y = 230 - i * 36;
+                    ctx.beginPath(); ctx.moveTo(95, y); ctx.lineTo(145, y); ctx.stroke();
+                    ctx.fillText(Math.round((maxMl / 5) * i) + 'mL', 150, y + 5);
+                }
+                return new THREE.CanvasTexture(c);
+            }
+
+            function createComputerScreenTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 320;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#091426';
+                ctx.fillRect(0, 0, 512, 320);
+                ctx.fillStyle = '#0ea5e9';
+                ctx.fillRect(0, 0, 512, 34);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 15px sans-serif';
+                ctx.fillText('CREATIVE MINDS LAB-OS v2.4  |  TITRATION ANALYZER', 16, 22);
+
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+                for (let x = 30; x < 340; x += 30) {
+                    ctx.beginPath(); ctx.moveTo(x, 55); ctx.lineTo(x, 285); ctx.stroke();
+                }
+                for (let y = 55; y <= 285; y += 30) {
+                    ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(340, y); ctx.stroke();
+                }
+
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                for (let i = 0; i <= 100; i++) {
+                    const px = 30 + i * 3.0;
+                    const sigmoid = 1 / (1 + Math.exp(-(i - 52) / 6.5));
+                    const py = 265 - sigmoid * 185;
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath(); ctx.arc(30 + 52 * 3, 172, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fda4af';
+                ctx.font = '12px monospace';
+                ctx.fillText('Equivalence pH 7.00', 195, 176);
+
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(355, 55, 140, 230);
+                ctx.fillStyle = '#34d399';
+                ctx.font = 'bold 14px monospace';
+                ctx.fillText('SENSOR LINK: OK', 366, 82);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '13px monospace';
+                ctx.fillText('Room: 22.0 °C', 366, 118);
+                ctx.fillText('RH:   46.5 %', 366, 142);
+                ctx.fillText('Press:101.3 kPa', 366, 166);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillText('Airflow: SAFE', 366, 204);
+                return new THREE.CanvasTexture(c);
+            }
+
+            function createPeriodicPosterTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 320;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(0, 0, 512, 320);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(4, 4, 504, 312);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText('PERIODIC TABLE OF THE ELEMENTS', 78, 38);
+                const colors = ['#38bdf8', '#fb7185', '#fbbf24', '#34d399', '#a78bfa'];
+                for (let r = 0; r < 7; r++) {
+                    for (let col = 0; col < 18; col++) {
+                        if (r === 0 && col > 0 && col < 17) continue;
+                        if ((r === 1 || r === 2) && col > 1 && col < 12) continue;
+                        ctx.fillStyle = colors[(col + r) % colors.length];
+                        ctx.fillRect(40 + col * 26, 58 + r * 31, 24, 28);
+                    }
+                }
+                return new THREE.CanvasTexture(c);
+            }
+
+            function createSafetySignTexture(title, subtitle, bgHex) {
+                const c = document.createElement('canvas');
+                c.width = 256; c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = bgHex;
+                ctx.fillRect(0, 0, 256, 128);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(6, 6, 244, 116);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 24px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, 128, 56);
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText(subtitle, 128, 88);
+                return new THREE.CanvasTexture(c);
+            }
+
+            // =================================================================
+            // 3. 3D ENGINE & ROOM ARCHITECTURE
+            // =================================================================
+            function initEngine() {
+                if (state.engineReady) return;
+                state.engineReady = true;
+
+                state.player.pos = new THREE.Vector3(state.player.pos.x, state.player.pos.y, state.player.pos.z);
+                state.player.vel = new THREE.Vector3(0, 0, 0);
+                clock = new THREE.Clock();
+
+                const container = document.getElementById('canvas-container');
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0xdbeafe);
+                scene.fog = new THREE.Fog(0xe2e8f0, 10, 24);
+
+                camera = new THREE.PerspectiveCamera(state.player.fov, window.innerWidth / window.innerHeight, 0.08, 40);
+                camera.rotation.order = 'YXZ';
+
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.outputEncoding = THREE.sRGBEncoding;
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.08;
+                container.appendChild(renderer.domElement);
+
+                raycaster = new THREE.Raycaster();
+
+                setupLighting();
+                buildRoomArchitecture();
+                buildWorkbenchesAndFixtures();
+                buildScientificEquipment();
+                initParticlePools();
+                setupBeaconRing();
+                bind3DInputEvents();
+
+                updateThermometerDisplay(22.0);
+                updateScaleDisplay(0.0);
+                window.addEventListener('resize', onWindowResize);
+            }
+
+            function setupLighting() {
+                hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.72);
+                hemiLight.position.set(0, 4.0, 0);
+                scene.add(hemiLight);
+
+                mainDirLight = new THREE.DirectionalLight(0xffffff, 0.88);
+                mainDirLight.position.set(3.5, 5.5, 4.0);
+                mainDirLight.castShadow = true;
+                mainDirLight.shadow.mapSize.width = 2048;
+                mainDirLight.shadow.mapSize.height = 2048;
+                mainDirLight.shadow.camera.near = 0.5;
+                mainDirLight.shadow.camera.far = 18;
+                const d = 6.5;
+                mainDirLight.shadow.camera.left = -d;
+                mainDirLight.shadow.camera.right = d;
+                mainDirLight.shadow.camera.top = d;
+                mainDirLight.shadow.camera.bottom = -d;
+                mainDirLight.shadow.bias = -0.0005;
+                scene.add(mainDirLight);
+
+                const windowFill = new THREE.PointLight(0xe0f2fe, 0.45, 12);
+                windowFill.position.set(-4.5, 2.4, 0);
+                scene.add(windowFill);
+            }
+
+            function addCollider(minX, maxX, minZ, maxZ, label) {
+                state.colliders.push({ minX, maxX, minZ, maxZ, label });
+            }
+
+            function buildRoomArchitecture() {
+                const floor = new THREE.Mesh(
+                    new THREE.PlaneGeometry(11, 10),
+                    new THREE.MeshStandardMaterial({ map: createFloorTileTexture(), roughness: 0.35, metalness: 0.05 })
+                );
+                floor.rotation.x = -Math.PI / 2;
+                floor.receiveShadow = true;
+                scene.add(floor);
+
+                const ceiling = new THREE.Mesh(
+                    new THREE.PlaneGeometry(11, 10),
+                    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 })
+                );
+                ceiling.rotation.x = Math.PI / 2;
+                ceiling.position.y = 3.7;
+                scene.add(ceiling);
+
+                const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.5, roughness: 0.3 });
+                for (let x = -2.8; x <= 2.8; x += 2.8) {
+                    for (let z = -2.4; z <= 2.4; z += 2.4) {
+                        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.45), frameMat);
+                        frame.position.set(x, 3.67, z);
+                        scene.add(frame);
+                        const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.36), ledMat);
+                        panel.rotation.x = Math.PI / 2;
+                        panel.position.set(x, 3.64, z);
+                        scene.add(panel);
+                    }
+                }
+
+                const wallMat = new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.72 });
+                const wainscotMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5 });
+
+                const backWall = new THREE.Mesh(new THREE.BoxGeometry(11, 3.7, 0.25), wallMat);
+                backWall.position.set(0, 1.85, -5);
+                backWall.receiveShadow = true;
+                scene.add(backWall);
+
+                const backTrim = new THREE.Mesh(new THREE.BoxGeometry(11, 1.1, 0.27), wainscotMat);
+                backTrim.position.set(0, 0.55, -5);
+                scene.add(backTrim);
+
+                const frontWall = new THREE.Mesh(new THREE.BoxGeometry(11, 3.7, 0.25), wallMat);
+                frontWall.position.set(0, 1.85, 5);
+                scene.add(frontWall);
+
+                const eastWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.7, 10), wallMat);
+                eastWall.position.set(5.5, 1.85, 0);
+                eastWall.receiveShadow = true;
+                scene.add(eastWall);
+
+                const westLower = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.25, 10), wallMat);
+                westLower.position.set(-5.5, 0.625, 0);
+                scene.add(westLower);
+
+                const westUpper = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.85, 10), wallMat);
+                westUpper.position.set(-5.5, 3.275, 0);
+                scene.add(westUpper);
+
+                const windowPane = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.06, 1.6, 8.6),
+                    new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.45, roughness: 0.1, reflectivity: 0.9 })
+                );
+                windowPane.position.set(-5.48, 2.05, 0);
+                scene.add(windowPane);
+
+                for (let z = -4.4; z <= 4.4; z += 2.2) {
+                    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.7, 0.28), frameMat);
+                    pillar.position.set(-5.48, 2.05, z);
+                    scene.add(pillar);
+                }
+
+                const poster = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.1, 1.3, 0.04),
+                    new THREE.MeshStandardMaterial({ map: createPeriodicPosterTexture(), roughness: 0.4 })
+                );
+                poster.position.set(0, 2.25, -4.85);
+                scene.add(poster);
+            }
+
+            // =================================================================
+            // 4. WORKBENCHES & SNAP PADS
+            // =================================================================
+            function createLabWorkbench(x, z, width, depth) {
+                const group = new THREE.Group();
+                group.position.set(x, 0, z);
+                const topMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.26, metalness: 0.12 });
+                const cabinetMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.15 });
+                const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 });
+
+                const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.07, depth), topMat);
+                top.position.y = 0.9;
+                top.castShadow = true;
+                top.receiveShadow = true;
+                group.add(top);
+
+                const body = new THREE.Mesh(new THREE.BoxGeometry(width - 0.16, 0.76, depth - 0.18), cabinetMat);
+                body.position.y = 0.46;
+                body.castShadow = true;
+                body.receiveShadow = true;
+                group.add(body);
+
+                const kick = new THREE.Mesh(new THREE.BoxGeometry(width - 0.24, 0.09, depth - 0.24), topMat);
+                kick.position.y = 0.045;
+                group.add(kick);
+
+                const cols = Math.max(2, Math.floor(width / 0.8));
+                const spacing = (width - 0.4) / cols;
+                for (let i = 0; i < cols; i++) {
+                    const hx = -width / 2 + 0.2 + spacing * (i + 0.5);
+                    for (const side of [-1, 1]) {
+                        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.025, 0.04), steelMat);
+                        handle.position.set(hx, 0.72, side * (depth / 2 - 0.08));
+                        group.add(handle);
+                    }
+                }
+
+                const riserTop = new THREE.Mesh(new THREE.BoxGeometry(width * 0.85, 0.03, 0.22), topMat);
+                riserTop.position.set(0, 1.24, 0);
+                riserTop.castShadow = true;
+                group.add(riserTop);
+
+                for (const sx of [-width * 0.36, 0, width * 0.36]) {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 12), steelMat);
+                    post.position.set(sx, 1.08, 0);
+                    group.add(post);
+                }
+
+                scene.add(group);
+                addCollider(x - width / 2, x + width / 2, z - depth / 2, z + depth / 2, 'Laboratory Workbench');
+            }
+
+            function createBenchSnapPad(x, y, z, label, specialType = 'bench') {
+                const baseColor = specialType === 'burner' ? 0xf59e0b : (specialType === 'scale' ? 0x38bdf8 : (specialType === 'sink' ? 0x2dd4bf : 0x475569));
+                const mat = new THREE.MeshStandardMaterial({
+                    color: baseColor,
+                    emissive: baseColor,
+                    emissiveIntensity: 0.08,
+                    roughness: 0.5,
+                    metalness: 0.2
+                });
+                const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.014, 24), mat);
+                pad.position.set(x, y, z);
+                pad.receiveShadow = true;
+
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: specialType === 'burner' ? 0xfbbf24 : 0x38bdf8,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.0,
+                    depthWrite: false
+                });
+                const ring = new THREE.Mesh(new THREE.RingGeometry(0.135, 0.17, 28), ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.009;
+                pad.add(ring);
+
+                scene.add(pad);
+
+                const padObj = { pos: new THREE.Vector3(x, y + 0.01, z), label, type: specialType, occupant: null, mesh: pad, ring };
+                state.snapPads.push(padObj);
+                return padObj;
+            }
+
+            function buildWorkbenchesAndFixtures() {
+                createLabWorkbench(-1.55, 0.2, 2.3, 1.35);
+                createLabWorkbench(1.55, 0.2, 2.3, 1.35);
+
+                const westBench = new THREE.Group();
+                westBench.position.set(-4.65, 0, -0.8);
+                const wTop = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 4.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.1 }));
+                wTop.position.y = 0.9;
+                wTop.castShadow = true;
+                wTop.receiveShadow = true;
+                westBench.add(wTop);
+
+                const wBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.86, 4.5), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.2 }));
+                wBody.position.y = 0.43;
+                wBody.receiveShadow = true;
+                westBench.add(wBody);
+                scene.add(westBench);
+                addCollider(-5.3, -4.0, -3.15, 1.55, 'West Analytical & Wet Bench');
+
+                createBenchSnapPad(-1.95, 0.94, 0.52, 'Thermal Bench Mat A');
+                createBenchSnapPad(-0.85, 0.94, 0.52, 'Chemistry Bench Mat B');
+                createBenchSnapPad(1.05, 0.94, 0.52, 'Microscopy Bench Mat C');
+                createBenchSnapPad(-4.5, 0.94, -0.2, 'Analytical Prep Mat D');
+            }
+
+            // =================================================================
+            // 5. SCIENTIFIC EQUIPMENT REGISTRY & 3D INSTRUMENTS
+            // =================================================================
+            function registerEquipment(config) {
+                state.equipmentRegistry.push(config);
+                config.root.traverse((child) => {
+                    if (child.isMesh && !child.userData.ignoreRaycast) {
+                        child.userData.equipmentId = config.id;
+                        state.interactableMeshes.push(child);
+                    }
+                });
+                return config;
+            }
+
+            function createGlassVessel({
+                id, name, category, radius, height, maxMl, initialMl, liquidColor, ph,
+                pos, vesselType = 'beaker', baseMassGrams, densityGPerMl = 0.998,
+                purpose, instructions, safety
+            }) {
+                const root = new THREE.Group();
+                root.position.copy(pos);
+
+                const glassMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xe0f2fe, transparent: true, opacity: 0.34, roughness: 0.06,
+                    metalness: 0.05, reflectivity: 0.95, clearcoat: 1.0, side: THREE.DoubleSide, depthWrite: false
+                });
+
+                if (vesselType === 'flask') {
+                    const cone = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.42, radius, height * 0.68, 28, 1, true), glassMat);
+                    cone.position.y = height * 0.34;
+                    cone.renderOrder = 3;
+                    root.add(cone);
+                    const neck = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.42, radius * 0.42, height * 0.32, 24, 1, true), glassMat);
+                    neck.position.y = height * 0.84;
+                    neck.renderOrder = 3;
+                    root.add(neck);
+                } else {
+                    const gradMat = glassMat.clone();
+                    gradMat.map = createGraduationTexture(maxMl);
+                    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 28, 1, true), gradMat);
+                    cyl.position.y = height / 2;
+                    cyl.renderOrder = 3;
+                    root.add(cyl);
+                }
+
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.014, 28), glassMat);
+                base.position.y = 0.007;
+                base.renderOrder = 3;
+                root.add(base);
+
+                const topR = vesselType === 'flask' ? radius * 0.43 : radius;
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(topR, 0.006, 10, 28), glassMat);
+                rim.rotation.x = Math.PI / 2;
+                rim.position.y = height;
+                rim.renderOrder = 3;
+                root.add(rim);
+
+                const liqMat = new THREE.MeshPhysicalMaterial({
+                    color: liquidColor, transparent: true, opacity: 0.78, roughness: 0.12, clearcoat: 0.8, depthWrite: false
+                });
+                const liqGeo = new THREE.CylinderGeometry(radius * 0.91, radius * 0.91, 1, 24);
+                liqGeo.translate(0, 0.5, 0);
+                const liquidMesh = new THREE.Mesh(liqGeo, liqMat);
+                liquidMesh.position.y = 0.015;
+                liquidMesh.renderOrder = 1;
+                root.add(liquidMesh);
+
+                const condMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(vesselType === 'flask' ? radius * 0.41 : radius * 0.97, radius * 0.97, height * 0.85, 20, 1, true),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false })
+                );
+                condMesh.position.y = height * 0.5;
+                condMesh.renderOrder = 4;
+                condMesh.userData.ignoreRaycast = true;
+                root.add(condMesh);
+
+                scene.add(root);
+
+                const defaultTare = vesselType === 'cylinder' ? 95.0 : 118.4;
+                const startsWithIndicator = id === 'beaker_acid';
+                const item = registerEquipment({
+                    id, name, category, portable: true, isVessel: true, vesselType, root,
+                    homePos: pos.clone(), currentPad: null, maxMl, volumeMl: initialMl,
+                    initialMl, initialPh: ph, initialColorHex: liquidColor,
+                    initialDensity: densityGPerMl, densityGPerMl,
+                    initialHasIndicator: startsWithIndicator,
+                    tempC: 22.0, ph, hasIndicator: startsWithIndicator,
+                    baseMassGrams: typeof baseMassGrams === 'number' ? baseMassGrams : defaultTare,
+                    vesselHeight: height, vesselRadius: radius, liquidMesh, condMesh,
+                    lastFlaskFillKey: '',
+                    sloshAngleX: 0, sloshAngleZ: 0, purpose, instructions, safety
+                });
+
+                updateVesselLiquidVisuals(item);
+                return item;
+            }
+
+            function updateVesselLiquidVisuals(vessel) {
+                if (!vessel.isVessel) return;
+                if (vessel.volumeMl <= 0.5) {
+                    vessel.liquidMesh.visible = false;
+                    return;
+                }
+                vessel.liquidMesh.visible = true;
+                const fillRatio = THREE.MathUtils.clamp(vessel.volumeMl / vessel.maxMl, 0.04, 0.95);
+                const liqHeight = fillRatio * (vessel.vesselHeight * 0.86);
+
+                if (vessel.vesselType === 'flask') {
+                    const coneLimit = vessel.vesselHeight * 0.665;
+                    const clampedY = Math.min(liqHeight, coneLimit);
+                    const t = clampedY / coneLimit;
+                    const topR = vessel.vesselRadius * THREE.MathUtils.lerp(0.90, 0.39, t);
+                    const botR = vessel.vesselRadius * 0.90;
+                    const fillKey = liqHeight.toFixed(3);
+                    if (vessel.lastFlaskFillKey !== fillKey) {
+                        vessel.lastFlaskFillKey = fillKey;
+                        vessel.liquidMesh.geometry.dispose();
+                        const newGeo = new THREE.CylinderGeometry(topR, botR, liqHeight, 24);
+                        newGeo.translate(0, liqHeight / 2, 0);
+                        vessel.liquidMesh.geometry = newGeo;
+                    }
+                    vessel.liquidMesh.scale.set(1, 1, 1);
+                } else {
+                    vessel.liquidMesh.scale.y = liqHeight;
+                }
+
+                if (vessel.hasIndicator) {
+                    if (vessel.ph < 8.2) {
+                        vessel.liquidMesh.material.color.setHex(0xdbeafe);
+                        vessel.liquidMesh.material.opacity = 0.48;
+                    } else {
+                        const t = THREE.MathUtils.clamp((vessel.ph - 8.2) / 1.8, 0.12, 1.0);
+                        vessel.liquidMesh.material.color.copy(new THREE.Color(0xdbeafe)).lerp(new THREE.Color(0xec4899), t);
+                        vessel.liquidMesh.material.opacity = 0.82;
+                    }
+                }
+                if (vessel.condMesh) {
+                    vessel.condMesh.material.opacity = THREE.MathUtils.clamp((vessel.tempC - 55) / 45, 0, 0.28);
+                }
+            }
+
+            function buildScientificEquipment() {
+                const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.22 });
+                const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 });
+                const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 });
+
+                // 1. Bunsen Burner & Tripod
+                const burnerGroup = new THREE.Group();
+                burnerGroup.position.set(-1.55, 0.935, 0.52);
+                const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.02, 24), darkMetalMat);
+                bBase.position.y = 0.01;
+                burnerGroup.add(bBase);
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.035, 16), brassMat);
+                collar.position.y = 0.035;
+                burnerGroup.add(collar);
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 16), steelMat);
+                barrel.position.y = 0.11;
+                burnerGroup.add(barrel);
+                const gasTube = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.09, 10), brassMat);
+                gasTube.rotation.z = Math.PI / 2;
+                gasTube.position.set(-0.05, 0.03, 0);
+                burnerGroup.add(gasTube);
+
+                const tripodRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 10, 28), darkMetalMat);
+                tripodRing.rotation.x = Math.PI / 2;
+                tripodRing.position.y = 0.25;
+                burnerGroup.add(tripodRing);
+                for (let a = 0; a < 3; a++) {
+                    const ang = (a * Math.PI * 2) / 3;
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 8), steelMat);
+                    leg.position.set(Math.cos(ang) * 0.11, 0.125, Math.sin(ang) * 0.11);
+                    burnerGroup.add(leg);
+                }
+                const gauze = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.006, 0.21), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7, metalness: 0.4 }));
+                gauze.position.y = 0.256;
+                burnerGroup.add(gauze);
+
+                burnerFlameGroup = new THREE.Group();
+                burnerFlameGroup.position.y = 0.18;
+                const outerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.085, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.68 }));
+                outerFlame.position.y = 0.038;
+                burnerFlameGroup.add(outerFlame);
+                const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.045, 14), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.92 }));
+                innerCone.position.y = 0.02;
+                burnerFlameGroup.add(innerCone);
+                burnerGroup.add(burnerFlameGroup);
+
+                burnerPointLight = new THREE.PointLight(0x38bdf8, 0.85, 1.8);
+                burnerPointLight.position.set(0, 0.22, 0);
+                burnerGroup.add(burnerPointLight);
+                scene.add(burnerGroup);
+
+                const burnerPad = createBenchSnapPad(-1.55, 1.195, 0.52, 'Bunsen Burner Heating Gauze', 'burner');
+                registerEquipment({
+                    id: 'bunsen_burner',
+                    name: 'Bunsen Burner & Heating Tripod',
+                    category: 'Thermal Apparatus',
+                    root: burnerGroup,
+                    purpose: 'Produces a clean non-luminous gas flame for heating aqueous solutions and boiling liquids.',
+                    instructions: 'Toggle the gas valve to ignite or extinguish the blue flame. Place any glass beaker onto the wire gauze above the burner to observe heating, steam, and boiling at 100 °C.',
+                    safety: 'Keep flammable chemicals, hair, and loose sleeves away from open flames. Never touch hot glassware without insulated tongs.'
+                });
+
+                // 2. Glass Vessels
+                const waterBeaker = createGlassVessel({
+                    id: 'beaker_acid',
+                    name: '500 mL Borosilicate Glass Beaker (Distilled Water + Indicator)',
+                    category: 'Volumetric Glassware',
+                    radius: 0.082, height: 0.17, maxMl: 500, initialMl: 250,
+                    liquidColor: 0xdbeafe, ph: 6.8,
+                    baseMassGrams: 176.2, densityGPerMl: 0.998,
+                    pos: new THREE.Vector3(-1.55, 1.205, 0.52),
+                    vesselType: 'beaker',
+                    purpose: 'Holds, mixes, and heats liquids using low-expansion borosilicate glass that resists thermal shock.',
+                    instructions: 'Leave on the lit Bunsen burner to observe temperature rise, steam, and boiling at 100.0 °C, or pour alkaline reagent into it to test the pH indicator!',
+                    safety: 'Inspect glassware for cracks before heating and use insulated gloves above 50 °C.'
+                });
+                burnerPad.occupant = waterBeaker;
+                waterBeaker.currentPad = burnerPad;
+
+                createGlassVessel({
+                    id: 'beaker_base',
+                    name: '250 mL Reagent Beaker (0.1M Sodium Carbonate Base)',
+                    category: 'Chemical Reagent Glassware',
+                    radius: 0.068, height: 0.14, maxMl: 250, initialMl: 160,
+                    liquidColor: 0xbae6fd, ph: 10.6,
+                    baseMassGrams: 112.5, densityGPerMl: 1.010,
+                    pos: new THREE.Vector3(-1.18, 0.935, 0.52),
+                    vesselType: 'beaker',
+                    purpose: 'Contains a mild alkaline carbonate solution (pH 10.6) used to demonstrate pH indicator color transitions.',
+                    instructions: 'Click "Pick Up Equipment", then inspect the 500 mL Beaker and click "Pour Into This" to trigger a magenta Phenolphthalein color change!',
+                    safety: 'Wear chemical splash goggles and nitrile gloves when transferring alkaline solutions.'
+                });
+
+                createGlassVessel({
+                    id: 'erlenmeyer_flask',
+                    name: '250 mL Erlenmeyer Conical Flask (Copper(II) Sulfate Solution)',
+                    category: 'Titration Glassware',
+                    radius: 0.076, height: 0.165, maxMl: 250, initialMl: 140,
+                    liquidColor: 0x0284c7, ph: 5.2,
+                    baseMassGrams: 118.4, densityGPerMl: 1.016,
+                    pos: new THREE.Vector3(-2.15, 0.935, -0.15),
+                    vesselType: 'flask',
+                    purpose: 'Sloped conical sides and narrow neck allow swirling during titrations without spilling.',
+                    instructions: 'Pick up to test mass on the electronic analytical scale or transfer onto any workbench pad.',
+                    safety: 'Never heat a sealed or tightly stoppered flask.'
+                });
+
+                createGlassVessel({
+                    id: 'measuring_cylinder',
+                    name: '100 mL Graduated Measuring Cylinder',
+                    category: 'Precision Volumetric Glassware',
+                    radius: 0.036, height: 0.24, maxMl: 100, initialMl: 75,
+                    liquidColor: 0x38bdf8, ph: 7.0,
+                    baseMassGrams: 95.0, densityGPerMl: 0.998,
+                    pos: new THREE.Vector3(-0.68, 0.935, -0.18),
+                    vesselType: 'cylinder',
+                    purpose: 'Measures liquid volumes accurately using fine milliliter graduation lines.',
+                    instructions: 'Read liquid volume at eye level from the bottom of the curved meniscus.',
+                    safety: 'Keep tall cylinders away from bench edges to prevent tipping.'
+                });
+
+                // 3. Test Tube Rack
+                const rackGroup = new THREE.Group();
+                rackGroup.position.set(-2.25, 0.935, 0.45);
+                const rackMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.3 });
+                const rBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.018, 0.09), rackMat);
+                rBase.position.y = 0.009;
+                rackGroup.add(rBase);
+                const rTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.015, 0.09), rackMat);
+                rTop.position.y = 0.11;
+                rackGroup.add(rTop);
+                for (const side of [-0.145, 0.145]) {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.11, 0.08), rackMat);
+                    post.position.set(side, 0.055, 0);
+                    rackGroup.add(post);
+                }
+                const tubeGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.08, clearcoat: 1.0 });
+                [0xef4444, 0xf59e0b, 0x10b981, 0x3b82f6, 0x8b5cf6].forEach((hex, idx) => {
+                    const tx = -0.10 + idx * 0.05;
+                    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.15, 16), tubeGlassMat);
+                    tube.position.set(tx, 0.09, 0);
+                    rackGroup.add(tube);
+                    const sample = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.075, 14), new THREE.MeshStandardMaterial({ color: hex, transparent: true, opacity: 0.85, roughness: 0.2 }));
+                    sample.position.set(tx, 0.055, 0);
+                    rackGroup.add(sample);
+                });
+                scene.add(rackGroup);
+                registerEquipment({
+                    id: 'test_tube_rack',
+                    name: 'Borosilicate Test Tube Rack (pH Universal Indicator Series)',
+                    category: 'Analytical Comparison Set',
+                    root: rackGroup,
+                    purpose: 'Holds glass test tubes upright for side-by-side universal pH color comparisons (pH 2 Red to pH 12 Violet).',
+                    instructions: 'Compare solution colors against these five pH reference standards.',
+                    safety: 'Always point open test tubes away from faces during chemical reactions.'
+                });
+
+                // 4. Digital Thermometer
+                const thermoGroup = new THREE.Group();
+                thermoGroup.position.set(-1.32, 0.935, 0.22);
+                const tBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 }));
+                tBody.rotation.x = -0.35;
+                tBody.position.y = 0.075;
+                thermoGroup.add(tBody);
+
+                const tCanvas = document.createElement('canvas');
+                tCanvas.width = 160; tCanvas.height = 96;
+                thermometerScreenCtx = tCanvas.getContext('2d');
+                thermometerTexture = new THREE.CanvasTexture(tCanvas);
+                const tScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.088, 0.055), new THREE.MeshBasicMaterial({ map: thermometerTexture }));
+                tScreen.rotation.x = -0.35;
+                tScreen.position.set(0, 0.088, 0.026);
+                thermoGroup.add(tScreen);
+
+                const probeArm = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 10), steelMat);
+                probeArm.rotation.x = Math.PI / 3;
+                probeArm.position.set(-0.08, 0.19, 0.12);
+                thermoGroup.add(probeArm);
+                scene.add(thermoGroup);
+                registerEquipment({
+                    id: 'digital_thermometer',
+                    name: 'Precision Digital Thermocouple Thermometer',
+                    category: 'Measurement Sensor',
+                    root: thermoGroup,
+                    purpose: 'Continuously measures liquid temperature in degrees Celsius (°C) and Kelvin (K).',
+                    instructions: 'Watch the live LCD readout climb to 100.0 °C while water boils on the tripod.',
+                    safety: 'Only immerse the stainless-steel thermocouple tip, never the electronic body.'
+                });
+
+                // 5. Compound Microscope
+                const microGroup = new THREE.Group();
+                microGroup.position.set(1.05, 0.935, 0.25);
+                const enamelWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.15 });
+                const mBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.24), enamelWhite);
+                mBase.position.y = 0.0175;
+                microGroup.add(mBase);
+                const illuminator = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+                illuminator.position.set(0, 0.038, 0.04);
+                microGroup.add(illuminator);
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.26, 0.06), enamelWhite);
+                arm.position.set(0, 0.16, -0.07);
+                arm.rotation.x = 0.15;
+                microGroup.add(arm);
+                const stage = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.14), darkMetalMat);
+                stage.position.set(0, 0.14, 0.03);
+                microGroup.add(stage);
+                const slide = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.004, 0.026), new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.6 }));
+                slide.position.set(0, 0.15, 0.03);
+                microGroup.add(slide);
+                const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16), steelMat);
+                turret.position.set(0, 0.22, 0.03);
+                microGroup.add(turret);
+                for (let i = 0; i < 3; i++) {
+                    const ang = (i * Math.PI * 2) / 3;
+                    const objLens = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.007, 0.042, 12), steelMat);
+                    objLens.position.set(Math.cos(ang) * 0.018, 0.195, 0.03 + Math.sin(ang) * 0.018);
+                    microGroup.add(objLens);
+                }
+                const head = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.09, 16), enamelWhite);
+                head.position.set(0, 0.28, 0.01);
+                microGroup.add(head);
+                for (const ex of [-0.018, 0.018]) {
+                    const ocular = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 12), darkMetalMat);
+                    ocular.rotation.x = 0.55;
+                    ocular.position.set(ex, 0.34, 0.055);
+                    microGroup.add(ocular);
+                }
+                scene.add(microGroup);
+                registerEquipment({
+                    id: 'compound_microscope',
+                    name: 'Binocular Compound Optical Microscope',
+                    category: 'Optical Instrument',
+                    root: microGroup,
+                    purpose: 'Magnifies biological cells up to 400x using glass objective and ocular lenses with transmitted LED light.',
+                    instructions: 'Click "Look Through Eyepiece" to inspect living plant cells at 40x, 100x, and 400x magnification and adjust Fine Focus!',
+                    safety: 'Carry with two hands (arm and base) and begin focusing on the 40x low-power objective.'
+                });
+
+                // 6. Lab Computer
+                const compGroup = new THREE.Group();
+                compGroup.position.set(1.95, 0.935, 0.15);
+                const standBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.015, 0.18), darkMetalMat);
+                standBase.position.y = 0.0075;
+                compGroup.add(standBase);
+                const neck = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.03), steelMat);
+                neck.position.set(0, 0.12, -0.04);
+                compGroup.add(neck);
+                const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.025), darkMetalMat);
+                bezel.position.set(0, 0.29, -0.02);
+                compGroup.add(bezel);
+                const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.30), new THREE.MeshBasicMaterial({ map: createComputerScreenTexture() }));
+                screenMesh.position.set(0, 0.29, -0.006);
+                compGroup.add(screenMesh);
+                const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.012, 0.13), darkMetalMat);
+                keyboard.position.set(0, 0.008, 0.16);
+                compGroup.add(keyboard);
+                scene.add(compGroup);
+                registerEquipment({
+                    id: 'lab_computer',
+                    name: 'Laboratory Data Acquisition Computer',
+                    category: 'Scientific Computing',
+                    root: compGroup,
+                    purpose: 'Displays real-time pH titration curves and environmental sensor telemetry.',
+                    instructions: 'Examine the acid-base equivalence curve on screen or log observations in your Experiment Journal.',
+                    safety: 'Remove chemical gloves before typing and keep liquids away from electronics.'
+                });
+
+                // 7. Electronic Analytical Scale
+                const scaleGroup = new THREE.Group();
+                scaleGroup.position.set(-4.5, 0.935, -0.95);
+                const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.075, 0.30), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3 }));
+                sBody.position.y = 0.0375;
+                scaleGroup.add(sBody);
+                const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.012, 24), steelMat);
+                pan.position.set(0, 0.082, -0.02);
+                scaleGroup.add(pan);
+
+                const shieldMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xe0f2fe, transparent: true, opacity: 0.24, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false
+                });
+                const shieldBack = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.15, 0.22), shieldMat);
+                shieldBack.position.set(-0.105, 0.15, -0.02);
+                shieldBack.userData.ignoreRaycast = true;
+                scaleGroup.add(shieldBack);
+
+                const shieldLeft = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.15, 0.008), shieldMat);
+                shieldLeft.position.set(0, 0.15, -0.126);
+                shieldLeft.userData.ignoreRaycast = true;
+                scaleGroup.add(shieldLeft);
+
+                const shieldRight = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.15, 0.008), shieldMat);
+                shieldRight.position.set(0, 0.15, 0.086);
+                shieldRight.userData.ignoreRaycast = true;
+                scaleGroup.add(shieldRight);
+
+                const sCanvas = document.createElement('canvas');
+                sCanvas.width = 220; sCanvas.height = 64;
+                scaleScreenCtx = sCanvas.getContext('2d');
+                scaleTexture = new THREE.CanvasTexture(sCanvas);
+                const sLcd = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.044), new THREE.MeshBasicMaterial({ map: scaleTexture }));
+                sLcd.rotation.y = Math.PI / 2;
+                sLcd.position.set(0.132, 0.042, 0);
+                scaleGroup.add(sLcd);
+                scene.add(scaleGroup);
+
+                createBenchSnapPad(-4.5, 1.025, -0.97, 'Electronic Weighing Pan', 'scale');
+                registerEquipment({
+                    id: 'electronic_scale',
+                    name: 'Electronic Analytical Weighing Scale (0.1 g Precision)',
+                    category: 'Precision Measurement',
+                    root: scaleGroup,
+                    purpose: 'Measures exact mass in grams (g) using an electromagnetic load cell and draft shield.',
+                    instructions: 'Pick up any beaker, flask, or cylinder and place it onto the blue Weighing Pan pad to measure glass tare + liquid mass!',
+                    safety: 'Never spill corrosive reagents directly onto the weighing pan.'
+                });
+
+                // 8. Laboratory Sink & Faucet
+                const sinkGroup = new THREE.Group();
+                sinkGroup.position.set(-4.5, 0.935, -2.15);
+                const basinRim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.72), steelMat);
+                basinRim.position.y = 0.01;
+                sinkGroup.add(basinRim);
+                const basinWell = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.02, 0.62), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.5 }));
+                basinWell.position.y = 0.022;
+                sinkGroup.add(basinWell);
+                const riserPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.34, 14), steelMat);
+                riserPipe.position.set(-0.22, 0.17, 0);
+                sinkGroup.add(riserPipe);
+                const arch = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.015, 12, 20, Math.PI), steelMat);
+                arch.position.set(-0.13, 0.34, 0);
+                sinkGroup.add(arch);
+
+                faucetStreamMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.008, 0.012, 0.32, 12),
+                    new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.72, roughness: 0.05 })
+                );
+                faucetStreamMesh.position.set(-0.04, 0.18, 0);
+                faucetStreamMesh.visible = state.faucetOn;
+                sinkGroup.add(faucetStreamMesh);
+                scene.add(sinkGroup);
+                createBenchSnapPad(-4.54, 0.96, -2.15, 'Laboratory Sink Refill Zone', 'sink');
+
+                registerEquipment({
+                    id: 'laboratory_sink',
+                    name: 'Stainless-Steel Laboratory Sink & Gooseneck Faucet',
+                    category: 'Wet Lab Utility',
+                    root: sinkGroup,
+                    purpose: 'Supplies clean running water for rinsing glassware, refilling vessels, and handwashing.',
+                    instructions: 'Toggle the water faucet and place any glass vessel into the sink pad to refill it with fresh 22 °C water.',
+                    safety: 'Never pour hazardous heavy metals or solvents down the drain.'
+                });
+
+                // 9. Chemical Storage Cabinet
+                const cabGroup = new THREE.Group();
+                cabGroup.position.set(-3.1, 0, -4.45);
+                const cabBox = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.05, 0.65), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4, metalness: 0.25 }));
+                cabBox.position.y = 1.025;
+                cabBox.castShadow = true;
+                cabGroup.add(cabBox);
+                const cabWindow = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.6 }));
+                cabWindow.position.set(0, 1.25, 0.33);
+                cabGroup.add(cabWindow);
+                const amberMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.15 });
+                for (let row = 0; row < 2; row++) {
+                    for (let b = -2; b <= 2; b++) {
+                        const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 12), amberMat);
+                        bottle.position.set(b * 0.2, 0.92 + row * 0.52, 0.34);
+                        cabGroup.add(bottle);
+                    }
+                }
+                const hazSign = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.32), new THREE.MeshBasicMaterial({ map: createSafetySignTexture('CHEMICAL STORAGE', 'AUTHORIZED ACCESS', '#dc2626') }));
+                hazSign.position.set(0, 0.4, 0.335);
+                cabGroup.add(hazSign);
+                scene.add(cabGroup);
+                addCollider(-3.9, -2.3, -4.85, -4.05, 'Chemical Storage Cabinet');
+                registerEquipment({
+                    id: 'chemical_cabinet',
+                    name: 'Ventilated Chemical Storage Cabinet',
+                    category: 'Safety & Reagent Storage',
+                    root: cabGroup,
+                    purpose: 'Segregates acids, bases, and flammable reagents inside fire-resistant steel shelving.',
+                    instructions: 'Verify chemical labels, molarity, and GHS hazard symbols twice before use.',
+                    safety: 'Keep cabinet doors closed securely when not transferring reagents.'
+                });
+
+                // 10. Chemical Fume Hood
+                const hoodGroup = new THREE.Group();
+                hoodGroup.position.set(3.2, 0, -4.3);
+                const hoodBodyMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.2 });
+                const hoodBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.9, 0.9), darkMetalMat);
+                hoodBase.position.y = 0.45;
+                hoodGroup.add(hoodBase);
+                const leftPanel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.35, 0.9), hoodBodyMat);
+                leftPanel.position.set(-0.825, 1.575, 0);
+                hoodGroup.add(leftPanel);
+                const rightPanel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.35, 0.9), hoodBodyMat);
+                rightPanel.position.set(0.825, 1.575, 0);
+                hoodGroup.add(rightPanel);
+                const topCanopy = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.45, 0.9), hoodBodyMat);
+                topCanopy.position.set(0, 2.45, 0);
+                hoodGroup.add(topCanopy);
+
+                fumeHoodSashMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.55, 0.82, 0.03),
+                    new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.36, roughness: 0.08 })
+                );
+                fumeHoodSashMesh.position.set(0, 1.65, 0.42);
+                hoodGroup.add(fumeHoodSashMesh);
+
+                const hoodLight = new THREE.PointLight(0xe0f2fe, 0.55, 2.5);
+                hoodLight.position.set(0, 2.1, 0);
+                hoodGroup.add(hoodLight);
+                scene.add(hoodGroup);
+                addCollider(2.25, 4.15, -4.85, -3.75, 'Laboratory Fume Hood');
+                registerEquipment({
+                    id: 'fume_hood',
+                    name: 'Ducted Chemical Fume Hood Station',
+                    category: 'Ventilation & Containment',
+                    root: hoodGroup,
+                    purpose: 'Captures hazardous vapors and gases using negative-pressure exhaust airflow and a tempered glass sash.',
+                    instructions: 'Click "Toggle Safety Sash" to adjust the protective glass barrier.',
+                    safety: 'Keep your head outside the hood and work at least 15 cm behind the sash.'
+                });
+
+                // 11. Emergency Eyewash & Safety Shower
+                const showerGroup = new THREE.Group();
+                showerGroup.position.set(5.05, 0, -1.8);
+                const safetyGreenMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 });
+                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.35, 14), steelMat);
+                pipe.position.y = 1.175;
+                showerGroup.add(pipe);
+                const showerHead = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.14, 18), safetyGreenMat);
+                showerHead.position.set(-0.22, 2.28, 0);
+                showerGroup.add(showerHead);
+                const showerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.25, 10), steelMat);
+                showerArm.rotation.z = Math.PI / 2;
+                showerArm.position.set(-0.11, 2.35, 0);
+                showerGroup.add(showerArm);
+                const eyeBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.11, 0.1, 20), safetyGreenMat);
+                eyeBowl.position.set(-0.12, 1.05, 0);
+                showerGroup.add(eyeBowl);
+                const eyeSign = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.28), new THREE.MeshBasicMaterial({ map: createSafetySignTexture('EMERGENCY', 'EYEWASH & SHOWER', '#059669') }));
+                eyeSign.rotation.y = -Math.PI / 2;
+                eyeSign.position.set(0.32, 1.75, 0);
+                showerGroup.add(eyeSign);
+                scene.add(showerGroup);
+                addCollider(4.65, 5.45, -2.2, -1.4, 'Emergency Eyewash & Safety Shower');
+                registerEquipment({
+                    id: 'safety_shower',
+                    name: 'Emergency Eyewash & Drench Shower Station',
+                    category: 'Emergency Safety Equipment',
+                    root: showerGroup,
+                    purpose: 'Provides immediate flushing water to rinse chemical splashes from eyes or clothing.',
+                    instructions: 'Flush open eyes continuously for a full 15 minutes if chemical contact occurs.',
+                    safety: 'Keep access to the emergency eyewash and shower completely unobstructed.'
+                });
+
+                // 12. Fire Extinguisher & First Aid Kit
+                const fireGroup = new THREE.Group();
+                fireGroup.position.set(5.22, 1.05, 0.8);
+                const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25, metalness: 0.3 });
+                fireGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.46, 18), redMat));
+                const dome = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), redMat);
+                dome.position.y = 0.23;
+                fireGroup.add(dome);
+                const horn = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 12), darkMetalMat);
+                horn.rotation.z = Math.PI / 4;
+                horn.position.set(-0.08, 0.12, 0.05);
+                fireGroup.add(horn);
+                const aidBox = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.34, 0.34), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+                aidBox.position.set(0.06, 0.25, 0.65);
+                fireGroup.add(aidBox);
+                const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.18, 0.06), redMat);
+                crossV.position.set(-0.005, 0.25, 0.65);
+                fireGroup.add(crossV);
+                const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.18), redMat);
+                crossH.position.set(-0.005, 0.25, 0.65);
+                fireGroup.add(crossH);
+                scene.add(fireGroup);
+                addCollider(5.05, 5.45, 0.60, 1.68, 'Fire Extinguisher & First Aid Station');
+                registerEquipment({
+                    id: 'fire_extinguisher',
+                    name: 'Class B/C CO2 Fire Extinguisher & First Aid Kit',
+                    category: 'Emergency Safety Equipment',
+                    root: fireGroup,
+                    purpose: 'Extinguishes flammable liquid and electrical fires cleanly, paired with sterile first-aid supplies.',
+                    instructions: 'Use P.A.S.S.: Pull pin, Aim at base of fire, Squeeze lever, Sweep side to side.',
+                    safety: 'Alert the instructor immediately during any emergency.'
+                });
+
+                // 13. Spectrophotometer
+                const specGroup = new THREE.Group();
+                specGroup.position.set(1.3, 0.935, -0.22);
+                const specHousing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.15, 0.28), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 }));
+                specHousing.position.y = 0.075;
+                specGroup.add(specHousing);
+                const lid = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.16), darkMetalMat);
+                lid.position.set(-0.05, 0.155, 0);
+                specGroup.add(lid);
+                const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.05), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
+                disp.rotation.x = -Math.PI / 3;
+                disp.position.set(0.1, 0.145, 0.08);
+                specGroup.add(disp);
+                scene.add(specGroup);
+                registerEquipment({
+                    id: 'spectrophotometer',
+                    name: 'UV-Vis Digital Spectrophotometer',
+                    category: 'Analytical Instrument',
+                    root: specGroup,
+                    purpose: 'Measures light absorbance at specific wavelengths (Beer-Lambert Law) to determine solution concentration.',
+                    instructions: 'Zero the instrument using a distilled water blank cuvette before measuring colored samples.',
+                    safety: 'Wipe cuvettes with lint-free optical tissue before inserting.'
+                });
+            }
+
+            // =================================================================
+            // 6. PARTICLE POOLS, BEACON RING & LIVE LCD DISPLAYS
+            // =================================================================
+            function initParticlePools() {
+                const steamGeo = new THREE.SphereGeometry(0.024, 8, 8);
+                for (let i = 0; i < 28; i++) {
+                    const mat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.0, depthWrite: false });
+                    const mesh = new THREE.Mesh(steamGeo, mat);
+                    mesh.visible = false;
+                    mesh.userData.ignoreRaycast = true;
+                    scene.add(mesh);
+                    steamParticles.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 1.4 });
+                }
+
+                const bubbleGeo = new THREE.SphereGeometry(0.0055, 8, 8);
+                const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.85, depthWrite: false });
+                for (let i = 0; i < 26; i++) {
+                    const mesh = new THREE.Mesh(bubbleGeo, bubbleMat);
+                    mesh.visible = false;
+                    mesh.renderOrder = 2;
+                    mesh.userData.ignoreRaycast = true;
+                    scene.add(mesh);
+                    bubbleParticles.push({
+                        mesh,
+                        yRel: 0,
+                        speed: 0.14 + Math.random() * 0.12,
+                        offset: new THREE.Vector2()
+                    });
+                }
+
+                const splashGeo = new THREE.SphereGeometry(0.007, 6, 6);
+                const splashMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78 });
+                for (let i = 0; i < 18; i++) {
+                    const mesh = new THREE.Mesh(splashGeo, splashMat);
+                    mesh.visible = false;
+                    mesh.userData.ignoreRaycast = true;
+                    scene.add(mesh);
+                    splashParticles.push({ mesh, vel: new THREE.Vector3(), life: 0 });
+                }
+
+                pouringEffect.mesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.006, 0.009, 0.14, 10),
+                    new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.82, roughness: 0.08 })
+                );
+                pouringEffect.mesh.visible = false;
+                pouringEffect.mesh.userData.ignoreRaycast = true;
+                scene.add(pouringEffect.mesh);
+            }
+
+            function setupBeaconRing() {
+                beaconRing = new THREE.Mesh(
+                    new THREE.RingGeometry(0.15, 0.22, 32),
+                    new THREE.MeshBasicMaterial({
+                        color: 0x38bdf8,
+                        side: THREE.DoubleSide,
+                        transparent: true,
+                        opacity: 0.85,
+                        depthWrite: false,
+                        depthTest: false
+                    })
+                );
+                beaconRing.rotation.x = -Math.PI / 2;
+                beaconRing.renderOrder = 10;
+                beaconRing.visible = false;
+                beaconRing.userData.ignoreRaycast = true;
+                scene.add(beaconRing);
+            }
+
+            function updateThermometerDisplay(tempC) {
+                const str = tempC.toFixed(1) + ' °C';
+                if (str === lastThermoDisplayStr) return;
+                lastThermoDisplayStr = str;
+
+                const hudEl = document.getElementById('hud-burner-temp');
+                if (hudEl) hudEl.textContent = str;
+
+                if (!thermometerScreenCtx || !thermometerTexture) return;
+                const ctx = thermometerScreenCtx;
+                ctx.fillStyle = '#022c22';
+                ctx.fillRect(0, 0, 160, 96);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(3, 3, 154, 90);
+
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = 'bold 12px monospace';
+                ctx.fillText('THERMOCOUPLE', 14, 22);
+
+                ctx.fillStyle = tempC >= 99.5 ? '#fbbf24' : '#ecfdf5';
+                ctx.font = 'bold 28px monospace';
+                ctx.fillText(str, 14, 58);
+
+                ctx.fillStyle = '#34d399';
+                ctx.font = '13px monospace';
+                ctx.fillText((tempC + 273.15).toFixed(1) + ' K', 14, 82);
+                thermometerTexture.needsUpdate = true;
+            }
+
+            function updateScaleDisplay(grams) {
+                const str = grams.toFixed(1) + ' g';
+                if (str === lastScaleDisplayStr) return;
+                lastScaleDisplayStr = str;
+
+                const hudEl = document.getElementById('hud-scale-mass');
+                if (hudEl) hudEl.textContent = str;
+
+                if (!scaleScreenCtx || !scaleTexture) return;
+                const ctx = scaleScreenCtx;
+                ctx.fillStyle = '#082f49';
+                ctx.fillRect(0, 0, 220, 64);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(3, 3, 214, 58);
+
+                ctx.fillStyle = '#7dd3fc';
+                ctx.font = 'bold 11px monospace';
+                ctx.fillText('MASS', 12, 22);
+                ctx.fillText('STABLE', 12, 46);
+
+                ctx.fillStyle = '#f0f9ff';
+                ctx.font = 'bold 28px monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText(str, 204, 43);
+                ctx.textAlign = 'left';
+                scaleTexture.needsUpdate = true;
+            }
+
+            // =================================================================
+            // 7. SCIENTIFIC SIMULATION & VISUAL ANIMATION LOGIC
+            // =================================================================
+            function stepScientificSimulation(dt, elapsed) {
+                const burnerPad = state.snapPads.find(p => p.type === 'burner');
+                const activeTripodVessel = burnerPad ? burnerPad.occupant : null;
+
+                state.equipmentRegistry.forEach(item => {
+                    if (!item.isVessel) return;
+                    const onLitBurner = (state.labEntered && item === activeTripodVessel && state.burnerOn && item.volumeMl > 5);
+                    if (onLitBurner) {
+                        const heatRate = (350 / Math.max(80, item.volumeMl)) * 4.2;
+                        item.tempC = Math.min(100.0, item.tempC + heatRate * dt);
+                        if (item.tempC >= 99.95) {
+                            item.tempC = 100.0;
+                            item.volumeMl = Math.max(25, item.volumeMl - 0.8 * dt);
+                            markDiscoveryTask('boil_water');
+                        }
+                    } else if (item.tempC > state.ambientTempC) {
+                        item.tempC = Math.max(state.ambientTempC, item.tempC - (item.tempC - state.ambientTempC) * 0.08 * dt);
+                    }
+
+                    if (item.currentPad && item.currentPad.type === 'sink' && state.faucetOn) {
+                        const addedMl = 45 * dt;
+                        const prevVol = Math.max(1, item.volumeMl);
+                        item.ph = computeMixedPh(item.ph, prevVol, 7.0, addedMl);
+                        item.densityGPerMl = ((item.densityGPerMl || 0.998) * prevVol + 0.998 * addedMl) / (prevVol + addedMl);
+                        if (item.volumeMl < item.maxMl * 0.9) {
+                            item.volumeMl = Math.min(item.maxMl * 0.9, item.volumeMl + addedMl);
+                        }
+                        item.tempC = THREE.MathUtils.lerp(item.tempC, 22.0, 2.2 * dt);
+                    }
+                });
+
+                let probeTemp = state.ambientTempC;
+                if (activeTripodVessel) probeTemp = activeTripodVessel.tempC;
+                else if (state.burnerOn) probeTemp = 74.5 + Math.sin(elapsed * 3) * 1.2;
+                if (Math.abs(probeTemp - state.tripodTempC) > 0.05) {
+                    state.tripodTempC = probeTemp;
+                    updateThermometerDisplay(probeTemp);
+                }
+
+                const scalePad = state.snapPads.find(p => p.type === 'scale');
+                let targetGrams = 0.0;
+                if (scalePad && scalePad.occupant) {
+                    const occ = scalePad.occupant;
+                    const rho = occ.densityGPerMl || 0.998;
+                    targetGrams = (occ.baseMassGrams || 100) + (occ.volumeMl || 0) * rho;
+                    markDiscoveryTask('weigh_vessel');
+                }
+                if (Math.abs(targetGrams - state.scaleReadingGrams) > 0.05) {
+                    state.scaleReadingGrams = THREE.MathUtils.lerp(state.scaleReadingGrams, targetGrams, 12 * dt);
+                    if (Math.abs(targetGrams - state.scaleReadingGrams) < 0.1) state.scaleReadingGrams = targetGrams;
+                    updateScaleDisplay(state.scaleReadingGrams);
+                }
+            }
+
+            function updateSimulationVisuals(dt, elapsed) {
+                if (burnerFlameGroup) {
+                    burnerFlameGroup.visible = state.burnerOn;
+                    burnerPointLight.visible = state.burnerOn;
+                    if (state.burnerOn) {
+                        const flicker = 0.94 + Math.sin(elapsed * 28) * 0.06 + Math.cos(elapsed * 43) * 0.04;
+                        burnerFlameGroup.scale.set(1, flicker, 1);
+                        burnerPointLight.intensity = 0.78 + flicker * 0.15;
+                    }
+                }
+
+                state.equipmentRegistry.forEach(item => {
+                    if (!item.isVessel) return;
+                    if (state.carriedEquipment === item) {
+                        const tx = THREE.MathUtils.clamp(-state.player.vel.z * 0.06, -0.18, 0.18);
+                        const tz = THREE.MathUtils.clamp(state.player.vel.x * 0.06, -0.18, 0.18);
+                        item.sloshAngleX = THREE.MathUtils.lerp(item.sloshAngleX, tx, 8 * dt);
+                        item.sloshAngleZ = THREE.MathUtils.lerp(item.sloshAngleZ, tz, 8 * dt);
+                    } else {
+                        item.sloshAngleX = THREE.MathUtils.lerp(item.sloshAngleX, 0, 6 * dt);
+                        item.sloshAngleZ = THREE.MathUtils.lerp(item.sloshAngleZ, 0, 6 * dt);
+                    }
+                    item.liquidMesh.rotation.x = item.sloshAngleX;
+                    item.liquidMesh.rotation.z = item.sloshAngleZ;
+                    updateVesselLiquidVisuals(item);
+                });
+
+                const hottestVessel = state.equipmentRegistry
+                    .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 62)
+                    .sort((a, b) => b.tempC - a.tempC)[0];
+
+                if (state.graphicsQuality !== 'low') {
+                    steamParticles.forEach(sp => {
+                        if (sp.life > 0) {
+                            sp.life -= dt;
+                            sp.mesh.position.addScaledVector(sp.vel, dt);
+                            const progress = 1 - (sp.life / sp.maxLife);
+                            sp.mesh.scale.setScalar(0.6 + progress * 1.4);
+                            sp.mesh.material.opacity = Math.sin(progress * Math.PI) * 0.32;
+                            if (sp.life <= 0) sp.mesh.visible = false;
+                        } else if (hottestVessel && Math.random() < ((hottestVessel.tempC - 60) / 40) * 0.42) {
+                            const wp = new THREE.Vector3();
+                            hottestVessel.root.getWorldPosition(wp);
+                            sp.mesh.position.set(
+                                wp.x + (Math.random() - 0.5) * hottestVessel.vesselRadius * 0.9,
+                                wp.y + hottestVessel.vesselHeight + 0.01,
+                                wp.z + (Math.random() - 0.5) * hottestVessel.vesselRadius * 0.9
+                            );
+                            sp.vel.set((Math.random() - 0.5) * 0.06, 0.22 + Math.random() * 0.16, (Math.random() - 0.5) * 0.06);
+                            sp.maxLife = 1.1 + Math.random() * 0.5;
+                            sp.life = sp.maxLife;
+                            sp.mesh.scale.setScalar(0.6);
+                            sp.mesh.material.opacity = 0.0;
+                            sp.mesh.visible = true;
+                        }
+                    });
+                }
+
+                bubbleParticles.forEach(bp => {
+                    if (hottestVessel && hottestVessel.tempC >= 96.0) {
+                        const wp = new THREE.Vector3();
+                        hottestVessel.root.getWorldPosition(wp);
+                        const liqH = hottestVessel.vesselType === 'flask'
+                            ? THREE.MathUtils.clamp(hottestVessel.volumeMl / hottestVessel.maxMl, 0.04, 0.95) * (hottestVessel.vesselHeight * 0.86)
+                            : hottestVessel.liquidMesh.scale.y;
+                        if (!bp.mesh.visible) {
+                            bp.mesh.visible = true;
+                            bp.yRel = Math.random() * liqH;
+                            const maxBubbleR = hottestVessel.vesselType === 'flask' ? hottestVessel.vesselRadius * 0.36 : hottestVessel.vesselRadius * 0.72;
+                            const r = Math.random() * maxBubbleR;
+                            const a = Math.random() * Math.PI * 2;
+                            bp.offset.set(Math.cos(a) * r, Math.sin(a) * r);
+                        }
+                        bp.yRel += bp.speed * dt;
+                        if (bp.yRel >= liqH) bp.yRel = 0.01;
+                        bp.mesh.position.set(wp.x + bp.offset.x, wp.y + 0.015 + bp.yRel, wp.z + bp.offset.y);
+                    } else {
+                        bp.mesh.visible = false;
+                    }
+                });
+
+                splashParticles.forEach(sp => {
+                    if (sp.life > 0) {
+                        sp.life -= dt;
+                        sp.vel.y -= 1.8 * dt;
+                        sp.mesh.position.addScaledVector(sp.vel, dt);
+                        if (sp.life <= 0) sp.mesh.visible = false;
+                    } else if (state.faucetOn && Math.random() < 0.45) {
+                        sp.mesh.position.set(-4.54, 0.96, -2.15);
+                        sp.vel.set((Math.random() - 0.5) * 0.35, 0.25 + Math.random() * 0.25, (Math.random() - 0.5) * 0.35);
+                        sp.life = 0.28 + Math.random() * 0.15;
+                        sp.mesh.visible = true;
+                    }
+                });
+
+                if (pouringEffect.active) {
+                    pouringEffect.timer -= dt;
+                    const src = pouringEffect.source;
+                    const dst = pouringEffect.target;
+                    if (!src || !dst || state.carriedEquipment !== src) {
+                        pouringEffect.active = false;
+                        if (pouringEffect.mesh) pouringEffect.mesh.visible = false;
+                        if (src) src.root.rotation.set(0, 0, 0);
+                    } else {
+                        const dstPos = new THREE.Vector3();
+                        dst.root.getWorldPosition(dstPos);
+                        src.root.position.set(dstPos.x + 0.11, dstPos.y + dst.vesselHeight + 0.10, dstPos.z);
+                        src.root.rotation.set(0, 0, 0.95);
+                        pouringEffect.mesh.visible = true;
+                        pouringEffect.mesh.position.set(dstPos.x + 0.02, dstPos.y + dst.vesselHeight, dstPos.z);
+                        pouringEffect.mesh.material.color.copy(src.liquidMesh.material.color);
+                        if (pouringEffect.timer <= 0) {
+                            pouringEffect.active = false;
+                            pouringEffect.mesh.visible = false;
+                            src.root.rotation.set(0, 0, 0);
+                        }
+                    }
+                }
+
+                const holdingItem = Boolean(state.carriedEquipment);
+                const padPulse = 0.45 + Math.sin(elapsed * 6) * 0.3;
+                state.snapPads.forEach(pad => {
+                    if (!pad.ring) return;
+                    const available = holdingItem && !pad.occupant;
+                    pad.ring.material.opacity = available ? padPulse : 0.0;
+                    pad.mesh.material.emissiveIntensity = available ? 0.45 : 0.08;
+                });
+
+                if (state.selectedEquipment) renderInspectorMetrics(state.selectedEquipment);
+                if (beaconRing && beaconRing.visible) {
+                    const pulse = 1 + Math.sin(elapsed * 5) * 0.18;
+                    beaconRing.scale.set(pulse, pulse, 1);
+                }
+            }
+
+            // =================================================================
+            // 8. FIRST-PERSON MOVEMENT & COLLISION
+            // =================================================================
+            function updatePlayerMovement(dt) {
+                if (state.dashboardOpen || state.microscopeOpen) return;
+                const p = state.player;
+
+                if (state.touchLook.active) {
+                    p.yaw -= state.touchLook.x * 2.1 * dt;
+                    p.pitch = THREE.MathUtils.clamp(p.pitch - state.touchLook.y * 1.6 * dt, -1.35, 1.25);
+                }
+
+                if (Math.abs(p.fov - p.targetFov) > 0.05) {
+                    p.fov = THREE.MathUtils.lerp(p.fov, p.targetFov, 10 * dt);
+                    camera.fov = p.fov;
+                    camera.updateProjectionMatrix();
+                    const zInd = document.getElementById('zoom-indicator');
+                    if (zInd) zInd.textContent = 'FOV ' + Math.round(p.fov) + '°';
+                }
+
+                let moveForward = 0, moveRight = 0;
+                if (state.keys['KeyW'] || state.keys['ArrowUp']) moveForward += 1;
+                if (state.keys['KeyS'] || state.keys['ArrowDown']) moveForward -= 1;
+                if (state.keys['KeyD'] || state.keys['ArrowRight']) moveRight += 1;
+                if (state.keys['KeyA'] || state.keys['ArrowLeft']) moveRight -= 1;
+
+                if (state.touchMove.active) {
+                    moveRight += state.touchMove.x;
+                    moveForward -= state.touchMove.y;
+                }
+
+                const forwardVec = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+                const rightVec = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+                const wishDir = new THREE.Vector3().addScaledVector(forwardVec, moveForward).addScaledVector(rightVec, moveRight);
+                if (wishDir.lengthSq() > 1) wishDir.normalize();
+
+                p.vel.x = THREE.MathUtils.lerp(p.vel.x, wishDir.x * p.speed, 12 * dt);
+                p.vel.z = THREE.MathUtils.lerp(p.vel.z, wishDir.z * p.speed, 12 * dt);
+
+                const nextX = p.pos.x + p.vel.x * dt;
+                if (!checkCollision(nextX, p.pos.z, p.radius)) p.pos.x = nextX; else p.vel.x = 0;
+
+                const nextZ = p.pos.z + p.vel.z * dt;
+                if (!checkCollision(p.pos.x, nextZ, p.radius)) p.pos.z = nextZ; else p.vel.z = 0;
+
+                const speedMag = Math.hypot(p.vel.x, p.vel.z);
+                const bobOffset = speedMag > 0.25 ? Math.sin(performance.now() * 0.011) * 0.016 : 0;
+
+                camera.position.set(p.pos.x, p.height + bobOffset, p.pos.z);
+                camera.rotation.y = p.yaw;
+                camera.rotation.x = p.pitch;
+
+                if (state.carriedEquipment && !pouringEffect.active) {
+                    const carryOffset = new THREE.Vector3(0.24, -0.22, -0.58);
+                    carryOffset.applyQuaternion(camera.quaternion);
+                    state.carriedEquipment.root.position.copy(camera.position).add(carryOffset);
+                    state.carriedEquipment.root.rotation.set(0, p.yaw, 0);
+                }
+            }
+
+            function checkCollision(x, z, radius) {
+                if (x - radius < -5.25 || x + radius > 5.25) return true;
+                if (z - radius < -4.75 || z + radius > 4.75) return true;
+                for (let i = 0; i < state.colliders.length; i++) {
+                    const box = state.colliders[i];
+                    const cx = THREE.MathUtils.clamp(x, box.minX, box.maxX);
+                    const cz = THREE.MathUtils.clamp(z, box.minZ, box.maxZ);
+                    const dx = x - cx, dz = z - cz;
+                    if ((dx * dx + dz * dz) < (radius * radius)) return true;
+                }
+                return false;
+            }
+
+            // =================================================================
+            // 9. RAYCASTING & OBJECT INTERACTIONS
+            // =================================================================
+            function findFirstSelectableEquipment(hits, maxDist) {
+                for (let i = 0; i < hits.length; i++) {
+                    if (hits[i].distance > maxDist) break;
+                    const eqId = hits[i].object.userData.equipmentId;
+                    if (state.carriedEquipment && eqId === state.carriedEquipment.id) continue;
+                    const eq = state.equipmentRegistry.find(e => e.id === eqId);
+                    if (eq) return eq;
+                }
+                return null;
+            }
+
+            function updateHoverRaycast() {
+                if (state.dashboardOpen || state.microscopeOpen || !state.pointerLocked) return;
+                raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+                const hits = raycaster.intersectObjects(state.interactableMeshes, false);
+                const reticle = document.getElementById('reticle');
+                const hoverLabel = document.getElementById('hover-label');
+                const hoverText = document.getElementById('hover-label-text');
+
+                const eq = findFirstSelectableEquipment(hits, 4.5);
+                if (eq) {
+                    state.hoveredEquipment = eq;
+                    reticle.classList.add('reticle-active');
+                    hoverLabel.classList.remove('hidden');
+                    hoverText.textContent = eq.name;
+                    return;
+                }
+                state.hoveredEquipment = null;
+                reticle.classList.remove('reticle-active');
+                hoverLabel.classList.add('hidden');
+            }
+
+            function handleViewportTapOrClick(clientX, clientY) {
+                if (state.dashboardOpen || state.microscopeOpen || !raycaster) return;
+                const ndc = state.pointerLocked
+                    ? { x: 0, y: 0 }
+                    : { x: (clientX / window.innerWidth) * 2 - 1, y: -(clientY / window.innerHeight) * 2 + 1 };
+
+                raycaster.setFromCamera(ndc, camera);
+
+                if (state.carriedEquipment) {
+                    const padMeshes = state.snapPads.map(p => p.mesh);
+                    const padHits = raycaster.intersectObjects(padMeshes, false);
+                    if (padHits.length > 0 && padHits[0].distance < 5.0) {
+                        const targetPad = state.snapPads.find(p => p.mesh === padHits[0].object);
+                        if (targetPad && !targetPad.occupant) {
+                            placeCarriedOnPad(targetPad);
+                            return;
+                        }
+                    }
+                }
+
+                const hits = raycaster.intersectObjects(state.interactableMeshes, false);
+                const eq = findFirstSelectableEquipment(hits, 6.0);
+                if (eq) selectEquipment(eq);
+            }
+
+            function selectEquipment(eq) {
+                state.selectedEquipment = eq;
+                if (beaconRing) beaconRing.visible = false;
+
+                if (!state.inspectedIds.has(eq.id)) {
+                    state.inspectedIds.add(eq.id);
+                    updateProgressHud();
+                    addJournalEntry('Inspected ' + eq.name, eq.purpose);
+                }
+                if (eq.id === 'safety_shower' || eq.id === 'fire_extinguisher' || eq.id === 'fume_hood') {
+                    markDiscoveryTask('inspect_safety');
+                }
+
+                document.getElementById('insp-category').textContent = eq.category;
+                document.getElementById('insp-title').textContent = eq.name;
+                document.getElementById('insp-purpose').textContent = eq.purpose;
+                document.getElementById('insp-instructions').textContent = eq.instructions;
+                document.getElementById('insp-safety').textContent = eq.safety;
+
+                renderInspectorMetrics(eq);
+                renderInspectorActions(eq);
+                document.getElementById('inspector-panel').classList.remove('hidden');
+            }
+
+            function renderInspectorMetrics(eq) {
+                const box = document.getElementById('insp-live-metrics');
+                if (!box) return;
+                let html = '';
+                if (eq.isVessel) {
+                    const stateStr = eq.tempC >= 99.95 ? 'Boiling (Liquid → Vapor)' : (eq.tempC > 60 ? 'Hot Solution (Steaming)' : 'Liquid Aqueous');
+                    html = `
+                        <div class="flex justify-between"><span>Volume:</span><span class="text-sky-300 font-bold">${eq.volumeMl.toFixed(0)} / ${eq.maxMl} mL</span></div>
+                        <div class="flex justify-between"><span>Temperature:</span><span class="text-amber-300 font-bold">${eq.tempC.toFixed(1)} °C</span></div>
+                        <div class="flex justify-between"><span>Measured pH:</span><span class="text-pink-300 font-bold">pH ${eq.ph.toFixed(2)}</span></div>
+                        <div class="flex justify-between"><span>Phase State:</span><span class="text-emerald-300">${stateStr}</span></div>
+                    `;
+                } else if (eq.id === 'bunsen_burner') {
+                    html = `
+                        <div class="flex justify-between"><span>Gas Valve:</span><span class="${state.burnerOn ? 'text-sky-300' : 'text-slate-400'} font-bold">${state.burnerOn ? 'OPEN (Blue Flame)' : 'CLOSED (Off)'}</span></div>
+                        <div class="flex justify-between"><span>Gauze Temp:</span><span class="text-amber-300 font-bold">${state.tripodTempC.toFixed(1)} °C</span></div>
+                    `;
+                } else if (eq.id === 'electronic_scale') {
+                    html = `
+                        <div class="flex justify-between"><span>Live Mass Readout:</span><span class="text-sky-300 font-bold">${state.scaleReadingGrams.toFixed(1)} g</span></div>
+                        <div class="flex justify-between"><span>Calibration:</span><span class="text-emerald-300">Zeroed / Stable</span></div>
+                    `;
+                } else if (eq.id === 'digital_thermometer') {
+                    html = `<div class="flex justify-between"><span>Probe Reading:</span><span class="text-amber-300 font-bold">${state.tripodTempC.toFixed(1)} °C (${(state.tripodTempC + 273.15).toFixed(1)} K)</span></div>`;
+                } else if (eq.id === 'laboratory_sink') {
+                    html = `<div class="flex justify-between"><span>Water Supply:</span><span class="text-sky-300 font-bold">${state.faucetOn ? 'Running (22.0 °C)' : 'Closed'}</span></div>`;
+                } else {
+                    html = `<div class="flex justify-between"><span>Equipment Status:</span><span class="text-emerald-300 font-bold">Operational & Ready</span></div>`;
+                }
+                if (box._lastHtml !== html) {
+                    box.innerHTML = html;
+                    box._lastHtml = html;
+                }
+            }
+
+            function renderInspectorActions(eq) {
+                const container = document.getElementById('insp-actions');
+                container.innerHTML = '';
+
+                const addBtn = (label, icon, classes, handler) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cm-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 ' + classes;
+                    b.innerHTML = `<i class="fa-solid ${icon}"></i><span>${label}</span>`;
+                    b.addEventListener('click', handler);
+                    container.appendChild(b);
+                };
+
+                if (eq.id === 'bunsen_burner') {
+                    addBtn(
+                        state.burnerOn ? 'Extinguish Flame' : 'Ignite Blue Flame',
+                        'fa-fire-flame-simple',
+                        state.burnerOn ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-sky-500 text-white',
+                        () => {
+                            state.burnerOn = !state.burnerOn;
+                            showToast(state.burnerOn ? 'Bunsen burner ignited (clean blue flame).' : 'Gas valve closed. Flame extinguished.');
+                            renderInspectorActions(eq);
+                        }
+                    );
+                }
+
+                if (eq.id === 'compound_microscope') {
+                    addBtn('Look Through Eyepiece', 'fa-eye', 'bg-sky-500 hover:bg-sky-400 text-white', openMicroscope);
+                }
+
+                if (eq.id === 'laboratory_sink') {
+                    addBtn(
+                        state.faucetOn ? 'Turn Off Faucet' : 'Run Water Faucet',
+                        'fa-faucet-drip',
+                        'bg-sky-500 hover:bg-sky-400 text-white',
+                        () => {
+                            state.faucetOn = !state.faucetOn;
+                            if (faucetStreamMesh) faucetStreamMesh.visible = state.faucetOn;
+                            showToast(state.faucetOn ? 'Tap water running. Place a vessel in the sink to rinse & refill.' : 'Water faucet closed.');
+                            renderInspectorActions(eq);
+                        }
+                    );
+                }
+
+                if (eq.id === 'fume_hood') {
+                    addBtn('Toggle Safety Sash', 'fa-arrows-up-down', 'bg-sky-500/20 text-sky-200 border border-sky-400/40', () => {
+                        state.fumeHoodOpen = !state.fumeHoodOpen;
+                        if (fumeHoodSashMesh) fumeHoodSashMesh.position.y = state.fumeHoodOpen ? 1.65 : 1.32;
+                        showToast(state.fumeHoodOpen ? 'Fume hood sash set to working height.' : 'Fume hood sash lowered.');
+                    });
+                }
+
+                if (eq.portable && state.carriedEquipment !== eq) {
+                    addBtn('Pick Up Equipment', 'fa-hand', 'bg-emerald-500 hover:bg-emerald-400 text-slate-950', () => pickUpEquipment(eq));
+                }
+
+                if (state.carriedEquipment && state.carriedEquipment.isVessel && eq.isVessel && state.carriedEquipment !== eq) {
+                    addBtn('Pour Into This', 'fa-fill-drip', 'bg-pink-500 hover:bg-pink-400 text-white', () => {
+                        pourLiquidBetweenVessels(state.carriedEquipment, eq);
+                    });
+                }
+
+                if (eq.isVessel) {
+                    addBtn('Reset Solution', 'fa-rotate-left', 'bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700', () => {
+                        eq.volumeMl = eq.initialMl;
+                        eq.ph = eq.initialPh;
+                        eq.densityGPerMl = eq.initialDensity || 0.998;
+                        eq.hasIndicator = Boolean(eq.initialHasIndicator);
+                        eq.tempC = 22.0;
+                        eq.liquidMesh.material.color.setHex(eq.initialColorHex);
+                        eq.liquidMesh.material.opacity = 0.78;
+                        updateVesselLiquidVisuals(eq);
+                        renderInspectorMetrics(eq);
+                        showToast('Reset ' + eq.name.split('(')[0].trim() + ' to initial reagent volume and pH.');
+                    });
+                }
+
+                if (eq.id === 'bunsen_burner' || eq.id === 'electronic_scale' || eq.id === 'laboratory_sink') {
+                    const padType = eq.id === 'bunsen_burner' ? 'burner' : (eq.id === 'electronic_scale' ? 'scale' : 'sink');
+                    const targetPad = state.snapPads.find(p => p.type === padType);
+                    if (targetPad) {
+                        if (state.carriedEquipment && !targetPad.occupant) {
+                            addBtn('Place Held Vessel Here', 'fa-arrow-down', 'bg-amber-400 hover:bg-amber-300 text-slate-950', () => {
+                                placeCarriedOnPad(targetPad);
+                                renderInspectorActions(eq);
+                            });
+                        } else if (!state.carriedEquipment && targetPad.occupant) {
+                            addBtn('Pick Up Vessel Here', 'fa-hand', 'bg-emerald-500 hover:bg-emerald-400 text-slate-950', () => {
+                                pickUpEquipment(targetPad.occupant);
+                            });
+                        }
+                    }
+                }
+
+                addBtn(
+                    state.player.targetFov < 50 ? 'Reset Zoom' : 'Zoom Examine',
+                    'fa-magnifying-glass-plus',
+                    'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700',
+                    () => {
+                        state.player.targetFov = state.player.targetFov < 50 ? 65 : 36;
+                        renderInspectorActions(eq);
+                    }
+                );
+            }
+
+            function pickUpEquipment(eq) {
+                if (pouringEffect.active) {
+                    pouringEffect.active = false;
+                    if (pouringEffect.mesh) pouringEffect.mesh.visible = false;
+                    if (pouringEffect.source) pouringEffect.source.root.rotation.set(0, 0, 0);
+                }
+                if (state.carriedEquipment) returnCarriedObject();
+                if (eq.currentPad) {
+                    eq.currentPad.occupant = null;
+                    eq.currentPad = null;
+                }
+                state.carriedEquipment = eq;
+                document.getElementById('carried-hud').classList.remove('hidden');
+                document.getElementById('carried-name').textContent = eq.name.split('(')[0].trim();
+                showToast('Picked up ' + eq.name.split('(')[0].trim() + '. Click a glowing pad, tripod, scale, or another beaker!');
+                closeInspector();
+            }
+
+            function placeCarriedOnPad(pad) {
+                const item = state.carriedEquipment;
+                if (!item) return;
+                if (pouringEffect.active) {
+                    pouringEffect.active = false;
+                    if (pouringEffect.mesh) pouringEffect.mesh.visible = false;
+                }
+                item.root.position.copy(pad.pos);
+                item.root.rotation.set(0, 0, 0);
+                item.currentPad = pad;
+                pad.occupant = item;
+                state.carriedEquipment = null;
+                document.getElementById('carried-hud').classList.add('hidden');
+                showToast('Placed ' + item.name.split('(')[0].trim() + ' onto ' + pad.label + '.');
+            }
+
+            function returnCarriedObject() {
+                const item = state.carriedEquipment;
+                if (!item) return;
+                if (pouringEffect.active) {
+                    pouringEffect.active = false;
+                    if (pouringEffect.mesh) pouringEffect.mesh.visible = false;
+                }
+                const homePad = state.snapPads.find(p => !p.occupant && p.pos.distanceTo(item.homePos) < 0.08);
+                if (homePad) {
+                    placeCarriedOnPad(homePad);
+                    return;
+                }
+                const homeBlocked = state.equipmentRegistry.some(other =>
+                    other !== item && other.portable && other !== state.carriedEquipment && other.root.position.distanceTo(item.homePos) < 0.12
+                );
+                if (!homeBlocked) {
+                    item.root.position.copy(item.homePos);
+                    item.root.rotation.set(0, 0, 0);
+                    item.currentPad = null;
+                    state.carriedEquipment = null;
+                    document.getElementById('carried-hud').classList.add('hidden');
+                    showToast('Returned ' + item.name.split('(')[0].trim() + ' to its home position.');
+                    return;
+                }
+                const freePad = state.snapPads.find(p => p.type === 'bench' && !p.occupant) || state.snapPads.find(p => !p.occupant);
+                if (freePad) {
+                    placeCarriedOnPad(freePad);
+                } else {
+                    item.root.position.copy(item.homePos);
+                    item.root.rotation.set(0, 0, 0);
+                    state.carriedEquipment = null;
+                    document.getElementById('carried-hud').classList.add('hidden');
+                    showToast('Returned ' + item.name.split('(')[0].trim() + ' to workbench.');
+                }
+            }
+
+            function computeMixedPh(phA, volA, phB, volB) {
+                const totalVol = volA + volB;
+                if (totalVol <= 0) return 7.0;
+                const protonExcess = (ph) => Math.pow(10, -ph) - Math.pow(10, ph - 14.0);
+                const net = (protonExcess(phA) * volA + protonExcess(phB) * volB) / totalVol;
+                if (net >= 0) {
+                    const hPlus = (net + Math.sqrt(net * net + 4e-14)) / 2;
+                    return THREE.MathUtils.clamp(-Math.log10(hPlus), 1.0, 13.5);
+                }
+                const ohMinus = (-net + Math.sqrt(net * net + 4e-14)) / 2;
+                return THREE.MathUtils.clamp(14.0 + Math.log10(ohMinus), 1.0, 13.5);
+            }
+
+            function pourLiquidBetweenVessels(source, target) {
+                if (source.volumeMl <= 10) {
+                    showToast('Source vessel is nearly empty—click "Reset Solution" or refill at the sink.');
+                    return;
+                }
+                const availableSpace = target.maxMl - target.volumeMl;
+                if (availableSpace <= 5) {
+                    showToast('Target vessel is already at maximum safe capacity!');
+                    return;
+                }
+                const transferMl = Math.min(50, source.volumeMl - 5, availableSpace);
+                const oldVol = target.volumeMl;
+                const newVol = oldVol + transferMl;
+                const oldPh = target.ph;
+                const targetHadIndicator = Boolean(target.hasIndicator);
+
+                target.tempC = (target.tempC * oldVol + source.tempC * transferMl) / newVol;
+                target.ph = computeMixedPh(oldPh, oldVol, source.ph, transferMl);
+                target.densityGPerMl = ((target.densityGPerMl || 0.998) * oldVol + (source.densityGPerMl || 0.998) * transferMl) / newVol;
+                if (source.hasIndicator) {
+                    target.hasIndicator = true;
+                }
+                if (!target.hasIndicator) {
+                    target.liquidMesh.material.color.lerp(source.liquidMesh.material.color, transferMl / newVol);
+                }
+
+                source.volumeMl -= transferMl;
+                target.volumeMl = newVol;
+                updateVesselLiquidVisuals(source);
+                updateVesselLiquidVisuals(target);
+
+                pouringEffect.active = true;
+                pouringEffect.timer = 1.1;
+                pouringEffect.source = source;
+                pouringEffect.target = target;
+
+                const indicatorShifted = target.hasIndicator && (
+                    (oldPh < 8.2 && target.ph >= 8.2) ||
+                    (oldPh >= 8.2 && target.ph < 8.2) ||
+                    (!targetHadIndicator && source.hasIndicator && target.ph >= 8.2)
+                );
+                if (indicatorShifted) {
+                    markDiscoveryTask('chemical_indicator');
+                }
+                addJournalEntry(
+                    'Transferred ' + transferMl.toFixed(0) + ' mL Reagent',
+                    `Poured ${transferMl.toFixed(0)} mL from ${source.name} into ${target.name}. Mixture pH: ${target.ph.toFixed(2)}, Temp: ${target.tempC.toFixed(1)} °C.`
+                );
+
+                if (target.hasIndicator && target.ph >= 8.2) {
+                    showToast('Chemical Reaction: Phenolphthalein indicator turned magenta-pink in basic solution (pH > 8.2)!');
+                } else {
+                    showToast('Poured ' + transferMl.toFixed(0) + ' mL into ' + target.name.split('(')[0].trim() + '.');
+                }
+            }
+
+            // =================================================================
+            // 10. OPTICAL MICROSCOPE VIEWPORT
+            // =================================================================
+            function openMicroscope() {
+                if (document.pointerLockElement) {
+                    try { document.exitPointerLock(); } catch (err) { /* ignore */ }
+                }
+                clearActiveInputs();
+                state.microscopeOpen = true;
+                const modal = document.getElementById('microscope-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                markDiscoveryTask('use_microscope');
+                addJournalEntry('Observed Plant Cells Under Microscope', 'Examined Elodea canadensis leaf cell walls and streaming chloroplasts.');
+                drawMicroscopeSpecimen();
+            }
+
+            function closeMicroscope() {
+                state.microscopeOpen = false;
+                const modal = document.getElementById('microscope-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function setMicroscopeMag(mag) {
+                state.microMag = mag;
+                state.microFocus = mag === 40 ? 50 : (mag === 100 ? 44 : 38);
+                document.getElementById('micro-focus-slider').value = state.microFocus;
+                [40, 100, 400].forEach(m => {
+                    document.getElementById('mag-' + m).className = m === mag
+                        ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer'
+                        : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer';
+                });
+                document.getElementById('micro-scale-bar').textContent = mag === 40 ? '500 µm' : (mag === 100 ? '200 µm' : '50 µm');
+                updateMicroscopeFocus(state.microFocus);
+            }
+
+            function updateMicroscopeFocus(val) {
+                state.microFocus = Number(val);
+                const sharp = Math.abs(state.microFocus - 50) <= 5;
+                const statusEl = document.getElementById('focus-status');
+                statusEl.textContent = sharp ? 'Sharp Focus' : 'Adjust Focus';
+                statusEl.className = sharp ? 'text-emerald-400 font-mono-tech' : 'text-amber-400 font-mono-tech';
+                drawMicroscopeSpecimen();
+            }
+
+            function drawMicroscopeSpecimen() {
+                const canvas = document.getElementById('microscope-canvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width, h = canvas.height;
+                const blurPx = Math.abs(state.microFocus - 50) * 0.22;
+                ctx.filter = 'blur(' + blurPx.toFixed(1) + 'px)';
+
+                const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2);
+                grad.addColorStop(0, '#dcfce7');
+                grad.addColorStop(0.85, '#bbf7d0');
+                grad.addColorStop(1, '#14532d');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+
+                const scale = state.microMag === 40 ? 0.40 : (state.microMag === 100 ? 1.00 : 4.00);
+                const cellW = 78 * scale, cellH = 38 * scale;
+                const halfCols = Math.ceil(w / cellW) + 2;
+                const halfRows = Math.ceil(h / cellH) + 2;
+                const t = performance.now() * 0.001;
+
+                for (let row = -halfRows; row <= halfRows; row++) {
+                    const rowStagger = Math.abs(row % 2) * (cellW * 0.5);
+                    for (let col = -halfCols; col <= halfCols; col++) {
+                        const x = w / 2 + col * cellW + rowStagger - cellW;
+                        const y = h / 2 + row * cellH - cellH;
+
+                        ctx.fillStyle = 'rgba(134, 239, 172, 0.45)';
+                        ctx.strokeStyle = '#15803d';
+                        ctx.lineWidth = Math.max(1.5, 2.6 * scale);
+                        ctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
+                        ctx.strokeRect(x, y, cellW, cellH);
+
+                        ctx.fillStyle = 'rgba(240, 253, 244, 0.45)';
+                        ctx.fillRect(x + cellW * 0.16, y + cellH * 0.2, cellW * 0.68, cellH * 0.6);
+
+                        ctx.fillStyle = 'rgba(21, 128, 61, 0.35)';
+                        ctx.beginPath();
+                        ctx.arc(x + cellW * 0.25, y + cellH * 0.5, 3.5 * scale, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#166534';
+                        for (let c = 0; c < 8; c++) {
+                            const phase = ((c / 8) + t * 0.05 + (row + col) * 0.13) % 1;
+                            let cx, cy;
+                            if (phase < 0.25) { cx = x + 6 + (phase / 0.25) * (cellW - 12); cy = y + 6; }
+                            else if (phase < 0.5) { cx = x + cellW - 6; cy = y + 6 + ((phase - 0.25) / 0.25) * (cellH - 12); }
+                            else if (phase < 0.75) { cx = x + cellW - 6 - ((phase - 0.5) / 0.25) * (cellW - 12); cy = y + cellH - 6; }
+                            else { cx = x + 6; cy = y + cellH - 6 - ((phase - 0.75) / 0.25) * (cellH - 12); }
+                            ctx.beginPath();
+                            ctx.ellipse(cx, cy, Math.max(1.8, 3.2 * scale), Math.max(1.2, 2.0 * scale), 0.3, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+                ctx.filter = 'none';
+            }
+
+            // =================================================================
+            // 11. 6-MODULE LABORATORY DASHBOARD
+            // =================================================================
+            function openDashboard(tab) {
+                if (document.pointerLockElement) {
+                    try { document.exitPointerLock(); } catch (err) { /* ignore */ }
+                }
+                clearActiveInputs();
+                state.dashboardOpen = true;
+                const modal = document.getElementById('dashboard-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                switchTab(tab || state.activeTab);
+            }
+
+            function closeDashboard() {
+                state.dashboardOpen = false;
+                state.labEntered = true;
+                const modal = document.getElementById('dashboard-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function switchTab(tabId) {
+                state.activeTab = tabId;
+                document.querySelectorAll('.dash-tab').forEach(btn => {
+                    const active = btn.dataset.tab === tabId;
+                    btn.className = active
+                        ? 'dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-sky-400 text-sky-300 bg-slate-800/70 whitespace-nowrap cursor-pointer'
+                        : 'dash-tab px-3.5 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer';
+                });
+                renderDashboardContent(tabId);
+            }
+
+            function renderDashboardContent(tab) {
+                const el = document.getElementById('dashboard-content');
+                if (!el) return;
+
+                if (tab === 'explore') {
+                    el.innerHTML = `
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                            <div class="lg:col-span-2 glass-card p-5 rounded-2xl space-y-3">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Welcome to Phase 1</span>
+                                <h2 class="text-xl font-bold text-white">Explore a Realistic 3D Science Laboratory</h2>
+                                <p class="text-sm text-slate-300 leading-relaxed">
+                                    Walk freely around the laboratory, inspect authentic 3D scientific instruments, heat water to its boiling point, test mass on an electronic scale, pour reagents to observe pH indicator color changes, and examine living plant cells through a microscope.
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+                                    <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                                        <div class="font-bold text-sky-300 mb-1"><i class="fa-solid fa-desktop mr-1.5"></i>Desktop & Laptop Controls</div>
+                                        <p class="text-slate-300">Use <strong>W, A, S, D</strong> or <strong>Arrow Keys</strong> to walk. <strong>Click & Drag</strong> (or enable FPS Mouse Look) to rotate the view. <strong>Click</strong> any 3D instrument to inspect or pick it up.</p>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                                        <div class="font-bold text-emerald-300 mb-1"><i class="fa-solid fa-tablet-screen-button mr-1.5"></i>Tablet & Mobile Controls</div>
+                                        <p class="text-slate-300">Use the left <strong>Walk Pad</strong> to move, the right <strong>Look Pad</strong> to rotate your view, and <strong>Tap</strong> any 3D object to open its science card.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="glass-card p-5 rounded-2xl flex flex-col justify-between space-y-4">
+                                <div>
+                                    <h3 class="font-bold text-white text-sm mb-2">Quick Teleport Stations</h3>
+                                    <p class="text-xs text-slate-400 mb-3">Jump directly to any specialized workbench in the 3D laboratory:</p>
+                                    <div class="space-y-2">
+                                        ${Object.entries(STATIONS).map(([key, st]) => `
+                                            <button type="button" data-action="teleport-and-close" data-station="${key}" class="w-full px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-sky-500/20 border border-slate-800 hover:border-sky-400/50 text-left text-xs font-medium text-slate-200 flex items-center justify-between transition cursor-pointer">
+                                                <span>${st.label}</span>
+                                                <i class="fa-solid fa-arrow-right text-sky-400"></i>
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if (tab === 'experiment') {
+                    const tasks = [
+                        { id: 'boil_water', title: '1. Thermal Phase Change (100 °C Boiling)', desc: 'Observe the 500 mL beaker on the Bunsen burner heat up, produce steam & condensation, and boil at 100.0 °C.' },
+                        { id: 'chemical_indicator', title: '2. Safe Acid-Base Indicator Shift', desc: 'Pick up the 250 mL Sodium Carbonate beaker and pour it into the 500 mL beaker to trigger a Phenolphthalein magenta color change.' },
+                        { id: 'weigh_vessel', title: '3. Precision Mass Measurement', desc: 'Pick up any beaker or flask and place it onto the Electronic Weighing Scale pan on the west bench.' },
+                        { id: 'use_microscope', title: '4. Cellular Microscopy Inspection', desc: 'Inspect the Compound Microscope and look through the eyepiece at 40x, 100x, and 400x magnification.' },
+                        { id: 'inspect_safety', title: '5. Laboratory Safety Verification', desc: 'Locate and inspect the Fume Hood, Fire Extinguisher, or Emergency Eyewash Shower.' }
+                    ];
+                    el.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/30 text-indigo-200">Phase 1 Sandbox Discovery Mode</span>
+                                <h2 class="text-lg font-bold text-white mt-1">Interactive Scientific Phenomenon Trials</h2>
+                                <p class="text-xs text-slate-300">Complete these hands-on sandbox trials to explore the laboratory physics engine!</p>
+                            </div>
+                            <button type="button" data-action="close-dashboard" class="cm-btn px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold">
+                                Launch Sandbox Now
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${tasks.map(t => {
+                                const done = state.completedDiscoveryTasks.has(t.id);
+                                return `
+                                    <div class="glass-card p-4 rounded-2xl flex items-start gap-3 ${done ? 'border-emerald-500/50 bg-emerald-950/20' : ''}">
+                                        <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'}">
+                                            <i class="fa-solid ${done ? 'fa-check' : 'fa-flask'} text-xs"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="text-sm font-bold ${done ? 'text-emerald-300' : 'text-white'}">${t.title}</h3>
+                                            <p class="text-xs text-slate-300 mt-1 leading-relaxed">${t.desc}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else if (tab === 'equipment') {
+                    el.innerHTML = `
+                        <div>
+                            <h2 class="text-lg font-bold text-white">3D Scientific Equipment Catalog (${state.equipmentRegistry.length} Modeled Items)</h2>
+                            <p class="text-xs text-slate-400">Click "Locate in 3D Lab" on any instrument to highlight its position with a glowing beacon.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${state.equipmentRegistry.map(eq => {
+                                const seen = state.inspectedIds.has(eq.id);
+                                return `
+                                    <div class="glass-card p-4 rounded-2xl flex flex-col justify-between gap-3">
+                                        <div>
+                                            <div class="flex items-center justify-between gap-2 mb-1">
+                                                <span class="text-[10px] font-semibold uppercase tracking-wider text-sky-400">${eq.category}</span>
+                                                <span class="text-[10px] px-2 py-0.5 rounded-full ${seen ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${seen ? 'Inspected' : 'Unexplored'}</span>
+                                            </div>
+                                            <h3 class="text-sm font-bold text-white leading-snug">${eq.name}</h3>
+                                            <p class="text-xs text-slate-300 mt-1.5">${eq.purpose}</p>
+                                        </div>
+                                        <button type="button" data-action="locate-equipment" data-eq-id="${eq.id}" class="cm-btn w-full py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 text-xs font-semibold">
+                                            <i class="fa-solid fa-location-crosshairs mr-1"></i> Locate in 3D Lab
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else if (tab === 'journal') {
+                    el.innerHTML = `
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Student Experiment Journal</h2>
+                            <p class="text-xs text-slate-400">Your scientific inspections and reactions are automatically recorded below. Add custom observations anytime.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="custom-journal-input" type="text" placeholder="Write a scientific observation (e.g., Water boiled at 100.0 °C)..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400">
+                            <button type="button" data-action="submit-journal-note" class="cm-btn px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shrink-0">
+                                Add Note
+                            </button>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${state.journalEntries.slice().reverse().map(entry => `
+                                <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800">
+                                    <span class="text-[10px] font-mono-tech text-sky-400">${escapeHtml(entry.time)}</span>
+                                    <h4 class="text-sm font-bold text-white">${escapeHtml(entry.title)}</h4>
+                                    <p class="text-xs text-slate-300 mt-0.5">${escapeHtml(entry.detail)}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (tab === 'progress') {
+                    const totalEq = Math.max(1, state.equipmentRegistry.length);
+                    const eqCount = state.inspectedIds.size;
+                    const eqPct = Math.round((eqCount / totalEq) * 100);
+                    const taskPct = Math.round((state.completedDiscoveryTasks.size / 5) * 100);
+                    el.innerHTML = `
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="glass-card p-5 rounded-2xl">
+                                <span class="text-xs text-slate-400">Equipment Mastery</span>
+                                <div class="text-3xl font-extrabold text-sky-400 mt-1">${eqCount} / ${state.equipmentRegistry.length}</div>
+                                <div class="w-full h-2.5 bg-slate-800 rounded-full mt-3 overflow-hidden">
+                                    <div class="h-full bg-sky-400 rounded-full" style="width:${eqPct}%"></div>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-2">${eqPct}% of 3D laboratory instruments inspected.</p>
+                            </div>
+                            <div class="glass-card p-5 rounded-2xl">
+                                <span class="text-xs text-slate-400">Scientific Discovery Trials</span>
+                                <div class="text-3xl font-extrabold text-emerald-400 mt-1">${state.completedDiscoveryTasks.size} / 5</div>
+                                <div class="w-full h-2.5 bg-slate-800 rounded-full mt-3 overflow-hidden">
+                                    <div class="h-full bg-emerald-400 rounded-full" style="width:${taskPct}%"></div>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-2">Thermodynamics, pH, Mass, Microscopy & Safety.</p>
+                            </div>
+                            <div class="glass-card p-5 rounded-2xl">
+                                <span class="text-xs text-slate-400">Safety Readiness Badge</span>
+                                <div class="text-2xl font-extrabold ${state.safetyQuizPassed ? 'text-emerald-400' : 'text-amber-300'} mt-1">
+                                    ${state.safetyQuizPassed ? 'Certified Safe Explorer' : 'Training Available'}
+                                </div>
+                                <p class="text-xs text-slate-300 mt-3">Complete the quick check in Safety Training to earn your badge.</p>
+                            </div>
+                        </div>
+                    `;
+                } else if (tab === 'safety') {
+                    el.innerHTML = `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="glass-card p-4 rounded-2xl space-y-2.5">
+                                <h3 class="text-base font-bold text-emerald-300 flex items-center gap-2">
+                                    <i class="fa-solid fa-glasses"></i> Essential Laboratory Safety Rules
+                                </h3>
+                                <ul class="text-xs text-slate-200 space-y-2 leading-relaxed">
+                                    <li><strong>1. Wear PPE Always:</strong> Chemical splash goggles, closed-toe shoes, and a buttoned lab coat protect your eyes and skin.</li>
+                                    <li><strong>2. Know Emergency Stations:</strong> Locate the green Emergency Eyewash & Shower and red CO2 Fire Extinguisher on the East Wall before working.</li>
+                                    <li><strong>3. Heat Glassware Safely:</strong> Only heat intact borosilicate glass and never leave an open Bunsen flame unattended.</li>
+                                    <li><strong>4. Read Labels Twice:</strong> Check chemical names, molarity, and hazard symbols before pouring any reagent.</li>
+                                </ul>
+                            </div>
+                            <div class="glass-card p-4 rounded-2xl flex flex-col justify-between space-y-3">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Quick Safety Check</span>
+                                    <h3 class="text-sm font-bold text-white mt-1">If a chemical splashes into a student's eyes, what should they do immediately?</h3>
+                                    <div class="space-y-2 mt-3">
+                                        <button type="button" data-action="safety-quiz" data-correct="false" class="w-full text-left p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+                                            A. Rub eyes with a paper towel and wait 5 minutes.
+                                        </button>
+                                        <button type="button" data-action="safety-quiz" data-correct="true" class="w-full text-left p-2.5 rounded-xl bg-slate-900/80 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 text-xs text-slate-200 cursor-pointer">
+                                            B. Flush eyes continuously at the Emergency Eyewash Station for 15 minutes and notify the teacher.
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="safety-quiz-feedback" class="text-xs font-semibold ${state.safetyQuizPassed ? 'text-emerald-400' : 'text-slate-400'}">
+                                    ${state.safetyQuizPassed ? '✓ Correct! Certified Safe Laboratory Explorer badge earned.' : 'Select the safest scientific procedure above.'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            // =================================================================
+            // 12. 3D CANVAS & DELEGATED UI INPUT EVENTS
+            // =================================================================
+            function bind3DInputEvents() {
+                const dom = renderer.domElement;
+
+                window.addEventListener('blur', clearActiveInputs);
+
+                window.addEventListener('keydown', (e) => {
+                    const activeElement = document.activeElement;
+                    const isEditing = activeElement && activeElement.matches('input, textarea, select, [contenteditable="true"]');
+                    if (isEditing) {
+                        if (e.key === 'Enter' && activeElement.id === 'custom-journal-input') {
+                            e.preventDefault();
+                            submitCustomJournalNote();
+                        }
+                        return;
+                    }
+                    state.keys[e.code] = true;
+                    if (e.code === 'KeyR' && state.carriedEquipment) returnCarriedObject();
+                    if (e.code === 'Escape' && state.selectedEquipment) closeInspector();
+                });
+                window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
+
+                dom.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return;
+                    state.isDraggingLook = true;
+                    state.dragDistance = 0;
+                    state.prevMouse.x = e.clientX;
+                    state.prevMouse.y = e.clientY;
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (state.pointerLocked) {
+                        state.player.yaw -= e.movementX * 0.0022;
+                        state.player.pitch = THREE.MathUtils.clamp(state.player.pitch - e.movementY * 0.0022, -1.38, 1.3);
+                        return;
+                    }
+                    const hoverLabel = document.getElementById('hover-label');
+                    const hoverText = document.getElementById('hover-label-text');
+
+                    if (state.isDraggingLook && !state.dashboardOpen && !state.microscopeOpen) {
+                        const dx = e.clientX - state.prevMouse.x;
+                        const dy = e.clientY - state.prevMouse.y;
+                        state.dragDistance += Math.hypot(dx, dy);
+                        state.player.yaw -= dx * 0.0042;
+                        state.player.pitch = THREE.MathUtils.clamp(state.player.pitch - dy * 0.0042, -1.38, 1.3);
+                        state.prevMouse.x = e.clientX;
+                        state.prevMouse.y = e.clientY;
+                    } else if (!state.dashboardOpen && !state.microscopeOpen && e.target === dom) {
+                        raycaster.setFromCamera({
+                            x: (e.clientX / window.innerWidth) * 2 - 1,
+                            y: -(e.clientY / window.innerHeight) * 2 + 1
+                        }, camera);
+                        if (state.carriedEquipment) {
+                            const padMeshes = state.snapPads.filter(p => !p.occupant).map(p => p.mesh);
+                            const padHits = raycaster.intersectObjects(padMeshes, false);
+                            if (padHits.length > 0 && padHits[0].distance < 5.0) {
+                                const pad = state.snapPads.find(p => p.mesh === padHits[0].object);
+                                if (pad) {
+                                    dom.style.cursor = 'pointer';
+                                    hoverLabel.classList.remove('hidden');
+                                    hoverText.textContent = 'Place on ' + pad.label;
+                                    return;
+                                }
+                            }
+                        }
+                        const hits = raycaster.intersectObjects(state.interactableMeshes, false);
+                        const eq = findFirstSelectableEquipment(hits, 5.5);
+                        if (eq) {
+                            dom.style.cursor = 'pointer';
+                            hoverLabel.classList.remove('hidden');
+                            hoverText.textContent = eq.name;
+                            return;
+                        }
+                        dom.style.cursor = 'grab';
+                        hoverLabel.classList.add('hidden');
+                    } else if (hoverLabel) {
+                        hoverLabel.classList.add('hidden');
+                    }
+                });
+
+                window.addEventListener('mouseup', (e) => {
+                    if (e.button !== 0) return;
+                    if (state.isDraggingLook) {
+                        state.isDraggingLook = false;
+                        if (state.dragDistance < 7 && e.target === dom) handleViewportTapOrClick(e.clientX, e.clientY);
+                    } else if (state.pointerLocked && e.target === dom) {
+                        handleViewportTapOrClick(window.innerWidth / 2, window.innerHeight / 2);
+                    }
+                });
+
+                dom.addEventListener('wheel', (e) => {
+                    if (!state.dashboardOpen && !state.microscopeOpen) adjustZoom(e.deltaY * 0.04);
+                }, { passive: true });
+
+                document.addEventListener('pointerlockchange', () => {
+                    state.pointerLocked = (document.pointerLockElement === dom);
+                    const btn = document.getElementById('fps-lock-btn');
+                    if (btn) {
+                        btn.innerHTML = state.pointerLocked
+                            ? '<i class="fa-solid fa-unlock mr-1"></i>ESC Unlock'
+                            : '<i class="fa-solid fa-crosshairs mr-1"></i>FPS Mouse Look';
+                    }
+                });
+
+                let touchStartPos = { x: 0, y: 0, moved: false };
+                let pinchLastDist = 0;
+                dom.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) {
+                        touchStartPos.x = e.touches[0].clientX;
+                        touchStartPos.y = e.touches[0].clientY;
+                        touchStartPos.moved = false;
+                        state.prevMouse.x = touchStartPos.x;
+                        state.prevMouse.y = touchStartPos.y;
+                    } else if (e.touches.length === 2) {
+                        touchStartPos.moved = true;
+                        pinchLastDist = Math.hypot(
+                            e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY
+                        );
+                    }
+                }, { passive: true });
+
+                dom.addEventListener('touchmove', (e) => {
+                    if (state.dashboardOpen || state.microscopeOpen) return;
+                    if (e.touches.length === 1) {
+                        const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+                        if (Math.hypot(tx - touchStartPos.x, ty - touchStartPos.y) > 9) touchStartPos.moved = true;
+                        state.player.yaw -= (tx - state.prevMouse.x) * 0.005;
+                        state.player.pitch = THREE.MathUtils.clamp(state.player.pitch - (ty - state.prevMouse.y) * 0.005, -1.35, 1.25);
+                        state.prevMouse.x = tx;
+                        state.prevMouse.y = ty;
+                    } else if (e.touches.length === 2) {
+                        touchStartPos.moved = true;
+                        const dist = Math.hypot(
+                            e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY
+                        );
+                        if (pinchLastDist > 0) adjustZoom((pinchLastDist - dist) * 0.14);
+                        pinchLastDist = dist;
+                    }
+                }, { passive: true });
+
+                dom.addEventListener('touchend', (e) => {
+                    if (e.touches.length < 2) pinchLastDist = 0;
+                    if (!touchStartPos.moved && e.touches.length === 0 && e.changedTouches.length === 1) {
+                        handleViewportTapOrClick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                    }
+                });
+
+                setupVirtualJoystick('touch-move-pad', 'touch-move-knob', (nx, ny, active) => {
+                    state.touchMove.active = active;
+                    state.touchMove.x = nx;
+                    state.touchMove.y = ny;
+                });
+                setupVirtualJoystick('touch-look-pad', 'touch-look-knob', (nx, ny, active) => {
+                    state.touchLook.active = active;
+                    state.touchLook.x = nx;
+                    state.touchLook.y = ny;
+                });
+            }
+
+            function setupVirtualJoystick(padId, knobId, onUpdate) {
+                const pad = document.getElementById(padId);
+                const knob = document.getElementById(knobId);
+                if (!pad || !knob) return;
+                let touchId = null;
+                const maxR = 34;
+
+                const updateStick = (cxClient, cyClient) => {
+                    const rect = pad.getBoundingClientRect();
+                    let dx = cxClient - (rect.left + rect.width / 2);
+                    let dy = cyClient - (rect.top + rect.height / 2);
+                    const dist = Math.hypot(dx, dy);
+                    if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+                    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+                    onUpdate(dx / maxR, dy / maxR, true);
+                };
+
+                const resetStick = () => {
+                    touchId = null;
+                    knob.style.transform = 'translate(0px, 0px)';
+                    onUpdate(0, 0, false);
+                };
+
+                pad.addEventListener('touchstart', (e) => {
+                    e.stopPropagation();
+                    if (touchId === null && e.changedTouches.length > 0) {
+                        touchId = e.changedTouches[0].identifier;
+                        updateStick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+                    }
+                }, { passive: true });
+
+                pad.addEventListener('touchmove', (e) => {
+                    e.stopPropagation();
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        if (e.changedTouches[i].identifier === touchId) {
+                            updateStick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                            break;
+                        }
+                    }
+                }, { passive: true });
+
+                pad.addEventListener('touchend', (e) => {
+                    e.stopPropagation();
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        if (e.changedTouches[i].identifier === touchId) { resetStick(); break; }
+                    }
+                });
+                pad.addEventListener('touchcancel', resetStick);
+            }
+
+            // =================================================================
+            // 13. HELPERS, SETTINGS & RENDER LOOP
+            // =================================================================
+            function teleportTo(key) {
+                if (key === 'next') {
+                    currentStationIdx = (currentStationIdx + 1) % stationKeys.length;
+                    key = stationKeys[currentStationIdx];
+                }
+                const st = STATIONS[key];
+                if (!st) return;
+                state.player.pos.x = st.pos.x;
+                state.player.pos.y = st.pos.y;
+                state.player.pos.z = st.pos.z;
+                state.player.vel.x = 0;
+                state.player.vel.y = 0;
+                state.player.vel.z = 0;
+                state.player.yaw = st.yaw;
+                state.player.pitch = st.pitch;
+                showToast('Moved to: ' + st.label);
+            }
+
+            function adjustZoom(delta) {
+                state.player.targetFov = Math.min(78, Math.max(30, state.player.targetFov + delta));
+            }
+
+            function togglePointerLock() {
+                if (!renderer) return;
+                const dom = renderer.domElement;
+                try {
+                    if (!document.pointerLockElement) {
+                        if (dom.requestPointerLock) {
+                            const req = dom.requestPointerLock();
+                            if (req && typeof req.catch === 'function') {
+                                req.catch(() => showToast('FPS Pointer Lock is restricted in this preview frame—use Click & Drag to look around.'));
+                            }
+                        }
+                    } else {
+                        document.exitPointerLock();
+                    }
+                } catch (err) {
+                    showToast('FPS Pointer Lock is restricted in this preview frame—use Click & Drag to look around.');
+                }
+            }
+
+            function setGraphicsQuality(level) {
+                state.graphicsQuality = level;
+                if (!renderer) return;
+                if (level === 'high') {
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                    renderer.shadowMap.enabled = true;
+                    if (mainDirLight) mainDirLight.castShadow = true;
+                } else if (level === 'medium') {
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+                    renderer.shadowMap.enabled = true;
+                    if (mainDirLight) mainDirLight.castShadow = true;
+                } else {
+                    renderer.setPixelRatio(1);
+                    renderer.shadowMap.enabled = false;
+                    if (mainDirLight) mainDirLight.castShadow = false;
+                    steamParticles.forEach(p => { p.mesh.visible = false; p.life = 0; });
+                }
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                showToast('Graphics quality set to ' + level.toUpperCase() + '.');
+            }
+
+            function closeInspector() {
+                state.selectedEquipment = null;
+                if (beaconRing) beaconRing.visible = false;
+                const panel = document.getElementById('inspector-panel');
+                if (panel) panel.classList.add('hidden');
+            }
+
+            function locateEquipmentIn3D(eqId) {
+                if (!state.engineReady || typeof THREE === 'undefined') {
+                    showToast('3D engine is loading—please try again in a moment.');
+                    return;
+                }
+                const eq = state.equipmentRegistry.find(e => e.id === eqId);
+                if (!eq) return;
+                closeDashboard();
+
+                const bbox = new THREE.Box3().setFromObject(eq.root);
+                const lookCenter = new THREE.Vector3();
+                bbox.getCenter(lookCenter);
+
+                let bestStation = null;
+                let bestDist = Infinity;
+                Object.values(STATIONS).forEach(st => {
+                    const d = Math.hypot(st.pos.x - lookCenter.x, st.pos.z - lookCenter.z);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestStation = st;
+                    }
+                });
+                if (bestStation && Math.hypot(state.player.pos.x - lookCenter.x, state.player.pos.z - lookCenter.z) > 2.4) {
+                    state.player.pos.set(bestStation.pos.x, bestStation.pos.y, bestStation.pos.z);
+                    state.player.vel.set(0, 0, 0);
+                }
+
+                const dx = lookCenter.x - state.player.pos.x;
+                const dz = lookCenter.z - state.player.pos.z;
+                state.player.yaw = Math.atan2(-dx, -dz);
+                const dy = lookCenter.y - state.player.height;
+                state.player.pitch = THREE.MathUtils.clamp(Math.atan2(dy, Math.max(0.5, Math.hypot(dx, dz))), -1.1, 0.8);
+
+                selectEquipment(eq);
+                if (beaconRing) {
+                    beaconRing.position.set(lookCenter.x, bbox.min.y + 0.015, lookCenter.z);
+                    beaconRing.visible = true;
+                }
+                showToast('Located ' + eq.name + ' in the 3D laboratory.');
+            }
+
+            function addJournalEntry(title, detail) {
+                const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                state.journalEntries.push({ time: timeStr, title, detail });
+            }
+
+            function submitCustomJournalNote() {
+                const input = document.getElementById('custom-journal-input');
+                if (!input) return;
+                const text = input.value.trim();
+                if (!text) {
+                    showToast('Please enter an observation before saving.');
+                    return;
+                }
+                addJournalEntry('Student Observation Note', text);
+                input.value = '';
+                renderDashboardContent('journal');
+                showToast('Observation saved to your Experiment Journal.');
+            }
+
+            function markDiscoveryTask(taskId) {
+                if (!state.completedDiscoveryTasks.has(taskId)) {
+                    state.completedDiscoveryTasks.add(taskId);
+                    const titles = {
+                        boil_water: 'Discovery Trial Complete: Thermal Phase Change (100 °C Boiling)!',
+                        chemical_indicator: 'Discovery Trial Complete: Acid-Base Indicator Color Shift!',
+                        weigh_vessel: 'Discovery Trial Complete: Precision Analytical Weighing!',
+                        use_microscope: 'Discovery Trial Complete: Cellular Microscopy Inspection!',
+                        inspect_safety: 'Discovery Trial Complete: Emergency Safety Station Verified!'
+                    };
+                    if (titles[taskId]) showToast(titles[taskId]);
+                }
+            }
+
+            function updateProgressHud() {
+                const el = document.getElementById('hud-progress-count');
+                if (el) el.textContent = state.inspectedIds.size + ' / ' + state.equipmentRegistry.length;
+            }
+
+            function answerSafetyQuiz(isCorrect) {
+                const fb = document.getElementById('safety-quiz-feedback');
+                if (isCorrect) {
+                    const alreadyCertified = state.safetyQuizPassed;
+                    state.safetyQuizPassed = true;
+                    if (fb) {
+                        fb.textContent = '✓ Correct! Always flush eyes for 15 minutes at the Emergency Eyewash Station and alert your teacher.';
+                        fb.className = 'text-xs font-semibold text-emerald-400';
+                    }
+                    if (!alreadyCertified) {
+                        addJournalEntry('Completed Lab Safety Certification', 'Verified emergency eyewash response protocol and PPE guidelines.');
+                        showToast('Safety Certification Earned!');
+                    }
+                } else if (fb) {
+                    fb.textContent = 'Not quite—never rub eyes after a chemical splash. Choose the Emergency Eyewash procedure!';
+                    fb.className = 'text-xs font-semibold text-amber-400';
+                }
+            }
+
+            function showToast(message) {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                toast.className = 'glass-panel px-4 py-2.5 rounded-2xl border-sky-400/40 text-xs sm:text-sm font-medium text-white flex items-center gap-2.5 shadow-xl transition-all duration-300';
+                toast.innerHTML = `<i class="fa-solid fa-circle-info text-sky-400"></i><span>${escapeHtml(message)}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-8px)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3400);
+            }
+
+            function onWindowResize() {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(clock.getDelta(), 0.1);
+                const elapsed = clock.getElapsedTime();
+
+                fpsFrames++;
+                fpsTimer += dt;
+                if (fpsTimer >= 0.5) {
+                    const fpsEl = document.getElementById('fps-counter');
+                    if (fpsEl) fpsEl.textContent = Math.round(fpsFrames / fpsTimer) + ' FPS';
+                    fpsFrames = 0;
+                    fpsTimer = 0;
+                }
+
+                updatePlayerMovement(dt);
+                stepScientificSimulation(dt, elapsed);
+                updateSimulationVisuals(dt, elapsed);
+                updateHoverRaycast();
+                if (state.microscopeOpen) drawMicroscopeSpecimen();
+                renderer.render(scene, camera);
+            }
+
+            function showRendererFallback(message) {
+                const fallback = document.getElementById('lab-renderer-fallback');
+                const copy = document.getElementById('lab-renderer-fallback-copy');
+                if (copy && message) copy.textContent = message;
+                if (fallback) fallback.classList.remove('hidden');
+            }
+
+            function ensureThreeLoaded(onReady) {
+                if (typeof THREE !== 'undefined') { onReady(); return; }
+                let attempts = 0;
+                const timer = setInterval(() => {
+                    attempts++;
+                    if (typeof THREE !== 'undefined') {
+                        clearInterval(timer);
+                        onReady();
+                    } else if (attempts > 30) {
+                        clearInterval(timer);
+                        showRendererFallback('The local 3D engine could not be loaded. Check the deployment assets, then reload this page.');
+                        showToast('Unable to load the local 3D engine.');
+                    }
+                }, 100);
+            }
+
+            function bindDelegatedUIEvents() {
+                document.addEventListener('click', (e) => {
+                    const target = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
+                    if (!target) return;
+                    const el = target.closest('[data-action]');
+                    if (!el) return;
+                    switch (el.dataset.action) {
+                        case 'return-carried': returnCarriedObject(); break;
+                        case 'open-dashboard': openDashboard(el.dataset.tab || 'explore'); break;
+                        case 'close-dashboard': closeDashboard(); break;
+                        case 'switch-tab': if (el.dataset.tab) switchTab(el.dataset.tab); break;
+                        case 'toggle-pointer-lock': togglePointerLock(); break;
+                        case 'teleport': if (el.dataset.station) teleportTo(el.dataset.station); break;
+                        case 'teleport-and-close':
+                            if (el.dataset.station) teleportTo(el.dataset.station);
+                            closeDashboard();
+                            break;
+                        case 'adjust-zoom': adjustZoom(Number(el.dataset.delta || 0)); break;
+                        case 'close-inspector': closeInspector(); break;
+                        case 'close-microscope': closeMicroscope(); break;
+                        case 'set-micro-mag': setMicroscopeMag(Number(el.dataset.mag || 40)); break;
+                        case 'locate-equipment': if (el.dataset.eqId) locateEquipmentIn3D(el.dataset.eqId); break;
+                        case 'submit-journal-note': submitCustomJournalNote(); break;
+                        case 'safety-quiz': answerSafetyQuiz(el.dataset.correct === 'true'); break;
+                    }
+                });
+
+                document.addEventListener('change', (e) => {
+                    const target = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
+                    const el = target ? target.closest('[data-change]') : null;
+                    if (el && el.dataset.change === 'set-quality') setGraphicsQuality(el.value);
+                });
+
+                document.addEventListener('input', (e) => {
+                    const target = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
+                    const el = target ? target.closest('[data-input]') : null;
+                    if (el && el.dataset.input === 'micro-focus') updateMicroscopeFocus(el.value);
+                });
+            }
+
+            function init() {
+                if (state.initialized) return;
+                state.initialized = true;
+                bindDelegatedUIEvents();
+                renderDashboardContent(state.activeTab);
+
+                ensureThreeLoaded(() => {
+                    try {
+                        initEngine();
+                        updateProgressHud();
+                        renderDashboardContent(state.activeTab);
+                        animate();
+                    } catch (err) {
+                        state.engineReady = false;
+                        console.error('Laboratory initialization error:', err);
+                        showRendererFallback('WebGL could not start. Enable hardware acceleration or use the Science collection links to continue.');
+                        showToast('3D initialization failed. Please check WebGL support.');
+                    }
+                });
+            }
+
+            return {
+                init, openDashboard, closeDashboard, switchTab, teleportTo, adjustZoom,
+                togglePointerLock, setGraphicsQuality, closeInspector, returnCarriedObject,
+                openMicroscope, closeMicroscope, setMicroscopeMag, updateMicroscopeFocus,
+                locateEquipmentIn3D, submitCustomJournalNote, answerSafetyQuiz
+            };
+        })();
+
+        LabApp = window.LabApp = globalThis.LabApp = realLabApp;
+
+        function startLab() {
+            realLabApp.init();
+            if (__earlyStub && typeof __earlyStub._flush === 'function') {
+                __earlyStub._flush(realLabApp);
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', startLab);
+        } else {
+            startLab();
+        }
+    </script>
+    <script>
+        (function () {
+            const root = document.documentElement;
+            const button = document.getElementById('lab-theme-toggle');
+            const icon = document.getElementById('lab-theme-icon');
+            const label = document.getElementById('lab-theme-label');
+            if (!button || !icon || !label) return;
+
+            function applyTheme(theme, persist) {
+                const light = theme === 'light';
+                root.classList.toggle('light', light);
+                root.setAttribute('data-theme', light ? 'light' : 'dark');
+                button.setAttribute('aria-pressed', String(light));
+                button.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+                button.title = light ? 'Use dark theme' : 'Use light theme';
+                icon.className = light ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+                label.textContent = light ? 'Dark' : 'Light';
+                if (persist) {
+                    try { localStorage.setItem('cmc-theme', light ? 'light' : 'dark'); } catch (_) {}
+                }
+            }
+
+            button.addEventListener('click', function () {
+                applyTheme(root.classList.contains('light') ? 'dark' : 'light', true);
+            });
+            window.addEventListener('storage', function (event) {
+                if (event.key === 'cmc-theme' && event.newValue) applyTheme(event.newValue, false);
+            });
+            applyTheme(root.classList.contains('light') ? 'light' : 'dark', false);
+        }());
+    </script>
+</body>
+</html>

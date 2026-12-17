@@ -42,7 +42,7 @@ const subjectDestinations = Object.entries(KHMER_SUBJECT_PAGES).map(([id, subjec
 const scienceDestination: WorldDestination = Object.freeze({
   id: 'science',
   title: 'Science collection',
-  description: 'Public science reading, the embedded Solar System Observatory, and the Nova3D Parametric Studio.',
+  description: 'Public science reading, the Helios Observatory, Nova3D Studio, and the Virtual Science Laboratory.',
   href: `${import.meta.env.BASE_URL}subjects/science.html`,
   kind: 'link',
   aliases: Object.freeze(['science', 'solar system', 'observatory', 'Nova3D']),
@@ -60,6 +60,12 @@ const scienceModules: readonly WorldDestination[] = Object.freeze([
     description: 'Interactive model studio for engineering and physics models, materials, lighting, wireframes, and OBJ export.',
     href: `${import.meta.env.BASE_URL}subjects/science.html#studio-3d`, kind: 'link',
     aliases: Object.freeze(['Nova3D', '3D Studio', 'parametric studio']),
+  }),
+  Object.freeze({
+    id: 'virtual-science-laboratory', title: 'Virtual Science Laboratory',
+    description: 'Walk through a 3D lab, inspect equipment, explore safe simulations, use a virtual microscope, and keep a learning journal.',
+    href: `${import.meta.env.BASE_URL}subjects/virtual-science-laboratory.html`, kind: 'link',
+    aliases: Object.freeze(['virtual science lab', 'virtual laboratory', '3D laboratory', 'microscope']),
   }),
 ]);
 

@@ -2,6 +2,15 @@ body.science { --accent:#7de6f1; }
 html.light body.science { --accent:#08758b; }
 body.studio-scroll-lock { overflow:hidden; }
 .science .hero h1 { max-width:11ch; font-size:clamp(3rem,6vw,5.8rem); }
+.science-hero-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }
+.science-hero-actions .hero-link { margin-top:0; }
+.science-hero-lab { color:#d9f3ff; border-color:rgba(125,211,252,.55); background:rgba(14,116,144,.28); }
+.science-hero-lab:hover { color:#fff; background:rgba(14,116,144,.42); filter:none; }
+html.light .science-hero-lab { color:#124f78; border-color:#8dbbd7; background:#f7fcff; }
+html.light .science-hero-lab:hover { color:#0b426f; border-color:#1769c2; background:#eaf4fc; }
+.science-lab-card { border-color:color-mix(in srgb,var(--accent) 45%,var(--edge)); }
+.science-lab-card h3 { color:var(--accent); }
+.science-lab-card a { margin-top:auto; }
 .science-nav { display:flex; align-items:center; gap:18px; }
 .science-nav-link { color:var(--accent); text-decoration:none; font-size:12px; font-weight:700; letter-spacing:.04em; padding:8px 12px; border:1px solid color-mix(in srgb, var(--accent) 42%, transparent); border-radius:999px; background:color-mix(in srgb, var(--accent) 10%, transparent); transition:filter .18s ease; }
 .science-nav-link:hover { filter:brightness(1.12); }
@@ -125,8 +134,9 @@ html.light .studio-switch-knob { background:#fff; }
 }
 @media(max-width:700px) {
   .science .hero h1 { font-size:clamp(3rem,11vw,4.8rem); }
-  .science-nav { gap:8px; }
+  .science-nav { width:100%; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
   .science-nav-link { display:none; }
+  .science-nav-link[href="./virtual-science-laboratory.html"] { display:inline-flex; font-size:10px; padding:7px 9px; }
   .science-theme { padding:8px; }
   .science-cards .card { min-height:0; }
   .studio-stats { width:100%; justify-content:center; order:3; }
