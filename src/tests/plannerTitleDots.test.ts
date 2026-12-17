@@ -26,13 +26,15 @@ describe('TOEFL ITP planner hero branding', () => {
     expect(page).toMatch(/-webkit-text-fill-color:#3a8fce!important/);
   });
 
-  it('removes the background image from both planner surfaces', () => {
+  it('uses the supplied Aii student image as cropped right-side hero art', () => {
     expect(appPlannerCard).not.toContain('aii-language-center-logo.png');
     expect(appPlannerCard).not.toContain('object-contain opacity-40');
-    expect(page).not.toContain('<div class="bp-hero-photo"');
+    expect(page).toContain('<img class="bp-hero-photo" src="./img/aii-biweekly-hero.jpg"');
+    expect(page).toContain('.bp-hero-photo');
+    expect(page).toContain('object-position:right 35%');
+    expect(page).toContain('linear-gradient(90deg,var(--hero-bg)');
     expect(page).not.toContain('glass-hero-dark.jpg');
     expect(page).not.toContain('glass-hero-light.jpg');
     expect(page).not.toContain('img/dashboard-bg.png');
-    expect(page).toMatch(/\.bp-hero-photo,\.bp-hero-veil,\.bp-hero-glow,\.bp-hero-orbit \{ display:none!important; \}/);
   });
 });

@@ -852,8 +852,16 @@ html[data-theme="dark"] :is(#planner-resources .glass,.hud-alert) { background:l
 
 </style>
 <style>
-/* Clean Aii-branded planner hero: no decorative photo or particle text. */
-.bp-hero-photo,.bp-hero-veil,.bp-hero-glow,.bp-hero-orbit { display:none!important; }
+/* Aii planner artwork sits on the right; live copy remains clear on the left. */
+.bp-hero-photo {
+  position:absolute;inset:0 0 0 auto;z-index:0;width:58%;height:100%;
+  display:block;object-fit:cover;object-position:right 35%;opacity:.98;
+}
+.bp-hero::before {
+  content:'';display:block;position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,var(--hero-bg) 0%,var(--hero-bg) 34%,color-mix(in srgb,var(--hero-bg) 88%,transparent) 47%,transparent 76%);
+}
+.bp-hero-veil,.bp-hero-glow,.bp-hero-orbit { display:none!important; }
 .bp-hero,html[data-theme="light"] .bp-hero { background:var(--hero-bg); }
 .bp-title-solid,html[data-theme="light"] .bp-title-solid,
 .bp-title-row--accent .bp-title-solid,html[data-theme="light"] .bp-title-row--accent .bp-title-solid {
@@ -869,6 +877,12 @@ html[data-theme="light"] .bp-title-row--accent .bp-title-solid {
 }
 @media(max-width:1023px) {
   .bp-hero,html[data-theme="light"] .bp-hero { padding:140px 0 48px; }
+  .bp-hero-photo { width:68%; opacity:.7; object-position:right 35%; }
+  .bp-hero::before { background:linear-gradient(90deg,var(--hero-bg) 0%,color-mix(in srgb,var(--hero-bg) 88%,transparent) 38%,transparent 82%); }
+}
+@media(max-width:640px) {
+  .bp-hero-photo { width:100%; height:58%; top:0; opacity:.34; object-position:center 34%; }
+  .bp-hero::before { background:linear-gradient(90deg,var(--hero-bg) 0%,color-mix(in srgb,var(--hero-bg) 80%,transparent) 48%,transparent 100%); }
 }
 </style>
 
@@ -888,6 +902,7 @@ html[data-theme="light"] .bp-title-row--accent .bp-title-solid {
 
 <!-- ===== HERO BAND — same stack as the main site hero ===== -->
 <header class="bp-hero">
+  <img class="bp-hero-photo" src="./img/aii-biweekly-hero.jpg" alt="" aria-hidden="true" fetchpriority="high" />
   <div class="bp-hero-veil"></div>
   <div class="bp-hero-glow"></div>
   <svg class="bp-hero-orbit" viewBox="0 0 600 600" fill="none" aria-hidden="true">
