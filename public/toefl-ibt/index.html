@@ -1126,19 +1126,6 @@ try{var t=localStorage.getItem('cmc-theme')||localStorage.getItem('toefl-theme')
               linear-gradient(180deg, #020617 0%, #0f172a 100%) !important;
       }
 
-/* AI-generated login background overlay */
-.login-page-bg::after,
-#login-screen::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
-  background-image:url('img/login-bg.png');
-  background-size:cover;background-position:center;background-repeat:no-repeat;
-  opacity:.12;mix-blend-mode:screen;
-  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,black 0%,transparent 80%);
-  mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,black 0%,transparent 80%)}
-html[data-theme="light"] .login-page-bg::after,
-html[data-theme="light"] #login-screen::after{opacity:.10;mix-blend-mode:multiply;
-  -webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,black 0%,transparent 85%);
-  mask-image:radial-gradient(ellipse 70% 60% at 50% 30%,black 0%,transparent 85%)}
-
 
       /* Login card: dark glass instead of bright white */
       .login-card,
@@ -1693,16 +1680,8 @@ html[data-theme="light"] .theme-toggle{background:rgba(255,255,255,.9);border-co
 .theme-toggle:hover{transform:scale(1.1)}
 
 
-/* AI-generated dashboard/section background overlay */
-body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background-image:url('img/hero-bg.jpg');
-  background-size:cover;background-position:center;background-repeat:no-repeat;
-  opacity:.10;mix-blend-mode:screen;
-  -webkit-mask-image:radial-gradient(ellipse 70% 50% at 50% 20%,black 0%,transparent 80%);
-  mask-image:radial-gradient(ellipse 70% 50% at 50% 20%,black 0%,transparent 80%)}
-html[data-theme="light"] body::after{opacity:.06;mix-blend-mode:multiply;
-  -webkit-mask-image:radial-gradient(ellipse 70% 50% at 50% 20%,black 0%,transparent 85%);
-  mask-image:radial-gradient(ellipse 70% 50% at 50% 20%,black 0%,transparent 85%)}
+/* Keep the test entry and dashboard image-free like the planner. */
+body::after,.login-page-bg::after,#login-screen::after{display:none!important}
 
 
 /* CMC SHARE BUTTON */
@@ -1727,6 +1706,15 @@ html[data-theme="light"] #cmc-share-panel .share-copy{color:#334155}
 html[data-theme="light"] #cmc-share-panel .share-copy:hover{background:rgba(2,132,199,.08);color:#0c4a6e}
 html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
 
+</style>
+<style>
+/* Aii-blue TOEFL iBT entry and dashboard headings, matching the planner. */
+html:not([data-theme="light"]) :is(#login-screen .login-card h1,#dashboard-screen .glass-frame h1) {
+  color:#3a8fce!important;
+}
+html[data-theme="light"] :is(#login-screen .login-card h1,#dashboard-screen .glass-frame h1) {
+  color:#155f9b!important;
+}
 </style>
 
 <!-- Google Analytics 4 (gtag.js) -->

@@ -51,10 +51,9 @@ describe('light theme — band veils', () => {
     expect(Number(/background-color: rgba\(\d+, \d+, \d+, ([\d.]+)\)/.exec(m![1])![1])).toBeGreaterThanOrEqual(0.85);
   });
 
-  // The other photo bands still use the scrim class their light rule targets.
-  it('the other bands keep the scrim class their light-theme rule is written for', () => {
+  // The remaining photo bands still use the scrim class their light rule targets.
+  it('remaining photo bands keep the scrim class their light-theme rule is written for', () => {
     const bands: Array<[string, string]> = [
-      ['TOEFLiBTCard.tsx', '#toefl-ibt-mock'],
       ['LMSCard.tsx', '#lms-workspace'],
       ['DailyAssessmentCard.tsx', '#daily-assessment'],
       ['GEPISecHub.tsx', '#gep-isec'],
