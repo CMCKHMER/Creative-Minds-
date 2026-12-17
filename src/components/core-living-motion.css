@@ -193,3 +193,114 @@ html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node,.cmc-intellige
 @media (max-height:700px) {
   .cmc-app[data-route='home'] .cmc-intelligence-dust-trail { --dust-button-half: 35px; }
 }
+
+/* Cosmic materials for the home launchers: keep each navigation target's
+   behavior and label, while replacing flat marble fills with a small event
+   horizon, an orbital sweep, and a different star field per destination. */
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) {
+  --home-orbit: #68eaff;
+  --home-orbit-glow: rgba(48, 204, 255, .38);
+  --home-star: rgba(223, 250, 255, .95);
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--home-orbit) 58%, transparent) !important;
+  background:
+    radial-gradient(circle at 50% 48%, #000 0 14%, #030710 20% 28%, transparent 31%),
+    radial-gradient(circle at 50% 50%, #17273b 0, #0a1424 52%, #030711 78%, #01030a 100%) !important;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, .82),
+    inset 0 0 27px var(--home-orbit-glow),
+    0 0 12px var(--home-orbit-glow), 0 8px 18px rgba(0, 0, 0, .42) !important;
+  color: #ecfaff !important;
+  text-shadow: 0 1px 5px #02050d, 0 0 10px rgba(73, 233, 255, .26);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 6%;
+  top: 34%;
+  width: 88%;
+  height: 30%;
+  border: 1px solid transparent;
+  border-top-color: var(--home-orbit);
+  border-bottom-color: color-mix(in srgb, var(--home-orbit) 62%, #9481ff);
+  border-radius: 50%;
+  box-shadow: 0 -2px 7px var(--home-orbit-glow), 0 3px 9px rgba(115, 97, 255, .23);
+  transform: rotate(var(--home-orbit-angle, -24deg));
+  pointer-events: none;
+  animation: cmc-home-launcher-orbit 24s linear infinite;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 7%;
+  border-radius: 50%;
+  background-image:
+    radial-gradient(circle at var(--home-star-a, 19% 24%), var(--home-star) 0 1px, transparent 1.8px),
+    radial-gradient(circle at var(--home-star-b, 78% 21%), var(--home-star) 0 .8px, transparent 1.6px),
+    radial-gradient(circle at var(--home-star-c, 82% 72%), var(--home-star) 0 1px, transparent 1.8px),
+    radial-gradient(circle at var(--home-star-d, 23% 80%), var(--home-star) 0 .7px, transparent 1.6px),
+    radial-gradient(ellipse at 50% 42%, rgba(44, 119, 163, .15), transparent 65%);
+  pointer-events: none;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module) > * {
+  position: relative;
+  z-index: 2;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-node--teacher {
+  --home-orbit: #6deeff; --home-orbit-glow: rgba(35, 207, 255, .4);
+  --home-star-a: 22% 18%; --home-star-b: 78% 32%; --home-star-c: 70% 79%; --home-star-d: 17% 65%;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-node--learning {
+  --home-orbit: #7cc8ff; --home-orbit-glow: rgba(53, 143, 255, .38); --home-orbit-angle: 18deg;
+  --home-star-a: 14% 34%; --home-star-b: 68% 16%; --home-star-c: 85% 63%; --home-star-d: 32% 82%;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-node--knowledge {
+  --home-orbit: #b99aff; --home-orbit-glow: rgba(139, 91, 255, .38); --home-orbit-angle: 32deg;
+  --home-star-a: 27% 17%; --home-star-b: 83% 35%; --home-star-c: 72% 82%; --home-star-d: 13% 58%;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node--assessment, .cmc-intelligence-module--assessment) {
+  --home-orbit: #ff9fe1; --home-orbit-glow: rgba(225, 83, 187, .36); --home-orbit-angle: -17deg;
+  --home-star: rgba(255, 221, 247, .96);
+  --home-star-a: 17% 23%; --home-star-b: 81% 27%; --home-star-c: 77% 76%; --home-star-d: 29% 83%;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-module--analytics {
+  --home-orbit: #c0aeff; --home-orbit-glow: rgba(141, 105, 255, .4); --home-orbit-angle: 25deg;
+  --home-star: rgba(231, 223, 255, .96);
+  --home-star-a: 20% 17%; --home-star-b: 73% 31%; --home-star-c: 84% 72%; --home-star-d: 31% 74%;
+}
+.cmc-app[data-route='home'] .cmc-intelligence-node--ai {
+  --home-orbit: #8af5ff; --home-orbit-glow: rgba(53, 213, 255, .52); --home-orbit-angle: -34deg;
+  --home-star-a: 17% 30%; --home-star-b: 80% 17%; --home-star-c: 78% 73%; --home-star-d: 26% 81%;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):is(:hover, :focus-visible) {
+  border-color: var(--home-orbit) !important;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, .78), inset 0 0 36px var(--home-orbit-glow),
+    0 0 18px var(--home-orbit-glow), 0 0 30px color-mix(in srgb, var(--home-orbit) 28%, transparent),
+    0 8px 18px rgba(0, 0, 0, .42) !important;
+}
+.cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):focus-visible {
+  outline: 2px solid var(--home-orbit) !important;
+  outline-offset: 4px;
+}
+@keyframes cmc-home-launcher-orbit { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) {
+  .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module)::before { animation: none; }
+}
+/* The canvas remains dark in light mode; keep these orbiting launcher orbs cosmic too. */
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module),
+html.light .cmc-app[data-route='home'] :is(.cmc-intelligence-node, .cmc-intelligence-module):is(:hover, :focus-visible) {
+  border: 1px solid color-mix(in srgb, var(--home-orbit) 58%, transparent) !important;
+  background:
+    radial-gradient(circle at 50% 48%, #000 0 14%, #030710 20% 28%, transparent 31%),
+    radial-gradient(circle at 50% 50%, #17273b 0, #0a1424 52%, #030711 78%, #01030a 100%) !important;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, .82),
+    inset 0 0 27px var(--home-orbit-glow), 0 0 12px var(--home-orbit-glow),
+    0 8px 18px rgba(0, 0, 0, .42) !important;
+  color: #ecfaff !important;
+  text-shadow: 0 1px 5px #02050d, 0 0 10px rgba(73, 233, 255, .26) !important;
+}
