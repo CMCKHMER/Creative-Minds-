@@ -35,6 +35,16 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('frontBullnose');
   });
 
+  it('adds a compact studio-style environment reflection and subtle bench surface relief', () => {
+    expect(labHtml).toContain('function createLabEnvironmentMap()');
+    expect(labHtml).toContain('new THREE.CubeTexture(faces)');
+    expect(labHtml).toContain('environment.generateMipmaps = true');
+    expect(labHtml).toContain('function applyLabEnvironmentToMetalwork()');
+    expect(labHtml).toContain('material.metalness >= 0.65 ? 0.3 : 0.2');
+    expect(labHtml).toContain('envMap: labEnvironmentMap, envMapIntensity: 0.42');
+    expect(labHtml).toContain('bumpMap: labSurfaceTexture, bumpScale: 0.012');
+  });
+
   it('adds thin borosilicate wall edges and clearer liquid reflections with shared materials', () => {
     expect(labHtml).toContain('borosilicateOuterMaterial = new THREE.MeshPhysicalMaterial');
     expect(labHtml).toContain('borosilicateInnerMaterial = new THREE.MeshPhysicalMaterial');
