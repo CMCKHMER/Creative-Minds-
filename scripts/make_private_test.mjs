@@ -115,7 +115,7 @@ if (sandbox.window.CMC_SEAL) {
 
 // ── 3. Build the answer-free question payload + the key ─────────────
 const testId = 'biweek-' + slug;
-const groups = (config.groups || []).map((g) => ({ id: g.id, title: g.title, focus: g.focus || '', dirs: g.dirs || '' }));
+const groups = (config.groups || []).map((g) => ({ id: g.id, title: g.title, focus: g.focus || '', dirs: g.dirs || '', ...(g.passage ? { passage: g.passage } : {}) }));
 const groupIds = new Set(groups.map((g) => g.id));
 // The practice template only renders banks whose key matches a config.groups
 // id (`if(!target)return`) — silently skipping the rest. Mirror that exactly
@@ -247,6 +247,26 @@ function renderQuestions(){
   var timerHtml='<div class="sticky-timer-bar"><span class="text-xs font-semibold" style="color:var(--muted)">Time:</span>'+
     '<span class="timer-face rounded-lg px-3 py-1.5 font-bold text-white text-sm" style="background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.2)" role="timer">--:--</span>'+
     '<div class="min-w-[100px] flex-1 ml-3"><p class="progress-text font-bold text-xs text-slate-300" aria-live="polite">0 answered</p><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-white/8"><div class="progress-bar h-full rounded-full transition-all" style="width:0%;background:linear-gradient(90deg,#38bdf8,#8b5cf6)"></div></div></div></div>';
+function renderSectionPassages(groups){
+  groups.forEach(function(g){
+    if(!g.passage)return;
+    var target=document.getElementById(g.id);
+    if(!target)return;
+    var passage=document.createElement('div');
+    passage.className='glass rounded-lg p-4 mb-4 border-l-2';
+    passage.style.borderLeftColor='#fbbf24';
+    var heading=document.createElement('h4');
+    heading.className='text-xs font-bold text-amber-300 mb-2';
+    heading.textContent='Reading Passage';
+    var text=document.createElement('p');
+    text.className='text-xs text-slate-300 whitespace-pre-line leading-relaxed';
+    text.textContent=g.passage;
+    passage.appendChild(heading);
+    passage.appendChild(text);
+    target.parentNode.insertBefore(passage,target);
+  });
+}
+
   var groupsHtml=T.groups.map(function(g){
     return '<div class="mt-4"><h3 class="font-display text-sm font-bold text-white mb-1">'+g.title+'</h3>'+
       (g.focus?'<p class="text-xs text-slate-500 mb-2">'+g.focus+'</p>':'')+
@@ -257,6 +277,8 @@ function renderQuestions(){
     '<div class="mt-4 flex flex-wrap items-center gap-2 border-t border-white/8 pt-3">'+
     '<button class="btn-primary btn" type="submit" id="submit-btn"><i class="fas fa-paper-plane text-xs"></i> Submit for grading</button>'+
     '<p id="t-result" class="hidden w-full rounded-lg p-3 text-sm" role="status" aria-live="polite"></p></div>';
+
+  renderSectionPassages(T.groups);
 
   T.groups.forEach(function(g){
     var target=document.getElementById(g.id);

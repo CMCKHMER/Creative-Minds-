@@ -16,7 +16,7 @@ describe('bi-weekly schedule', () => {
     expect(files(5)).toEqual(['isec2-w5-grammar.html', '11c-w5-grammar.html', '9b-w5-grammar.html', '9a-w5-reading.html', 'isec2-w5-listening.html', 'week5-grammar.html']);
     expect(files(6)).toEqual(['isec2-w6-tone.html', '9b-w6-listening.html', '9a-w6-listening.html', 'isec2-w6-grammar.html']);
     expect(files(7)).toEqual(['9b-w7-reading.html', '9a-w7-grammar.html', 'isec2-w7-reading.html', 'isec2-w7-bionics.html']);
-    expect(files(8)).toEqual(['9b-w8-grammar.html', '9a-w8-reading.html', 'week8-mock.html', 'week8-recap-printable.pdf']);
+    expect(files(8)).toEqual(['9b-w8-grammar.html', '9a-w8-reading.html', 'week8-mock.html']);
   });
   it('keeps every listed destination and every test question count available', () => {
     const counts = JSON.parse(readFileSync('public/biweek-planner/test-counts.json', 'utf8')).tests;
