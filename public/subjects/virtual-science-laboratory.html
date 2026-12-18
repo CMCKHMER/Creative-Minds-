@@ -5315,5 +5315,1807 @@
             applyTheme(root.classList.contains('light') ? 'light' : 'dark', false);
         }());
     </script>
+<!-- DNA Discovery Lab: Genetic Detectives (additive module; do not edit inline — rebuild via /home/z/my-project/scripts/dna/build_and_inject.py) -->
+    <script>
+(function () {
+'use strict';
+/* ===== Generated styles (from part1_css.css) ===== */
+var DNAL_CSS = [ "/* ==========================================================================", "   DNA Discovery Lab: Genetic Detectives — additive module styles.", "   All classes are prefixed `dnal-` and scoped under #dna-lab-overlay so", "   nothing here can affect the existing laboratory UI.", "   ========================================================================== */", "#dna-lab-overlay {", "  position: fixed;", "  inset: 0;", "  z-index: 70;", "  display: none;", "  background:", "    radial-gradient(1100px 500px at 15% -10%, rgba(16, 185, 129, 0.10), transparent 60%),", "    radial-gradient(900px 480px at 90% 0%, rgba(56, 189, 248, 0.10), transparent 55%),", "    radial-gradient(700px 420px at 50% 110%, rgba(99, 102, 241, 0.12), transparent 60%),", "    #05080f;", "  color: #e2e8f0;", "  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;", "}", "#dna-lab-overlay.dnal-open { display: block; }", "#dna-lab-overlay *, #dna-lab-overlay *::before, #dna-lab-overlay *::after { box-sizing: border-box; }", "", ".dnal-shell {", "  position: absolute;", "  inset: 0;", "  display: flex;", "  flex-direction: column;", "  overflow: hidden;", "}", "", "/* ---------- Top bar ---------- */", ".dnal-topbar {", "  flex: none;", "  display: flex;", "  flex-wrap: wrap;", "  align-items: center;", "  gap: 10px;", "  padding: clamp(8px, 1.6vw, 14px) clamp(10px, 2.4vw, 22px);", "  border-bottom: 1px solid rgba(56, 189, 248, 0.18);", "  background: rgba(2, 6, 23, 0.92);", "  backdrop-filter: blur(12px);", "}", ".dnal-brand {", "  display: flex;", "  align-items: center;", "  gap: 10px;", "  min-width: 0;", "}", ".dnal-brand-badge {", "  flex: none;", "  width: 38px;", "  height: 38px;", "  border-radius: 12px;", "  display: flex;", "  align-items: center;", "  justify-content: center;", "  font-size: 17px;", "  color: #fff;", "  background: linear-gradient(135deg, #10b981, #0ea5e9);", "  box-shadow: 0 0 18px rgba(16, 185, 129, 0.35);", "}", ".dnal-brand-text { min-width: 0; }", ".dnal-brand-title {", "  font-size: clamp(13px, 2.4vw, 16px);", "  font-weight: 800;", "  letter-spacing: 0.02em;", "  color: #fff;", "  white-space: nowrap;", "  overflow: hidden;", "  text-overflow: ellipsis;", "}", ".dnal-brand-sub {", "  font-size: 10px;", "  font-weight: 600;", "  letter-spacing: 0.16em;", "  text-transform: uppercase;", "  color: #34d399;", "}", ".dnal-topbar-spacer { flex: 1 1 auto; }", ".dnal-topbar-meta {", "  display: flex;", "  align-items: center;", "  gap: 8px;", "  font-size: 11px;", "  color: #94a3b8;", "  font-variant-numeric: tabular-nums;", "}", ".dnal-chip {", "  display: inline-flex;", "  align-items: center;", "  gap: 6px;", "  padding: 5px 10px;", "  border-radius: 999px;", "  font-size: 11px;", "  font-weight: 700;", "  border: 1px solid rgba(148, 163, 184, 0.25);", "  background: rgba(15, 23, 42, 0.85);", "  color: #cbd5e1;", "  white-space: nowrap;", "}", ".dnal-chip.is-good { border-color: rgba(52, 211, 153, 0.5); color: #6ee7b7; background: rgba(6, 44, 34, 0.7); }", ".dnal-chip.is-info { border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; background: rgba(8, 34, 53, 0.7); }", "", "/* ---------- Buttons ---------- */", ".dnal-btn {", "  appearance: none;", "  border: 1px solid rgba(148, 163, 184, 0.28);", "  background: rgba(15, 23, 42, 0.9);", "  color: #e2e8f0;", "  font: inherit;", "  font-size: 12px;", "  font-weight: 700;", "  padding: 9px 14px;", "  border-radius: 12px;", "  cursor: pointer;", "  display: inline-flex;", "  align-items: center;", "  justify-content: center;", "  gap: 7px;", "  line-height: 1.15;", "  transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;", "  -webkit-tap-highlight-color: transparent;", "}", ".dnal-btn:hover { background: rgba(30, 41, 59, 0.95); border-color: rgba(56, 189, 248, 0.45); }", ".dnal-btn:active { transform: translateY(1px); }", ".dnal-btn:disabled { opacity: 0.45; cursor: not-allowed; }", ".dnal-btn.is-primary {", "  background: linear-gradient(135deg, #10b981, #059669);", "  border-color: rgba(16, 185, 129, 0.6);", "  color: #04150f;", "}", ".dnal-btn.is-primary:hover { background: linear-gradient(135deg, #34d399, #10b981); border-color: #34d399; }", ".dnal-btn.is-sky {", "  background: linear-gradient(135deg, #0ea5e9, #0284c7);", "  border-color: rgba(14, 165, 233, 0.6);", "  color: #f0f9ff;", "}", ".dnal-btn.is-ghost { background: transparent; }", ".dnal-btn.is-danger { border-color: rgba(248, 113, 113, 0.5); color: #fca5a5; }", ".dnal-btn.is-danger:hover { background: rgba(60, 10, 10, 0.5); border-color: rgba(248, 113, 113, 0.8); }", ".dnal-btn.is-wide { width: 100%; }", "", "/* ---------- Main stage / screens ---------- */", ".dnal-main {", "  flex: 1 1 auto;", "  min-height: 0;", "  overflow-y: auto;", "  overflow-x: hidden;", "  padding: clamp(10px, 2.4vw, 22px);", "  -webkit-overflow-scrolling: touch;", "}", ".dnal-screen { display: none; }", ".dnal-screen.is-active { display: block; }", ".dnal-wrap { max-width: 1180px; margin: 0 auto; }", "", ".dnal-h1 {", "  font-size: clamp(20px, 4.6vw, 30px);", "  font-weight: 900;", "  color: #fff;", "  letter-spacing: -0.01em;", "  margin: 0 0 6px;", "}", ".dnal-h1 .dnal-accent { color: #34d399; }", ".dnal-h2 { font-size: clamp(15px, 3vw, 19px); font-weight: 800; color: #fff; margin: 0 0 8px; }", ".dnal-h3 { font-size: 13px; font-weight: 800; color: #7dd3fc; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.08em; }", ".dnal-sub { font-size: clamp(12px, 2.6vw, 14px); color: #94a3b8; margin: 0 0 18px; line-height: 1.55; }", "", ".dnal-card {", "  background: rgba(10, 16, 30, 0.88);", "  border: 1px solid rgba(56, 189, 248, 0.16);", "  border-radius: 18px;", "  padding: clamp(12px, 2.6vw, 20px);", "}", ".dnal-card + .dnal-card { margin-top: 14px; }", ".dnal-card.is-soft { background: rgba(15, 23, 42, 0.6); border-color: rgba(148, 163, 184, 0.16); }", ".dnal-card.is-story { border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(160deg, rgba(6, 44, 34, 0.5), rgba(10, 16, 30, 0.9)); }", ".dnal-card.is-warn { border-color: rgba(251, 191, 36, 0.35); }", ".dnal-grid { display: grid; gap: 14px; }", ".dnal-grid.cols-missions { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }", ".dnal-grid.cols-2 { grid-template-columns: 1fr 1fr; }", "", "/* ---------- Mission cards ---------- */", ".dnal-mission {", "  position: relative;", "  display: flex;", "  flex-direction: column;", "  gap: 10px;", "  background: rgba(10, 16, 30, 0.9);", "  border: 1px solid rgba(148, 163, 184, 0.18);", "  border-radius: 18px;", "  padding: 16px;", "  min-height: 168px;", "}", ".dnal-mission.is-live { border-color: rgba(52, 211, 153, 0.55); box-shadow: 0 0 24px rgba(16, 185, 129, 0.12); }", ".dnal-mission.is-done { border-color: rgba(56, 189, 248, 0.5); }", ".dnal-mission.is-locked { opacity: 0.62; }", ".dnal-mission-head { display: flex; align-items: center; gap: 10px; }", ".dnal-mission-num {", "  flex: none;", "  width: 40px;", "  height: 40px;", "  border-radius: 12px;", "  display: flex;", "  align-items: center;", "  justify-content: center;", "  font-weight: 900;", "  font-size: 15px;", "  color: #fff;", "  background: rgba(30, 41, 59, 0.9);", "  border: 1px solid rgba(148, 163, 184, 0.3);", "  font-variant-numeric: tabular-nums;", "}", ".dnal-mission.is-live .dnal-mission-num { background: linear-gradient(135deg, #10b981, #0ea5e9); border-color: transparent; color: #04150f; }", ".dnal-mission.is-done .dnal-mission-num { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; }", ".dnal-mission-title { font-size: 15px; font-weight: 800; color: #fff; line-height: 1.25; }", ".dnal-mission-tag {", "  font-size: 9.5px;", "  font-weight: 800;", "  letter-spacing: 0.12em;", "  text-transform: uppercase;", "  color: #7dd3fc;", "}", ".dnal-mission-desc { font-size: 12px; line-height: 1.55; color: #94a3b8; flex: 1 1 auto; }", ".dnal-mission-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }", "", "/* ---------- Mission workspace layout ---------- */", ".dnal-work {", "  display: grid;", "  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", "  gap: 16px;", "  align-items: start;", "}", "@media (max-width: 940px) {", "  .dnal-work { grid-template-columns: 1fr; }", "}", ".dnal-stepbar {", "  display: flex;", "  gap: 6px;", "  overflow-x: auto;", "  padding-bottom: 4px;", "  margin-bottom: 14px;", "  scrollbar-width: thin;", "}", ".dnal-stepchip {", "  flex: none;", "  display: inline-flex;", "  align-items: center;", "  gap: 7px;", "  padding: 7px 12px;", "  border-radius: 999px;", "  border: 1px solid rgba(148, 163, 184, 0.22);", "  background: rgba(15, 23, 42, 0.8);", "  color: #94a3b8;", "  font-size: 11px;", "  font-weight: 700;", "  cursor: pointer;", "  white-space: nowrap;", "}", ".dnal-stepchip .dnal-stepidx {", "  width: 18px;", "  height: 18px;", "  border-radius: 50%;", "  display: inline-flex;", "  align-items: center;", "  justify-content: center;", "  font-size: 10px;", "  font-weight: 900;", "  background: rgba(51, 65, 85, 0.9);", "  color: #cbd5e1;", "  font-variant-numeric: tabular-nums;", "}", ".dnal-stepchip.is-current { border-color: rgba(52, 211, 153, 0.6); color: #a7f3d0; background: rgba(6, 44, 34, 0.55); }", ".dnal-stepchip.is-done { border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }", ".dnal-stepchip.is-done .dnal-stepidx { background: #0ea5e9; color: #04121e; }", ".dnal-stepchip.is-locked { opacity: 0.55; cursor: not-allowed; }", "", "/* ---------- Objectives / evidence checklist ---------- */", ".dnal-objectives { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }", ".dnal-objectives li {", "  display: flex;", "  align-items: flex-start;", "  gap: 9px;", "  font-size: 12.5px;", "  line-height: 1.5;", "  color: #cbd5e1;", "  padding: 9px 11px;", "  border-radius: 12px;", "  background: rgba(15, 23, 42, 0.65);", "  border: 1px solid rgba(148, 163, 184, 0.14);", "}", ".dnal-obj-ico { flex: none; width: 18px; text-align: center; }", ".dnal-objectives li.is-done { border-color: rgba(52, 211, 153, 0.4); color: #a7f3d0; }", "", "/* ---------- 3D hologram stage ---------- */", ".dnal-holo {", "  position: relative;", "  border-radius: 16px;", "  overflow: hidden;", "  border: 1px solid rgba(56, 189, 248, 0.28);", "  background: #04070d;", "  min-height: 300px;", "  height: clamp(300px, 52vh, 560px);", "}", ".dnal-holo canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }", ".dnal-holo canvas:active { cursor: grabbing; }", ".dnal-holo-hint {", "  position: absolute;", "  left: 10px;", "  bottom: 10px;", "  max-width: calc(100% - 20px);", "  font-size: 10.5px;", "  color: #7dd3fc;", "  background: rgba(2, 6, 23, 0.85);", "  border: 1px solid rgba(56, 189, 248, 0.3);", "  border-radius: 10px;", "  padding: 6px 10px;", "  pointer-events: none;", "  line-height: 1.45;", "}", ".dnal-holo-tools {", "  position: absolute;", "  top: 10px;", "  right: 10px;", "  display: flex;", "  gap: 6px;", "}", ".dnal-holo-tools .dnal-btn { padding: 7px 10px; font-size: 11px; border-radius: 10px; background: rgba(2, 6, 23, 0.85); }", ".dnal-holo-fallback {", "  position: absolute;", "  inset: 0;", "  display: none;", "  align-items: center;", "  justify-content: center;", "  flex-direction: column;", "  gap: 10px;", "  padding: 16px;", "  text-align: center;", "}", ".dnal-holo.is-fallback .dnal-holo-fallback { display: flex; }", "", "/* Base legend */", ".dnal-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }", ".dnal-basechip {", "  display: inline-flex;", "  align-items: center;", "  gap: 7px;", "  padding: 6px 11px;", "  border-radius: 999px;", "  font-size: 12px;", "  font-weight: 800;", "  border: 1px solid rgba(148, 163, 184, 0.3);", "  background: rgba(15, 23, 42, 0.85);", "  color: #e2e8f0;", "  transition: box-shadow 0.2s ease, border-color 0.2s ease;", "}", ".dnal-basechip .dnal-dot { width: 12px; height: 12px; border-radius: 50%; }", ".dnal-basechip.is-found { border-color: currentColor; box-shadow: 0 0 12px -2px currentColor; }", ".dnal-c-A { color: #4ade80; } .dnal-c-A .dnal-dot { background: #4ade80; }", ".dnal-c-T { color: #f87171; } .dnal-c-T .dnal-dot { background: #f87171; }", ".dnal-c-C { color: #38bdf8; } .dnal-c-C .dnal-dot { background: #38bdf8; }", ".dnal-c-G { color: #fbbf24; } .dnal-c-G .dnal-dot { background: #fbbf24; }", "", "/* Base info card after click */", ".dnal-baseinfo {", "  margin-top: 10px;", "  border-radius: 12px;", "  padding: 11px 13px;", "  font-size: 12.5px;", "  line-height: 1.55;", "  border: 1px solid rgba(56, 189, 248, 0.35);", "  background: rgba(8, 34, 53, 0.5);", "  color: #cbd5e1;", "  min-height: 58px;", "}", ".dnal-baseinfo strong { color: #fff; }", ".dnal-baseinfo .dnal-bigletter { font-size: 20px; font-weight: 900; margin-right: 6px; }", "", "/* ---------- Sequencer / pairing challenge ---------- */", ".dnal-seqrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }", ".dnal-seqcell {", "  width: clamp(30px, 7vw, 42px);", "  height: clamp(30px, 7vw, 42px);", "  border-radius: 10px;", "  display: flex;", "  align-items: center;", "  justify-content: center;", "  font-weight: 900;", "  font-size: clamp(13px, 3vw, 16px);", "  font-variant-numeric: tabular-nums;", "  color: #04121e;", "  background: #475569;", "}", ".dnal-seqcell.is-empty {", "  background: rgba(15, 23, 42, 0.9);", "  border: 1.5px dashed rgba(148, 163, 184, 0.5);", "  color: #64748b;", "}", ".dnal-seqcell.is-wrong { animation: dnal-shake 0.3s ease; border-color: #f87171; }", ".dnal-seqcell.is-just { box-shadow: 0 0 14px -2px currentColor; }", ".dnal-dirlabel { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #7dd3fc; font-variant-numeric: tabular-nums; }", "@keyframes dnal-shake {", "  0%, 100% { transform: translateX(0); }", "  25% { transform: translateX(-4px); }", "  75% { transform: translateX(4px); }", "}", ".dnal-palette { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }", ".dnal-palette .dnal-btn { min-width: 58px; font-size: 14px; font-weight: 900; }", ".dnal-pair-feedback {", "  margin-top: 10px;", "  font-size: 12px;", "  line-height: 1.55;", "  border-radius: 10px;", "  padding: 9px 12px;", "  border: 1px solid rgba(148, 163, 184, 0.25);", "  background: rgba(15, 23, 42, 0.8);", "  color: #cbd5e1;", "  min-height: 40px;", "}", ".dnal-pair-feedback.is-ok { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; background: rgba(6, 44, 34, 0.5); }", ".dnal-pair-feedback.is-no { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; background: rgba(60, 10, 10, 0.4); }", "", "/* ---------- Quiz ---------- */", ".dnal-quiz-item { margin-top: 14px; }", ".dnal-quiz-q { font-size: 13.5px; font-weight: 700; color: #e2e8f0; line-height: 1.5; margin: 0 0 9px; }", ".dnal-quiz-opts { display: grid; gap: 7px; }", ".dnal-quiz-opt {", "  text-align: left;", "  font: inherit;", "  font-size: 12.5px;", "  line-height: 1.5;", "  color: #cbd5e1;", "  background: rgba(15, 23, 42, 0.7);", "  border: 1px solid rgba(148, 163, 184, 0.22);", "  border-radius: 12px;", "  padding: 10px 12px;", "  cursor: pointer;", "  transition: border-color 0.15s ease, background 0.15s ease;", "  -webkit-tap-highlight-color: transparent;", "}", ".dnal-quiz-opt:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(8, 34, 53, 0.5); }", ".dnal-quiz-opt.is-correct { border-color: rgba(52, 211, 153, 0.65); background: rgba(6, 44, 34, 0.55); color: #a7f3d0; }", ".dnal-quiz-opt.is-wrongpick { border-color: rgba(248, 113, 113, 0.65); background: rgba(60, 10, 10, 0.45); color: #fecaca; }", ".dnal-quiz-opt:disabled { cursor: default; opacity: 0.9; }", ".dnal-quiz-fb { margin-top: 8px; font-size: 12px; line-height: 1.55; border-radius: 10px; padding: 9px 12px; display: none; }", ".dnal-quiz-fb.is-show { display: block; }", ".dnal-quiz-fb.is-ok { border: 1px solid rgba(52, 211, 153, 0.5); background: rgba(6, 44, 34, 0.5); color: #a7f3d0; }", ".dnal-quiz-fb.is-no { border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(53, 33, 4, 0.5); color: #fde68a; }", "", "/* ---------- Hint box ---------- */", ".dnal-hintbox {", "  display: none;", "  margin-top: 10px;", "  border: 1px dashed rgba(251, 191, 36, 0.5);", "  background: rgba(53, 33, 4, 0.4);", "  color: #fde68a;", "  border-radius: 12px;", "  padding: 10px 13px;", "  font-size: 12px;", "  line-height: 1.55;", "}", ".dnal-hintbox.is-show { display: block; }", "", "/* ---------- Notebook drawer ---------- */", ".dnal-notebook {", "  position: absolute;", "  top: 0;", "  right: 0;", "  bottom: 0;", "  width: min(430px, 100%);", "  background: rgba(2, 6, 23, 0.97);", "  border-left: 1px solid rgba(56, 189, 248, 0.3);", "  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.5);", "  transform: translateX(102%);", "  transition: transform 0.22s ease;", "  display: flex;", "  flex-direction: column;", "  z-index: 5;", "}", ".dnal-notebook.is-open { transform: translateX(0); }", ".dnal-nb-head {", "  flex: none;", "  display: flex;", "  align-items: center;", "  justify-content: space-between;", "  gap: 10px;", "  padding: 14px 16px;", "  border-bottom: 1px solid rgba(148, 163, 184, 0.18);", "}", ".dnal-nb-list { flex: 1 1 auto; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }", ".dnal-nb-entry {", "  display: flex;", "  gap: 10px;", "  align-items: flex-start;", "  font-size: 12.5px;", "  line-height: 1.5;", "  color: #cbd5e1;", "  background: rgba(15, 23, 42, 0.75);", "  border: 1px solid rgba(148, 163, 184, 0.16);", "  border-radius: 12px;", "  padding: 9px 11px;", "}", ".dnal-nb-entry .dnal-nb-ico { flex: none; font-size: 15px; }", ".dnal-nb-entry .dnal-nb-time { display: block; font-size: 9.5px; color: #64748b; margin-top: 3px; font-variant-numeric: tabular-nums; }", ".dnal-nb-entry.is-user { border-color: rgba(251, 191, 36, 0.4); }", ".dnal-nb-form { flex: none; padding: 12px 14px; border-top: 1px solid rgba(148, 163, 184, 0.18); display: flex; gap: 8px; }", ".dnal-nb-input {", "  flex: 1 1 auto;", "  min-width: 0;", "  font: inherit;", "  font-size: 12.5px;", "  color: #e2e8f0;", "  background: rgba(15, 23, 42, 0.9);", "  border: 1px solid rgba(148, 163, 184, 0.3);", "  border-radius: 10px;", "  padding: 9px 11px;", "  outline: none;", "}", ".dnal-nb-input:focus { border-color: rgba(52, 211, 153, 0.6); }", "", "/* ---------- Conclusion gate ---------- */", ".dnal-gate {", "  border-radius: 14px;", "  padding: 12px 14px;", "  font-size: 12.5px;", "  line-height: 1.6;", "  border: 1px solid rgba(251, 191, 36, 0.45);", "  background: rgba(53, 33, 4, 0.45);", "  color: #fde68a;", "}", ".dnal-gate.is-open { border-color: rgba(52, 211, 153, 0.55); background: rgba(6, 44, 34, 0.45); color: #a7f3d0; }", "", "/* ---------- Completion ---------- */", ".dnal-complete-badge {", "  width: 84px;", "  height: 84px;", "  margin: 6px auto 14px;", "  border-radius: 50%;", "  display: flex;", "  align-items: center;", "  justify-content: center;", "  font-size: 38px;", "  background: linear-gradient(135deg, #10b981, #0ea5e9);", "  box-shadow: 0 0 34px rgba(16, 185, 129, 0.45);", "}", ".dnal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }", ".dnal-stat { text-align: center; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 14px; padding: 12px 8px; }", ".dnal-stat b { display: block; font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }", ".dnal-stat span { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #64748b; font-weight: 700; }", "", "/* ---------- Toast ---------- */", ".dnal-toast {", "  position: absolute;", "  left: 50%;", "  bottom: 18px;", "  transform: translateX(-50%) translateY(20px);", "  max-width: min(440px, calc(100% - 24px));", "  background: rgba(2, 6, 23, 0.95);", "  border: 1px solid rgba(52, 211, 153, 0.55);", "  color: #d1fae5;", "  font-size: 12.5px;", "  line-height: 1.5;", "  border-radius: 14px;", "  padding: 11px 15px;", "  opacity: 0;", "  pointer-events: none;", "  transition: opacity 0.25s ease, transform 0.25s ease;", "  z-index: 9;", "}", ".dnal-toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }", "", "/* ---------- Header entry button (outside overlay) ---------- */", "#dna-lab-entry-btn {", "  appearance: none;", "  border: 1px solid rgba(16, 185, 129, 0.5);", "  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(14, 165, 233, 0.22));", "  color: #6ee7b7;", "  font: inherit;", "  font-size: 12px;", "  font-weight: 800;", "  padding: 10px 14px;", "  border-radius: 12px;", "  cursor: pointer;", "  display: inline-flex;", "  align-items: center;", "  gap: 8px;", "  white-space: nowrap;", "  transition: filter 0.15s ease, border-color 0.15s ease;", "  -webkit-tap-highlight-color: transparent;", "}", "#dna-lab-entry-btn:hover { filter: brightness(1.25); border-color: rgba(52, 211, 153, 0.9); }", "#dna-lab-entry-btn i { font-size: 13px; }", "", "/* ---------- Motion / small screens ---------- */", "@media (prefers-reduced-motion: reduce) {", "  #dna-lab-overlay *, #dna-lab-overlay *::before, #dna-lab-overlay *::after {", "    animation-duration: 0.01ms !important;", "    transition-duration: 0.01ms !important;", "  }", "}", "@media (max-width: 560px) {", "  .dnal-topbar { padding: 8px 10px; gap: 8px; }", "  .dnal-brand-sub { display: none; }", "  .dnal-topbar-meta { display: none; }", "  .dnal-notebook { width: 100%; }", "  .dnal-stats { grid-template-columns: repeat(3, 1fr); }", "}" ].join('\n');
+/* ==========================================================================
+   Part 2 — HTML templates injected into the page.
+   ========================================================================== */
+
+function dnalBuildOverlayHtml() {
+  return '' +
+  '<div id="dna-lab-overlay" role="dialog" aria-modal="true" aria-label="DNA Discovery Lab: Genetic Detectives">' +
+    '<div class="dnal-shell">' +
+
+      '<div class="dnal-topbar">' +
+        '<div class="dnal-brand">' +
+          '<div class="dnal-brand-badge"><i class="fa-solid fa-dna" aria-hidden="true"></i></div>' +
+          '<div class="dnal-brand-text">' +
+            '<div class="dnal-brand-title">DNA Discovery Lab: <span style="color:#7dd3fc">Genetic Detectives</span></div>' +
+            '<div class="dnal-brand-sub">Creative Minds • Genetics Unit</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dnal-topbar-spacer"></div>' +
+        '<div class="dnal-topbar-meta">' +
+          '<span class="dnal-chip is-info" id="dnal-meta-level">Mission Board</span>' +
+          '<span class="dnal-chip" id="dnal-meta-evidence">🔬 Evidence: 0</span>' +
+        '</div>' +
+        '<button type="button" class="dnal-btn" id="dnal-btn-notebook" aria-label="Open evidence notebook">📓 <span>Notebook</span></button>' +
+        '<button type="button" class="dnal-btn" id="dnal-btn-exit" aria-label="Return to the 3D laboratory"><i class="fa-solid fa-door-open" aria-hidden="true"></i> <span>Back to Lab</span></button>' +
+      '</div>' +
+
+      '<div class="dnal-main" id="dnal-main">' +
+        '<div class="dnal-wrap">' +
+
+          /* ------- Screen: mission board ------- */
+          '<section class="dnal-screen" id="dnal-screen-missions">' +
+            '<h1 class="dnal-h1">Mission Board — <span class="dnal-accent">Choose a Case</span></h1>' +
+            '<p class="dnal-sub">Eight genetics investigations, from your first look at the double helix to a full research mystery. ' +
+              'Gather evidence, log observations in your notebook, and support every conclusion with data. ' +
+              'All DNA samples in this lab are <strong style="color:#a7f3d0">fictional or synthetic</strong> — safe training material.</p>' +
+            '<div class="dnal-grid cols-missions" id="dnal-mission-grid"></div>' +
+            '<div class="dnal-card is-soft" style="margin-top:16px">' +
+              '<h3 class="dnal-h3">How investigations work</h3>' +
+              '<p style="font-size:12.5px;line-height:1.65;color:#94a3b8;margin:0">Each mission gives you a mystery, background reading, and laboratory evidence. ' +
+              'You analyze samples, answer scientific questions, and submit a final conclusion. Wrong answers never end a mission — ' +
+              'they explain the science so you can try again. Your progress is saved automatically on this device.</p>' +
+            '</div>' +
+          '</section>' +
+
+          /* ------- Screen: mission workspace ------- */
+          '<section class="dnal-screen" id="dnal-screen-mission">' +
+            '<div class="dnal-stepbar" id="dnal-stepbar" role="tablist" aria-label="Mission steps"></div>' +
+            '<div class="dnal-work">' +
+              '<div id="dnal-activity">' +
+
+                /* ---- Step 0: briefing ---- */
+                '<div class="dnal-card is-story" data-dnal-step="0">' +
+                  '<h3 class="dnal-h3">Case File • Mission 1</h3>' +
+                  '<h2 class="dnal-h2">🧬 The DNA Mystery</h2>' +
+                  '<p style="font-size:13px;line-height:1.7;color:#cbd5e1;margin:0 0 10px">A sealed capsule arrived at Creative Minds Laboratory from the education ' +
+                  'supplier, labeled <strong style="color:#a7f3d0">“Sample X-7 — SYNTHETIC DNA TRAINING STRAND”</strong>. ' +
+                  'Dr. Mira Chen, the lab’s geneticist, needs your help before the samples cabinet is audited tomorrow: ' +
+                  '<em>prove the capsule really contains a DNA-like genetic code, and decode its message strand.</em></p>' +
+                  '<div class="dnal-card is-soft" style="margin-top:0">' +
+                    '<h3 class="dnal-h3">Background — read first</h3>' +
+                    '<p style="font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:0 0 8px">DNA (deoxyribonucleic acid) is the instruction molecule that living cells use to store ' +
+                    'hereditary information. It looks like a twisted ladder — a <strong>double helix</strong> — with two long strands twisting around each other.</p>' +
+                    '<p style="font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:0 0 8px">Each strand is a chain of smaller units called <strong>nucleotides</strong>. ' +
+                    'Every nucleotide has three parts: a <strong>phosphate group</strong>, a <strong>sugar</strong> (deoxyribose), and one of four <strong>bases</strong> — ' +
+                    '<span class="dnal-c-A">A</span> = adenine, <span class="dnal-c-T">T</span> = thymine, <span class="dnal-c-C">C</span> = cytosine, <span class="dnal-c-G">G</span> = guanine.</p>' +
+                    '<p style="font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:0">The two strands are <strong>complementary</strong>: wherever one strand has an A, the other has a T; ' +
+                    'wherever one has a C, the other has a G. That pairing rule (A–T, C–G) is what you will test today.</p>' +
+                  '</div>' +
+                  '<h3 class="dnal-h3" style="margin-top:14px">Investigation objectives</h3>' +
+                  '<ul class="dnal-objectives">' +
+                    '<li data-dnal-obj="brief"><span class="dnal-obj-ico">✅</span><span>Review the case file and background information.</span></li>' +
+                    '<li><span class="dnal-obj-ico">1️⃣</span><span>Explore the DNA hologram: rotate it, zoom in, and identify all four bases.</span></li>' +
+                    '<li><span class="dnal-obj-ico">2️⃣</span><span>Use the sequencer readout to build the complementary strand.</span></li>' +
+                    '<li><span class="dnal-obj-ico">3️⃣</span><span>Answer the analysis questions.</span></li>' +
+                    '<li><span class="dnal-obj-ico">4️⃣</span><span>Submit an evidence-based final conclusion.</span></li>' +
+                  '</ul>' +
+                  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+                    '<button type="button" class="dnal-btn is-primary" data-dnal-go="1"><i class="fa-solid fa-play"></i> Begin Analysis</button>' +
+                    '<button type="button" class="dnal-btn" data-dnal-open-notebook>📓 Evidence Notebook</button>' +
+                  '</div>' +
+                '</div>' +
+
+                /* ---- Step 1: hologram ---- */
+                '<div class="dnal-card" data-dnal-step="1">' +
+                  '<h2 class="dnal-h2">🔬 Interactive DNA Hologram</h2>' +
+                  '<p class="dnal-sub" style="margin-bottom:10px">The genetics workstation has projected the sample onto the hologram table. ' +
+                  'Drag to rotate, scroll (or pinch) to zoom, and click a colored rung to identify its base. Log all four bases as evidence.</p>' +
+                  '<div class="dnal-holo" id="dnal-holo">' +
+                    '<div class="dnal-holo-tools">' +
+                      '<button type="button" class="dnal-btn" id="dnal-btn-spin" aria-pressed="true" title="Toggle slow rotation">⏸ Spin</button>' +
+                      '<button type="button" class="dnal-btn" id="dnal-btn-resetview" title="Reset view">⟲ View</button>' +
+                    '</div>' +
+                    '<div class="dnal-holo-hint">🖱 Drag = rotate • Scroll / pinch = zoom • Click a colored rung = identify base</div>' +
+                    '<div class="dnal-holo-fallback" id="dnal-holo-fallback"></div>' +
+                  '</div>' +
+                  '<div class="dnal-legend" id="dnal-legend">' +
+                    '<span class="dnal-basechip dnal-c-A" data-dnal-base="A"><span class="dnal-dot"></span>A — Adenine</span>' +
+                    '<span class="dnal-basechip dnal-c-T" data-dnal-base="T"><span class="dnal-dot"></span>T — Thymine</span>' +
+                    '<span class="dnal-basechip dnal-c-C" data-dnal-base="C"><span class="dnal-dot"></span>C — Cytosine</span>' +
+                    '<span class="dnal-basechip dnal-c-G" data-dnal-base="G"><span class="dnal-dot"></span>G — Guanine</span>' +
+                  '</div>' +
+                  '<div class="dnal-baseinfo" id="dnal-baseinfo">Click a colored rung in the hologram to identify a base. Each of the four bases must be logged once.</div>' +
+                  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">' +
+                    '<button type="button" class="dnal-btn is-primary" data-dnal-go="2">Continue → Pairing Challenge</button>' +
+                    '<span class="dnal-chip" id="dnal-holo-progress">Identification: 0 / 6</span>' +
+                  '</div>' +
+                '</div>' +
+
+                /* ---- Step 2: pairing challenge ---- */
+                '<div class="dnal-card" data-dnal-step="2">' +
+                  '<h2 class="dnal-h2">🧪 Simulated Sequencer Result</h2>' +
+                  '<p class="dnal-sub" style="margin-bottom:10px">The benchtop sequencer has read a short section of Sample X-7 (a simplified simulation — real sequencers ' +
+                  'read far longer molecules and use laser detection). Strand <strong>S1</strong> reads:</p>' +
+                  '<div class="dnal-seqrow" id="dnal-seq-source"></div>' +
+                  '<h2 class="dnal-h2" style="margin-top:16px">🧩 Base-Pairing Challenge</h2>' +
+                  '<p class="dnal-sub" style="margin-bottom:10px">Build the <strong>complementary strand S1′</strong>. Remember the pairing rule: ' +
+                  '<strong class="dnal-c-A">A↔T</strong> and <strong class="dnal-c-C">C↔G</strong>. Click a base button for each empty slot.</p>' +
+                  '<div class="dnal-seqrow" id="dnal-seq-target"></div>' +
+                  '<div class="dnal-palette" id="dnal-palette">' +
+                    '<button type="button" class="dnal-btn dnal-c-A" data-dnal-place="A">A</button>' +
+                    '<button type="button" class="dnal-btn dnal-c-T" data-dnal-place="T">T</button>' +
+                    '<button type="button" class="dnal-btn dnal-c-C" data-dnal-place="C">C</button>' +
+                    '<button type="button" class="dnal-btn dnal-c-G" data-dnal-place="G">G</button>' +
+                    '<button type="button" class="dnal-btn is-ghost" data-dnal-clear="1" title="Clear the strand">⟲ Clear</button>' +
+                  '</div>' +
+                  '<div class="dnal-pair-feedback" id="dnal-pair-feedback">Select a base to fill slot 1 of 8.</div>' +
+                  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+                    '<button type="button" class="dnal-btn is-primary" data-dnal-go="3">Continue → Analysis Questions</button>' +
+                  '</div>' +
+                '</div>' +
+
+                /* ---- Step 3: questions ---- */
+                '<div class="dnal-card" data-dnal-step="3">' +
+                  '<h2 class="dnal-h2">❓ Analysis Questions</h2>' +
+                  '<p class="dnal-sub" style="margin-bottom:4px">Support your answers with the evidence you have collected. Wrong answers are fine — ' +
+                  'each one explains the science so you can try again.</p>' +
+                  '<div id="dnal-quiz-holder"></div>' +
+                  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">' +
+                    '<button type="button" class="dnal-btn is-primary" data-dnal-go="4">Continue → Final Conclusion</button>' +
+                    '<span class="dnal-chip" id="dnal-quiz-progress">Questions: 0 / 4</span>' +
+                  '</div>' +
+                '</div>' +
+
+                /* ---- Step 4: conclusion ---- */
+                '<div class="dnal-card" data-dnal-step="4">' +
+                  '<h2 class="dnal-h2">🧾 Final Conclusion</h2>' +
+                  '<p class="dnal-sub" style="margin-bottom:10px">Real scientists submit conclusions only when the evidence supports them. ' +
+                  'Review your notebook, then choose the conclusion <strong>supported by your data</strong> for Sample X-7.</p>' +
+                  '<div class="dnal-gate" id="dnal-gate">Evidence check in progress…</div>' +
+                  '<div id="dnal-final-holder" style="margin-top:14px"></div>' +
+                '</div>' +
+
+              '</div>' +
+
+              /* ---- Right column: live mission panel ---- */
+              '<div>' +
+                '<div class="dnal-card">' +
+                  '<h3 class="dnal-h3">Evidence checklist</h3>' +
+                  '<ul class="dnal-objectives" id="dnal-evidence-list"></ul>' +
+                  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">' +
+                    '<button type="button" class="dnal-btn" data-dnal-open-notebook>📓 Open Notebook</button>' +
+                    '<button type="button" class="dnal-btn" data-dnal-hint>💡 Hint</button>' +
+                  '</div>' +
+                  '<div class="dnal-hintbox" id="dnal-hintbox"></div>' +
+                '</div>' +
+                '<div class="dnal-card is-warn">' +
+                  '<h3 class="dnal-h3" style="color:#fbbf24">Simulation notice</h3>' +
+                  '<p style="font-size:12px;line-height:1.65;color:#cbd5e1;margin:0">This is a simplified game simulation of genetics work. ' +
+                  'Real sequencing machines, clean-room handling, and repeated reads are needed before anyone trusts a DNA result — and real medical ' +
+                  'genetic interpretation is done only by qualified professionals. DNA evidence can be incomplete, so scientists always report ' +
+                  'uncertainty rather than jump to conclusions.</p>' +
+                '</div>' +
+              '</div>' +
+
+            '</div>' +
+          '</section>' +
+
+          /* ------- Screen: completion ------- */
+          '<section class="dnal-screen" id="dnal-screen-complete">' +
+            '<div class="dnal-wrap" style="max-width:760px">' +
+              '<div class="dnal-card is-story" style="text-align:center">' +
+                '<div class="dnal-complete-badge">🏅</div>' +
+                '<h1 class="dnal-h1">Mission 1 Complete — <span class="dnal-accent">Genetic Detective</span></h1>' +
+                '<p class="dnal-sub" style="margin-bottom:14px">You verified that Sample X-7 carries a DNA-like code, identified all four bases, ' +
+                'built the complementary strand, and submitted an evidence-based conclusion. Case closed!</p>' +
+                '<div class="dnal-stats">' +
+                  '<div class="dnal-stat"><b id="dnal-stat-evidence">0</b><span>Evidence items</span></div>' +
+                  '<div class="dnal-stat"><b id="dnal-stat-bases">4</b><span>Bases identified</span></div>' +
+                  '<div class="dnal-stat"><b id="dnal-stat-hints">0</b><span>Hints used</span></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="dnal-card">' +
+                '<h3 class="dnal-h3">The actual science</h3>' +
+                '<p style="font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:0 0 8px">DNA really is a double helix: two sugar-phosphate backbones twist around a common axis, ' +
+                'and the bases on opposite strands pair specifically — <strong class="dnal-c-A">adenine with thymine</strong> (two hydrogen bonds) and ' +
+                '<strong class="dnal-c-C">cytosine with guanine</strong> (three hydrogen bonds). Because of this rule, one strand alone determines the sequence of its partner, ' +
+                'which is exactly how cells copy DNA and how sequencing machines read it.</p>' +
+                '<p style="font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:0 0 8px">The “sequencer” here was a simulation. Real DNA sequencing reads millions of fragments, ' +
+                'assembles them with software, and repeats the work to catch errors. The pairing rule you practiced — A–T, C–G — is genuinely how scientists design probes, ' +
+                'check family relationships, and compare species markers.</p>' +
+                '<p style="font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:0">One caution: DNA evidence is powerful but not magic. Results can be partial, mixed, or ' +
+                'contaminated, so careful scientists report uncertainty — and real medical genetics is interpreted only by qualified professionals.</p>' +
+              '</div>' +
+              '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px">' +
+                '<button type="button" class="dnal-btn is-primary" data-dnal-go="board">Mission Board</button>' +
+                '<button type="button" class="dnal-btn" data-dnal-replay>⟲ Replay Mission</button>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+
+        '</div>' +
+      '</div>' +
+
+      /* Notebook drawer */
+      '<aside class="dnal-notebook" id="dnal-notebook" aria-label="Evidence notebook">' +
+        '<div class="dnal-nb-head">' +
+          '<div>' +
+            '<h2 class="dnal-h2" style="margin:0">📓 Evidence Notebook</h2>' +
+            '<span style="font-size:10px;color:#64748b;font-weight:700;letter-spacing:0.08em;text-transform:uppercase">Mission 1 • Sample X-7</span>' +
+          '</div>' +
+          '<button type="button" class="dnal-btn" id="dnal-nb-close" aria-label="Close notebook">✕</button>' +
+        '</div>' +
+        '<div class="dnal-nb-list" id="dnal-nb-list"></div>' +
+        '<form class="dnal-nb-form" id="dnal-nb-form">' +
+          '<label class="dnal-visually-hidden" for="dnal-nb-input" style="position:absolute;left:-9999px">Add your own observation</label>' +
+          '<input class="dnal-nb-input" id="dnal-nb-input" maxlength="180" autocomplete="off" placeholder="Record your own observation…">' +
+          '<button type="submit" class="dnal-btn is-sky">Log</button>' +
+        '</form>' +
+      '</aside>' +
+
+      '<div class="dnal-toast" id="dnal-toast" role="status" aria-live="polite"></div>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ==========================================================================
+   Part 3 — Core logic: data, storage, screens, stages, notebook, activities.
+   ========================================================================== */
+
+/* ---------- Static data ---------- */
+
+var DNAL_COLORS = {
+  A: 0x4ade80, // adenine — green
+  T: 0xf87171, // thymine — red
+  C: 0x38bdf8, // cytosine — sky blue
+  G: 0xfbbf24  // guanine — amber
+};
+
+var DNAL_BASE_INFO = {
+  A: { name: 'Adenine', pairs: 'T', bonds: 2, blurb: 'A purine base. In DNA, adenine always pairs with thymine (T) using two hydrogen bonds.' },
+  T: { name: 'Thymine', pairs: 'A', bonds: 2, blurb: 'A pyrimidine base. Thymine pairs only with adenine (A) — the A–T pair is held by two hydrogen bonds.' },
+  C: { name: 'Cytosine', pairs: 'G', bonds: 3, blurb: 'A pyrimidine base. Cytosine pairs only with guanine (G) — the C–G pair is held by three hydrogen bonds.' },
+  G: { name: 'Guanine', pairs: 'C', bonds: 3, blurb: 'A purine base. Guanine pairs only with cytosine (C) using three hydrogen bonds.' }
+};
+
+/* Fictional, purely synthetic training strand for Mission 1. */
+var DNAL_S1 = 'ATGCCTAG';
+
+var DNAL_MISSIONS = [
+  { id: 'm1', num: 1, title: 'The DNA Mystery', tag: 'Structure & Base Pairing', status: 'live',
+    desc: 'A sealed sample arrived at the lab. Open the case, explore the DNA hologram, and decode a synthetic training strand.' },
+  { id: 'm2', num: 2, title: 'DNA Identification', tag: 'Genetic Markers', status: 'locked',
+    desc: 'Compare simplified genetic markers from different animal samples to tell species apart.' },
+  { id: 'm3', num: 3, title: 'The Missing Wildlife', tag: 'Species ID', status: 'locked',
+    desc: 'Investigate fictional wildlife samples to identify an unknown species.' },
+  { id: 'm4', num: 4, title: 'Family Connections', tag: 'Inheritance', status: 'locked',
+    desc: 'Investigate simplified inheritance patterns using fictional family data.' },
+  { id: 'm5', num: 5, title: 'Genetic Mutations', tag: 'DNA → Protein', status: 'locked',
+    desc: 'Explore how selected DNA changes can affect protein sequences.' },
+  { id: 'm6', num: 6, title: 'The Medical Mystery', tag: 'Inherited Conditions', status: 'locked',
+    desc: 'Investigate a fictional inherited condition — and learn why real genetic interpretation needs qualified professionals.' },
+  { id: 'm7', num: 7, title: 'Wildlife Conservation', tag: 'Genetic Diversity', status: 'locked',
+    desc: 'Investigate genetic diversity within a fictional endangered wildlife population.' },
+  { id: 'm8', num: 8, title: 'The Final Investigation', tag: 'Capstone Case', status: 'locked',
+    desc: 'Combine DNA comparison, inheritance, mutation analysis, and scientific reasoning to solve a larger research mystery.' }
+];
+
+var DNAL_STEPS = [
+  { key: 'brief', label: 'Briefing' },
+  { key: 'holo', label: 'Hologram Lab' },
+  { key: 'pair', label: 'Pairing Challenge' },
+  { key: 'quiz', label: 'Analysis Questions' },
+  { key: 'final', label: 'Final Conclusion' }
+];
+
+var DNAL_QUIZ = [
+  {
+    q: 'Q1. Which base always pairs with adenine (A) on the opposite DNA strand?',
+    opts: [
+      { t: 'Thymine (T)', ok: true, fb: 'Correct! A–T pairs are joined by two hydrogen bonds. (Uracil (U) replaces thymine only in RNA, not in DNA.)' },
+      { t: 'Guanine (G)', ok: false, fb: 'Not quite. G pairs with C, not with A. Remember the rule: A↔T and C↔G.' },
+      { t: 'Cytosine (C)', ok: false, fb: 'Not quite. C pairs with G. Adenine’s partner is thymine.' },
+      { t: 'Uracil (U)', ok: false, fb: 'Close thought — uracil pairs with adenine, but only in RNA. DNA uses thymine instead of uracil.' }
+    ]
+  },
+  {
+    q: 'Q2. In the DNA “ladder”, what forms the rails (sides) and the rungs (steps)?',
+    opts: [
+      { t: 'Rails: sugar-phosphate backbone • rungs: matched base pairs (A–T, C–G)', ok: true, fb: 'Correct! The alternating sugar and phosphate groups form the two rails; paired bases form the rungs.' },
+      { t: 'Rails: paired bases • rungs: proteins', ok: false, fb: 'That is reversed and adds proteins. The rails are the sugar-phosphate backbone; the rungs are paired bases. Proteins are separate molecules encoded by DNA.' },
+      { t: 'Rails: minerals • rungs: water molecules', ok: false, fb: 'DNA is not built from minerals or water links — the backbone is sugar + phosphate, and the rungs are base pairs.' },
+      { t: 'Rails: only adenine • rungs: random letters', ok: false, fb: 'The backbone is not a single repeated base, and the rungs are not random: pairing follows A↔T and C↔G.' }
+    ]
+  },
+  {
+    q: 'Q3. Which choice describes one complete nucleotide?',
+    opts: [
+      { t: 'A phosphate group + a sugar + one base (e.g., adenine)', ok: true, fb: 'Correct! A nucleotide = phosphate + deoxyribose sugar + one of the four bases.' },
+      { t: 'Two bases joined together', ok: false, fb: 'Two paired bases form one “rung”, but each nucleotide is one unit: phosphate + sugar + a single base.' },
+      { t: 'A protein attached to a base', ok: false, fb: 'Proteins are not parts of nucleotides. A nucleotide is phosphate + sugar + base.' },
+      { t: 'Three phosphates + two bases', ok: false, fb: 'That sounds like ATP plus extra. In a DNA strand, each nucleotide carries one phosphate, one sugar, and one base.' }
+    ]
+  },
+  {
+    q: 'Q4. Your sequencer readout has a few unclear positions. As a careful scientist, you should…',
+    opts: [
+      { t: 'Report the uncertainty, repeat the read, and interpret the evidence cautiously', ok: true, fb: 'Correct! Real scientists report uncertainty, repeat measurements, and avoid over-claiming. DNA evidence can be incomplete, so caution is part of good science.' },
+      { t: 'Announce a definite answer anyway', ok: false, fb: 'Over-claiming from unclear data is how mistakes happen. Report what is known, what is uncertain, and verify by repeating the read.' },
+      { t: 'Delete the unclear data and guess', ok: false, fb: 'Hiding data weakens an investigation. Note the uncertainty and repeat the measurement instead of guessing.' },
+      { t: 'Assume DNA results never need checking', ok: false, fb: 'Even strong evidence needs verification. Sequencing can have errors, so results are repeated and reviewed before conclusions are drawn.' }
+    ]
+  }
+];
+
+var DNAL_FINAL_OPTS = [
+  { t: 'Sample X-7 is a synthetic DNA training strand: it uses complementary base pairs A–T and C–G, the sequencer strand S1 reads A-T-G-C-C-T-A-G, and its complement is T-A-C-G-G-A-T-C.', ok: true,
+    fb: 'Your conclusion matches every piece of evidence. Well reasoned, detective!' },
+  { t: 'Sample X-7 is a protein chain — DNA has nothing to do with this sample.', ok: false,
+    fb: 'The hologram and the sequencer both contradict this: you observed a double helix of paired bases, and the sequencer returned a base sequence. Proteins are made of amino acids, not paired A/T/C/G bases.' },
+  { t: 'The sample proves that a person in the lab is sick.', ok: false,
+    fb: 'This overreaches the evidence twice. Sample X-7 is a synthetic training strand — it did not come from a person — and even with a real sample, a medical conclusion requires qualified professionals plus much more evidence. DNA interpretation always carries uncertainty.' },
+  { t: 'Bases pair at random, so any letter can sit opposite any other.', ok: false,
+    fb: 'Your own pairing challenge disproves this: the sequencer and the pairing rule show A only pairs with T, and C only with G. Random pairing would break complementary copying.' }
+];
+
+var DNAL_HINTS = {
+  0: 'Skim the case file and background box, then press “Begin Analysis”. The Evidence Notebook stays available from the top bar.',
+  1: 'Drag to spin the helix; scroll or pinch to zoom. Click each different color rung — green (A), red (T), sky (C), amber (G) — to log all four bases. Watch which rung lights up on the opposite strand!',
+  2: 'Use the rule A↔T, C↔G. Read S1 letter by letter: A becomes T, T becomes A, C becomes G, G becomes C. The complement of A-T-G-C-C-T-A-G starts with T-A-C…',
+  3: 'Every answer is already in your evidence: the pairing rule (hologram + challenge), the backbone and nucleotide facts (case file), and the uncertainty reminder (simulation notice).',
+  4: 'Pick the conclusion that matches the sequencer readout (S1 = A T G C C T A G) and the pairing rule — and watch out: two options claim more than the evidence can support.'
+};
+
+/* ---------- Persistent state ---------- */
+
+var DNAL_STORE_KEY = 'cmc-dna-lab-v1';
+var dnalMemoryStore = null; // fallback when localStorage is unavailable
+var dnalStoreAvailable = true;
+
+function dnalLoadStore() {
+  if (dnalMemoryStore) return dnalMemoryStore;
+  try {
+    var raw = window.localStorage.getItem(DNAL_STORE_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.v === 1) return parsed;
+    }
+  } catch (_) {
+    dnalStoreAvailable = false;
+  }
+  return { v: 1, missions: {}, notebook: [] };
+}
+
+function dnalSaveStore(store) {
+  dnalMemoryStore = store;
+  if (!dnalStoreAvailable) return;
+  try {
+    window.localStorage.setItem(DNAL_STORE_KEY, JSON.stringify(store));
+  } catch (_) {
+    dnalStoreAvailable = false;
+  }
+}
+
+function dnalFreshMissionState() {
+  return {
+    completed: false,
+    completedAt: null,
+    stage: 0,
+    evidence: [],       // {ico, text, time}
+    notes: [],          // user-typed observations
+    pairSlots: [],      // saved complement challenge progress
+    hypothesis: '',
+    hintsUsed: 0,
+    flags: {
+      brief: false,
+      rotated: false,
+      zoomed: false,
+      bases: { A: false, T: false, C: false, G: false },
+      pairingDone: false,
+      quizCorrect: [false, false, false, false],
+      concluded: false
+    }
+  };
+}
+
+function dnalGetMission() {
+  var store = dnalLoadStore();
+  if (!store.missions || !store.missions.m1) return dnalFreshMissionState();
+  return store.missions.m1;
+}
+
+function dnalSetMission(missionState) {
+  var store = dnalLoadStore();
+  if (!store.missions) store.missions = {};
+  store.missions.m1 = missionState;
+  dnalSaveStore(store);
+}
+
+function dnalEvidenceCount(missionState) {
+  return missionState.evidence.length;
+}
+
+/* ---------- DOM helpers ---------- */
+
+function dnalEl(id) { return document.getElementById(id); }
+
+function dnalEscapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+var dnalToastTimer = null;
+function dnalToast(message) {
+  var toast = dnalEl('dnal-toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add('is-show');
+  if (dnalToastTimer) clearTimeout(dnalToastTimer);
+  dnalToastTimer = setTimeout(function () { toast.classList.remove('is-show'); }, 2600);
+}
+
+function dnalNowLabel() {
+  var d = new Date();
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds());
+}
+
+function dnalLogEvidence(ico, text) {
+  var m = dnalGetMission();
+  var exists = null;
+  for (var i = 0; i < m.evidence.length; i++) {
+    if (m.evidence[i].text === text) { exists = m.evidence[i]; break; }
+  }
+  if (exists) return false;
+  m.evidence.push({ ico: ico, text: text, time: dnalNowLabel() });
+  dnalSetMission(m);
+  dnalRenderEvidenceList();
+  dnalRenderNotebook();
+  dnalRenderTopMeta();
+  return true;
+}
+
+/* ---------- Screens ---------- */
+
+var dnalCurrentScreen = 'missions'; // missions | mission | complete
+
+function dnalShowScreen(name) {
+  dnalCurrentScreen = name;
+  ['missions', 'mission', 'complete'].forEach(function (s) {
+    var el = dnalEl('dnal-screen-' + s);
+    if (el) el.classList.toggle('is-active', s === name);
+  });
+  var metaLevel = dnalEl('dnal-meta-level');
+  if (metaLevel) {
+    metaLevel.textContent = name === 'mission' ? 'Mission 1 • The DNA Mystery' : 'Mission Board';
+  }
+  dnalEl('dnal-main').scrollTop = 0;
+}
+
+/* ---------- Mission board ---------- */
+
+function dnalRenderMissionBoard() {
+  var m1 = dnalGetMission();
+  var grid = dnalEl('dnal-mission-grid');
+  if (!grid) return;
+  var html = '';
+  DNAL_MISSIONS.forEach(function (mission) {
+    var isDone = mission.id === 'm1' && m1.completed;
+    var stateClass = mission.status === 'live' ? (isDone ? 'is-done' : 'is-live') : 'is-locked';
+    var chip = mission.status === 'locked'
+      ? '<span class="dnal-chip">🔒 Locked</span>'
+      : (isDone ? '<span class="dnal-chip is-info">✔ Completed</span>' : '<span class="dnal-chip is-good">● Available</span>');
+    var action = mission.status === 'locked'
+      ? '<span style="font-size:11px;color:#64748b;font-weight:700">Coming soon in a future update</span>'
+      : (isDone
+        ? '<button type="button" class="dnal-btn is-primary" data-dnal-replay>⟲ Replay</button>'
+        : '<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">Start Investigation</button>');
+    html += '' +
+      '<article class="dnal-mission ' + stateClass + '">' +
+        '<div class="dnal-mission-head">' +
+          '<div class="dnal-mission-num">' + mission.num + '</div>' +
+          '<div><div class="dnal-mission-tag">' + dnalEscapeHtml(mission.tag) + '</div>' +
+          '<div class="dnal-mission-title">' + dnalEscapeHtml(mission.title) + '</div></div>' +
+        '</div>' +
+        '<p class="dnal-mission-desc">' + dnalEscapeHtml(mission.desc) + '</p>' +
+        '<div class="dnal-mission-foot">' + chip + action + '</div>' +
+      '</article>';
+  });
+  grid.innerHTML = html;
+}
+
+/* ---------- Mission workspace / step machine ---------- */
+
+var dnalCurrentStep = 0;
+
+function dnalOpenMission() {
+  var m = dnalGetMission();
+  dnalCurrentStep = Math.min(m.stage || 0, DNAL_STEPS.length - 1);
+  dnalShowScreen('mission');
+  dnalRenderStepBar();
+  dnalApplyStep();
+  dnalRenderEvidenceList();
+  dnalRenderTopMeta();
+}
+
+function dnalRenderStepBar() {
+  var m = dnalGetMission();
+  var bar = dnalEl('dnal-stepbar');
+  if (!bar) return;
+  var html = '';
+  DNAL_STEPS.forEach(function (step, idx) {
+    var cls = 'dnal-stepchip';
+    var stepDone = false;
+    if (idx === 0) stepDone = m.flags.brief;
+    if (idx === 1) stepDone = dnalHoloComplete(m);
+    if (idx === 2) stepDone = m.flags.pairingDone;
+    if (idx === 3) stepDone = dnalQuizAllCorrect(m);
+    if (idx === 4) stepDone = m.flags.concluded;
+    if (idx === dnalCurrentStep) cls += ' is-current';
+    else if (stepDone) cls += ' is-done';
+    if (idx === 4 && !dnalConclusionUnlocked(m) && idx !== dnalCurrentStep) cls += ' is-locked';
+    html += '<button type="button" class="' + cls + '" role="tab" data-dnal-stepchip="' + idx + '">' +
+      '<span class="dnal-stepidx">' + (stepDone && idx !== dnalCurrentStep ? '✓' : (idx + 1)) + '</span>' + step.label + '</button>';
+  });
+  bar.innerHTML = html;
+}
+
+function dnalApplyStep() {
+  var stageEls = document.querySelectorAll('#dnal-activity [data-dnal-step]');
+  for (var i = 0; i < stageEls.length; i++) {
+    var stepNum = Number(stageEls[i].getAttribute('data-dnal-step'));
+    stageEls[i].style.display = stepNum === dnalCurrentStep ? '' : 'none';
+  }
+  var m = dnalGetMission();
+  if (dnalCurrentStep === 0 && !m.flags.brief) {
+    m.flags.brief = true;
+    m.stage = Math.max(m.stage, 0);
+    dnalSetMission(m);
+    dnalLogEvidence('📄', 'Opened Case File: Sample X-7 (synthetic training strand)');
+  }
+  if (dnalCurrentStep === 1) dnalEnsureHolo();
+  if (dnalCurrentStep === 2) dnalRenderPairing();
+  if (dnalCurrentStep === 3) dnalRenderQuiz();
+  if (dnalCurrentStep === 4) dnalRenderFinal();
+  dnalRenderStepBar();
+  dnalRenderEvidenceList();
+}
+
+function dnalGoStep(idx) {
+  if (idx === 'board') {
+    dnalStopHoloLoop();
+    dnalRenderMissionBoard();
+    dnalShowScreen('missions');
+    return;
+  }
+  var m = dnalGetMission();
+  var target = Number(idx);
+  if (target === 4 && !dnalConclusionUnlocked(m)) {
+    dnalToast('Not yet — finish the hologram, pairing, and questions first. Check the evidence checklist.');
+    return;
+  }
+  dnalCurrentStep = target;
+  m.stage = Math.max(m.stage, target);
+  dnalSetMission(m);
+  dnalApplyStep();
+  dnalEl('dnal-main').scrollTop = 0;
+}
+
+/* ---------- Evidence checklist (right panel) ---------- */
+
+function dnalHoloComplete(m) {
+  var bases = m.flags.bases;
+  return m.flags.rotated && m.flags.zoomed && bases.A && bases.T && bases.C && bases.G;
+}
+
+function dnalQuizAllCorrect(m) {
+  return m.flags.quizCorrect.every(function (v) { return v === true; });
+}
+
+function dnalConclusionUnlocked(m) {
+  return dnalHoloComplete(m) && m.flags.pairingDone && dnalQuizAllCorrect(m);
+}
+
+function dnalRenderEvidenceList() {
+  var m = dnalGetMission();
+  var list = dnalEl('dnal-evidence-list');
+  if (!list) return;
+  var basesFound = ['A', 'T', 'C', 'G'].filter(function (b) { return m.flags.bases[b]; }).length;
+  var quizCount = m.flags.quizCorrect.filter(function (v) { return v; }).length;
+  var rows = [
+    { key: 'brief', done: m.flags.brief, label: 'Case file reviewed' },
+    { key: 'rotated', done: m.flags.rotated, label: 'Hologram rotated' },
+    { key: 'zoomed', done: m.flags.zoomed, label: 'Hologram zoomed' },
+    { key: 'bases', done: basesFound === 4, label: 'Bases identified (' + basesFound + '/4)' },
+    { key: 'pairing', done: m.flags.pairingDone, label: 'Complement strand built' },
+    { key: 'quiz', done: dnalQuizAllCorrect(m), label: 'Questions correct (' + quizCount + '/4)' }
+  ];
+  var html = '';
+  rows.forEach(function (row) {
+    html += '<li class="' + (row.done ? 'is-done' : '') + '"><span class="dnal-obj-ico">' + (row.done ? '✅' : '⬜') + '</span><span>' + row.label + '</span></li>';
+  });
+  list.innerHTML = html;
+
+  var gate = dnalEl('dnal-gate');
+  if (gate) {
+    if (dnalConclusionUnlocked(m)) {
+      gate.classList.add('is-open');
+      gate.textContent = '✅ Evidence complete — you may submit a conclusion. Your data: all four bases identified, S1′ = T A C G G A T C built, all questions answered.';
+    } else {
+      gate.classList.remove('is-open');
+      var missing = [];
+      if (!dnalHoloComplete(m)) missing.push('finish the hologram tasks');
+      if (!m.flags.pairingDone) missing.push('build the complementary strand');
+      if (!dnalQuizAllCorrect(m)) missing.push('answer the analysis questions');
+      gate.textContent = '⏳ Gather more evidence before concluding: ' + missing.join(', ') + '.';
+    }
+  }
+
+  var holoProg = dnalEl('dnal-holo-progress');
+  if (holoProg) holoProg.textContent = 'Identification: ' + (m.flags.rotated ? 1 : 0) + (m.flags.zoomed ? 1 : 0) + '+' + basesFound + ' / 6 tasks';
+
+  var quizProg = dnalEl('dnal-quiz-progress');
+  if (quizProg) quizProg.textContent = 'Questions: ' + quizCount + ' / 4';
+}
+
+function dnalRenderTopMeta() {
+  var m = dnalGetMission();
+  var ev = dnalEl('dnal-meta-evidence');
+  if (ev) ev.textContent = '🔬 Evidence: ' + dnalEvidenceCount(m);
+}
+
+/* ---------- Pairing challenge ---------- */
+
+var dnalPairSlots = [];
+
+function dnalRestorePairSlots(m) {
+  if (!Array.isArray(m.pairSlots)) m.pairSlots = [];
+  if (dnalPairSlots.length === 0 && m.pairSlots.length > 0) {
+    dnalPairSlots = m.pairSlots.slice(0, DNAL_S1.length);
+    for (var i = dnalPairSlots.length - 1; i >= 0; i--) {
+      if (dnalPairSlots[i]) { dnalPairSlots._lastPlaced = i; break; }
+    }
+  }
+}
+
+function dnalRenderPairing() {
+  var m = dnalGetMission();
+  dnalRestorePairSlots(m);
+  var slots = dnalPairSlots;
+  var sourceRow = dnalEl('dnal-seq-source');
+  if (sourceRow) {
+    var html = '<span class="dnal-dirlabel">S1 5′→3′</span>';
+    for (var i = 0; i < DNAL_S1.length; i++) {
+      var b = DNAL_S1[i];
+      html += '<span class="dnal-seqcell" style="color:#0f172a;background:#' + DNAL_COLORS[b].toString(16).padStart(6, '0') + '">' + b + '</span>';
+    }
+    sourceRow.innerHTML = html;
+  }
+  dnalRenderTargetRow();
+  var feedback = dnalEl('dnal-pair-feedback');
+  if (feedback) {
+    if (m.flags.pairingDone) {
+      feedback.className = 'dnal-pair-feedback is-ok';
+      feedback.textContent = '✅ Complementary strand complete: S1′ = T A C G G A T C. Evidence logged!';
+    } else {
+      var nextIdx = -1;
+      for (var j = 0; j < 8; j++) { if (!slots[j]) { nextIdx = j; break; } }
+      feedback.className = 'dnal-pair-feedback';
+      feedback.textContent = nextIdx === -1
+        ? 'Select a base to fill the strand.'
+        : 'Select a base to fill slot ' + (nextIdx + 1) + ' of 8.';
+    }
+  }
+}
+
+function dnalRenderTargetRow() {
+  var m = dnalGetMission();
+  var targetRow = dnalEl('dnal-seq-target');
+  if (!targetRow) return;
+  var slots = dnalPairSlots;
+  var html = '<span class="dnal-dirlabel">S1′ 3′←5′</span>';
+  for (var i = 0; i < DNAL_S1.length; i++) {
+    var want = dnalComplement(DNAL_S1[i]);
+    var got = slots[i];
+    if (got) {
+      var isJust = !m.flags.pairingDone && i === slots._lastPlaced;
+      html += '<span class="dnal-seqcell dnal-c-' + got + (isJust ? ' is-just' : '') + '" style="color:#0f172a;background:#' + DNAL_COLORS[got].toString(16).padStart(6, '0') + '">' + got + '</span>';
+    } else {
+      html += '<span class="dnal-seqcell is-empty">' + (i + 1) + '</span>';
+    }
+  }
+  targetRow.innerHTML = html;
+}
+
+function dnalComplement(base) {
+  return base === 'A' ? 'T' : base === 'T' ? 'A' : base === 'C' ? 'G' : 'C';
+}
+
+function dnalPlaceBase(letter) {
+  var m = dnalGetMission();
+  if (m.flags.pairingDone) return;
+  dnalRestorePairSlots(m);
+  var slots = dnalPairSlots;
+  var nextIdx = -1;
+  for (var i = 0; i < 8; i++) { if (!slots[i]) { nextIdx = i; break; } }
+  if (nextIdx === -1) return;
+  var want = dnalComplement(DNAL_S1[nextIdx]);
+  var feedback = dnalEl('dnal-pair-feedback');
+  if (letter === want) {
+    slots[nextIdx] = letter;
+    slots._lastPlaced = nextIdx;
+    m.pairSlots = slots.slice(0, DNAL_S1.length);
+    dnalSetMission(m);
+    var pairName = 'A↔T';
+    var bondNote = '2 hydrogen bonds';
+    if (letter === 'C' || letter === 'G') { pairName = 'C↔G'; bondNote = '3 hydrogen bonds'; }
+    if (feedback) {
+      feedback.className = 'dnal-pair-feedback is-ok';
+      feedback.textContent = '✅ ' + DNAL_S1[nextIdx] + ' → ' + letter + ' (' + pairName + ', ' + bondNote + '). Slot ' + (nextIdx + 1) + ' locked.';
+    }
+    if (nextIdx === 7) {
+      dnalCompletePairing(m);
+    } else {
+      feedback.textContent += ' Next: slot ' + (nextIdx + 2) + '.';
+    }
+    dnalRenderTargetRow();
+  } else {
+    if (feedback) {
+      feedback.className = 'dnal-pair-feedback is-no';
+      feedback.textContent = '❌ ' + letter + ' does not pair with ' + DNAL_S1[nextIdx] + '. Rule check: ' +
+        (DNAL_S1[nextIdx] === 'A' || DNAL_S1[nextIdx] === 'T'
+          ? 'A↔T (two hydrogen bonds) — try thymine or adenine.'
+          : 'C↔G (three hydrogen bonds) — try cytosine or guanine.');
+    }
+    var cell = dnalEl('dnal-seq-target');
+    if (cell) {
+      cell.classList.remove('is-wrong');
+      void cell.offsetWidth; // restart animation
+      cell.classList.add('is-wrong');
+    }
+  }
+}
+
+function dnalCompletePairing(m) {
+  m.flags.pairingDone = true;
+  m.stage = Math.max(m.stage, 2);
+  dnalSetMission(m);
+  dnalLogEvidence('🧪', 'Completed base-pairing challenge: S1′ = T A C G G A T C');
+  dnalToast('Pairing challenge complete! Evidence logged.');
+  dnalRenderStepBar();
+  dnalRenderEvidenceList();
+}
+
+function dnalResetPairing() {
+  var m = dnalGetMission();
+  if (m.flags.pairingDone) return;
+  dnalPairSlots = [];
+  m.pairSlots = [];
+  dnalSetMission(m);
+  dnalRenderPairing();
+}
+
+/* ---------- Quiz ---------- */
+
+function dnalRenderQuiz() {
+  var holder = dnalEl('dnal-quiz-holder');
+  if (!holder || holder.getAttribute('data-built') === '1') return;
+  var html = '';
+  DNAL_QUIZ.forEach(function (item, qIdx) {
+    html += '<div class="dnal-quiz-item" data-dnal-quiz="' + qIdx + '">' +
+      '<p class="dnal-quiz-q">' + dnalEscapeHtml(item.q) + '</p>' +
+      '<div class="dnal-quiz-opts">';
+    item.opts.forEach(function (opt, oIdx) {
+      html += '<button type="button" class="dnal-quiz-opt" data-dnal-answer="' + qIdx + ':' + oIdx + '">' + dnalEscapeHtml(opt.t) + '</button>';
+    });
+    html += '</div><div class="dnal-quiz-fb" data-dnal-fb="' + qIdx + '"></div></div>';
+  });
+  holder.innerHTML = html;
+  holder.setAttribute('data-built', '1');
+  dnalRestoreQuizState();
+}
+
+function dnalRestoreQuizState() {
+  var m = dnalGetMission();
+  DNAL_QUIZ.forEach(function (item, qIdx) {
+    if (!m.flags.quizCorrect[qIdx]) return;
+    var itemEl = document.querySelector('[data-dnal-quiz="' + qIdx + '"]');
+    if (!itemEl) return;
+    var fb = itemEl.querySelector('[data-dnal-fb]');
+    fb.className = 'dnal-quiz-fb is-show is-ok';
+    fb.textContent = '✅ ' + item.opts.filter(function (o) { return o.ok; })[0].fb;
+    var buttons = itemEl.querySelectorAll('.dnal-quiz-opt');
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].disabled = true;
+      if (DNAL_QUIZ[qIdx].opts[b] && DNAL_QUIZ[qIdx].opts[b].ok) buttons[b].classList.add('is-correct');
+    }
+  });
+}
+
+function dnalAnswerQuiz(qIdx, oIdx) {
+  var m = dnalGetMission();
+  if (m.flags.quizCorrect[qIdx]) return;
+  var item = DNAL_QUIZ[qIdx];
+  var opt = item.opts[oIdx];
+  var itemEl = document.querySelector('[data-dnal-quiz="' + qIdx + '"]');
+  if (!itemEl) return;
+  var fb = itemEl.querySelector('[data-dnal-fb]');
+  var buttons = itemEl.querySelectorAll('.dnal-quiz-opt');
+  if (opt.ok) {
+    buttons[oIdx].classList.add('is-correct');
+    for (var b = 0; b < buttons.length; b++) buttons[b].disabled = true;
+    fb.className = 'dnal-quiz-fb is-show is-ok';
+    fb.textContent = '✅ ' + opt.fb;
+    m.flags.quizCorrect[qIdx] = true;
+    m.stage = Math.max(m.stage, 3);
+    dnalSetMission(m);
+    if (dnalQuizAllCorrect(m)) {
+      dnalLogEvidence('📝', 'Answered all analysis questions correctly');
+      dnalToast('All questions answered — final conclusion unlocked!');
+    }
+    dnalRenderStepBar();
+    dnalRenderEvidenceList();
+  } else {
+    buttons[oIdx].classList.add('is-wrongpick');
+    fb.className = 'dnal-quiz-fb is-show is-no';
+    fb.textContent = '💡 ' + opt.fb + ' Try again — wrong answers never end the mission.';
+    setTimeout(function () {
+      buttons[oIdx].classList.remove('is-wrongpick');
+    }, 1800);
+  }
+}
+
+/* ---------- Final conclusion ---------- */
+
+function dnalRenderFinal() {
+  var holder = dnalEl('dnal-final-holder');
+  if (!holder || holder.getAttribute('data-built') === '1') return;
+  var html = '<label class="dnal-h3" style="display:block" for="dnal-hypothesis">Your hypothesis (optional, saved to notebook)</label>' +
+    '<input class="dnal-nb-input" id="dnal-hypothesis" maxlength="180" style="width:100%" ' +
+    'placeholder="e.g., Sample X-7 contains a DNA-like code because…">' +
+    '<p class="dnal-h3" style="margin-top:14px">Choose the conclusion supported by the evidence:</p>' +
+    '<div class="dnal-quiz-opts">';
+  DNAL_FINAL_OPTS.forEach(function (opt, idx) {
+    html += '<button type="button" class="dnal-quiz-opt" data-dnal-conclude="' + idx + '">' + dnalEscapeHtml(opt.t) + '</button>';
+  });
+  html += '</div><div class="dnal-quiz-fb" id="dnal-final-fb"></div>';
+  holder.innerHTML = html;
+  holder.setAttribute('data-built', '1');
+  var m = dnalGetMission();
+  if (m.hypothesis) dnalEl('dnal-hypothesis').value = m.hypothesis;
+}
+
+function dnalSaveHypothesis() {
+  var input = dnalEl('dnal-hypothesis');
+  if (!input || !input.value.trim()) return;
+  var m = dnalGetMission();
+  var text = input.value.trim();
+  if (text !== m.hypothesis) {
+    m.hypothesis = text;
+    dnalSetMission(m);
+    dnalLogEvidence('💭', 'Hypothesis recorded: “' + text + '”');
+  }
+}
+
+function dnalSubmitConclusion(idx) {
+  var m = dnalGetMission();
+  if (m.flags.concluded) return;
+  if (!dnalConclusionUnlocked(m)) {
+    dnalToast('The evidence checklist must be complete before you submit a conclusion.');
+    return;
+  }
+  dnalSaveHypothesis();
+  var opt = DNAL_FINAL_OPTS[idx];
+  var fb = dnalEl('dnal-final-fb');
+  if (opt.ok) {
+    var buttons = document.querySelectorAll('[data-dnal-conclude]');
+    for (var b = 0; b < buttons.length; b++) buttons[b].disabled = true;
+    buttons[idx].classList.add('is-correct');
+    fb.className = 'dnal-quiz-fb is-show is-ok';
+    fb.textContent = '🎉 ' + opt.fb;
+    dnalCompleteMission(m);
+  } else {
+    fb.className = 'dnal-quiz-fb is-show is-no';
+    fb.textContent = '🧭 Not supported by the evidence. ' + opt.fb + ' Review the checklist and try again — the mission continues.';
+    dnalLogEvidence('🧭', 'Conclusion attempt reviewed: evidence did not support it');
+  }
+}
+
+function dnalCompleteMission(m) {
+  m.flags.concluded = true;
+  m.completed = true;
+  m.completedAt = new Date().toISOString();
+  m.stage = 4;
+  dnalSetMission(m);
+  dnalLogEvidence('🏅', 'Final conclusion submitted — Mission 1 complete');
+  dnalEl('dnal-stat-evidence').textContent = String(dnalEvidenceCount(m));
+  dnalEl('dnal-stat-hints').textContent = String(m.hintsUsed);
+  dnalStopHoloLoop();
+  setTimeout(function () {
+    dnalShowScreen('complete');
+  }, 700);
+}
+
+function dnalClearActivityUI() {
+  var quizHolder = dnalEl('dnal-quiz-holder');
+  if (quizHolder) { quizHolder.removeAttribute('data-built'); quizHolder.innerHTML = ''; }
+  var finalHolder = dnalEl('dnal-final-holder');
+  if (finalHolder) { finalHolder.removeAttribute('data-built'); finalHolder.innerHTML = ''; }
+  var hintBox = dnalEl('dnal-hintbox');
+  if (hintBox) { hintBox.classList.remove('is-show'); hintBox.innerHTML = ''; }
+  var pairFeedback = dnalEl('dnal-pair-feedback');
+  if (pairFeedback) {
+    pairFeedback.className = 'dnal-pair-feedback';
+    pairFeedback.textContent = 'Select a base to fill slot 1 of 8.';
+  }
+}
+
+function dnalReplayMission() {
+  var fresh = dnalFreshMissionState();
+  fresh.completed = true; // keep the badge; activity progress resets
+  fresh.completedAt = dnalGetMission().completedAt;
+  dnalSetMission(fresh);
+  dnalPairSlots = [];
+  dnalClearActivityUI();
+  dnalHoloResetEvidence();
+  dnalRenderMissionBoard();
+  dnalOpenMission();
+}
+
+/* ---------- Notebook ---------- */
+
+function dnalRenderNotebook() {
+  var m = dnalGetMission();
+  var list = dnalEl('dnal-nb-list');
+  if (!list) return;
+  var entries = [];
+  entries.push({ ico: '🧬', text: 'Case assigned: identify whether Sample X-7 carries a genetic code, and decode strand S1.', time: 'Case opened' });
+  m.evidence.forEach(function (e) { entries.push(e); });
+  m.notes.forEach(function (n) { entries.push({ ico: '✏️', text: n.text, time: n.time, user: true }); });
+  var html = '';
+  entries.forEach(function (e) {
+    html += '<div class="dnal-nb-entry' + (e.user ? ' is-user' : '') + '">' +
+      '<span class="dnal-nb-ico">' + (e.ico || '✏️') + '</span>' +
+      '<div>' + dnalEscapeHtml(e.text) + '<span class="dnal-nb-time">' + dnalEscapeHtml(e.time || '') + '</span></div>' +
+      '</div>';
+  });
+  if (entries.length === 1) {
+    html += '<div class="dnal-nb-entry"><span class="dnal-nb-ico">🧬</span><div>Begin the investigation to collect evidence.</div></div>';
+  }
+  list.innerHTML = html;
+  list.scrollTop = list.scrollHeight;
+}
+
+function dnalToggleNotebook(forceOpen) {
+  var nb = dnalEl('dnal-notebook');
+  if (!nb) return;
+  var open = typeof forceOpen === 'boolean' ? forceOpen : !nb.classList.contains('is-open');
+  nb.classList.toggle('is-open', open);
+  if (open) {
+    dnalRenderNotebook();
+    var input = dnalEl('dnal-nb-input');
+    if (input && window.matchMedia('(min-width: 720px)').matches) input.focus();
+  }
+}
+
+function dnalSubmitNote() {
+  var input = dnalEl('dnal-nb-input');
+  if (!input || !input.value.trim()) return;
+  var m = dnalGetMission();
+  m.notes.push({ text: input.value.trim(), time: dnalNowLabel() });
+  dnalSetMission(m);
+  input.value = '';
+  dnalRenderNotebook();
+  dnalToast('Observation logged to notebook.');
+}
+
+/* ---------- Hints ---------- */
+
+function dnalShowHint() {
+  var m = dnalGetMission();
+  m.hintsUsed++;
+  dnalSetMission(m);
+  var box = dnalEl('dnal-hintbox');
+  if (box) {
+    box.innerHTML = '<strong>💡 Hint:</strong> ' + dnalEscapeHtml(DNAL_HINTS[dnalCurrentStep] || DNAL_HINTS[0]);
+    box.classList.add('is-show');
+  }
+}
+
+/* ==========================================================================
+   Part 4 — Interactive DNA hologram: dedicated Three.js scene (r128 API),
+   custom rotate/zoom controls, raycast base identification, 2D fallback.
+   Runs its own render loop and owns its own renderer; the main laboratory
+   scene, camera and loop are never touched.
+   ========================================================================== */
+
+var dnalHolo = {
+  ready: false,
+  failed: false,
+  renderer: null,
+  scene: null,
+  camera: null,
+  dnaGroup: null,
+  baseMeshes: [],      // clickable base cylinders
+  highlightSel: null,  // highlight sphere on the clicked base
+  highlightPartner: null,
+  rafId: 0,
+  running: false,
+  spin: true,
+  dragging: false,
+  dragDistance: 0,
+  rotateAccum: 0,
+  pointers: new Map(),
+  pinchStartDist: 0,
+  pinchZoomed: false,
+  lastPointer: { x: 0, y: 0 },
+  raycaster: null,
+  resizeObserver: null,
+  clockStart: 0
+};
+
+function dnalHoloEnsureContainerSize() {
+  var holder = dnalEl('dnal-holo');
+  if (!holder) return { w: 320, h: 300 };
+  var rect = holder.getBoundingClientRect();
+  return { w: Math.max(10, Math.round(rect.width)), h: Math.max(10, Math.round(rect.height)) };
+}
+
+function dnalCanvasLetterTexture(text, colorCss) {
+  var canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 64;
+  var ctx = canvas.getContext('2d');
+  ctx.font = 'bold 44px ui-sans-serif, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = colorCss;
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = colorCss;
+  ctx.fillText(text, 64, 34);
+  var texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function dnalHoloBuildScene() {
+  var size = dnalHoloEnsureContainerSize();
+  var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(size.w, size.h, false);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  var holder = dnalEl('dnal-holo');
+  var canvas = renderer.domElement;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  holder.insertBefore(canvas, holder.firstChild);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04070d);
+  scene.fog = new THREE.Fog(0x04070d, 16, 34);
+
+  var camera = new THREE.PerspectiveCamera(48, size.w / Math.max(1, size.h), 0.1, 100);
+  camera.position.set(0, 0, 14.5);
+
+  scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x0b1220, 0.6));
+  var dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+  dirLight.position.set(5, 8, 6);
+  scene.add(dirLight);
+  var cyanLight = new THREE.PointLight(0x22d3ee, 1.0, 45);
+  cyanLight.position.set(-7, 4, 7);
+  scene.add(cyanLight);
+  var greenLight = new THREE.PointLight(0x34d399, 0.7, 45);
+  greenLight.position.set(7, -5, -6);
+  scene.add(greenLight);
+
+  // Hologram platform: disc + rotating rings + polar grid.
+  var platform = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.6, 3.9, 0.22, 48),
+    new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.6, roughness: 0.45, emissive: 0x0a2540, emissiveIntensity: 0.35 })
+  );
+  platform.position.y = -6.6;
+  scene.add(platform);
+  var ringMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5 });
+  var ring1 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.035, 8, 72), ringMat);
+  ring1.rotation.x = Math.PI / 2;
+  ring1.position.y = -6.45;
+  scene.add(ring1);
+  var ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.02, 8, 72), ringMat.clone());
+  ring2.material.color = new THREE.Color(0x34d399);
+  ring2.rotation.x = Math.PI / 2;
+  ring2.position.y = -6.4;
+  scene.add(ring2);
+  var grid = new THREE.PolarGridHelper(4.4, 12, 5, 64, 0x155e75, 0x155e75);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.35;
+  grid.position.y = -6.48;
+  scene.add(grid);
+
+  // DNA double helix (B-form proportions: ~10.5 base pairs per turn).
+  var dna = new THREE.Group();
+  var RUNGS = 22;
+  var RISE = 0.5;
+  var RADIUS = 1.05;
+  var TWIST = (Math.PI * 2) / 10.5;
+  var backboneMat = new THREE.MeshStandardMaterial({ color: 0xc7d2de, metalness: 0.7, roughness: 0.32 });
+  var baseMats = {};
+  Object.keys(DNAL_COLORS).forEach(function (letter) {
+    baseMats[letter] = new THREE.MeshStandardMaterial({
+      color: DNAL_COLORS[letter],
+      metalness: 0.2,
+      roughness: 0.38,
+      emissive: DNAL_COLORS[letter],
+      emissiveIntensity: 0.16
+    });
+  });
+  var bondMat = new THREE.MeshBasicMaterial({ color: 0xe8f6ff });
+  var sphereGeo = new THREE.SphereGeometry(0.085, 16, 12);
+  var backboneGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 8);
+  var baseGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 10);
+  var bondGeo = new THREE.SphereGeometry(0.032, 8, 8);
+  var up = new THREE.Vector3(0, 1, 0);
+
+  function addOrientedCylinder(group, geo, mat, from, to) {
+    var dir = new THREE.Vector3().subVectors(to, from);
+    var len = dir.length();
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(from).addScaledVector(dir, 0.5);
+    mesh.scale.set(1, len, 1);
+    mesh.quaternion.setFromUnitVectors(up, dir.clone().normalize());
+    group.add(mesh);
+    return mesh;
+  }
+
+  // Simplified synthetic strand: tile the sequencer readout around the helix.
+  var strandSequence = '';
+  while (strandSequence.length < RUNGS) strandSequence += DNAL_S1;
+  strandSequence = strandSequence.slice(0, RUNGS);
+
+  dnalHolo.baseMeshes.length = 0;
+  var prev = [null, null];
+  for (var i = 0; i < RUNGS; i++) {
+    var angle = i * TWIST;
+    var y = -((RUNGS - 1) * RISE) / 2 + i * RISE;
+    var letter = strandSequence[i];
+    var partner = dnalComplement(letter);
+    for (var s = 0; s < 2; s++) {
+      var baseLetter = s === 0 ? letter : partner;
+      var a = angle + (s === 0 ? 0 : Math.PI);
+      var x = Math.cos(a) * RADIUS;
+      var z = Math.sin(a) * RADIUS;
+      var nodePos = new THREE.Vector3(x, y, z);
+      var node = new THREE.Mesh(sphereGeo, backboneMat);
+      node.position.copy(nodePos);
+      dna.add(node);
+      if (prev[s]) addOrientedCylinder(dna, backboneGeo, backboneMat, prev[s], nodePos);
+      prev[s] = nodePos.clone();
+
+      // Base rung: from the backbone node toward the axis.
+      var inner = new THREE.Vector3(x * 0.14, y, z * 0.14);
+      var baseMesh = addOrientedCylinder(dna, baseGeo, baseMats[baseLetter], nodePos, inner);
+      baseMesh.userData = { letter: baseLetter, rung: i, strand: s, pairId: 'rung-' + i, kind: 'base' };
+      dnalHolo.baseMeshes.push(baseMesh);
+    }
+    // Hydrogen bond dots at the axis (2 for A–T, 3 for C–G — real chemistry).
+    var bondCount = (letter === 'A' || letter === 'T') ? 2 : 3;
+    for (var b = 0; b < bondCount; b++) {
+      var dot = new THREE.Mesh(bondGeo, bondMat);
+      dot.position.set(0, y + (b - (bondCount - 1) / 2) * 0.07, 0);
+      dna.add(dot);
+    }
+  }
+
+  // 5'/3' direction markers — the two strands run antiparallel, so strand 0
+  // reads 5'→3' upward while strand 1 reads 3'→5' upward.
+  function addEndSprite(text, colorCss, angle, y) {
+    var sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dnalCanvasLetterTexture(text, colorCss), transparent: true, depthWrite: false
+    }));
+    sprite.scale.set(0.85, 0.42, 1);
+    sprite.position.set(Math.cos(angle) * (RADIUS + 0.42), y, Math.sin(angle) * (RADIUS + 0.42));
+    dna.add(sprite);
+  }
+  var topAngle = (RUNGS - 1) * TWIST;
+  var topY = ((RUNGS - 1) * RISE) / 2 + 0.55;
+  var botY = -((RUNGS - 1) * RISE) / 2 - 0.55;
+  addEndSprite("5'", '#7dd3fc', 0, botY);            // strand 0 start (bottom)
+  addEndSprite("3'", '#7dd3fc', topAngle, topY);     // strand 0 end (top)
+  addEndSprite("3'", '#a5b4fc', Math.PI, botY);      // strand 1 start (bottom)
+  addEndSprite("5'", '#a5b4fc', topAngle + Math.PI, topY); // strand 1 end (top)
+
+  scene.add(dna);
+
+  // Selection highlights.
+  var highlightGeo = new THREE.SphereGeometry(0.17, 14, 12);
+  dnalHolo.highlightSel = new THREE.Mesh(highlightGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false }));
+  dnalHolo.highlightPartner = new THREE.Mesh(highlightGeo.clone(), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.8, depthTest: false }));
+  dnalHolo.highlightSel.visible = false;
+  dnalHolo.highlightPartner.visible = false;
+  scene.add(dnalHolo.highlightSel);
+  scene.add(dnalHolo.highlightPartner);
+
+  dnalHolo.renderer = renderer;
+  dnalHolo.scene = scene;
+  dnalHolo.camera = camera;
+  dnalHolo.dnaGroup = dna;
+  dnalHolo.raycaster = new THREE.Raycaster();
+  dnalHolo.ready = true;
+  dnalHolo.clockStart = performance.now();
+
+  if (typeof ResizeObserver !== 'undefined' && holder) {
+    dnalHolo.resizeObserver = new ResizeObserver(function () { dnalHoloResize(); });
+    dnalHolo.resizeObserver.observe(holder);
+  }
+  dnalHoloBindControls(canvas, holder);
+}
+
+function dnalHoloResize() {
+  if (!dnalHolo.ready) return;
+  var size = dnalHoloEnsureContainerSize();
+  dnalHolo.renderer.setSize(size.w, size.h, false);
+  dnalHolo.camera.aspect = size.w / Math.max(1, size.h);
+  dnalHolo.camera.updateProjectionMatrix();
+}
+
+/* ---------- Interaction controls (custom, touch + mouse) ---------- */
+
+function dnalHoloBindControls(canvas) {
+  canvas.addEventListener('pointerdown', function (e) {
+    try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (_) { /* capture is best-effort */ }
+    dnalHolo.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dnalHolo.pointers.size === 1) {
+      dnalHolo.dragging = true;
+      dnalHolo.dragDistance = 0;
+      dnalHolo.lastPointer = { x: e.clientX, y: e.clientY };
+    } else if (dnalHolo.pointers.size === 2) {
+      var pts = Array.from(dnalHolo.pointers.values());
+      dnalHolo.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener('pointermove', function (e) {
+    if (!dnalHolo.pointers.has(e.pointerId)) return;
+    var prev = dnalHolo.pointers.get(e.pointerId);
+    dnalHolo.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dnalHolo.pointers.size === 2 && dnalHolo.pinchStartDist > 0) {
+      var pts = Array.from(dnalHolo.pointers.values());
+      var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      var delta = dist / dnalHolo.pinchStartDist;
+      if (Math.abs(delta - 1) > 0.08) dnalHoloMarkZoomed();
+      dnalHoloApplyZoom(-(delta - 1) * 10);
+      dnalHolo.pinchStartDist = dist;
+      return;
+    }
+    if (!dnalHolo.dragging) return;
+    var dx = e.clientX - dnalHolo.lastPointer.x;
+    var dy = e.clientY - dnalHolo.lastPointer.y;
+    dnalHolo.lastPointer = { x: e.clientX, y: e.clientY };
+    dnalHolo.dragDistance += Math.abs(dx) + Math.abs(dy);
+    if (dnalHolo.dragDistance > 8) {
+      dnalHolo.dnaGroup.rotation.y += dx * 0.0062;
+      dnalHolo.dnaGroup.rotation.x = Math.max(-0.65, Math.min(0.65, dnalHolo.dnaGroup.rotation.x + dy * 0.0042));
+      dnalHolo.rotateAccum += Math.abs(dx) * 0.0062 + Math.abs(dy) * 0.0042;
+      if (dnalHolo.rotateAccum > 0.35) dnalHoloMarkRotated();
+    }
+  });
+
+  function endPointer(e) {
+    var hadPointer = dnalHolo.pointers.has(e.pointerId);
+    dnalHolo.pointers.delete(e.pointerId);
+    if (dnalHolo.pointers.size === 0) {
+      if (dnalHolo.dragging && hadPointer && dnalHolo.dragDistance < 7) dnalHoloHandleTap(e);
+      dnalHolo.dragging = false;
+      dnalHolo.pinchStartDist = 0;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    dnalHoloApplyZoom(e.deltaY * 0.012);
+    dnalHoloMarkZoomed();
+  }, { passive: false });
+}
+
+function dnalHoloApplyZoom(delta) {
+  if (!dnalHolo.ready) return;
+  var z = Math.max(7.5, Math.min(22, dnalHolo.camera.position.z + delta));
+  dnalHolo.camera.position.z = z;
+}
+
+function dnalHoloHandleTap(e) {
+  if (!dnalHolo.ready) return;
+  var rect = dnalHolo.renderer.domElement.getBoundingClientRect();
+  var ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+    -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1
+  );
+  dnalHolo.raycaster.setFromCamera(ndc, dnalHolo.camera);
+  var hits = dnalHolo.raycaster.intersectObjects(dnalHolo.baseMeshes, false);
+  if (hits.length > 0) {
+    var userData = hits[0].object.userData;
+    dnalHoloIdentify(userData.letter, userData.rung, userData.strand);
+  }
+}
+
+/* ---------- Evidence hooks ---------- */
+
+function dnalHoloMarkRotated() {
+  var m = dnalGetMission();
+  if (m.flags.rotated) return;
+  m.flags.rotated = true;
+  dnalSetMission(m);
+  dnalLogEvidence('🌀', 'Rotated the DNA hologram — two twisted sugar-phosphate strands visible');
+  dnalRenderEvidenceList();
+  dnalRenderStepBar();
+}
+
+function dnalHoloMarkZoomed() {
+  var m = dnalGetMission();
+  if (m.flags.zoomed) return;
+  m.flags.zoomed = true;
+  dnalSetMission(m);
+  dnalLogEvidence('🔎', 'Zoomed in — each rung is a pair of bases joined at the axis');
+  dnalRenderEvidenceList();
+  dnalRenderStepBar();
+}
+
+function dnalHoloIdentify(letter, rung, strand) {
+  var info = DNAL_BASE_INFO[letter];
+  var m = dnalGetMission();
+  var firstTime = !m.flags.bases[letter];
+  if (firstTime) {
+    m.flags.bases[letter] = true;
+    dnalSetMission(m);
+    dnalLogEvidence('🧬', 'Identified base ' + letter + ' — ' + info.name + ' (' + letter + ' pairs with ' + info.pairs + ')');
+    if (m.flags.bases.A && m.flags.bases.T && m.flags.bases.C && m.flags.bases.G) {
+      dnalLogEvidence('🧬', 'All four DNA bases logged: A, T, C, G');
+      dnalToast('All four bases identified!');
+    }
+    dnalRenderStepBar();
+  }
+  dnalRenderEvidenceList();
+
+  // Info card.
+  var card = dnalEl('dnal-baseinfo');
+  if (card) {
+    var hex = '#' + DNAL_COLORS[letter].toString(16).padStart(6, '0');
+    card.innerHTML = '<span class="dnal-bigletter dnal-c-' + letter + '" style="color:' + hex + '">' + letter + '</span>' +
+      '<strong>' + info.name + '</strong> — ' + info.blurb +
+      ' On the opposite strand at this rung sits <strong>' + info.pairs + '</strong> (highlighted in blue).';
+  }
+
+  // Highlight the clicked base and its partner.
+  var selBase = null;
+  var partnerBase = null;
+  dnalHolo.baseMeshes.forEach(function (mesh) {
+    if (mesh.userData.rung === rung) {
+      if (mesh.userData.strand === strand) selBase = mesh;
+      else partnerBase = mesh;
+    }
+  });
+  if (selBase) {
+    dnalHolo.highlightSel.visible = true;
+    dnalHolo.highlightSel.material.color.set(DNAL_COLORS[letter]);
+    selBase.add(dnalHolo.highlightSel); // parent to the base so it follows rotation
+    dnalHolo.highlightSel.position.set(0, 0, 0);
+  }
+  if (partnerBase) {
+    dnalHolo.highlightPartner.visible = true;
+    partnerBase.add(dnalHolo.highlightPartner);
+    dnalHolo.highlightPartner.position.set(0, 0, 0);
+  }
+
+  // Legend chips.
+  var chips = document.querySelectorAll('#dnal-legend .dnal-basechip');
+  for (var i = 0; i < chips.length; i++) {
+    if (chips[i].getAttribute('data-dnal-base') === letter) chips[i].classList.add('is-found');
+  }
+}
+
+function dnalHoloResetEvidence() {
+  dnalHolo.baseMeshes.length = 0; // rebuilt if needed (recreate on replay)
+  dnalHoloDispose();
+  dnalHolo.failed = false;
+  dnalHolo.pointers.clear();
+  dnalHolo.dragging = false;
+  dnalHolo.pinchStartDist = 0;
+  var holder = dnalEl('dnal-holo');
+  if (holder) holder.classList.remove('is-fallback');
+  var fallback = dnalEl('dnal-holo-fallback');
+  if (fallback) fallback.innerHTML = '';
+  var chips = document.querySelectorAll('#dnal-legend .dnal-basechip');
+  for (var i = 0; i < chips.length; i++) chips[i].classList.remove('is-found');
+  var card = dnalEl('dnal-baseinfo');
+  if (card) card.textContent = 'Click a colored rung in the hologram to identify a base. Each of the four bases must be logged once.';
+}
+
+/* ---------- Render loop ---------- */
+
+function dnalHoloLoop() {
+  dnalHolo.rafId = requestAnimationFrame(dnalHoloLoop);
+  if (!dnalHolo.ready || !dnalEl('dna-lab-overlay').classList.contains('dnal-open')) return;
+  var t = (performance.now() - dnalHolo.clockStart) / 1000;
+  // Render gating: the DNA scene does zero GPU work unless the hologram
+  // step is actually on screen (board / briefing / pairing / quiz stay idle).
+  var active = dnalCurrentScreen === 'mission' && dnalCurrentStep === 1;
+  if (dnalHolo.spin && active && !dnalHolo.dragging && dnalHolo.pointers.size === 0) {
+    dnalHolo.dnaGroup.rotation.y += 0.0034;
+  }
+  if (!active) return;
+  dnalHolo.dnaGroup.position.y = Math.sin(t * 0.7) * 0.1;
+  dnalHolo.highlightSel.material.opacity = 0.55 + Math.sin(t * 5) * 0.3;
+  dnalHolo.highlightPartner.material.opacity = 0.5 + Math.sin(t * 5 + 1) * 0.3;
+  dnalHolo.renderer.render(dnalHolo.scene, dnalHolo.camera);
+}
+
+function dnalEnsureHolo() {
+  var holder = dnalEl('dnal-holo');
+  if (!holder) return;
+  if (!dnalHolo.ready && !dnalHolo.failed) {
+    if (typeof THREE === 'undefined') {
+      dnalHoloShowFallback('The 3D engine (THREE.js) is still loading. Reopen this step in a moment.');
+      return;
+    }
+    try {
+      dnalHoloBuildScene();
+    } catch (err) {
+      dnalHolo.failed = true;
+      dnalHoloShowFallback('3D hologram unavailable on this device (' + (err && err.message ? err.message : 'WebGL error') + '). A 2D diagram has been provided instead.');
+    }
+  }
+  if (dnalHolo.ready) {
+    dnalHoloResize();
+    if (!dnalHolo.running) {
+      dnalHolo.running = true;
+      dnalHoloLoop();
+    }
+  }
+}
+
+function dnalStopHoloLoop() {
+  if (dnalHolo.running && dnalHolo.rafId) {
+    cancelAnimationFrame(dnalHolo.rafId);
+    dnalHolo.running = false;
+    dnalHolo.rafId = 0;
+  }
+}
+
+function dnalHoloDispose() {
+  dnalStopHoloLoop();
+  if (!dnalHolo.ready) return;
+  try {
+    if (dnalHolo.resizeObserver) { dnalHolo.resizeObserver.disconnect(); dnalHolo.resizeObserver = null; }
+    dnalHolo.renderer.domElement.remove();
+    dnalHolo.renderer.dispose();
+    dnalHolo.renderer.forceContextLoss && dnalHolo.renderer.forceContextLoss();
+  } catch (_) { /* dispose is best-effort */ }
+  dnalHolo.ready = false;
+  dnalHolo.renderer = null;
+  dnalHolo.scene = null;
+  dnalHolo.camera = null;
+  dnalHolo.dnaGroup = null;
+  dnalHolo.raycaster = null;
+  dnalHolo.highlightSel = null;
+  dnalHolo.highlightPartner = null;
+}
+
+function dnalHoloToggleSpin() {
+  dnalHolo.spin = !dnalHolo.spin;
+  var btn = dnalEl('dnal-btn-spin');
+  if (btn) {
+    btn.textContent = dnalHolo.spin ? '⏸ Spin' : '▶ Spin';
+    btn.setAttribute('aria-pressed', String(dnalHolo.spin));
+  }
+}
+
+function dnalHoloResetView() {
+  if (!dnalHolo.ready) return;
+  dnalHolo.dnaGroup.rotation.set(0, 0, 0);
+  dnalHolo.camera.position.set(0, 0, 14.5);
+  dnalHolo.highlightSel.visible = false;
+  dnalHolo.highlightPartner.visible = false;
+}
+
+/* ---------- 2D fallback (no WebGL / THREE) ---------- */
+
+function dnalHoloShowFallback(reason) {
+  var holder = dnalEl('dnal-holo');
+  if (!holder) return;
+  holder.classList.add('is-fallback');
+  var box = dnalEl('dnal-holo-fallback');
+  var canvas = document.createElement('canvas');
+  canvas.width = 520;
+  canvas.height = 420;
+  canvas.style.maxWidth = '90%';
+  canvas.style.touchAction = 'none';
+  box.innerHTML = '<p style="font-size:12px;color:#fbbf24;max-width:420px;line-height:1.55">⚠ ' + dnalEscapeHtml(reason) + '<br>2D schematic provided — tap a colored circle to identify a base; drag to examine; scroll to zoom.</p>';
+  box.appendChild(canvas);
+  var ctx = canvas.getContext('2d');
+  var scale = 1;
+  var dragDistance2D = 0;
+  var rotated2D = false;
+
+  function draw() {
+    ctx.fillStyle = '#04070d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.scale(scale, scale);
+    var rungs = 12;
+    var dots = [];
+    for (var i = 0; i < rungs; i++) {
+      var y = -180 + i * 33;
+      var wobble = Math.sin(i * 0.55 + (rotated2D ? 1.2 : 0)) * 60;
+      var x1 = -wobble;
+      var x2 = wobble;
+      var letter = DNAL_S1[i % DNAL_S1.length];
+      var partner = dnalComplement(letter);
+      ctx.strokeStyle = 'rgba(148,163,184,0.8)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x1 - 40, y); ctx.lineTo(x2 + 40, y); ctx.stroke();
+      var hex1 = '#' + DNAL_COLORS[letter].toString(16).padStart(6, '0');
+      var hex2 = '#' + DNAL_COLORS[partner].toString(16).padStart(6, '0');
+      ctx.fillStyle = hex1;
+      ctx.beginPath(); ctx.arc(x1 - 40, y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hex2;
+      ctx.beginPath(); ctx.arc(x2 + 40, y, 13, 0, Math.PI * 2); ctx.fill();
+      dots.push({ x: x1 - 40, y: y, letter: letter, hex: hex1 });
+      dots.push({ x: x2 + 40, y: y, letter: partner, hex: hex2 });
+    }
+    ctx.restore();
+    canvas._dots = dots;
+  }
+  draw();
+
+  canvas.addEventListener('pointerdown', function (e) { dragDistance2D = 0; canvas._p = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!canvas._p) return;
+    dragDistance2D += Math.abs(e.clientX - canvas._p.x) + Math.abs(e.clientY - canvas._p.y);
+    canvas._p = { x: e.clientX, y: e.clientY };
+    if (dragDistance2D > 24 && !rotated2D) {
+      rotated2D = true;
+      dnalHoloMarkRotated();
+      draw();
+    }
+  });
+  canvas.addEventListener('pointerup', function (e) {
+    if (dragDistance2D < 12) {
+      var rect = canvas.getBoundingClientRect();
+      var cx = (e.clientX - rect.left) * (canvas.width / rect.width) - canvas.width / 2;
+      var cy = (e.clientY - rect.top) * (canvas.height / rect.height) - canvas.height / 2;
+      var best = null, bestDist = 28;
+      (canvas._dots || []).forEach(function (dot) {
+        var d = Math.hypot(dot.x * scale - cx, dot.y * scale - cy);
+        if (d < bestDist) { best = dot; bestDist = d; }
+      });
+      if (best) dnalHoloIdentify(best.letter, -1, 0);
+    }
+    canvas._p = null;
+  });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    scale = Math.max(0.6, Math.min(2.2, scale - e.deltaY * 0.0012));
+    dnalHoloMarkZoomed();
+    draw();
+  }, { passive: false });
+}
+
+/* ==========================================================================
+   Part 5 — Boot: inject styles + overlay + header entry, bind events,
+   keyboard isolation, open/close lifecycle, public API.
+   NOTE: the DNAL_CSS array is generated by the build script from
+   part1_css.css (single source of truth for styling).
+   ========================================================================== */
+
+function dnalInjectStyles() {
+  if (dnalEl('dnal-style')) return;
+  var style = document.createElement('style');
+  style.id = 'dnal-style';
+  style.textContent = DNAL_CSS;
+  document.head.appendChild(style);
+}
+
+function dnalInjectOverlay() {
+  if (dnalEl('dna-lab-overlay')) return;
+  var host = document.createElement('div');
+  host.innerHTML = dnalBuildOverlayHtml();
+  document.body.appendChild(host.firstElementChild);
+}
+
+function dnalInjectEntryButton() {
+  if (dnalEl('dna-lab-entry-btn')) return;
+  var dashboardBtn = document.querySelector('header button[data-action="open-dashboard"]');
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'dna-lab-entry-btn';
+  button.setAttribute('aria-label', 'Open the DNA Discovery Lab');
+  button.title = 'DNA Discovery Lab: Genetic Detectives';
+  button.innerHTML = '<i class="fa-solid fa-dna" aria-hidden="true"></i> <span>DNA Lab</span>';
+  button.addEventListener('click', function () { DNALAB_open(); });
+  if (dashboardBtn && dashboardBtn.parentElement) {
+    dashboardBtn.parentElement.insertBefore(button, dashboardBtn);
+  } else {
+    document.body.appendChild(button);
+    button.style.position = 'fixed';
+    button.style.right = '12px';
+    button.style.bottom = '12px';
+    button.style.zIndex = '35';
+  }
+}
+
+/* ---------- Event wiring (all inside the overlay; no data-action usage,
+   so the laboratory's own delegated dispatcher is never triggered) ------- */
+
+function dnalKeyboardCapture(e) {
+  if (!DNALAB_isOpen()) return;
+  var overlay = dnalEl('dna-lab-overlay');
+  var target = e.target;
+  // Events inside the overlay are stopped by its own bubbling listeners.
+  // Capture events from anywhere else so focus cannot leak shortcuts to the lab.
+  if (overlay && target && overlay.contains(target)) return;
+  if (e.type === 'keydown' && e.key === 'Escape') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (dnalEl('dnal-notebook').classList.contains('is-open')) dnalToggleNotebook(false);
+    else DNALAB_close();
+    return;
+  }
+  e.stopImmediatePropagation();
+}
+
+function dnalBindEvents() {
+  var overlay = dnalEl('dna-lab-overlay');
+
+  overlay.addEventListener('click', function (e) {
+    var el = e.target instanceof Element ? e.target.closest('[data-dnal-go],[data-dnal-mission],[data-dnal-stepchip],[data-dnal-place],[data-dnal-clear],[data-dnal-answer],[data-dnal-conclude],[data-dnal-hint],[data-dnal-open-notebook],[data-dnal-replay],#dnal-btn-notebook,#dnal-btn-exit,#dnal-nb-close,#dnal-btn-spin,#dnal-btn-resetview') : null;
+    if (!el) return;
+    if (el.id === 'dnal-btn-exit') { DNALAB_close(); return; }
+    if (el.id === 'dnal-btn-notebook') { dnalToggleNotebook(); return; }
+    if (el.id === 'dnal-nb-close') { dnalToggleNotebook(false); return; }
+    if (el.id === 'dnal-btn-spin') { dnalHoloToggleSpin(); return; }
+    if (el.id === 'dnal-btn-resetview') { dnalHoloResetView(); return; }
+    if (el.hasAttribute('data-dnal-mission')) { dnalOpenMission(); return; }
+    if (el.hasAttribute('data-dnal-replay')) { dnalReplayMission(); return; }
+    if (el.hasAttribute('data-dnal-open-notebook')) { dnalToggleNotebook(true); return; }
+    if (el.hasAttribute('data-dnal-hint')) { dnalShowHint(); return; }
+    if (el.hasAttribute('data-dnal-go')) { dnalGoStep(el.getAttribute('data-dnal-go')); return; }
+    if (el.hasAttribute('data-dnal-stepchip')) { dnalGoStep(el.getAttribute('data-dnal-stepchip')); return; }
+    if (el.hasAttribute('data-dnal-place')) { dnalPlaceBase(el.getAttribute('data-dnal-place')); return; }
+    if (el.hasAttribute('data-dnal-clear')) { dnalResetPairing(); return; }
+    if (el.hasAttribute('data-dnal-answer')) {
+      var parts = el.getAttribute('data-dnal-answer').split(':');
+      dnalAnswerQuiz(Number(parts[0]), Number(parts[1]));
+      return;
+    }
+    if (el.hasAttribute('data-dnal-conclude')) { dnalSubmitConclusion(Number(el.getAttribute('data-dnal-conclude'))); return; }
+  });
+
+  overlay.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'dnal-nb-form') {
+      e.preventDefault();
+      dnalSubmitNote();
+    }
+  });
+
+  // Keyboard isolation: while the overlay is open, stop movement keys and
+  // other shortcuts from reaching the laboratory's window-level listeners.
+  overlay.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (dnalEl('dnal-notebook').classList.contains('is-open')) dnalToggleNotebook(false);
+      else DNALAB_close();
+      return;
+    }
+    // Stop propagation without preventing the default typing behavior.
+    e.stopPropagation();
+  });
+  overlay.addEventListener('keyup', function (e) { e.stopPropagation(); });
+  overlay.addEventListener('keypress', function (e) { e.stopPropagation(); });
+  window.addEventListener('keydown', dnalKeyboardCapture, true);
+  window.addEventListener('keyup', dnalKeyboardCapture, true);
+  window.addEventListener('keypress', dnalKeyboardCapture, true);
+}
+
+/* ---------- Open / close lifecycle ---------- */
+
+function DNALAB_open() {
+  var overlay = dnalEl('dna-lab-overlay');
+  if (!overlay) return;
+  overlay.classList.add('dnal-open');
+  dnalRenderMissionBoard();
+  if (dnalCurrentScreen === 'mission') dnalOpenMission();
+  else dnalShowScreen(dnalCurrentScreen);
+  dnalRenderTopMeta();
+  dnalRenderNotebook();
+  if (!overlay.hasAttribute('tabindex')) overlay.setAttribute('tabindex', '-1');
+  try { overlay.focus({ preventScroll: true }); } catch (_) { overlay.focus(); }
+}
+
+function DNALAB_close() {
+  var overlay = dnalEl('dna-lab-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('dnal-open');
+  dnalToggleNotebook(false);
+  dnalStopHoloLoop();
+  var active = document.activeElement;
+  if (active && overlay.contains(active) && active.blur) active.blur();
+}
+
+function DNALAB_isOpen() {
+  var overlay = dnalEl('dna-lab-overlay');
+  return !!(overlay && overlay.classList.contains('dnal-open'));
+}
+
+function DNALAB_getProgress() {
+  var m = dnalGetMission();
+  return {
+    mission1: {
+      completed: m.completed,
+      stage: m.stage,
+      evidenceCount: dnalEvidenceCount(m),
+      hintsUsed: m.hintsUsed,
+      basesIdentified: ['A', 'T', 'C', 'G'].filter(function (b) { return m.flags.bases[b]; }),
+      pairingDone: m.flags.pairingDone,
+      quizCorrect: m.flags.quizCorrect.slice(),
+      concluded: m.flags.concluded
+    }
+  };
+}
+
+function DNALAB_resetProgress() {
+  try { window.localStorage.removeItem(DNAL_STORE_KEY); } catch (_) { /* private mode */ }
+  dnalMemoryStore = null;
+  dnalPairSlots = [];
+  dnalCurrentStep = 0;
+  dnalClearActivityUI();
+  dnalHoloResetEvidence();
+  dnalRenderMissionBoard();
+  dnalShowScreen('missions');
+}
+
+/* ---------- Module bootstrap ---------- */
+
+function dnalBoot() {
+  dnalInjectStyles();
+  dnalInjectOverlay();
+  dnalInjectEntryButton();
+  dnalBindEvents();
+
+  // Expose the public API.
+  window.DNALab = {
+    version: '1.0.0',
+    open: DNALAB_open,
+    close: DNALAB_close,
+    isOpen: DNALAB_isOpen,
+    getProgress: DNALAB_getProgress,
+    resetProgress: DNALAB_resetProgress,
+    // Internals used by automated tests and support diagnostics only.
+    _internal: {
+      identifyBase: function (letter) { dnalHoloIdentify(letter, 0, 0); },
+      markRotated: dnalHoloMarkRotated,
+      markZoomed: dnalHoloMarkZoomed,
+      placeBase: dnalPlaceBase,
+      answer: dnalAnswerQuiz,
+      conclude: dnalSubmitConclusion,
+      state: dnalGetMission
+    }
+  };
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', dnalBoot);
+} else {
+  dnalBoot();
+}
+
+}());
+    </script>
+    <!-- /DNA Discovery Lab -->
 </body>
 </html>
