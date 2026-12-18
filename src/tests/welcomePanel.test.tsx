@@ -52,7 +52,9 @@ describe('home welcome terminal', () => {
   it('uses the shared theme and reduced-motion system with responsive, bounded positioning', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/components/welcome-panel.css'), 'utf8');
     expect(css).toContain('var(--cmc-home-header-bottom');
-    expect(css).toContain('@media (max-width: 1319px), (max-height: 700px)');
+    expect(css).toContain('@media (max-width: 1039px), (max-height: 700px)');
+    expect(css).toContain('@media (min-width: 1040px) and (max-width: 1319px) and (min-height: 701px)');
+    expect(css).toContain('left: clamp(16px, 2.4vw, 26px)');
     expect(css).toContain('html.light .cmc-welcome-terminal');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('max-height: calc(100dvh');

@@ -116,9 +116,8 @@
 .cmc-welcome-compact-trigger { display: none; }
 .cmc-welcome-backdrop { display: none; }
 
-/* Under 1320px there is no safe right-hand lane beside the orbit. Keep only
-   a small launcher there; the full information opens in a bounded dialog. */
-@media (max-width: 1319px), (max-height: 700px) {
+/* On narrow screens, keep a launcher rather than crowding the sphere. */
+@media (max-width: 1039px), (max-height: 700px) {
   .cmc-welcome-terminal { display: none; }
   .cmc-welcome-compact-trigger {
     position: absolute;
@@ -145,6 +144,24 @@
     cursor: pointer;
   }
   .cmc-welcome-compact-trigger:hover { border-color: rgba(117, 225, 249, .7); }
+}
+
+/* Tablet landscape has a clear left wing beside the sphere. Keep the actual
+   welcome copy visible there, and keep its footprint clear of the left orbit node. */
+@media (min-width: 1040px) and (max-width: 1319px) and (min-height: 701px) {
+  .cmc-welcome-terminal {
+    top: calc(var(--cmc-home-header-bottom, 128px) + 68px);
+    right: auto;
+    left: clamp(16px, 2.4vw, 26px);
+    width: min(230px, calc(25vw - 8px));
+    max-height: min(310px, calc(100dvh - var(--cmc-home-header-bottom, 128px) - 120px));
+  }
+  .cmc-welcome-terminal__scroll { padding: 13px 13px 14px; }
+  .cmc-welcome-terminal h2 { font-size: 20px; }
+  .cmc-welcome-terminal__copy { font-size: 11px; line-height: 1.48; }
+  .cmc-welcome-terminal__actions { gap: 6px; margin-top: 9px; }
+  .cmc-welcome-primary,
+  .cmc-welcome-secondary { min-height: 38px; padding: 7px 9px; }
 }
 .cmc-welcome-backdrop {
   position: fixed;
