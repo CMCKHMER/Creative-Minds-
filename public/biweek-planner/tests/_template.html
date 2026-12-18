@@ -274,6 +274,26 @@ const fieldsHtml=config.fields.includes('id')?`
     <div><label class="text-xs text-slate-400 mb-1 block font-semibold">Date</label><input id="t-date" required type="date" class="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white text-sm"></div>
   </div>`;
 
+function renderSectionPassages(groups){
+  groups.forEach(function(g){
+    if(!g.passage)return;
+    var target=document.getElementById(g.id);
+    if(!target)return;
+    var passage=document.createElement('div');
+    passage.className='glass rounded-lg p-4 mb-4 border-l-2';
+    passage.style.borderLeftColor='#fbbf24';
+    var heading=document.createElement('h4');
+    heading.className='text-xs font-bold text-amber-300 mb-2';
+    heading.textContent='Reading Passage';
+    var text=document.createElement('p');
+    text.className='text-xs text-slate-300 whitespace-pre-line leading-relaxed';
+    text.textContent=g.passage;
+    passage.appendChild(heading);
+    passage.appendChild(text);
+    target.parentNode.insertBefore(passage,target);
+  });
+}
+
 const groupsHtml=config.groups.map(g=>`
   <div class="mt-4">
     <h3 class="font-display text-sm font-bold text-white mb-1">${g.title}</h3>
@@ -300,6 +320,8 @@ form.innerHTML=fieldsHtml+timerBarHtml+`
     <p id="t-result" class="hidden w-full rounded-lg p-3 text-sm" role="status" aria-live="polite"></p>
     <div id="skill-breakdown" class="skill-breakdown w-full"></div>
   </div>`;
+
+renderSectionPassages(config.groups);
 
 // Render questions with flag buttons
 const counts={};
