@@ -85,8 +85,10 @@ const TEST_CATALOG: TestEntry[] = [
   { title: 'Week 6 · Listening: Student Athletes', slug: 'week6-listening.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'Week 7 · Reading: How We Name the Stars', slug: 'week7-reading.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'W3 · L11a Listening: Identifying Paraphrased Answers', slug: '11a-w3-paraphrase.html', group: 'Level 11a weekly tests' },
+  { title: 'W4 · L11a Structure: Error Identification', slug: '11a-w4-error-identification.html', group: 'Level 11a weekly tests' },
   { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests' },
   { title: 'W4 · L11c Reading: Argument Structure & Claims', slug: '11c-w4-reading.html', group: 'Level 11c weekly tests' },
+  { title: 'W5 · L11c Grammar: Embedded Questions & Conditionals', slug: '11c-w5-grammar.html', group: 'Level 11c weekly tests' },
   // Level 9 weekly tests
   { title: 'W3 · L9a Listening: Short Conversation Quiz', slug: '9a-w3-listening.html', group: 'Level 9 weekly tests' },
   { title: 'W4 · L9a Grammar: Sentence Completion', slug: '9a-w4-grammar.html', group: 'Level 9 weekly tests' },
