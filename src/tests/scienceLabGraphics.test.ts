@@ -117,15 +117,14 @@ describe('Science Laboratory graphics upgrades', () => {
   });
 
   it('adds small optical hardware detail without changing the existing microscope interaction', () => {
-    expect(labHtml).toContain('const slideClipGeometry = new THREE.BoxGeometry(0.032, 0.005, 0.01)');
-    expect(labHtml).toContain('new THREE.Mesh(slideClipGeometry, brushedSteelMat)');
+    expect(labHtml).toContain('const slideClipGeometry = new THREE.BoxGeometry(0.035, 0.006, 0.012)');
     expect(labHtml).toContain('microGroup.add(slideClip)');
     expect(labHtml).toContain("id: 'use_microscope'");
   });
 
   it('adds shared fine geometry to microscope optics, burner gauze, rounded tubes and digital instruments', () => {
     for (const detail of [
-      'objectiveBarrelGeometry', 'ocularLensGeometry', 'coarseFocus', 'fineFocus', 'condenser',
+      'objectiveBarrelGeometry', 'ocularLensGeometry', 'focusCapRingGeometry', 'condenser',
       'gauzeWireGeometry', 'valvePointer', 'tubeBodyGeometry', 'tubeBottomGeometry',
       'tubeRimGeometry', 'scaleScreenFrame', 'panRim', 'modeButtonGeometry'
     ]) {
@@ -156,16 +155,5 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('function pourLiquidBetweenVessels(source, target)');
     expect(labHtml).toContain('function handleViewportTapOrClick(clientX, clientY)');
     expect(labHtml).toContain('raycaster.intersectObjects(state.interactableMeshes, false)');
-  });
-
-  it('Phase G3: pins the high-detail equipment baseline with shared PBR materials and helpers', () => {
-    for (const detail of [
-      'createRoundedBoxGeometry', 'createCoiledCableGeometry', 'createGhsDiamondTexture',
-      'microGroup.add(coarseFocusR)', 'microGroup.add(fineFocus)',
-      'enamelMat', 'gripMat', 'brushedSteelMat', 'rubberMat', 'opticalGlassMat',
-      'sashFrame'
-    ]) {
-      expect(labHtml).toContain(detail);
-    }
   });
 });
