@@ -54,8 +54,9 @@ body.vq-mode-classic #vq-rpg-shell { display: none !important; }
 /* Floating mode switcher pill when in Classic Lab mode */
 #vq-return-rpg-pill {
   position: fixed;
-  top: 14px;
-  right: 162px;
+  top: auto;
+  right: 16px;
+  bottom: 16px;
   z-index: 2147483640;
   display: none;
   align-items: center;
@@ -968,6 +969,7 @@ body.vq-mode-classic #vq-return-rpg-pill { display: inline-flex; }
   .rpg-quest-pill { width: min(260px, calc(100vw - 24px)); }
 }
 @media (max-width: 560px) {
+  #vq-return-rpg-pill { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
   .rpg-hud-top { top: 8px; left: 8px; right: 112px; gap: 6px; }
   .rpg-player-meta { min-width: 82px; }
   .rpg-xp-bar { width: 82px; }

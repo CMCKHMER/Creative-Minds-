@@ -73,11 +73,21 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
       'npc-bopha.jpg',
       'npc-channary.jpg',
       'npc-sopheak.jpg',
+      'explorer-sheet.webp',
+      'vanna-sheet.webp',
+      'leakhena-sheet.webp',
+      'sopheak-sheet.webp',
     ];
     for (const file of assets) {
       expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg', file))).toBe(true);
       expect(rpgJs).toContain(`voice-quest-rpg/${file}`);
     }
+  });
+
+  it('keeps the Classic/RPG switch clear of the header controls and avoids a duplicate Classic-mode back button', () => {
+    expect(rpgCss).toContain('right: 16px;\n  bottom: 16px;');
+    expect(rpgCss).toContain('#vq-return-rpg-pill { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }');
+    expect(html).toContain('body.vq-mode-classic #cmc-back-to-site{display:none}');
   });
 
   it('includes all 8 modern Cambodian locations, living NPC conversations, quests, pronunciation scoring, and dark/light HUD tokens', () => {
@@ -91,6 +101,24 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(rpgCss).toContain('html.light');
     expect(rpgCss).toContain('vq-mode-rpg');
     expect(rpgCss).toContain('vq-mode-classic');
+  });
+
+  it('loads transparent 2.5D sprite sheets for the Explorer, Elder Vanna, Teacher Leakhena, and Sopheak', () => {
+    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp', 'leakhena-sheet.webp', 'sopheak-sheet.webp']) {
+      const image = readFileSync(resolve(publicDir, 'images/voice-quest-rpg', file));
+      expect(image.subarray(0, 4).toString()).toBe('RIFF');
+      expect(image.subarray(8, 12).toString()).toBe('WEBP');
+      expect(image.byteLength).toBeLessThan(300_000);
+    }
+    expect(rpgJs).toContain("explorer: './images/voice-quest-rpg/explorer-sheet.webp'");
+    expect(rpgJs).toContain("vanna: './images/voice-quest-rpg/vanna-sheet.webp'");
+    expect(rpgJs).toContain("leakhena: './images/voice-quest-rpg/leakhena-sheet.webp'");
+    expect(rpgJs).toContain("sopheak: './images/voice-quest-rpg/sopheak-sheet.webp'");
+    expect(rpgJs).toContain('const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2 }');
+    expect(rpgJs).toContain('CHARACTER_SPRITE_PATHS[npc.id] ? npc.id : null');
+    expect(rpgJs).toContain('drawRpgCharacterSprite');
+    expect(rpgJs).toContain('sprite.naturalWidth / columns');
+    expect(rpgJs).toContain('columns >= 4 && verticalTravel');
   });
 
   it('boots cleanly in a DOM, runs multi-turn NPC dialogue with pronunciation feedback, switches zones, toggles theme & classic mode', () => {
@@ -131,6 +159,13 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(fb).toContain('Pronunciation Score:');
     expect(win.CMC_VQ_RPG.getState().totalSpoken).toBe(1);
     expect(win.CMC_VQ_RPG.getState().xp).toBeGreaterThan(0);
+
+    // Confirm the redesigned Elder Vanna remains bound to her original dialogue and quest progression.
+    win.CMC_VQ_RPG.enterZone('temple');
+    win.CMC_VQ_RPG.openDialogueById('vanna');
+    expect(dom.window.document.getElementById('rpgNpcName')?.textContent).toBe('Elder Vanna');
+    win.CMC_VQ_RPG.submitReply('Why is the lotus special?');
+    expect(win.CMC_VQ_RPG.getState().quests.q_elder?.steps?.ask).toBe(true);
 
     // Travel to Hidden Lotus Sanctuary & verify secret quest step unlocks
     win.CMC_VQ_RPG.enterZone('secret');
