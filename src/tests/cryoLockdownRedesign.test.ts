@@ -26,10 +26,10 @@ const EXPECTED_ART = [
 async function mountCryoLockdown(initialTheme?: 'light' | 'dark') {
   // Strip external auth-gate script tag so jsdom doesn't try to load from disk;
   // mock CMC_GATE.guard as a no-op before inline scripts run.
-  const rawHtml = readFileSync(HTML_PATH, 'utf8').replace(
-    '<script src="assets/js/cmc-auth-gate.js"></script>',
-    '',
-  );
+  const unitData = readFileSync(resolve(ROOT, 'public/cryo-lockdown-units.js'), 'utf8');
+  const rawHtml = readFileSync(HTML_PATH, 'utf8')
+    .replace('<script src="assets/js/cmc-auth-gate.js"></script>', '')
+    .replace('<script src="./cryo-lockdown-units.js"></script>', `<script>${unitData}</script>`);
 
   const dom = new JSDOM(rawHtml, {
     url: 'https://cmckhmer.github.io/Creative-Minds-/cryo-lockdown.html',
@@ -217,6 +217,64 @@ describe('Cryo-Vault Lockdown CMC Glass + Iridescent Redesign', () => {
     expect(runEvents[0].outcome).toBe('won');
     expect(runEvents[0].solved).toBe(6);
 
+    dom.window.close();
+  });
+
+  it('offers all 16 RFC3 units and builds a complete unit-focused challenge run', async () => {
+    const dom = await mountCryoLockdown('dark');
+    const { document } = dom.window;
+    const selector = document.getElementById('unitFocusSelect') as HTMLSelectElement;
+    expect(selector.options).toHaveLength(16);
+    expect(selector.options[0].textContent).toContain('Unit 1');
+    expect(selector.options[15].textContent).toContain('Unit 16');
+
+    selector.value = '1';
+    selector.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    expect(document.getElementById('unitFocusPreview')?.textContent).toContain('Unit 1');
+    (document.getElementById('startBtn') as HTMLButtonElement).click();
+    expect(document.getElementById('missionFocusLabel')?.textContent).toContain('UNIT 1');
+
+    for (const card of Array.from(document.querySelectorAll('#termGrid .term')) as HTMLButtonElement[]) {
+      const idx = Number(card.getAttribute('data-i'));
+      card.click();
+      const body = document.getElementById('modalBody') as HTMLElement;
+      if (idx === 0) {
+        body.querySelectorAll('.pz-row').forEach((row) => {
+          const select = row.querySelector('select') as HTMLSelectElement;
+          select.value = row.getAttribute('data-key') || '';
+        });
+      } else if (idx === 1) {
+        body.querySelectorAll('.cloze input').forEach((input) => {
+          (input as HTMLInputElement).value = input.getAttribute('data-answer') || '';
+        });
+      } else if (idx === 2) {
+        const list = body.querySelector('ol') as HTMLOListElement;
+        for (let i = 0; i < 4; i += 1) {
+          const item = list.querySelector(`li[data-key="read-${i}"]`);
+          if (item) list.appendChild(item);
+        }
+      } else {
+        if (idx === 3 || idx === 4) {
+          expect(body.querySelector('.unit-passage')?.textContent).toContain('The Diary of a Young Girl');
+          expect(body.querySelector('.unit-passage p')?.textContent).toContain('diary');
+        }
+        body.querySelectorAll('.pz-q').forEach((question) => {
+          const key = question.getAttribute('data-key');
+          (question.querySelector(`.opt[data-val="${key}"]`) as HTMLButtonElement).click();
+        });
+      }
+      (document.getElementById('submitBtn') as HTMLButtonElement).click();
+      expect(card.classList.contains('solved')).toBe(true);
+    }
+
+    const digits = (Array.from(document.querySelectorAll('#codeSlots .slot')) as Element[]).map(
+      (slot) => slot.textContent?.trim() || '',
+    );
+    const keypad = Array.from(document.querySelectorAll('#keypad .key')) as HTMLButtonElement[];
+    for (const digit of digits) keypad.find((button) => button.textContent === digit)?.click();
+    keypad.find((button) => button.textContent === 'ENT')?.click();
+    expect(document.getElementById('vault')?.classList.contains('open')).toBe(true);
+    expect(document.getElementById('resultMsg')?.textContent).toContain('Unit 1');
     dom.window.close();
   });
 });

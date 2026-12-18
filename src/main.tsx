@@ -33,6 +33,7 @@ import "./light-mode-repair.css";
 // Phase 1 Nexus cockpit: compact command chrome, high-contrast node plates,
 // radial wings and a single bottom activity dock.
 import "./components/home-command-phase1.css";
+import "./components/welcome-panel.css";
 
 // /?motion=demo — the one page where every button behaviour can be seen and
 // tapped without a login. Lazy, so it costs nothing on the real site.
