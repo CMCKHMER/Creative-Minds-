@@ -73,6 +73,8 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
       'npc-bopha.jpg',
       'npc-channary.jpg',
       'npc-sopheak.jpg',
+      'explorer-sheet.webp',
+      'vanna-sheet.webp',
     ];
     for (const file of assets) {
       expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg', file))).toBe(true);
@@ -91,6 +93,21 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(rpgCss).toContain('html.light');
     expect(rpgCss).toContain('vq-mode-rpg');
     expect(rpgCss).toContain('vq-mode-classic');
+  });
+
+  it('uses lightweight 2.5D sprite sheets for the Explorer and Elder Vanna without replacing the rest of the cast', () => {
+    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp']) {
+      const image = readFileSync(resolve(publicDir, 'images/voice-quest-rpg', file));
+      expect(image.subarray(0, 4).toString()).toBe('RIFF');
+      expect(image.subarray(8, 12).toString()).toBe('WEBP');
+      expect(image.byteLength).toBeLessThan(300_000);
+    }
+    expect(rpgJs).toContain("explorer: './images/voice-quest-rpg/explorer-sheet.webp'");
+    expect(rpgJs).toContain("vanna: './images/voice-quest-rpg/vanna-sheet.webp'");
+    expect(rpgJs).toContain("npc.id === 'vanna' ? 'vanna' : null");
+    expect(rpgJs).toContain('drawRpgCharacterSprite');
+    expect(rpgJs).toContain('sprite.naturalWidth / 4');
+    expect(rpgJs).toContain('verticalTravel');
   });
 
   it('boots cleanly in a DOM, runs multi-turn NPC dialogue with pronunciation feedback, switches zones, toggles theme & classic mode', () => {
@@ -131,6 +148,13 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(fb).toContain('Pronunciation Score:');
     expect(win.CMC_VQ_RPG.getState().totalSpoken).toBe(1);
     expect(win.CMC_VQ_RPG.getState().xp).toBeGreaterThan(0);
+
+    // Confirm the redesigned Elder Vanna remains bound to her original dialogue and quest progression.
+    win.CMC_VQ_RPG.enterZone('temple');
+    win.CMC_VQ_RPG.openDialogueById('vanna');
+    expect(dom.window.document.getElementById('rpgNpcName')?.textContent).toBe('Elder Vanna');
+    win.CMC_VQ_RPG.submitReply('Why is the lotus special?');
+    expect(win.CMC_VQ_RPG.getState().quests.q_elder?.steps?.ask).toBe(true);
 
     // Travel to Hidden Lotus Sanctuary & verify secret quest step unlocks
     win.CMC_VQ_RPG.enterZone('secret');

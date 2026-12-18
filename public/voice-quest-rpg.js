@@ -1124,6 +1124,7 @@
     vx: 0,
     vy: 0,
     facing: 1,
+    backFacing: false,
     walkPhase: 0,
     celebrate: 0,
     wave: 0,
@@ -1134,7 +1135,7 @@
   for (const n of NPCS) {
     npcRuntime[n.id] = {
       x: n.x, y: n.y, wpIdx: 0, pause: Math.random() * 2.5,
-      walkPhase: Math.random() * 6, facing: 1,
+      walkPhase: Math.random() * 6, facing: 1, backFacing: false, moveDx: 0, moveDy: 0,
       bubble: '', bubbleTimer: 2 + Math.random() * 5,
       emotion: 'happy', celebrate: 0,
     };
@@ -1176,6 +1177,21 @@
   let activeSpeechRec = null;
   let nearbyTarget = null;
   let canvas, ctx;
+  const CHARACTER_SPRITE_PATHS = {
+    explorer: './images/voice-quest-rpg/explorer-sheet.webp',
+    vanna: './images/voice-quest-rpg/vanna-sheet.webp',
+  };
+  const CHARACTER_SPRITES = Object.create(null);
+
+  function loadCharacterSprites() {
+    if (typeof Image === 'undefined') return;
+    for (const [key, src] of Object.entries(CHARACTER_SPRITE_PATHS)) {
+      const sprite = new Image();
+      sprite.decoding = 'async';
+      sprite.src = src;
+      CHARACTER_SPRITES[key] = sprite;
+    }
+  }
 
   /* ==========================================================================
      BUILD DOM SHELL & MOUNT INTO voice-quest.html
@@ -2244,6 +2260,8 @@
     if (moving) {
       playerMotion.walkPhase += dt * 11;
       if (Math.abs(playerMotion.vx) > 8) playerMotion.facing = playerMotion.vx > 0 ? 1 : -1;
+      if (Math.abs(playerMotion.vy) > Math.abs(playerMotion.vx)) playerMotion.backFacing = playerMotion.vy < 0;
+      else if (Math.abs(playerMotion.vx) > 8) playerMotion.backFacing = false;
     }
     if (playerMotion.celebrate > 0) playerMotion.celebrate = Math.max(0, playerMotion.celebrate - dt);
     if (playerMotion.wave > 0) playerMotion.wave = Math.max(0, playerMotion.wave - dt);
@@ -2259,11 +2277,14 @@
     for (const n of NPCS) {
       if (n.zone !== state.zone) continue;
       const rt = npcRuntime[n.id];
+      rt.moveDx = 0;
+      rt.moveDy = 0;
       if (rt.celebrate > 0) rt.celebrate = Math.max(0, rt.celebrate - dt);
       if (npcAnimTalk[n.id] > 0) npcAnimTalk[n.id] = Math.max(0, npcAnimTalk[n.id] - dt);
       const distPlayer = Math.hypot(playerMotion.x - rt.x, playerMotion.y - rt.y);
       if (distPlayer < 105) {
         rt.facing = playerMotion.x < rt.x ? -1 : 1;
+        rt.backFacing = false;
         rt.pause = 0.6;
       } else if (rt.pause > 0) {
         rt.pause -= dt;
@@ -2275,8 +2296,12 @@
           rt.wpIdx++;
           rt.pause = 2.0 + Math.random() * 2.5;
         } else {
-          rt.x += (wx / wd) * 44 * dt;
-          rt.y += (wy / wd) * 44 * dt;
+          rt.moveDx = wx / wd;
+          rt.moveDy = wy / wd;
+          if (Math.abs(wy) > Math.abs(wx)) rt.backFacing = rt.moveDy < 0;
+          else rt.backFacing = false;
+          rt.x += rt.moveDx * 44 * dt;
+          rt.y += rt.moveDy * 44 * dt;
           rt.walkPhase += dt * 7;
           if (Math.abs(wx) > 2) rt.facing = wx > 0 ? 1 : -1;
         }
@@ -2441,7 +2466,7 @@
 
     for (const e of entities) {
       if (e.kind === 'pet') drawPet(nowSec);
-      else if (e.kind === 'player') drawCharacter(playerMotion.x, playerMotion.y, state.player.skin, state.player.hair, OUTFITS.find((o) => o.id === state.player.outfit) || OUTFITS[0], state.player.accessory, playerMotion.walkPhase, playerMotion.facing, playerMotion.celebrate, playerMotion.wave, 0, state.player.name, true, nowSec);
+      else if (e.kind === 'player') drawCharacter(playerMotion.x, playerMotion.y, state.player.skin, state.player.hair, OUTFITS.find((o) => o.id === state.player.outfit) || OUTFITS[0], state.player.accessory, playerMotion.walkPhase, playerMotion.facing, playerMotion.celebrate, playerMotion.wave, 0, state.player.name, true, nowSec, null, Math.hypot(playerMotion.vx, playerMotion.vy) > 14, playerMotion.backFacing ? 0 : playerMotion.facing, playerMotion.backFacing ? -1 : 0);
       else drawNpcEntity(e.npc, nowSec);
     }
 
@@ -2816,7 +2841,60 @@
     ctx.restore();
   }
 
-  function drawCharacter(x, y, skin, hair, outfit, accessory, walkPhase, facing, celebrate, wave, talkTimer, label, isPlayer, nowSec) {
+  function drawRpgCharacterSprite(sprite, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy) {
+    ctx.save();
+    const stride = isWalking ? Math.sin(walkPhase) : 0;
+    const idleBreath = Math.sin(nowSec * 2.1 + x * 0.025) * 0.9;
+    const stepLift = isWalking ? Math.abs(Math.sin(walkPhase)) * 1.8 : idleBreath;
+    const talkNod = talkTimer > 0 || wave > 0 ? Math.abs(Math.sin(nowSec * 8.2)) * 1.5 : 0;
+    const verticalTravel = Math.abs(moveDy) > Math.abs(moveDx);
+    const frameWidth = sprite.naturalWidth / 4;
+    const spriteH = 84;
+    const spriteW = spriteH * (frameWidth / sprite.naturalHeight);
+    const backView = verticalTravel && moveDy < 0;
+    const frameIndex = backView ? (isWalking ? 3 : 2) : (isWalking ? 1 : 0);
+    const centerY = y - 34 - stepLift - talkNod - (celebrate > 0 ? Math.abs(Math.sin(celebrate * 9)) * 5 : 0);
+
+    // Soft contact shadow and selection halo retain the renderer's established depth cues.
+    ctx.fillStyle = 'rgba(15,23,42,0.30)';
+    ctx.beginPath(); ctx.ellipse(x, y + 11, isWalking ? 17 + Math.abs(stride) : 17, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    if (isPlayer) {
+      ctx.strokeStyle = 'rgba(69,215,208,0.78)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y + 13, 21, 7, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Four-frame atlas: front idle/walk and rear idle/walk, with a small lateral mirror for left/right travel.
+    const lean = isWalking ? stride * 0.025 : (talkTimer > 0 ? Math.sin(nowSec * 8.2) * 0.018 : 0);
+    const profile = verticalTravel ? 0.94 : 1;
+    ctx.translate(x, centerY);
+    ctx.rotate(lean);
+    ctx.scale((facing < 0 ? -1 : 1) * profile, 1);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sprite, frameWidth * frameIndex, 0, frameWidth, sprite.naturalHeight, -spriteW / 2, -spriteH / 2, spriteW, spriteH);
+    ctx.restore();
+
+    // Accessible nameplate remains in world space and never mirrors with the sprite.
+    ctx.save();
+    ctx.fillStyle = 'rgba(11,18,32,0.78)';
+    ctx.beginPath(); ctx.roundRect(x - 38, y + 17, 76, 17, 8); ctx.fill();
+    ctx.fillStyle = isPlayer ? '#67e8f9' : '#fff8e9';
+    ctx.font = '700 10.5px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, x, y + 29);
+    ctx.restore();
+  }
+
+  function drawCharacter(x, y, skin, hair, outfit, accessory, walkPhase, facing, celebrate, wave, talkTimer, label, isPlayer, nowSec, spriteKey = null, isWalking = false, moveDx = 0, moveDy = 0) {
+    const defaultExplorerLook = isPlayer && outfit.id === 'student' && accessory === 'none'
+      && skin === SKINS[1] && hair === HAIRS[0];
+    const selectedSprite = spriteKey || (defaultExplorerLook ? 'explorer' : null);
+    const sprite = selectedSprite && CHARACTER_SPRITES[selectedSprite];
+    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      drawRpgCharacterSprite(sprite, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy);
+      return;
+    }
+
     ctx.save();
     const jump = celebrate > 0 ? Math.abs(Math.sin(celebrate * 9)) * 18 : 0;
     const stride = Math.sin(walkPhase) * 5;
@@ -2907,6 +2985,9 @@
 
   function drawNpcEntity(npc, nowSec) {
     const rt = npcRuntime[npc.id];
+    const npcWalking = !!(npc.waypoints && rt.pause <= 0);
+    const spriteMoveX = npcWalking ? rt.moveDx : (rt.backFacing ? 0 : 1);
+    const spriteMoveY = npcWalking ? rt.moveDy : (rt.backFacing ? -1 : 0);
     const hasQuest = QUEST_DEFS.some((q) => q.npc === npc.id && !state.quests[q.id]?.done);
     drawCharacter(
       rt.x, rt.y, npc.skin, npc.hair,
@@ -2914,21 +2995,25 @@
       rt.walkPhase, rt.facing, rt.celebrate,
       Math.hypot(playerMotion.x - rt.x, playerMotion.y - rt.y) < 110 ? 1 : 0,
       npcAnimTalk[npc.id] || 0, npc.name, false, nowSec,
+      npc.id === 'vanna' ? 'vanna' : null,
+      npcWalking, spriteMoveX, spriteMoveY,
     );
-    // Floating Quest Indicator (!) or ambient speech bubble
+    // Keep quest and ambient speech markers above the head for both legacy and tall sprite silhouettes.
+    const markerLift = npc.id === 'vanna' ? 88 : 48;
     if (hasQuest) {
       const bob = Math.sin(nowSec * 4.5) * 4;
       ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(rt.x, rt.y - 48 + bob, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(rt.x, rt.y - markerLift + bob, 11, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#1e1300';
       ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('!', rt.x, rt.y - 43 + bob);
+      ctx.fillText('!', rt.x, rt.y - markerLift + 5 + bob);
     } else if (rt.bubble && rt.bubbleTimer > 2.2) {
+      const bubbleY = rt.y - markerLift - 14;
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.beginPath(); ctx.roundRect(rt.x - 66, rt.y - 62, 132, 22, 11); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(rt.x - 66, bubbleY, 132, 22, 11); ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.font = '700 10px "Plus Jakarta Sans", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(rt.bubble, rt.x, rt.y - 48);
+      ctx.fillText(rt.bubble, rt.x, bubbleY + 14);
     }
   }
 
@@ -3090,6 +3175,7 @@
   /* ── Boot ── */
   function init() {
     buildShell();
+    loadCharacterSprites();
     applyTheme(safeGet('cmc-theme') === 'light', false);
     setMode(state.mode || 'rpg');
     bindEvents();
