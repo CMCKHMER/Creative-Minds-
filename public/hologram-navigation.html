@@ -728,6 +728,41 @@ html.embedded .hud .read-br { display:none; }
   </details>
   <a id="galaxy-atlas" href="./?atlas=1" aria-label="Open Star Atlas" hidden>Atlas</a>
 </div>
+<aside id="cmc-home-intro" class="cmc-home-intro glass" aria-labelledby="cmc-home-intro-title">
+  <p class="cmc-home-intro__eyebrow">CREATIVE MINDS NETWORK · WELCOME</p>
+  <h1 id="cmc-home-intro-title">Welcome to <span>Creative Minds</span></h1>
+  <p class="cmc-home-intro__tagline">Explore. Discover. Learn. Create.</p>
+  <p class="cmc-home-intro__summary">An interactive educational platform where curiosity meets innovation. Explore science, Cambodian history, educational games, digital archives, and creative discoveries.</p>
+  <details class="cmc-home-intro__mission">
+    <summary>Discover our mission <span aria-hidden="true">+</span></summary>
+    <div class="cmc-home-intro__details">
+      <section>
+        <h2>Our mission</h2>
+        <p>We believe learning should inspire curiosity, creativity, critical thinking, and discovery.</p>
+      </section>
+      <section>
+        <h2>What you can explore</h2>
+        <ul>
+          <li>Interactive educational experiences</li>
+          <li>Science laboratories and simulations</li>
+          <li>Cambodian history and heritage</li>
+          <li>Educational games and activities</li>
+          <li>Digital archives and interactive books</li>
+          <li>Research and learning resources</li>
+        </ul>
+      </section>
+      <section>
+        <h2>How to navigate</h2>
+        <p>Use the galaxy controls above to explore network destinations. Teachers can access classroom tools and resources; students can explore learning activities and assessments.</p>
+      </section>
+      <section>
+        <h2>Our vision</h2>
+        <p>To build an engaging digital learning environment that encourages exploration, creativity, independent thinking, and lifelong learning.</p>
+      </section>
+    </div>
+  </details>
+  <button id="cmc-home-intro-start" class="cmc-home-intro__start" type="button">Start exploring <span aria-hidden="true">↗</span></button>
+</aside>
 <a id="galaxy-core" href="./?core=1" aria-label="Ask the CMC AI Core" title="Ask the CMC AI Core" hidden>
   <span aria-hidden="true">CMC AI CORE</span>
 </a>
@@ -2213,6 +2248,8 @@ launchLink.addEventListener('click', function () {
 });
 var flightControls = document.getElementById('galaxy-flight');
 var galaxyToggle = document.getElementById('galaxy-toggle');
+var homeIntroStart = document.getElementById('cmc-home-intro-start');
+if (homeIntroStart && galaxyToggle) homeIntroStart.addEventListener('click', function () { galaxyToggle.click(); });
 var flightLog = document.getElementById('galaxy-log');
 var flightStats = ['energy', 'intelligence', 'rank', 'level'].map(function (key) { return document.getElementById('galaxy-' + key); });
 var energyChip = document.getElementById('galaxy-energy-chip');
@@ -3963,7 +4000,7 @@ document.addEventListener('keydown', function (e) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
     revealGalaxy(false); return;
   }
-  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core, #galaxy-route-controls, #core-voice-panel')) return;
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #cmc-home-intro, #galaxy-core, #galaxy-route-controls, #core-voice-panel')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') {
     if (activeCardNode >= 0 || focus.node >= 0) { e.preventDefault(); unfocus(); return; }
