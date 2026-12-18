@@ -121,6 +121,124 @@ html.galaxy-exploring #labels { visibility: hidden; }
 
 }
 
+/* The welcome introduction belongs to the hero itself: directly under the
+   Explore Galaxy / Flight Log controls, in the left-side negative space. */
+#cmc-home-intro {
+  position: absolute;
+  z-index: 14;
+  top: calc(var(--galaxy-controls-top, 92px) + 56px);
+  left: clamp(18px, 3vw, 44px);
+  width: min(360px, calc(32vw - 24px));
+  max-height: min(410px, calc(100dvh - var(--galaxy-controls-top, 92px) - 150px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 19px;
+  border-color: var(--edge);
+  color: var(--ink);
+  background: var(--glass);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--cyan) 45%, transparent) transparent;
+  pointer-events: none;
+}
+.cmc-home-intro__eyebrow {
+  margin: 0 0 8px;
+  color: var(--cyan);
+  font: 700 9px/1.4 var(--mono);
+  letter-spacing: .14em;
+}
+.cmc-home-intro h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 750 clamp(19px, 1.55vw, 24px)/1.15 var(--font, system-ui, sans-serif);
+  letter-spacing: -.025em;
+}
+.cmc-home-intro h1 span { color: var(--cyan); }
+.cmc-home-intro__tagline {
+  margin: 8px 0 10px;
+  color: var(--violet);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.cmc-home-intro__summary,
+.cmc-home-intro__details p,
+.cmc-home-intro__details li {
+  color: var(--dim);
+  font: 500 12px/1.5 system-ui, sans-serif;
+}
+.cmc-home-intro__mission { margin-top: 12px; border-top: 1px solid var(--edge); padding-top: 10px; }
+.cmc-home-intro__mission summary {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cmc-home-intro__mission summary span { display: inline-block; color: var(--cyan); font-size: 18px; line-height: 1; }
+.cmc-home-intro__mission[open] summary span { transform: rotate(45deg); }
+.cmc-home-intro__mission summary:focus-visible,
+.cmc-home-intro__start:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+.cmc-home-intro__details { display: grid; gap: 11px; padding: 6px 0 2px; }
+.cmc-home-intro__details h2 { margin: 0 0 4px; color: var(--cyan); font: 700 10px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.cmc-home-intro__details ul { display: grid; gap: 3px; margin: 0; padding-left: 17px; }
+.cmc-home-intro__details li::marker { color: var(--cyan); }
+.cmc-home-intro__start {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 13px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--cmc-pill);
+  color: var(--cmc-primary-ink, #041421);
+  background: var(--cmc-primary-face, linear-gradient(105deg, #8defff, #6cbaf7 72%, #a79aff));
+  box-shadow: var(--cmc-specular, 0 5px 20px #2baae033);
+  font: 750 11px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cmc-home-intro__start:hover { filter: brightness(1.08); }
+.cmc-home-intro[hidden],
+html.galaxy-exploring #cmc-home-intro,
+html.galaxy-reading #cmc-home-intro { display: none; }
+@media (max-width: 1100px) {
+  .cmc-home-intro {
+    width: min(312px, calc(32vw - 16px));
+    max-height: min(330px, calc(100dvh - var(--galaxy-controls-top, 92px) - 300px));
+    padding: 14px;
+  }
+  .cmc-home-intro__summary,
+  .cmc-home-intro__details p,
+  .cmc-home-intro__details li { font-size: 11px; line-height: 1.42; }
+  .cmc-home-intro__start { min-height: 40px; margin-top: 9px; }
+}
+@media (max-width: 699px) {
+  .cmc-home-intro {
+    top: calc(var(--galaxy-controls-top, 80px) + 54px);
+    left: 12px;
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(250px, calc(100dvh - var(--galaxy-controls-top, 80px) - 170px));
+    padding: 13px;
+  }
+  .cmc-home-intro h1 { font-size: 19px; }
+  .cmc-home-intro__eyebrow { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmc-home-intro *, .cmc-home-intro *::before, .cmc-home-intro *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+html.light .cmc-home-intro { color: var(--ink); background: var(--glass); }
+html.light .cmc-home-intro__summary,
+html.light .cmc-home-intro__details p,
+html.light .cmc-home-intro__details li { color: var(--dim); }
+html.light .cmc-home-intro__start { color: var(--cmc-primary-ink, #041421); }
+
 /* Unresolved signals are anonymous, and only the nearest echo is detectable. */
 #galaxy-map [hidden] { display: none; }
 .galaxy-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
