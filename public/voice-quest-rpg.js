@@ -1180,7 +1180,13 @@
   const CHARACTER_SPRITE_PATHS = {
     explorer: './images/voice-quest-rpg/explorer-sheet.webp',
     vanna: './images/voice-quest-rpg/vanna-sheet.webp',
+    leakhena: './images/voice-quest-rpg/leakhena-sheet.webp',
+    sopheak: './images/voice-quest-rpg/sopheak-sheet.webp',
   };
+  // Leakhena has front/rear idle and walk frames; Sopheak currently has front
+  // idle/walk only. Keep column counts explicit so the renderer never samples
+  // beyond the generated atlas dimensions.
+  const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2 };
   const CHARACTER_SPRITES = Object.create(null);
 
   function loadCharacterSprites() {
@@ -2841,18 +2847,20 @@
     ctx.restore();
   }
 
-  function drawRpgCharacterSprite(sprite, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy) {
+  function drawRpgCharacterSprite(sprite, columns, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy) {
     ctx.save();
     const stride = isWalking ? Math.sin(walkPhase) : 0;
     const idleBreath = Math.sin(nowSec * 2.1 + x * 0.025) * 0.9;
     const stepLift = isWalking ? Math.abs(Math.sin(walkPhase)) * 1.8 : idleBreath;
     const talkNod = talkTimer > 0 || wave > 0 ? Math.abs(Math.sin(nowSec * 8.2)) * 1.5 : 0;
     const verticalTravel = Math.abs(moveDy) > Math.abs(moveDx);
-    const frameWidth = sprite.naturalWidth / 4;
+    const frameWidth = sprite.naturalWidth / columns;
     const spriteH = 84;
     const spriteW = spriteH * (frameWidth / sprite.naturalHeight);
-    const backView = verticalTravel && moveDy < 0;
-    const frameIndex = backView ? (isWalking ? 3 : 2) : (isWalking ? 1 : 0);
+    const backView = columns >= 4 && verticalTravel && moveDy < 0;
+    const frameIndex = columns >= 4
+      ? (backView ? (isWalking ? 3 : 2) : (isWalking ? 1 : 0))
+      : (isWalking ? 1 : 0);
     const centerY = y - 34 - stepLift - talkNod - (celebrate > 0 ? Math.abs(Math.sin(celebrate * 9)) * 5 : 0);
 
     // Soft contact shadow and selection halo retain the renderer's established depth cues.
@@ -2863,9 +2871,9 @@
       ctx.beginPath(); ctx.ellipse(x, y + 13, 21, 7, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Four-frame atlas: front idle/walk and rear idle/walk, with a small lateral mirror for left/right travel.
+    // Atlas frames provide idle/walk and, where available, rear views; mirror laterally for left/right travel.
     const lean = isWalking ? stride * 0.025 : (talkTimer > 0 ? Math.sin(nowSec * 8.2) * 0.018 : 0);
-    const profile = verticalTravel ? 0.94 : 1;
+    const profile = columns >= 4 && verticalTravel ? 0.94 : 1;
     ctx.translate(x, centerY);
     ctx.rotate(lean);
     ctx.scale((facing < 0 ? -1 : 1) * profile, 1);
@@ -2891,7 +2899,7 @@
     const selectedSprite = spriteKey || (defaultExplorerLook ? 'explorer' : null);
     const sprite = selectedSprite && CHARACTER_SPRITES[selectedSprite];
     if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-      drawRpgCharacterSprite(sprite, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy);
+      drawRpgCharacterSprite(sprite, CHARACTER_SPRITE_COLUMNS[selectedSprite] || 4, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy);
       return;
     }
 
@@ -2995,11 +3003,11 @@
       rt.walkPhase, rt.facing, rt.celebrate,
       Math.hypot(playerMotion.x - rt.x, playerMotion.y - rt.y) < 110 ? 1 : 0,
       npcAnimTalk[npc.id] || 0, npc.name, false, nowSec,
-      npc.id === 'vanna' ? 'vanna' : null,
+      CHARACTER_SPRITE_PATHS[npc.id] ? npc.id : null,
       npcWalking, spriteMoveX, spriteMoveY,
     );
     // Keep quest and ambient speech markers above the head for both legacy and tall sprite silhouettes.
-    const markerLift = npc.id === 'vanna' ? 88 : 48;
+    const markerLift = CHARACTER_SPRITE_PATHS[npc.id] ? 88 : 48;
     if (hasQuest) {
       const bob = Math.sin(nowSec * 4.5) * 4;
       ctx.fillStyle = '#fbbf24';
