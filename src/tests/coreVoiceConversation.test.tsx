@@ -37,7 +37,7 @@ describe('Core voice conversation', () => {
     expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('library');
     const response = coreSpokenReply('library', false);
     await waitFor(() => expect(screen.getByText(response)).toBeTruthy());
-    expect(speak).toHaveBeenCalledOnce();
+    await waitFor(() => expect(speak).toHaveBeenCalledOnce());
     expect(speak.mock.calls[0][0].text).toBe(response); expect(navigate).not.toHaveBeenCalled();
   });
   it('delivers a recognition result to the latest committed callback after a rerender', () => {
