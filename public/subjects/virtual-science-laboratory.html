@@ -897,15 +897,29 @@
                 const c = document.createElement('canvas');
                 c.width = 256; c.height = 256;
                 const ctx = c.getContext('2d');
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-                ctx.font = 'bold 16px monospace';
-                ctx.lineWidth = 2;
+                // Phase G3: denser graduations with minor ticks plus etched
+                // glassware branding and a tolerance line for a printed look.
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+                ctx.font = 'bold 17px monospace';
+                ctx.lineWidth = 3;
                 for (let i = 1; i <= 5; i++) {
                     const y = 230 - i * 36;
-                    ctx.beginPath(); ctx.moveTo(95, y); ctx.lineTo(145, y); ctx.stroke();
-                    ctx.fillText(Math.round((maxMl / 5) * i) + 'mL', 150, y + 5);
+                    ctx.beginPath(); ctx.moveTo(92, y); ctx.lineTo(148, y); ctx.stroke();
+                    ctx.fillText(Math.round((maxMl / 5) * i) + 'mL', 152, y + 6);
                 }
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                for (let i = 1; i <= 20; i++) {
+                    if (i % 4 === 0) continue;
+                    const y = 230 - i * 9;
+                    ctx.beginPath(); ctx.moveTo(112, y); ctx.lineTo(148, y); ctx.stroke();
+                }
+                ctx.fillStyle = 'rgba(226, 244, 255, 0.85)';
+                ctx.font = 'bold 13px monospace';
+                ctx.fillText('BOROSILICATE 3.3', 66, 18);
+                ctx.font = '11px monospace';
+                ctx.fillText('±5% @ 20 °C', 84, 36);
                 return new THREE.CanvasTexture(c);
             }
 
@@ -1000,6 +1014,64 @@
                 ctx.fillText(title, 128, 56);
                 ctx.font = 'bold 16px sans-serif';
                 ctx.fillText(subtitle, 128, 88);
+                return new THREE.CanvasTexture(c);
+            }
+
+            // -----------------------------------------------------------------
+            // Phase G3 shared detail helpers: rounded instrument housings,
+            // coiled cables and GHS diamond labels reused across the upgraded
+            // models. Geometry counts stay modest so mobile quality keeps up.
+            // -----------------------------------------------------------------
+            function createRoundedBoxGeometry(width, height, depth, radius) {
+                const r = Math.max(0.002, Math.min(radius, width / 2 - 0.002, height / 2 - 0.002, depth / 2 - 0.002));
+                const shape = new THREE.Shape();
+                const halfW = width / 2 - r;
+                const halfD = depth / 2 - r;
+                shape.moveTo(-halfW, -halfD + r);
+                shape.quadraticCurveTo(-halfW, -halfD, -halfW + r, -halfD);
+                shape.lineTo(halfW - r, -halfD);
+                shape.quadraticCurveTo(halfW, -halfD, halfW, -halfD + r);
+                shape.lineTo(halfW, halfD - r);
+                shape.quadraticCurveTo(halfW, halfD, halfW - r, halfD);
+                shape.lineTo(-halfW + r, halfD);
+                shape.quadraticCurveTo(-halfW, halfD, -halfW, halfD - r);
+                shape.lineTo(-halfW, -halfD + r);
+                const geometry = new THREE.ExtrudeGeometry(shape, {
+                    depth: Math.max(0.002, height - 2 * r),
+                    bevelEnabled: true,
+                    bevelThickness: r,
+                    bevelSize: r,
+                    bevelSegments: 2,
+                    curveSegments: 5
+                });
+                geometry.rotateX(-Math.PI / 2);
+                geometry.center();
+                return geometry;
+            }
+
+            function createCoiledCableGeometry(points, tubeRadius) {
+                const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+                return new THREE.TubeGeometry(curve, 44, tubeRadius, 6, false);
+            }
+
+            function createGhsDiamondTexture(bgHex, title) {
+                const c = document.createElement('canvas');
+                c.width = c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.translate(64, 64);
+                ctx.rotate(Math.PI / 4);
+                ctx.fillStyle = bgHex;
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.rect(-40, -40, 80, 80);
+                ctx.fill();
+                ctx.stroke();
+                ctx.rotate(-Math.PI / 4);
+                ctx.fillStyle = '#f9fafb';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 19px sans-serif';
+                ctx.fillText(title, 64, 70);
                 return new THREE.CanvasTexture(c);
             }
 
@@ -1184,6 +1256,114 @@
                 );
                 poster.position.set(0, 2.25, -4.85);
                 scene.add(poster);
+
+                // Phase G3 architectural detailing: skirting, a staff door with
+                // exit signage, a wall clock, window sill and ceiling diffusers.
+                // Layout and colliders are untouched - all additions are flush
+                // against existing walls or the ceiling.
+                const baseboardMat = new THREE.MeshStandardMaterial({ color: 0xcfd8de, roughness: 0.55, metalness: 0.1 });
+                const baseboardBack = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.09, 0.035), baseboardMat);
+                baseboardBack.position.set(0, 0.045, -4.86);
+                baseboardBack.userData.ignoreRaycast = true;
+                scene.add(baseboardBack);
+                const baseboardFront = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.09, 0.035), baseboardMat);
+                baseboardFront.position.set(0, 0.045, 4.86);
+                baseboardFront.userData.ignoreRaycast = true;
+                scene.add(baseboardFront);
+                const baseboardEast = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.09, 9.9), baseboardMat);
+                baseboardEast.position.set(5.36, 0.045, 0);
+                baseboardEast.userData.ignoreRaycast = true;
+                scene.add(baseboardEast);
+                const baseboardWest = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.09, 9.9), baseboardMat);
+                baseboardWest.position.set(-5.36, 0.045, 0);
+                baseboardWest.userData.ignoreRaycast = true;
+                scene.add(baseboardWest);
+
+                const doorMat = new THREE.MeshStandardMaterial({ color: 0xdfe7ec, roughness: 0.5, metalness: 0.08 });
+                const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0xb9c4cb, roughness: 0.5, metalness: 0.14 });
+                const aluTrimMat = new THREE.MeshStandardMaterial({ color: 0xb7c0c7, roughness: 0.3, metalness: 0.72 });
+                for (const frameZ of [2.83, 3.81]) {
+                    const doorJamb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.12, 0.08), doorFrameMat);
+                    doorJamb.position.set(5.34, 1.06, frameZ);
+                    doorJamb.castShadow = true;
+                    doorJamb.userData.ignoreRaycast = true;
+                    scene.add(doorJamb);
+                }
+                const doorHeader = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.06), doorFrameMat);
+                doorHeader.position.set(5.34, 2.14, 3.32);
+                doorHeader.userData.ignoreRaycast = true;
+                scene.add(doorHeader);
+                const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.04, 0.94), doorMat);
+                doorSlab.position.set(5.35, 1.02, 3.32);
+                doorSlab.castShadow = true;
+                scene.add(doorSlab);
+                const doorKick = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.24, 0.9), doorFrameMat);
+                doorKick.position.set(5.32, 0.16, 3.32);
+                doorKick.userData.ignoreRaycast = true;
+                scene.add(doorKick);
+                const doorHandlePlate = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.16, 0.04), aluTrimMat);
+                doorHandlePlate.position.set(5.315, 1.05, 2.94);
+                doorHandlePlate.userData.ignoreRaycast = true;
+                scene.add(doorHandlePlate);
+                const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.11, 10), aluTrimMat);
+                doorHandle.rotation.x = Math.PI / 2;
+                doorHandle.position.set(5.3, 1.05, 2.94);
+                doorHandle.userData.ignoreRaycast = true;
+                scene.add(doorHandle);
+                const exitSign = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.44, 0.2),
+                    new THREE.MeshBasicMaterial({ map: createSafetySignTexture('EXIT', 'KEEP CLEAR', '#15803d') })
+                );
+                exitSign.rotation.y = -Math.PI / 2;
+                exitSign.position.set(5.33, 2.36, 3.32);
+                exitSign.userData.ignoreRaycast = true;
+                scene.add(exitSign);
+
+                const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 10, 24), new THREE.MeshStandardMaterial({ color: 0x27323a, roughness: 0.4, metalness: 0.5 }));
+                clockRim.position.set(2.4, 2.55, -4.85);
+                clockRim.userData.ignoreRaycast = true;
+                scene.add(clockRim);
+                const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.105, 24), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }));
+                clockFace.position.set(2.4, 2.55, -4.853);
+                clockFace.userData.ignoreRaycast = true;
+                scene.add(clockFace);
+                const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.055, 0.004), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4 }));
+                hourHand.position.set(2.4 + 0.014, 2.55 + 0.02, -4.848);
+                hourHand.rotation.z = -0.9;
+                hourHand.userData.ignoreRaycast = true;
+                scene.add(hourHand);
+                const minuteHand = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.085, 0.004), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4 }));
+                minuteHand.position.set(2.4 - 0.03, 2.55 + 0.026, -4.847);
+                minuteHand.rotation.z = 1.1;
+                minuteHand.userData.ignoreRaycast = true;
+                scene.add(minuteHand);
+                const clockPin = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 10), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.6 }));
+                clockPin.rotation.x = Math.PI / 2;
+                clockPin.position.set(2.4, 2.55, -4.844);
+                clockPin.userData.ignoreRaycast = true;
+                scene.add(clockPin);
+
+                const windowSill = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.035, 8.6), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 }));
+                windowSill.position.set(-5.36, 1.27, 0);
+                windowSill.castShadow = true;
+                windowSill.userData.ignoreRaycast = true;
+                scene.add(windowSill);
+
+                const diffuserMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.62 });
+                for (const diffuserX of [-1.6, 1.6]) {
+                    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.025, 0.28), diffuserMat);
+                    diffuser.position.set(diffuserX, 3.682, -1.7);
+                    diffuser.userData.ignoreRaycast = true;
+                    scene.add(diffuser);
+                }
+
+                const hoodSafetySign = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.52, 0.26),
+                    new THREE.MeshBasicMaterial({ map: createSafetySignTexture('FUME HOOD SAFETY', 'SASH DOWN WHEN IDLE', '#0f766e') })
+                );
+                hoodSafetySign.position.set(3.2, 2.42, -4.855);
+                hoodSafetySign.userData.ignoreRaycast = true;
+                scene.add(hoodSafetySign);
             }
 
             // =================================================================
@@ -1259,6 +1439,52 @@
                     post.position.set(sx, 1.08, 0);
                     group.add(post);
                 }
+
+                // Phase G3 bench detailing: PVC edge trim on the working edges,
+                // a retaining lip on the riser shelf and a powered utility strip
+                // with sockets for benchtop instruments.
+                const edgeTrimMat = new THREE.MeshStandardMaterial({ color: 0x2f3a42, roughness: 0.6, metalness: 0.12 });
+                const edgeTrimGeometry = new THREE.BoxGeometry(Math.max(0.1, width - 0.02), 0.016, 0.02);
+                for (const trimSide of [-1, 1]) {
+                    const trim = new THREE.Mesh(edgeTrimGeometry, edgeTrimMat);
+                    trim.position.set(0, 0.884, trimSide * (depth / 2 - 0.01));
+                    trim.castShadow = true;
+                    trim.userData.ignoreRaycast = true;
+                    group.add(trim);
+                }
+                const riserLip = new THREE.Mesh(new THREE.BoxGeometry(width * 0.85, 0.022, 0.012), edgeTrimMat);
+                riserLip.position.set(0, 1.252, 0.104);
+                riserLip.userData.ignoreRaycast = true;
+                group.add(riserLip);
+                const utilityStrip = new THREE.Mesh(new THREE.BoxGeometry(width * 0.62, 0.045, 0.05), new THREE.MeshStandardMaterial({ color: 0xe5eaee, roughness: 0.5, metalness: 0.1 }));
+                utilityStrip.position.set(0, 1.175, -0.06);
+                utilityStrip.userData.ignoreRaycast = true;
+                group.add(utilityStrip);
+                const socketPlateGeometry = new THREE.BoxGeometry(0.05, 0.03, 0.008);
+                const socketWellGeometry = new THREE.BoxGeometry(0.03, 0.014, 0.006);
+                const socketCount = Math.max(2, Math.floor(width * 0.62 / 0.4)) * 2;
+                const socketPlateBatch = new THREE.InstancedMesh(socketPlateGeometry, new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42 }), socketCount);
+                const socketWellBatch = new THREE.InstancedMesh(socketWellGeometry, new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5 }), socketCount);
+                const socketTransform = new THREE.Object3D();
+                let socketIndex = 0;
+                for (let socketSlot = 0; socketSlot < socketCount / 2; socketSlot++) {
+                    const socketX = -width * 0.31 + (width * 0.62 / (socketCount / 2)) * (socketSlot + 0.5);
+                    for (const socketSide of [-1, 1]) {
+                        socketTransform.position.set(socketX + socketSide * 0.012, 1.175, -0.032);
+                        socketTransform.rotation.set(0, 0, 0);
+                        socketTransform.updateMatrix();
+                        socketPlateBatch.setMatrixAt(socketIndex, socketTransform.matrix);
+                        socketTransform.position.set(socketX + socketSide * 0.012, 1.175, -0.028);
+                        socketTransform.updateMatrix();
+                        socketWellBatch.setMatrixAt(socketIndex, socketTransform.matrix);
+                        socketIndex++;
+                    }
+                }
+                socketPlateBatch.instanceMatrix.needsUpdate = true;
+                socketWellBatch.instanceMatrix.needsUpdate = true;
+                socketPlateBatch.userData.ignoreRaycast = true;
+                socketWellBatch.userData.ignoreRaycast = true;
+                group.add(socketPlateBatch, socketWellBatch);
 
                 scene.add(group);
                 addCollider(x - width / 2, x + width / 2, z - depth / 2, z + depth / 2, 'Laboratory Workbench');
@@ -1462,6 +1688,37 @@
                 rim.position.y = height;
                 rim.renderOrder = 3;
                 root.add(rim);
+                // Phase G3: fire-polished double lip, moulded pour spout and a
+                // base fillet that reads as real blown glass. Purely decorative
+                // geometry - liquid physics fields below are untouched.
+                const innerRim = new THREE.Mesh(new THREE.TorusGeometry(Math.max(0.008, topR - 0.004), 0.005, 8, 28), glassMat);
+                innerRim.rotation.x = Math.PI / 2;
+                innerRim.position.y = height - 0.002;
+                innerRim.renderOrder = 3;
+                innerRim.userData.ignoreRaycast = true;
+                root.add(innerRim);
+                if (vesselType !== 'flask') {
+                    const spout = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(0.008, topR * 0.18), 0.0025, 0.02, 10, 1, true), glassMat);
+                    spout.scale.set(1, 1, 0.42);
+                    spout.rotation.x = -0.62;
+                    spout.position.set(0, height + 0.002, topR * 0.96);
+                    spout.renderOrder = 3;
+                    spout.userData.ignoreRaycast = true;
+                    root.add(spout);
+                    const baseFillet = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.004, 0.0055, 8, 28), glassMat);
+                    baseFillet.rotation.x = Math.PI / 2;
+                    baseFillet.position.y = 0.012;
+                    baseFillet.renderOrder = 3;
+                    baseFillet.userData.ignoreRaycast = true;
+                    root.add(baseFillet);
+                } else {
+                    const coneFillet = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.43, 0.005, 8, 24), glassMat);
+                    coneFillet.rotation.x = Math.PI / 2;
+                    coneFillet.position.y = height * 0.675;
+                    coneFillet.renderOrder = 3;
+                    coneFillet.userData.ignoreRaycast = true;
+                    root.add(coneFillet);
+                }
 
                 const liqMat = new THREE.MeshPhysicalMaterial({
                     color: liquidColor, transparent: true, opacity: 0.72, roughness: 0.16,
@@ -1555,63 +1812,158 @@
                 const steelMat = new THREE.MeshStandardMaterial({ color: 0x89959b, metalness: 0.72, roughness: 0.34 });
                 const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x27323a, metalness: 0.58, roughness: 0.42 });
                 const brassMat = new THREE.MeshStandardMaterial({ color: 0x9c7845, metalness: 0.72, roughness: 0.36 });
+                // Phase G3 shared instrument materials, reused by every rebuilt
+                // model to keep material instances and draw calls low.
+                const enamelMat = new THREE.MeshPhysicalMaterial({ color: 0xeef1f2, roughness: 0.3, metalness: 0.05, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+                const gripMat = new THREE.MeshStandardMaterial({ color: 0x222b33, roughness: 0.66, metalness: 0.18 });
+                const brushedSteelMat = new THREE.MeshStandardMaterial({ color: 0xb8c2c8, roughness: 0.26, metalness: 0.86 });
+                const rubberMat = new THREE.MeshStandardMaterial({ color: 0x2a3238, roughness: 0.92, metalness: 0.02 });
+                const opticalGlassMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x9bd7e8, transparent: true, opacity: 0.46, roughness: 0.1,
+                    metalness: 0.04, clearcoat: 1, clearcoatRoughness: 0.08,
+                    side: THREE.DoubleSide, depthWrite: false
+                });
 
-                // 1. Bunsen Burner & Tripod
+                // 1. Bunsen Burner & Tripod — Phase G3 rebuild of the burner
+                // body: weighted hexagonal foot, gas cock with rubber supply
+                // hose, tapered brass barrel, rotating air collar with intake
+                // ports and a threaded needle valve. Flame anchor height and
+                // every simulation hook stay exactly where they were.
                 const burnerGroup = new THREE.Group();
                 burnerGroup.position.set(-1.55, 0.935, 0.52);
-                const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.02, 24), darkMetalMat);
-                bBase.position.y = 0.01;
+                const bBase = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.096, 0.018, 6), darkMetalMat);
+                bBase.position.y = 0.009;
                 burnerGroup.add(bBase);
-                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.035, 16), brassMat);
-                collar.position.y = 0.035;
+                const basePuck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.016, 24), steelMat);
+                basePuck.position.y = 0.024;
+                basePuck.userData.ignoreRaycast = true;
+                burnerGroup.add(basePuck);
+                const gasInlet = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 12), brassMat);
+                gasInlet.rotation.z = Math.PI / 2;
+                gasInlet.position.set(-0.06, 0.03, 0);
+                burnerGroup.add(gasInlet);
+                const supplyHose = new THREE.Mesh(new THREE.CylinderGeometry(0.0068, 0.0068, 0.11, 10), rubberMat);
+                supplyHose.rotation.z = Math.PI / 2.55;
+                supplyHose.position.set(-0.118, 0.012, 0);
+                supplyHose.userData.ignoreRaycast = true;
+                burnerGroup.add(supplyHose);
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.0245, 0.032, 18), brassMat);
+                collar.position.y = 0.045;
+                collar.userData.ignoreRaycast = true;
                 burnerGroup.add(collar);
-                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 16), steelMat);
-                barrel.position.y = 0.11;
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0155, 0.017, 0.14, 20), brassMat);
+                barrel.position.y = 0.127;
                 burnerGroup.add(barrel);
-                const gasTube = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.09, 10), brassMat);
-                gasTube.rotation.z = Math.PI / 2;
-                gasTube.position.set(-0.05, 0.03, 0);
-                burnerGroup.add(gasTube);
-                const airCollar = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.002, 6, 18), steelMat);
-                airCollar.rotation.x = Math.PI / 2;
-                airCollar.position.y = 0.085;
+                const barrelRim = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.0018, 8, 20), steelMat);
+                barrelRim.rotation.x = Math.PI / 2;
+                barrelRim.position.y = 0.198;
+                barrelRim.userData.ignoreRaycast = true;
+                burnerGroup.add(barrelRim);
+                const airCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.0205, 0.0205, 0.034, 20), steelMat);
+                airCollar.position.y = 0.088;
                 burnerGroup.add(airCollar);
-                const valveStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.035, 10), darkMetalMat);
+                const airPortGeometry = new THREE.CylinderGeometry(0.0038, 0.0038, 0.024, 8);
+                const airPortBatch = new THREE.InstancedMesh(airPortGeometry, darkMetalMat, 3);
+                const airPortTransform = new THREE.Object3D();
+                for (let port = 0; port < 3; port++) {
+                    const portAngle = (port * Math.PI * 2) / 3 + Math.PI / 6;
+                    airPortTransform.position.set(Math.cos(portAngle) * 0.0205, 0.088, Math.sin(portAngle) * 0.0205);
+                    airPortTransform.rotation.set(0, -portAngle, -Math.PI / 2);
+                    airPortTransform.updateMatrix();
+                    airPortBatch.setMatrixAt(port, airPortTransform.matrix);
+                }
+                airPortBatch.instanceMatrix.needsUpdate = true;
+                airPortBatch.userData.ignoreRaycast = true;
+                burnerGroup.add(airPortBatch);
+                const airRidgeGeometry = new THREE.BoxGeometry(0.004, 0.028, 0.0032);
+                const airRidgeBatch = new THREE.InstancedMesh(airRidgeGeometry, steelMat, 12);
+                const airRidgeTransform = new THREE.Object3D();
+                for (let ridge = 0; ridge < 12; ridge++) {
+                    const ridgeAngle = (ridge * Math.PI * 2) / 12;
+                    airRidgeTransform.position.set(Math.cos(ridgeAngle) * 0.0222, 0.088, Math.sin(ridgeAngle) * 0.0222);
+                    airRidgeTransform.rotation.set(0, -ridgeAngle, 0);
+                    airRidgeTransform.updateMatrix();
+                    airRidgeBatch.setMatrixAt(ridge, airRidgeTransform.matrix);
+                }
+                airRidgeBatch.instanceMatrix.needsUpdate = true;
+                airRidgeBatch.userData.ignoreRaycast = true;
+                burnerGroup.add(airRidgeBatch);
+                const valveStem = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.032, 10), steelMat);
                 valveStem.rotation.z = Math.PI / 2;
-                valveStem.position.set(-0.058, 0.052, 0);
+                valveStem.position.set(-0.061, 0.058, 0);
                 burnerGroup.add(valveStem);
-                const valveKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 12), darkMetalMat);
+                const valveThreadGeometry = new THREE.TorusGeometry(0.0068, 0.0011, 6, 12);
+                const valveThreadBatch = new THREE.InstancedMesh(valveThreadGeometry, steelMat, 3);
+                const valveThreadTransform = new THREE.Object3D();
+                [-0.007, 0, 0.007].forEach((threadOffset, threadIdx) => {
+                    valveThreadTransform.position.set(-0.061 + threadOffset, 0.058, 0);
+                    valveThreadTransform.rotation.set(0, Math.PI / 2, 0);
+                    valveThreadTransform.updateMatrix();
+                    valveThreadBatch.setMatrixAt(threadIdx, valveThreadTransform.matrix);
+                });
+                valveThreadBatch.instanceMatrix.needsUpdate = true;
+                valveThreadBatch.userData.ignoreRaycast = true;
+                burnerGroup.add(valveThreadBatch);
+                const valveKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 14), gripMat);
                 valveKnob.rotation.z = Math.PI / 2;
-                valveKnob.position.set(-0.078, 0.052, 0);
+                valveKnob.position.set(-0.081, 0.058, 0);
                 burnerGroup.add(valveKnob);
+                const valveGripGeometry = new THREE.BoxGeometry(0.011, 0.0022, 0.0018);
+                const valveGripBatch = new THREE.InstancedMesh(valveGripGeometry, steelMat, 10);
+                const valveGripTransform = new THREE.Object3D();
+                for (let grip = 0; grip < 10; grip++) {
+                    const gripAngle = (grip * Math.PI * 2) / 10;
+                    valveGripTransform.position.set(-0.081, 0.058 + Math.cos(gripAngle) * 0.0132, Math.sin(gripAngle) * 0.0132);
+                    valveGripTransform.rotation.set(gripAngle, 0, 0);
+                    valveGripTransform.updateMatrix();
+                    valveGripBatch.setMatrixAt(grip, valveGripTransform.matrix);
+                }
+                valveGripBatch.instanceMatrix.needsUpdate = true;
+                valveGripBatch.userData.ignoreRaycast = true;
+                burnerGroup.add(valveGripBatch);
                 const valvePointer = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.022, 0.004), brassMat);
-                valvePointer.position.set(-0.086, 0.052, 0);
+                valvePointer.position.set(-0.09, 0.058, 0);
                 burnerGroup.add(valvePointer);
 
-                const tripodRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 10, 28), darkMetalMat);
+                const tripodRing = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.007, 10, 28), darkMetalMat);
                 tripodRing.rotation.x = Math.PI / 2;
                 tripodRing.position.y = 0.25;
                 burnerGroup.add(tripodRing);
                 const tripodFootGeometry = new THREE.BoxGeometry(0.07, 0.008, 0.016);
                 const tripodFeetBatch = new THREE.InstancedMesh(tripodFootGeometry, darkMetalMat, 3);
+                const tripodPadGeometry = new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 10);
+                const tripodPadBatch = new THREE.InstancedMesh(tripodPadGeometry, rubberMat, 3);
                 const tripodTransform = new THREE.Object3D();
                 let tripodFootIndex = 0;
                 for (let a = 0; a < 3; a++) {
                     const ang = (a * Math.PI * 2) / 3;
-                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 8), steelMat);
-                    leg.position.set(Math.cos(ang) * 0.11, 0.125, Math.sin(ang) * 0.11);
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0062, 0.25, 8), steelMat);
+                    leg.position.set(Math.cos(ang) * 0.1215, 0.127, Math.sin(ang) * 0.1215);
+                    leg.setRotationFromAxisAngle(new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang)).normalize(), 0.133);
+                    leg.castShadow = true;
                     burnerGroup.add(leg);
-                    tripodTransform.position.set(Math.cos(ang) * 0.11, 0.004, Math.sin(ang) * 0.11);
+                    tripodTransform.position.set(Math.cos(ang) * 0.138, 0.005, Math.sin(ang) * 0.138);
                     tripodTransform.rotation.set(0, -ang, 0);
                     tripodTransform.updateMatrix();
-                    tripodFeetBatch.setMatrixAt(tripodFootIndex++, tripodTransform.matrix);
+                    tripodFeetBatch.setMatrixAt(tripodFootIndex, tripodTransform.matrix);
+                    tripodTransform.position.set(Math.cos(ang) * 0.138, 0.003, Math.sin(ang) * 0.138);
+                    tripodTransform.updateMatrix();
+                    tripodPadBatch.setMatrixAt(tripodFootIndex, tripodTransform.matrix);
+                    tripodFootIndex++;
                 }
                 tripodFeetBatch.instanceMatrix.needsUpdate = true;
+                tripodPadBatch.instanceMatrix.needsUpdate = true;
                 tripodFeetBatch.userData.ignoreRaycast = true;
-                burnerGroup.add(tripodFeetBatch);
+                tripodPadBatch.userData.ignoreRaycast = true;
+                burnerGroup.add(tripodFeetBatch, tripodPadBatch);
                 const gauze = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.006, 0.21), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7, metalness: 0.4 }));
                 gauze.position.y = 0.256;
                 burnerGroup.add(gauze);
+                const gauzeCenter = new THREE.Mesh(new THREE.CircleGeometry(0.05, 20), new THREE.MeshStandardMaterial({ color: 0xeef2f4, roughness: 0.88, metalness: 0.02 }));
+                gauzeCenter.rotation.x = -Math.PI / 2;
+                gauzeCenter.position.y = 0.2595;
+                gauzeCenter.userData.ignoreRaycast = true;
+                burnerGroup.add(gauzeCenter);
                 const gauzeWireGeometry = new THREE.BoxGeometry(0.002, 0.002, 0.19);
                 const gauzeWireMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.58 });
                 const gauzeWireBatch = new THREE.InstancedMesh(gauzeWireGeometry, gauzeWireMat, 8);
@@ -1633,12 +1985,26 @@
 
                 burnerFlameGroup = new THREE.Group();
                 burnerFlameGroup.position.y = 0.18;
-                const outerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.085, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.68 }));
-                outerFlame.position.y = 0.038;
+                // Phase G3 premixed three-zone flame: outer combustion sheath,
+                // mid primary cone, hot pale core and a faint spill halo. The
+                // group anchor and scale-based flicker in the render loop are
+                // preserved.
+                const outerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.09, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+                outerFlame.position.y = 0.045;
+                outerFlame.renderOrder = 5;
                 burnerFlameGroup.add(outerFlame);
-                const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.045, 14), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.92 }));
-                innerCone.position.y = 0.02;
+                const midFlame = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.062, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+                midFlame.position.y = 0.031;
+                midFlame.renderOrder = 5;
+                burnerFlameGroup.add(midFlame);
+                const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.034, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
+                innerCone.position.y = 0.017;
+                innerCone.renderOrder = 5;
                 burnerFlameGroup.add(innerCone);
+                const flameHalo = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.11, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+                flameHalo.position.y = 0.055;
+                flameHalo.renderOrder = 5;
+                burnerFlameGroup.add(flameHalo);
                 burnerGroup.add(burnerFlameGroup);
 
                 burnerPointLight = new THREE.PointLight(0x38bdf8, 0.85, 1.8);
@@ -1734,12 +2100,19 @@
                     post.position.set(side, 0.055, 0);
                     rackGroup.add(post);
                 }
-                const tubeGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.08, clearcoat: 1.0 });
+                // Phase G3: double-wall borosilicate tubes with liquid
+                // meniscus discs, a printed pH reference label and non-slip
+                // rack feet. Instancing keeps one draw call per tube part.
+                const tubeGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.08, clearcoat: 1.0, envMapIntensity: 0.5 });
+                const tubeInnerGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.14, clearcoat: 0.8 });
                 const tubeBodyGeometry = new THREE.CylinderGeometry(0.013, 0.013, 0.137, 16, 1, true);
+                const tubeInnerGeometry = new THREE.CylinderGeometry(0.0105, 0.0105, 0.132, 16, 1, true);
                 const tubeBottomGeometry = new THREE.SphereGeometry(0.013, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
                 const tubeRimGeometry = new THREE.TorusGeometry(0.013, 0.0016, 6, 16);
-                const tubeSampleGeometry = new THREE.CylinderGeometry(0.011, 0.011, 0.075, 14);
+                const tubeSampleGeometry = new THREE.CylinderGeometry(0.0095, 0.0095, 0.075, 14);
+                const tubeMeniscusGeometry = new THREE.CircleGeometry(0.0093, 14);
                 const tubeBodyBatch = new THREE.InstancedMesh(tubeBodyGeometry, tubeGlassMat, 5);
+                const tubeInnerBatch = new THREE.InstancedMesh(tubeInnerGeometry, tubeInnerGlassMat, 5);
                 const tubeBottomBatch = new THREE.InstancedMesh(tubeBottomGeometry, tubeGlassMat, 5);
                 const tubeRimBatch = new THREE.InstancedMesh(tubeRimGeometry, tubeGlassMat, 5);
                 const tubeTransform = new THREE.Object3D();
@@ -1750,6 +2123,7 @@
                     tubeTransform.rotation.set(0, 0, 0);
                     tubeTransform.updateMatrix();
                     tubeBodyBatch.setMatrixAt(idx, tubeTransform.matrix);
+                    tubeInnerBatch.setMatrixAt(idx, tubeTransform.matrix);
                     tubeTransform.position.set(tx, 0.031, 0);
                     tubeTransform.updateMatrix();
                     tubeBottomBatch.setMatrixAt(idx, tubeTransform.matrix);
@@ -1760,13 +2134,56 @@
                     const sample = new THREE.Mesh(tubeSampleGeometry, new THREE.MeshStandardMaterial({ color: hex, transparent: true, opacity: 0.85, roughness: 0.2 }));
                     sample.position.set(tx, 0.055, 0);
                     rackGroup.add(sample);
+                    const meniscus = new THREE.Mesh(tubeMeniscusGeometry, new THREE.MeshPhysicalMaterial({ color: hex, transparent: true, opacity: 0.62, roughness: 0.12, clearcoat: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+                    meniscus.rotation.x = -Math.PI / 2;
+                    meniscus.position.set(tx, 0.0925, 0);
+                    meniscus.renderOrder = 2;
+                    meniscus.userData.ignoreRaycast = true;
+                    rackGroup.add(meniscus);
                 });
                 tubeBodyBatch.instanceMatrix.needsUpdate = true;
+                tubeInnerBatch.instanceMatrix.needsUpdate = true;
                 tubeBottomBatch.instanceMatrix.needsUpdate = true;
                 tubeRimBatch.instanceMatrix.needsUpdate = true;
+                tubeInnerBatch.userData.ignoreRaycast = true;
                 tubeBottomBatch.userData.ignoreRaycast = true;
                 tubeRimBatch.userData.ignoreRaycast = true;
-                rackGroup.add(tubeBodyBatch, tubeBottomBatch, tubeRimBatch);
+                rackGroup.add(tubeBodyBatch, tubeInnerBatch, tubeBottomBatch, tubeRimBatch);
+
+                const rackLabelCanvas = document.createElement('canvas');
+                rackLabelCanvas.width = 256; rackLabelCanvas.height = 48;
+                const rackLabelCtx = rackLabelCanvas.getContext('2d');
+                rackLabelCtx.fillStyle = '#e2e8f0';
+                rackLabelCtx.fillRect(0, 0, 256, 48);
+                rackLabelCtx.strokeStyle = '#334155';
+                rackLabelCtx.lineWidth = 4;
+                rackLabelCtx.strokeRect(2, 2, 252, 44);
+                rackLabelCtx.fillStyle = '#0f172a';
+                rackLabelCtx.font = 'bold 20px monospace';
+                rackLabelCtx.textAlign = 'center';
+                rackLabelCtx.fillText('pH 2  4  7  9  12', 128, 31);
+                const rackLabel = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.2, 0.038),
+                    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(rackLabelCanvas) })
+                );
+                rackLabel.position.set(0, 0.11, 0.0465);
+                rackLabel.userData.ignoreRaycast = true;
+                rackGroup.add(rackLabel);
+                const rackFootGeometry = new THREE.BoxGeometry(0.02, 0.006, 0.02);
+                const rackFootBatch = new THREE.InstancedMesh(rackFootGeometry, rubberMat, 4);
+                const rackFootTransform = new THREE.Object3D();
+                let rackFootIndex = 0;
+                for (const footX of [-0.145, 0.145]) {
+                    for (const footZ of [-0.032, 0.032]) {
+                        rackFootTransform.position.set(footX, 0.003, footZ);
+                        rackFootTransform.rotation.set(0, 0, 0);
+                        rackFootTransform.updateMatrix();
+                        rackFootBatch.setMatrixAt(rackFootIndex++, rackFootTransform.matrix);
+                    }
+                }
+                rackFootBatch.instanceMatrix.needsUpdate = true;
+                rackFootBatch.userData.ignoreRaycast = true;
+                rackGroup.add(rackFootBatch);
                 scene.add(rackGroup);
                 registerEquipment({
                     id: 'test_tube_rack',
@@ -1778,10 +2195,13 @@
                     safety: 'Always point open test tubes away from faces during chemical reactions.'
                 });
 
-                // 4. Digital Thermometer
+                // 4. Digital Thermometer — Phase G3: rounded two-tone housing,
+                // recessed LCD with sun visor, labelled button row, fold-out
+                // kick stand and a coiled thermocouple cable to a sheathed
+                // probe. Probe tip world position is unchanged.
                 const thermoGroup = new THREE.Group();
                 thermoGroup.position.set(-1.32, 0.935, 0.22);
-                const tBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 }));
+                const tBody = new THREE.Mesh(createRoundedBoxGeometry(0.115, 0.148, 0.052, 0.014), gripMat);
                 tBody.rotation.x = -0.35;
                 tBody.position.y = 0.075;
                 thermoGroup.add(tBody);
@@ -1794,11 +2214,16 @@
                 tScreen.rotation.x = -0.35;
                 tScreen.position.set(0, 0.088, 0.03);
                 thermoGroup.add(tScreen);
-                const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.063, 0.004), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.18 }));
+                const screenBezel = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.066, 0.006), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.18 }));
                 screenBezel.rotation.x = -0.35;
-                screenBezel.position.set(0, 0.088, 0.027);
+                screenBezel.position.set(0, 0.088, 0.026);
                 screenBezel.userData.ignoreRaycast = true;
                 thermoGroup.add(screenBezel);
+                const screenVisor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.01, 0.024), darkMetalMat);
+                screenVisor.rotation.x = -0.35;
+                screenVisor.position.set(0, 0.126, 0.03);
+                screenVisor.userData.ignoreRaycast = true;
+                thermoGroup.add(screenVisor);
                 const modeButtonGeometry = new THREE.BoxGeometry(0.018, 0.008, 0.004);
                 const modeButtonMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.15 });
                 const modeButtonBatch = new THREE.InstancedMesh(modeButtonGeometry, modeButtonMat, 2);
@@ -1812,11 +2237,48 @@
                 modeButtonBatch.instanceMatrix.needsUpdate = true;
                 modeButtonBatch.userData.ignoreRaycast = true;
                 thermoGroup.add(modeButtonBatch);
+                const holdButton = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.008, 0.004), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.15 }));
+                holdButton.rotation.x = -0.35;
+                holdButton.position.set(0, 0.036, 0.029);
+                holdButton.userData.ignoreRaycast = true;
+                thermoGroup.add(holdButton);
+                const powerButton = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.005, 12), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3, metalness: 0.15 }));
+                powerButton.rotation.x = -0.35;
+                powerButton.position.set(0.044, 0.041, 0.025);
+                powerButton.userData.ignoreRaycast = true;
+                thermoGroup.add(powerButton);
+                const kickStand = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.01, 0.05), darkMetalMat);
+                kickStand.rotation.x = -1.05;
+                kickStand.position.set(0, 0.05, -0.04);
+                kickStand.userData.ignoreRaycast = true;
+                thermoGroup.add(kickStand);
 
                 const probeArm = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 10), steelMat);
                 probeArm.rotation.x = Math.PI / 3;
                 probeArm.position.set(-0.08, 0.19, 0.12);
                 thermoGroup.add(probeArm);
+                const probeSheath = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.085, 10), brushedSteelMat);
+                probeSheath.rotation.x = Math.PI / 3;
+                probeSheath.position.set(-0.08, 0.232, 0.196);
+                probeSheath.userData.ignoreRaycast = true;
+                thermoGroup.add(probeSheath);
+                const probeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.0062, 0.0012, 6, 12), darkMetalMat);
+                probeCollar.rotation.x = Math.PI / 3 + Math.PI / 2;
+                probeCollar.position.set(-0.08, 0.252, 0.223);
+                probeCollar.userData.ignoreRaycast = true;
+                thermoGroup.add(probeCollar);
+                const probeCable = new THREE.Mesh(
+                    createCoiledCableGeometry([
+                        [-0.052, 0.05, 0.008],
+                        [-0.102, 0.018, 0.062],
+                        [-0.121, 0.09, 0.128],
+                        [-0.096, 0.175, 0.188],
+                        [-0.082, 0.225, 0.2]
+                    ], 0.0022),
+                    darkMetalMat
+                );
+                probeCable.userData.ignoreRaycast = true;
+                thermoGroup.add(probeCable);
                 const probeTip = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 8), steelMat);
                 probeTip.position.set(-0.08, 0.255, 0.2325);
                 probeTip.userData.ignoreRaycast = true;
@@ -1832,104 +2294,196 @@
                     safety: 'Only immerse the stainless-steel thermocouple tip, never the electronic body.'
                 });
 
-                // 5. Compound Microscope
+                // 5. Compound Microscope — Phase G3: swept C-shaped arm, cast
+                // base with LED illuminator, two-layer mechanical stage with
+                // coaxial drive knobs, four-objective revolving nosepiece with
+                // color-coded bands, binocular head with rubber eyecups and
+                // coaxial coarse/fine focus knobs. Ocular positions and the
+                // eyepiece interaction flow are preserved.
                 const microGroup = new THREE.Group();
                 microGroup.position.set(1.05, 0.935, 0.25);
-                const enamelWhite = new THREE.MeshStandardMaterial({ color: 0xe8edef, roughness: 0.38, metalness: 0.05 });
-                const mBase = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.24), enamelWhite);
-                mBase.position.y = 0.0175;
+                const mBase = new THREE.Mesh(createRoundedBoxGeometry(0.19, 0.042, 0.25, 0.018), enamelMat);
+                mBase.position.y = 0.021;
                 microGroup.add(mBase);
-                const illuminator = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
-                illuminator.position.set(0, 0.038, 0.04);
+                const microFootGeometry = new THREE.CylinderGeometry(0.0075, 0.0085, 0.006, 10);
+                const microFootBatch = new THREE.InstancedMesh(microFootGeometry, rubberMat, 4);
+                const microFootTransform = new THREE.Object3D();
+                let microFootIndex = 0;
+                for (const footX of [-0.07, 0.07]) {
+                    for (const footZ of [-0.095, 0.095]) {
+                        microFootTransform.position.set(footX, 0.003, footZ);
+                        microFootTransform.rotation.set(0, 0, 0);
+                        microFootTransform.updateMatrix();
+                        microFootBatch.setMatrixAt(microFootIndex++, microFootTransform.matrix);
+                    }
+                }
+                microFootBatch.instanceMatrix.needsUpdate = true;
+                microFootBatch.userData.ignoreRaycast = true;
+                microGroup.add(microFootBatch);
+                const illuminatorWell = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.008, 18), darkMetalMat);
+                illuminatorWell.position.set(0, 0.04, 0.052);
+                illuminatorWell.userData.ignoreRaycast = true;
+                microGroup.add(illuminatorWell);
+                const illuminator = new THREE.Mesh(new THREE.CircleGeometry(0.023, 18), new THREE.MeshBasicMaterial({ color: 0xeaf6ff }));
+                illuminator.rotation.x = -Math.PI / 2;
+                illuminator.position.set(0, 0.0445, 0.052);
+                illuminator.userData.ignoreRaycast = true;
                 microGroup.add(illuminator);
-                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.26, 0.06), enamelWhite);
-                arm.position.set(0, 0.16, -0.07);
-                arm.rotation.x = 0.15;
+                const armCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0.055, -0.09),
+                    new THREE.Vector3(0, 0.16, -0.115),
+                    new THREE.Vector3(0, 0.26, -0.09),
+                    new THREE.Vector3(0, 0.30, -0.038),
+                    new THREE.Vector3(0, 0.295, 0.005)
+                ]);
+                const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 22, 0.026, 12), enamelMat);
+                arm.castShadow = true;
                 microGroup.add(arm);
-                const stage = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.14), darkMetalMat);
-                stage.position.set(0, 0.14, 0.03);
+                const stage = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.01, 0.15), darkMetalMat);
+                stage.position.set(0, 0.135, 0.03);
+                stage.castShadow = true;
                 microGroup.add(stage);
-                const condenser = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.022, 16), darkMetalMat);
+                const stagePlate = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.008, 0.11), steelMat);
+                stagePlate.position.set(0, 0.144, 0.03);
+                stagePlate.userData.ignoreRaycast = true;
+                microGroup.add(stagePlate);
+                const stageAperture = new THREE.Mesh(new THREE.CircleGeometry(0.015, 16), new THREE.MeshBasicMaterial({ color: 0x020617 }));
+                stageAperture.rotation.x = -Math.PI / 2;
+                stageAperture.position.set(0, 0.1482, 0.03);
+                stageAperture.userData.ignoreRaycast = true;
+                microGroup.add(stageAperture);
+                const stageKnobOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 14), steelMat);
+                stageKnobOuter.rotation.z = Math.PI / 2;
+                stageKnobOuter.position.set(0.079, 0.14, 0.03);
+                microGroup.add(stageKnobOuter);
+                const stageKnobInner = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.022, 12), darkMetalMat);
+                stageKnobInner.rotation.z = Math.PI / 2;
+                stageKnobInner.position.set(0.0755, 0.14, 0.03);
+                stageKnobInner.userData.ignoreRaycast = true;
+                microGroup.add(stageKnobInner);
+                const condenser = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.03, 16), darkMetalMat);
                 condenser.position.set(0, 0.115, 0.03);
                 condenser.userData.ignoreRaycast = true;
                 microGroup.add(condenser);
-                const slideClipGeometry = new THREE.BoxGeometry(0.035, 0.006, 0.012);
+                const condenserLens = new THREE.Mesh(new THREE.CircleGeometry(0.016, 14), opticalGlassMat);
+                condenserLens.rotation.x = Math.PI / 2;
+                condenserLens.position.set(0, 0.1015, 0.03);
+                condenserLens.renderOrder = 3;
+                condenserLens.userData.ignoreRaycast = true;
+                microGroup.add(condenserLens);
+                const irisLever = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.002, 0.006), steelMat);
+                irisLever.rotation.z = 0.35;
+                irisLever.position.set(0.03, 0.118, 0.03);
+                irisLever.userData.ignoreRaycast = true;
+                microGroup.add(irisLever);
+                const slideClipGeometry = new THREE.BoxGeometry(0.032, 0.005, 0.01);
                 for (const clipX of [-0.045, 0.045]) {
-                    const slideClip = new THREE.Mesh(slideClipGeometry, steelMat);
-                    slideClip.position.set(clipX, 0.151, 0.03);
+                    const slideClip = new THREE.Mesh(slideClipGeometry, brushedSteelMat);
+                    slideClip.position.set(clipX, 0.1525, 0.03);
+                    slideClip.userData.ignoreRaycast = true;
                     microGroup.add(slideClip);
                 }
-                const coarseFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.018, 18), steelMat);
-                coarseFocus.rotation.z = Math.PI / 2;
-                coarseFocus.position.set(-0.043, 0.17, -0.07);
-                microGroup.add(coarseFocus);
-                const fineFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 16), darkMetalMat);
-                fineFocus.rotation.z = Math.PI / 2;
-                fineFocus.position.set(0.052, 0.17, -0.07);
-                microGroup.add(fineFocus);
-                const focusCapRingGeometry = new THREE.TorusGeometry(0.017, 0.0018, 6, 18);
-                const focusCapRingBatch = new THREE.InstancedMesh(focusCapRingGeometry, steelMat, 2);
-                const focusRingTransform = new THREE.Object3D();
-                focusRingTransform.rotation.y = Math.PI / 2;
-                [-0.054, 0.061].forEach((capX, idx) => {
-                    focusRingTransform.position.set(capX, 0.17, -0.07);
-                    focusRingTransform.updateMatrix();
-                    focusCapRingBatch.setMatrixAt(idx, focusRingTransform.matrix);
-                });
-                focusCapRingBatch.instanceMatrix.needsUpdate = true;
-                focusCapRingBatch.userData.ignoreRaycast = true;
-                microGroup.add(focusCapRingBatch);
                 const slide = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.004, 0.026), new THREE.MeshPhysicalMaterial({ color: 0xc9dce4, transparent: true, opacity: 0.52, roughness: 0.16, clearcoat: 0.36 }));
-                slide.position.set(0, 0.15, 0.03);
+                slide.position.set(0, 0.1505, 0.03);
                 microGroup.add(slide);
-                const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16), steelMat);
-                turret.position.set(0, 0.22, 0.03);
-                microGroup.add(turret);
-                const objectiveBarrelGeometry = new THREE.CylinderGeometry(0.008, 0.007, 0.042, 12);
-                const objectiveRimGeometry = new THREE.TorusGeometry(0.0075, 0.0012, 6, 12);
-                const objectiveGlassGeometry = new THREE.CircleGeometry(0.0062, 12);
-                const opticalGlassMat = new THREE.MeshPhysicalMaterial({
-                    color: 0x9bd7e8, transparent: true, opacity: 0.46, roughness: 0.1,
-                    metalness: 0.04, clearcoat: 1, clearcoatRoughness: 0.08,
-                    side: THREE.DoubleSide, depthWrite: false
-                });
-                const objectiveRimBatch = new THREE.InstancedMesh(objectiveRimGeometry, darkMetalMat, 3);
-                const objectiveGlassBatch = new THREE.InstancedMesh(objectiveGlassGeometry, opticalGlassMat, 3);
-                const objectiveTransform = new THREE.Object3D();
-                for (let i = 0; i < 3; i++) {
-                    const ang = (i * Math.PI * 2) / 3;
-                    const lensX = Math.cos(ang) * 0.018;
-                    const lensZ = 0.03 + Math.sin(ang) * 0.018;
-                    const objLens = new THREE.Mesh(objectiveBarrelGeometry, steelMat);
-                    objLens.position.set(lensX, 0.195, lensZ);
-                    microGroup.add(objLens);
-                    objectiveTransform.position.set(lensX, 0.1725, lensZ);
-                    objectiveTransform.rotation.set(Math.PI / 2, 0, 0);
-                    objectiveTransform.updateMatrix();
-                    objectiveRimBatch.setMatrixAt(i, objectiveTransform.matrix);
-                    objectiveGlassBatch.setMatrixAt(i, objectiveTransform.matrix);
+                const coarseFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.014, 18), gripMat);
+                coarseFocus.rotation.z = Math.PI / 2;
+                coarseFocus.position.set(-0.045, 0.185, -0.095);
+                microGroup.add(coarseFocus);
+                const fineFocus = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.026, 14), steelMat);
+                fineFocus.rotation.z = Math.PI / 2;
+                fineFocus.position.set(-0.033, 0.185, -0.095);
+                fineFocus.userData.ignoreRaycast = true;
+                microGroup.add(fineFocus);
+                const coarseFocusR = coarseFocus.clone();
+                coarseFocusR.position.x = 0.045;
+                microGroup.add(coarseFocusR);
+                const fineFocusR = fineFocus.clone();
+                fineFocusR.position.x = 0.033;
+                microGroup.add(fineFocusR);
+                const focusGrooveGeometry = new THREE.TorusGeometry(0.022, 0.0016, 6, 18);
+                const focusGrooveBatch = new THREE.InstancedMesh(focusGrooveGeometry, steelMat, 4);
+                const focusGrooveTransform = new THREE.Object3D();
+                let focusGrooveIndex = 0;
+                for (const grooveSide of [-1, 1]) {
+                    for (const grooveOffset of [-0.003, 0.003]) {
+                        focusGrooveTransform.position.set(grooveSide * 0.045 + grooveOffset, 0.185, -0.095);
+                        focusGrooveTransform.rotation.set(0, Math.PI / 2, 0);
+                        focusGrooveTransform.updateMatrix();
+                        focusGrooveBatch.setMatrixAt(focusGrooveIndex++, focusGrooveTransform.matrix);
+                    }
                 }
-                objectiveRimBatch.instanceMatrix.needsUpdate = true;
-                objectiveGlassBatch.instanceMatrix.needsUpdate = true;
-                objectiveRimBatch.userData.ignoreRaycast = true;
-                objectiveGlassBatch.userData.ignoreRaycast = true;
-                microGroup.add(objectiveRimBatch, objectiveGlassBatch);
-                const head = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.09, 16), enamelWhite);
-                head.position.set(0, 0.28, 0.01);
+                focusGrooveBatch.instanceMatrix.needsUpdate = true;
+                focusGrooveBatch.userData.ignoreRaycast = true;
+                microGroup.add(focusGrooveBatch);
+                const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.026, 0.022, 18), steelMat);
+                turret.position.set(0, 0.222, 0.03);
+                turret.castShadow = true;
+                microGroup.add(turret);
+                const turretRing = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.0022, 6, 20), darkMetalMat);
+                turretRing.rotation.x = Math.PI / 2;
+                turretRing.position.y = 0.233;
+                turretRing.userData.ignoreRaycast = true;
+                microGroup.add(turretRing);
+                const objectiveBarrelGeometry = new THREE.CylinderGeometry(0.0072, 0.0062, 0.038, 12);
+                const objectiveBandGeometry = new THREE.CylinderGeometry(0.0074, 0.0074, 0.006, 12);
+                const objectiveTipGeometry = new THREE.CylinderGeometry(0.0038, 0.0028, 0.007, 10);
+                const objectiveLensGeometry = new THREE.CircleGeometry(0.0026, 10);
+                const objectiveBandMaterials = [
+                    new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, metalness: 0.2 }),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.2 }),
+                    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.2 }),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.2 })
+                ];
+                const objectiveBands = [];
+                for (let i = 0; i < 4; i++) {
+                    const ang = (i * Math.PI * 2) / 4;
+                    const lensX = Math.sin(ang) * 0.02;
+                    const lensZ = 0.03 + Math.cos(ang) * 0.02;
+                    const objLens = new THREE.Mesh(objectiveBarrelGeometry, steelMat);
+                    objLens.position.set(lensX, 0.196, lensZ);
+                    objLens.castShadow = true;
+                    microGroup.add(objLens);
+                    const objBand = new THREE.Mesh(objectiveBandGeometry, objectiveBandMaterials[i]);
+                    objBand.position.set(lensX, 0.182, lensZ);
+                    objBand.userData.ignoreRaycast = true;
+                    microGroup.add(objBand);
+                    objectiveBands.push(objBand);
+                    const objTip = new THREE.Mesh(objectiveTipGeometry, darkMetalMat);
+                    objTip.position.set(lensX, 0.1755, lensZ);
+                    objTip.userData.ignoreRaycast = true;
+                    microGroup.add(objTip);
+                    const objGlass = new THREE.Mesh(objectiveLensGeometry, opticalGlassMat);
+                    objGlass.rotation.x = Math.PI / 2;
+                    objGlass.position.set(lensX, 0.1718, lensZ);
+                    objGlass.renderOrder = 3;
+                    objGlass.userData.ignoreRaycast = true;
+                    microGroup.add(objGlass);
+                }
+                const head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.05, 18), enamelMat);
+                head.position.set(0, 0.285, 0.012);
+                head.castShadow = true;
                 microGroup.add(head);
-                const ocularGeometry = new THREE.CylinderGeometry(0.012, 0.012, 0.09, 12);
+                const ocularGeometry = new THREE.CylinderGeometry(0.0105, 0.0105, 0.055, 12);
+                const ocularCupGeometry = new THREE.CylinderGeometry(0.0125, 0.011, 0.009, 12);
                 const ocularRimGeometry = new THREE.TorusGeometry(0.0115, 0.0015, 6, 14);
-                const ocularLensGeometry = new THREE.CircleGeometry(0.0095, 14);
+                const ocularLensGeometry = new THREE.CircleGeometry(0.009, 14);
                 const ocularRimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.28, metalness: 0.64 });
                 const ocularRimBatch = new THREE.InstancedMesh(ocularRimGeometry, ocularRimMat, 2);
                 const ocularLensBatch = new THREE.InstancedMesh(ocularLensGeometry, opticalGlassMat, 2);
                 const ocularTransform = new THREE.Object3D();
-                for (const [ocularIndex, ex] of [-0.018, 0.018].entries()) {
+                for (const [ocularIndex, ex] of [-0.0195, 0.0195].entries()) {
                     const ocular = new THREE.Mesh(ocularGeometry, darkMetalMat);
                     ocular.rotation.x = 0.55;
-                    ocular.position.set(ex, 0.34, 0.055);
+                    ocular.position.set(ex, 0.312, 0.038);
+                    ocular.castShadow = true;
                     microGroup.add(ocular);
-                    ocularTransform.position.set(ex, 0.378, 0.0785);
+                    const eyecup = new THREE.Mesh(ocularCupGeometry, rubberMat);
+                    eyecup.rotation.x = 0.55;
+                    eyecup.position.set(ex, 0.337, 0.0525);
+                    eyecup.userData.ignoreRaycast = true;
+                    microGroup.add(eyecup);
+                    ocularTransform.position.set(ex, 0.342, 0.055);
                     ocularTransform.rotation.set(-Math.PI / 2 + 0.55, 0, 0);
                     ocularTransform.updateMatrix();
                     ocularRimBatch.setMatrixAt(ocularIndex, ocularTransform.matrix);
@@ -1969,6 +2523,42 @@
                 const keyboard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.012, 0.13), darkMetalMat);
                 keyboard.position.set(0, 0.008, 0.16);
                 compGroup.add(keyboard);
+                // Phase G3 workstation detailing: full keycap grid, monitor
+                // trim, power LED and an optical mouse.
+                const keycapGeometry = new THREE.BoxGeometry(0.014, 0.005, 0.014);
+                const keycapMat = new THREE.MeshStandardMaterial({ color: 0x2c3742, roughness: 0.55, metalness: 0.1 });
+                const keycapBatch = new THREE.InstancedMesh(keycapGeometry, keycapMat, 40);
+                const keycapTransform = new THREE.Object3D();
+                let keycapIndex = 0;
+                for (let row = 0; row < 5; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        keycapTransform.position.set(-0.157 + col * 0.0335, 0.0155, 0.108 + row * 0.026);
+                        keycapTransform.rotation.set(0, 0, 0);
+                        keycapTransform.updateMatrix();
+                        keycapBatch.setMatrixAt(keycapIndex++, keycapTransform.matrix);
+                    }
+                }
+                keycapBatch.instanceMatrix.needsUpdate = true;
+                keycapBatch.userData.ignoreRaycast = true;
+                compGroup.add(keycapBatch);
+                const monitorTrim = new THREE.Mesh(new THREE.BoxGeometry(0.515, 0.315, 0.008), gripMat);
+                monitorTrim.position.set(0, 0.29, -0.017);
+                monitorTrim.userData.ignoreRaycast = true;
+                compGroup.add(monitorTrim);
+                const powerLed = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.004, 10), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+                powerLed.rotation.x = Math.PI / 2;
+                powerLed.position.set(0.245, 0.13, -0.004);
+                powerLed.userData.ignoreRaycast = true;
+                compGroup.add(powerLed);
+                const mouseBody = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), gripMat);
+                mouseBody.scale.set(1, 0.55, 1.5);
+                mouseBody.position.set(0.26, 0.011, 0.17);
+                mouseBody.castShadow = true;
+                compGroup.add(mouseBody);
+                const mouseWheel = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.006, 0.014), steelMat);
+                mouseWheel.position.set(0.26, 0.019, 0.155);
+                mouseWheel.userData.ignoreRaycast = true;
+                compGroup.add(mouseWheel);
                 scene.add(compGroup);
                 registerEquipment({
                     id: 'lab_computer',
@@ -2052,6 +2642,60 @@
                     scaleButton.userData.ignoreRaycast = true;
                     scaleGroup.add(scaleButton);
                 });
+                // Phase G3: draft-shield sliding door with frame bars, spirit
+                // level, pan loading rings and engraved function labels.
+                const shieldDoor = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.15, 0.21), shieldMat);
+                shieldDoor.position.set(0.105, 0.15, -0.02);
+                shieldDoor.userData.ignoreRaycast = true;
+                scaleGroup.add(shieldDoor);
+                const shieldBarGeometry = new THREE.BoxGeometry(0.01, 0.155, 0.01);
+                const shieldBarMat = new THREE.MeshStandardMaterial({ color: 0xb7c0c7, roughness: 0.3, metalness: 0.7 });
+                for (const barZ of [-0.122, 0.082]) {
+                    const shieldBar = new THREE.Mesh(shieldBarGeometry, shieldBarMat);
+                    shieldBar.position.set(0.105, 0.15, barZ);
+                    shieldBar.userData.ignoreRaycast = true;
+                    scaleGroup.add(shieldBar);
+                }
+                const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8), shieldBarMat);
+                doorHandle.rotation.x = Math.PI / 2;
+                doorHandle.position.set(0.115, 0.1, 0.05);
+                doorHandle.userData.ignoreRaycast = true;
+                scaleGroup.add(doorHandle);
+                const levelHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.005, 14), darkMetalMat);
+                levelHousing.position.set(0.09, 0.0755, 0.11);
+                levelHousing.userData.ignoreRaycast = true;
+                scaleGroup.add(levelHousing);
+                const levelBubble = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.2, transparent: true, opacity: 0.8 }));
+                levelBubble.position.set(0.09, 0.076, 0.11);
+                levelBubble.userData.ignoreRaycast = true;
+                scaleGroup.add(levelBubble);
+                const panGroove = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.0015, 6, 24), darkMetalMat);
+                panGroove.rotation.x = Math.PI / 2;
+                panGroove.position.set(0, 0.089, -0.02);
+                panGroove.userData.ignoreRaycast = true;
+                scaleGroup.add(panGroove);
+                const panCenterDot = new THREE.Mesh(new THREE.CircleGeometry(0.01, 14), darkMetalMat);
+                panCenterDot.rotation.x = -Math.PI / 2;
+                panCenterDot.position.set(0, 0.089, -0.02);
+                panCenterDot.userData.ignoreRaycast = true;
+                scaleGroup.add(panCenterDot);
+                const scaleLabelCanvas = document.createElement('canvas');
+                scaleLabelCanvas.width = 128; scaleLabelCanvas.height = 32;
+                const scaleLabelCtx = scaleLabelCanvas.getContext('2d');
+                scaleLabelCtx.fillStyle = '#0f172a';
+                scaleLabelCtx.fillRect(0, 0, 128, 32);
+                scaleLabelCtx.fillStyle = '#e2e8f0';
+                scaleLabelCtx.font = 'bold 16px monospace';
+                scaleLabelCtx.textAlign = 'center';
+                scaleLabelCtx.fillText('TARE | ON', 64, 22);
+                const scaleLabel = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.055, 0.014),
+                    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scaleLabelCanvas) })
+                );
+                scaleLabel.rotation.y = Math.PI / 2;
+                scaleLabel.position.set(0.1395, 0.018, 0);
+                scaleLabel.userData.ignoreRaycast = true;
+                scaleGroup.add(scaleLabel);
                 scene.add(scaleGroup);
 
                 createBenchSnapPad(-4.5, 1.025, -0.97, 'Electronic Weighing Pan', 'scale');
@@ -2130,6 +2774,46 @@
                 faucetStreamMesh.position.set(-0.04, 0.18, 0);
                 faucetStreamMesh.visible = state.faucetOn;
                 sinkGroup.add(faucetStreamMesh);
+                // Phase G3: gooseneck aerator with spout drop, deck backsplash
+                // with utility rail, hot/cold index discs and a soap dispenser.
+                const spoutDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 10), steelMat);
+                spoutDrop.position.set(-0.04, 0.315, 0);
+                spoutDrop.userData.ignoreRaycast = true;
+                sinkGroup.add(spoutDrop);
+                const aerator = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.02, 12), brushedSteelMat);
+                aerator.position.set(-0.04, 0.336, 0);
+                aerator.userData.ignoreRaycast = true;
+                sinkGroup.add(aerator);
+                const backsplash = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.38, 0.68), steelMat);
+                backsplash.position.set(-0.28, 0.19, 0);
+                backsplash.castShadow = true;
+                backsplash.userData.ignoreRaycast = true;
+                sinkGroup.add(backsplash);
+                const splashRail = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.6, 10), brushedSteelMat);
+                splashRail.rotation.x = Math.PI / 2;
+                splashRail.position.set(-0.255, 0.3, 0);
+                splashRail.userData.ignoreRaycast = true;
+                sinkGroup.add(splashRail);
+                const hotIndex = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }));
+                hotIndex.position.set(0.17, 0.0475, 0.2);
+                hotIndex.userData.ignoreRaycast = true;
+                sinkGroup.add(hotIndex);
+                const coldIndex = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.002, 10), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 }));
+                coldIndex.position.set(0.17, 0.0475, -0.2);
+                coldIndex.userData.ignoreRaycast = true;
+                sinkGroup.add(coldIndex);
+                const soapBottle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.09, 12), new THREE.MeshPhysicalMaterial({ color: 0x86efac, transparent: true, opacity: 0.72, roughness: 0.2, clearcoat: 0.4 }));
+                soapBottle.position.set(0.24, 0.045, -0.28);
+                soapBottle.castShadow = true;
+                sinkGroup.add(soapBottle);
+                const soapPump = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.03, 8), gripMat);
+                soapPump.position.set(0.24, 0.1, -0.28);
+                soapPump.userData.ignoreRaycast = true;
+                sinkGroup.add(soapPump);
+                const soapNozzle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.006, 0.006), gripMat);
+                soapNozzle.position.set(0.248, 0.112, -0.28);
+                soapNozzle.userData.ignoreRaycast = true;
+                sinkGroup.add(soapNozzle);
                 scene.add(sinkGroup);
                 createBenchSnapPad(-4.54, 0.96, -2.15, 'Laboratory Sink Refill Zone', 'sink');
 
@@ -2201,6 +2885,46 @@
                 const hazSign = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.32), new THREE.MeshBasicMaterial({ map: createSafetySignTexture('CHEMICAL STORAGE', 'AUTHORIZED ACCESS', '#dc2626') }));
                 hazSign.position.set(0, 0.4, 0.335);
                 cabGroup.add(hazSign);
+                // Phase G3: double-door seam, barrel hinges, plinth and GHS
+                // hazard diamonds on the door leaves.
+                const cabinetDoorSeam = new THREE.Mesh(new THREE.BoxGeometry(0.006, 1.18, 0.012), darkMetalMat);
+                cabinetDoorSeam.position.set(0, 0.65, 0.338);
+                cabinetDoorSeam.userData.ignoreRaycast = true;
+                cabGroup.add(cabinetDoorSeam);
+                const cabinetHingeGeometry = new THREE.CylinderGeometry(0.007, 0.007, 0.055, 10);
+                const cabinetHingeBatch = new THREE.InstancedMesh(cabinetHingeGeometry, cabinetTrimMat, 4);
+                const cabinetHingeTransform = new THREE.Object3D();
+                let cabinetHingeIndex = 0;
+                for (const hingeX of [-0.73, 0.73]) {
+                    for (const hingeY of [0.35, 0.95]) {
+                        cabinetHingeTransform.position.set(hingeX, hingeY, 0.336);
+                        cabinetHingeTransform.rotation.set(0, 0, 0);
+                        cabinetHingeTransform.updateMatrix();
+                        cabinetHingeBatch.setMatrixAt(cabinetHingeIndex++, cabinetHingeTransform.matrix);
+                    }
+                }
+                cabinetHingeBatch.instanceMatrix.needsUpdate = true;
+                cabinetHingeBatch.userData.ignoreRaycast = true;
+                cabGroup.add(cabinetHingeBatch);
+                const cabinetPlinth = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.1, 0.62), darkMetalMat);
+                cabinetPlinth.position.y = 0.05;
+                cabinetPlinth.userData.ignoreRaycast = true;
+                cabGroup.add(cabinetPlinth);
+                const ghsDiamondGeometry = new THREE.PlaneGeometry(0.075, 0.075);
+                const ghsDiamonds = [
+                    ['FLAM', '#dc2626', -0.2, 0.6],
+                    ['TOXIC', '#f1f5f9', 0.2, 0.6],
+                    ['CORR', '#fbbf24', 0.2, 0.32]
+                ];
+                ghsDiamonds.forEach(([label, bg, diamondX, diamondY]) => {
+                    const diamond = new THREE.Mesh(
+                        ghsDiamondGeometry,
+                        new THREE.MeshBasicMaterial({ map: createGhsDiamondTexture(bg, label), transparent: true })
+                    );
+                    diamond.position.set(diamondX, diamondY, 0.341);
+                    diamond.userData.ignoreRaycast = true;
+                    cabGroup.add(diamond);
+                });
                 scene.add(cabGroup);
                 addCollider(-3.9, -2.3, -4.85, -4.05, 'Chemical Storage Cabinet');
                 registerEquipment({
@@ -2251,6 +2975,22 @@
                 sashHandle.position.set(0, -0.38, 0.034);
                 sashHandle.userData.ignoreRaycast = true;
                 fumeHoodSashMesh.add(sashHandle);
+                // Phase G3: aluminum sash frame travels with the glass pane.
+                const sashFrameMat = new THREE.MeshStandardMaterial({ color: 0xb7c0c7, roughness: 0.32, metalness: 0.68 });
+                const sashTopBar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.032, 0.036), sashFrameMat);
+                sashTopBar.position.set(0, 0.4, 0);
+                sashTopBar.userData.ignoreRaycast = true;
+                fumeHoodSashMesh.add(sashTopBar);
+                const sashBottomBar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.032, 0.036), sashFrameMat);
+                sashBottomBar.position.set(0, -0.41, 0);
+                sashBottomBar.userData.ignoreRaycast = true;
+                fumeHoodSashMesh.add(sashBottomBar);
+                for (const sashBarX of [-0.755, 0.755]) {
+                    const sashSideBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.82, 0.036), sashFrameMat);
+                    sashSideBar.position.set(sashBarX, 0, 0);
+                    sashSideBar.userData.ignoreRaycast = true;
+                    fumeHoodSashMesh.add(sashSideBar);
+                }
                 const hoodControlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.024), darkMetalMat);
                 hoodControlPanel.position.set(0.69, 1.08, 0.46);
                 hoodControlPanel.userData.ignoreRaycast = true;
@@ -2269,6 +3009,46 @@
                 const hoodLight = new THREE.PointLight(0xe0f2fe, 0.55, 2.5);
                 hoodLight.position.set(0, 2.1, 0);
                 hoodGroup.add(hoodLight);
+                // Phase G3: white interior backwall, exhaust baffles, duct
+                // banding rings and a live airflow indicator lamp.
+                const hoodBackwall = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 1.35), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 }));
+                hoodBackwall.position.set(0, 1.575, -0.42);
+                hoodBackwall.userData.ignoreRaycast = true;
+                hoodGroup.add(hoodBackwall);
+                const baffleGeometry = new THREE.BoxGeometry(1.5, 0.012, 0.02);
+                const baffleBatch = new THREE.InstancedMesh(baffleGeometry, new THREE.MeshStandardMaterial({ color: 0xcfd6da, roughness: 0.4, metalness: 0.4 }), 4);
+                const baffleTransform = new THREE.Object3D();
+                let baffleIndex = 0;
+                for (const baffleY of [2.32, 2.38, 2.44, 2.5]) {
+                    baffleTransform.position.set(0, baffleY, -0.4);
+                    baffleTransform.rotation.set(0, 0, 0);
+                    baffleTransform.updateMatrix();
+                    baffleBatch.setMatrixAt(baffleIndex++, baffleTransform.matrix);
+                }
+                baffleBatch.instanceMatrix.needsUpdate = true;
+                baffleBatch.userData.ignoreRaycast = true;
+                hoodGroup.add(baffleBatch);
+                const ductBandGeometry = new THREE.TorusGeometry(0.185, 0.009, 8, 22);
+                const ductBandBatch = new THREE.InstancedMesh(ductBandGeometry, steelMat, 2);
+                const ductBandTransform = new THREE.Object3D();
+                [2.88, 3.1].forEach((bandY, bandIdx) => {
+                    ductBandTransform.position.set(0, bandY, -0.08);
+                    ductBandTransform.rotation.set(Math.PI / 2, 0, 0);
+                    ductBandTransform.updateMatrix();
+                    ductBandBatch.setMatrixAt(bandIdx, ductBandTransform.matrix);
+                });
+                ductBandBatch.instanceMatrix.needsUpdate = true;
+                ductBandBatch.userData.ignoreRaycast = true;
+                hoodGroup.add(ductBandBatch);
+                const airflowLampHousing = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.05), gripMat);
+                airflowLampHousing.position.set(0.767, 1.9, 0.45);
+                airflowLampHousing.userData.ignoreRaycast = true;
+                hoodGroup.add(airflowLampHousing);
+                const airflowLamp = new THREE.Mesh(new THREE.CircleGeometry(0.016, 14), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+                airflowLamp.rotation.y = -Math.PI / 2;
+                airflowLamp.position.set(0.76, 1.9, 0.45);
+                airflowLamp.userData.ignoreRaycast = true;
+                hoodGroup.add(airflowLamp);
                 scene.add(hoodGroup);
                 addCollider(2.25, 4.15, -4.85, -3.75, 'Laboratory Fume Hood');
                 registerEquipment({
@@ -2302,6 +3082,30 @@
                 eyeSign.rotation.y = -Math.PI / 2;
                 eyeSign.position.set(0.32, 1.75, 0);
                 showerGroup.add(eyeSign);
+                // Phase G3: base flange, twin eyewash spray heads with dust
+                // caps and an activation paddle handle.
+                const showerFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.03, 16), steelMat);
+                showerFlange.position.y = 0.015;
+                showerFlange.userData.ignoreRaycast = true;
+                showerGroup.add(showerFlange);
+                const sprayHeadGeometry = new THREE.CylinderGeometry(0.008, 0.008, 0.045, 10);
+                const sprayCapGeometry = new THREE.ConeGeometry(0.011, 0.018, 10);
+                for (const sprayZ of [-0.05, 0.05]) {
+                    const sprayHead = new THREE.Mesh(sprayHeadGeometry, safetyGreenMat);
+                    sprayHead.position.set(-0.055, 1.12, sprayZ);
+                    sprayHead.rotation.z = -0.35;
+                    sprayHead.userData.ignoreRaycast = true;
+                    showerGroup.add(sprayHead);
+                    const sprayCap = new THREE.Mesh(sprayCapGeometry, rubberMat);
+                    sprayCap.position.set(-0.072, 1.145, sprayZ);
+                    sprayCap.userData.ignoreRaycast = true;
+                    showerGroup.add(sprayCap);
+                }
+                const showerHandle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.024, 0.05), safetyGreenMat);
+                showerHandle.position.set(-0.07, 1.62, 0);
+                showerHandle.rotation.z = -0.15;
+                showerHandle.userData.ignoreRaycast = true;
+                showerGroup.add(showerHandle);
                 scene.add(showerGroup);
                 addCollider(4.65, 5.45, -2.2, -1.4, 'Emergency Eyewash & Safety Shower');
                 registerEquipment({
@@ -2335,6 +3139,50 @@
                 const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.18), redMat);
                 crossH.position.set(-0.005, 0.25, 0.65);
                 fireGroup.add(crossH);
+                // Phase G3: valve head with lever, tamper pin and seal, pressure
+                // gauge, rubber discharge hose, CO2 label band and wall bracket.
+                const valveHead = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.05), brassMat);
+                valveHead.position.set(0, 0.315, 0);
+                valveHead.userData.ignoreRaycast = true;
+                fireGroup.add(valveHead);
+                const safetyLever = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.09), steelMat);
+                safetyLever.position.set(0, 0.345, 0.02);
+                safetyLever.userData.ignoreRaycast = true;
+                fireGroup.add(safetyLever);
+                const safetyPin = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.002, 6, 12), steelMat);
+                safetyPin.position.set(0.032, 0.342, 0.02);
+                safetyPin.rotation.x = Math.PI / 2;
+                safetyPin.userData.ignoreRaycast = true;
+                fireGroup.add(safetyPin);
+                const tamperTag = new THREE.Mesh(new THREE.PlaneGeometry(0.018, 0.03), new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide }));
+                tamperTag.position.set(0.042, 0.33, 0.03);
+                tamperTag.rotation.y = 0.5;
+                tamperTag.userData.ignoreRaycast = true;
+                fireGroup.add(tamperTag);
+                const pressureGauge = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.018, 12), brassMat);
+                pressureGauge.rotation.z = Math.PI / 2;
+                pressureGauge.position.set(0.045, 0.33, -0.02);
+                pressureGauge.userData.ignoreRaycast = true;
+                fireGroup.add(pressureGauge);
+                const gaugeFace = new THREE.Mesh(new THREE.CircleGeometry(0.013, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+                gaugeFace.rotation.y = Math.PI / 2;
+                gaugeFace.position.set(0.055, 0.33, -0.02);
+                gaugeFace.userData.ignoreRaycast = true;
+                fireGroup.add(gaugeFace);
+                const dischargeHose = new THREE.Mesh(
+                    createCoiledCableGeometry([[0, 0.3, 0.06], [-0.03, 0.26, 0.075], [-0.06, 0.2, 0.07], [-0.072, 0.15, 0.06]], 0.006),
+                    gripMat
+                );
+                dischargeHose.userData.ignoreRaycast = true;
+                fireGroup.add(dischargeHose);
+                const co2Band = new THREE.Mesh(new THREE.CylinderGeometry(0.0855, 0.0855, 0.1, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, side: THREE.DoubleSide }));
+                co2Band.position.y = -0.02;
+                co2Band.userData.ignoreRaycast = true;
+                fireGroup.add(co2Band);
+                const wallBracket = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.36, 0.2), steelMat);
+                wallBracket.position.set(0.128, -0.02, 0);
+                wallBracket.userData.ignoreRaycast = true;
+                fireGroup.add(wallBracket);
                 scene.add(fireGroup);
                 addCollider(5.05, 5.45, 0.60, 1.68, 'Fire Extinguisher & First Aid Station');
                 registerEquipment({
@@ -2347,19 +3195,78 @@
                     safety: 'Alert the instructor immediately during any emergency.'
                 });
 
-                // 13. Spectrophotometer
+                // 13. Spectrophotometer — Phase G3: rounded enclosure on rubber
+                // feet, hinged cuvette lid with latch and slot, backlit LCD,
+                // wavelength dial with grip ring and a four-button keypad.
                 const specGroup = new THREE.Group();
                 specGroup.position.set(1.3, 0.935, -0.22);
-                const specHousing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.15, 0.28), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 }));
+                const specHousing = new THREE.Mesh(createRoundedBoxGeometry(0.36, 0.15, 0.28, 0.02), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 }));
                 specHousing.position.y = 0.075;
                 specGroup.add(specHousing);
-                const lid = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 0.16), darkMetalMat);
-                lid.position.set(-0.05, 0.155, 0);
+                const specFootGeometry = new THREE.CylinderGeometry(0.01, 0.011, 0.008, 10);
+                const specFootBatch = new THREE.InstancedMesh(specFootGeometry, rubberMat, 4);
+                const specFootTransform = new THREE.Object3D();
+                let specFootIndex = 0;
+                for (const footX of [-0.14, 0.14]) {
+                    for (const footZ of [-0.11, 0.11]) {
+                        specFootTransform.position.set(footX, 0.004, footZ);
+                        specFootTransform.rotation.set(0, 0, 0);
+                        specFootTransform.updateMatrix();
+                        specFootBatch.setMatrixAt(specFootIndex++, specFootTransform.matrix);
+                    }
+                }
+                specFootBatch.instanceMatrix.needsUpdate = true;
+                specFootBatch.userData.ignoreRaycast = true;
+                specGroup.add(specFootBatch);
+                const lidHinge = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 10), brushedSteelMat);
+                lidHinge.rotation.z = Math.PI / 2;
+                lidHinge.position.set(-0.14, 0.152, 0);
+                lidHinge.userData.ignoreRaycast = true;
+                specGroup.add(lidHinge);
+                const lid = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.028, 0.16), darkMetalMat);
+                lid.position.set(-0.05, 0.158, 0);
                 specGroup.add(lid);
+                const lidLatch = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.014), brushedSteelMat);
+                lidLatch.position.set(0.035, 0.155, 0);
+                lidLatch.userData.ignoreRaycast = true;
+                specGroup.add(lidLatch);
+                const cuvetteSlot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.006, 0.02), new THREE.MeshBasicMaterial({ color: 0x020617 }));
+                cuvetteSlot.position.set(-0.05, 0.1455, 0.062);
+                cuvetteSlot.userData.ignoreRaycast = true;
+                specGroup.add(cuvetteSlot);
+                const specBezel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.07, 0.008), gripMat);
+                specBezel.rotation.x = -Math.PI / 3;
+                specBezel.position.set(0.1, 0.148, 0.078);
+                specBezel.userData.ignoreRaycast = true;
+                specGroup.add(specBezel);
                 const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.05), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
                 disp.rotation.x = -Math.PI / 3;
-                disp.position.set(0.1, 0.145, 0.08);
+                disp.position.set(0.1, 0.152, 0.083);
+                disp.userData.ignoreRaycast = true;
                 specGroup.add(disp);
+                const waveDial = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 16), gripMat);
+                waveDial.rotation.z = Math.PI / 2;
+                waveDial.position.set(0.185, 0.075, -0.08);
+                specGroup.add(waveDial);
+                const dialRing = new THREE.Mesh(new THREE.TorusGeometry(0.023, 0.0018, 6, 16), brushedSteelMat);
+                dialRing.rotation.y = Math.PI / 2;
+                dialRing.position.set(0.196, 0.075, -0.08);
+                dialRing.userData.ignoreRaycast = true;
+                specGroup.add(dialRing);
+                const specKeyGeometry = new THREE.CylinderGeometry(0.007, 0.007, 0.005, 10);
+                const specKeyMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.1 });
+                const specKeyBatch = new THREE.InstancedMesh(specKeyGeometry, specKeyMat, 4);
+                const specKeyTransform = new THREE.Object3D();
+                let specKeyIndex = 0;
+                for (const keyX of [0.04, 0.09, 0.14, 0.19]) {
+                    specKeyTransform.position.set(keyX, 0.152, -0.09);
+                    specKeyTransform.rotation.set(0, 0, 0);
+                    specKeyTransform.updateMatrix();
+                    specKeyBatch.setMatrixAt(specKeyIndex++, specKeyTransform.matrix);
+                }
+                specKeyBatch.instanceMatrix.needsUpdate = true;
+                specKeyBatch.userData.ignoreRaycast = true;
+                specGroup.add(specKeyBatch);
                 scene.add(specGroup);
                 registerEquipment({
                     id: 'spectrophotometer',
