@@ -7,10 +7,10 @@ const thermalModel = readFileSync(resolve('public/subjects/science-thermal-physi
 
 describe('Science Laboratory graphics upgrades', () => {
   it('uses balanced lighting and a bounded soft-shadow setup with mobile quality tiers', () => {
-    expect(labHtml).toContain('new THREE.HemisphereLight(0xf5f8fc, 0x68747d, 0.52)');
-    expect(labHtml).toContain('renderer.toneMappingExposure = 0.96');
+    expect(labHtml).toContain('new THREE.HemisphereLight(0xeef3f8, 0x5d6a74, 0.38)');
+    expect(labHtml).toContain('renderer.toneMappingExposure = 1.05');
     expect(labHtml).toContain('THREE.PCFSoftShadowMap');
-    expect(labHtml).toContain("level === 'high' ? 1024 : 768");
+    expect(labHtml).toContain("level === 'high' ? 2048 : 1024");
     expect(labHtml).toContain("level !== 'low'");
     expect(labHtml).toContain("window.matchMedia('(max-width: 720px), (pointer: coarse)')");
   });
@@ -87,9 +87,9 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('createFineSurfaceTexture');
     expect(labHtml).toContain('map: labSurfaceTexture');
     expect(labHtml).toContain('map: wallTexture');
-    expect(labHtml).toContain('clearcoatRoughness: 0.18');
-    expect(labHtml).toContain('metalness: 0.72, roughness: 0.34');
-    expect(labHtml).toContain('opacity: 0.72, roughness: 0.16');
+    expect(labHtml).toContain('clearcoatRoughness: 0.12');
+    expect(labHtml).toContain('metalness: 0.72, roughness: 0.42');
+    expect(labHtml).toContain('opacity: 0.72, roughness: 0.08');
     expect(labHtml).toContain('coarseFocus');
     expect(labHtml).toContain('valveKnob');
     expect(labHtml).toContain('frontBullnose');
@@ -100,8 +100,8 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('new THREE.CubeTexture(faces)');
     expect(labHtml).toContain('environment.generateMipmaps = true');
     expect(labHtml).toContain('function applyLabEnvironmentToMetalwork()');
-    expect(labHtml).toContain('material.metalness >= 0.65 ? 0.3 : 0.2');
-    expect(labHtml).toContain('envMap: labEnvironmentMap, envMapIntensity: 0.42');
+    expect(labHtml).toContain('material.metalness >= 0.65 ? 0.55 : 0.35');
+    expect(labHtml).toContain('envMap: labEnvironmentMap, envMapIntensity: 1.1');
     expect(labHtml).toContain('bumpMap: labSurfaceTexture, bumpScale: 0.012');
   });
 
@@ -112,7 +112,7 @@ describe('Science Laboratory graphics upgrades', () => {
     expect(labHtml).toContain('innerWall.userData.ignoreRaycast = true');
     expect(labHtml).toContain('vessel.liquidMesh.material.opacity = 0.56');
     expect(labHtml).toContain('new THREE.TorusGeometry(topR, 0.0075, 10, 28)');
-    expect(labHtml).toContain('clearcoat: 0.62, clearcoatRoughness: 0.14');
+    expect(labHtml).toContain('clearcoat: 0.85, clearcoatRoughness: 0.08');
     expect(labHtml).toContain('opacity: 0.78');
   });
 
