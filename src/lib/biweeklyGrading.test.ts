@@ -77,6 +77,22 @@ describe('gradeSubmission', () => {
     expect(r.blank).toEqual([1, 2, 3, 4]);
     expect(r.scorePct).toBe(0);
   });
+
+  it('grades written model answers as text, including insignificant typing differences', () => {
+    const writtenKey: TestKey = {
+      ...key,
+      questions: [{
+        gid: 'grammar-list', qnum: 1, type: 'text',
+        answer: 'If it rains, we will stay home.',
+      }],
+    };
+    const correct = gradeSubmission(writtenKey, {
+      q1: '  IF IT   RAINS, WE WILL STAY HOME!  ',
+    });
+    expect(correct).toMatchObject({ correctCount: 1, totalCount: 1, scorePct: 100, missed: [], blank: [] });
+    expect(gradeSubmission(writtenKey, { q1: 'If it rains, we will go outside.' }).correctCount).toBe(0);
+    expect(gradeSubmission(writtenKey, { q1: '   ' }).blank).toEqual([1]);
+  });
 });
 
 describe('mostMissedQuestions', () => {

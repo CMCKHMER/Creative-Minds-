@@ -132,11 +132,13 @@ for (const [gid, rows] of Object.entries(banks)) {
   for (const row of rows) {
     qnum += 1;
     const answer = row[2];
-    questions.push({ gid, qnum, prompt: row[0], choices: row[1] });
+    const written = row[3] === 'text';
+    questions.push({ gid, qnum, prompt: row[0], choices: row[1], ...(written ? { type: 'text' } : {}) });
     keyQuestions.push({
       gid,
       qnum,
-      answer: Array.isArray(answer) ? answer.map(String).sort().join('|') : String(answer),
+      answer: written ? String(answer) : (Array.isArray(answer) ? answer.map(String).sort().join('|') : String(answer)),
+      ...(written ? { type: 'text' } : {}),
     });
   }
 }
@@ -230,6 +232,11 @@ function renderHeader(){
 }
 
 // ── Questions ───────────────────────────────────────────────────────
+function responseValue(card){
+  var written=card.querySelector('textarea.written-response');
+  if(written)return written.value.trim()?written.value:'';
+  return Array.prototype.slice.call(card.querySelectorAll('input:checked')).map(function(i){return i.value}).sort().join('|');
+}
 var cards=[];
 function renderQuestions(){
   var form=$('#test-form');
@@ -257,7 +264,8 @@ function renderQuestions(){
       var card=document.createElement('div');
       card.className='question-card';
       card.dataset.qnum=String(q.qnum);
-      var opts=q.choices.map(function(choice,i){
+      var written=q.type==='text';
+      var opts=written?'<textarea class="written-response" name="'+q.gid+'-q'+q.qnum+'" rows="3" placeholder="Write the complete rewritten sentence" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit;line-height:1.5;resize:vertical"></textarea>':q.choices.map(function(choice,i){
         return '<label class="option"><input type="radio" name="'+q.gid+'-q'+q.qnum+'" value="'+i+'"><span class="option-letter text-xs">'+String.fromCharCode(65+i)+'.</span><span class="text-xs text-slate-300">'+choice+'</span></label>';
       }).join('');
       card.innerHTML='<button class="flag-btn" type="button" title="Flag for review"><i class="far fa-flag"></i></button>'+
@@ -282,19 +290,20 @@ function renderQuestions(){
     var items=qmap.querySelectorAll('.qmap-item');
     cards.forEach(function(card,i){
       if(!items[i])return;
-      items[i].className='qmap-item'+(card.querySelector('input:checked')?' answered':'')+(card.classList.contains('flagged')?' flagged':'');
+      items[i].className='qmap-item'+(responseValue(card)?' answered':'')+(card.classList.contains('flagged')?' flagged':'');
     });
   }
   window.__updateQMap=updateQMap;
 
   var progressEl=document.querySelector('.progress-text'),bar=document.querySelector('.progress-bar');
   function updateProgress(){
-    var ans=cards.filter(function(c){return c.querySelector('input:checked')}).length;
+    var ans=cards.filter(function(c){return !!responseValue(c)}).length;
     progressEl.textContent=ans+' of '+cards.length+' answered';
     bar.style.width=Math.round(ans/cards.length*100)+'%';
     updateQMap();
   }
   $('#test-form').addEventListener('change',updateProgress);
+  $('#test-form').addEventListener('input',updateProgress);
   updateProgress();
 }
 
@@ -327,13 +336,14 @@ window.addEventListener('blur',function(){ if(startedAt&&!submitted)integrity.bl
 function collectAnswers(){
   var out={};
   T.questions.forEach(function(q){
-    var checked=Array.prototype.slice.call(document.querySelectorAll('input[name="'+q.gid+'-q'+q.qnum+'"]:checked')).map(function(i){return i.value}).sort().join('|');
-    if(checked)out['q'+q.qnum]=checked;
+    var card=cards[q.qnum-1];
+    var value=card?responseValue(card):'';
+    if(value)out['q'+q.qnum]=value;
   });
   return out;
 }
 function lockForm(){
-  cards.forEach(function(c){c.querySelectorAll('input').forEach(function(i){i.disabled=true})});
+  cards.forEach(function(c){c.querySelectorAll('input,textarea').forEach(function(i){i.disabled=true})});
   var b=$('#submit-btn');if(b){b.disabled=true;b.innerHTML='<i class="fas fa-check text-xs"></i> Submitted';}
   if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
 }
@@ -490,7 +500,7 @@ function boot(){
       var rvAnswered=document.getElementById('rv-answered'),rvUnanswered=document.getElementById('rv-unanswered'),rvFlagged=document.getElementById('rv-flagged'),rvMsg=document.getElementById('rv-msg');
       $('#test-form').addEventListener('submit',function(e){
         e.preventDefault();
-        var answered=cards.filter(function(c){return c.querySelector('input:checked')}).length;
+        var answered=cards.filter(function(c){return !!responseValue(c)}).length;
         var unansweredCount=cards.length-answered;
         var flaggedCount=cards.filter(function(c){return c.classList.contains('flagged')}).length;
         rvAnswered.textContent=answered;rvUnanswered.textContent=unansweredCount;rvFlagged.textContent=flaggedCount;
@@ -498,7 +508,7 @@ function boot(){
         else{rvMsg.textContent='All answered. Submitting is final — no score is shown back.';rvMsg.style.color='#34d399';}
         reviewModal.classList.add('open');
       });
-      rvReview.addEventListener('click',function(){reviewModal.classList.remove('open');var fu=cards.find(function(c){return !c.querySelector('input:checked')})||cards.find(function(c){return c.classList.contains('flagged')});if(fu)fu.scrollIntoView({behavior:'smooth',block:'center'});});
+      rvReview.addEventListener('click',function(){reviewModal.classList.remove('open');var fu=cards.find(function(c){return !responseValue(c)})||cards.find(function(c){return c.classList.contains('flagged')});if(fu)fu.scrollIntoView({behavior:'smooth',block:'center'});});
       rvSubmit.addEventListener('click',function(){reviewModal.classList.remove('open');trySubmit(false);});
       startedAt=Date.now();
       startTimer(assignment.durationMinutes);
@@ -520,6 +530,9 @@ let out = html;
 out = out.replace(/^\s*<script src="\.\.\/teacher-gate\.js"><\/script>\s*\n?/m, '');
 // The legacy assignment page has its own gate; do not load the invite runtime.
 out = out.replace(/^\s*<script src="\.\.\/student-invite\.js(?:\?v=\d+)?"><\/script>\s*\n?/m, '');
+// The private page has its own raw-submission engine and must not load the
+// sealed practice-page runtime.
+out = out.replace(/^\s*<script src="\.\.\/answer-seal\.js(?:\?v=\d+)?"><\/script>\s*\n?/m, '');
 // Swap the data block for the answer-free payload.
 out = out.replace(dataBlock[0], () => '<script>\nwindow.CMC_PRIVATE_TEST=' + JSON.stringify(payload) + ';\n</script>');
 // Swap the practice engine for the private engine (function replacer keeps

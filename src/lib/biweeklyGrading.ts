@@ -14,8 +14,10 @@ export interface KeyQuestion {
   gid: string;
   /** 1-based question number within the whole test. */
   qnum: number;
-  /** Normalized correct answer, e.g. "2" or "1|3". */
+  /** Normalized correct answer, e.g. "2", "1|3", or a model sentence. */
   answer: string;
+  /** Written responses are compared as text, not as option values. */
+  type?: 'text';
 }
 
 export interface TestKeyGroup {
@@ -57,6 +59,19 @@ export function normalizeAnswer(answer: string | number | (string | number)[]): 
   return parts.map(String).sort().join('|');
 }
 
+/** The same insignificant typing differences ignored by the sealed-test
+ *  grader: case, whitespace, curly apostrophes, and final sentence punctuation. */
+export function normalizeWrittenAnswer(answer: string): string {
+  return answer
+    .normalize('NFKC')
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/, '')
+    .toLowerCase();
+}
+
 /** Grade a raw answers map ({ qN: "value" or "a|b" }) against a test key.
  *  Unanswered questions count as incorrect (same as the practice engine). */
 export function gradeSubmission(key: TestKey, answers: Record<string, string>): GradeResult {
@@ -74,14 +89,17 @@ export function gradeSubmission(key: TestKey, answers: Record<string, string>): 
     if (skill) skill.total += 1;
 
     const raw = answers[`q${q.qnum}`];
-    const answered = typeof raw === 'string' && raw.length > 0;
+    const answered = typeof raw === 'string' && (q.type === 'text' ? normalizeWrittenAnswer(raw).length > 0 : raw.length > 0);
     if (!answered) {
       blank.push(q.qnum);
       missed.push(q.qnum);
       continue;
     }
 
-    if (normalizeAnswer(raw) === normalizeAnswer(q.answer)) {
+    const matches = q.type === 'text'
+      ? normalizeWrittenAnswer(raw) === normalizeWrittenAnswer(q.answer)
+      : normalizeAnswer(raw) === normalizeAnswer(q.answer);
+    if (matches) {
       correctCount += 1;
       if (skill) skill.correct += 1;
     } else {
