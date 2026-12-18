@@ -282,10 +282,6 @@ select.ctl option{background:var(--sheet)}
 .pz .bank span{font-family:var(--f-label);font-size:11.5px;padding:5px 12px;border-radius:6px;
   background:rgba(var(--ice-rgb),.1);border:1px solid var(--line);color:var(--ice-soft)}
 .pz .cloze{font-size:14.5px;line-height:2.6}
-.pz .cloze-context-row{margin:0 0 9px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:rgba(0,0,0,.2);line-height:1.8}
-.pz .unit-passage{margin:0 0 15px;padding:12px 14px;border:1px solid var(--line2);border-radius:9px;background:rgba(var(--ice-rgb),.055)}
-.pz .unit-passage h4{font-family:var(--f-label);font-size:11px;letter-spacing:1.1px;color:var(--ice);margin-bottom:6px}
-.pz .unit-passage p{font-size:13px;line-height:1.7;color:var(--soft)}
 .pz .cloze input{width:132px;display:inline-block;text-align:center;padding:6px 9px;font-size:13.5px}
 .pz .cloze input.ok{border-color:var(--bio);background:rgba(var(--bio-rgb),.12)}
 .pz .cloze input.bad{border-color:var(--danger);background:rgba(var(--danger-rgb),.1)}
@@ -303,12 +299,6 @@ select.ctl option{background:var(--sheet)}
 .sheet h1 em{font-style:normal;color:var(--ice);text-shadow:0 0 24px rgba(var(--ice-rgb),.6)}
 .sheet .story{font-size:14.5px;line-height:1.75;color:var(--soft);margin-bottom:20px;max-width:600px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:11px;margin-bottom:22px}
-.unit-focus{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1.28fr);gap:14px;align-items:center;margin:0 0 20px;padding:15px 17px;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(115deg,rgba(var(--ice-rgb),.10),rgba(var(--info-rgb),.055))}
-.unit-focus label{display:block;color:var(--ice-soft);font-family:var(--f-label);font-size:11px;font-weight:800;letter-spacing:1.2px;margin-bottom:7px}
-.unit-focus select{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--sheet);color:var(--text);font-weight:700}
-.unit-focus-copy{font-size:12px;line-height:1.6;color:var(--soft)}
-.unit-focus-copy b{display:block;color:var(--ice);font-size:13px;margin-bottom:4px}
-.unit-focus-copy small{display:block;color:var(--muted);margin-top:5px}
 .rule{background:rgba(var(--ice-rgb),.06);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
 .rule b{font-family:var(--f-label);font-size:11px;letter-spacing:1.2px;color:var(--ice);display:block;margin-bottom:6px}
 .rule span{font-size:12.5px;line-height:1.55;color:var(--soft)}
@@ -353,7 +343,6 @@ select.ctl option{background:var(--sheet)}
   .pz-row{grid-template-columns:1fr}
   .pz .bins{grid-template-columns:1fr}
   .sheet{padding:24px 19px}
-  .unit-focus{grid-template-columns:1fr;gap:9px;padding:13px}
   .helix.r{display:none}
   .modal-head{padding:14px 16px}
   .modal-head h2{font-size:16px}
@@ -528,7 +517,7 @@ html,body{overflow-x:clip}
 <header class="hud">
   <div class="logo">
     <span class="mark"><svg class="ci" aria-hidden="true"><use href="#i-dna"/></svg></span>
-    <div><b>Cryo-Vault <i>Lockdown</i></b><small>KID 11 · RFC3 UNIT CHALLENGE</small></div>
+    <div><b>Cryo-Vault <i>Lockdown</i></b><small>DNA BANK ESCAPE</small></div>
   </div>
   <div class="timerbox" id="timerBox">
     <div class="lab">COOLANT</div>
@@ -570,7 +559,7 @@ html,body{overflow-x:clip}
 
   <section class="panel">
     <div class="panel-title">Security terminals</div>
-    <div class="panel-sub" id="missionFocusLabel">EACH TERMINAL RELEASES ONE DIGIT · SLOT ORDER IS T1 → T6</div>
+    <div class="panel-sub">EACH TERMINAL RELEASES ONE DIGIT · SLOT ORDER IS T1 → T6</div>
     <div class="termgrid" id="termGrid"></div>
     <div class="log">
       <h4>MISSION LOG</h4>
@@ -584,7 +573,7 @@ html,body{overflow-x:clip}
     <!-- Opening panel: the mission on the left, a vault built in CSS 3D on the right. -->
     <div class="brief-bar">
       <div class="chips">
-        <span class="chip gold"><svg class="ci" aria-hidden="true"><use href="#i-dna"/></svg> RFC3 Unit Escape Challenge</span>
+        <span class="chip gold"><svg class="ci" aria-hidden="true"><use href="#i-dna"/></svg> DNA Bank Escape</span>
         <span class="chip">By Creative Minds Network</span>
         <span class="chip">6 terminals · 1 code</span>
       </div>
@@ -592,9 +581,9 @@ html,body{overflow-x:clip}
     </div>
     <div class="brief-top">
       <div class="brief-copy">
-        <div class="eyebrow">EMERGENCY PROTOCOL · KID 11 RFC3 CHALLENGE</div>
+        <div class="eyebrow">EMERGENCY PROTOCOL · DNA BANK FACILITY</div>
         <h1>Cryo-Vault <em>Lockdown</em></h1>
-        <p class="story">The cryo-vault is locked, and six challenge terminals guard the release code. Choose a Kid 11 · Reading Future Create 3 unit focus to practice its RFC3 keywords and reading topic; Unit 15 keeps the original DNA Bank escape challenges. Re-authenticate all six terminals, enter the release code, and escape before the coolant timer runs out.</p>
+        <p class="story">A power surge has sealed the cryo-vault. Inside are frozen DNA samples from endangered species — the global DNA bank. The coolant is failing. Six security terminals must be re-authenticated before the samples thaw. Each terminal releases one digit of the release code. Authenticate all six, enter the code in slot order, and open the vault.</p>
       </div>
       <div class="brief-side" aria-hidden="true">
         <span class="scene-tag">3D CRYO VAULT</span>
@@ -629,18 +618,6 @@ html,body{overflow-x:clip}
       <div class="rule"><b>HINTS</b><span>Limited hint tokens. Each one burns coolant seconds.</span></div>
       <div class="rule"><b>REPLAY</b><span>The code, terminal layout and puzzle order change every run.</span></div>
     </div>
-
-    <section class="unit-focus" aria-labelledby="unitFocusLabel">
-      <div>
-        <label id="unitFocusLabel" for="unitFocusSelect">CHOOSE YOUR KID 11 · RFC3 UNIT FOCUS</label>
-        <select id="unitFocusSelect" aria-describedby="unitFocusHelp"></select>
-      </div>
-      <div class="unit-focus-copy" id="unitFocusPreview" aria-live="polite">
-        <b>Unit focus loading…</b>
-        <span>Select a Reading Future Create 3 unit to focus this run.</span>
-        <small id="unitFocusHelp">Your choice supplies the unit keywords and an original topic-based reading. Trainee, Technician, and Specialist set the time and hint support.</small>
-      </div>
-    </section>
 
     <div class="cmc-id" id="cmcBriefId">
       <b>OPERATIVE IDENTITY — NAME &amp; ID</b>
@@ -695,7 +672,7 @@ html,body{overflow-x:clip}
 
       <div class="sheet-actions">
         <button type="button" class="btn primary big" id="againBtn"><svg class="ci" aria-hidden="true"><use href="#i-restart"/></svg> Run again</button>
-        <button type="button" class="btn ghost big" id="briefBtn">Change unit / difficulty</button>
+        <button type="button" class="btn ghost big" id="briefBtn">Change difficulty</button>
       </div>
     </div>
   </div>
@@ -718,7 +695,6 @@ html,body{overflow-x:clip}
   </div>
 </div>
 
-<script src="./cryo-lockdown-units.js"></script>
 <script>
 (function(){
 'use strict';
@@ -901,52 +877,8 @@ var PUZZLES=[
    ]}
 ];
 
-/* Keep the original DNA Bank challenge intact; other selections build a six-terminal run from the RFC3 unit vocabulary and reading focus. */
-var DNA_BANK_PUZZLES=PUZZLES;
-var KID11_UNITS=Array.isArray(window.CRYO_KID11_UNITS)?window.CRYO_KID11_UNITS:[];
-var KID11_UNIT_BY_ID=Object.create(null);
-KID11_UNITS.forEach(function(unit){KID11_UNIT_BY_ID[String(unit.id)]=unit;});
-var UNIT_ART=[
-  ['./images/cryo-lockdown/term-01-wordlock.jpg','key'],
-  ['./images/cryo-lockdown/term-02-sequence.jpg','chain'],
-  ['./images/cryo-lockdown/term-03-sort.jpg','scale'],
-  ['./images/cryo-lockdown/term-04-cloze.jpg','puzzle'],
-  ['./images/cryo-lockdown/term-05-truth.jpg','microscope'],
-  ['./images/cryo-lockdown/term-06-signal.jpg','shield']
-];
-function makeUnitPuzzles(unit){
-  var words=shuffle(unit.words.filter(function(w){return w.word&&w.def;}));
-  var matchWords=words.slice(0,4);
-  var contextWords=shuffle(unit.words.filter(function(w){return w.sent&&w.word&&w.sent.toLowerCase().indexOf(w.word.toLowerCase())!==-1;})).slice(0,4);
-  if(contextWords.length<4){contextWords=words.slice(0,4);}
-  var matchItems=matchWords.map(function(w,i){return {q:w.word,a:'u'+i,m:w.def};});
-  var sequenceItems=unit.reading.sequence.map(function(text,i){return {k:'read-'+i,t:text};});
-  var statements=unit.reading.statements.map(function(item){return {t:item.t,a:item.a};});
-  var readingQuestions=unit.reading.questions.map(function(item){return {q:item.q,a:item.a,opts:item.opts};});
-  var vocabWords=words.slice(4,8);
-  var vocabQuestions=vocabWords.map(function(w,i){
-    var distractors=shuffle(words.filter(function(other){return other.word!==w.word;})).slice(0,2);
-    var options=shuffle([{key:'a',text:w.def},{key:'b',text:distractors[0].def},{key:'c',text:distractors[1].def}]);
-    return {q:'What does “'+w.word+'” mean?',a:options.find(function(o){return o.text===w.def;}).key,opts:options.map(function(o){return [o.key,o.text];})};
-  });
-  var contextItems=contextWords.map(function(w,i){
-    var at=w.sent.toLowerCase().indexOf(w.word.toLowerCase());
-    return {word:w.word,sentence:w.sent.slice(0,at)+'___'+w.sent.slice(at+w.word.length),answer:[w.word],index:i};
-  });
-  var terms=matchItems.map(function(item){return item.q;}).join(', ');
-  var art=function(i,name,tag,kind,hint,extra){return Object.assign({id:i+1,name:name,tag:tag,kind:kind,art:UNIT_ART[i][0],icon:UNIT_ART[i][1],hint:hint},extra||{});};
-  return [
-    art(0,'KEYWORD MATCH','UNIT VOCABULARY','match','Match each RFC3 keyword to the meaning listed for this unit.',{items:matchItems}),
-    art(1,'CONTEXT LOCK','WORD IN A SENTENCE','cloze','Read each sample sentence and use the word bank. Keywords: '+contextWords.map(function(w){return w.word;}).join(', ')+'.',{contextItems:contextItems,bank:contextWords.map(function(w){return w.word;})}),
-    art(2,'READING SEQUENCE','ORDER THE UNIT IDEAS','order','Follow the short unit reading from its opening idea through its conclusion.',{solution:unit.reading.sequence.map(function(_,i){return 'read-'+i;}),items:sequenceItems}),
-    art(3,'FACT CHECK','READING COMPREHENSION','tf','Use the original practice reading for “'+unit.title+'” to check each statement.',{items:statements,passage:unit.reading.passage,readingTitle:unit.title}),
-    art(4,'READING SIGNAL','MAIN IDEA & DETAIL','mcq','Choose answers supported by the unit-focused practice reading.',{items:readingQuestions,passage:unit.reading.passage,readingTitle:unit.title}),
-    art(5,'WORD VAULT','KEYWORD MEANINGS','mcq','Use the selected unit’s vocabulary list. Focus words: '+terms+'.',{items:vocabQuestions})
-  ];
-}
-
 /* ================= STATE ================= */
-var S={state:'briefing',diff:'normal',time:0,total:0,hints:0,errors:0,solved:0,unitId:15,unitTitle:'DNA Bank',
+var S={state:'briefing',diff:'normal',time:0,total:0,hints:0,errors:0,solved:0,
   digits:[],entry:'',paused:false,active:null,hintShown:{},termOrder:[0,1,2,3,4,5]};
 
 var el={};
@@ -960,7 +892,6 @@ function cacheDom(){
   el.modalWrap=$('#modalWrap'); el.modalBody=$('#modalBody'); el.modalId=$('#modalId'); el.modalTitle=$('#modalTitle');
   el.hintBtn=$('#hintBtn'); el.submitBtn=$('#submitBtn'); el.footMsg=$('#footMsg');
   el.diffSelect=$('#diffSelect'); el.diffCards=$('#diffCards'); el.bestLine=$('#bestLine');
-  el.unitSelect=$('#unitFocusSelect'); el.unitPreview=$('#unitFocusPreview'); el.missionFocus=$('#missionFocusLabel');
   el.pauseBtn=$('#pauseBtn'); el.soundBtn=$('#soundBtn');
 }
 
@@ -980,43 +911,11 @@ function log(msg,type){
 }
 
 /* ================= RECORDS ================= */
-function getBest(d,unitId){
-  try{
-    var key='cryovault_best_'+d+(String(unitId)==='15'?'':'_unit_'+unitId);
-    var value=localStorage.getItem(key);
-    if(!value&&String(unitId)==='15'){value=localStorage.getItem('cryovault_best_'+d);}
-    return JSON.parse(value||'null');
-  }catch(e){return null;}
-}
-function setBest(d,v,unitId){try{localStorage.setItem('cryovault_best_'+d+(String(unitId)==='15'?'':'_unit_'+unitId),JSON.stringify(v));}catch(e){}}
+function getBest(d){try{return JSON.parse(localStorage.getItem('cryovault_best_'+d)||'null');}catch(e){return null;}}
+function setBest(d,v){try{localStorage.setItem('cryovault_best_'+d,JSON.stringify(v));}catch(e){}}
 function showBest(){
-  var b=getBest(S.diff,S.unitId);
-  el.bestLine.textContent=b?('BEST · UNIT '+S.unitId+' · '+DIFF[S.diff].label+' · '+b.score+' PTS · '+fmt(b.time)+' REMAINING'):('NO RECORD YET · UNIT '+S.unitId+' · '+DIFF[S.diff].label);
-}
-function updateUnitFocus(){
-  if(!el.unitSelect||!KID11_UNIT_BY_ID[String(el.unitSelect.value)])return;
-  var unit=KID11_UNIT_BY_ID[String(el.unitSelect.value)];
-  S.unitId=unit.id; S.unitTitle=unit.title;
-  var title=$('b',el.unitPreview),copy=$('span',el.unitPreview),help=$('small',el.unitPreview);
-  if(title)title.textContent='Unit '+unit.id+' · '+unit.title;
-  if(copy)copy.textContent=unit.focus;
-  if(help)help.textContent='Keywords: '+unit.words.slice(0,8).map(function(w){return w.word;}).join(' · ')+' · Original practice reading (not a textbook excerpt). Select a challenge level below for time and hint support.';
-  showBest();
-}
-function buildUnitSelector(){
-  el.unitSelect.innerHTML='';
-  KID11_UNITS.forEach(function(unit){
-    var option=document.createElement('option'); option.value=String(unit.id); option.textContent='Unit '+unit.id+' · '+unit.title;
-    el.unitSelect.appendChild(option);
-  });
-  var saved='15';
-  try{var candidate=localStorage.getItem('cryovault_unit_focus');if(KID11_UNIT_BY_ID[candidate])saved=candidate;}catch(e){}
-  el.unitSelect.value=saved;
-  el.unitSelect.addEventListener('change',function(){
-    try{localStorage.setItem('cryovault_unit_focus',el.unitSelect.value);}catch(e){}
-    updateUnitFocus(); Sound.click();
-  });
-  updateUnitFocus();
+  var b=getBest(S.diff);
+  el.bestLine.textContent=b?('BEST · '+DIFF[S.diff].label+' · '+b.score+' PTS · '+fmt(b.time)+' REMAINING'):('NO RECORD YET FOR '+DIFF[S.diff].label);
 }
 function buildDiffCards(){
   el.diffCards.innerHTML='';
@@ -1086,19 +985,13 @@ function buildTerminals(){
 function renderPuzzle(p){
   var wrap=document.createElement('div'); wrap.className='pz';
   var intros={match:'Match each unit word with its meaning to release the digit.',
-    order:p.id===2&&p===DNA_BANK_PUZZLES[1]?'Arrange the extinction cascade in the correct order using the arrows.':'Arrange the selected unit’s reading ideas in the correct order using the arrows.',
+    order:'Arrange the extinction cascade in the correct order using the arrows.',
     sort:'Tap a card, then tap a column. Tap a placed card to send it back.',
-    cloze:p.contextItems?'Complete each sample sentence using the word bank. Type one word per gap.':'Complete the summary using the word bank. Type one word per gap.',
+    cloze:'Complete the summary using the word bank. Type one word per gap.',
     tf:'Verify each statement against the reading.',
     mcq:'Choose the best answer for each question.'};
   var intro=document.createElement('p'); intro.className='pz-intro'; intro.textContent=intros[p.kind];
   wrap.appendChild(intro);
-  if(p.passage){
-    var reading=document.createElement('section'); reading.className='unit-passage';
-    var heading=document.createElement('h4'); heading.textContent='UNIT READING · '+p.readingTitle;
-    var passage=document.createElement('p'); passage.textContent=p.passage;
-    reading.appendChild(heading); reading.appendChild(passage); wrap.appendChild(reading);
-  }
 
   if(p.kind==='match'){
     var opts=shuffle(p.items.map(function(i){return {a:i.a,m:i.m};}));
@@ -1139,26 +1032,15 @@ function renderPuzzle(p){
   } else if(p.kind==='cloze'){
     var bank=document.createElement('div'); bank.className='bank';
     bank.innerHTML=shuffle(p.bank).map(function(w){return '<span>'+w+'</span>';}).join('');
-    var para=document.createElement('div'); para.className='cloze';
-    if(p.contextItems){
-      p.contextItems.forEach(function(item,i){
-        var row=document.createElement('p'); row.className='cloze-context-row';
-        var parts=item.sentence.split('___');
-        row.appendChild(document.createTextNode((i+1)+'. '+parts[0]));
-        var inp=document.createElement('input'); inp.type='text'; inp.setAttribute('data-i',i); inp.setAttribute('data-answer',item.word);
-        inp.placeholder='word'; inp.spellcheck=false; inp.autocomplete='off';
-        row.appendChild(inp); row.appendChild(document.createTextNode(parts[1]||'')); para.appendChild(row);
-      });
-    }else{
-      p.parts.forEach(function(part,i){
-        para.appendChild(document.createTextNode(part));
-        if(i<p.answers.length){
-          var inp=document.createElement('input'); inp.type='text'; inp.setAttribute('data-i',i);
-          inp.placeholder='('+(i+1)+')'; inp.spellcheck=false; inp.autocomplete='off';
-          para.appendChild(inp);
-        }
-      });
-    }
+    var para=document.createElement('p'); para.className='cloze';
+    p.parts.forEach(function(part,i){
+      para.appendChild(document.createTextNode(part));
+      if(i<p.answers.length){
+        var inp=document.createElement('input'); inp.type='text'; inp.setAttribute('data-i',i);
+        inp.placeholder='('+(i+1)+')'; inp.spellcheck=false; inp.autocomplete='off';
+        para.appendChild(inp);
+      }
+    });
     wrap.appendChild(bank); wrap.appendChild(para);
   } else if(p.kind==='tf'){
     shuffle(p.items).forEach(function(it,i){
@@ -1217,8 +1099,7 @@ function validate(p,root){
     $$('input',root).forEach(function(inp){
       total++;
       var i=parseInt(inp.getAttribute('data-i'),10);
-      var accepted=p.contextItems?[p.contextItems[i].word]:p.answers[i];
-      var good=accepted.map(norm).indexOf(norm(inp.value))>-1;
+      var good=p.answers[i].map(norm).indexOf(norm(inp.value))>-1;
       inp.classList.toggle('ok',good); inp.classList.toggle('bad',!good);
       if(good){correct++;}else{ok=false;}
     });
@@ -1236,10 +1117,6 @@ function validate(p,root){
 
 /* ================= FLOW ================= */
 function startGame(){
-  updateUnitFocus();
-  var focus=KID11_UNIT_BY_ID[String(S.unitId)]||KID11_UNIT_BY_ID['15'];
-  S.unitId=focus.id; S.unitTitle=focus.title;
-  PUZZLES=focus.id===15?DNA_BANK_PUZZLES:makeUnitPuzzles(focus);
   var d=DIFF[S.diff];
   S.state='playing'; S.total=d.time; S.time=d.time; S.hints=d.hints; S.errors=0; S.solved=0;
   S.entry=''; S.paused=false; S.active=null; S.hintShown={};
@@ -1248,7 +1125,6 @@ function startGame(){
   PUZZLES.forEach(function(p){p.solved=false;p.el=renderPuzzle(p);});
   buildVault(); buildKeypad(); buildTerminals();
   el.log.innerHTML='';
-  el.missionFocus.textContent='UNIT '+S.unitId+' · '+S.unitTitle+' · VOCABULARY + READING FOCUS';
   el.briefing.hidden=true; el.pauseOv.hidden=true; el.resultOv.hidden=true; el.modalWrap.hidden=true;
   el.vault.classList.remove('open');
   el.diffSelect.value=S.diff;
@@ -1256,7 +1132,6 @@ function startGame(){
   el.keyMsg.textContent='AUTHENTICATE ALL 6 TERMINALS TO ENABLE THE KEYPAD';
   updateHUD(); updateVault(); updateEntry(); setKeypadEnabled(false); syncLock();
   log('LOCKDOWN ENGAGED · '+d.label+' PROTOCOL','warn');
-  log('UNIT '+S.unitId+' · '+S.unitTitle.toUpperCase()+' FOCUS · '+focus.words.length+' RFC3 KEYWORDS');
   log('COOLANT AT '+fmt(S.time)+' · AUTHENTICATE 6 TERMINALS');
   Sound.init(); Sound.unlock();
   window.scrollTo(0,0);
@@ -1376,18 +1251,18 @@ function win(){
   var vr=el.vault.getBoundingClientRect();
   FX.burst(vr.left+vr.width/2,vr.top+vr.height/2,'#68d8b4',70);
   setTimeout(function(){FX.burst(window.innerWidth/2,window.innerHeight/2,'#e7c47a',60);},260);
-  log('VAULT OPENED · UNIT '+S.unitId+' CHALLENGE SECURED','good');
+  log('VAULT OPENED · SAMPLES SECURED','good');
   var score=Math.max(0,Math.round(1000+S.time*2+S.hints*100-S.errors*25));
   var rank=score>=1900?'S':(score>=1550?'A':(score>=1200?'B':'C'));
-  try{document.dispatchEvent(new CustomEvent('cryo:run',{detail:{outcome:'won',diff:S.diff,unitId:S.unitId,unitTitle:S.unitTitle,score:score,rank:rank,time:Math.round(S.time),hints:S.hints,hintsStart:DIFF[S.diff].hints,errors:S.errors,solved:S.solved,total:S.total}}));}catch(e){}
-  var prev=getBest(S.diff,S.unitId), isBest=!prev||score>prev.score;
-  if(isBest){setBest(S.diff,{score:score,time:Math.round(S.time)},S.unitId);}
+  try{document.dispatchEvent(new CustomEvent('cryo:run',{detail:{outcome:'won',diff:S.diff,score:score,rank:rank,time:Math.round(S.time),hints:S.hints,hintsStart:DIFF[S.diff].hints,errors:S.errors,solved:S.solved,total:S.total}}));}catch(e){}
+  var prev=getBest(S.diff), isBest=!prev||score>prev.score;
+  if(isBest){setBest(S.diff,{score:score,time:Math.round(S.time)});}
   var rImg=$('#resultBannerImg');
   if(rImg){rImg.src='./images/cryo-lockdown/vault-open.jpg';}
-  $('#resultEyebrow').textContent='UNIT '+S.unitId+' · MISSION SUCCESS · '+DIFF[S.diff].label;
+  $('#resultEyebrow').textContent='MISSION SUCCESS · '+DIFF[S.diff].label;
   $('#resultTitle').innerHTML='Vault <em>Opened</em>';
   $('#resultRank').textContent=rank; $('#resultRank').className='rank '+rank;
-  $('#resultMsg').textContent=S.unitId===15?'The DNA samples are safe. The global DNA bank stays frozen, and the endangered species it protects still have a future.':'Unit '+S.unitId+' · '+S.unitTitle+' focus complete. You practiced the RFC3 keywords and checked understanding of the topic reading.';
+  $('#resultMsg').textContent='The DNA samples are safe. The global DNA bank stays frozen, and the endangered species it protects still have a future.';
   $('#resultStats').innerHTML=statBox('TIME LEFT',fmt(S.time))+statBox('SCORE',score)+statBox('HINTS LEFT',S.hints)+statBox('ERRORS',S.errors);
   $('#resultBest').innerHTML=isBest?I('award')+' NEW FACILITY RECORD':('BEST · '+prev.score+' PTS');
   setTimeout(function(){el.resultOv.hidden=false;syncLock();},900);
@@ -1395,18 +1270,18 @@ function win(){
 function lose(){
   if(S.state!=='playing')return;
   S.state='lost'; S.time=0; closeModal(); setKeypadEnabled(false); updateHUD();
-  try{document.dispatchEvent(new CustomEvent('cryo:run',{detail:{outcome:'lost',diff:S.diff,unitId:S.unitId,unitTitle:S.unitTitle,score:0,rank:'F',time:0,hints:S.hints,hintsStart:DIFF[S.diff].hints,errors:S.errors,solved:S.solved,total:S.total}}));}catch(e){}
+  try{document.dispatchEvent(new CustomEvent('cryo:run',{detail:{outcome:'lost',diff:S.diff,score:0,rank:'F',time:0,hints:S.hints,hintsStart:DIFF[S.diff].hints,errors:S.errors,solved:S.solved,total:S.total}}));}catch(e){}
   Sound.lose();
-  log('COOLANT FAILURE · UNIT '+S.unitId+' FOCUS INTERRUPTED','bad');
+  log('COOLANT FAILURE · SAMPLES LOST','bad');
   var rImg=$('#resultBannerImg');
   if(rImg){rImg.src='./images/cryo-lockdown/vault-thaw.jpg';}
-  $('#resultEyebrow').textContent='UNIT '+S.unitId+' · MISSION FAILED · '+DIFF[S.diff].label;
+  $('#resultEyebrow').textContent='MISSION FAILED · '+DIFF[S.diff].label;
   $('#resultTitle').innerHTML='Coolant <em>Failure</em>';
   $('#resultRank').textContent='F'; $('#resultRank').className='rank C';
-  $('#resultMsg').textContent='The coolant timer expired before the release code was entered. Your Unit '+S.unitId+' · '+S.unitTitle+' practice remains a useful review — reset the protocol and try again.';
+  $('#resultMsg').textContent='The cryo-vault warmed before the code was entered. Reset the protocol and try a different route through the terminals.';
   $('#resultStats').innerHTML=statBox('TERMINALS',S.solved+'/6')+statBox('HINTS LEFT',S.hints)+statBox('ERRORS',S.errors)+statBox('TIME','00:00');
-  var b=getBest(S.diff,S.unitId);
-  $('#resultBest').textContent=b?('UNIT '+S.unitId+' BEST · '+b.score+' PTS'):'NO RECORD YET FOR UNIT '+S.unitId;
+  var b=getBest(S.diff);
+  $('#resultBest').textContent=b?('BEST · '+b.score+' PTS'):'NO RECORD YET';
   el.resultOv.hidden=false; syncLock();
 }
 function togglePause(){
@@ -1556,7 +1431,7 @@ function loop(now){
 /* ================= INIT ================= */
 function init(){
   cacheDom(); FX.init(); bindEvents();
-  buildDiffCards(); buildUnitSelector(); buildVault(); buildKeypad(); buildTerminals();
+  buildDiffCards(); buildVault(); buildKeypad(); buildTerminals();
   showBest(); updateEntry(); updateHUD(); syncLock();
   requestAnimationFrame(loop);
 }
@@ -1598,7 +1473,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   var CMC_FS = 'https://firestore.googleapis.com/v1/projects/creative-minds-cambodia/databases/(default)/documents/drill_attempts';
   var CMC_API_KEY = 'AIzaSyDNUq0ru99XKh08D887Xk63h36MPOlXWwc';
   var PAGE_URL = 'https://cmckhmer.github.io/Creative-Minds-/cryo-lockdown.html';
-  var ASSIGN_TEXT = '🧬 CMC class challenge — Cryo-Vault Lockdown: choose a Kid 11 · Reading Future Create 3 unit, then solve six vocabulary and reading terminals. Pick Trainee, Technician, or Specialist for the support level. Post your score and beat the class on the leaderboard!';
+  var ASSIGN_TEXT = '🧬 CMC class challenge — Cryo-Vault Lockdown (DNA Bank): the coolant is failing. Crack all 6 security terminals, enter the release code and open the vault before the timer dies. Key in your name + ID, post your score and beat the class on the leaderboard!';
 
   /* ── an email is NEVER a display name (same rule as the site) ── */
   function looksEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()); }
@@ -1713,7 +1588,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         headers: Object.assign({ 'Content-Type': 'application/json' }, tok ? { 'Authorization': 'Bearer ' + tok } : {}),
         body: JSON.stringify({ fields: {
           drillSlug: { stringValue: 'cryo-lockdown.html' },
-          drillTitle: { stringValue: 'Cryo-Vault Lockdown · Unit ' + d.unitId + ' · ' + (d.unitTitle || 'DNA Bank') + ' · ' + (DIFF_LABEL[d.diff] || d.diff) },
+          drillTitle: { stringValue: 'Cryo-Vault Lockdown · ' + (DIFF_LABEL[d.diff] || d.diff) },
           drillSource: { stringValue: 'learning-games' },
           studentName: { stringValue: pub.full },
           studentUid: { stringValue: uid },

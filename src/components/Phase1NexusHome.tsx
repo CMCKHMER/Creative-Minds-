@@ -16,7 +16,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { PAGE_GROUPS, SITE_PAGES } from '../lib/sitePages';
-import { WelcomePanel } from './WelcomePanel';
 import './phase1-nexus-home.css';
 
 interface GalaxyNode {
@@ -124,8 +123,6 @@ export function Phase1NexusHome({ onOpenCore, onOpenQuickLinks, onOpenWorldExplo
           </div>
         </div>
       </aside>
-
-      <WelcomePanel onStartExploring={onOpenQuickLinks} />
 
       <div className="cmc-phase1-galaxy" aria-label="Featured CMC network destinations">
         <div className="cmc-phase1-galaxy__scale" style={{ transform: `scale(${zoomLevel / 100})` }}>

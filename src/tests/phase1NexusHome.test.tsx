@@ -29,15 +29,6 @@ describe('Phase 1 NEXUS home cockpit', () => {
     expect(onOpenQuickLinks).toHaveBeenCalledOnce();
   });
 
-  it('adds the welcome terminal to the right-side home HUD and routes its primary action to Quick Links', () => {
-    const { onOpenQuickLinks } = renderHome();
-    const terminal = document.querySelector('.cmc-welcome-terminal');
-    expect(terminal).toBeTruthy();
-    expect(terminal?.getAttribute('aria-label')).toBe('Creative Minds welcome panel');
-    fireEvent.click(terminal?.querySelector('.cmc-welcome-primary') as HTMLButtonElement);
-    expect(onOpenQuickLinks).toHaveBeenCalledOnce();
-  });
-
   it('shows node details, enters the selected destination, and routes the AI core action to the existing assistant', () => {
     const { onOpenCore, onNavigate } = renderHome();
     fireEvent.click(screen.getByRole('button', { name: /ABOUT CMC/i }));
