@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, setLogLevel, Timestamp } from 'firebase/firestore';
 
+setLogLevel('silent');
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 if (!host) throw new Error('FIRESTORE_EMULATOR_HOST is required');
 const base = readFileSync('firestore.rules', 'utf8');
@@ -51,7 +52,7 @@ function compactQuestions(rules) {
   return replaceFunction(rules, 'privateQuestionAtOk', `    function privateQuestionAtOk(p, index) {\n      let q = p.questions[index];\n      return q is map;\n    }`);
 }
 function protocolRules(source, size, createValidates) {
-  const starts = [0, 3, 6, 9, 12, 15, 17];
+  const starts = Array.from({ length: Math.ceil(20 / size) }, (_, i) => Math.min(i * size, 20 - size));
   let rules = withKeyChunkSize(withQuestionChunkSize(source, size), size);
   const operations = [];
   if (createValidates) {
@@ -106,14 +107,11 @@ function protocolRules(source, size, createValidates) {
 }
 
 const variants = [
-  { name: 'current', rules: base, stages: 2 },
-  ...[1, 2, 3, 4, 5].map((size) => ({ name: `question-chunk-${size}`, rules: withQuestionChunkSize(base, size), stages: 2 })),
-  { name: 'compact-question-diagnostic', rules: compactQuestions(base), stages: 2 },
   ...[3, 2].map((size) => {
     const protocol = protocolRules(base, size, false);
     return { name: `protocol-${size}`, rules: protocol.rules, stages: protocol.finalStage };
   }),
-  ...[3].map((size) => {
+  ...[3, 2].map((size) => {
     const protocol = protocolRules(base, size, true);
     return { name: `protocol-${size}-create-validation`, rules: protocol.rules, stages: protocol.finalStage };
   }),
