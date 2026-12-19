@@ -55,6 +55,9 @@ function withKeyChunkSize(rules, size) {
 function withDiffImmutability(rules) {
   return rules.replace(/        && d\.testId == oldD\.testId[\s\S]*?        && d\.setupStage == oldD\.setupStage \+ 1;/, `        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])\n        && d.setupStage == oldD.setupStage + 1;`);
 }
+function withSlimUpdateCommon(rules) {
+  return replaceFunction(rules, 'privateTestKeyUpdateCommonOk', `    function privateTestKeyUpdateCommonOk(assignmentId, oldD, d) {\n      return d is map\n        && oldD.teacherUid == request.auth.uid\n        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])\n        && oldD.setupStage is int\n        && d.setupStage == oldD.setupStage + 1;\n    }`);
+}
 function compactQuestions(rules) {
   return replaceFunction(rules, 'privateQuestionAtOk', `    function privateQuestionAtOk(p, index) {\n      let q = p.questions[index];\n      return q is map;\n    }`);
 }
@@ -175,14 +178,11 @@ function dynamicRules(source, size, parity = false) {
   return { rules: rules.slice(0, start) + block + rules.slice(end), finalStage };
 }
 
+const slimBase = withSlimUpdateCommon(base);
 const variants = [
-  ...[1, 2].map((size) => {
-    const dynamic = dynamicRules(base, size, false);
-    return { name: `combined-${size}`, rules: dynamic.rules, stages: dynamic.finalStage, isolated: size === 2 };
-  }),
-  ...[2].map((size) => {
-    const dynamic = dynamicRules(base, size, true);
-    return { name: `parity-${size}`, rules: dynamic.rules, stages: dynamic.finalStage, isolated: false };
+  ...[1, 2, 4].map((size) => {
+    const dynamic = dynamicRules(slimBase, size, false);
+    return { name: `combined-${size}-slim`, rules: dynamic.rules, stages: dynamic.finalStage, isolated: false };
   }),
 ];
 
