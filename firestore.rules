@@ -843,22 +843,9 @@ service cloud.firestore {
         && privateGroupsOk(p.groups)
         && p.questions is list && p.questions.size() == 20;
     }
-    // Firestore rules cannot iterate a list with a predicate. Validate five
-    // slots per setup write so each request stays below the expression cap.
-    function privateQuestionChunkOk(p, start) {
-      return privateQuestionAtOk(p, start)
-        && privateQuestionAtOk(p, start + 1)
-        && privateQuestionAtOk(p, start + 2)
-        && privateQuestionAtOk(p, start + 3)
-        && privateQuestionAtOk(p, start + 4);
-    }
-    function privateKeyChunkAligned(p, k, start) {
-      return privateKeyPairAtOk(p, k, start)
-        && privateKeyPairAtOk(p, k, start + 1)
-        && privateKeyPairAtOk(p, k, start + 2)
-        && privateKeyPairAtOk(p, k, start + 3)
-        && privateKeyPairAtOk(p, k, start + 4);
-    }
+    // Firestore rules cannot iterate a list with a predicate. The setup
+    // protocol validates one question/key pair per write to stay below the
+    // per-request expression cap without omitting any pair.
     function privateAssignmentDataOk(d) {
       return d is map && (
         privateTestDocumentOk(d)
@@ -894,9 +881,10 @@ service cloud.firestore {
         || a is number
         || (a is list && a.size() > 0 && a.size() <= 20);
     }
-    // The key is written in nine stages. The first validates metadata alone;
-    // later stages alternate five payload questions and five key/alignment
-    // rows. Only stage 9 can be paired with a live assignment.
+    // The key is written in 21 stages for the 20-question drills. Creation
+    // validates the stored shape and metadata; each later stage validates one
+    // payload question together with its aligned key row. Only stage 21 can be
+    // paired with a live assignment.
     function privateKeyPairAtOk(p, k, index) {
       let question = k[index];
       return question is map
@@ -930,25 +918,19 @@ service cloud.firestore {
         && privatePayloadMetadataOk(d.questionPayload);
     }
     function privateTestKeyUpdateCommonOk(assignmentId, oldD, d) {
-      return privateTestKeyStorageOk(assignmentId, d)
+      return d is map
         && oldD.teacherUid == request.auth.uid
-        && d.testId == oldD.testId
-        && d.title == oldD.title
-        && d.get('source', '') == oldD.get('source', '')
-        && d.get('generatedAt', '') == oldD.get('generatedAt', '')
-        && d.assignmentId == oldD.assignmentId
-        && d.teacherUid == oldD.teacherUid
-        && d.questionPayload == oldD.questionPayload
-        && d.groups == oldD.groups
-        && d.questions == oldD.questions
+        && d.teacherUid == request.auth.uid
+        && d.assignmentId == assignmentId
+        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])
         && oldD.setupStage is int
         && d.setupStage == oldD.setupStage + 1;
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
-      // Every question was validated by the staged key writes, and the diff
-      // rule makes the payload/key snapshot immutable after creation.
-      return key.data.setupStage == 9
+      // Every question/key pair was validated by the staged key writes, and
+      // the diff-only update rule makes the snapshot immutable thereafter.
+      return key.data.setupStage == 21
         && privateTestKeyStorageOk(assignmentId, key.data)
         && key.data.teacherUid == d.teacherUid
         && key.data.testId == d.testId
@@ -1140,82 +1122,23 @@ service cloud.firestore {
         && request.resource.data.teacherUid == request.auth.uid
         && privateTestKeyCreateOk(assignmentId, request.resource.data)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 1
-        && request.resource.data.setupStage == 2
+      // One dynamic rule covers all 20 transitions. The common diff rule permits
+      // only setupStage to change; the stage selects exactly one question/key
+      // pair to validate. Stages cannot be skipped or content changed midway.
+      allow update: if resource.data.setupStage >= 1
+        && resource.data.setupStage <= 20
+        && request.resource.data.setupStage == resource.data.setupStage + 1
         && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateQuestionChunkOk(request.resource.data.questionPayload, 0)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 2
-        && request.resource.data.setupStage == 3
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 0)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 3
-        && request.resource.data.setupStage == 4
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateQuestionChunkOk(request.resource.data.questionPayload, 5)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 4
-        && request.resource.data.setupStage == 5
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 5)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 5
-        && request.resource.data.setupStage == 6
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateQuestionChunkOk(request.resource.data.questionPayload, 10)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 6
-        && request.resource.data.setupStage == 7
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 10)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 7
-        && request.resource.data.setupStage == 8
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateQuestionChunkOk(request.resource.data.questionPayload, 15)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if resource.data.setupStage == 8
-        && request.resource.data.setupStage == 9
-        && isVerifiedTeacher()
-        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
-        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 15)
+        && privateQuestionAtOk(request.resource.data.questionPayload, resource.data.setupStage - 1)
+        && privateKeyPairAtOk(request.resource.data.questionPayload.questions, request.resource.data.questions, resource.data.setupStage - 1)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
 
       // Cleanup is valid only while the assignment does not exist. Once an
       // assignment has been created, its key is part of that live pairing and
-      // cannot be deleted by the setup/error path.
+      // cannot be deleted or updated by the setup/error path.
       allow delete: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));

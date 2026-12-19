@@ -13,16 +13,14 @@
 // Outputs:
 //   1. public/biweek-planner/tests/private/<slug>.html
 //      - teacher-gate REMOVED (students must reach this page)
-//      - TEST_CONFIG/TEST_BANKS replaced by CMC_PRIVATE_TEST payload that has
-//        NO answer data at all (prompts + choices only)
-//      - the practice engine (grades inline, reveals correct answers, shows
-//        the score) replaced by cmc-private-test engine: collect -> submit raw
-//        answers to Firestore test_submissions -> "your teacher will review"
+//      - legacy flows use an answer-free CMC_PRIVATE_TEST payload; the three
+//        Firestore Week 5 flows instead emit a metadata-only shell
+//      - the practice engine is replaced by the private submission runtime
 //      - noindex meta, retitled
-//   2. ../private-test-keys/<testId>.key.json   (sibling of the repo checkout,
-//      override with the CMC_KEYS_DIR env var)
-//      - THE answer key, for the teacher to install once via the dashboard.
-//        NEVER written inside the repo (the repo is public!).
+//   2. ../private-test-keys/<testId>.key.json and, for Firestore Week 5,
+//      <testId>.questions.json (sibling of the repo checkout; override with
+//      CMC_KEYS_DIR). The answer key and Firestore question payload are never
+//      written inside the public repo.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -37,6 +35,15 @@ const PRIVATE_DIR = path.join(TESTS_DIR, 'private');
 const KEYS_DIR = process.env.CMC_KEYS_DIR || path.resolve(ROOT, '..', 'private-test-keys');
 
 const slug = process.argv[2];
+// These three drills use Firestore-delivered, answer-free payloads. Their
+// generated HTML must be a metadata-only shell; the question/key JSON files
+// stay outside the public repository. Older private-page flows are unchanged.
+const FIRESTORE_PRIVATE_SLUGS = new Set([
+  'week5-phrasal-verbs',
+  '11a-w5-reduced-clauses',
+  '11c-w5-adjective-clauses',
+]);
+const metadataOnly = FIRESTORE_PRIVATE_SLUGS.has(slug);
 if (!slug) {
   console.error('Usage: node make_private_test.mjs <slug>   (e.g. diagnostic)');
   process.exit(1);
@@ -555,11 +562,28 @@ out = out.replace(/^\s*<script src="\.\.\/student-invite\.js(?:\?v=\d+)?"><\/scr
 // The private page has its own raw-submission engine and must not load the
 // sealed practice-page runtime.
 out = out.replace(/^\s*<script src="\.\.\/answer-seal\.js(?:\?v=\d+)?"><\/script>\s*\n?/m, '');
-// Swap the data block for the answer-free payload.
-out = out.replace(dataBlock[0], () => '<script>\nwindow.CMC_PRIVATE_TEST=' + JSON.stringify(payload) + ';\n</script>');
-// Swap the practice engine for the private engine (function replacer keeps
-// $ sequences in the engine code literal).
-out = out.replace(engineBlock[0], () => ENGINE);
+if (metadataOnly) {
+  // Firestore Week 5 drills never embed questions in HTML. The shell carries
+  // only routing/count metadata; questions and answers are written separately
+  // to the external CMC_KEYS_DIR below.
+  const manifest = {
+    title: config.title,
+    kicker: config.kicker,
+    total: questions.length,
+    parts: groups.map((group) => ({
+      title: group.title,
+      total: questions.filter((question) => question.gid === group.id).length,
+    })),
+  };
+  out = out.replace(dataBlock[0], () => '<script>\nwindow.CMC_PRIVATE_SHELL='
+    + JSON.stringify({ testId, slug, questionCount: questions.length }) + ';\n'
+    + 'window.CMC_PRIVATE_MANIFEST=' + JSON.stringify(manifest) + ';\n</script>');
+  out = out.replace(engineBlock[0], () => '<script src="../../private-test.js"></script>');
+} else {
+  // Legacy private-page flows retain their original self-contained runtime.
+  out = out.replace(dataBlock[0], () => '<script>\nwindow.CMC_PRIVATE_TEST=' + JSON.stringify(payload) + ';\n</script>');
+  out = out.replace(engineBlock[0], () => ENGINE);
+}
 // Drop the auto-fullscreen snippet (the private engine enters fs on start).
 out = out.replace(/<script>\(function\(\)\{var sb=document\.querySelector\('\.timer-start'\)[\s\S]*?<\/script>/, '');
 // Retitle + noindex.
@@ -581,21 +605,36 @@ out = out.replaceAll('../img/', '../../img/');
 // relative refs are touched (absolute, rooted, protocol, #, and ../ pass).
 out = out.replace(/(<source\s+src=")(?!(?:[a-z][a-z0-9+.-]*:|\/|#|\.\.\/|\.\/))/g, '$1../');
 out = out.replace(/<a href="\.\.\/index\.html"([^>]*)>([\s\S]*?)<\/a>/, (_m, attrs, inner) => `<a href="../../../"${attrs}>${String(inner).replace('Back to Planner', 'Back to CMC')}</a>`);
-if (!out.includes('CMC-PRIVATE-TEST-V1')) {
-  console.error(`${slug}: engine swap failed — output would leak the practice engine; aborting`);
-  process.exit(1);
-}
-if (/(TEST_BANKS|dataset\.answer|data-answer)/.test(out)) {
-  console.error(`${slug}: answer traces still present in output — aborting`);
-  process.exit(1);
+if (metadataOnly) {
+  if (!out.includes('window.CMC_PRIVATE_SHELL=') || !out.includes('<script src="../../private-test.js"></script>')) {
+    console.error(`${slug}: metadata-only shell swap failed; aborting`);
+    process.exit(1);
+  }
+  if (/window\.CMC_PRIVATE_TEST=|window\.TEST_BANKS=|window\.TEST_CONFIG=|window\.CMC_SEAL=|dataset\.answer|data-answer/.test(out)) {
+    console.error(`${slug}: payload/answer traces still present in metadata-only output — aborting`);
+    process.exit(1);
+  }
+} else {
+  if (!out.includes('CMC-PRIVATE-TEST-V1')) {
+    console.error(`${slug}: engine swap failed — output would leak the practice engine; aborting`);
+    process.exit(1);
+  }
+  if (/(TEST_BANKS|dataset\.answer|data-answer)/.test(out)) {
+    console.error(`${slug}: answer traces still present in output — aborting`);
+    process.exit(1);
+  }
 }
 
 fs.mkdirSync(PRIVATE_DIR, { recursive: true });
 fs.writeFileSync(path.join(PRIVATE_DIR, slug + '.html'), out);
 
 fs.mkdirSync(KEYS_DIR, { recursive: true });
+if (metadataOnly) {
+  fs.writeFileSync(path.join(KEYS_DIR, testId + '.questions.json'), JSON.stringify(payload, null, 2));
+}
 fs.writeFileSync(path.join(KEYS_DIR, testId + '.key.json'), JSON.stringify(key, null, 2));
 
 console.log(`OK ${slug}:`);
-console.log(`  page -> public/biweek-planner/tests/private/${slug}.html (${out.length} bytes, ${questions.length} questions, no answers)`);
+console.log(`  page -> public/biweek-planner/tests/private/${slug}.html (${out.length} bytes, metadata-only=${metadataOnly})`);
+if (metadataOnly) console.log(`  questions -> ${path.join(KEYS_DIR, testId + '.questions.json')} (external; NOT committed)`);
 console.log(`  key  -> ${path.join(KEYS_DIR, testId + '.key.json')} (install via dashboard; NOT committed)`);

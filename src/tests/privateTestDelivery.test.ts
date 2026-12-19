@@ -7,6 +7,9 @@ import {
   validatePrivateTestKey,
   validatePrivateTestPair,
   validatePrivateTestPayload,
+  validatePrivateTestPayloadPair,
+  validateStoredPrivateTestKey,
+  PRIVATE_ASSIGNMENT_SETUP_STAGE,
   type PrivateTestPayload,
 } from '../lib/privateTestDelivery';
 
@@ -78,6 +81,37 @@ describe('private assignment payload and key validation', () => {
     key.questions[1].gid = 'g1';
     key.groups[1].title = 'Different group';
     expect(() => validatePrivateTestPair(payload, key)).toThrow(/groups/i);
+  });
+
+  it('validates stored ownership and exact payload snapshots separately from uploaded keys', () => {
+    const payload = validatePrivateTestPayload(payloadFixture(), slug);
+    const key = keyFixture(payload);
+    const stored = {
+      ...key,
+      groups: payload.groups,
+      assignmentId: 'assignment_123',
+      teacherUid: 'teacher-1',
+      questionPayload: payload,
+      setupStage: PRIVATE_ASSIGNMENT_SETUP_STAGE,
+    };
+    const validated = validateStoredPrivateTestKey(stored, slug, 'assignment_123', 'teacher-1');
+    expect(validated.questionPayload).toEqual(payload);
+    expect(validated.setupStage).toBe(PRIVATE_ASSIGNMENT_SETUP_STAGE);
+    expect(() => validateStoredPrivateTestKey({ ...stored, setupStage: 1 }, slug, 'assignment_123', 'teacher-1')).toThrow(/setup stage/);
+    expect(() => validatePrivateTestKey({ ...key, setupStage: PRIVATE_ASSIGNMENT_SETUP_STAGE }, slug, 20)).toThrow(/unsupported/);
+    expect(() => validateStoredPrivateTestKey(stored, slug, 'other-assignment', 'teacher-1')).toThrow(/different assignment/);
+    expect(() => validateStoredPrivateTestKey(stored, slug, 'assignment_123', 'other-teacher')).toThrow(/different teacher/);
+    expect(() => validatePrivateTestPayloadPair(payload, { ...payload, meta: { ...payload.meta, title: 'Changed' } })).toThrow(/different question payloads/);
+    expect(() => validatePrivateTestPair(payload, { ...key, testId: 'biweek-other' })).toThrow(/testId/);
+  });
+
+  it('rejects null optional fields and unknown group references in both validators', () => {
+    const payload = payloadFixture() as unknown as Record<string, unknown>;
+    (payload.meta as Record<string, unknown>).icon = null;
+    expect(() => validatePrivateTestPayload(payload, slug)).toThrow(/string/);
+    const valid = payloadFixture();
+    valid.questions[0].gid = 'missing-group';
+    expect(() => validatePrivateTestPayload(valid, slug)).toThrow(/group reference/);
   });
 
   it('only creates private links for private slugs and safe assignment ids', () => {

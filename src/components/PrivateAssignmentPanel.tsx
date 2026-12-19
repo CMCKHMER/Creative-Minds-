@@ -14,6 +14,8 @@ import {
   validatePrivateTestKey,
   validatePrivateTestPair,
   validatePrivateTestPayload,
+  validatePrivateTestPayloadPair,
+  validateStoredPrivateTestKey,
 } from '../lib/privateTestDelivery';
 import { csvSafeText } from '../lib/csvSafe';
 
@@ -64,13 +66,14 @@ async function assignmentKey(assignment: AssignmentDoc, teacherUid: string): Pro
   if (installedKey.testId !== assignment.testId) {
     throw new Error('The installed answer key does not belong to this assignment.');
   }
-  if (assignment.questionPayload) {
-    const payload = validatePrivateTestPayload(assignment.questionPayload, slug);
-    const key = validatePrivateTestKey(installedKey, slug, payload.questions.length);
-    validatePrivateTestPair(payload, key);
-    return key;
+  if (!assignment.questionPayload) {
+    throw new Error('This private assignment has no answer-free payload. Reinstall its key and assignment.');
   }
-  return installedKey;
+  const payload = validatePrivateTestPayload(assignment.questionPayload, slug);
+  const key = validateStoredPrivateTestKey(installedKey, slug, assignment.id, teacherUid);
+  validatePrivateTestPayloadPair(payload, key.questionPayload);
+  validatePrivateTestPair(payload, key);
+  return key;
 }
 
 function errorMessage(error: unknown): string {
@@ -167,14 +170,16 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
     setStatus({ tone: 'info', text: 'Validating and publishing the private assignment…' });
     const assignmentId = newAssignmentId();
     let keyWritten = false;
+    let assignmentCreated = false;
     try {
       const payload = validatePrivateTestPayload(JSON.parse(await questionFile.text()), slug);
       const answerKey = validatePrivateTestKey(JSON.parse(await keyFile.text()), slug, payload.questions.length);
       validatePrivateTestPair(payload, answerKey);
-      // Write the key to an owner-only document named by this exact assignment.
-      // It is never included in questionPayload. If assignment creation fails,
-      // remove the orphan key rather than leaving a second version behind.
-      await putPrivateTestKey(answerKey, restUid, assignmentId);
+      // Write the owner-only key with an exact answer-free payload snapshot.
+      // It is never included in the student assignment payload. Cleanup below
+      // is allowed only for an orphan; once assignment creation succeeds the
+      // key is part of the live pairing and must remain installed.
+      await putPrivateTestKey(answerKey, restUid, assignmentId, payload);
       keyWritten = true;
       const created = await createAssignment({
         assignmentId,
@@ -189,6 +194,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
         questionPayload: payload,
         questionCount: payload.questions.length,
       });
+      assignmentCreated = true;
       setAssignments((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       setSelectedId(created.id);
       setKey(answerKey);
@@ -196,8 +202,8 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
       const url = assignmentUrl(created);
       setStatus({ tone: 'ok', text: `Private assignment created. Share only this link: ${url}` });
     } catch (error) {
-      if (keyWritten) {
-        try { await deletePrivateTestKey(assignmentId); } catch { /* the owner-only orphan is not student-readable */ }
+      if (keyWritten && !assignmentCreated) {
+        try { await deletePrivateTestKey(assignmentId); } catch { /* rules permit deletion only while the key is orphaned */ }
       }
       setStatus({ tone: 'err', text: errorMessage(error) });
     } finally {

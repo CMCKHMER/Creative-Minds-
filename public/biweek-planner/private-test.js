@@ -146,22 +146,43 @@
     return Object.keys(value).every(function (key) { return allowed.indexOf(key) >= 0; });
   }
   function validPayload(payload) {
-    if (!payload || payload.testId !== shell.testId || !allowedKeys(payload, ['testId', 'meta', 'groups', 'questions'])) return false;
+    var has = function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); };
+    var optionalString = function (object, key) { return !has(object, key) || typeof object[key] === 'string'; };
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+    if (payload.testId !== shell.testId || !allowedKeys(payload, ['testId', 'meta', 'groups', 'questions'])) return false;
+    if (!has(payload, 'meta') || !has(payload, 'groups') || !has(payload, 'questions')) return false;
     if (!Array.isArray(payload.questions) || !Array.isArray(payload.groups) || payload.questions.length !== 20 || shell.questionCount !== 20) return false;
-    if (hasAnswerFields(payload) || !allowedKeys(payload.meta, ['title', 'kicker', 'icon', 'color', 'instructions', 'transcript', 'audio', 'fields'])) return false;
-    if (!payload.meta || typeof payload.meta.title !== 'string' || !payload.meta.title.trim() || typeof payload.meta.kicker !== 'string' || !payload.meta.kicker.trim()) return false;
-    var ids = {};
+    if (payload.groups.length < 1 || payload.groups.length > 50 || hasAnswerFields(payload)) return false;
+    var meta = payload.meta;
+    if (!allowedKeys(meta, ['title', 'kicker', 'icon', 'color', 'instructions', 'transcript', 'audio', 'fields'])) return false;
+    if (typeof meta.title !== 'string' || !meta.title.trim() || meta.title.length > 200
+        || typeof meta.kicker !== 'string' || !meta.kicker.trim() || meta.kicker.length > 200) return false;
+    if (!['icon', 'color', 'instructions', 'transcript', 'audio'].every(function (key) { return optionalString(meta, key); })) return false;
+    if (has(meta, 'fields') && (!Array.isArray(meta.fields) || !meta.fields.every(function (field) { return typeof field === 'string'; }))) return false;
+    var ids = Object.create(null);
     if (!payload.groups.every(function (group) {
-      if (!allowedKeys(group, ['id', 'title', 'focus', 'dirs', 'passage']) || !group || typeof group.id !== 'string' || !group.id || typeof group.title !== 'string' || !group.title || ids[group.id]) return false;
-      ids[group.id] = true; return true;
+      if (!allowedKeys(group, ['id', 'title', 'focus', 'dirs', 'passage']) || !group) return false;
+      if (typeof group.id !== 'string' || !group.id || group.id.length > 100
+          || typeof group.title !== 'string' || !group.title || group.title.length > 300 || ids[group.id]) return false;
+      if (!['focus', 'dirs', 'passage'].every(function (key) { return optionalString(group, key); })) return false;
+      ids[group.id] = true;
+      return true;
     })) return false;
     return payload.questions.every(function (question, index) {
-      if (!allowedKeys(question, ['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])) return false;
-      if (!question || question.qnum !== index + 1 || !ids[question.gid] || typeof question.prompt !== 'string' || !question.prompt.trim()) return false;
-      if (question.type != null && question.type !== 'text') return false;
-      if (question.multi != null && typeof question.multi !== 'boolean') return false;
-      if (question.type === 'text') return question.choices == null || (Array.isArray(question.choices) && question.choices.every(function (choice) { return typeof choice === 'string'; }));
-      return Array.isArray(question.choices) && question.choices.length >= 2 && question.choices.every(function (choice) { return typeof choice === 'string'; });
+      if (!allowedKeys(question, ['gid', 'qnum', 'prompt', 'choices', 'type', 'multi']) || !question) return false;
+      if (!has(question, 'gid') || !has(question, 'qnum') || !has(question, 'prompt')) return false;
+      if (question.qnum !== index + 1 || typeof question.gid !== 'string' || question.gid.length > 100 || !ids[question.gid]) return false;
+      if (typeof question.prompt !== 'string' || !question.prompt.trim() || question.prompt.length > 10000) return false;
+      if (has(question, 'type') && question.type !== 'text') return false;
+      if (has(question, 'multi') && typeof question.multi !== 'boolean') return false;
+      if (question.type === 'text' && question.multi === true) return false;
+      if (question.type === 'text') {
+        return !has(question, 'choices') || (Array.isArray(question.choices) && question.choices.every(function (choice) {
+          return typeof choice === 'string' && choice.length <= 10000;
+        }));
+      }
+      return Array.isArray(question.choices) && question.choices.length >= 2 && question.choices.length <= 12
+        && question.choices.every(function (choice) { return typeof choice === 'string' && choice.length <= 10000; });
     });
   }
 

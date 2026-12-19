@@ -16,6 +16,9 @@ export type PrivateAssignmentSlug = typeof PRIVATE_ASSIGNMENT_SLUGS[number];
 /** The three source PDFs each produce one 20-question drill. */
 export const PRIVATE_ASSIGNMENT_QUESTION_COUNT = 20;
 
+/** The owner-only key starts at stage 1 and advances once per question. */
+export const PRIVATE_ASSIGNMENT_SETUP_STAGE = PRIVATE_ASSIGNMENT_QUESTION_COUNT + 1;
+
 export interface PrivateTestMeta {
   title: string;
   kicker: string;
@@ -48,6 +51,16 @@ export interface PrivateTestPayload {
   meta: PrivateTestMeta;
   groups: PrivateTestGroup[];
   questions: PrivateTestQuestion[];
+}
+
+/** The owner-only Firestore representation. The external .key.json format
+ *  deliberately does not include these storage/pairing fields. */
+export interface PrivateStoredTestKey extends TestKey {
+  assignmentId: string;
+  teacherUid: string;
+  questionPayload: PrivateTestPayload;
+  /** Internal Firestore setup state; never accepted in an uploaded key file. */
+  setupStage: number;
 }
 
 export function normalizeSlug(value: string): string {
@@ -100,6 +113,8 @@ const PAYLOAD_KEYS = ['testId', 'meta', 'groups', 'questions'] as const;
 const META_KEYS = ['title', 'kicker', 'icon', 'color', 'instructions', 'transcript', 'audio', 'fields'] as const;
 const GROUP_KEYS = ['id', 'title', 'focus', 'dirs', 'passage'] as const;
 const QUESTION_KEYS = ['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'] as const;
+const KEY_KEYS = ['testId', 'title', 'source', 'groups', 'questions', 'generatedAt'] as const;
+const STORED_KEY_KEYS = [...KEY_KEYS, 'assignmentId', 'teacherUid', 'questionPayload', 'setupStage'] as const;
 
 /** Validate the external .questions.json file before it is sent to Firestore.
  *  The schema is allow-listed at every level, so an answer cannot be hidden
@@ -116,21 +131,27 @@ export function validatePrivateTestPayload(input: unknown, value: string): Priva
   if (!isRecord(payload.meta)) fail('Question metadata must be an object.');
   const meta = payload.meta;
   assertAllowedKeys(meta, META_KEYS, 'Question metadata');
-  if (typeof meta.title !== 'string' || !meta.title.trim() || typeof meta.kicker !== 'string' || !meta.kicker.trim()) {
-    fail('Question metadata must include a title and kicker.');
+  if (typeof meta.title !== 'string' || !meta.title.trim() || meta.title.length > 200
+      || typeof meta.kicker !== 'string' || !meta.kicker.trim() || meta.kicker.length > 200) {
+    fail('Question metadata must include a title and kicker of at most 200 characters.');
   }
   for (const key of ['icon', 'color', 'instructions', 'transcript', 'audio'] as const) optionalString(meta, key, 'Question metadata');
   if ('fields' in meta && (!Array.isArray(meta.fields) || meta.fields.some((field) => typeof field !== 'string'))) {
     fail('Question metadata fields must be an array of strings.');
   }
 
-  if (!Array.isArray(payload.groups) || payload.groups.length === 0) fail('Question payload must contain at least one group.');
+  if (!Array.isArray(payload.groups) || payload.groups.length === 0 || payload.groups.length > 50) {
+    fail('Question payload must contain between 1 and 50 groups.');
+  }
   const groups = payload.groups;
   const groupIds = new Set<string>();
   for (const raw of groups) {
     if (!isRecord(raw)) fail('Each group must be an object.');
     assertAllowedKeys(raw, GROUP_KEYS, 'Question group');
-    if (typeof raw.id !== 'string' || !raw.id || typeof raw.title !== 'string' || !raw.title) fail('Each group needs an id and title.');
+    if (typeof raw.id !== 'string' || !raw.id || raw.id.length > 100
+        || typeof raw.title !== 'string' || !raw.title || raw.title.length > 300) {
+      fail('Each group needs an id (at most 100 characters) and title (at most 300 characters).');
+    }
     if (groupIds.has(raw.id)) fail(`Duplicate group ${raw.id}.`);
     groupIds.add(raw.id);
     for (const key of ['focus', 'dirs', 'passage'] as const) optionalString(raw, key, 'Question group');
@@ -144,22 +165,34 @@ export function validatePrivateTestPayload(input: unknown, value: string): Priva
   questions.forEach((raw, index) => {
     if (!isRecord(raw)) fail(`Question ${index + 1} must be an object.`);
     assertAllowedKeys(raw, QUESTION_KEYS, `Question ${index + 1}`);
-    if (raw.qnum !== index + 1 || typeof raw.gid !== 'string' || !groupIds.has(raw.gid)) {
-      fail(`Question ${index + 1} has an invalid number or group.`);
+    if (raw.qnum !== index + 1 || typeof raw.gid !== 'string' || raw.gid.length > 100 || !groupIds.has(raw.gid)) {
+      fail(`Question ${index + 1} has an invalid number or group reference.`);
     }
-    if (typeof raw.prompt !== 'string' || !raw.prompt.trim()) fail(`Question ${index + 1} has no prompt.`);
+    if (typeof raw.prompt !== 'string' || !raw.prompt.trim() || raw.prompt.length > 10_000) {
+      fail(`Question ${index + 1} has no valid prompt.`);
+    }
     if ('type' in raw && raw.type !== 'text') fail(`Question ${index + 1} has an unsupported type.`);
     if ('multi' in raw && typeof raw.multi !== 'boolean') fail(`Question ${index + 1} has an invalid multi value.`);
     if (raw.type === 'text' && raw.multi === true) fail(`Question ${index + 1} cannot be both written and multi-select.`);
     if (raw.type !== 'text') {
-      if (!Array.isArray(raw.choices) || raw.choices.length < 2 || raw.choices.some((choice) => typeof choice !== 'string')) {
-        fail(`Question ${index + 1} needs at least two choices.`);
+      if (!Array.isArray(raw.choices) || raw.choices.length < 2 || raw.choices.length > 12
+          || raw.choices.some((choice) => typeof choice !== 'string' || choice.length > 10_000)) {
+        fail(`Question ${index + 1} needs between 2 and 12 valid choices.`);
       }
-    } else if ('choices' in raw && (!Array.isArray(raw.choices) || raw.choices.some((choice) => typeof choice !== 'string'))) {
-      fail(`Question ${index + 1} choices must be strings.`);
+    } else if ('choices' in raw && (!Array.isArray(raw.choices)
+        || raw.choices.some((choice) => typeof choice !== 'string' || choice.length > 10_000))) {
+      fail(`Question ${index + 1} choices must be strings of at most 10,000 characters.`);
     }
   });
   return payload as unknown as PrivateTestPayload;
+}
+
+function validPrivateAnswer(answer: unknown): boolean {
+  return (typeof answer === 'string' && answer.length > 0 && answer.length <= 10_000)
+    || (typeof answer === 'number' && Number.isFinite(answer))
+    || (Array.isArray(answer) && answer.length > 0 && answer.length <= 20 && answer.every((part) =>
+      (typeof part === 'string' && part.length <= 10_000)
+      || (typeof part === 'number' && Number.isFinite(part))));
 }
 
 /** Validate the external .key.json file. Answers are allowed only here. */
@@ -168,50 +201,115 @@ export function validatePrivateTestKey(input: unknown, value: string, questionCo
   if (!isPrivateAssignmentSlug(slug)) fail(`${slug} is not a private-assignment test.`);
   if (!isRecord(input)) fail('The answer-key file must contain a JSON object.');
   const key = input;
-  assertAllowedKeys(key, ['testId', 'title', 'source', 'groups', 'questions', 'generatedAt'], 'Answer key');
+  assertAllowedKeys(key, KEY_KEYS, 'Answer key');
   if (key.testId !== testIdForSlug(slug)) fail(`Answer-key testId must be ${testIdForSlug(slug)}.`);
-  if (typeof key.title !== 'string' || !key.title) fail('Answer key needs a title.');
+  if (typeof key.title !== 'string' || !key.title || key.title.length > 200) fail('Answer key needs a title of at most 200 characters.');
   for (const field of ['source', 'generatedAt'] as const) optionalString(key, field, 'Answer key');
-  if (!Array.isArray(key.groups) || key.groups.length === 0 || !Array.isArray(key.questions) || key.questions.length === 0) {
+  if (!Array.isArray(key.groups) || key.groups.length === 0 || key.groups.length > 50
+      || !Array.isArray(key.questions) || key.questions.length === 0) {
     fail('Answer key needs groups and questions.');
   }
   if (questionCount != null && key.questions.length !== questionCount) fail(`Answer key has ${key.questions.length} questions; expected ${questionCount}.`);
   const groupIds = new Set<string>();
   for (const raw of key.groups) {
     if (!isRecord(raw)) fail('Each answer-key group must be an object.');
-    assertAllowedKeys(raw, ['id', 'title'], 'Answer-key group');
-    if (typeof raw.id !== 'string' || !raw.id || typeof raw.title !== 'string' || !raw.title || groupIds.has(raw.id)) {
-      fail('Answer-key groups need unique ids and titles.');
+    // Stored keys carry the full payload groups so Firestore can compare them
+    // exactly. Uploaded keys may use the smaller id/title representation.
+    assertAllowedKeys(raw, GROUP_KEYS, 'Answer-key group');
+    if (typeof raw.id !== 'string' || !raw.id || raw.id.length > 100
+        || typeof raw.title !== 'string' || !raw.title || raw.title.length > 300 || groupIds.has(raw.id)) {
+      fail('Answer-key groups need unique ids and valid titles.');
     }
+    for (const field of ['focus', 'dirs', 'passage'] as const) optionalString(raw, field, 'Answer-key group');
     groupIds.add(raw.id);
   }
   const questionNumbers = new Set<number>();
   key.questions.forEach((raw, index) => {
     if (!isRecord(raw)) fail('Each answer-key row must be an object.');
     assertAllowedKeys(raw, ['gid', 'qnum', 'answer', 'type'], 'Answer-key question');
-    if (typeof raw.gid !== 'string' || !groupIds.has(raw.gid) || raw.qnum !== index + 1 || questionNumbers.has(raw.qnum)) {
+    if (typeof raw.gid !== 'string' || raw.gid.length > 100 || !groupIds.has(raw.gid)
+        || raw.qnum !== index + 1 || questionNumbers.has(raw.qnum)) {
       fail(`Answer-key question ${index + 1} has an invalid group or number.`);
     }
     questionNumbers.add(raw.qnum);
     if (!Object.prototype.hasOwnProperty.call(raw, 'answer')) fail(`Answer-key question ${index + 1} has no answer.`);
-    const answer = raw.answer;
-    const validAnswer = typeof answer === 'string' && answer.length > 0
-      || typeof answer === 'number' && Number.isFinite(answer)
-      || Array.isArray(answer) && answer.length > 0 && answer.every((part) => typeof part === 'string' || typeof part === 'number');
-    if (!validAnswer) fail(`Answer-key question ${index + 1} has an invalid answer.`);
+    if (!validPrivateAnswer(raw.answer)) fail(`Answer-key question ${index + 1} has an invalid answer.`);
     if ('type' in raw && raw.type !== 'text') fail(`Answer-key question ${index + 1} has an unsupported type.`);
   });
   return key as unknown as TestKey;
 }
 
+/** Validate a key after it has been read from private_test_keys. Storage
+ *  ownership and the answer-free payload snapshot are part of this contract;
+ *  they are not accepted as fields in an uploaded .key.json file. */
+export function validateStoredPrivateTestKey(
+  input: unknown,
+  value: string,
+  assignmentId: string,
+  teacherUid: string,
+): PrivateStoredTestKey {
+  if (!isRecord(input)) fail('The stored answer key must contain a JSON object.');
+  assertAllowedKeys(input, STORED_KEY_KEYS, 'Stored answer key');
+  if (input.assignmentId !== assignmentId) fail('The stored key belongs to a different assignment.');
+  if (input.teacherUid !== teacherUid) fail('The stored key belongs to a different teacher.');
+  const {
+    assignmentId: _assignmentId,
+    teacherUid: _teacherUid,
+    questionPayload,
+    setupStage,
+    ...externalKey
+  } = input;
+  if (setupStage !== PRIVATE_ASSIGNMENT_SETUP_STAGE) {
+    fail(`The stored answer key must be at setup stage ${PRIVATE_ASSIGNMENT_SETUP_STAGE}.`);
+  }
+  const key = validatePrivateTestKey(externalKey, value, PRIVATE_ASSIGNMENT_QUESTION_COUNT);
+  const payload = validatePrivateTestPayload(questionPayload, value);
+  validatePrivateTestPair(payload, key);
+  return { ...key, assignmentId, teacherUid, questionPayload: payload, setupStage };
+}
+
+function canonicalPrivateValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalPrivateValue);
+  if (isRecord(value)) {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalPrivateValue(value[key])]));
+  }
+  return value;
+}
+
+/** Compare two decoded payloads without depending on Firestore map key order. */
+export function validatePrivateTestPayloadPair(payload: PrivateTestPayload, other: PrivateTestPayload): void {
+  if (JSON.stringify(canonicalPrivateValue(payload)) !== JSON.stringify(canonicalPrivateValue(other))) {
+    fail('The assignment and stored key contain different question payloads.');
+  }
+}
+
 /** Check that the answer-free payload and its private key describe the same
- *  questions in the same order, including their groups. */
+ *  test, questions, question kinds, and groups in the same order. */
 export function validatePrivateTestPair(payload: PrivateTestPayload, key: TestKey): void {
+  if (payload.testId !== key.testId) fail('The question and answer-key files have different testId values.');
   if (payload.questions.length !== key.questions.length) fail('The question and answer-key files have different question counts.');
-  const payloadShape = payload.questions.map((question) => `${question.gid}:${question.qnum}`).join(',');
-  const keyShape = key.questions.map((question) => `${question.gid}:${question.qnum}`).join(',');
-  if (payloadShape !== keyShape) fail('The question and answer-key files are not aligned question-for-question.');
-  const payloadGroups = payload.groups.map((group) => `${group.id}:${group.title}`).join(',');
-  const keyGroups = key.groups.map((group) => `${group.id}:${group.title}`).join(',');
-  if (payloadGroups !== keyGroups) fail('The question and answer-key files have different groups.');
+  payload.questions.forEach((question, index) => {
+    const keyQuestion = key.questions[index];
+    if (question.gid !== keyQuestion.gid || question.qnum !== keyQuestion.qnum) {
+      fail('The question and answer-key files are not aligned question-for-question.');
+    }
+    if ((question.type === 'text') !== (keyQuestion.type === 'text')) {
+      fail('The question and answer-key files disagree about written versus choice questions.');
+    }
+  });
+  if (payload.groups.length !== key.groups.length) fail('The question and answer-key files have different groups.');
+  payload.groups.forEach((group, index) => {
+    const keyGroup = key.groups[index] as unknown as Record<string, unknown>;
+    const payloadGroup = group as unknown as Record<string, unknown>;
+    if (group.id !== keyGroup.id || group.title !== keyGroup.title) {
+      fail('The question and answer-key files have different groups.');
+    }
+    // Uploaded keys may omit optional group text; stored keys include it and
+    // must then match the payload exactly, including optional metadata.
+    for (const field of ['focus', 'dirs', 'passage'] as const) {
+      if (field in keyGroup && keyGroup[field] !== payloadGroup[field]) {
+        fail(`The question and answer-key files have different ${field} metadata.`);
+      }
+    }
+  });
 }

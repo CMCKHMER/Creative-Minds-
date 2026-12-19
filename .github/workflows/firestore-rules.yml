@@ -23,24 +23,4 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
-      - name: Run rules tests with failure diagnostics
-        run: |
-          set +e
-          npx firebase emulators:exec --project demo-cmc-enrollment-rules --only firestore "node scripts/private-rules-benchmark.mjs" > /tmp/firestore-rules-test.log 2>&1
-          status=$?
-          if [ "$status" -ne 0 ]; then
-            rm -f /tmp/firestore-rules-log-chunk-*
-            split -b 1800 /tmp/firestore-rules-test.log /tmp/firestore-rules-log-chunk-
-            for chunk in /tmp/firestore-rules-log-chunk-*; do
-              echo "::error title=Firestore rules log ${chunk##*/}::$(base64 -w0 "$chunk")"
-            done
-          fi
-          exit "$status"
-      - name: Preserve emulator for local diagnosis
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: firestore-emulator-${{ github.run_id }}
-          path: /home/runner/.cache/firebase/emulators/cloud-firestore-emulator-*.jar
-          if-no-files-found: error
-          retention-days: 1
+      - run: npm run test:rules

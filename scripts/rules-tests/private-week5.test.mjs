@@ -110,8 +110,8 @@ function scoreFixture(assignmentId, payload) {
 }
 
 async function writeKeyStages(keyRef, key) {
-  for (let setupStage = 1; setupStage <= 9; setupStage += 1) {
-    console.log(`private key stage ${setupStage} for ${key.assignmentId}`);
+  // One create plus one update per question; stage 21 is publishable.
+  for (let setupStage = 1; setupStage <= 21; setupStage += 1) {
     await assertSucceeds(setDoc(keyRef, { ...key, setupStage }));
   }
 }
@@ -163,13 +163,16 @@ test('private setup requires an exact payload/key pair and protects assignment r
   await assertFails(deleteDoc(doc(teacher(), 'private_test_keys', assignmentId)));
 });
 
-test('invalid group references and optional field types are denied by rules', async () => {
+test('invalid question references fail during staged validation and optional field types are denied', async () => {
   const id = 'w5-invalid-payload';
   const payload = payloadFixture();
   payload.questions[0].gid = 'not-a-group';
   const key = keyFixture(id, payload);
-  // The key itself has the same invalid reference, so setup must fail closed.
-  await assertFails(setDoc(doc(teacher(), 'private_test_keys', id), { ...key, setupStage: 1 }));
+  const keyRef = doc(teacher(), 'private_test_keys', id);
+  // Creation checks the storage/metadata shape. The first dynamic update must
+  // reject the invalid question rather than allowing it to reach publication.
+  await assertSucceeds(setDoc(keyRef, { ...key, setupStage: 1 }));
+  await assertFails(setDoc(keyRef, { ...key, setupStage: 2 }));
 
   const optionalId = 'w5-invalid-optional';
   const optionalPayload = payloadFixture();
