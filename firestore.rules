@@ -1294,25 +1294,41 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    function privateScoreSkillAtOk(s) {
-      return s is map
-        && s.keys().hasOnly(['id', 'title', 'correct', 'total'])
-        && s.keys().hasAll(['id', 'title', 'correct', 'total'])
-        && s.id is string && s.id.size() > 0
-        && s.title is string && s.title.size() <= 300
-        && s.correct is int && s.correct >= 0 && s.correct <= 20
-        && s.total is int && s.total >= 0 && s.total <= 20
-        && s.correct <= s.total;
-    }
-    function privateScoreMissedAtOk(items, index) {
-      return index >= items.size()
-        || (items[index] is int && items[index] >= 1 && items[index] <= 20);
-    }
     function privateScoreDataOk(docId, d) {
-      return d is map;
+      return d is map
+        && d.keys().hasOnly(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
+        && d.keys().hasAll(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
+        && d.id is string && d.id == docId
+        && d.assignmentId is string && d.assignmentId.size() > 0
+        && d.studentUid is string && d.studentUid.size() > 0
+        && docId == (d.assignmentId + '__' + d.studentUid)
+        && privateTestIdOk(d.testId)
+        && d.teacherUid is string && d.teacherUid == request.auth.uid
+        && d.gradedBy is string && d.gradedBy == request.auth.uid
+        && d.studentName is string && d.studentName.size() > 0 && d.studentName.size() <= 120
+        && d.correctCount is int && d.correctCount >= 0 && d.correctCount <= 20
+        && d.totalCount is int && d.totalCount == 20
+        && d.correctCount <= d.totalCount
+        && d.scorePct is int && d.scorePct >= 0 && d.scorePct <= 100
+        && d.perSkill is list && d.perSkill.size() <= 2
+        && d.missed is list && d.missed.size() <= 20
+        && d.gradedAt is string && d.gradedAt.size() > 0 && d.gradedAt.size() <= 40;
     }
     function privateScoreOwnershipOk(docId, d) {
-      return privateScoreDataOk(docId, d);
+      let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
+      let submission = get(/databases/$(database)/documents/test_submissions/$(docId));
+      return privateScoreDataOk(docId, d)
+        && privateTestDocumentOk(assignment.data)
+        && assignment.data.questionPayload is map
+        && assignment.data.questionCount == 20
+        && assignment.data.teacherUid == d.teacherUid
+        && assignment.data.testId == d.testId
+        && submission.data.assignmentId == d.assignmentId
+        && submission.data.testId == d.testId
+        && submission.data.studentUid == d.studentUid
+        && submission.data.teacherUid == d.teacherUid
+        && submission.data.classId == assignment.data.classId
+        && submission.data.studentName == d.studentName;
     }
 
     match /test_scores/{docId} {
