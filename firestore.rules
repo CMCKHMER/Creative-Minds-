@@ -790,21 +790,69 @@ service cloud.firestore {
         && (!('dirs' in g) || g.dirs is string)
         && (!('passage' in g) || g.passage is string);
     }
-    function privateQuestionChoicesOk(q) {
+    // Each Week 5 source drill has two parts. Firestore rules cannot iterate
+    // arbitrary lists, so validate the two group slots explicitly.
+    function privateGroupsOk(groups) {
+      return groups is list && groups.size() == 2
+        && privateQuestionGroupOk(groups[0])
+        && privateQuestionGroupOk(groups[1])
+        && groups[0].id != groups[1].id;
+    }
+    function privateStringAtOk(items, index) {
+      return index >= items.size() || (items[index] is string && items[index].size() <= 10000);
+    }
+    function privateStringListOk(items, maxSize, maxTotalSize) {
+      return items is list && items.size() <= maxSize
+        && items.join('') is string
+        && items.join('').size() <= maxTotalSize;
+    }
+    function privateChoicesOk(q) {
       return 'choices' in q && q.choices is list && q.choices.size() >= 2 && q.choices.size() <= 12
-        && q.choices.all(c, c is string && c.size() <= 10000);
+        && privateStringAtOk(q.choices, 0)
+        && privateStringAtOk(q.choices, 1)
+        && privateStringAtOk(q.choices, 2)
+        && privateStringAtOk(q.choices, 3)
+        && privateStringAtOk(q.choices, 4)
+        && privateStringAtOk(q.choices, 5)
+        && privateStringAtOk(q.choices, 6)
+        && privateStringAtOk(q.choices, 7)
+        && privateStringAtOk(q.choices, 8)
+        && privateStringAtOk(q.choices, 9)
+        && privateStringAtOk(q.choices, 10)
+        && privateStringAtOk(q.choices, 11)
+        ;
     }
     function privateWrittenChoicesOk(q) {
-      return !('choices' in q) || (q.choices is list && q.choices.all(c, c is string && c.size() <= 10000));
+      return !('choices' in q) || (q.choices is list && q.choices.size() <= 12
+        && privateStringAtOk(q.choices, 0)
+        && privateStringAtOk(q.choices, 1)
+        && privateStringAtOk(q.choices, 2)
+        && privateStringAtOk(q.choices, 3)
+        && privateStringAtOk(q.choices, 4)
+        && privateStringAtOk(q.choices, 5)
+        && privateStringAtOk(q.choices, 6)
+        && privateStringAtOk(q.choices, 7)
+        && privateStringAtOk(q.choices, 8)
+        && privateStringAtOk(q.choices, 9)
+        && privateStringAtOk(q.choices, 10)
+        && privateStringAtOk(q.choices, 11)
+        );
     }
-    // Negating "every group has a different id" is a rules-language membership
-    // test: at least one group must own this question. It avoids trusting a
-    // browser-supplied group id without adding a second payload schema.
-    function privateGroupReferenceOk(groups, gid) {
-      return !groups.all(g, g.id != gid);
-    }
-    function privateQuestionGroupReferenceOk(p, q) {
-      return privateGroupReferenceOk(p.groups, q.gid);
+    function privateQuestionAtOk(p, index) {
+      let q = p.questions[index];
+      return q is map
+        && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
+        && q.keys().hasAll(['gid', 'qnum', 'prompt'])
+        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
+        && q.gid in [p.groups[0].id, p.groups[1].id]
+        && q.qnum is int && q.qnum == index + 1
+        && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
+        && (!('type' in q) || q.type == 'text')
+        && (!('multi' in q) || q.multi is bool)
+        && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
+        && ((('type' in q) && q.type == 'text')
+            ? privateWrittenChoicesOk(q)
+            : privateChoicesOk(q));
     }
     function privateQuestionPayloadOk(p) {
       return p is map
@@ -821,24 +869,134 @@ service cloud.firestore {
         && (!('instructions' in p.meta) || p.meta.instructions is string)
         && (!('transcript' in p.meta) || p.meta.transcript is string)
         && (!('audio' in p.meta) || p.meta.audio is string)
-        && (!('fields' in p.meta) || (p.meta.fields is list && p.meta.fields.all(f, f is string)))
-        && p.groups is list && p.groups.size() > 0 && p.groups.size() <= 50
-        && p.groups.all(g, privateQuestionGroupOk(g))
+        && (!('fields' in p.meta) || privateStringListOk(p.meta.fields, 50, 500000))
+        && privateGroupsOk(p.groups)
         && p.questions is list && p.questions.size() == 20
-        && p.questions.all(q,
-          q is map
-          && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
-          && q.keys().hasAll(['gid', 'qnum', 'prompt'])
-          && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
-          && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
-          && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
-          && (!('type' in q) || q.type == 'text')
-          && (!('multi' in q) || q.multi is bool)
-          && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
-          && privateQuestionGroupReferenceOk(p, q)
-          && ((('type' in q) && q.type == 'text')
-              ? privateWrittenChoicesOk(q)
-              : privateQuestionChoicesOk(q)));
+        && privateQuestionAtOk(p, 0)
+        && privateQuestionAtOk(p, 1)
+        && privateQuestionAtOk(p, 2)
+        && privateQuestionAtOk(p, 3)
+        && privateQuestionAtOk(p, 4)
+        && privateQuestionAtOk(p, 5)
+        && privateQuestionAtOk(p, 6)
+        && privateQuestionAtOk(p, 7)
+        && privateQuestionAtOk(p, 8)
+        && privateQuestionAtOk(p, 9)
+        && privateQuestionAtOk(p, 10)
+        && privateQuestionAtOk(p, 11)
+        && privateQuestionAtOk(p, 12)
+        && privateQuestionAtOk(p, 13)
+        && privateQuestionAtOk(p, 14)
+        && privateQuestionAtOk(p, 15)
+        && privateQuestionAtOk(p, 16)
+        && privateQuestionAtOk(p, 17)
+        && privateQuestionAtOk(p, 18)
+        && privateQuestionAtOk(p, 19)
+        ;
+    }
+    function privateAssignmentDataOk(d) {
+      return d is map && (
+        privateTestDocumentOk(d)
+          ? (d.keys().hasAll(['testId', 'classId', 'teacherUid', 'questionPayload', 'questionCount', 'opensAt', 'closesAt', 'durationMinutes'])
+              && d.questionCount is int && d.questionCount == 20
+              && d.questionPayload is map
+              && privateQuestionPayloadOk(d.questionPayload)
+              && d.questionPayload.testId == d.testId
+              && d.questionPayload.questions.size() == d.questionCount)
+          : !('questionPayload' in d)
+      );
+    }
+    // Private assignments are immutable after setup except for their window.
+    // Do not re-run the nested payload/key validators on every window PATCH.
+    // Legacy assignments retain their previous update contract.
+    function privateAssignmentUpdateOk(oldD, d) {
+      return d is map && (
+        privateTestIdOk(oldD.testId) || privateTestIdOk(d.testId)
+          ? (privateTestDocumentOk(oldD) && privateTestDocumentOk(d)
+              && oldD.testId == d.testId
+              && d.diff(oldD).affectedKeys().hasOnly(['opensAt', 'closesAt']))
+          : privateAssignmentDataOk(d)
+      );
+    }
+    function privateAnswerPartAtOk(items, index) {
+      return index >= items.size()
+        || ((items[index] is string && items[index].size() <= 10000) || items[index] is number);
+    }
+    function privateAnswerValueOk(a) {
+      return (a is string && a.size() > 0 && a.size() <= 10000)
+        || a is number
+        || (a is list && a.size() > 0 && a.size() <= 20
+            && privateAnswerPartAtOk(a, 0)
+            && privateAnswerPartAtOk(a, 1)
+            && privateAnswerPartAtOk(a, 2)
+            && privateAnswerPartAtOk(a, 3)
+            && privateAnswerPartAtOk(a, 4)
+            && privateAnswerPartAtOk(a, 5)
+            && privateAnswerPartAtOk(a, 6)
+            && privateAnswerPartAtOk(a, 7)
+            && privateAnswerPartAtOk(a, 8)
+            && privateAnswerPartAtOk(a, 9)
+            && privateAnswerPartAtOk(a, 10)
+            && privateAnswerPartAtOk(a, 11)
+            && privateAnswerPartAtOk(a, 12)
+            && privateAnswerPartAtOk(a, 13)
+            && privateAnswerPartAtOk(a, 14)
+            && privateAnswerPartAtOk(a, 15)
+            && privateAnswerPartAtOk(a, 16)
+            && privateAnswerPartAtOk(a, 17)
+            && privateAnswerPartAtOk(a, 18)
+            && privateAnswerPartAtOk(a, 19)
+            );
+    }
+    // Orphan key writes need their storage shape. Full payload/key alignment
+    // is checked once, when the assignment is created.
+    function privateKeyQuestionAtOk(d, index) {
+      let q = d.questions[index];
+      return q is map
+        && q.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
+        && q.keys().hasAll(['gid', 'qnum', 'answer'])
+        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
+        && q.gid in [d.groups[0].id, d.groups[1].id]
+        && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
+        && privateAnswerValueOk(q.answer)
+        && (!('type' in q) || q.type == 'text');
+    }
+    function privateTestKeyStorageOk(assignmentId, d) {
+      return d is map
+        && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid', 'questionPayload'])
+        && d.keys().hasAll(['testId', 'title', 'groups', 'questions', 'assignmentId', 'teacherUid', 'questionPayload'])
+        && d.assignmentId is string && d.assignmentId == assignmentId
+        && d.teacherUid is string && d.teacherUid.size() > 0
+        && privateTestIdOk(d.testId)
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && (!('source' in d) || d.source is string)
+        && (!('generatedAt' in d) || d.generatedAt is string)
+        && d.questionPayload is map
+        && d.questionPayload.testId == d.testId
+        && privateGroupsOk(d.groups)
+        && d.groups == d.questionPayload.groups
+        && d.questions is list && d.questions.size() == 20
+        && privateKeyQuestionAtOk(d, 0)
+        && privateKeyQuestionAtOk(d, 1)
+        && privateKeyQuestionAtOk(d, 2)
+        && privateKeyQuestionAtOk(d, 3)
+        && privateKeyQuestionAtOk(d, 4)
+        && privateKeyQuestionAtOk(d, 5)
+        && privateKeyQuestionAtOk(d, 6)
+        && privateKeyQuestionAtOk(d, 7)
+        && privateKeyQuestionAtOk(d, 8)
+        && privateKeyQuestionAtOk(d, 9)
+        && privateKeyQuestionAtOk(d, 10)
+        && privateKeyQuestionAtOk(d, 11)
+        && privateKeyQuestionAtOk(d, 12)
+        && privateKeyQuestionAtOk(d, 13)
+        && privateKeyQuestionAtOk(d, 14)
+        && privateKeyQuestionAtOk(d, 15)
+        && privateKeyQuestionAtOk(d, 16)
+        && privateKeyQuestionAtOk(d, 17)
+        && privateKeyQuestionAtOk(d, 18)
+        && privateKeyQuestionAtOk(d, 19)
+        ;
     }
     function privateQuestionPairAtOk(p, k, index) {
       return p[index].gid == k[index].gid
@@ -868,73 +1026,10 @@ service cloud.firestore {
         && privateQuestionPairAtOk(p, k, 16)
         && privateQuestionPairAtOk(p, k, 17)
         && privateQuestionPairAtOk(p, k, 18)
-        && privateQuestionPairAtOk(p, k, 19);
-    }
-    function privateAssignmentDataOk(d) {
-      return d is map && (
-        privateTestDocumentOk(d)
-          ? (d.keys().hasAll(['testId', 'classId', 'teacherUid', 'questionPayload', 'questionCount', 'opensAt', 'closesAt', 'durationMinutes'])
-              && d.questionCount is int && d.questionCount == 20
-              && d.questionPayload is map
-              && privateQuestionPayloadOk(d.questionPayload)
-              && d.questionPayload.testId == d.testId
-              && d.questionPayload.questions.size() == d.questionCount)
-          : !('questionPayload' in d)
-      );
-    }
-    // Private assignments are immutable after setup except for their window.
-    // Do not re-run the nested payload/key validators on every window PATCH.
-    // Legacy assignments retain their previous update contract.
-    function privateAssignmentUpdateOk(oldD, d) {
-      return d is map && (
-        privateTestIdOk(oldD.testId) || privateTestIdOk(d.testId)
-          ? (privateTestDocumentOk(oldD) && privateTestDocumentOk(d)
-              && oldD.testId == d.testId
-              && d.diff(oldD).affectedKeys().hasOnly(['opensAt', 'closesAt']))
-          : privateAssignmentDataOk(d)
-      );
-    }
-    function privateAnswerValueOk(a) {
-      return (a is string && a.size() > 0 && a.size() <= 10000)
-        || a is number
-        || (a is list && a.size() > 0 && a.size() <= 20
-            && a.all(part, (part is string && part.size() <= 10000) || part is number));
-    }
-    // Orphan key writes need only their storage shape. The full question
-    // payload and question-for-question alignment are checked once, when the
-    // assignment is created. Repeating both nested validations here exceeds
-    // Firestore's rules-expression budget for a normal 20-question drill.
-    function privateTestKeyStorageOk(assignmentId, d) {
-      return d is map
-        && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid', 'questionPayload'])
-        && d.keys().hasAll(['testId', 'title', 'groups', 'questions', 'assignmentId', 'teacherUid', 'questionPayload'])
-        && d.assignmentId is string && d.assignmentId == assignmentId
-        && d.teacherUid is string && d.teacherUid.size() > 0
-        && privateTestIdOk(d.testId)
-        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
-        && (!('source' in d) || d.source is string)
-        && (!('generatedAt' in d) || d.generatedAt is string)
-        && d.questionPayload is map
-        && d.questionPayload.testId == d.testId
-        && d.groups is list && d.groups.size() > 0 && d.groups.size() <= 50
-        && d.groups.all(g, privateQuestionGroupOk(g))
-        // The dashboard stores the full payload groups here. Exact map/list
-        // equality makes optional group text part of the server-side pairing.
-        && d.groups == d.questionPayload.groups
-        && d.questions is list && d.questions.size() == 20
-        && d.questions.all(q,
-          q is map
-          && q.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
-          && q.keys().hasAll(['gid', 'qnum', 'answer'])
-          && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
-          && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
-          && privateAnswerValueOk(q.answer)
-          && (!('type' in q) || q.type == 'text')
-          && privateGroupReferenceOk(d.groups, q.gid));
+        && privateQuestionPairAtOk(p, k, 19)
+        ;
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
-      // get() on a missing key fails closed; there is no non-private fallback
-      // for a Week 5 assignment. Cache the document for all pairing checks.
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
       return privateTestKeyStorageOk(assignmentId, key.data)
         && key.data.assignmentId == assignmentId
@@ -945,6 +1040,9 @@ service cloud.firestore {
     }
     function privateAssignmentKeyOk(assignmentId, d) {
       return !privateTestIdOk(d.testId) || privateAssignmentKeyRequiredOk(assignmentId, d);
+    }
+    function privateAnswerFieldOk(answers, key) {
+      return !(key in answers) || (answers[key] is string && answers[key].size() <= 10000);
     }
     function privateSubmissionDataOk(docId, d) {
       return d is map
@@ -959,9 +1057,29 @@ service cloud.firestore {
         && d.status == 'submitted'
         && d.answers is map && d.answers.size() <= 20
         && d.answers.keys().hasOnly(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12', 'q13', 'q14', 'q15', 'q16', 'q17', 'q18', 'q19', 'q20'])
-        && d.answers.values().all(v, v is string && v.size() <= 10000)
+        && privateAnswerFieldOk(d.answers, 'q1')
+        && privateAnswerFieldOk(d.answers, 'q2')
+        && privateAnswerFieldOk(d.answers, 'q3')
+        && privateAnswerFieldOk(d.answers, 'q4')
+        && privateAnswerFieldOk(d.answers, 'q5')
+        && privateAnswerFieldOk(d.answers, 'q6')
+        && privateAnswerFieldOk(d.answers, 'q7')
+        && privateAnswerFieldOk(d.answers, 'q8')
+        && privateAnswerFieldOk(d.answers, 'q9')
+        && privateAnswerFieldOk(d.answers, 'q10')
+        && privateAnswerFieldOk(d.answers, 'q11')
+        && privateAnswerFieldOk(d.answers, 'q12')
+        && privateAnswerFieldOk(d.answers, 'q13')
+        && privateAnswerFieldOk(d.answers, 'q14')
+        && privateAnswerFieldOk(d.answers, 'q15')
+        && privateAnswerFieldOk(d.answers, 'q16')
+        && privateAnswerFieldOk(d.answers, 'q17')
+        && privateAnswerFieldOk(d.answers, 'q18')
+        && privateAnswerFieldOk(d.answers, 'q19')
+        && privateAnswerFieldOk(d.answers, 'q20')
         && d.integrity is map && d.integrity.keys().hasOnly(['fsExits', 'blurs'])
-        && d.integrity.values().all(v, v is int && v >= 0)
+        && (!('fsExits' in d.integrity) || (d.integrity.fsExits is int && d.integrity.fsExits >= 0))
+        && (!('blurs' in d.integrity) || (d.integrity.blurs is int && d.integrity.blurs >= 0))
         && d.startedAt is timestamp && d.submittedAt is timestamp
         && d.submittedAt >= d.startedAt
         && docId == (d.assignmentId + '__' + d.studentUid);
