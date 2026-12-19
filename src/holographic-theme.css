@@ -719,7 +719,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
    while links, buttons, and form controls remain normal interactive targets. */
 .cmc-app .cmc-world-panel { pointer-events: none; }
 .cmc-app .cmc-world-panel:not([data-learning-surface]) * { pointer-events: none !important; }
-.cmc-app .cmc-world-panel :is(a, button, input, select, textarea, summary, label, iframe, video, audio, [role='button'], [role='tab'], [role='menuitem'], [contenteditable='true'], [tabindex]:not([tabindex='-1'])) {
+.cmc-app .cmc-world-panel :is(a, button, input, select, textarea, summary, label, iframe, video, audio, [role='button'], [role='tab'], [role='tablist'], [role='menuitem'], [contenteditable='true'], [tabindex]:not([tabindex='-1'])) {
   pointer-events: auto !important;
 }
 
@@ -839,7 +839,7 @@ html.light .cmc-world-panel .cmc-core-node:focus-visible {
 }
 .cmc-news-earth-launch__eyebrow { display: inline-flex; align-items: center; gap: 4px; }
 .cmc-news-earth-launch__count { display: block; line-height: 1.35; }
-.cmc-news-earth-launch__eyebrow > span {
+.cmc-news-earth-launch__eyebrow > span:first-child {
   width: 4px;
   height: 4px;
   border-radius: var(--cmc-circle);
@@ -903,6 +903,31 @@ html.light .cmc-news-earth-launch__count { color: #5e6b7b; }
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
+}
+
+/* Connecting pages retain the sphere as atmosphere, not as a second set of
+   controls. Keep its fixed activity and world launchers in document flow so
+   they never sit on top of headlines, forms, or exercise copy. */
+.cmc-app:not([data-route='home']) .cmc-sphere-environment,
+.cmc-standalone-shell .cmc-sphere-environment { pointer-events: none; }
+.cmc-app[data-route]:not([data-route='home']) > .cmc-universe-feed {
+  position: relative;
+  z-index: 38;
+}
+.cmc-app[data-route]:not([data-route='home']) > .cmc-world-explorer-launch {
+  position: static;
+  margin: 16px auto 32px;
+}
+@media (max-width: 1023px) {
+  .cmc-world-panel--standalone .cmc-board { padding-top: 0; }
+  .cmc-world-panel--standalone .cmc-board-pane {
+    inset: 0;
+    border: 0;
+    border-radius: 22px;
+  }
+}
+@media (min-width: 1024px) {
+  .cmc-world-panel--standalone .cmc-board-inner > * { max-width: 42rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

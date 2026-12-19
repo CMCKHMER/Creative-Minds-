@@ -232,6 +232,29 @@ html.light .cmc-welcome-dialog__close { color: #28435d; border-color: rgba(52, 1
 html.light .cmc-welcome-compact-trigger { color: #203950; border-color: rgba(48, 120, 161, .34); background: rgba(239, 248, 255, .96); box-shadow: 0 8px 26px rgba(30, 57, 84, .13); }
 html.light .cmc-welcome-backdrop { background: rgba(28, 50, 75, .26); }
 
+/* The embedded sphere owns the desktop hero introduction and its labels.
+   The older cockpit panels would duplicate that content and sit below the
+   shared `.cmc-app main` stacking rule. Phones retain only the compact React
+   welcome entry point, with the dialog layered above the sphere and news. */
+.cmc-app[data-route='home'] main.cmc-phase1-home { display: none; }
+@media (max-width: 699px) {
+  .cmc-app[data-route='home'] main.cmc-phase1-home {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+  }
+  .cmc-phase1-mission,
+  .cmc-phase1-telemetry,
+  .cmc-phase1-galaxy,
+  .cmc-phase1-controls,
+  .cmc-phase1-inspector { display: none; }
+  .cmc-welcome-compact-trigger {
+    top: calc(var(--cmc-home-header-bottom, 128px) + 76px);
+    right: 8px;
+  }
+}
+
 @keyframes cmc-welcome-arrive { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes cmc-welcome-edge { from { opacity: .34; } to { opacity: .62; } }
 @keyframes cmc-welcome-backdrop-in { from { opacity: 0; } to { opacity: 1; } }

@@ -2970,6 +2970,7 @@ window.addEventListener('message', function (event) {
   }
   if (event.data?.type !== 'cmc-galaxy-presentation') return;
   galaxyActive = event.data.active === true;
+  document.documentElement.classList.toggle('galaxy-inactive', !galaxyActive);
   voicePanel.hidden = !galaxyActive || event.data.transiting === true;
   if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
   galaxyTransiting = event.data.transiting === true;
@@ -4358,6 +4359,11 @@ var labelBoxes = new Array(nodes.length).fill(0).map(function () { return { x1: 
 function updateLabels(dt) {
   var w = innerWidth, hgt = innerHeight, k = clamp(3.4 / view.dist, 0.55, 1.6);
   var order = [], lightTheme = document.documentElement.classList.contains('light');
+  var introEl = document.getElementById('cmc-home-intro');
+  var introBox = introEl && getComputedStyle(introEl).display !== 'none' ? introEl.getBoundingClientRect() : null;
+  var coreEl = document.getElementById('galaxy-core');
+  var coreLabel = coreEl?.querySelector('span');
+  var coreBox = coreLabel && getComputedStyle(coreEl).display !== 'none' ? coreLabel.getBoundingClientRect() : null;
   var sceneCenter = _tmp.set(0, 0, 0).applyMatrix4(holo.group.matrixWorld).project(camera);
   var sceneCenterX = (sceneCenter.x * 0.5 + 0.5) * w, sceneCenterY = (-sceneCenter.y * 0.5 + 0.5) * hgt;
   nodes.forEach(function (d, i) {
@@ -4384,6 +4390,23 @@ function updateLabels(dt) {
     return pb - pa || priorityB - priorityA || faceB - faceA || a - b;
   });
   var placed = 0;
+  var reservedLabelBoxes = [];
+  /* The welcome card and Core label are fixed UI surfaces, not orbiting labels.
+     Keep their rectangles separate so they cannot overwrite category-label
+     slots while still preventing text from being drawn underneath them. */
+  if (introBox && introBox.width && introBox.height) {
+    reservedLabelBoxes.push({
+      x1: introBox.left - 10, y1: introBox.top - 10,
+      x2: introBox.right + 10, y2: introBox.bottom + 10
+    });
+  }
+  if (coreBox && coreBox.width && coreBox.height) {
+    reservedLabelBoxes.push({
+      x1: coreBox.left - 8, y1: coreBox.top - 8,
+      x2: coreBox.right + 8, y2: coreBox.bottom + 8
+    });
+  }
+  var collisionBoxes = reservedLabelBoxes.concat(labelBoxes);
   nodes.forEach(function (d) { d.nameShown = false; });
   order.forEach(function (i) {
     var d = nodes[i];
@@ -4427,8 +4450,8 @@ function updateLabels(dt) {
       var box = { x1: slotX - tw / 2, y1: top, x2: slotX + tw / 2, y2: top + th };
       if (box.x1 < safeEdge || box.x2 > w - safeEdge || box.y1 < safeEdge || box.y2 > hgt - safeEdge) continue;
       var clash = false;
-      for (var p = 0; p < placed; p++) {
-        var o = labelBoxes[p];
+      for (var p = 0; p < reservedLabelBoxes.length + placed; p++) {
+        var o = collisionBoxes[p];
         // Leave breathing room for the text shadow as well as glyph bounds.
         if (box.x1 < o.x2 + 12 && box.x2 > o.x1 - 12 && box.y1 < o.y2 + 8 && box.y2 > o.y1 - 8) { clash = true; break; }
       }

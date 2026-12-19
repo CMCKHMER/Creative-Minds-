@@ -1,3 +1,9 @@
+/* Routed pages keep the sphere as a decorative backdrop. The host disables
+   its pointer ownership; hide the home HUD as well so it cannot duplicate the
+   destination page's navigation or cover reading content. */
+html.galaxy-inactive body > :not(#app):not(script),
+html.galaxy-inactive #app > :not(#scene):not(#vignette) { display: none !important; }
+
 /* The star map shares navigation, materials and focus states with the deck. */
 .cmc-galaxy-link {
   --world-hue: #7feaff;
@@ -209,7 +215,7 @@ html.galaxy-exploring #labels { visibility: hidden; }
 html.galaxy-exploring #cmc-home-intro,
 html.galaxy-reading #cmc-home-intro { display: none; }
 @media (max-width: 1100px) {
-  .cmc-home-intro {
+  #cmc-home-intro {
     width: min(312px, calc(32vw - 16px));
     max-height: min(330px, calc(100dvh - var(--galaxy-controls-top, 92px) - 300px));
     padding: 14px;
@@ -220,18 +226,34 @@ html.galaxy-reading #cmc-home-intro { display: none; }
   .cmc-home-intro__start { min-height: 40px; margin-top: 9px; }
 }
 @media (max-width: 699px) {
-  .cmc-home-intro {
+  #cmc-home-intro {
     top: calc(var(--galaxy-controls-top, 80px) + 54px);
     left: 12px;
     width: min(340px, calc(100vw - 24px));
-    max-height: min(250px, calc(100dvh - var(--galaxy-controls-top, 80px) - 170px));
+    max-height: min(330px, calc(100dvh - var(--galaxy-controls-top, 80px) - 170px));
     padding: 13px;
   }
   .cmc-home-intro h1 { font-size: 19px; }
   .cmc-home-intro__eyebrow { font-size: 8px; }
+  /* The embedded host uses the React compact welcome launcher on phones.
+     Keep the full introduction available when this sphere is opened directly. */
+  html.embedded #cmc-home-intro { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cmc-home-intro *, .cmc-home-intro *::before, .cmc-home-intro *::after { scroll-behavior: auto !important; transition: none !important; }
+}
+/* The ID-scoped tokens are intentional: the base #cmc-home-intro rule has
+   higher specificity than a class-only light override. Keep the scene's
+   global dark-scene tokens untouched while giving this light panel its own
+   readable ink, secondary copy, accent, and border contract. */
+html.light #cmc-home-intro {
+  --ink: #142b49;
+  --dim: #526681;
+  --cyan: #168bdb;
+  --violet: #514f9b;
+  --edge: #c9d8e8;
+  color: var(--ink);
+  background: var(--glass);
 }
 html.light .cmc-home-intro { color: var(--ink); background: var(--glass); }
 html.light .cmc-home-intro__summary,
@@ -273,8 +295,8 @@ html.light .cmc-home-intro__start { color: var(--cmc-primary-ink, #041421); }
 .cmc-galaxy-signal[data-state='ANALYZING'] span { border-style: solid; }
 .cmc-galaxy-signal[data-state='PARTIALLY_DECODED'] span { border-style: double; border-width: 3px; }
 .cmc-galaxy-signal[data-state='COORDINATES_FOUND'] span { border-style: solid; box-shadow: 0 0 22px #a9d2ff66, inset 0 0 10px #a9d2ff44; }
-.galaxy-signal-core { max-width: 32rem; margin: .35rem 0; color: #c5d7f5; font: 500 11px/1.4 system-ui, sans-serif; }
-html.light .galaxy-signal-core { color: #263652; }
+.galaxy-signal-core { max-width: 32rem; margin: .35rem 0; color: #c5d7f5; font: 500 11px/1.4 system-ui, sans-serif; text-shadow: 0 1px 3px #021121; }
+html.light .galaxy-signal-core { color: #263652; background: rgba(251, 253, 255, .92); padding: 3px 7px; border-radius: 6px; text-shadow: none; }
 .cmc-galaxy-signal strong {
   max-width: 98px;
   padding: 4px 7px;
@@ -357,6 +379,7 @@ html.light .galaxy-artifact { background: #f7faff; color: #223757; box-shadow: v
 }
 #galaxy-core:focus-visible { outline: 2px solid #99e9ff; outline-offset: 3px; }
 @media (max-width: 699px) {
+  html.embedded #galaxy-core span { display: none; }
   html.galaxy-exploring #galaxy-core span { top: 64%; width: 57px; white-space: normal; text-align: center; letter-spacing: .1em; }
   .galaxy-flight { justify-content: flex-start; padding-inline: 12px; }
 }
