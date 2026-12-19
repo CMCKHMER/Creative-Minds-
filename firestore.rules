@@ -759,10 +759,248 @@ service cloud.firestore {
                 && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))));
     }
 
-    // Test shell metadata (title, groups, question count). NO answers here.
+    // Private Week 5 assignment payloads are answer-free by schema, not by
+    // a client-side promise. These helpers are shared with Studio below so a
+    // tampered client cannot publish one of these drills as a public linked
+    // test. Only the three new PDF drills use this strict payload contract;
+    // older assignments keep their existing behavior.
+    function privateTestIdOk(id) {
+      return id is string && id in [
+        'biweek-week5-phrasal-verbs',
+        'biweek-11a-w5-reduced-clauses',
+        'biweek-11c-w5-adjective-clauses'
+      ];
+    }
+    // Safe discriminator for rules that also support legacy documents. A
+    // missing or malformed testId is not treated as a private document and
+    // therefore cannot make an older rule path fail with a type error.
+    function privateTestDocumentOk(d) {
+      return d is map && 'testId' in d && privateTestIdOk(d.testId);
+    }
+    function privateAssignmentSlugOk(slug) {
+      return slug is string && (privateTestIdOk(slug) || privateTestIdOk('biweek-' + slug));
+    }
+    function privateQuestionGroupOk(g) {
+      return g is map
+        && g.keys().hasOnly(['id', 'title', 'focus', 'dirs', 'passage'])
+        && g.keys().hasAll(['id', 'title'])
+        && g.id is string && g.id.size() > 0 && g.id.size() <= 100
+        && g.title is string && g.title.size() > 0 && g.title.size() <= 300
+        && (!('focus' in g) || g.focus is string)
+        && (!('dirs' in g) || g.dirs is string)
+        && (!('passage' in g) || g.passage is string);
+    }
+    function privateQuestionChoicesOk(q) {
+      return 'choices' in q && q.choices is list && q.choices.size() >= 2 && q.choices.size() <= 12
+        && q.choices.all(c, c is string && c.size() <= 10000);
+    }
+    function privateWrittenChoicesOk(q) {
+      return !('choices' in q) || (q.choices is list && q.choices.all(c, c is string && c.size() <= 10000));
+    }
+    // Negating "every group has a different id" is a rules-language membership
+    // test: at least one group must own this question. It avoids trusting a
+    // browser-supplied group id without adding a second payload schema.
+    function privateGroupReferenceOk(groups, gid) {
+      return !groups.all(g, g.id != gid);
+    }
+    function privateQuestionGroupReferenceOk(p, q) {
+      return privateGroupReferenceOk(p.groups, q.gid);
+    }
+    function privateQuestionPayloadOk(p) {
+      return p is map
+        && p.keys().hasOnly(['testId', 'meta', 'groups', 'questions'])
+        && p.keys().hasAll(['testId', 'meta', 'groups', 'questions'])
+        && privateTestIdOk(p.testId)
+        && p.meta is map
+        && p.meta.keys().hasOnly(['title', 'kicker', 'icon', 'color', 'instructions', 'transcript', 'audio', 'fields'])
+        && p.meta.keys().hasAll(['title', 'kicker'])
+        && p.meta.title is string && p.meta.title.size() > 0 && p.meta.title.size() <= 200
+        && p.meta.kicker is string && p.meta.kicker.size() > 0 && p.meta.kicker.size() <= 200
+        && (!('icon' in p.meta) || p.meta.icon is string)
+        && (!('color' in p.meta) || p.meta.color is string)
+        && (!('instructions' in p.meta) || p.meta.instructions is string)
+        && (!('transcript' in p.meta) || p.meta.transcript is string)
+        && (!('audio' in p.meta) || p.meta.audio is string)
+        && (!('fields' in p.meta) || (p.meta.fields is list && p.meta.fields.all(f, f is string)))
+        && p.groups is list && p.groups.size() > 0 && p.groups.size() <= 50
+        && p.groups.all(g, privateQuestionGroupOk(g))
+        && p.questions is list && p.questions.size() == 20
+        && p.questions.all(q,
+          q is map
+          && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
+          && q.keys().hasAll(['gid', 'qnum', 'prompt'])
+          && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
+          && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
+          && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
+          && (!('type' in q) || q.type == 'text')
+          && (!('multi' in q) || q.multi is bool)
+          && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
+          && privateQuestionGroupReferenceOk(p, q)
+          && ((('type' in q) && q.type == 'text')
+              ? privateWrittenChoicesOk(q)
+              : privateQuestionChoicesOk(q)));
+    }
+    function privateQuestionPairAtOk(p, k, index) {
+      return p[index].gid == k[index].gid
+        && p[index].qnum == index + 1
+        && k[index].qnum == index + 1
+        && ((('type' in p[index]) && p[index].type == 'text')
+            == (('type' in k[index]) && k[index].type == 'text'));
+    }
+    function privateKeyQuestionsAligned(p, k) {
+      return p.size() == 20 && k.size() == 20
+        && privateQuestionPairAtOk(p, k, 0)
+        && privateQuestionPairAtOk(p, k, 1)
+        && privateQuestionPairAtOk(p, k, 2)
+        && privateQuestionPairAtOk(p, k, 3)
+        && privateQuestionPairAtOk(p, k, 4)
+        && privateQuestionPairAtOk(p, k, 5)
+        && privateQuestionPairAtOk(p, k, 6)
+        && privateQuestionPairAtOk(p, k, 7)
+        && privateQuestionPairAtOk(p, k, 8)
+        && privateQuestionPairAtOk(p, k, 9)
+        && privateQuestionPairAtOk(p, k, 10)
+        && privateQuestionPairAtOk(p, k, 11)
+        && privateQuestionPairAtOk(p, k, 12)
+        && privateQuestionPairAtOk(p, k, 13)
+        && privateQuestionPairAtOk(p, k, 14)
+        && privateQuestionPairAtOk(p, k, 15)
+        && privateQuestionPairAtOk(p, k, 16)
+        && privateQuestionPairAtOk(p, k, 17)
+        && privateQuestionPairAtOk(p, k, 18)
+        && privateQuestionPairAtOk(p, k, 19);
+    }
+    function privateAssignmentDataOk(d) {
+      return d is map && (
+        privateTestDocumentOk(d)
+          ? (d.keys().hasAll(['testId', 'classId', 'teacherUid', 'questionPayload', 'questionCount', 'opensAt', 'closesAt', 'durationMinutes'])
+              && d.questionCount is int && d.questionCount == 20
+              && d.questionPayload is map
+              && privateQuestionPayloadOk(d.questionPayload)
+              && d.questionPayload.testId == d.testId
+              && d.questionPayload.questions.size() == d.questionCount)
+          : !('questionPayload' in d)
+      );
+    }
+    // Private assignments are immutable after setup except for their window.
+    // Do not re-run the nested payload/key validators on every window PATCH.
+    // Legacy assignments retain their previous update contract.
+    function privateAssignmentUpdateOk(oldD, d) {
+      return d is map && (
+        privateTestIdOk(oldD.testId) || privateTestIdOk(d.testId)
+          ? (privateTestDocumentOk(oldD) && privateTestDocumentOk(d)
+              && oldD.testId == d.testId
+              && d.diff(oldD).affectedKeys().hasOnly(['opensAt', 'closesAt']))
+          : privateAssignmentDataOk(d)
+      );
+    }
+    function privateAnswerValueOk(a) {
+      return (a is string && a.size() > 0 && a.size() <= 10000)
+        || a is number
+        || (a is list && a.size() > 0 && a.size() <= 20
+            && a.all(part, (part is string && part.size() <= 10000) || part is number));
+    }
+    // Orphan key writes need only their storage shape. The full question
+    // payload and question-for-question alignment are checked once, when the
+    // assignment is created. Repeating both nested validations here exceeds
+    // Firestore's rules-expression budget for a normal 20-question drill.
+    function privateTestKeyStorageOk(assignmentId, d) {
+      return d is map
+        && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid', 'questionPayload'])
+        && d.keys().hasAll(['testId', 'title', 'groups', 'questions', 'assignmentId', 'teacherUid', 'questionPayload'])
+        && d.assignmentId is string && d.assignmentId == assignmentId
+        && d.teacherUid is string && d.teacherUid.size() > 0
+        && privateTestIdOk(d.testId)
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && (!('source' in d) || d.source is string)
+        && (!('generatedAt' in d) || d.generatedAt is string)
+        && d.questionPayload is map
+        && d.questionPayload.testId == d.testId
+        && d.groups is list && d.groups.size() > 0 && d.groups.size() <= 50
+        && d.groups.all(g, privateQuestionGroupOk(g))
+        // The dashboard stores the full payload groups here. Exact map/list
+        // equality makes optional group text part of the server-side pairing.
+        && d.groups == d.questionPayload.groups
+        && d.questions is list && d.questions.size() == 20
+        && d.questions.all(q,
+          q is map
+          && q.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
+          && q.keys().hasAll(['gid', 'qnum', 'answer'])
+          && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
+          && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
+          && privateAnswerValueOk(q.answer)
+          && (!('type' in q) || q.type == 'text')
+          && privateGroupReferenceOk(d.groups, q.gid));
+    }
+    function privateAssignmentKeyRequiredOk(assignmentId, d) {
+      // get() on a missing key fails closed; there is no non-private fallback
+      // for a Week 5 assignment. Cache the document for all pairing checks.
+      let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
+      return privateTestKeyStorageOk(assignmentId, key.data)
+        && key.data.assignmentId == assignmentId
+        && key.data.teacherUid == d.teacherUid
+        && key.data.testId == d.testId
+        && key.data.questionPayload == d.questionPayload
+        && privateKeyQuestionsAligned(d.questionPayload.questions, key.data.questions);
+    }
+    function privateAssignmentKeyOk(assignmentId, d) {
+      return !privateTestIdOk(d.testId) || privateAssignmentKeyRequiredOk(assignmentId, d);
+    }
+    function privateSubmissionDataOk(docId, d) {
+      return d is map
+        && privateTestIdOk(d.testId)
+        && d.keys().hasOnly(['assignmentId', 'testId', 'classId', 'teacherUid', 'studentUid', 'studentName', 'status', 'answers', 'integrity', 'startedAt', 'submittedAt'])
+        && d.keys().hasAll(['assignmentId', 'testId', 'classId', 'teacherUid', 'studentUid', 'studentName', 'status', 'answers', 'integrity', 'startedAt', 'submittedAt'])
+        && d.assignmentId is string && d.assignmentId.size() > 0
+        && d.classId is string && d.classId.size() > 0
+        && d.teacherUid is string && d.teacherUid.size() > 0
+        && d.studentUid is string && d.studentUid == request.auth.uid
+        && d.studentName is string && d.studentName.size() > 0 && d.studentName.size() <= 120
+        && d.status == 'submitted'
+        && d.answers is map && d.answers.size() <= 20
+        && d.answers.keys().hasOnly(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12', 'q13', 'q14', 'q15', 'q16', 'q17', 'q18', 'q19', 'q20'])
+        && d.answers.values().all(v, v is string && v.size() <= 10000)
+        && d.integrity is map && d.integrity.keys().hasOnly(['fsExits', 'blurs'])
+        && d.integrity.values().all(v, v is int && v >= 0)
+        && d.startedAt is timestamp && d.submittedAt is timestamp
+        && d.submittedAt >= d.startedAt
+        && docId == (d.assignmentId + '__' + d.studentUid);
+    }
+    function ownsClassForTeacher(classId) {
+      return classId is string
+        && exists(/databases/$(database)/documents/classes/$(classId))
+        && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
+    }
+
+    // Public metadata is deliberately limited to the two existing shapes:
+    // Kid homework share flags and non-private test metadata. In particular,
+    // never accept a questionPayload/answer map into this publicly readable
+    // collection. The three private PDF drills have no public metadata slot.
+    function homeworkShareDataOk(d) {
+      return d is map
+        && d.keys().hasOnly(['shared', 'homeworkId', 'title', 'updatedAt'])
+        && d.shared is bool
+        && d.homeworkId is string && d.homeworkId.size() > 0 && d.homeworkId.size() <= 120
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.updatedAt is timestamp;
+    }
+    function publicTestMetaOk(testId, d) {
+      return d is map
+        && d.keys().hasOnly(['testId', 'title', 'questionCount', 'groups', 'updatedAt'])
+        && d.testId == testId && !privateTestIdOk(testId)
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.questionCount is int && d.questionCount > 0 && d.questionCount <= 500
+        && d.groups is list && d.groups.size() <= 50
+        && d.groups.all(g, g is map && g.keys().hasOnly(['id', 'title'])
+            && g.id is string && g.id.size() > 0 && g.id.size() <= 100
+            && g.title is string && g.title.size() <= 300)
+        && d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
     match /biweekly_tests/{testId} {
       allow read: if true;
-      allow create, update: if isVerifiedTeacher();
+      allow create, update: if isVerifiedTeacher()
+        && ((testId.matches('^hw-kid11-[A-Za-z0-9_-]+$') && homeworkShareDataOk(request.resource.data))
+            || (testId.matches('^biweek-[A-Za-z0-9_-]+$') && publicTestMetaOk(testId, request.resource.data)));
       allow delete: if false;
     }
 
@@ -771,12 +1009,17 @@ service cloud.firestore {
     // key stamped to someone else. Legacy keys (pre-stamp) stay readable
     // until the owner re-installs — the re-install claims the doc.
     match /test_keys/{testId} {
+      // The three new private drills use private_test_keys/{assignmentId}
+      // instead. Do not create or update an ambiguous shared test_keys slot
+      // for them; an old unstamped private key is not exposed to other teachers.
       allow read: if isVerifiedTeacher()
         && (resource.data.teacherUid == request.auth.uid
-            || !('teacherUid' in resource.data));
+            || (!('teacherUid' in resource.data) && !privateTestIdOk(testId)));
       allow create: if isVerifiedTeacher()
-        && request.resource.data.teacherUid == request.auth.uid;
+        && request.resource.data.teacherUid == request.auth.uid
+        && !privateTestIdOk(testId);
       allow update: if isVerifiedTeacher()
+        && !privateTestIdOk(testId)
         && request.resource.data.teacherUid == request.auth.uid
         && (!('teacherUid' in resource.data)
             || resource.data.teacherUid == request.auth.uid);
@@ -801,23 +1044,80 @@ service cloud.firestore {
     }
 
     // One assignment = test + class + window. Reads: the owning teacher, or
-    // an enrolled student (the private page loads the window/duration from
-    // here before accepting answers).
+    // an enrolled student during the open window. For private-assignment
+    // tests the same document carries an ANSWER-FREE questionPayload. That
+    // payload is therefore protected by Firestore itself: a signed-out
+    // visitor, another teacher, or a student from another class cannot read
+    // the questions. The static HTML shell contains no question payload.
     match /test_assignments/{assignmentId} {
-      allow read: if request.auth != null
-        && (resource.data.teacherUid == request.auth.uid
-            || (isVerifiedUser()
-                && resource.data.classId is string
-                && exists(/databases/$(database)/documents/classes/$(resource.data.classId)/enrollments/$(request.auth.uid))));
+      // A student may GET one authorized assignment, never enumerate the
+      // collection. Teacher lists remain owner-filtered by teacherUid.
+      allow get: if (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid)
+        || (isVerifiedUser()
+            && resource.data.classId is string
+            && resource.data.opensAt <= request.time
+            && resource.data.closesAt >= request.time
+            && exists(/databases/$(database)/documents/classes/$(resource.data.classId)/enrollments/$(request.auth.uid)));
+      allow list: if isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid;
       allow create: if isVerifiedTeacher()
-        && request.resource.data.teacherUid == request.auth.uid;
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.testId is string
+        && request.resource.data.classId is string
+        && ownsClassForTeacher(request.resource.data.classId)
+        && privateAssignmentDataOk(request.resource.data)
+        && privateAssignmentKeyOk(assignmentId, request.resource.data)
+        && request.resource.data.opensAt is timestamp
+        && request.resource.data.closesAt is timestamp
+        && request.resource.data.opensAt < request.resource.data.closesAt
+        && request.resource.data.durationMinutes is int
+        && request.resource.data.durationMinutes >= 1
+        && request.resource.data.durationMinutes <= 300;
       // PATCH replaces the whole document, so updates must carry the full
-      // owner-stamped doc — ownership can never be moved or wiped.
+      // owner-stamped doc and the same answer-free payload contract. A
+      // private assignment is immutable except for its open/close window;
+      // its test, payload, class and owner cannot be swapped underneath a
+      // previously issued student link.
       allow update: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid;
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.classId is string
+        && ownsClassForTeacher(request.resource.data.classId)
+        && privateAssignmentUpdateOk(resource.data, request.resource.data)
+        && request.resource.data.opensAt is timestamp
+        && request.resource.data.closesAt is timestamp
+        && request.resource.data.opensAt < request.resource.data.closesAt
+        && request.resource.data.durationMinutes is int
+        && request.resource.data.durationMinutes >= 1
+        && request.resource.data.durationMinutes <= 300;
       allow delete: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid;
+    }
+
+    // One owner-private answer key per private assignment. Setup is key-first:
+    // an orphan may be corrected or removed, but once its assignment exists the
+    // key is immutable. This keeps the live payload/key pair unchanged.
+    match /private_test_keys/{assignmentId} {
+      allow get: if isVerifiedTeacher()
+        && resource.data.teacherUid == request.auth.uid
+        && resource.data.assignmentId == assignmentId;
+      allow list: if false;
+      allow create: if isVerifiedTeacher()
+        && request.resource.data.teacherUid == request.auth.uid
+        && privateTestKeyStorageOk(assignmentId, request.resource.data)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && privateTestKeyStorageOk(assignmentId, request.resource.data)
+        && resource.data.assignmentId == request.resource.data.assignmentId
+        && resource.data.testId == request.resource.data.testId
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      // Cleanup is valid only while the assignment does not exist. Once an
+      // assignment has been created, its key is part of that live pairing and
+      // cannot be deleted by the setup/error path.
+      allow delete: if isVerifiedTeacher()
+        && resource.data.teacherUid == request.auth.uid
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
     }
 
     // Raw student answers. Doc ID is "{assignmentId}__{studentUid}" so the
@@ -827,34 +1127,65 @@ service cloud.firestore {
     // LIST (the dashboard scoreboard) requires the query to filter
     // teacherUid == auth.uid, so a teacher cannot enumerate another
     // teacher's submissions even by guessing assignment ids.
+    function legacySubmissionCreateDataOk(docId, d) {
+      // One assignment read replaces the original repeated exists/get calls.
+      // Missing assignments fail closed, just as the old exists guard did.
+      let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
+      return d is map
+        && request.auth.uid is string
+        && d.studentUid == request.auth.uid
+        && d.assignmentId is string
+        && d.testId is string
+        && d.classId is string
+        && d.studentName is string
+        && d.status == 'submitted'
+        && d.answers is map
+        // A timer-expiry attempt may be blank; it still gets one immutable
+        // submission id and the teacher grades every unanswered question wrong.
+        && d.answers.size() <= 300
+        && d.integrity is map
+        && d.teacherUid is string && d.teacherUid.size() > 0
+        && docId == (d.assignmentId + '__' + request.auth.uid)
+        && !privateTestIdOk(d.testId)
+        && assignment.data.classId == d.classId
+        && assignment.data.teacherUid == d.teacherUid
+        && assignment.data.testId == d.testId
+        && exists(/databases/$(database)/documents/classes/$(d.classId)/enrollments/$(request.auth.uid))
+        && assignment.data.opensAt <= request.time
+        && assignment.data.closesAt >= request.time;
+    }
+    function privateSubmissionCreateDataOk(docId, d) {
+      let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
+      return privateSubmissionDataOk(docId, d)
+        && privateTestDocumentOk(assignment.data)
+        && assignment.data.questionPayload is map
+        && assignment.data.questionCount == 20
+        && assignment.data.classId == d.classId
+        && assignment.data.teacherUid == d.teacherUid
+        && assignment.data.testId == d.testId
+        && assignment.data.opensAt <= request.time
+        && assignment.data.closesAt >= request.time
+        && exists(/databases/$(database)/documents/classes/$(d.classId)/enrollments/$(request.auth.uid));
+    }
+
     match /test_submissions/{docId} {
       allow get: if (isVerifiedUser()
-            && resource.data.studentUid == request.auth.uid)
+            && 'studentUid' in resource.data && resource.data.studentUid == request.auth.uid)
         || (isVerifiedTeacher()
-            && (resource.data.teacherUid == request.auth.uid
-                || !('teacherUid' in resource.data)));
+            && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid)
+        || (isVerifiedTeacher()
+            && !('teacherUid' in resource.data) && !privateTestIdOk(resource.data.testId));
+      // The dashboard's assignmentId + teacherUid equality filters satisfy
+      // this owner constraint; no other teacher can enumerate private rows.
       allow list: if isVerifiedTeacher()
-        && resource.data.teacherUid == request.auth.uid;
+        && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid;
 
       allow create: if isVerifiedUser()
-        && request.auth.uid is string
-        && request.resource.data.studentUid == request.auth.uid
-        && request.resource.data.assignmentId is string
-        && request.resource.data.testId is string
-        && request.resource.data.classId is string
-        && request.resource.data.studentName is string
-        && request.resource.data.status == 'submitted'
-        && request.resource.data.answers is map
-        && request.resource.data.answers.size() > 0
-        && request.resource.data.answers.size() <= 300
-        && request.resource.data.integrity is map
-        && request.resource.data.teacherUid is string
-        && request.resource.data.teacherUid.size() > 0
-        && docId == (request.resource.data.assignmentId + '__' + request.auth.uid)
-        && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.classId == request.resource.data.classId
-        && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.teacherUid == request.resource.data.teacherUid
-        && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.opensAt <= request.time
-        && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.closesAt >= request.time;
+        && !privateTestIdOk(request.resource.data.testId)
+        && legacySubmissionCreateDataOk(docId, request.resource.data);
+      allow create: if isVerifiedUser()
+        && privateTestIdOk(request.resource.data.testId)
+        && privateSubmissionCreateDataOk(docId, request.resource.data);
 
       // Append-only: nobody (not even the teacher) rewrites a submission.
       allow update, delete: if false;
@@ -939,16 +1270,95 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function privateScoreDataOk(docId, d) {
+      return d is map
+        && d.keys().hasOnly(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
+        && d.keys().hasAll(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
+        && d.id is string && d.id == docId
+        && d.assignmentId is string && d.assignmentId.size() > 0
+        && d.studentUid is string && d.studentUid.size() > 0
+        && docId == (d.assignmentId + '__' + d.studentUid)
+        && privateTestIdOk(d.testId)
+        && d.teacherUid is string && d.teacherUid == request.auth.uid
+        && d.gradedBy is string && d.gradedBy == request.auth.uid
+        && d.studentName is string && d.studentName.size() > 0 && d.studentName.size() <= 120
+        && d.correctCount is int && d.correctCount >= 0 && d.correctCount <= 20
+        && d.totalCount is int && d.totalCount == 20
+        && d.correctCount <= d.totalCount
+        && d.scorePct is int && d.scorePct >= 0 && d.scorePct <= 100
+        && d.perSkill is list && d.perSkill.size() <= 50
+        && d.perSkill.all(s, s is map && s.keys().hasOnly(['id', 'title', 'correct', 'total'])
+            && s.keys().hasAll(['id', 'title', 'correct', 'total'])
+            && s.id is string && s.id.size() > 0
+            && s.title is string && s.title.size() <= 300
+            && s.correct is int && s.correct >= 0 && s.correct <= 20
+            && s.total is int && s.total >= 0 && s.total <= 20
+            && s.correct <= s.total)
+        && d.missed is list && d.missed.size() <= 20
+        && d.missed.all(n, n is int && n >= 1 && n <= 20)
+        && d.gradedAt is string && d.gradedAt.size() > 0 && d.gradedAt.size() <= 40;
+    }
+    function privateScoreOwnershipOk(docId, d) {
+      // Cache the assignment and submission reads. The key/payload pairing was
+      // checked when the immutable assignment was created; re-reading and
+      // revalidating the full key here would exceed the rules budget.
+      let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
+      let submission = get(/databases/$(database)/documents/test_submissions/$(docId));
+      return privateScoreDataOk(docId, d)
+        && privateTestDocumentOk(assignment.data)
+        && assignment.data.questionPayload is map
+        && assignment.data.questionCount == 20
+        && assignment.data.teacherUid == d.teacherUid
+        && assignment.data.testId == d.testId
+        && submission.data.assignmentId == d.assignmentId
+        && submission.data.testId == d.testId
+        && submission.data.studentUid == d.studentUid
+        && submission.data.teacherUid == d.teacherUid
+        && submission.data.classId == assignment.data.classId
+        && submission.data.studentName == d.studentName;
+    }
+
     match /test_scores/{docId} {
-      allow read: if isVerifiedTeacher()
-        && (resource.data.teacherUid == request.auth.uid
-            || !('teacherUid' in resource.data));
+      // Private scores require the assignment/submission/key relationship.
+      // Legacy reads keep their owner/unstamped behavior, but never provide a
+      // fallback for a document whose testId is one of the private Week 5 ids.
+      allow get: if isVerifiedTeacher() && (
+        (privateTestIdOk(resource.data.testId)
+          && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid
+          && privateScoreOwnershipOk(docId, resource.data))
+        || (resource.data.testId is string && !privateTestIdOk(resource.data.testId)
+            && (!('teacherUid' in resource.data) || resource.data.teacherUid == request.auth.uid))
+      );
+      // Owner-filtered lists do not need per-document cross reads and cannot
+      // expose another teacher's rows. Unstamped legacy rows are not listable.
+      allow list: if isVerifiedTeacher()
+        && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid;
+
       allow create: if isVerifiedTeacher()
-        && request.resource.data.teacherUid == request.auth.uid;
+        && request.resource.data.teacherUid == request.auth.uid
+        && request.resource.data.testId is string
+        && !privateTestIdOk(request.resource.data.testId);
+      allow create: if isVerifiedTeacher()
+        && request.resource.data.teacherUid == request.auth.uid
+        && privateTestIdOk(request.resource.data.testId)
+        && privateScoreOwnershipOk(docId, request.resource.data);
+
+      // A private score can be re-graded only within the same private
+      // assignment/student identity. It can never fall back to the legacy
+      // non-private branch by changing testId or ownership fields.
       allow update: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
-        && (!('teacherUid' in resource.data)
-            || resource.data.teacherUid == request.auth.uid);
+        && resource.data.testId is string && request.resource.data.testId is string
+        && !privateTestIdOk(resource.data.testId) && !privateTestIdOk(request.resource.data.testId)
+        && (!('teacherUid' in resource.data) || resource.data.teacherUid == request.auth.uid);
+      allow update: if isVerifiedTeacher()
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && privateTestIdOk(resource.data.testId) && privateTestIdOk(request.resource.data.testId)
+        && resource.data.testId == request.resource.data.testId
+        && resource.data.assignmentId == request.resource.data.assignmentId
+        && resource.data.studentUid == request.resource.data.studentUid
+        && privateScoreOwnershipOk(docId, request.resource.data);
       allow delete: if false;
     }
 
@@ -1204,6 +1614,7 @@ service cloud.firestore {
       return t is map
         && t.keys().hasOnly(['slug', 'title', 'kicker', 'instructions', 'transcript', 'minutes', 'groups', 'questions', 'audios', 'total'])
         && t.slug is string && t.slug.size() >= 1 && t.slug.size() <= 100
+        && !privateAssignmentSlugOk(t.slug)
         && t.title is string && t.title.size() >= 1 && t.title.size() <= 200
         && t.kicker is string && t.kicker.size() <= 200
         && t.instructions is string && t.instructions.size() <= 4000
@@ -1216,7 +1627,7 @@ service cloud.firestore {
           && g.title is string && g.title.size() <= 300
           && g.dirs is string && g.dirs.size() <= 600)
         && t.questions is list && t.questions.size() >= 1 && t.questions.size() <= 500
-        && t.questions.all(linkedTestQuestionOk)
+        && t.questions.all(q, linkedTestQuestionOk(q))
         && t.audios is list && t.audios.size() <= 20
         && t.audios.all(a, a is map && a.keys().hasOnly(['label', 'src'])
           && a.label is string && a.label.size() <= 300
@@ -1254,8 +1665,18 @@ service cloud.firestore {
              && d.data.sheets.size() <= 12));
     }
 
+    function studioDocReadable(d) {
+      return !('linkedTest' in d)
+        || !(d.linkedTest is map && 'slug' in d.linkedTest && privateAssignmentSlugOk(d.linkedTest.slug));
+    }
+
     match /studio_docs/{docId} {
-      allow read: if true; // share links; content is classroom material
+      // Ordinary shared documents remain publicly readable by their unguessable
+      // id. A document carrying one of the private Week 5 linked tests is denied
+      // even to a signed-out visitor; use the assignment flow instead. Lists are
+      // teacher-only so a query cannot be used to enumerate public documents.
+      allow get: if studioDocReadable(resource.data);
+      allow list: if isCmcTeacher();
 
       allow create: if isCmcTeacher() && studioDocFieldsOk(request.resource.data);
 
@@ -1267,10 +1688,8 @@ service cloud.firestore {
 
       allow delete: if isCmcTeacher() && resource.data.ownerUid == request.auth.uid;
 
-      // "My published docs" dashboard in the Share dialog. The list itself
-      // is teacher-only; the where('ownerUid') equality is enforced by the
-      // client and the collection is publicly readable anyway.
-      allow list: if isCmcTeacher();
+      // "My published docs" uses the teacher-only list rule above; the
+      // client still scopes its query to ownerUid for clarity.
     }
 
     // studio_submissions/{subId}: student answers for a collect worksheet.
@@ -1290,6 +1709,7 @@ service cloud.firestore {
       return t is map
         && t.keys().hasOnly(['slug', 'title', 'total', 'answered', 'answers'])
         && t.slug is string && t.slug.size() >= 1 && t.slug.size() <= 100
+        && !privateAssignmentSlugOk(t.slug)
         && t.title is string && t.title.size() <= 200
         && t.total is number && t.total >= 1 && t.total <= 500
         && t.answered is number && t.answered >= 0 && t.answered <= 500
