@@ -929,35 +929,20 @@ service cloud.firestore {
         && d.setupStage == 1
         && privatePayloadMetadataOk(d.questionPayload);
     }
-    function privateTestKeyUpdateOk(assignmentId, oldResource, d) {
-      let oldD = oldResource.data;
+    function privateTestKeyUpdateCommonOk(assignmentId, oldD, d) {
       return privateTestKeyStorageOk(assignmentId, d)
         && oldD.teacherUid == request.auth.uid
+        && d.testId == oldD.testId
+        && d.title == oldD.title
+        && d.get('source', '') == oldD.get('source', '')
+        && d.get('generatedAt', '') == oldD.get('generatedAt', '')
+        && d.assignmentId == oldD.assignmentId
+        && d.teacherUid == oldD.teacherUid
+        && d.questionPayload == oldD.questionPayload
+        && d.groups == oldD.groups
+        && d.questions == oldD.questions
         && oldD.setupStage is int
-        && oldD.setupStage >= 1 && oldD.setupStage <= 8
-        && d.setupStage == oldD.setupStage + 1
-        && ((oldD.setupStage == 1
-              && privateQuestionChunkOk(d.questionPayload, 0))
-            || (oldD.setupStage == 2
-                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0))
-            || (oldD.setupStage == 3
-                && privateQuestionChunkOk(d.questionPayload, 5))
-            || (oldD.setupStage == 4
-                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 5))
-            || (oldD.setupStage == 5
-                && privateQuestionChunkOk(d.questionPayload, 10))
-            || (oldD.setupStage == 6
-                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 10))
-            || (oldD.setupStage == 7
-                && privateQuestionChunkOk(d.questionPayload, 15))
-            || (oldD.setupStage == 8
-                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 15)));
-    }
-    function privateTestKeyWriteOk(assignmentId, oldD, d) {
-      return (!exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-              && privateTestKeyCreateOk(assignmentId, d))
-        || (exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-            && privateTestKeyUpdateOk(assignmentId, oldD, d));
+        && d.setupStage == oldD.setupStage + 1;
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
@@ -1150,10 +1135,84 @@ service cloud.firestore {
         && resource.data.teacherUid == request.auth.uid
         && resource.data.assignmentId == assignmentId;
       allow list: if false;
-      allow create, update: if isVerifiedTeacher()
+      allow create: if isVerifiedTeacher()
+        && request.resource.data.setupStage == 1
         && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyWriteOk(assignmentId, resource, request.resource.data)
+        && privateTestKeyCreateOk(assignmentId, request.resource.data)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 1
+        && request.resource.data.setupStage == 2
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateQuestionChunkOk(request.resource.data.questionPayload, 0)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 2
+        && request.resource.data.setupStage == 3
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 0)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 3
+        && request.resource.data.setupStage == 4
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateQuestionChunkOk(request.resource.data.questionPayload, 5)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 4
+        && request.resource.data.setupStage == 5
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 5)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 5
+        && request.resource.data.setupStage == 6
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateQuestionChunkOk(request.resource.data.questionPayload, 10)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 6
+        && request.resource.data.setupStage == 7
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 10)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 7
+        && request.resource.data.setupStage == 8
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateQuestionChunkOk(request.resource.data.questionPayload, 15)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && resource.data.setupStage == 8
+        && request.resource.data.setupStage == 9
+        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
+        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 15)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+
       // Cleanup is valid only while the assignment does not exist. Once an
       // assignment has been created, its key is part of that live pairing and
       // cannot be deleted by the setup/error path.
