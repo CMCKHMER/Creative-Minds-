@@ -36,3 +36,11 @@ jobs:
             done
           fi
           exit "$status"
+      - name: Preserve emulator for local diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firestore-emulator-${{ github.run_id }}
+          path: /home/runner/.cache/firebase/emulators/cloud-firestore-emulator-*.jar
+          if-no-files-found: error
+          retention-days: 1
