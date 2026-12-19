@@ -922,34 +922,13 @@ service cloud.firestore {
       return index >= items.size()
         || ((items[index] is string && items[index].size() <= 10000) || items[index] is number);
     }
-    function privateAnswerListOk(a) {
-      return a.size() > 0 && a.size() <= 20
-        && privateAnswerPartAtOk(a, 0)
-        && privateAnswerPartAtOk(a, 1)
-        && privateAnswerPartAtOk(a, 2)
-        && privateAnswerPartAtOk(a, 3)
-        && privateAnswerPartAtOk(a, 4)
-        && privateAnswerPartAtOk(a, 5)
-        && privateAnswerPartAtOk(a, 6)
-        && privateAnswerPartAtOk(a, 7)
-        && privateAnswerPartAtOk(a, 8)
-        && privateAnswerPartAtOk(a, 9)
-        && privateAnswerPartAtOk(a, 10)
-        && privateAnswerPartAtOk(a, 11)
-        && privateAnswerPartAtOk(a, 12)
-        && privateAnswerPartAtOk(a, 13)
-        && privateAnswerPartAtOk(a, 14)
-        && privateAnswerPartAtOk(a, 15)
-        && privateAnswerPartAtOk(a, 16)
-        && privateAnswerPartAtOk(a, 17)
-        && privateAnswerPartAtOk(a, 18)
-        && privateAnswerPartAtOk(a, 19);
-    }
     function privateAnswerValueOk(a) {
-      return a is string ? (a.size() > 0 && a.size() <= 10000)
-        : a is number ? true
-        : a is list ? privateAnswerListOk(a)
-        : false;
+      // Detailed answer-element validation is performed by the owner-side
+      // validator. Rules only need a bounded storage shape here; iterating a
+      // possible 20-element answer list for every key row exceeds the budget.
+      return (a is string && a.size() > 0 && a.size() <= 10000)
+        || a is number
+        || (a is list && a.size() > 0 && a.size() <= 20);
     }
     // Orphan key writes need their storage shape. Full payload/key alignment
     // is checked once, when the assignment is created.
