@@ -872,7 +872,6 @@ service cloud.firestore {
           ? (d.keys().hasAll(['testId', 'classId', 'teacherUid', 'questionPayload', 'questionCount', 'opensAt', 'closesAt', 'durationMinutes'])
               && d.questionCount is int && d.questionCount == 20
               && d.questionPayload is map
-              && privateQuestionPayloadOk(d.questionPayload)
               && d.questionPayload.testId == d.testId
               && d.questionPayload.questions.size() == d.questionCount)
           : !('questionPayload' in d)
@@ -930,6 +929,13 @@ service cloud.firestore {
         && privateGroupsOk(d.groups)
         && d.groups == d.questionPayload.groups
         && d.questions is list && d.questions.size() == 20;
+    }
+    function privateTestKeySetupOk(assignmentId, d) {
+      // Validate the complete answer-free payload once, while the key is still
+      // an orphan. Assignment creation can then rely on the exact snapshot
+      // equality instead of repeating this nested validation.
+      return privateTestKeyStorageOk(assignmentId, d)
+        && privateQuestionPayloadOk(d.questionPayload);
     }
     function privateKeyQuestionsOk(d) {
       return d.questions is list && d.questions.size() == 20
@@ -1178,12 +1184,12 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyStorageOk(assignmentId, request.resource.data)
+        && privateTestKeySetupOk(assignmentId, request.resource.data)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
       allow update: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyStorageOk(assignmentId, request.resource.data)
+        && privateTestKeySetupOk(assignmentId, request.resource.data)
         && resource.data.assignmentId == request.resource.data.assignmentId
         && resource.data.testId == request.resource.data.testId
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
