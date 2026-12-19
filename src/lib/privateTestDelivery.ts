@@ -250,15 +250,15 @@ export function validateStoredPrivateTestKey(
 ): PrivateStoredTestKey {
   if (!isRecord(input)) fail('The stored answer key must contain a JSON object.');
   assertAllowedKeys(input, STORED_KEY_KEYS, 'Stored answer key');
-  if (input.assignmentId !== assignmentId) fail('The stored key belongs to a different assignment.');
-  if (input.teacherUid !== teacherUid) fail('The stored key belongs to a different teacher.');
   const {
-    assignmentId: _assignmentId,
-    teacherUid: _teacherUid,
+    assignmentId: storedAssignmentId,
+    teacherUid: storedTeacherUid,
     questionPayload,
     setupStage,
     ...externalKey
   } = input;
+  if (storedAssignmentId !== assignmentId) fail('The stored key belongs to a different assignment.');
+  if (storedTeacherUid !== teacherUid) fail('The stored key belongs to a different teacher.');
   if (setupStage !== PRIVATE_ASSIGNMENT_SETUP_STAGE) {
     fail(`The stored answer key must be at setup stage ${PRIVATE_ASSIGNMENT_SETUP_STAGE}.`);
   }
