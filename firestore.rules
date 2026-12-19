@@ -798,32 +798,35 @@ service cloud.firestore {
         && privateQuestionGroupOk(groups[1])
         && groups[0].id != groups[1].id;
     }
-    function privateStringListOk(items, maxSize) {
+    function privateStringListOk(items, maxSize, maxTotalSize) {
       return items is list && items.size() <= maxSize
-        && items.join('') is string;
+        && items.join('') is string
+        && items.join('').size() <= maxTotalSize;
     }
     function privateChoicesOk(q) {
-      return 'choices' in q && privateStringListOk(q.choices, 12)
+      return 'choices' in q && privateStringListOk(q.choices, 12, 120000)
         && q.choices.size() >= 2;
     }
     function privateWrittenChoicesOk(q) {
-      return !('choices' in q) || privateStringListOk(q.choices, 12);
+      return !('choices' in q) || privateStringListOk(q.choices, 12, 120000);
     }
     function privateQuestionAtOk(p, index) {
       let q = p.questions[index];
       return q is map
         && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
         && q.keys().hasAll(['gid', 'qnum', 'prompt'])
+        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
         && q.gid in [p.groups[0].id, p.groups[1].id]
-        && q.qnum == index + 1
-        && q.prompt is string && q.prompt.size() > 0
+        && q.qnum is int && q.qnum == index + 1
+        && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
         && (!('type' in q) || q.type == 'text')
         && (!('multi' in q) || q.multi is bool)
+        && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
         && ((('type' in q) && q.type == 'text')
             ? privateWrittenChoicesOk(q)
             : privateChoicesOk(q));
     }
-    function privateQuestionPayloadOk(p) {
+    function privatePayloadMetadataOk(p) {
       return p is map
         && p.keys().hasOnly(['testId', 'meta', 'groups', 'questions'])
         && p.keys().hasAll(['testId', 'meta', 'groups', 'questions'])
@@ -838,30 +841,25 @@ service cloud.firestore {
         && (!('instructions' in p.meta) || p.meta.instructions is string)
         && (!('transcript' in p.meta) || p.meta.transcript is string)
         && (!('audio' in p.meta) || p.meta.audio is string)
-        && (!('fields' in p.meta) || privateStringListOk(p.meta.fields, 50))
+        && (!('fields' in p.meta) || privateStringListOk(p.meta.fields, 50, 500000))
         && privateGroupsOk(p.groups)
-        && p.questions is list && p.questions.size() == 20
-        && privateQuestionAtOk(p, 0)
-        && privateQuestionAtOk(p, 1)
-        && privateQuestionAtOk(p, 2)
-        && privateQuestionAtOk(p, 3)
-        && privateQuestionAtOk(p, 4)
-        && privateQuestionAtOk(p, 5)
-        && privateQuestionAtOk(p, 6)
-        && privateQuestionAtOk(p, 7)
-        && privateQuestionAtOk(p, 8)
-        && privateQuestionAtOk(p, 9)
-        && privateQuestionAtOk(p, 10)
-        && privateQuestionAtOk(p, 11)
-        && privateQuestionAtOk(p, 12)
-        && privateQuestionAtOk(p, 13)
-        && privateQuestionAtOk(p, 14)
-        && privateQuestionAtOk(p, 15)
-        && privateQuestionAtOk(p, 16)
-        && privateQuestionAtOk(p, 17)
-        && privateQuestionAtOk(p, 18)
-        && privateQuestionAtOk(p, 19)
-        ;
+        && p.questions is list && p.questions.size() == 20;
+    }
+    // Firestore rules cannot iterate a list with a predicate. Validate five
+    // slots per setup write so each request stays below the expression cap.
+    function privateQuestionChunkOk(p, start) {
+      return privateQuestionAtOk(p, start)
+        && privateQuestionAtOk(p, start + 1)
+        && privateQuestionAtOk(p, start + 2)
+        && privateQuestionAtOk(p, start + 3)
+        && privateQuestionAtOk(p, start + 4);
+    }
+    function privateKeyChunkAligned(p, k, start) {
+      return privateKeyPairAtOk(p, k, start)
+        && privateKeyPairAtOk(p, k, start + 1)
+        && privateKeyPairAtOk(p, k, start + 2)
+        && privateKeyPairAtOk(p, k, start + 3)
+        && privateKeyPairAtOk(p, k, start + 4);
     }
     function privateAssignmentDataOk(d) {
       return d is map && (
@@ -898,26 +896,28 @@ service cloud.firestore {
         || a is number
         || (a is list && a.size() > 0 && a.size() <= 20);
     }
-    // Validate the complete payload and its owner-only answer snapshot while
-    // the key is still an orphan. Assignment creation only needs to prove that
-    // it points at this exact snapshot; it must not repeat the nested checks.
+    // The key is written in four stages. Each stage changes only setupStage
+    // and validates the next five payload/key pairs; no live assignment can be
+    // created until stage 4. This keeps every request below Firestore's
+    // 1,000-expression budget without weakening the nested schema checks.
     function privateKeyPairAtOk(p, k, index) {
       let question = k[index];
       return question is map
         && question.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
         && question.keys().hasAll(['gid', 'qnum', 'answer'])
         && question.gid == p[index].gid
-        && question.qnum == index + 1
+        && question.qnum is int && question.qnum == index + 1
         && privateAnswerValueOk(question.answer)
         && ((('type' in p[index]) && p[index].type == 'text')
             == (('type' in question) && question.type == 'text'));
     }
     function privateTestKeyStorageOk(assignmentId, d) {
       return d is map
-        && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid', 'questionPayload'])
-        && d.keys().hasAll(['testId', 'title', 'groups', 'questions', 'assignmentId', 'teacherUid', 'questionPayload'])
+        && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid', 'questionPayload', 'setupStage'])
+        && d.keys().hasAll(['testId', 'title', 'groups', 'questions', 'assignmentId', 'teacherUid', 'questionPayload', 'setupStage'])
         && d.assignmentId == assignmentId
         && d.teacherUid == request.auth.uid
+        && d.setupStage is int
         && privateTestIdOk(d.testId)
         && d.title is string && d.title.size() > 0 && d.title.size() <= 200
         && (!('source' in d) || d.source is string)
@@ -927,40 +927,32 @@ service cloud.firestore {
         && d.groups == d.questionPayload.groups
         && d.questions is list && d.questions.size() == 20;
     }
-    function privateKeyQuestionsAligned(p, k) {
-      return p.size() == 20 && k.size() == 20
-        && privateKeyPairAtOk(p, k, 0)
-        && privateKeyPairAtOk(p, k, 1)
-        && privateKeyPairAtOk(p, k, 2)
-        && privateKeyPairAtOk(p, k, 3)
-        && privateKeyPairAtOk(p, k, 4)
-        && privateKeyPairAtOk(p, k, 5)
-        && privateKeyPairAtOk(p, k, 6)
-        && privateKeyPairAtOk(p, k, 7)
-        && privateKeyPairAtOk(p, k, 8)
-        && privateKeyPairAtOk(p, k, 9)
-        && privateKeyPairAtOk(p, k, 10)
-        && privateKeyPairAtOk(p, k, 11)
-        && privateKeyPairAtOk(p, k, 12)
-        && privateKeyPairAtOk(p, k, 13)
-        && privateKeyPairAtOk(p, k, 14)
-        && privateKeyPairAtOk(p, k, 15)
-        && privateKeyPairAtOk(p, k, 16)
-        && privateKeyPairAtOk(p, k, 17)
-        && privateKeyPairAtOk(p, k, 18)
-        && privateKeyPairAtOk(p, k, 19);
-    }
-    function privateTestKeySetupOk(assignmentId, d) {
+    function privateTestKeyCreateOk(assignmentId, d) {
       return privateTestKeyStorageOk(assignmentId, d)
-        && privateQuestionPayloadOk(d.questionPayload);
+        && d.setupStage == 1
+        && privatePayloadMetadataOk(d.questionPayload)
+        && privateQuestionChunkOk(d.questionPayload, 0)
+        && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0);
+    }
+    function privateTestKeyUpdateOk(assignmentId, oldD, d) {
+      return privateTestKeyStorageOk(assignmentId, d)
+        && oldD.teacherUid == request.auth.uid
+        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])
+        && oldD.setupStage is int
+        && oldD.setupStage >= 1 && oldD.setupStage <= 3
+        && d.setupStage == oldD.setupStage + 1
+        && privateQuestionChunkOk(d.questionPayload, oldD.setupStage * 5)
+        && privateKeyChunkAligned(d.questionPayload.questions, d.questions, oldD.setupStage * 5);
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
-      return privateTestKeyStorageOk(assignmentId, key.data)
+      // Every question was validated by the staged key writes, and the diff
+      // rule makes the payload/key snapshot immutable after creation.
+      return key.data.setupStage == 4
+        && privateTestKeyStorageOk(assignmentId, key.data)
         && key.data.teacherUid == d.teacherUid
         && key.data.testId == d.testId
-        && key.data.questionPayload == d.questionPayload
-        && privateKeyQuestionsAligned(d.questionPayload.questions, key.data.questions);
+        && key.data.questionPayload == d.questionPayload;
     }
     function privateAssignmentKeyOk(assignmentId, d) {
       return !privateTestIdOk(d.testId) || privateAssignmentKeyRequiredOk(assignmentId, d);
@@ -1143,14 +1135,15 @@ service cloud.firestore {
         && resource.data.teacherUid == request.auth.uid
         && resource.data.assignmentId == assignmentId;
       allow list: if false;
-      allow create, update: if isVerifiedTeacher()
+      allow create: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeySetupOk(assignmentId, request.resource.data)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId))
-        && (!exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-            || (resource.data.teacherUid == request.auth.uid
-                && resource.data.assignmentId == request.resource.data.assignmentId
-                && resource.data.testId == request.resource.data.testId));
+        && privateTestKeyCreateOk(assignmentId, request.resource.data)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+      allow update: if isVerifiedTeacher()
+        && resource.data.teacherUid == request.auth.uid
+        && request.resource.data.teacherUid == request.auth.uid
+        && privateTestKeyUpdateOk(assignmentId, resource.data, request.resource.data)
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
       // Cleanup is valid only while the assignment does not exist. Once an
       // assignment has been created, its key is part of that live pairing and
       // cannot be deleted by the setup/error path.

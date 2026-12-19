@@ -109,12 +109,18 @@ function scoreFixture(assignmentId, payload) {
   };
 }
 
+async function writeKeyStages(keyRef, key) {
+  for (let setupStage = 1; setupStage <= 4; setupStage += 1) {
+    await assertSucceeds(setDoc(keyRef, { ...key, setupStage }));
+  }
+}
+
 async function seedAssignment(label, overrides = {}) {
   const assignmentId = `w5-${label}`;
   const payload = payloadFixture();
   const key = keyFixture(assignmentId, payload);
   const assignment = assignmentFixture(assignmentId, payload, overrides);
-  await assertSucceeds(setDoc(doc(teacher(), 'private_test_keys', assignmentId), key));
+  await writeKeyStages(doc(teacher(), 'private_test_keys', assignmentId), key);
   await assertSucceeds(setDoc(doc(teacher(), 'test_assignments', assignmentId), assignment));
   return { assignmentId, payload, key, assignment };
 }
@@ -150,7 +156,7 @@ test('private setup requires an exact payload/key pair and protects assignment r
   const mismatchId = 'w5-mismatch';
   const mismatchPayload = payloadFixture();
   mismatchPayload.questions[0].prompt = 'A different prompt';
-  await assertSucceeds(setDoc(doc(teacher(), 'private_test_keys', mismatchId), keyFixture(mismatchId, mismatchPayload)));
+  await writeKeyStages(doc(teacher(), 'private_test_keys', mismatchId), keyFixture(mismatchId, mismatchPayload));
   await assertFails(setDoc(doc(teacher(), 'test_assignments', mismatchId), assignmentFixture(mismatchId, payload)));
 
   await assertFails(deleteDoc(doc(teacher(), 'private_test_keys', assignmentId)));
@@ -162,12 +168,24 @@ test('invalid group references and optional field types are denied by rules', as
   payload.questions[0].gid = 'not-a-group';
   const key = keyFixture(id, payload);
   // The key itself has the same invalid reference, so setup must fail closed.
-  await assertFails(setDoc(doc(teacher(), 'private_test_keys', id), key));
+  await assertFails(setDoc(doc(teacher(), 'private_test_keys', id), { ...key, setupStage: 1 }));
 
   const optionalId = 'w5-invalid-optional';
   const optionalPayload = payloadFixture();
   optionalPayload.meta.icon = null;
-  await assertFails(setDoc(doc(teacher(), 'private_test_keys', optionalId), keyFixture(optionalId, optionalPayload)));
+  await assertFails(setDoc(doc(teacher(), 'private_test_keys', optionalId), {
+    ...keyFixture(optionalId, optionalPayload), setupStage: 1,
+  }));
+});
+
+test('an incomplete key setup cannot be published', async () => {
+  const id = 'w5-incomplete-setup';
+  const payload = payloadFixture();
+  const key = keyFixture(id, payload);
+  const keyRef = doc(teacher(), 'private_test_keys', id);
+  await assertSucceeds(setDoc(keyRef, { ...key, setupStage: 1 }));
+  await assertFails(setDoc(doc(teacher(), 'test_assignments', id), assignmentFixture(id, payload)));
+  await assertSucceeds(deleteDoc(keyRef));
 });
 
 test('only an enrolled student can submit inside the assignment window', async () => {
@@ -211,7 +229,7 @@ test('orphan keys can be cleaned up but live keys cannot', async () => {
   const payload = payloadFixture();
   const key = keyFixture(id, payload);
   const keyRef = doc(teacher(), 'private_test_keys', id);
-  await assertSucceeds(setDoc(keyRef, key));
+  await writeKeyStages(keyRef, key);
   await assertSucceeds(deleteDoc(keyRef));
 
   const live = await seedAssignment('live-delete');
