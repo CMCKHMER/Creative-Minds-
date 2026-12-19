@@ -233,7 +233,6 @@ The following appendix records every discovered public HTML route by exact path 
 | `public/biweek-planner/tests/private/week2-grammar.html` | TOEFL Drill (Unit 9-10) · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |
 | `public/biweek-planner/tests/private/week3-listening.html` | Listening: Chance Discoveries · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |
 | `public/biweek-planner/tests/private/week4-reading.html` | Reading: Genes, Health & Longevity · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |
-| `public/biweek-planner/tests/private/week5-grammar.html` | Grammar: Conditionals & Agreement · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |
 | `public/biweek-planner/tests/private/week6-listening.html` | Listening: Student Athletes · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |
 | `public/biweek-planner/tests/private/week7-reading.html` | Reading: How We Name the Stars · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |
 | `public/biweek-planner/tests/private/week8-mock.html` | Level 10 TOEFL Mock Test · TOEFL ITP — Private (teacher-scored) | Teacher-scored / private copy | Teacher only; do not surface |

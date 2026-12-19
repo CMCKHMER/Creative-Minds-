@@ -6095,6 +6095,7 @@ function dnalFreshMissionState() {
     stage: 0,
     evidence: [],       // {ico, text, time}
     notes: [],          // user-typed observations
+    pairSlots: [],      // saved complement challenge progress
     hypothesis: '',
     hintsUsed: 0,
     flags: {
@@ -6204,6 +6205,9 @@ function dnalRenderMissionBoard() {
       ? '<span style="font-size:11px;color:#64748b;font-weight:700">Coming soon in a future update</span>'
       : ('<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">' +
          (isDone ? '⟲ Replay' : 'Start Investigation') + '</button>');
+      : (isDone
+        ? '<button type="button" class="dnal-btn is-primary" data-dnal-replay>⟲ Replay</button>'
+        : '<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">Start Investigation</button>');
     html += '' +
       '<article class="dnal-mission ' + stateClass + '">' +
         '<div class="dnal-mission-head">' +
@@ -6364,6 +6368,19 @@ var dnalPairSlots = [];
 
 function dnalRenderPairing() {
   var m = dnalGetMission();
+function dnalRestorePairSlots(m) {
+  if (!Array.isArray(m.pairSlots)) m.pairSlots = [];
+  if (dnalPairSlots.length === 0 && m.pairSlots.length > 0) {
+    dnalPairSlots = m.pairSlots.slice(0, DNAL_S1.length);
+    for (var i = dnalPairSlots.length - 1; i >= 0; i--) {
+      if (dnalPairSlots[i]) { dnalPairSlots._lastPlaced = i; break; }
+    }
+  }
+}
+
+function dnalRenderPairing() {
+  var m = dnalGetMission();
+  dnalRestorePairSlots(m);
   var slots = dnalPairSlots;
   var sourceRow = dnalEl('dnal-seq-source');
   if (sourceRow) {
@@ -6417,6 +6434,7 @@ function dnalComplement(base) {
 function dnalPlaceBase(letter) {
   var m = dnalGetMission();
   if (m.flags.pairingDone) return;
+  dnalRestorePairSlots(m);
   var slots = dnalPairSlots;
   var nextIdx = -1;
   for (var i = 0; i < 8; i++) { if (!slots[i]) { nextIdx = i; break; } }
@@ -6426,6 +6444,8 @@ function dnalPlaceBase(letter) {
   if (letter === want) {
     slots[nextIdx] = letter;
     slots._lastPlaced = nextIdx;
+    m.pairSlots = slots.slice(0, DNAL_S1.length);
+    dnalSetMission(m);
     var pairName = 'A↔T';
     var bondNote = '2 hydrogen bonds';
     if (letter === 'C' || letter === 'G') { pairName = 'C↔G'; bondNote = '3 hydrogen bonds'; }
@@ -6470,6 +6490,8 @@ function dnalResetPairing() {
   var m = dnalGetMission();
   if (m.flags.pairingDone) return;
   dnalPairSlots = [];
+  m.pairSlots = [];
+  dnalSetMission(m);
   dnalRenderPairing();
 }
 
@@ -6614,6 +6636,20 @@ function dnalCompleteMission(m) {
   }, 700);
 }
 
+function dnalClearActivityUI() {
+  var quizHolder = dnalEl('dnal-quiz-holder');
+  if (quizHolder) { quizHolder.removeAttribute('data-built'); quizHolder.innerHTML = ''; }
+  var finalHolder = dnalEl('dnal-final-holder');
+  if (finalHolder) { finalHolder.removeAttribute('data-built'); finalHolder.innerHTML = ''; }
+  var hintBox = dnalEl('dnal-hintbox');
+  if (hintBox) { hintBox.classList.remove('is-show'); hintBox.innerHTML = ''; }
+  var pairFeedback = dnalEl('dnal-pair-feedback');
+  if (pairFeedback) {
+    pairFeedback.className = 'dnal-pair-feedback';
+    pairFeedback.textContent = 'Select a base to fill slot 1 of 8.';
+  }
+}
+
 function dnalReplayMission() {
   var fresh = dnalFreshMissionState();
   fresh.completed = true; // keep the badge; activity progress resets
@@ -6624,6 +6660,7 @@ function dnalReplayMission() {
   if (holder) { holder.removeAttribute('data-built'); holder.innerHTML = ''; }
   var finalHolder = dnalEl('dnal-final-holder');
   if (finalHolder) { finalHolder.removeAttribute('data-built'); finalHolder.innerHTML = ''; }
+  dnalClearActivityUI();
   dnalHoloResetEvidence();
   dnalRenderMissionBoard();
   dnalOpenMission();
@@ -7086,6 +7123,14 @@ function dnalHoloIdentify(letter, rung, strand) {
 function dnalHoloResetEvidence() {
   dnalHolo.baseMeshes.length = 0; // rebuilt if needed (recreate on replay)
   dnalHoloDispose();
+  dnalHolo.failed = false;
+  dnalHolo.pointers.clear();
+  dnalHolo.dragging = false;
+  dnalHolo.pinchStartDist = 0;
+  var holder = dnalEl('dnal-holo');
+  if (holder) holder.classList.remove('is-fallback');
+  var fallback = dnalEl('dnal-holo-fallback');
+  if (fallback) fallback.innerHTML = '';
   var chips = document.querySelectorAll('#dnal-legend .dnal-basechip');
   for (var i = 0; i < chips.length; i++) chips[i].classList.remove('is-found');
   var card = dnalEl('dnal-baseinfo');
@@ -7249,6 +7294,7 @@ function dnalHoloShowFallback(reason) {
       var best = null, bestDist = 28;
       (canvas._dots || []).forEach(function (dot) {
         var d = Math.hypot(dot.x - cx, dot.y - cy);
+        var d = Math.hypot(dot.x * scale - cx, dot.y * scale - cy);
         if (d < bestDist) { best = dot; bestDist = d; }
       });
       if (best) dnalHoloIdentify(best.letter, -1, 0);
@@ -7309,6 +7355,23 @@ function dnalInjectEntryButton() {
 /* ---------- Event wiring (all inside the overlay; no data-action usage,
    so the laboratory's own delegated dispatcher is never triggered) ------- */
 
+function dnalKeyboardCapture(e) {
+  if (!DNALAB_isOpen()) return;
+  var overlay = dnalEl('dna-lab-overlay');
+  var target = e.target;
+  // Events inside the overlay are stopped by its own bubbling listeners.
+  // Capture events from anywhere else so focus cannot leak shortcuts to the lab.
+  if (overlay && target && overlay.contains(target)) return;
+  if (e.type === 'keydown' && e.key === 'Escape') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (dnalEl('dnal-notebook').classList.contains('is-open')) dnalToggleNotebook(false);
+    else DNALAB_close();
+    return;
+  }
+  e.stopImmediatePropagation();
+}
+
 function dnalBindEvents() {
   var overlay = dnalEl('dna-lab-overlay');
 
@@ -7353,10 +7416,14 @@ function dnalBindEvents() {
       return;
     }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    // Stop propagation without preventing the default typing behavior.
     e.stopPropagation();
   });
   overlay.addEventListener('keyup', function (e) { e.stopPropagation(); });
   overlay.addEventListener('keypress', function (e) { e.stopPropagation(); });
+  window.addEventListener('keydown', dnalKeyboardCapture, true);
+  window.addEventListener('keyup', dnalKeyboardCapture, true);
+  window.addEventListener('keypress', dnalKeyboardCapture, true);
 }
 
 /* ---------- Open / close lifecycle ---------- */
@@ -7370,6 +7437,8 @@ function DNALAB_open() {
   else dnalShowScreen(dnalCurrentScreen);
   dnalRenderTopMeta();
   dnalRenderNotebook();
+  if (!overlay.hasAttribute('tabindex')) overlay.setAttribute('tabindex', '-1');
+  try { overlay.focus({ preventScroll: true }); } catch (_) { overlay.focus(); }
 }
 
 function DNALAB_close() {
@@ -7408,6 +7477,7 @@ function DNALAB_resetProgress() {
   dnalMemoryStore = null;
   dnalPairSlots = [];
   dnalCurrentStep = 0;
+  dnalClearActivityUI();
   dnalHoloResetEvidence();
   dnalRenderMissionBoard();
   dnalShowScreen('missions');

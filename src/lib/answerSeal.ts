@@ -41,7 +41,7 @@ export interface SealBundle {
   seals: Record<string, SealBlob>;
 }
 
-export type SealAnswer = number | number[];
+export type SealAnswer = number | number[] | string;
 
 export interface SealPayload {
   v: number;
@@ -105,9 +105,27 @@ export function formatSealCode(code: string): string {
 
 // ── answers ──────────────────────────────────────────────────────────
 
+/** Written responses ignore letter case, repeated whitespace, curly
+ *  apostrophes, and a final full stop/question mark/exclamation mark. The
+ *  supplied PDF key remains the authority; this only avoids penalising those
+ *  insignificant typing differences. */
+export function normalizeWrittenAnswer(answer: string): string {
+  return answer
+    .normalize('NFKC')
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.!?]+$/, '')
+    .toLowerCase();
+}
+
 /** The page engine's comparison form: one index → "2"; a multi-select →
- *  its values as strings, sorted (as strings), joined with "|". */
+ *  its values as strings, sorted (as strings), joined with "|". A string
+ *  answer is a written response and carries an explicit `text:` marker so it
+ *  can never be confused with an option index. */
 export function normalizeAnswer(answer: SealAnswer): string {
+  if (typeof answer === 'string') return `text:${normalizeWrittenAnswer(answer)}`;
   return Array.isArray(answer) ? answer.map(String).sort().join('|') : String(answer);
 }
 
@@ -152,9 +170,17 @@ export function gradeSheet(sheet: Record<string, string>, key: AnswerKeyMap): Sh
   let answered = 0;
   for (const id of ids) {
     const given = sheet[id];
+    const expected = key[id];
     if (given === undefined || given === '') continue;
+    const written = expected.startsWith('text:');
+    if (written && !normalizeWrittenAnswer(given)) continue;
     answered += 1;
-    if (given === key[id]) correct += 1;
+    // `key` values are already normalized. Accept either a raw student response
+    // or an already-normalized value (useful when reviewing stored sheets).
+    const comparable = written && !given.startsWith('text:')
+      ? `text:${normalizeWrittenAnswer(given)}`
+      : given;
+    if (comparable === expected) correct += 1;
   }
   const total = ids.length;
   return { correct, total, answered, pct: total ? Math.round((correct / total) * 100) : 0 };

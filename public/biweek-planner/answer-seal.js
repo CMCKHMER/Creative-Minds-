@@ -71,9 +71,16 @@
   function utf8(s) { return new TextEncoder().encode(s); }
   function fail(code, message) { var e = new Error(message); e.code = code; return e; }
 
+  function normalizeWritten(answer) {
+    return String(answer == null ? '' : answer).normalize('NFKC')
+      .replace(/[’‘]/g, "'").replace(/[“”]/g, '"')
+      .replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '').toLowerCase();
+  }
   /** The engine's own comparison form: a single index → "2", a multi-select
-   *  → its values as strings, sorted, joined with "|". */
+   *  → its values as strings, sorted, joined with "|". Written responses use
+   *  an explicit marker so they cannot be confused with option indices. */
   function normalize(answer) {
+    if (typeof answer === 'string') return 'text:' + normalizeWritten(answer);
     return Array.isArray(answer) ? answer.map(String).sort().join('|') : String(answer);
   }
   API.normalize = normalize;
@@ -278,6 +285,8 @@
   /** What the student ticked on one card, in ORIGINAL (unshuffled) option
    *  terms and in the engine's comparison form. '' when nothing is ticked. */
   function cardValue(card) {
+    var written = card.querySelector('textarea.written-response');
+    if (written) return written.value.trim() ? written.value : '';
     var checked = Array.prototype.slice.call(card.querySelectorAll('input:checked'));
     if (!checked.length) return '';
     var order = card.dataset.order ? card.dataset.order.split(',') : null;
@@ -287,6 +296,8 @@
    *  the test's ORIGINAL option order (A = the first option as written),
    *  whatever order this student saw them in. */
   function cardLetters(card) {
+    var written = card.querySelector('textarea.written-response');
+    if (written) return written.value.trim() ? written.value : '';
     var inputs = Array.prototype.slice.call(card.querySelectorAll('input'));
     var order = card.dataset.order ? card.dataset.order.split(',') : null;
     return inputs.filter(function (i) { return i.checked; }).map(function (i) {

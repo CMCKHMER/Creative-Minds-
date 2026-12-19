@@ -56,7 +56,9 @@
 //   seal    = { v:1, kid, epk, iv, ct }            (all base64url)
 //   plaintext = { v:1, slug, banks:{bankId:[answer,…]}, expl?:{bankId:[text,…]},
 //                 ra?:[[error,kind],…], rb?:[[n,…],…] }
-//   An answer is a 0-based option index, or an array of them (multi-select).
+//   An answer is a 0-based option index, an array of them (multi-select), or
+//   a written-response string. Written rows use [prompt, [], answer, "text"];
+//   sealing replaces the answer with an empty string and keeps the marker.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -202,10 +204,12 @@ const recapPlaceholder = (off) => String.fromCharCode(65 + ((25 + off) % 26));
 
 const PLACEHOLDER_SINGLE = -1;
 const PLACEHOLDER_MULTI = ['?'];
+const isWrittenRow = (row) => row[3] === 'text';
 
 /** True when a bank row still carries a real answer. */
 function rowIsPlain(row, win) {
   const a = row[2];
+  if (isWrittenRow(row)) return typeof a === 'string' && a.length > 0;
   if (isRecap(win)) return a !== recapPlaceholder(win.AMAP_OFF || 7) || (row.length > 3 && row[3] !== '');
   if (Array.isArray(a)) return !(a.length === 1 && a[0] === '?');
   return a !== PLACEHOLDER_SINGLE;
@@ -235,6 +239,17 @@ function extractAndStrip(win, html, slug) {
     const why = [];
     for (const row of rows) {
       const raw = row[2];
+      if (isWrittenRow(row)) {
+        if (typeof raw !== 'string' || !raw.trim()) {
+          throw new Error(`${slug}: bank ${tid} has an empty written-response answer`);
+        }
+        answers.push(raw);
+        // Keep the model sentence available to the teacher as an explanation,
+        // but remove it from the public bank row along with the answer itself.
+        why.push(raw);
+        row[2] = '';
+        continue;
+      }
       if (recap) {
         if (typeof raw !== 'string' || raw.length !== 1) throw new Error(`${slug}: bank ${tid} has a non-letter recap answer`);
         const idx = recapDecode(raw, off);
@@ -248,19 +263,21 @@ function extractAndStrip(win, html, slug) {
           throw new Error(`${slug}: bank ${tid} has a bad multi-select answer`);
         }
         answers.push(raw.slice().sort((a, b) => a - b));
+        why.push('');
         row[2] = PLACEHOLDER_MULTI.slice();
       } else {
         if (!Number.isInteger(raw) || raw < 0 || raw >= row[1].length) {
           throw new Error(`${slug}: bank ${tid} has a bad answer index (${JSON.stringify(raw)})`);
         }
         answers.push(raw);
+        why.push('');
         row[2] = PLACEHOLDER_SINGLE;
       }
     }
     if (keep) {
       payload.banks[tid] = answers;
       count += answers.length;
-      if (recap && why.some(Boolean)) expl[tid] = why;
+      if (why.some(Boolean)) expl[tid] = why;
     }
   }
   if (Object.keys(expl).length) payload.expl = expl;

@@ -483,7 +483,7 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     };
 
     window.addEventListener('message', handleSphereMessage);
-    if (immersive) {
+    if (immersive && galaxyActive) {
       window.addEventListener('pointerdown', onPointerDown, true);
       window.addEventListener('pointermove', onPointerMove, { capture: true, passive: false });
       window.addEventListener('pointerup', finishGesture, true);

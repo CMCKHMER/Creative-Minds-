@@ -61,6 +61,7 @@ export function WelcomePanel({ onStartExploring }: { onStartExploring: () => voi
   };
   const startFromCompact = () => {
     setCompactOpen(false);
+    (previousFocus.current || launcherRef.current)?.focus();
     onStartExploring();
   };
   const closeDesktopMission = () => {
