@@ -82,22 +82,14 @@ describe('repository: no readable answer key ships with the site', () => {
     }
   });
 
-  it('every legacy test the dashboard can share has a seal; private assignments do not', () => {
+  it('every test the dashboard can share has a seal to grade it with', () => {
     const panel = readFileSync(resolve(ROOT, 'src/components/BiWeeklyTestsPanel.tsx'), 'utf8');
-    const entries = [...panel.matchAll(/slug: '([^']+)\.html'([^\n]*)/g)].map((m) => ({
-      slug: m[1],
-      private: /private:\s*true/.test(m[2]),
-    }));
-    expect(entries.length).toBeGreaterThan(20);
-    const shareable = entries.filter((entry) => !entry.private).map((entry) => entry.slug);
-    for (const slug of shareable) expect(Object.keys(bundle.seals), slug).toContain(slug);
-    for (const entry of entries.filter((item) => item.private)) {
-      expect(Object.keys(bundle.seals), entry.slug).not.toContain(entry.slug);
-      expect(existsSync(resolve(TESTS_DIR, `${entry.slug}.html`)), entry.slug).toBe(false);
-    }
+    const slugs = [...panel.matchAll(/slug: '([^']+)\.html'/g)].map((m) => m[1]);
+    expect(slugs.length).toBeGreaterThan(20);
+    for (const slug of slugs) expect(Object.keys(bundle.seals), slug).toContain(slug);
     // …and the other way round: students' browsers cannot grade any more, so
-    // a legacy test missing from the dashboard list could never be scored at all.
-    expect(shareable.sort()).toEqual(Object.keys(bundle.seals).sort());
+    // a test missing from the dashboard list could never be scored at all.
+    expect([...slugs].sort()).toEqual(Object.keys(bundle.seals).sort());
   });
 
   it('the private key is not in the repository', async () => {

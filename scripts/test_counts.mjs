@@ -93,46 +93,15 @@ function countPage(file) {
   return { title: strip(cfg.title), kicker: strip(cfg.kicker), total, parts };
 }
 
-/** Metadata-only shell for a private-assignment test. It deliberately has
- *  no TEST_CONFIG, TEST_BANKS or CMC_PRIVATE_TEST question payload. */
-function privateShellManifest(file) {
-  const html = fs.readFileSync(path.join(PRIVATE_DIR, file), 'utf8');
-  const at = html.indexOf('window.CMC_PRIVATE_MANIFEST=');
-  if (at < 0) return null;
-  const end = html.indexOf('\n', at);
-  const json = html.slice(at + 'window.CMC_PRIVATE_MANIFEST='.length, end < 0 ? html.length : end).replace(/;\s*$/, '');
-  const data = JSON.parse(json);
-  if (!data || !Number.isInteger(data.total) || data.total <= 0 || !Array.isArray(data.parts)) return null;
-  return {
-    title: strip(data.title), kicker: strip(data.kicker), total: data.total,
-    parts: data.parts.map((part) => ({ title: strip(part.title), total: Number(part.total) })),
-  };
-}
-
 function buildManifest() {
   const tests = {};
   for (const file of listTestPages()) tests[file.replace(/\.html$/, '')] = countPage(file);
-  // Private-only tests still need counts in the planner, dashboard and
-  // Studio. Their shell supplies counts/metadata, never questions.
-  if (fs.existsSync(PRIVATE_DIR)) {
-    for (const file of fs.readdirSync(PRIVATE_DIR).filter((f) => f.endsWith('.html')).sort()) {
-      const slug = file.replace(/\.html$/, '');
-      if (!tests[slug]) {
-        const shell = privateShellManifest(file);
-        if (shell) tests[slug] = shell;
-      }
-    }
-  }
-  const ordered = {};
-  for (const slug of Object.keys(tests).sort()) ordered[slug] = tests[slug];
-  return { v: 1, tests: ordered };
+  return { v: 1, tests };
 }
 
 const serialize = (manifest) => `${JSON.stringify(manifest, null, 1)}\n`;
 
 function privateTwinCount(file) {
-  const shell = privateShellManifest(file);
-  if (shell) return shell.total;
   const html = fs.readFileSync(path.join(PRIVATE_DIR, file), 'utf8');
   const at = html.indexOf('window.CMC_PRIVATE_TEST=');
   if (at < 0) return null;

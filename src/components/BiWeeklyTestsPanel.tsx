@@ -40,7 +40,6 @@ import type { AnswerKeyMap } from '../lib/answerSeal';
 import { isAdminUid } from '../lib/firebaseAuth';
 import { csvSafeText } from '../lib/csvSafe';
 import { loadSealFiles } from '../lib/sealFiles';
-import { PrivateAssignmentPanel } from './PrivateAssignmentPanel';
 import { countLine, loadTestCounts, testSlug, versionNote } from '../lib/testCounts';
 import type { TestCounts } from '../lib/testCounts';
 
@@ -59,8 +58,6 @@ interface TestEntry {
   retired?: boolean;
   /** Optional replacement title shown when a test was superseded by another. */
   retiredFor?: string;
-  /** Private-assignment delivery: no public page or invite-code URL. */
-  private?: boolean;
 }
 const RETIRED_GROUP = 'Retired — earlier results only';
 const TEST_CATALOG: TestEntry[] = [
@@ -88,21 +85,18 @@ const TEST_CATALOG: TestEntry[] = [
   { title: 'Week 3 · Listening: Chance Discoveries', slug: 'week3-listening.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'Week 4 · Reading: Genes, Health & Longevity', slug: 'week4-reading.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'Week 5 · Grammar: Conditionals & Agreement', slug: 'week5-grammar.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'Week 5 · Grammar: Phrasal Verbs & Reported Speech', slug: 'week5-phrasal-verbs.html', group: 'Weekly drills (earlier cohort)', private: true },
   { title: 'Week 6 · Listening: Student Athletes', slug: 'week6-listening.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'Week 7 · Reading: How We Name the Stars', slug: 'week7-reading.html', group: 'Weekly drills (earlier cohort)' },
   { title: 'W2 · L11a Grammar: Complex Sentence Structures & Noun Usage', slug: '11a-w2-complex-sentences.html', group: 'Level 11a weekly tests' },
   { title: 'W3 · L11a Listening: Identifying Paraphrased Answers', slug: '11a-w3-paraphrase.html', group: 'Level 11a weekly tests' },
   { title: 'W4 · L11a Structure: Error Identification', slug: '11a-w4-error-identification.html', group: 'Level 11a weekly tests' },
   { title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose', slug: '11a-w4-reading.html', group: 'Level 11a weekly tests' },
-  { title: 'W5 · L11a Grammar: Reduced Clauses & Gerunds', slug: '11a-w5-reduced-clauses.html', group: 'Level 11a weekly tests', private: true },
   { title: 'W2 · L11c Grammar: Ellipsis & Emphasis Structures', slug: '11c-w2-grammar.html', group: 'Level 11c weekly tests' },
   { title: 'W2 · L11c Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles', slug: '11c-w2-grammar-practice.html', group: 'Level 11c weekly tests' },
   { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests' },
   { title: 'W4 · L11c Reading: Argument Structure & Claims', slug: '11c-w4-reading.html', group: 'Level 11c weekly tests' },
   { title: 'W4 · L11c Reading: Complex Infographics, Argument Structure, Long Sentences, Claims and Refutations', slug: '11c-w4-reading-complex.html', group: 'Level 11c weekly tests' },
   { title: 'W5 · L11c Grammar: Embedded Questions & Conditionals', slug: '11c-w5-grammar.html', group: 'Level 11c weekly tests' },
-  { title: 'W5 · L11c Grammar: Adjective Clauses & Tag Questions', slug: '11c-w5-adjective-clauses.html', group: 'Level 11c weekly tests', private: true },
   // Level 9 weekly tests
   { title: 'W3 · L9a Listening: Short Conversation Quiz', slug: '9a-w3-listening.html', group: 'Level 9 weekly tests' },
   { title: 'W4 · L9a Grammar: Sentence Completion', slug: '9a-w4-grammar.html', group: 'Level 9 weekly tests' },
@@ -231,7 +225,7 @@ const SEAL_NOTE: Record<Exclude<SealStatus, 'checking' | 'ready'>, string> = {
 export const BiWeeklyTestsPanel: React.FC<{
   teacherUid?: string;
   classes?: { id: string; name?: string; program?: string; code?: string }[];
-}> = ({ teacherUid, classes }) => {
+}> = () => {
   const [teacherCode, setTeacherCode] = useState('');
   const [restUid, setRestUid] = useState('');
   const [formSlug, setFormSlug] = useState(TEST_CATALOG[0].slug);
@@ -326,8 +320,7 @@ export const BiWeeklyTestsPanel: React.FC<{
 
   // Open the key of the selected test (in memory only — never stored).
   useEffect(() => {
-    const privateSelection = TEST_CATALOG.find((entry) => entry.slug === formSlug)?.private === true;
-    if (!sealCode || privateSelection) { setAnswerKey(null); return; }
+    if (!sealCode) return;
     const slug = formSlug.replace(/\.html$/, '');
     let cancelled = false;
     void loadSealFiles()
@@ -359,7 +352,7 @@ export const BiWeeklyTestsPanel: React.FC<{
   const isRetired = Boolean(selectedEntry?.retired || retiredFor);
   // A link is offered only for a test that is still handed out, and only
   // once the invite code is registered to this teacher.
-  const codeReady = codeState === 'ok' && !isRetired && selectedEntry?.private !== true;
+  const codeReady = codeState === 'ok' && !isRetired;
 
   const isOwner = isAdminUid(restUid);
 
@@ -392,17 +385,9 @@ export const BiWeeklyTestsPanel: React.FC<{
     }
   };
 
-  const inviteUrl = selectedEntry?.private === true
-    ? ''
-    : `${window.location.origin}${plannerBase()}${formSlug}?invite=${encodeURIComponent(teacherCode)}`;
+  const inviteUrl = `${window.location.origin}${plannerBase()}${formSlug}?invite=${encodeURIComponent(teacherCode)}`;
 
   const loadAttempts = useCallback(async (file: string, uid: string) => {
-    if (TEST_CATALOG.find((entry) => entry.slug === file)?.private === true) {
-      setAttempts([]);
-      setResultsState({ tone: 'info', text: 'This drill uses the private-assignment panel above, not invite links.' });
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     try {
       if (!uid) {
@@ -478,7 +463,7 @@ export const BiWeeklyTestsPanel: React.FC<{
     >
       {CATALOG_GROUPS.map((g) => (
         <optgroup key={g.label} label={g.label}>
-          {g.items.filter((t) => t.private !== true).map((t) => {
+          {g.items.map((t) => {
             const n = counts?.[testSlug(t.slug)]?.total;
             return <option key={t.slug} value={t.slug}>{n ? `${t.title} — ${n} question${n === 1 ? '' : 's'}` : t.title}</option>;
           })}
@@ -488,13 +473,11 @@ export const BiWeeklyTestsPanel: React.FC<{
   );
 
   return (
-    <>
-      <PrivateAssignmentPanel teacherUid={teacherUid} classes={classes} />
-      {/* data-hud-panel pulls this panel into the bi-weekly HUD skin (glass +
-          circuit texture + corner brackets, see command-center.css) while keeping
-          it FREE of cmcdc classes — the command-center verifier requires the
-          data-keep-dark sub-panels to carry zero command-center classes. */}
-      <div data-keep-dark data-hud-panel="bw-tests" className="mt-8 rounded-2xl border p-5 sm:p-6">
+    // data-hud-panel pulls this panel into the bi-weekly HUD skin (glass +
+    // circuit texture + corner brackets, see command-center.css) while keeping
+    // it FREE of cmcdc classes — the command-center verifier requires the
+    // data-keep-dark sub-panels to carry zero command-center classes.
+    <div data-keep-dark data-hud-panel="bw-tests" className="mt-8 rounded-2xl border p-5 sm:p-6">
       {/* HUD tech strip — module code + dotted leader + ONLINE readout */}
       <div className="hudp-strip" aria-hidden="true">
         <Cpu className="hudp-ic" aria-hidden="true" />
@@ -507,7 +490,7 @@ export const BiWeeklyTestsPanel: React.FC<{
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/25 bg-cyan-200/10 text-cyan-100"><ClipboardList className="h-5 w-5" /></span>
           <div>
             <h3 className="font-[var(--font-display)] text-lg font-bold text-white">Bi-Weekly Tests</h3>
-            <p className="text-[11px] text-slate-400">Legacy tests use one-tap invite links. The three new Week 5 drills use the private-assignment panel above instead.</p>
+            <p className="text-[11px] text-slate-400">Share a test in one tap — students enter name + ID, the timer runs, answers come back to you.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -747,6 +730,5 @@ export const BiWeeklyTestsPanel: React.FC<{
         </div>
       )}
     </div>
-    </>
   );
 };
