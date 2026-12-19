@@ -852,14 +852,24 @@ service cloud.firestore {
         && privateQuestionAtOk(p, start + 1)
         && privateQuestionAtOk(p, start + 2)
         && privateQuestionAtOk(p, start + 3)
-        && privateQuestionAtOk(p, start + 4);
+        && privateQuestionAtOk(p, start + 4)
+        && privateQuestionAtOk(p, start + 5)
+        && privateQuestionAtOk(p, start + 6)
+        && privateQuestionAtOk(p, start + 7)
+        && privateQuestionAtOk(p, start + 8)
+        && privateQuestionAtOk(p, start + 9);
     }
     function privateKeyChunkAligned(p, k, start) {
       return privateKeyPairAtOk(p, k, start)
         && privateKeyPairAtOk(p, k, start + 1)
         && privateKeyPairAtOk(p, k, start + 2)
         && privateKeyPairAtOk(p, k, start + 3)
-        && privateKeyPairAtOk(p, k, start + 4);
+        && privateKeyPairAtOk(p, k, start + 4)
+        && privateKeyPairAtOk(p, k, start + 5)
+        && privateKeyPairAtOk(p, k, start + 6)
+        && privateKeyPairAtOk(p, k, start + 7)
+        && privateKeyPairAtOk(p, k, start + 8)
+        && privateKeyPairAtOk(p, k, start + 9);
     }
     function privateAssignmentDataOk(d) {
       return d is map && (
@@ -897,9 +907,9 @@ service cloud.firestore {
         || (a is list && a.size() > 0 && a.size() <= 20);
     }
     // The key is written in four stages. Each stage changes only setupStage
-    // and validates the next five payload/key pairs; no live assignment can be
-    // created until stage 4. This keeps every request below Firestore's
-    // 1,000-expression budget without weakening the nested schema checks.
+    // and validates either ten payload questions or ten key/alignment rows,
+    // alternating the two passes. No live assignment can be created until
+    // stage 4; every request stays below Firestore's expression budget.
     function privateKeyPairAtOk(p, k, index) {
       let question = k[index];
       return question is map
@@ -931,8 +941,7 @@ service cloud.firestore {
       return privateTestKeyStorageOk(assignmentId, d)
         && d.setupStage == 1
         && privatePayloadMetadataOk(d.questionPayload)
-        && privateQuestionChunkOk(d.questionPayload, 0)
-        && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0);
+        && privateQuestionChunkOk(d.questionPayload, 0);
     }
     function privateTestKeyUpdateOk(assignmentId, oldD, d) {
       return privateTestKeyStorageOk(assignmentId, d)
@@ -941,8 +950,9 @@ service cloud.firestore {
         && oldD.setupStage is int
         && oldD.setupStage >= 1 && oldD.setupStage <= 3
         && d.setupStage == oldD.setupStage + 1
-        && privateQuestionChunkOk(d.questionPayload, oldD.setupStage * 5)
-        && privateKeyChunkAligned(d.questionPayload.questions, d.questions, oldD.setupStage * 5);
+        && (oldD.setupStage == 2
+            ? privateQuestionChunkOk(d.questionPayload, 10)
+            : privateKeyChunkAligned(d.questionPayload.questions, d.questions, (oldD.setupStage - 1) * 5));
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
