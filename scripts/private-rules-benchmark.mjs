@@ -26,50 +26,108 @@ function payloadFixture() {
 }
 function keyFixture(assignmentId, payload) {
   return {
-    testId: payload.testId, title: payload.meta.title, source: 'rules-test',
-    groups: payload.groups,
+    testId: payload.testId, title: payload.meta.title, source: 'rules-test', groups: payload.groups,
     questions: payload.questions.map((question) => ({ gid: question.gid, qnum: question.qnum, answer: String((question.qnum - 1) % 4) })),
     generatedAt: new Date(now).toISOString(), assignmentId, teacherUid: 'teacher', questionPayload: payload,
   };
 }
-function withoutOtherUpdates(rules) {
-  const start = rules.indexOf('      allow update: if resource.data.setupStage == 1');
-  const end = rules.indexOf('      // Cleanup is valid only while the assignment does not exist.', start);
-  if (start < 0 || end < 0) throw new Error('update block not found');
-  const firstEnd = rules.indexOf('      allow update: if resource.data.setupStage == 2', start);
-  return rules.slice(0, firstEnd) + rules.slice(end);
+function replaceFunction(rules, name, body) {
+  const pattern = new RegExp(`    function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}`);
+  if (!pattern.test(rules)) throw new Error(`function not found: ${name}`);
+  return rules.replace(pattern, body);
+}
+function withQuestionChunkSize(rules, size) {
+  const calls = Array.from({ length: size - 1 }, (_, i) => `        && privateQuestionAtOk(p, start + ${i + 1})`).join('\n');
+  return replaceFunction(rules, 'privateQuestionChunkOk', `    function privateQuestionChunkOk(p, start) {\n      return privateQuestionAtOk(p, start)\n${calls}\n    }`);
+}
+function withKeyChunkSize(rules, size) {
+  const calls = Array.from({ length: size - 1 }, (_, i) => `        && privateKeyPairAtOk(p, k, start + ${i + 1})`).join('\n');
+  return replaceFunction(rules, 'privateKeyChunkAligned', `    function privateKeyChunkAligned(p, k, start) {\n      return privateKeyPairAtOk(p, k, start)\n${calls}\n    }`);
 }
 function withDiffImmutability(rules) {
   return rules.replace(/        && d\.testId == oldD\.testId[\s\S]*?        && d\.setupStage == oldD\.setupStage \+ 1;/, `        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])\n        && d.setupStage == oldD.setupStage + 1;`);
 }
-function withoutStorageGroupEquality(rules) {
-  return rules.replace("        && d.groups == d.questionPayload.groups\n", '');
-}
 function compactQuestions(rules) {
-  return rules.replace(/    function privateQuestionAtOk\(p, index\) \{[\s\S]*?\n    \}/, `    function privateQuestionAtOk(p, index) {\n      let q = p.questions[index];\n      return q is map;\n    }`);
+  return replaceFunction(rules, 'privateQuestionAtOk', `    function privateQuestionAtOk(p, index) {\n      let q = p.questions[index];\n      return q is map;\n    }`);
 }
-function withQuestionChunkSize(rules, size) {
-  const calls = Array.from({ length: size - 1 }, (_, i) => `        && privateQuestionAtOk(p, start + ${i + 1})`).join('\n');
-  return rules.replace(/    function privateQuestionChunkOk\(p, start\) \{[\s\S]*?\n    \}/, `    function privateQuestionChunkOk(p, start) {\n      return privateQuestionAtOk(p, start)\n${calls}\n    }`);
+function protocolRules(source, size, createValidates) {
+  const starts = [0, 3, 6, 9, 12, 15, 17];
+  let rules = withKeyChunkSize(withQuestionChunkSize(source, size), size);
+  const operations = [];
+  if (createValidates) {
+    // Creation validates the first question chunk; each following update
+    // validates its key chunk, then the next question chunk.
+    for (let i = 0; i < starts.length; i += 1) {
+      if (i > 0) operations.push(['question', starts[i]]);
+      operations.push(['key', starts[i]]);
+    }
+  } else {
+    for (const start of starts) operations.push(['question', start], ['key', start]);
+  }
+  const finalStage = operations.length + 1;
+  rules = rules.replace('key.data.setupStage == 9', `key.data.setupStage == ${finalStage}`);
+  const createExtra = createValidates ? '\n        && privateQuestionChunkOk(request.resource.data.questionPayload, 0)' : '';
+  let updates = '';
+  let oldStage = 1;
+  for (const [kind, start] of operations) {
+    const validator = kind === 'question'
+      ? `privateQuestionChunkOk(request.resource.data.questionPayload, ${start})`
+      : `privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, ${start})`;
+    updates += `      allow update: if resource.data.setupStage == ${oldStage}\n`
+      + `        && request.resource.data.setupStage == ${oldStage + 1}\n`
+      + `        && isVerifiedTeacher()\n`
+      + `        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))\n`
+      + `        && resource.data.teacherUid == request.auth.uid\n`
+      + `        && request.resource.data.teacherUid == request.auth.uid\n`
+      + `        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)\n`
+      + `        && ${validator}\n`
+      + `        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));\n`;
+    oldStage += 1;
+  }
+  const block = `    match /private_test_keys/{assignmentId} {\n`
+    + `      allow get: if isVerifiedTeacher()\n`
+    + `        && resource.data.teacherUid == request.auth.uid\n`
+    + `        && resource.data.assignmentId == assignmentId;\n`
+    + `      allow list: if false;\n`
+    + `      allow create: if isVerifiedTeacher()\n`
+    + `        && request.resource.data.setupStage == 1\n`
+    + `        && request.resource.data.teacherUid == request.auth.uid\n`
+    + `        && privateTestKeyCreateOk(assignmentId, request.resource.data)${createExtra}\n`
+    + `        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));\n`
+    + updates
+    + `      allow delete: if isVerifiedTeacher()\n`
+    + `        && resource.data.teacherUid == request.auth.uid\n`
+    + `        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));\n`
+    + `    }\n\n`;
+  const start = rules.indexOf('    match /private_test_keys/{assignmentId} {');
+  const end = rules.indexOf('    // Raw student answers.', start);
+  if (start < 0 || end < 0) throw new Error('key match block not found');
+  return { rules: rules.slice(0, start) + block + rules.slice(end), finalStage };
 }
+
 const variants = [
-  ['current', base],
-  ['question-chunk-1', withQuestionChunkSize(base, 1)],
-  ['question-chunk-2', withQuestionChunkSize(base, 2)],
-  ['question-chunk-3', withQuestionChunkSize(base, 3)],
-  ['question-chunk-4', withQuestionChunkSize(base, 4)],
-  ['question-chunk-5', withQuestionChunkSize(base, 5)],
-  ['compact-question-diagnostic', compactQuestions(base)],
+  { name: 'current', rules: base, stages: 2 },
+  ...[1, 2, 3, 4, 5].map((size) => ({ name: `question-chunk-${size}`, rules: withQuestionChunkSize(base, size), stages: 2 })),
+  { name: 'compact-question-diagnostic', rules: compactQuestions(base), stages: 2 },
+  ...[3, 2].map((size) => {
+    const protocol = protocolRules(base, size, false);
+    return { name: `protocol-${size}`, rules: protocol.rules, stages: protocol.finalStage };
+  }),
+  ...[3].map((size) => {
+    const protocol = protocolRules(base, size, true);
+    return { name: `protocol-${size}-create-validation`, rules: protocol.rules, stages: protocol.finalStage };
+  }),
 ];
 
-async function runVariant(name, rules, index) {
+async function runVariant(variant, index) {
+  const { name, rules, stages } = variant;
   const projectId = `demo-private-bench-${index}`;
   const env = await initializeTestEnvironment({ projectId, firestore: { rules } });
   const teacher = () => env.authenticatedContext('teacher', { email: 'teacher@aii.edu.kh', email_verified: true }).firestore();
   const results = [];
   const operation = async (label, promise) => {
     try { await promise; results.push(`${label}=OK`); }
-    catch (error) { results.push(`${label}=${String(error.message || error).replace(/\s+/g, ' ').slice(0, 180)}`); }
+    catch (error) { results.push(`${label}=${String(error.message || error).replace(/\s+/g, ' ').slice(0, 110)}`); }
   };
   try {
     await env.withSecurityRulesDisabled(async (context) => {
@@ -85,12 +143,15 @@ async function runVariant(name, rules, index) {
     const key = keyFixture(id, payload);
     const ref = doc(teacher(), 'private_test_keys', id);
     await operation('create1', setDoc(ref, { ...key, setupStage: 1 }));
-    await operation('update2', setDoc(ref, { ...key, setupStage: 2 }));
+    for (let stage = 2; stage <= stages; stage += 1) {
+      await operation(`update${stage}`, setDoc(ref, { ...key, setupStage: stage }));
+    }
     const badPayload = payloadFixture();
     badPayload.questions[0].gid = 'not-a-group';
     const bad = keyFixture(`w5-bad-${index}`, badPayload);
-    await operation('bad-create1', setDoc(doc(teacher(), 'private_test_keys', `w5-bad-${index}`), { ...bad, setupStage: 1 }));
-    await operation('bad-update2', setDoc(doc(teacher(), 'private_test_keys', `w5-bad-${index}`), { ...bad, setupStage: 2 }));
+    const badRef = doc(teacher(), 'private_test_keys', `w5-bad-${index}`);
+    await operation('bad-create1', setDoc(badRef, { ...bad, setupStage: 1 }));
+    await operation('bad-update2', setDoc(badRef, { ...bad, setupStage: 2 }));
     const nullPayload = payloadFixture();
     nullPayload.meta.icon = null;
     const nil = keyFixture(`w5-null-${index}`, nullPayload);
@@ -100,12 +161,11 @@ async function runVariant(name, rules, index) {
   } finally {
     try { await env.cleanup(); } catch { /* best effort */ }
   }
-  console.log(`BENCH ${JSON.stringify({ name, results })}`);
+  console.log(`BENCH ${JSON.stringify({ name, stages, results })}`);
 }
 
 for (let i = 0; i < variants.length; i += 1) {
-  const [name, rules] = variants[i];
-  try { await runVariant(name, rules, i); }
-  catch (error) { console.log(`BENCH ${JSON.stringify({ name, setupError: String(error.message || error).slice(0, 300) })}`); }
+  try { await runVariant(variants[i], i); }
+  catch (error) { console.log(`BENCH ${JSON.stringify({ name: variants[i].name, setupError: String(error.message || error).slice(0, 300) })}`); }
 }
 process.exitCode = 1;
