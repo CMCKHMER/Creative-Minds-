@@ -71,7 +71,7 @@ describe('repository: no readable answer key ships with the site', () => {
   });
 
   it('the dashboard bundle holds exactly one seal per page, made with the repo key', () => {
-    expect(Object.keys(bundle.seals).sort()).toEqual(pages.map((f) => f.replace(/\.html$/, '')));
+    expect(Object.keys(bundle.seals).sort()).toEqual(pages.map((f) => f.replace(/\.html$/, '')).sort());
     expect(bundle.kid).toBe(pub.kid);
     for (const file of pages) {
       const html = readFileSync(resolve(TESTS_DIR, file), 'utf8');
