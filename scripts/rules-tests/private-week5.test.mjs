@@ -110,7 +110,7 @@ function scoreFixture(assignmentId, payload) {
 }
 
 async function writeKeyStages(keyRef, key) {
-  for (let setupStage = 1; setupStage <= 4; setupStage += 1) {
+  for (let setupStage = 1; setupStage <= 8; setupStage += 1) {
     await assertSucceeds(setDoc(keyRef, { ...key, setupStage }));
   }
 }
