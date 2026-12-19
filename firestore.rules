@@ -812,7 +812,19 @@ service cloud.firestore {
     }
     function privateQuestionAtOk(p, index) {
       let q = p.questions[index];
-      return q is map;
+      return q is map
+        && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
+        && q.keys().hasAll(['gid', 'qnum', 'prompt'])
+        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
+        && q.gid in [p.groups[0].id, p.groups[1].id]
+        && q.qnum is int && q.qnum == index + 1
+        && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
+        && (!('type' in q) || q.type == 'text')
+        && (!('multi' in q) || q.multi is bool)
+        && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
+        && ((('type' in q) && q.type == 'text')
+            ? privateWrittenChoicesOk(q)
+            : privateChoicesOk(q));
     }
     function privatePayloadMetadataOk(p) {
       return p is map
@@ -890,7 +902,14 @@ service cloud.firestore {
     // stage 8; every request stays below Firestore's expression budget.
     function privateKeyPairAtOk(p, k, index) {
       let question = k[index];
-      return question is map;
+      return question is map
+        && question.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
+        && question.keys().hasAll(['gid', 'qnum', 'answer'])
+        && question.gid == p[index].gid
+        && question.qnum is int && question.qnum == index + 1
+        && privateAnswerValueOk(question.answer)
+        && ((('type' in p[index]) && p[index].type == 'text')
+            == (('type' in question) && question.type == 'text'));
     }
     function privateTestKeyStorageOk(assignmentId, d) {
       return d is map
@@ -918,9 +937,24 @@ service cloud.firestore {
       let oldD = oldResource.data;
       return privateTestKeyStorageOk(assignmentId, d)
         && oldD.teacherUid == request.auth.uid
+        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])
         && oldD.setupStage is int
         && oldD.setupStage >= 1 && oldD.setupStage <= 7
-        && d.setupStage == oldD.setupStage + 1;
+        && d.setupStage == oldD.setupStage + 1
+        && ((oldD.setupStage == 1
+              && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0))
+            || (oldD.setupStage == 2
+                && privateQuestionChunkOk(d.questionPayload, 5))
+            || (oldD.setupStage == 3
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 5))
+            || (oldD.setupStage == 4
+                && privateQuestionChunkOk(d.questionPayload, 10))
+            || (oldD.setupStage == 5
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 10))
+            || (oldD.setupStage == 6
+                && privateQuestionChunkOk(d.questionPayload, 15))
+            || (oldD.setupStage == 7
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 15)));
     }
     function privateTestKeyWriteOk(assignmentId, oldD, d) {
       return (!exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
