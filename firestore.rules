@@ -1182,17 +1182,14 @@ service cloud.firestore {
         && resource.data.teacherUid == request.auth.uid
         && resource.data.assignmentId == assignmentId;
       allow list: if false;
-      allow create: if isVerifiedTeacher()
+      allow create, update: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
         && privateTestKeySetupOk(assignmentId, request.resource.data)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeySetupOk(assignmentId, request.resource.data)
-        && resource.data.assignmentId == request.resource.data.assignmentId
-        && resource.data.testId == request.resource.data.testId
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
+        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId))
+        && (!exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+            || (resource.data.teacherUid == request.auth.uid
+                && resource.data.assignmentId == request.resource.data.assignmentId
+                && resource.data.testId == request.resource.data.testId));
       // Cleanup is valid only while the assignment does not exist. Once an
       // assignment has been created, its key is part of that live pairing and
       // cannot be deleted by the setup/error path.
