@@ -894,10 +894,9 @@ service cloud.firestore {
         || a is number
         || (a is list && a.size() > 0 && a.size() <= 20);
     }
-    // The key is written in eight stages. Each stage changes only setupStage
-    // and validates either five payload questions or five key/alignment rows,
-    // alternating the two passes. No live assignment can be created until
-    // stage 8; every request stays below Firestore's expression budget.
+    // The key is written in nine stages. The first validates metadata alone;
+    // later stages alternate five payload questions and five key/alignment
+    // rows. Only stage 9 can be paired with a live assignment.
     function privateKeyPairAtOk(p, k, index) {
       let question = k[index];
       return question is map
@@ -928,8 +927,7 @@ service cloud.firestore {
     function privateTestKeyCreateOk(assignmentId, d) {
       return privateTestKeyStorageOk(assignmentId, d)
         && d.setupStage == 1
-        && privatePayloadMetadataOk(d.questionPayload)
-        && privateQuestionChunkOk(d.questionPayload, 0);
+        && privatePayloadMetadataOk(d.questionPayload);
     }
     function privateTestKeyUpdateOk(assignmentId, oldResource, d) {
       let oldD = oldResource.data;
@@ -945,21 +943,23 @@ service cloud.firestore {
         && d.groups == oldD.groups
         && d.questions == oldD.questions
         && oldD.setupStage is int
-        && oldD.setupStage >= 1 && oldD.setupStage <= 7
+        && oldD.setupStage >= 1 && oldD.setupStage <= 8
         && d.setupStage == oldD.setupStage + 1
         && ((oldD.setupStage == 1
-              && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0))
+              && privateQuestionChunkOk(d.questionPayload, 0))
             || (oldD.setupStage == 2
-                && privateQuestionChunkOk(d.questionPayload, 5))
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0))
             || (oldD.setupStage == 3
-                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 5))
+                && privateQuestionChunkOk(d.questionPayload, 5))
             || (oldD.setupStage == 4
-                && privateQuestionChunkOk(d.questionPayload, 10))
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 5))
             || (oldD.setupStage == 5
-                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 10))
+                && privateQuestionChunkOk(d.questionPayload, 10))
             || (oldD.setupStage == 6
-                && privateQuestionChunkOk(d.questionPayload, 15))
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 10))
             || (oldD.setupStage == 7
+                && privateQuestionChunkOk(d.questionPayload, 15))
+            || (oldD.setupStage == 8
                 && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 15)));
     }
     function privateTestKeyWriteOk(assignmentId, oldD, d) {
@@ -972,7 +972,7 @@ service cloud.firestore {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
       // Every question was validated by the staged key writes, and the diff
       // rule makes the payload/key snapshot immutable after creation.
-      return key.data.setupStage == 8
+      return key.data.setupStage == 9
         && privateTestKeyStorageOk(assignmentId, key.data)
         && key.data.teacherUid == d.teacherUid
         && key.data.testId == d.testId
