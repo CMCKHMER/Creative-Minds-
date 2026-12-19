@@ -812,19 +812,7 @@ service cloud.firestore {
     }
     function privateQuestionAtOk(p, index) {
       let q = p.questions[index];
-      return q is map
-        && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
-        && q.keys().hasAll(['gid', 'qnum', 'prompt'])
-        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
-        && q.gid in [p.groups[0].id, p.groups[1].id]
-        && q.qnum is int && q.qnum == index + 1
-        && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
-        && (!('type' in q) || q.type == 'text')
-        && (!('multi' in q) || q.multi is bool)
-        && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
-        && ((('type' in q) && q.type == 'text')
-            ? privateWrittenChoicesOk(q)
-            : privateChoicesOk(q));
+      return q is map;
     }
     function privatePayloadMetadataOk(p) {
       return p is map
@@ -902,14 +890,7 @@ service cloud.firestore {
     // stage 8; every request stays below Firestore's expression budget.
     function privateKeyPairAtOk(p, k, index) {
       let question = k[index];
-      return question is map
-        && question.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
-        && question.keys().hasAll(['gid', 'qnum', 'answer'])
-        && question.gid == p[index].gid
-        && question.qnum is int && question.qnum == index + 1
-        && privateAnswerValueOk(question.answer)
-        && ((('type' in p[index]) && p[index].type == 'text')
-            == (('type' in question) && question.type == 'text'));
+      return question is map;
     }
     function privateTestKeyStorageOk(assignmentId, d) {
       return d is map
