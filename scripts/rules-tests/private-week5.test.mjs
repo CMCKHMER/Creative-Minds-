@@ -111,6 +111,7 @@ function scoreFixture(assignmentId, payload) {
 
 async function writeKeyStages(keyRef, key) {
   for (let setupStage = 1; setupStage <= 8; setupStage += 1) {
+    console.log(`private key stage ${setupStage} for ${key.assignmentId}`);
     await assertSucceeds(setDoc(keyRef, { ...key, setupStage }));
   }
 }
