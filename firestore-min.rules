@@ -812,12 +812,31 @@ service cloud.firestore {
         && submission.data.classId == assignment.data.classId
         && submission.data.studentName == d.studentName;
     }
+    function privateScoreReadOk(docId, d) {
+      let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
+      let submission = get(/databases/$(database)/documents/test_submissions/$(docId));
+      return d is map
+        && d.id is string && d.id == docId
+        && d.assignmentId is string && d.studentUid is string
+        && docId == (d.assignmentId + '__' + d.studentUid)
+        && d.teacherUid is string && d.teacherUid == request.auth.uid
+        && d.gradedBy is string && d.gradedBy == request.auth.uid
+        && privateTestDocumentOk(assignment.data)
+        && assignment.data.questionPayload is map
+        && assignment.data.questionCount == 20
+        && assignment.data.teacherUid == request.auth.uid
+        && assignment.data.testId == d.testId
+        && submission.data.assignmentId == d.assignmentId
+        && submission.data.testId == d.testId
+        && submission.data.studentUid == d.studentUid
+        && submission.data.teacherUid == request.auth.uid
+        && submission.data.classId == assignment.data.classId
+        && submission.data.studentName == d.studentName;
+    }
     match /test_scores/{docId} {
       allow get: if isVerifiedTeacher() && (
         (privateTestIdOk(resource.data.testId)
-          && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid
-          && resource.data.assignmentId is string && resource.data.studentUid is string
-          && docId == (resource.data.assignmentId + '__' + resource.data.studentUid))
+          && privateScoreReadOk(docId, resource.data))
         || (resource.data.testId is string && !privateTestIdOk(resource.data.testId)
             && (!('teacherUid' in resource.data) || resource.data.teacherUid == request.auth.uid))
       );
