@@ -23,4 +23,5 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
-      - run: npm run test:rules
+      - name: Run Firestore emulator rules tests
+        run: npm run test:rules

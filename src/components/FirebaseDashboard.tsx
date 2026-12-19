@@ -622,7 +622,7 @@ export function FirebaseDashboard() {
             the test behind a name+ID gate, invite attempts stream back with
             the full answer sheet + CSV. */}
         {isTeacher && (
-          <BiWeeklyTestsPanel />
+          <BiWeeklyTestsPanel teacherUid={teacherUid ?? undefined} classes={classes} />
         )}
 
         {/* Bi-Weekly Test Scores — simple spreadsheet export. The old private
