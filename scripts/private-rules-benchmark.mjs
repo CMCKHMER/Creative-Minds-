@@ -32,6 +32,13 @@ function keyFixture(assignmentId, payload) {
     generatedAt: new Date(now).toISOString(), assignmentId, teacherUid: 'teacher', questionPayload: payload,
   };
 }
+function assignmentFixture(assignmentId, payload) {
+  return {
+    testId: payload.testId, title: payload.meta.title, classId: 'class-a', className: 'Class A', teacherUid: 'teacher',
+    opensAt: timestamp(-60000), closesAt: timestamp(3600000), durationMinutes: 20,
+    questionPayload: payload, questionCount: 20, createdAt: new Date(now).toISOString(),
+  };
+}
 function replaceFunction(rules, name, body) {
   const pattern = new RegExp(`    function ${name}\\([^)]*\\) \\{[\\s\\S]*?\\n    \\}`);
   if (!pattern.test(rules)) throw new Error(`function not found: ${name}`);
@@ -171,16 +178,16 @@ function dynamicRules(source, size, parity = false) {
 const variants = [
   ...[1, 2].map((size) => {
     const dynamic = dynamicRules(base, size, false);
-    return { name: `combined-${size}`, rules: dynamic.rules, stages: dynamic.finalStage };
+    return { name: `combined-${size}`, rules: dynamic.rules, stages: dynamic.finalStage, isolated: size === 2 };
   }),
   ...[2].map((size) => {
     const dynamic = dynamicRules(base, size, true);
-    return { name: `parity-${size}`, rules: dynamic.rules, stages: dynamic.finalStage };
+    return { name: `parity-${size}`, rules: dynamic.rules, stages: dynamic.finalStage, isolated: false };
   }),
 ];
 
 async function runVariant(variant, index) {
-  const { name, rules, stages } = variant;
+  const { name, rules, stages, isolated = true } = variant;
   const projectId = `demo-private-bench-${index}`;
   const env = await initializeTestEnvironment({ projectId, firestore: { rules } });
   const teacher = () => env.authenticatedContext('teacher', { email: 'teacher@aii.edu.kh', email_verified: true }).firestore();
@@ -207,7 +214,7 @@ async function runVariant(variant, index) {
     const key = keyFixture(id, payload);
     const ref = doc(teacher(), 'private_test_keys', id);
     await operation('create1', setDoc(ref, { ...key, setupStage: 1 }));
-    if (name.startsWith('protocol') || name.startsWith('combined') || name.startsWith('parity')) {
+    if (isolated && (name.startsWith('protocol') || name.startsWith('combined') || name.startsWith('parity'))) {
       // Seed each old stage with rules disabled so every transition is measured
       // independently, rather than inheriting an earlier failed write.
       for (let stage = 2; stage <= stages; stage += 1) {
@@ -222,6 +229,9 @@ async function runVariant(variant, index) {
       for (let stage = 2; stage <= stages; stage += 1) {
         await operation(`update${stage}`, setDoc(ref, { ...key, setupStage: stage }));
       }
+    }
+    if (!isolated) {
+      await operation('publish', setDoc(doc(teacher(), 'test_assignments', id), assignmentFixture(id, payload)));
     }
     const badPayload = payloadFixture();
     badPayload.questions[0].gid = 'not-a-group';
