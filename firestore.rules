@@ -933,15 +933,6 @@ service cloud.firestore {
       let oldD = oldResource.data;
       return privateTestKeyStorageOk(assignmentId, d)
         && oldD.teacherUid == request.auth.uid
-        && d.testId == oldD.testId
-        && d.title == oldD.title
-        && d.get('source', '') == oldD.get('source', '')
-        && d.get('generatedAt', '') == oldD.get('generatedAt', '')
-        && d.assignmentId == oldD.assignmentId
-        && d.teacherUid == oldD.teacherUid
-        && d.questionPayload == oldD.questionPayload
-        && d.groups == oldD.groups
-        && d.questions == oldD.questions
         && oldD.setupStage is int
         && oldD.setupStage >= 1 && oldD.setupStage <= 8
         && d.setupStage == oldD.setupStage + 1
