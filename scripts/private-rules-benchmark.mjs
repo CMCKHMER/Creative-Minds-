@@ -125,7 +125,11 @@ async function runVariant(variant, index) {
   const results = [];
   const operation = async (label, promise) => {
     try { await promise; results.push(`${label}=OK`); }
-    catch (error) { results.push(`${label}=${String(error.message || error).replace(/\s+/g, ' ').slice(0, 110)}`); }
+    catch (error) {
+      const message = String(error.message || error).replace(/\s+/g, ' ');
+      const lines = [...message.matchAll(/for '(?:create|update|delete)' @ (L\d+)/g)].map((match) => match[1]);
+      results.push(`${label}=${message.includes('maximum of 1000') ? 'CAP' : 'ERR'}${lines.length ? `(${lines.join(',')})` : ` ${message.slice(0, 90)}`}`);
+    }
   };
   try {
     await env.withSecurityRulesDisabled(async (context) => {
@@ -141,8 +145,21 @@ async function runVariant(variant, index) {
     const key = keyFixture(id, payload);
     const ref = doc(teacher(), 'private_test_keys', id);
     await operation('create1', setDoc(ref, { ...key, setupStage: 1 }));
-    for (let stage = 2; stage <= stages; stage += 1) {
-      await operation(`update${stage}`, setDoc(ref, { ...key, setupStage: stage }));
+    if (name.startsWith('protocol')) {
+      // Seed each old stage with rules disabled so every transition is measured
+      // independently, rather than inheriting an earlier failed write.
+      for (let stage = 2; stage <= stages; stage += 1) {
+        const transitionId = `w5-${index}-${stage}`;
+        const transitionKey = keyFixture(transitionId, payload);
+        await env.withSecurityRulesDisabled(async (context) => {
+          await setDoc(doc(context.firestore(), 'private_test_keys', transitionId), { ...transitionKey, setupStage: stage - 1 });
+        });
+        await operation(`update${stage}`, setDoc(doc(teacher(), 'private_test_keys', transitionId), { ...transitionKey, setupStage: stage }));
+      }
+    } else {
+      for (let stage = 2; stage <= stages; stage += 1) {
+        await operation(`update${stage}`, setDoc(ref, { ...key, setupStage: stage }));
+      }
     }
     const badPayload = payloadFixture();
     badPayload.questions[0].gid = 'not-a-group';
