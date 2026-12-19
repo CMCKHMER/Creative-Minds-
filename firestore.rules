@@ -815,13 +815,11 @@ service cloud.firestore {
       return q is map
         && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
         && q.keys().hasAll(['gid', 'qnum', 'prompt'])
-        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
         && q.gid in [p.groups[0].id, p.groups[1].id]
-        && q.qnum is int && q.qnum == index + 1
-        && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
+        && q.qnum == index + 1
+        && q.prompt is string && q.prompt.size() > 0
         && (!('type' in q) || q.type == 'text')
         && (!('multi' in q) || q.multi is bool)
-        && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
         && ((('type' in q) && q.type == 'text')
             ? privateWrittenChoicesOk(q)
             : privateChoicesOk(q));
@@ -901,105 +899,69 @@ service cloud.firestore {
         || a is number
         || (a is list && a.size() > 0 && a.size() <= 20);
     }
-    // Orphan key writes need their storage shape. Full payload/key alignment
-    // is checked once, when the assignment is created.
-    function privateKeyQuestionAtOk(d, index) {
-      let q = d.questions[index];
-      return q is map
-        && q.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
-        && q.keys().hasAll(['gid', 'qnum', 'answer'])
-        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
-        && q.gid in [d.groups[0].id, d.groups[1].id]
-        && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
-        && privateAnswerValueOk(q.answer)
-        && (!('type' in q) || q.type == 'text');
+    // Validate the complete payload and its owner-only answer snapshot while
+    // the key is still an orphan. Assignment creation only needs to prove that
+    // it points at this exact snapshot; it must not repeat the nested checks.
+    function privateKeyPairAtOk(p, k, index) {
+      let question = k[index];
+      return question is map
+        && question.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
+        && question.keys().hasAll(['gid', 'qnum', 'answer'])
+        && question.gid == p[index].gid
+        && question.qnum == index + 1
+        && privateAnswerValueOk(question.answer)
+        && ((('type' in p[index]) && p[index].type == 'text')
+            == (('type' in question) && question.type == 'text'));
     }
     function privateTestKeyStorageOk(assignmentId, d) {
       return d is map
         && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid', 'questionPayload'])
         && d.keys().hasAll(['testId', 'title', 'groups', 'questions', 'assignmentId', 'teacherUid', 'questionPayload'])
-        && d.assignmentId is string && d.assignmentId == assignmentId
-        && d.teacherUid is string && d.teacherUid.size() > 0
+        && d.assignmentId == assignmentId
+        && d.teacherUid == request.auth.uid
         && privateTestIdOk(d.testId)
         && d.title is string && d.title.size() > 0 && d.title.size() <= 200
         && (!('source' in d) || d.source is string)
         && (!('generatedAt' in d) || d.generatedAt is string)
         && d.questionPayload is map
         && d.questionPayload.testId == d.testId
-        && privateGroupsOk(d.groups)
         && d.groups == d.questionPayload.groups
         && d.questions is list && d.questions.size() == 20;
     }
-    function privateTestKeySetupOk(assignmentId, d) {
-      // Validate the complete answer-free payload once, while the key is still
-      // an orphan. Assignment creation can then rely on the exact snapshot
-      // equality instead of repeating this nested validation.
-      return privateTestKeyStorageOk(assignmentId, d)
-        && privateQuestionPayloadOk(d.questionPayload);
-    }
-    function privateKeyQuestionsOk(d) {
-      return d.questions is list && d.questions.size() == 20
-        && privateKeyQuestionAtOk(d, 0)
-        && privateKeyQuestionAtOk(d, 1)
-        && privateKeyQuestionAtOk(d, 2)
-        && privateKeyQuestionAtOk(d, 3)
-        && privateKeyQuestionAtOk(d, 4)
-        && privateKeyQuestionAtOk(d, 5)
-        && privateKeyQuestionAtOk(d, 6)
-        && privateKeyQuestionAtOk(d, 7)
-        && privateKeyQuestionAtOk(d, 8)
-        && privateKeyQuestionAtOk(d, 9)
-        && privateKeyQuestionAtOk(d, 10)
-        && privateKeyQuestionAtOk(d, 11)
-        && privateKeyQuestionAtOk(d, 12)
-        && privateKeyQuestionAtOk(d, 13)
-        && privateKeyQuestionAtOk(d, 14)
-        && privateKeyQuestionAtOk(d, 15)
-        && privateKeyQuestionAtOk(d, 16)
-        && privateKeyQuestionAtOk(d, 17)
-        && privateKeyQuestionAtOk(d, 18)
-        && privateKeyQuestionAtOk(d, 19);
-    }
-    function privateQuestionPairAtOk(p, k, index) {
-      return p[index].gid == k[index].gid
-        && p[index].qnum == index + 1
-        && k[index].qnum == index + 1
-        && ((('type' in p[index]) && p[index].type == 'text')
-            == (('type' in k[index]) && k[index].type == 'text'));
-    }
     function privateKeyQuestionsAligned(p, k) {
       return p.size() == 20 && k.size() == 20
-        && privateQuestionPairAtOk(p, k, 0)
-        && privateQuestionPairAtOk(p, k, 1)
-        && privateQuestionPairAtOk(p, k, 2)
-        && privateQuestionPairAtOk(p, k, 3)
-        && privateQuestionPairAtOk(p, k, 4)
-        && privateQuestionPairAtOk(p, k, 5)
-        && privateQuestionPairAtOk(p, k, 6)
-        && privateQuestionPairAtOk(p, k, 7)
-        && privateQuestionPairAtOk(p, k, 8)
-        && privateQuestionPairAtOk(p, k, 9)
-        && privateQuestionPairAtOk(p, k, 10)
-        && privateQuestionPairAtOk(p, k, 11)
-        && privateQuestionPairAtOk(p, k, 12)
-        && privateQuestionPairAtOk(p, k, 13)
-        && privateQuestionPairAtOk(p, k, 14)
-        && privateQuestionPairAtOk(p, k, 15)
-        && privateQuestionPairAtOk(p, k, 16)
-        && privateQuestionPairAtOk(p, k, 17)
-        && privateQuestionPairAtOk(p, k, 18)
-        && privateQuestionPairAtOk(p, k, 19)
-        ;
+        && privateKeyPairAtOk(p, k, 0)
+        && privateKeyPairAtOk(p, k, 1)
+        && privateKeyPairAtOk(p, k, 2)
+        && privateKeyPairAtOk(p, k, 3)
+        && privateKeyPairAtOk(p, k, 4)
+        && privateKeyPairAtOk(p, k, 5)
+        && privateKeyPairAtOk(p, k, 6)
+        && privateKeyPairAtOk(p, k, 7)
+        && privateKeyPairAtOk(p, k, 8)
+        && privateKeyPairAtOk(p, k, 9)
+        && privateKeyPairAtOk(p, k, 10)
+        && privateKeyPairAtOk(p, k, 11)
+        && privateKeyPairAtOk(p, k, 12)
+        && privateKeyPairAtOk(p, k, 13)
+        && privateKeyPairAtOk(p, k, 14)
+        && privateKeyPairAtOk(p, k, 15)
+        && privateKeyPairAtOk(p, k, 16)
+        && privateKeyPairAtOk(p, k, 17)
+        && privateKeyPairAtOk(p, k, 18)
+        && privateKeyPairAtOk(p, k, 19);
+    }
+    function privateTestKeySetupOk(assignmentId, d) {
+      return privateTestKeyStorageOk(assignmentId, d)
+        && privateQuestionPayloadOk(d.questionPayload)
+        && privateKeyQuestionsAligned(d.questionPayload.questions, d.questions);
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
-      return privateTestKeyStorageOk(assignmentId, key.data)
-        && privateKeyQuestionsOk(key.data)
-        && key.data.assignmentId == assignmentId
+      return key.data.assignmentId == assignmentId
         && key.data.teacherUid == d.teacherUid
         && key.data.testId == d.testId
-        && key.data.questionPayload == d.questionPayload
-        && privateKeyQuestionsAligned(d.questionPayload.questions, key.data.questions);
+        && key.data.questionPayload == d.questionPayload;
     }
     function privateAssignmentKeyOk(assignmentId, d) {
       return !privateTestIdOk(d.testId) || privateAssignmentKeyRequiredOk(assignmentId, d);
