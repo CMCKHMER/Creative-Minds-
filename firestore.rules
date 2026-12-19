@@ -798,17 +798,16 @@ service cloud.firestore {
         && privateQuestionGroupOk(groups[1])
         && groups[0].id != groups[1].id;
     }
-    function privateStringListOk(items, maxSize, maxTotalSize) {
+    function privateStringListOk(items, maxSize) {
       return items is list && items.size() <= maxSize
-        && items.join('') is string
-        && items.join('').size() <= maxTotalSize;
+        && items.join('') is string;
     }
     function privateChoicesOk(q) {
-      return 'choices' in q && privateStringListOk(q.choices, 12, 120000)
+      return 'choices' in q && privateStringListOk(q.choices, 12)
         && q.choices.size() >= 2;
     }
     function privateWrittenChoicesOk(q) {
-      return !('choices' in q) || privateStringListOk(q.choices, 12, 120000);
+      return !('choices' in q) || privateStringListOk(q.choices, 12);
     }
     function privateQuestionAtOk(p, index) {
       let q = p.questions[index];
@@ -839,7 +838,7 @@ service cloud.firestore {
         && (!('instructions' in p.meta) || p.meta.instructions is string)
         && (!('transcript' in p.meta) || p.meta.transcript is string)
         && (!('audio' in p.meta) || p.meta.audio is string)
-        && (!('fields' in p.meta) || privateStringListOk(p.meta.fields, 50, 500000))
+        && (!('fields' in p.meta) || privateStringListOk(p.meta.fields, 50))
         && privateGroupsOk(p.groups)
         && p.questions is list && p.questions.size() == 20
         && privateQuestionAtOk(p, 0)
@@ -953,15 +952,15 @@ service cloud.firestore {
     }
     function privateTestKeySetupOk(assignmentId, d) {
       return privateTestKeyStorageOk(assignmentId, d)
-        && privateQuestionPayloadOk(d.questionPayload)
-        && privateKeyQuestionsAligned(d.questionPayload.questions, d.questions);
+        && privateQuestionPayloadOk(d.questionPayload);
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
-      return key.data.assignmentId == assignmentId
+      return privateTestKeyStorageOk(assignmentId, key.data)
         && key.data.teacherUid == d.teacherUid
         && key.data.testId == d.testId
-        && key.data.questionPayload == d.questionPayload;
+        && key.data.questionPayload == d.questionPayload
+        && privateKeyQuestionsAligned(d.questionPayload.questions, key.data.questions);
     }
     function privateAssignmentKeyOk(assignmentId, d) {
       return !privateTestIdOk(d.testId) || privateAssignmentKeyRequiredOk(assignmentId, d);
