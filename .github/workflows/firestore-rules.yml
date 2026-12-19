@@ -26,7 +26,7 @@ jobs:
       - name: Run rules tests with failure diagnostics
         run: |
           set +e
-          npm run test:rules > /tmp/firestore-rules-test.log 2>&1
+          npx firebase emulators:exec --project demo-cmc-enrollment-rules --only firestore "node scripts/private-rules-benchmark.mjs" > /tmp/firestore-rules-test.log 2>&1
           status=$?
           if [ "$status" -ne 0 ]; then
             rm -f /tmp/firestore-rules-log-chunk-*
