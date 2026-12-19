@@ -957,7 +957,10 @@ service cloud.firestore {
         && d.questionPayload.testId == d.testId
         && privateGroupsOk(d.groups)
         && d.groups == d.questionPayload.groups
-        && d.questions is list && d.questions.size() == 20
+        && d.questions is list && d.questions.size() == 20;
+    }
+    function privateKeyQuestionsOk(d) {
+      return d.questions is list && d.questions.size() == 20
         && privateKeyQuestionAtOk(d, 0)
         && privateKeyQuestionAtOk(d, 1)
         && privateKeyQuestionAtOk(d, 2)
@@ -977,8 +980,7 @@ service cloud.firestore {
         && privateKeyQuestionAtOk(d, 16)
         && privateKeyQuestionAtOk(d, 17)
         && privateKeyQuestionAtOk(d, 18)
-        && privateKeyQuestionAtOk(d, 19)
-        ;
+        && privateKeyQuestionAtOk(d, 19);
     }
     function privateQuestionPairAtOk(p, k, index) {
       return p[index].gid == k[index].gid
@@ -1014,6 +1016,7 @@ service cloud.firestore {
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
       return privateTestKeyStorageOk(assignmentId, key.data)
+        && privateKeyQuestionsOk(key.data)
         && key.data.assignmentId == assignmentId
         && key.data.teacherUid == d.teacherUid
         && key.data.testId == d.testId
