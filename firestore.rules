@@ -940,24 +940,26 @@ service cloud.firestore {
         && oldD.setupStage is int
         && oldD.setupStage >= 1 && oldD.setupStage <= 7
         && d.setupStage == oldD.setupStage + 1
-        && (oldD.setupStage == 1
-            ? privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0)
-            : oldD.setupStage == 2
-                ? privateQuestionChunkOk(d.questionPayload, 5)
-                : oldD.setupStage == 3
-                    ? privateKeyChunkAligned(d.questionPayload.questions, d.questions, 5)
-                    : oldD.setupStage == 4
-                        ? privateQuestionChunkOk(d.questionPayload, 10)
-                        : oldD.setupStage == 5
-                            ? privateKeyChunkAligned(d.questionPayload.questions, d.questions, 10)
-                            : oldD.setupStage == 6
-                                ? privateQuestionChunkOk(d.questionPayload, 15)
-                                : privateKeyChunkAligned(d.questionPayload.questions, d.questions, 15));
+        && ((oldD.setupStage == 1
+              && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 0))
+            || (oldD.setupStage == 2
+                && privateQuestionChunkOk(d.questionPayload, 5))
+            || (oldD.setupStage == 3
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 5))
+            || (oldD.setupStage == 4
+                && privateQuestionChunkOk(d.questionPayload, 10))
+            || (oldD.setupStage == 5
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 10))
+            || (oldD.setupStage == 6
+                && privateQuestionChunkOk(d.questionPayload, 15))
+            || (oldD.setupStage == 7
+                && privateKeyChunkAligned(d.questionPayload.questions, d.questions, 15)));
     }
     function privateTestKeyWriteOk(assignmentId, oldD, d) {
-      return !exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        ? privateTestKeyCreateOk(assignmentId, d)
-        : privateTestKeyUpdateOk(assignmentId, oldD, d);
+      return (!exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+              && privateTestKeyCreateOk(assignmentId, d))
+        || (exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+            && privateTestKeyUpdateOk(assignmentId, oldD, d));
     }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
