@@ -954,6 +954,11 @@ service cloud.firestore {
                                 ? privateQuestionChunkOk(d.questionPayload, 15)
                                 : privateKeyChunkAligned(d.questionPayload.questions, d.questions, 15));
     }
+    function privateTestKeyWriteOk(assignmentId, oldD, d) {
+      return !exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
+        ? privateTestKeyCreateOk(assignmentId, d)
+        : privateTestKeyUpdateOk(assignmentId, oldD, d);
+    }
     function privateAssignmentKeyRequiredOk(assignmentId, d) {
       let key = get(/databases/$(database)/documents/private_test_keys/$(assignmentId));
       // Every question was validated by the staged key writes, and the diff
@@ -1145,14 +1150,9 @@ service cloud.firestore {
         && resource.data.teacherUid == request.auth.uid
         && resource.data.assignmentId == assignmentId;
       allow list: if false;
-      allow create: if isVerifiedTeacher()
+      allow create, update: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyCreateOk(assignmentId, request.resource.data)
-        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
-        && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateTestKeyUpdateOk(assignmentId, resource.data, request.resource.data)
+        && privateTestKeyWriteOk(assignmentId, resource, request.resource.data)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
       // Cleanup is valid only while the assignment does not exist. Once an
       // assignment has been created, its key is part of that live pairing and
