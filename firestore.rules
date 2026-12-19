@@ -798,45 +798,17 @@ service cloud.firestore {
         && privateQuestionGroupOk(groups[1])
         && groups[0].id != groups[1].id;
     }
-    function privateStringAtOk(items, index) {
-      return index >= items.size() || (items[index] is string && items[index].size() <= 10000);
-    }
     function privateStringListOk(items, maxSize, maxTotalSize) {
       return items is list && items.size() <= maxSize
         && items.join('') is string
         && items.join('').size() <= maxTotalSize;
     }
     function privateChoicesOk(q) {
-      return 'choices' in q && q.choices is list && q.choices.size() >= 2 && q.choices.size() <= 12
-        && privateStringAtOk(q.choices, 0)
-        && privateStringAtOk(q.choices, 1)
-        && privateStringAtOk(q.choices, 2)
-        && privateStringAtOk(q.choices, 3)
-        && privateStringAtOk(q.choices, 4)
-        && privateStringAtOk(q.choices, 5)
-        && privateStringAtOk(q.choices, 6)
-        && privateStringAtOk(q.choices, 7)
-        && privateStringAtOk(q.choices, 8)
-        && privateStringAtOk(q.choices, 9)
-        && privateStringAtOk(q.choices, 10)
-        && privateStringAtOk(q.choices, 11)
-        ;
+      return 'choices' in q && privateStringListOk(q.choices, 12, 120000)
+        && q.choices.size() >= 2;
     }
     function privateWrittenChoicesOk(q) {
-      return !('choices' in q) || (q.choices is list && q.choices.size() <= 12
-        && privateStringAtOk(q.choices, 0)
-        && privateStringAtOk(q.choices, 1)
-        && privateStringAtOk(q.choices, 2)
-        && privateStringAtOk(q.choices, 3)
-        && privateStringAtOk(q.choices, 4)
-        && privateStringAtOk(q.choices, 5)
-        && privateStringAtOk(q.choices, 6)
-        && privateStringAtOk(q.choices, 7)
-        && privateStringAtOk(q.choices, 8)
-        && privateStringAtOk(q.choices, 9)
-        && privateStringAtOk(q.choices, 10)
-        && privateStringAtOk(q.choices, 11)
-        );
+      return !('choices' in q) || privateStringListOk(q.choices, 12, 120000);
     }
     function privateQuestionAtOk(p, index) {
       let q = p.questions[index];
