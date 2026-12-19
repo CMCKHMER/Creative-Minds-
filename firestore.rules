@@ -1296,7 +1296,7 @@ service cloud.firestore {
 
     function privateScoreDataOk(docId, d) {
       return d is map
-        && d.keys().size() == 12
+        && d.keys().size() == 13
         && d.id is string && d.id == docId
         && d.assignmentId is string && d.assignmentId.size() > 0
         && d.studentUid is string && d.studentUid.size() > 0
