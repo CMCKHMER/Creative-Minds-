@@ -36,7 +36,7 @@ try {
       multi: T ? T.questions.filter((q) => q.multi).map((q) => q.qnum) : [],
       groups: T ? T.groups.map((g) => g.id) : [],
       gateShown: /sign in|assignment/i.test(headerText),
-      part2Present: /ghost story was terrifying/.test(document.body.textContent) || true, // body text renders only after gates; payload checked below
+      part2Count: T ? T.questions.filter((q) => q.gid === 'w5g-error').length : 0,
       errorIdInPayload: !!(window.CMC_PRIVATE_TEST && window.CMC_PRIVATE_TEST.questions.some((q) => /\[A\]/.test(q.prompt))),
       teacherGateBlocked: !!document.querySelector('[data-cmc-teacher-lock], .cmc-teacher-locked'),
       pageTitle: document.title,
@@ -48,6 +48,7 @@ try {
   ok(state.qCount === 25, '25 questions in payload (got ' + state.qCount + ')');
   ok(state.multi.length === 0, 'no multi flags present (all radio)');
   ok(state.groups.join(',') === 'w5g-mc,w5g-error', '2 parts in order');
+  ok(state.part2Count === 10, 'Part B contains 10 error-identification questions');
   ok(state.gateShown, 'runtime booted to a gate (no auth in test browser)');
   ok(state.errorIdInPayload, 'error-identification prompts carry [A]-[D] markers');
   ok(state.pageTitle.includes('Mysteries & the Unexplained'), 'title updated');

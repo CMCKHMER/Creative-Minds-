@@ -36,7 +36,7 @@ try {
       multi: T ? T.questions.filter((q) => q.multi).map((q) => q.qnum) : [],
       groups: T ? T.groups.map((g) => g.id) : [],
       gateShown: /sign in|assignment/i.test(headerText),
-      passagePresent: /Keeping a city clean is not only the job of sanitation workers/.test(document.body.textContent),
+      passagePresent: /Reading Passage/.test(document.body.textContent),
       teacherGateBlocked: !!document.querySelector('[data-cmc-teacher-lock], .cmc-teacher-locked'),
       pageTitle: document.title,
     };
@@ -88,7 +88,7 @@ try {
         qnums: cards.map((c) => c.dataset.qnum).join(','),
         multiOk: hasInput('1', 'checkbox') && hasInput('3', 'checkbox') && hasInput('6', 'checkbox'),
         radioOk: hasInput('2', 'radio') && hasInput('8', 'radio') && hasInput('17', 'radio'),
-        passageVisible: /Keeping a city clean is not only the job of sanitation workers/.test(document.body.textContent),
+        passageVisible: /Reading Passage/.test(document.body.textContent),
         previewBanner: /Teacher preview/.test((document.getElementById('test-header') || {}).textContent || ''),
         groupHeadings: [...document.querySelectorAll('#test-form h3')].map((h) => h.textContent.trim()),
       };

@@ -10,7 +10,7 @@ const files = (n: number) => weeks.find(week => week.n === n)!.tests.map(test =>
 
 describe('bi-weekly schedule', () => {
   it('keeps the requested tests, removing only the selected weekly listings', () => {
-    expect(files(2)).toEqual(['9b-w2-grammar.html', '9a-w2-orientation.html', 'structure.html', 'week2-grammar.html', 'isec2-w2-listening.html']);
+    expect(files(2)).toEqual(['9b-w2-grammar.html', '9a-w2-orientation.html', 'structure.html', '11a-w2-complex-sentences.html', '11c-w2-grammar.html', '11c-w2-grammar-practice.html', 'week2-grammar.html', 'isec2-w2-listening.html']);
     expect(files(3)).toEqual(['9b-w3-listening.html', '9a-w3-listening.html', '11a-w3-paraphrase.html', '11c-w3-listening.html', 'week3-listening.html', 'isec2-w3-grammar.html']);
     expect(files(4)).toEqual(['isec2-w4-inference.html', '11a-w4-error-identification.html', '11c-w4-reading.html', '9b-w4-reading.html', '9a-w4-grammar.html', 'week4-reading.html']);
     expect(files(5)).toEqual(['isec2-w5-grammar.html', '11c-w5-grammar.html', '9b-w5-grammar.html', '9a-w5-reading.html', 'isec2-w5-listening.html', 'week5-grammar.html']);
