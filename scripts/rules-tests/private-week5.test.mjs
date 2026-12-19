@@ -227,6 +227,15 @@ test('private scores require the owning teacher and matching submission', async 
     ...score, id: `${assignmentId}__other`, studentUid: 'other', teacherUid: 'other-teacher', gradedBy: 'other-teacher',
   }));
   await assertFails(setDoc(scoreRef, { ...score, testId: 'biweek-legacy' }));
+
+  // Simulate legacy/corrupt data that the write rules would reject. A read
+  // must still require its assignment and submission, not just a stamped owner.
+  const orphan = await seedAssignment('score-orphan-read');
+  const orphanScore = scoreFixture(orphan.assignmentId, orphan.payload);
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'test_scores', orphanScore.id), orphanScore);
+  });
+  await assertFails(getDoc(doc(teacher(), 'test_scores', orphanScore.id)));
 });
 
 test('orphan keys can be cleaned up but live keys cannot', async () => {
