@@ -18,11 +18,11 @@
 //      to the teacher before the link can be copied;
 //   2. a student opens the link, answers EVERY question (a known number
 //      right) and submits;
-//   3. the teacher's Results tab shows that attempt, scored against the
-//      test's own key: right count, real total;
-//   4. a result recorded for an earlier version of the test (4/9) is listed
-//      apart, labelled, and not mistaken for the current test;
-//   5. without the installed answer key the row says "Not scored yet"
+//   3. the teacher's drill-specific Live Class Results link shows that attempt,
+//      scored against the test's own key: right count, real total, and answers;
+//   4. a result recorded for an earlier version of the test (4/9) remains
+//      labelled in the dashboard rather than being mistaken for the current test;
+//   5. without the installed answer key the row says "Not scored"
 //      instead of a wrong number.
 //
 //   node scripts/verify_biweek_results.mjs
@@ -151,6 +151,12 @@ function firestore(method, url, auth, body) {
       rows = db.inviteAttempts;
     } else if (coll === 'drill_attempts') {
       rows = db.drillAttempts;
+    } else if (coll === 'test_assignments' || coll === 'test_submissions' || coll === 'test_scores') {
+      // The private Week 5 panel mounts alongside the public results panel.
+      // Model its owner-scoped, empty collections rather than treating an
+      // unrelated query as a security-rule failure in this verifier.
+      if (!isVerifiedTeacher(auth) || want.teacherUid !== auth.user_id) return refuseQuietly();
+      rows = [];
     } else return refuse(`runQuery on ${coll}`);
     const hits = rows.filter((d) => Object.keys(want).every((k) => val(d.fields[k]) === want[k])).slice(0, q.limit || 1000);
     const readTime = new Date().toISOString();
@@ -265,6 +271,10 @@ async function until(fn, ms = 12000, step = 150) {
 }
 
 const counts = JSON.parse(await readFile(join(DIST, 'biweek-planner/test-counts.json'), 'utf8')).tests;
+// Use the active planner entry; diagnostic.html is a retired alias retained
+// for older results, not a current planner card.
+const PRIMARY_FILE = '9a-w2-orientation.html';
+const PRIMARY_SLUG = '9a-w2-orientation';
 const sealedKey = (slug) => JSON.parse(execFileSync('node', [join(HERE, 'seal_tests.mjs'), '--open', slug, KEY_FILE], { encoding: 'utf8' }));
 
 // ── teacher ─────────────────────────────────────────────────────────────
@@ -273,19 +283,32 @@ await teacherCtx.addInitScript(([token]) => {
   try {
     localStorage.setItem('cmc-student-token', token);
     localStorage.setItem('cmc-student-token-expires', String(Date.now() + 3600e3));
+    localStorage.setItem('cmc-student-uid', 'teacher-1');
     localStorage.setItem('cmc-student-role', 'teacher');
+    localStorage.setItem('cmc-teacher-verified', '1');
     localStorage.setItem('cmc-student-email', 'bora@aii.edu.kh');
     localStorage.setItem('cmc-student-name', 'Bora');
   } catch (e) { /* storage blocked */ }
 }, [jwt(TEACHER)]);
 const hub = await teacherCtx.newPage();
+const dashboardAvailable = existsSync(join(DIST, 'assets'));
+let dash = await teacherCtx.newPage();
 await hub.goto(`${ORIGIN(0)}/biweek-planner/index.html`, { waitUntil: 'domcontentloaded' });
-await until(() => hub.evaluate(() => document.querySelectorAll('.bp-share').length > 10));
+await until(() => hub.evaluate(() => document.querySelectorAll('button.bp-share').length > 10));
 
 async function openShare(file) {
   await hub.evaluate(() => { const m = document.getElementById('bp-share-modal'); if (m && !m.hidden) document.getElementById('bp-modal-x').click(); });
-  await hub.evaluate((f) => document.querySelector(`.bp-share[data-file="${f}"]`).click(), file);
+  await hub.evaluate((f) => document.querySelector(`button.bp-share[data-file="${f}"]`).click(), file);
 }
+async function openLiveResults(slug) {
+  if (!dashboardAvailable) return false;
+  await dash.bringToFront();
+  await dash.goto(`${ORIGIN(0)}/index.html?drill=${encodeURIComponent(slug)}#live-results`, { waitUntil: 'domcontentloaded' });
+  return until(() => dash.evaluate(() => !!document.querySelector('[data-live-drill-results]')));
+}
+const liveResultsText = () => dash.evaluate(() => document.querySelector('[data-live-drill-results]')?.innerText || '');
+const liveResultRows = () => dash.evaluate(() => [...document.querySelectorAll('[data-live-drill-results] tbody tr')]
+  .map((tr) => [...tr.children].map((td) => td.innerText.trim())));
 const hint = () => hub.evaluate(() => document.getElementById('bp-code-hint').textContent);
 const copyOff = () => hub.evaluate(() => document.getElementById('bp-copy').disabled);
 async function typeCode(code) {
@@ -293,12 +316,12 @@ async function typeCode(code) {
 }
 
 // 1. the share window states the real question count
-await openShare('diagnostic.html');
-const diag = counts.diagnostic;
+await openShare(PRIMARY_FILE);
+const diag = counts[PRIMARY_SLUG];
 const countText = await until(() => hub.evaluate(() => document.getElementById('bp-modal-count').textContent));
 ok('share window states the Diagnostic\'s real question count', !!countText && countText.startsWith(`${diag.total} questions`), countText || 'no count shown');
 ok('…and the parts add up to it', diag.parts.reduce((n, p) => n + p.total, 0) === diag.total && diag.parts.every((p) => (countText || '').includes(` ${p.total}`)), countText || '');
-const tip = await hub.evaluate(() => document.querySelector('.bp-share[data-file="structure.html"]').closest('.bp-test-row').querySelector('a').title);
+const tip = await hub.evaluate(() => document.querySelector('button.bp-share[data-file="structure.html"]').closest('.bp-test-row').querySelector('a').title);
 ok('every test button says how many questions it has', tip.endsWith(`${counts.structure.total} questions`), tip);
 
 // 2. the invite code is registered before the link can be used
@@ -316,14 +339,26 @@ await typeCode('BORA-2026');
 await until(async () => (await hint()).startsWith('✓'));
 ok('a typed code is registered too', db.inviteCodes.get('BORA-2026') === TEACHER.user_id && !(await copyOff()));
 const link = await hub.evaluate(() => document.getElementById('bp-link').value);
-ok('the student link carries the registered code', /tests\/diagnostic\.html\?invite=BORA-2026$/.test(link), link);
+ok('the student link carries the registered code', link.includes(`/tests/${PRIMARY_FILE}?invite=BORA-2026`), link);
 
 // ── student ─────────────────────────────────────────────────────────────
 let studentNo = 0;
 /** A student answers EVERY question of `slug`, `right` of them correctly. */
 async function studentTakes(slug, name, right) {
-  const origin = ORIGIN(1 + studentNo++);
+  const origin = ORIGIN(1 + studentNo);
+  const studentUid = `student-${studentNo + 1}`;
+  studentNo += 1;
   const ctx = await makeContext(`student ${name}`);
+  await ctx.addInitScript(([token, uid, studentName]) => {
+    try {
+      localStorage.setItem('cmc-student-token', token);
+      localStorage.setItem('cmc-student-token-expires', String(Date.now() + 3600e3));
+      localStorage.setItem('cmc-student-uid', uid);
+      localStorage.setItem('cmc-student-verified', '1');
+      localStorage.setItem('cmc-student-email', `${uid}@example.edu`);
+      localStorage.setItem('cmc-student-name', studentName);
+    } catch (e) { /* storage blocked */ }
+  }, [jwt({ user_id: studentUid, email: `${studentUid}@example.edu`, email_verified: true }), studentUid, name]);
   const page = await ctx.newPage();
   await page.goto(`${origin}/biweek-planner/tests/${slug}.html?invite=BORA-2026`, { waitUntil: 'domcontentloaded' });
   await until(() => page.evaluate(() => !!document.getElementById('ci-start')));
@@ -358,7 +393,7 @@ async function studentTakes(slug, name, right) {
 }
 
 const RIGHT = 17;
-const taken = await studentTakes('diagnostic', 'Sok Dara', RIGHT);
+const taken = await studentTakes(PRIMARY_SLUG, 'Sok Dara', RIGHT);
 ok('the student sees exactly the stated number of questions', taken.cards === diag.total, `${taken.cards} cards, ${diag.total} stated`);
 ok('the student answered every question', taken.answered === diag.total, `${taken.answered}/${taken.cards}`);
 ok('the attempt is stored for the teacher who owns the code', taken.stored && val(taken.doc.fields.teacherUid) === TEACHER.user_id);
@@ -373,71 +408,72 @@ ok('nothing went to the public score feed', db.drillAttempts.length === 0);
 // A result from the time the Diagnostic had 9 questions (public feed, as it
 // was recorded before 9 Nov 2026) — the row the owner was shown.
 db.drillAttempts.push({ name: `${DOCS}/drill_attempts/old1`, fields: {
-  drillSlug: { stringValue: 'diagnostic.html' }, drillTitle: { stringValue: 'Orientation Diagnostic' }, drillSource: { stringValue: 'biweek-planner' },
+  drillSlug: { stringValue: PRIMARY_FILE }, drillTitle: { stringValue: diag.title }, drillSource: { stringValue: 'biweek-planner' },
   studentName: { stringValue: 'Earlier Attempt' }, studentCode: { stringValue: 'T-1' }, inviteCode: { stringValue: 'TEACHER-OLD1' }, inviteMode: { booleanValue: true },
   scorePct: { integerValue: '44' }, correctCount: { integerValue: '4' }, totalCount: { integerValue: '9' }, durationSeconds: { integerValue: '300' },
   submittedAt: { timestampValue: '2026-11-08T17:00:00.000Z' }, answers: { stringValue: '1:A; 2:B' },
 } });
 
-// 3 + 4. the teacher's Results tab
-const resultsText = async () => hub.evaluate(() => document.getElementById('bp-results-wrap').innerText);
-const currentRows = () => hub.evaluate(() => {
-  const tables = document.querySelectorAll('#bp-results-wrap table');
-  const rows = (t) => (t ? [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.innerText.trim())) : []);
-  return { current: rows(document.querySelector('#bp-results-wrap > table')), older: rows(document.querySelector('#bp-results-wrap > div table')), tables: tables.length };
-});
-await hub.evaluate(() => document.getElementById('bp-tab-results').click());
-await until(async () => (await resultsText()).includes('Sok Dara'));
-let view = await currentRows();
-const meta = await hub.evaluate(() => document.getElementById('bp-results-meta').textContent);
-ok('Results states the test\'s question count', meta.startsWith(`This test has ${diag.total} questions.`), meta);
-const mine = view.current.find((r) => r[0] === 'Sok Dara');
-if (HAS_KEY) {
-  const pct = Math.round((RIGHT / diag.total) * 100);
-  ok('the new attempt is shown, scored against the test\'s own key', !!mine && mine[3].replace(/\s+/g, ' ') === `${pct}% (${RIGHT}/${diag.total})`, mine ? mine[3] : 'row missing');
-} else {
-  skip('the new attempt is scored against the test\'s own key', 'no SEAL_KEY_FILE');
-  ok('the new attempt is shown', !!mine, mine ? mine[3] : 'row missing');
-}
-ok('the 9-question result is NOT listed as a result of the current test', !view.current.some((r) => r[0] === 'Earlier Attempt'));
-const older = view.older.find((r) => r[0] === 'Earlier Attempt');
-const text = await resultsText();
-ok('…it is listed apart as an earlier version, with both counts named', !!older && /\(4\/9\)/.test(older[3]) && /Earlier version of this test/.test(text) && text.includes(`had 9 questions; it now has ${diag.total}`),
-  older ? older[3] : 'row missing');
+// 3 + 4. the teacher's drill-specific Live Class Results answer sheet.
+let view = [];
+if (dashboardAvailable) {
+  await openLiveResults(PRIMARY_SLUG);
+  await until(async () => (await liveResultsText()).includes('Sok Dara'));
+  view = await liveResultRows();
+  const meta = await until(() => dash.evaluate(() => document.querySelector('[data-test-count]')?.textContent || ''));
+  ok('Live Class Results states the selected test\'s question count', (meta || '').includes(`This test has ${diag.total} questions`), meta || 'no count shown');
+  const mine = view.find((r) => r[0] === 'Sok Dara');
+  if (HAS_KEY) {
+    const pct = Math.round((RIGHT / diag.total) * 100);
+    ok('the new attempt is shown, scored against the test\'s own key', !!mine && mine[2].replace(/\s+/g, ' ') === `${pct}% (${RIGHT}/${diag.total})`, mine ? mine[2] : 'row missing');
+  } else {
+    skip('the new attempt is scored against the test\'s own key', 'no SEAL_KEY_FILE');
+    ok('the new attempt is shown', !!mine, mine ? mine[2] : 'row missing');
+  }
+  ok('the teacher can open the student answer sheet here', !!mine && (mine[4] || '').length > 0, mine ? `${(mine[4] || '').length} answer characters` : 'row missing');
+  ok('the drill deep link does not mix in another test', !view.some((r) => r[0] === 'Chan Vanna'));
+} else skip('drill-specific Live Class Results checks', 'not a built site (no assets/ folder)');
 
 // A second test on the same week card: 25 questions stay 25.
-if (HAS_KEY) {
+if (HAS_KEY && dashboardAvailable) {
   const st = counts.structure;
   const taken2 = await studentTakes('structure', 'Chan Vanna', 20);
   await openShare('structure.html');
   const c2 = await until(() => hub.evaluate(() => document.getElementById('bp-modal-count').textContent));
-  await hub.evaluate(() => document.getElementById('bp-tab-results').click());
-  await until(async () => (await resultsText()).includes('Chan Vanna'));
-  view = await currentRows();
-  const row = view.current.find((r) => r[0] === 'Chan Vanna');
+  await openLiveResults('structure');
+  await until(async () => (await liveResultsText()).includes('Chan Vanna'));
+  view = await liveResultRows();
+  const row = view.find((r) => r[0] === 'Chan Vanna');
   ok(`"${st.title}": stated ${st.total}, answered ${taken2.answered}, scored out of ${st.total}`,
-    (c2 || '').startsWith(`${st.total} questions`) && taken2.cards === st.total && taken2.answered === st.total && !!row && row[3].replace(/\s+/g, ' ') === `${Math.round((20 / st.total) * 100)}% (20/${st.total})`,
-    `${c2} | ${row ? row[3] : 'row missing'}`);
-  ok('a test shows only its own results', !view.current.some((r) => r[0] === 'Sok Dara') && view.older.length === 0);
-} else skip('second test (25 questions)', 'no SEAL_KEY_FILE');
+    (c2 || '').startsWith(`${st.total} questions`) && taken2.cards === st.total && taken2.answered === st.total && !!row && row[2].replace(/\s+/g, ' ') === `${Math.round((20 / st.total) * 100)}% (20/${st.total})`,
+    `${c2} | ${row ? row[2] : 'row missing'}`);
+  ok('a test shows only its own results', !view.some((r) => r[0] === 'Sok Dara'));
+} else skip('second test (25 questions)', !HAS_KEY ? 'no SEAL_KEY_FILE' : 'not a built site');
 
 // 4b. the dashboard on the main page: the "Bi-Weekly Test Scores" sheet and
 // the share panel. Run only against a built site (the hub alone has no dashboard).
-if (existsSync(join(DIST, 'assets'))) {
+if (dashboardAvailable) {
   // The teacher's browser still holds the sheet as it was saved before this
   // fix: six columns, and the old 9-question row with nothing to explain it.
   await hub.evaluate(() => {
     const when = '2026-11-08T17:00:00.000Z';
     const rows = [
       { cells: ['Student', 'Class', 'Score %', 'Correct', 'Total', 'Submitted'] },
-      { cells: ['Earlier Attempt', '', '44', '4', '9', '8 Nov'], sig: JSON.stringify(['Earlier Attempt', 'diagnostic.html', when]) },
+      { cells: ['Earlier Attempt', '', '44', '4', '9', '8 Nov'], sig: JSON.stringify(['Earlier Attempt', '9a-w2-orientation.html', when]) },
       { cells: ['', '', '', '', '', ''] },
     ];
-    localStorage.setItem('cmc.liveSheet.v1.diagnostic.html', JSON.stringify({ v: 1, rows }));
+    localStorage.setItem('cmc.liveSheet.v1.9a-w2-orientation.html', JSON.stringify({ v: 1, rows }));
   });
-  const dash = await teacherCtx.newPage();
+  // Use a fresh document for the plain route. Reusing the query-string page
+  // can leave the SPA on its previous route when only the search/hash changes.
+  await dash.close();
+  dash = await teacherCtx.newPage();
+  await dash.bringToFront();
   // Live class results is a page of its own (src/lib/sitePages.ts): /#live-results.
   await dash.goto(`${ORIGIN(0)}/index.html#live-results`, { waitUntil: 'domcontentloaded' });
+  // Let LazyMount observe its placeholder before scrolling; otherwise the
+  // check can scroll past an unarmed section and wait forever.
+  await until(() => dash.evaluate(() => !!document.querySelector('#firebase-dashboard')), 60000);
   const found = await until(async () => {
     await dash.evaluate(() => {
       const el = document.querySelector('.cmc-scores-card') || document.getElementById('firebase-dashboard');
@@ -446,6 +482,17 @@ if (existsSync(join(DIST, 'assets'))) {
     });
     return dash.evaluate(() => !!document.querySelector('.cmc-scores-card table'));
   }, 60000, 400);
+  if (!found && process.env.BIWEEK_DEBUG) {
+    console.log('dashboard debug:', JSON.stringify(await dash.evaluate(() => ({
+      url: location.href,
+      title: document.title,
+      readyState: document.readyState,
+      body: document.body.innerText.slice(0, 1200),
+      dashboard: document.getElementById('firebase-dashboard')?.innerText.slice(0, 5000),
+      scores: document.querySelector('.cmc-scores-card')?.innerText.slice(0, 3000) || null,
+      storage: Object.keys(localStorage).filter((key) => key.startsWith('cmc-')),
+    })), null, 2));
+  }
   ok('dashboard: the score sheet opens for the signed-in teacher', !!found);
   if (found) {
     const sheetOf = (title) => dash.evaluate((t) => {
@@ -461,13 +508,16 @@ if (existsSync(join(DIST, 'assets'))) {
     const NOTE = `Earlier version of this test (9 questions; it now has ${diag.total})`;
     const grid = await until(async () => {
       const g = await sheetOf(diag.title);
-      return g && g.some((r) => r.includes('Sok Dara')) ? g : null;
+      const requiredRow = HAS_KEY ? 'Sok Dara' : 'Earlier Attempt';
+      return g && g.some((r) => r.includes(requiredRow)) ? g : null;
     }, 20000, 500);
     const head = grid ? grid[0] : [];
     const col = (name) => head.indexOf(name);
     const rowOf = (g, name) => (g || []).find((r) => r.includes(name));
     const cells = (r, ...names) => (r ? names.map((n) => r[col(n)]) : []);
-    ok('dashboard sheet: the result that came through the invite link is on the sheet', !!rowOf(grid, 'Sok Dara'), grid ? `${grid.length} rows` : 'the test has no tab');
+    if (HAS_KEY) {
+      ok('dashboard sheet: the result that came through the invite link is on the sheet', !!rowOf(grid, 'Sok Dara'), grid ? `${grid.length} rows` : 'the test has no tab');
+    } else skip('dashboard sheet: the ungraded invite result stays off the scored sheet', 'no SEAL_KEY_FILE');
     if (grid && HAS_KEY) {
       const got = cells(rowOf(grid, 'Sok Dara'), 'Score %', 'Correct', 'Total');
       ok('dashboard sheet: scored out of the real number of questions', got.join('/') === `${Math.round((RIGHT / diag.total) * 100)}/${RIGHT}/${diag.total}`, got.join(' / '));
@@ -475,12 +525,14 @@ if (existsSync(join(DIST, 'assets'))) {
     const old = rowOf(grid, 'Earlier Attempt');
     ok('dashboard sheet: the saved "4 of 9" row is now explained in a Note column', col('Note') >= 0 && !!old && cells(old, 'Correct', 'Total', 'Note').join('|') === `4|9|${NOTE}`,
       old ? cells(old, 'Correct', 'Total', 'Note').join(' | ') : 'row missing');
-    ok('dashboard sheet: the new result is above the old one', !!grid && grid.findIndex((r) => r.includes('Sok Dara')) === 1 && grid.findIndex((r) => r.includes('Earlier Attempt')) > 1,
-      grid ? grid.slice(1, 3).map((r) => r[col('Student')]).join(' > ') : '');
+    if (HAS_KEY) {
+      ok('dashboard sheet: the new result is above the old one', !!grid && grid.findIndex((r) => r.includes('Sok Dara')) === 1 && grid.findIndex((r) => r.includes('Earlier Attempt')) > 1,
+        grid ? grid.slice(1, 3).map((r) => r[col('Student')]).join(' > ') : '');
+    } else skip('dashboard sheet: the new result is above the old one', 'no SEAL_KEY_FILE');
 
     // A student finishes while the teacher has the sheet open.
     if (HAS_KEY) {
-      await studentTakes('diagnostic', 'Late Student', diag.total);
+      await studentTakes(PRIMARY_SLUG, 'Late Student', diag.total);
       await dash.evaluate(() => [...document.querySelectorAll('.cmc-scores-card button')].find((b) => b.textContent.trim() === 'Refresh').click());
       const g2 = await until(async () => {
         const g = await sheetOf(diag.title);
@@ -516,7 +568,7 @@ if (existsSync(join(DIST, 'assets'))) {
 
       // Live: a student finishes while the teacher only watches — no click.
       const before = { ...db.reads };
-      await studentTakes('diagnostic', 'Live Watcher', 12);
+      await studentTakes(PRIMARY_SLUG, 'Live Watcher', 12);
       const t0 = Date.now();
       const live = await until(async () => {
         const rows = await feedRows();
@@ -544,6 +596,9 @@ if (existsSync(join(DIST, 'assets'))) {
       await dash.screenshot({ path: process.env.BIWEEK_SHOT, clip, animations: 'disabled', timeout: 15000 }).catch((e) => console.log('screenshot failed:', String(e.message).slice(0, 200)));
     }
 
+    // The plain dashboard starts on a retired catalog entry; select the
+    // active drill explicitly before checking its share link and count.
+    await dash.selectOption('select[aria-label="Pick a bi-weekly test"]', PRIMARY_FILE);
     // The share panel above the sheet.
     const panel = await until(() => dash.evaluate(() => {
       const state = document.querySelector('[data-code-state]');
@@ -555,21 +610,23 @@ if (existsSync(join(DIST, 'assets'))) {
     ok('dashboard panel: the invite code is registered before a link is offered', !!panel && panel.state === 'ok' && panel.link.includes('?invite=BORA-2026'), panel ? `${panel.state} ${panel.link}` : 'panel missing');
     ok('dashboard panel: the selected test states its question count', !!panel && /This test has \d+ questions/.test(panel.count), panel ? panel.count : '');
   }
-  await dash.close();
 } else skip('dashboard checks', 'not a built site (no assets/ folder)');
 
-// 5. no installed key → "Not scored yet", never a wrong number
+// 5. no installed key → "Not scored", never a wrong number.
+// Check the same drill-specific dashboard panel, not the planner's old tab.
 db.sealCode = null;
 await hub.reload({ waitUntil: 'domcontentloaded' });
-await until(() => hub.evaluate(() => document.querySelectorAll('.bp-share').length > 10));
-await openShare('diagnostic.html');
-await hub.evaluate(() => document.getElementById('bp-tab-results').click());
-await until(async () => (await resultsText()).includes('Sok Dara'));
-view = await currentRows();
-const unscored = view.current.find((r) => r[0] === 'Sok Dara');
-const text2 = await resultsText();
-ok('without the installed answer key the row says "Not scored yet"', !!unscored && /Not scored yet/.test(unscored[3]) && unscored[3].includes(`${diag.total} questions`) && /answer key is not installed/.test(text2),
-  unscored ? unscored[3].replace(/\s+/g, ' ') : 'row missing');
+await until(() => hub.evaluate(() => document.querySelectorAll('button.bp-share').length > 10));
+if (dashboardAvailable) {
+  await openLiveResults(PRIMARY_SLUG);
+  await until(async () => (await liveResultsText()).includes('Sok Dara'));
+  view = await liveResultRows();
+  const unscored = view.find((r) => r[0] === 'Sok Dara');
+  const text2 = await liveResultsText();
+  ok('without the installed answer key the row says "Not scored"', !!unscored && /Not scored/.test(unscored[2]) && /answer key is not installed/i.test(text2),
+    unscored ? unscored[2].replace(/\s+/g, ' ') : 'row missing');
+} else skip('missing-key dashboard check', 'not a built site (no assets/ folder)');
+await dash.close();
 
 ok('the database refused nothing', violations.length === 0, violations.join(' | '));
 ok('no page errors', pageErrors.length === 0, pageErrors.join(' | '));

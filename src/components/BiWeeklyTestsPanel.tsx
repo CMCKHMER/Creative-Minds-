@@ -43,6 +43,7 @@ import { loadSealFiles } from '../lib/sealFiles';
 import { PrivateAssignmentPanel } from './PrivateAssignmentPanel';
 import { countLine, loadTestCounts, testSlug, versionNote } from '../lib/testCounts';
 import type { TestCounts } from '../lib/testCounts';
+import { findLiveDrillEntry, normalizeLiveDrill } from '../lib/liveResults';
 
 /** Shareable test catalog — keep slugs in sync with the files under
  *  public/biweek-planner/tests/ (each has a student invite gate built in).
@@ -227,15 +228,25 @@ const SEAL_NOTE: Record<Exclude<SealStatus, 'checking' | 'ready'>, string> = {
   error: 'Could not load the answer key just now. Attempts are saved; press Refresh to try again.',
 };
 
-/** Props kept optional-and-ignored so the dashboard call site stays valid. */
+/** Optional deep-link inputs keep the dashboard's existing teacher panel. */
 export const BiWeeklyTestsPanel: React.FC<{
   teacherUid?: string;
   classes?: { id: string; name?: string; program?: string; code?: string }[];
-}> = ({ teacherUid, classes }) => {
+  initialSlug?: string;
+  initialAssignmentId?: string;
+  initialResultsOpen?: boolean;
+}> = ({ teacherUid, classes, initialSlug, initialAssignmentId, initialResultsOpen = false }) => {
+  const requestedSlug = normalizeLiveDrill(initialSlug);
+  const requestedEntry = findLiveDrillEntry(TEST_CATALOG, requestedSlug);
+  const initialEntry = requestedEntry && requestedEntry.private !== true
+    ? requestedEntry
+    : TEST_CATALOG.find((entry) => entry.private !== true) ?? TEST_CATALOG[0];
   const [teacherCode, setTeacherCode] = useState('');
   const [restUid, setRestUid] = useState('');
-  const [formSlug, setFormSlug] = useState(TEST_CATALOG[0].slug);
-  const [resultsOpen, setResultsOpen] = useState(false);
+  const [formSlug, setFormSlug] = useState(initialEntry.slug);
+  const [resultsOpen, setResultsOpen] = useState(
+    initialResultsOpen && requestedEntry?.private !== true && !!requestedEntry && !initialAssignmentId,
+  );
   const [attempts, setAttempts] = useState<AttemptDoc[]>([]);
   const [resultsState, setResultsState] = useState<{ tone: 'ok' | 'err' | 'info'; text: string }>({ tone: 'info', text: '' });
   const [loading, setLoading] = useState(false);
@@ -489,12 +500,20 @@ export const BiWeeklyTestsPanel: React.FC<{
 
   return (
     <>
-      <PrivateAssignmentPanel teacherUid={teacherUid} classes={classes} />
+      <PrivateAssignmentPanel
+        teacherUid={teacherUid}
+        classes={classes}
+        // Keep malformed and unknown inputs pending as well. The private
+        // panel must not fall back to its first assignment for a bad link.
+        initialSlug={initialResultsOpen ? initialSlug : undefined}
+        initialAssignmentId={initialResultsOpen ? initialAssignmentId : undefined}
+        initialResultsOpen={initialResultsOpen}
+      />
       {/* data-hud-panel pulls this panel into the bi-weekly HUD skin (glass +
           circuit texture + corner brackets, see command-center.css) while keeping
           it FREE of cmcdc classes — the command-center verifier requires the
           data-keep-dark sub-panels to carry zero command-center classes. */}
-      <div data-keep-dark data-hud-panel="bw-tests" className="mt-8 rounded-2xl border p-5 sm:p-6">
+      <div data-keep-dark data-hud-panel="bw-tests" data-live-drill={requestedSlug || undefined} className="mt-8 rounded-2xl border p-5 sm:p-6">
       {/* HUD tech strip — module code + dotted leader + ONLINE readout */}
       <div className="hudp-strip" aria-hidden="true">
         <Cpu className="hudp-ic" aria-hidden="true" />

@@ -19,10 +19,14 @@ import { buildAttemptFeed, feedStats, feedWhen, summarizeClassMissions } from '.
 import { fetchInviteScores, inviteAttemptCount } from '../lib/inviteScores';
 import type { InviteScores } from '../lib/inviteScores';
 import type { TestCounts } from '../lib/testCounts';
+import { liveResultsRequestFromSearch, normalizeLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
 import { CLASSROOM_CREATED_SIGNAL } from '../lib/universeSignals';
 import './command-center.css';
 
 export function FirebaseDashboard() {
+  const [liveResultsRequest] = useState(() => liveResultsRequestFromSearch(typeof window === 'undefined' ? '' : window.location.search));
+  const requestedDrill = normalizeLiveDrill(liveResultsRequest.drill);
+  const requestedAssignment = normalizeLiveAssignment(liveResultsRequest.assignmentId);
   const memberAuth = useMemberAuth();
   const studentAuth = useStudentAuth();
   // REST-based session (used by TeacherPassModal — the hero "Create a
@@ -55,6 +59,16 @@ export function FirebaseDashboard() {
   // session counts.
   const isTeacher = memberAuth.status === 'active' || (firebaseAuth.isTeacher && !!firebaseAuth.session);
   const isStudent = studentAuth.status === 'signed-in' || (firebaseAuth.isStudent && !!firebaseAuth.session);
+
+  // A planner results link opens the specific teacher panel, not merely the
+  // top of the dashboard. Wait for the teacher UI to mount before scrolling.
+  useEffect(() => {
+    if (!liveResultsRequest.requested || !isTeacher) return;
+    const timer = window.setTimeout(() => {
+      document.querySelector<HTMLElement>('[data-live-drill-results]')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [liveResultsRequest.requested, isTeacher]);
 
   // ── Identity resolution ──
   // A teacher may be signed in through EITHER auth path: the Supabase
@@ -622,7 +636,15 @@ export function FirebaseDashboard() {
             the test behind a name+ID gate, invite attempts stream back with
             the full answer sheet + CSV. */}
         {isTeacher && (
-          <BiWeeklyTestsPanel teacherUid={teacherUid ?? undefined} classes={classes} />
+          <div data-live-drill-results={liveResultsRequest.requested ? requestedDrill || requestedAssignment || 'requested' : undefined}>
+            <BiWeeklyTestsPanel
+              teacherUid={teacherUid ?? undefined}
+              classes={classes}
+              initialSlug={liveResultsRequest.requested ? liveResultsRequest.drill : undefined}
+              initialAssignmentId={liveResultsRequest.requested ? liveResultsRequest.assignmentId : undefined}
+              initialResultsOpen={liveResultsRequest.requested}
+            />
+          </div>
         )}
 
         {/* Bi-Weekly Test Scores — simple spreadsheet export. The old private

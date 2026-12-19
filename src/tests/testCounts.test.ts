@@ -55,12 +55,16 @@ describe('repository: one question count per test, everywhere', () => {
     expect(countLine(counts.diagnostic)).toBe('23 questions — Part A 6 · Part B 5 · Part C 5 · Part D 7');
   });
 
-  it('the planner hub reads its results from the private collection and scores them itself', () => {
+  it('the planner routes results to Live Class Results without a duplicate results table', () => {
     const hub = readFileSync(resolve(PLANNER, 'index.html'), 'utf8');
-    expect(hub).toContain("query('invite_attempts'");
+    expect(hub).toContain('data-live-results="true"');
+    expect(hub).toContain('#live-results');
+    expect(hub).toContain('window.location.href=liveResultsUrl(file)');
+    expect(hub).not.toContain("query('invite_attempts'");
+    expect(hub).not.toContain('bp-results-wrap');
     expect(hub).toContain('test-counts.json');
+    // The answer-seal session is still required to register invite codes.
     expect(hub).toContain('<script src="./answer-seal.js');
-    // the invite code is registered before a link can be copied
     expect(hub).toContain("FS+'/invite_codes?documentId='");
   });
 });

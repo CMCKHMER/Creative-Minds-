@@ -779,9 +779,9 @@ html[data-theme="light"] #weekly-study-plan .drill-btn .btn-ic { color:var(--ao-
 html[data-theme="light"] #weekly-study-plan .drill-btn:not(.disabled):hover { transform:translateY(-2px); background:rgba(255,255,255,.45); }
 html[data-theme="light"] #weekly-study-plan .drill-btn:hover .btn-ic { transform:none; box-shadow:inset 0 1px #fff,0 4px 16px rgba(var(--ao-rgb),.38); }
 html[data-theme="light"] #weekly-study-plan .drill-btn.disabled .btn-label { opacity:.65; }
-html[data-theme="light"] #weekly-study-plan .bp-share { color:var(--ao-subject-ink); border-color:transparent; background:transparent; box-shadow:none; }
-html[data-theme="light"] #weekly-study-plan .bp-share:hover { background:rgba(var(--ao-rgb),.12); }
-html[data-theme="light"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share):focus-visible { outline:3px solid #205ab6; outline-offset:2px; }
+html[data-theme="light"] #weekly-study-plan :is(.bp-share,.bp-results) { color:var(--ao-subject-ink); border-color:transparent; background:transparent; box-shadow:none; }
+html[data-theme="light"] #weekly-study-plan :is(.bp-share,.bp-results):hover { background:rgba(var(--ao-rgb),.12); }
+html[data-theme="light"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share,.bp-results):focus-visible { outline:3px solid #205ab6; outline-offset:2px; }
 @media (max-width:700px) { html[data-theme="light"] #weekly-study-plan::after { display:none; } html[data-theme="light"] #weekly-study-plan nav { border-radius:20px; } }
 @media (prefers-reduced-motion:reduce) {
   html[data-theme="light"] #weekly-study-plan :is(.week-card,.filter-btn,.drill-btn,.btn-ic) { animation:none!important; transition:none!important; }
@@ -844,7 +844,7 @@ html[data-theme="dark"] #weekly-study-plan #featured-week .week-card { box-shado
 html[data-theme="dark"] #weekly-study-plan .week-card p { color:#a9bdd1; }
 html[data-theme="dark"] #weekly-study-plan :is(.hud-strip,.drill-count) { color:#a7bcd0; }
 html[data-theme="dark"] #weekly-study-plan .drill-btn .btn-ic { box-shadow:inset 0 1px rgba(196,241,255,.2),0 5px 14px -6px var(--hglow,rgba(40,180,218,.3)); }
-html[data-theme="dark"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share):focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
+html[data-theme="dark"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share,.bp-results):focus-visible { outline:3px solid #7ee8f6; outline-offset:3px; }
 html[data-theme="dark"] :is(#planner-resources .glass,.hud-alert) { background:linear-gradient(145deg,rgba(20,43,65,.92),rgba(6,17,31,.94))!important; border-color:rgba(82,220,244,.22); box-shadow:inset 0 1px rgba(181,239,255,.14),0 18px 40px -20px rgba(0,0,0,.7),0 0 26px rgba(28,161,197,.08); }
 @media (max-width:700px) { html[data-theme="dark"] #weekly-study-plan::after { width:80vw; opacity:.3; } }
 @media (prefers-reduced-motion:reduce) { html[data-theme="dark"] #weekly-study-plan :is(.week-card,.drill-btn,.filter-btn) { animation:none!important; transition:none!important; transform:none!important; translate:none!important; scale:1!important; } }
@@ -1050,11 +1050,11 @@ html[data-theme="light"] #weekly-study-plan #schedule-grid .week-card.holo-tilt:
 #weekly-study-plan .drill-btn .btn-label { color:var(--planner-ink)!important; font-size:13px; line-height:1.45; opacity:1; overflow-wrap:anywhere; }
 #weekly-study-plan .drill-btn:hover .btn-ic { transform:translateY(-1px); box-shadow:inset 0 1px rgba(255,255,255,.14),0 7px 14px -10px var(--planner-subject); }
 #weekly-study-plan .drill-btn.disabled .btn-label { color:var(--planner-muted)!important; opacity:.72; }
-#weekly-study-plan .bp-share { flex:0 0 34px; width:34px; height:34px; border-radius:10px; color:var(--planner-subject); background:var(--planner-tint); }
-#weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share):focus-visible {
+#weekly-study-plan :is(.bp-share,.bp-results) { flex:0 0 34px; width:34px; height:34px; border-radius:10px; color:var(--planner-subject); background:var(--planner-tint); }
+#weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share,.bp-results):focus-visible {
   outline:3px solid var(--planner-blue)!important; outline-offset:3px;
 }
-html[data-theme="dark"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share):focus-visible { outline-color:#70C5FF!important; }
+html[data-theme="dark"] #weekly-study-plan :is(.filter-btn,.drill-btn,.bp-share,.bp-results):focus-visible { outline-color:#70C5FF!important; }
 #planner-resources { margin-top:40px; }
 #planner-resources .grid > .glass {
   height:100%; min-height:190px; padding:22px;
@@ -1531,14 +1531,18 @@ WEEKS.forEach((w,idx)=>{
     // Private-assignment drills never expose a public tests/<file> route.
     // The planner is teacher-only UI; the destination is the dashboard's
     // server-enforced assignment tool, where the teacher creates the link.
+    const slug=t.file.replace(/\.html$/,'');
+    // Results always have one canonical destination. The test/assignment
+    // action stays separate so students can still take the drill.
+    const resultsBtn=`<a href="../?drill=${encodeURIComponent(slug)}#live-results" class="bp-results" data-live-results="true" data-file="${t.file}" title="View live results for ${t.text}" aria-label="View live results for ${t.text}"><i class="fas fa-chart-line"></i></a>`;
     if(t.private===true){
-      return `<span class="bp-test-row"><a href="../#firebase-dashboard" class="drill-btn" data-private-assignment="${t.file.replace(/\.html$/,'')}" title="Create a private student assignment for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-lock btn-go"></i></a></span>`;
+      return `<span class="bp-test-row"><a href="../?drill=${encodeURIComponent(slug)}#live-results" class="drill-btn" data-private-assignment="${slug}" title="Create a private student assignment for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-lock btn-go"></i></a>${resultsBtn}</span>`;
     }
-    // Share chip (legacy public test pages only): opens the teacher share/results modal.
+    // Share chip (legacy public test pages only): opens the teacher share modal.
     const shareBtn=t.file.endsWith('.html')
-      ? `<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Share with students · view results" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`
+      ? `<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Share with students" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`
       : '';
-    return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open ${t.text}">${ic}<span class="btn-label">${t.text}</span></a>${shareBtn}</span>`;
+    return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open ${t.text}">${ic}<span class="btn-label">${t.text}</span></a>${shareBtn}${resultsBtn}</span>`;
   }).join('');
 
   // Featured card (Week 1 — Orientation & Diagnostic) gets a bigger,
@@ -1630,9 +1634,10 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
 
 <!-- ===== Teacher share + results modal (invite links, Nov 2026) ===== -->
 <style>
-.bp-share{display:inline-flex;align-items:center;justify-content:center;flex:0 0 27px;width:27px;height:27px;border-radius:9px;cursor:pointer;
+.bp-share,.bp-results{display:inline-flex;align-items:center;justify-content:center;flex:0 0 27px;width:27px;height:27px;border-radius:9px;cursor:pointer;
   border:1px solid var(--border);background:var(--card);color:var(--accent);font-size:10px;transition:transform .15s,border-color .15s,background .15s}
-.bp-share:hover{transform:translateY(-1px);border-color:var(--accent);background:rgba(56,189,248,.08)}
+.bp-share:hover,.bp-results:hover{transform:translateY(-1px);border-color:var(--accent);background:rgba(56,189,248,.08)}
+.bp-results:active{transform:translateY(1px);border-color:var(--accent);background:rgba(56,189,248,.14)}
 .bp-modal{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:18px;
   background:rgba(2,6,23,.72);backdrop-filter:blur(6px)}
 .bp-modal[hidden]{display:none}
@@ -1649,16 +1654,14 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
  *   copied; an unregistered code would make the database refuse every answer.
  * - The window states how many questions the test has (test-counts.json,
  *   generated from the test pages by scripts/test_counts.mjs).
- * - "Results" lists this teacher's invite attempts for that test
- *   (invite_attempts, signed-in read), scored here against the test's own
- *   answer key, with CSV export. Results recorded for an earlier version of
- *   a test (another question count) are listed apart and labelled.
+ * - The chart icon beside every drill opens Live Class Results with that
+ *   drill preselected. Scores, answer sheets and CSV stay in the teacher-only
+ *   dashboard rather than being duplicated in this planner modal.
  */
 (function(){
   'use strict';
   var CODE_KEY='cmc-teacher-invite-code';
   var currentFile=null,currentText='';
-  var refreshTimer=null;
   var PRIVATE_FILES={};
   if(typeof WEEKS!=='undefined')WEEKS.forEach(function(w){w.tests.forEach(function(t){if(t.private===true)PRIVATE_FILES[t.file]=true;});});
   Array.prototype.forEach.call(document.querySelectorAll('[data-private-assignment]'),function(el){PRIVATE_FILES[el.getAttribute('data-private-assignment')+'.html']=true;});
@@ -1671,6 +1674,9 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   function getCode(){try{return sanitizeCode(localStorage.getItem(CODE_KEY)||'');}catch(e){return '';}}
   function setCode(v){try{localStorage.setItem(CODE_KEY,sanitizeCode(v));}catch(e){}}
   function inviteUrl(file){if(isPrivateFile(file))return '';return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
+  // Every drill's results view has one destination: the signed-in Live Class
+  // Results dashboard. Keep the test page itself available for students.
+  function liveResultsUrl(file){return '../?drill='+encodeURIComponent(String(file||'').replace(/\.html$/,''))+'#live-results';}
   function track(ev,params){try{if(typeof window.cmcTrack==='function')window.cmcTrack(ev,params);}catch(e){}}
 
   // ── modal shell ───────────────────────────────────────────────────
@@ -1687,11 +1693,7 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
       '<p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)">Teacher tools</p>'+
       '<h3 id="bp-modal-title" class="font-display" style="margin:4px 0 0;font-size:19px;font-weight:800">'+esc('Share test')+'</h3>'+
       '<p id="bp-modal-count" style="margin:5px 0 0;font-size:12px;font-weight:700;color:var(--accent)"></p>'+
-      '<div style="display:flex;gap:6px;margin:14px 0 0">'+
-        '<button type="button" id="bp-tab-share" class="bp-tab" style="flex:1">Share with students</button>'+
-        '<button type="button" id="bp-tab-results" class="bp-tab" style="flex:1">Results</button>'+
-      '</div>'+
-      // share tab
+      // Student invite-link sharing. Results live in Live Class Results.
       '<section id="bp-pane-share">'+
         '<div style="margin-top:16px;padding:13px;border:1px solid var(--border);border-radius:12px;background:rgba(56,189,248,.05)">'+
           '<label for="bp-code" style="display:block;font-size:11px;font-weight:700;margin-bottom:6px;color:var(--muted)">YOUR TEACHER ID CODE — rides on the link so results come back to you</label>'+
@@ -1711,41 +1713,14 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
             '<button type="button" id="bp-preview" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600"><i class="fas fa-eye"></i> Preview as student</button>'+
             '<button type="button" id="bp-native-share" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600"><i class="fas fa-share-nodes"></i> Share…</button>'+
           '</div>'+
-          '<p style="margin:12px 0 0;font-size:11px;line-height:1.6;color:var(--muted)">Students open the link, type their <b>name + student ID</b>, and press Start — the test opens in <b>full screen</b>, the timer begins and every answer is recorded. Leaving the tab, leaving full-screen or trying to copy triggers an on-screen warning that is counted and stored with the attempt. On Submit they land on the homepage with a thank-you message, and the attempt appears under <b>Results</b> here with the full answer sheet.</p>'+
+          '<p style="margin:12px 0 0;font-size:11px;line-height:1.6;color:var(--muted)">Students open the link, type their <b>name + student ID</b>, and press Start — the test opens in <b>full screen</b>, the timer begins and every answer is recorded. Leaving the tab, leaving full-screen or trying to copy triggers an on-screen warning that is counted and stored with the attempt. On Submit they land on the homepage with a thank-you message. The teacher can open <b>Live Class Results</b> from the chart icon beside the test for the score and full answer sheet.</p>'+
         '</div>'+
-      '</section>'+
-      // results tab
-      '<section id="bp-pane-results" hidden>'+
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px">'+
-          '<p id="bp-results-meta" style="margin:0;font-size:11px;color:var(--muted)">Loading…</p>'+
-          '<button type="button" id="bp-csv" style="padding:8px 13px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--accent);cursor:pointer;font-size:11.5px;font-weight:700;white-space:nowrap"><i class="fas fa-file-csv"></i> Export CSV</button>'+
-        '</div>'+
-        '<div id="bp-results-wrap" style="margin-top:10px;overflow-x:auto"></div>'+
       '</section>'+
     '</div>';
   document.body.appendChild(modal);
 
-  var style=document.createElement('style');
-  style.textContent=
-    '.bp-tab{padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;font-weight:700;transition:all .15s}'+
-    '.bp-tab.active{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.5);color:#c4b5fd}'+
-    '.bp-results-table{width:100%;border-collapse:collapse;font-size:11.5px;color:var(--text)}'+
-    '.bp-results-table th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap}'+
-    '.bp-results-table td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}'+
-    '.bp-results-table tr:hover td{background:rgba(255,255,255,.03)}'+
-    '.bp-ans{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}';
-  document.head.appendChild(style);
-
-  function tab(which){
-    el('bp-tab-share').classList.toggle('active',which==='share');
-    el('bp-tab-results').classList.toggle('active',which==='results');
-    el('bp-pane-share').hidden=which!=='share';
-    el('bp-pane-results').hidden=which!=='results';
-    if(which==='results'&&currentFile)loadResults(currentFile);
-  }
-
-  function open(file,text,tabName){
-    if(isPrivateFile(file)){window.location.href='../#firebase-dashboard';return;}
+  function open(file,text){
+    if(isPrivateFile(file)){window.location.href=liveResultsUrl(file);return;}
     currentFile=file;currentText=text||file;
     el('bp-modal-title').textContent=currentText;
     showCount(file);
@@ -1755,16 +1730,13 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     el('bp-link').value=inviteUrl(file);
     checkCode(0);
     modal.hidden=false;
-    tab(tabName||'share');
     track('biweek_share_open',{drill_slug:file});
   }
-  function close(){modal.hidden=true;if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
+  function close(){modal.hidden=true;}
 
   el('bp-modal-x').addEventListener('click',close);
   modal.addEventListener('click',function(e){if(e.target===modal)close();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close();});
-  el('bp-tab-share').addEventListener('click',function(){tab('share');});
-  el('bp-tab-results').addEventListener('click',function(){tab('results');});
   el('bp-code').addEventListener('input',function(){
     var before=el('bp-code').value;
     var clean=sanitizeCode(before);
@@ -1822,13 +1794,13 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   loadCounts().then(function(counts){
     if(!counts)return;
     Array.prototype.forEach.call(document.querySelectorAll('.bp-test-row'),function(row){
-      var share=row.querySelector('.bp-share'),link=row.querySelector('a.drill-btn');
+      var share=row.querySelector('button.bp-share'),link=row.querySelector('a.drill-btn');
       var privateSlug=link&&link.dataset.privateAssignment;
       var t=counts[slugOf(share?share.dataset.file:(privateSlug||'')+'.html')];
       if(!t||!link)return;
       if(privateSlug){link.title='Private assignment — '+plural(t.total,'question')+'; open teacher tools to share';return;}
       link.title='Open '+share.dataset.text+' — '+plural(t.total,'question');
-      share.title='Share with students · view results — '+plural(t.total,'question');
+      share.title='Share with students — '+plural(t.total,'question');
     });
   });
 
@@ -1940,230 +1912,12 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   }
   function freshCode(){return 'TEACHER-'+Math.random().toString(36).slice(2,6).toUpperCase();}
 
-  // ── results ────────────────────────────────────────────────────────
-  // Students' invite attempts are stored in invite_attempts, readable only
-  // by the teacher who owns the code (signed-in read). The answers are not
-  // graded on the student's device — the test pages are sealed — so each
-  // sheet is graded HERE against the test's own answer key, and the total
-  // is always the number of questions the test really has.
-  // Before 9 Nov 2026 invite attempts went to the public drill_attempts
-  // feed; those older rows are still shown, in their own block, and marked
-  // when the test had a different number of questions at the time.
-  function dec(v){
-    if(!v)return '';
-    if('stringValue'in v)return v.stringValue;
-    if('integerValue'in v)return Number(v.integerValue);
-    if('doubleValue'in v)return Number(v.doubleValue);
-    if('booleanValue'in v)return v.booleanValue;
-    if('timestampValue'in v)return v.timestampValue;
-    if('mapValue'in v){var out={},f=(v.mapValue&&v.mapValue.fields)||{};Object.keys(f).forEach(function(k){out[k]=dec(f[k]);});return out;}
-    return '';
-  }
-  function docsOf(rows){
-    return (Array.isArray(rows)?rows:[]).filter(function(r){return r&&r.document;}).map(function(r){
-      var f=r.document.fields||{},d={id:(r.document.name||'').split('/').pop()};
-      ['studentName','studentCode','inviteCode','answers','drillSource','submittedAt','sheet'].forEach(function(k){d[k]=dec(f[k]);});
-      ['scorePct','correctCount','totalCount','durationSeconds'].forEach(function(k){d[k]=dec(f[k]);});
-      d.inviteMode=dec(f.inviteMode)===true;d.sealed=dec(f.sealed)===true;d.integrity=dec(f.integrity)||{};
-      return d;
-    });
-  }
-  function query(collection,filters,limit){
-    var where=filters.length===1?{fieldFilter:filters[0]}:{compositeFilter:{op:'AND',filters:filters.map(function(f){return{fieldFilter:f};})}};
-    return JSON.stringify({structuredQuery:{from:[{collectionId:collection,allDescendants:false}],where:where,limit:limit}});
-  }
-  function eq(field,value){return{field:{fieldPath:field},op:'EQUAL',value:{stringValue:value}};}
-
-  /** This teacher's invite attempts for one test. Resolves to
-   *  { docs, problem } — problem is '' | 'signin' | 'denied' | 'offline'. */
-  function fetchInviteAttempts(file){
-    return ensureTeacher().then(function(){return session(false);}).then(function(s){
-      if(!s||!s.token)return{docs:[],problem:'signin'};
-      return authFetch(FS+':runQuery',{method:'POST',body:query('invite_attempts',[eq('drillSlug',file),eq('teacherUid',s.uid)],300)},false)
-        .then(function(out){
-          if(out.res.ok)return out.res.json().then(function(rows){return{docs:docsOf(rows),problem:''};});
-          return{docs:[],problem:out.res.status===401?'signin':out.res.status===403?'denied':'offline'};
-        });
-    }).catch(function(e){return{docs:[],problem:e&&e.code==='signin'?'signin':'offline'};});
-  }
-  /** Invite attempts recorded in the public feed before the private
-   *  pipeline existed (anonymous read, as before). */
-  function fetchLegacyAttempts(file){
-    return fetch(FS+':runQuery',{method:'POST',headers:{'Content-Type':'application/json'},body:query('drill_attempts',[eq('drillSlug',file)],300)})
-      .then(function(r){return r.ok?r.json():[];})
-      .then(function(rows){return docsOf(rows).filter(function(d){return d.inviteMode;});})
-      .catch(function(){return[];});
-  }
-
-  // Answer keys, opened once per test and kept in memory only.
-  var keyCache={},bundlePromise=null;
-  function loadBundle(){
-    if(!bundlePromise){
-      bundlePromise=fetch('answer-seals.json',{cache:'no-cache'})
-        .then(function(r){if(!r.ok)throw new Error('bundle');return r.json();})
-        .catch(function(e){bundlePromise=null;throw e;});
-    }
-    return bundlePromise;
-  }
-  /** Resolves to { map, problem }: map = { questionId: answer } or null. */
-  function openKey(slug){
-    if(keyCache[slug])return Promise.resolve({map:keyCache[slug],problem:''});
-    if(!SEAL||!SEAL.open||!window.crypto||!window.crypto.subtle)return Promise.resolve({map:null,problem:'network'});
-    return loadBundle().then(function(bundle){
-      var seal=bundle&&bundle.seals&&bundle.seals[slug];
-      if(!seal){var e=new Error('no seal');e.code='layout';throw e;}
-      return SEAL.open(slug,seal);
-    }).then(function(payload){
-      keyCache[slug]=SEAL.keyMap(payload);
-      return{map:keyCache[slug],problem:''};
-    }).catch(function(e){return{map:null,problem:(e&&e.code)||'network'};});
-  }
-  var KEY_TEXT={
-    missing:'The school answer key is not installed yet, so these answers cannot be scored. The site owner installs it once from the dashboard (Bi-Weekly Tests → Answer protection).',
-    denied:'This account cannot open answer keys — only verified teacher accounts can — so these answers cannot be scored here.',
-    signin:'Your teacher session has expired. Sign in again on the main site to score these answers.',
-    mismatch:'The installed answer key does not match this test, so these answers cannot be scored.',
-    layout:'This test has no answer key on the site. Tell the site owner.',
-    network:'Could not reach the server to open the answer key. Scores will appear when the connection is back.'
-  };
-  function parseSheet(text){
-    try{var o=JSON.parse(String(text||''));return o&&o.a&&typeof o.a==='object'?o.a:null;}catch(e){return null;}
-  }
-  /** One table row from a stored attempt. Sealed attempts are graded with
-   *  the key; the total is the key's size, never what the device reported. */
-  function toRow(d,key,legacy){
-    var row={studentName:d.studentName,studentCode:d.studentCode,inviteCode:d.inviteCode,durationSeconds:d.durationSeconds,
-      submittedAt:d.submittedAt,answers:d.answers,integrity:d.integrity,legacy:!!legacy,graded:true,
-      correct:d.correctCount,total:d.totalCount,pct:d.scorePct};
-    if(d.sealed){
-      var sheet=parseSheet(d.sheet);
-      if(key&&sheet){
-        var ids=Object.keys(key),ok=0;
-        ids.forEach(function(id){if(sheet[id]!==undefined&&sheet[id]!==''&&String(sheet[id])===key[id])ok++;});
-        row.correct=ok;row.total=ids.length;row.pct=ids.length?Math.round(ok/ids.length*100):0;
-      }else{row.graded=false;row.correct=null;row.pct=null;}
-    }
-    return row;
-  }
-  function flagsOf(r){return (r.integrity&&((r.integrity.blurs||0)+(r.integrity.fsExits||0)+(r.integrity.copies||0)))||0;}
-  function byNewest(a,b){return String(b.submittedAt||'').localeCompare(String(a.submittedAt||''));}
-
-  var resultsCache=[],resultsNow=0,loadSeq=0;
-  function loadResults(file,quiet){
-    var seq=++loadSeq;
-    if(!quiet){
-      el('bp-results-meta').textContent='Loading results…';
-      el('bp-results-wrap').innerHTML='<p style="font-size:11.5px;color:var(--muted);padding:12px 2px">Fetching…</p>';
-    }
-    Promise.all([loadCounts(),fetchInviteAttempts(file),fetchLegacyAttempts(file)]).then(function(v){
-      var counts=v[0],mine=v[1],legacy=v[2];
-      var needKey=mine.docs.some(function(d){return d.sealed;});
-      return (needKey?openKey(slugOf(file)):Promise.resolve({map:null,problem:''})).then(function(k){
-        if(seq!==loadSeq||file!==currentFile)return;
-        var t=counts&&counts[slugOf(file)];
-        var rows=mine.docs.map(function(d){return toRow(d,k.map,false);})
-          .concat(legacy.map(function(d){return toRow(d,null,true);})).sort(byNewest);
-        resultsCache=rows;resultsNow=t?t.total:0;
-        renderResults(rows,{now:resultsNow,readProblem:mine.problem,keyProblem:needKey?k.problem:''});
-      });
-    }).catch(function(){
-      if(seq!==loadSeq)return;
-      el('bp-results-meta').textContent='Could not load the results.';
-      el('bp-results-wrap').innerHTML='<p style="font-size:11.5px;color:#f87171;padding:12px 2px">Check the connection, then open Results again.</p>';
-    });
-    if(refreshTimer)clearInterval(refreshTimer);
-    refreshTimer=setInterval(function(){if(!modal.hidden&&currentFile&&!el('bp-pane-results').hidden)loadResults(currentFile,true);},15000);
-  }
-  /** A row belongs to an earlier version of the test when it was scored
-   *  out of a different number of questions than the test has today. */
-  function isOldVersion(r,now){return !!now&&r.total!=null&&r.total!==''&&Number(r.total)!==now;}
-  function note(text,color){
-    return '<p style="margin:0 0 8px;padding:9px 11px;border-radius:10px;font-size:11.5px;line-height:1.55;border:1px solid '+color+';color:var(--text);background:rgba(148,163,184,.06)">'+text+'</p>';
-  }
-  function rowHtml(r,old){
-    var flags=flagsOf(r);
-    var when=r.submittedAt?new Date(r.submittedAt).toLocaleString():'—';
-    var score;
-    if(!r.graded){
-      score='<span style="color:var(--muted);font-weight:600">Not scored yet</span> <span style="color:var(--muted);font-weight:400">('+esc(r.total==null?'—':r.total)+' questions)</span>';
-    }else{
-      var color=old?'var(--muted)':(r.pct>=80?'#34d399':r.pct>=50?'#fbbf24':'#f87171');
-      score='<span style="color:'+color+'">'+(r.pct==null||r.pct===''?'—':esc(r.pct)+'%')+'</span> <span style="color:var(--muted);font-weight:400">('+esc(r.correct)+'/'+esc(r.total)+')</span>';
-    }
-    return '<tr'+(old?' style="opacity:.75"':'')+'>'+
-      '<td style="font-weight:700;white-space:nowrap">'+esc(r.studentName||'—')+'</td>'+
-      '<td style="white-space:nowrap">'+esc(r.studentCode||'—')+'</td>'+
-      '<td style="white-space:nowrap">'+esc(r.inviteCode||'—')+'</td>'+
-      '<td style="font-weight:700;white-space:nowrap">'+score+'</td>'+
-      '<td style="white-space:nowrap">'+(r.durationSeconds!=null&&r.durationSeconds!==''?Math.round(r.durationSeconds/60)+'m':'—')+'</td>'+
-      '<td style="white-space:nowrap">'+(flags?'<span style="color:#f87171">⚠ '+flags+'</span>':'<span style="color:#34d399">✓</span>')+'</td>'+
-      '<td style="white-space:nowrap;font-size:10.5px;color:var(--muted)">'+esc(when)+'</td>'+
-      '<td class="bp-ans" title="'+esc(r.answers||'')+'">'+esc(r.answers||'—')+'</td>'+
-    '</tr>';
-  }
-  function tableHtml(rows,old){
-    return '<table class="bp-results-table"><thead><tr>'+
-      '<th>Student</th><th>ID</th><th>Code</th><th>Score</th><th>Time</th><th>Flags</th><th>Submitted</th><th>Answers</th>'+
-      '</tr></thead><tbody>'+rows.map(function(r){return rowHtml(r,old);}).join('')+'</tbody></table>';
-  }
-  var READ_TEXT={
-    signin:'Your teacher session has expired, so your students’ results cannot be read. Sign in again on the main site, then reopen this window.',
-    denied:'This account cannot read test results (verified teacher accounts only).',
-    offline:'Could not reach the server to read your students’ results. They will appear when the connection is back.'
-  };
-  function renderResults(rows,info){
-    var now=info.now;
-    var current=rows.filter(function(r){return !isOldVersion(r,now);});
-    var older=rows.filter(function(r){return isOldVersion(r,now);});
-    var unscored=current.filter(function(r){return !r.graded;}).length;
-    var head=now?'This test has '+plural(now,'question')+'. ':'';
-    el('bp-results-meta').textContent=head+(current.length
-      ?plural(current.length,'result')+' · refreshes by itself'
-      :'No student has submitted this test through your link yet.');
-    var html='';
-    if(info.readProblem)html+=note(esc(READ_TEXT[info.readProblem]||READ_TEXT.offline),'rgba(248,113,113,.45)');
-    if(unscored&&info.keyProblem)html+=note(esc(KEY_TEXT[info.keyProblem]||KEY_TEXT.network),'rgba(251,191,36,.45)');
-    if(current.length){
-      html+=tableHtml(current,false);
-    }else if(!info.readProblem){
-      html+='<p style="font-size:11.5px;color:var(--muted);padding:12px 2px">Share the student link first — submissions land here automatically (name, ID, score and full answer sheet).</p>';
-    }
-    if(older.length){
-      var sizes={};older.forEach(function(r){sizes[r.total]=1;});
-      var list=Object.keys(sizes).sort(function(a,b){return Number(a)-Number(b);}).join(' or ');
-      html+='<div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border)">'+
-        note('<b>Earlier version of this test — '+plural(older.length,'older result')+'.</b> '+
-          'These were taken when the test had '+esc(list)+' question'+(list==='1'?'':'s')+'; it now has '+esc(now)+'. '+
-          'They are kept for your records and are not results of the current test.','rgba(148,163,184,.4)')+
-        tableHtml(older,true)+'</div>';
-    }
-    el('bp-results-wrap').innerHTML=html;
-  }
-  function csvCell(v){
-    v=String(v==null?'':v);
-    if(/^[=+\-@\t\r]/.test(v))v="'"+v; // never let a typed name run as a spreadsheet formula
-    return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
-  }
-  el('bp-csv').addEventListener('click',function(){
-    var lines=[['Student','Student ID','Teacher code','Score %','Correct','Total','Duration s','Flags','Submitted','Note','Answers'].join(',')];
-    resultsCache.forEach(function(r){
-      var remark=!r.graded?'Not scored yet (answer key not open)'
-        :isOldVersion(r,resultsNow)?'Earlier version of this test ('+r.total+' questions; it now has '+resultsNow+')':'';
-      lines.push([r.studentName,r.studentCode,r.inviteCode,r.pct,r.correct,r.total,r.durationSeconds,flagsOf(r),r.submittedAt,remark,r.answers].map(csvCell).join(','));
-    });
-    var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'});
-    var url=URL.createObjectURL(blob);
-    var a=document.createElement('a');
-    a.href=url;a.download='results-'+(currentFile||'test').replace(/\.html$/,'')+'.csv';a.click();
-    URL.revokeObjectURL(url);
-  });
-
   // wire the per-test share chips
   document.addEventListener('click',function(e){
-    var btn=e.target&&e.target.closest?e.target.closest('.bp-share'):null;
+    var btn=e.target&&e.target.closest?e.target.closest('button.bp-share'):null;
     if(!btn)return;
     e.preventDefault();
-    open(btn.dataset.file,btn.dataset.text,'share');
+    open(btn.dataset.file,btn.dataset.text);
   });
 })();
 </script>
