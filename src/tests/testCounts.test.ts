@@ -5,7 +5,7 @@
 // the 9 was the test's size before it was replaced on 9 Nov 2026.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { AnswerKeyMap } from '../lib/answerSeal';
@@ -28,11 +28,7 @@ describe('repository: one question count per test, everywhere', () => {
       .filter((f) => f.endsWith('.html') && !f.startsWith('_'))
       .map((f) => f.replace(/\.html$/, ''))
       .sort();
-    const privateOnly = readdirSync(resolve(PLANNER, 'tests/private'))
-      .filter((f) => f.endsWith('.html'))
-      .map((f) => f.replace(/\.html$/, ''))
-      .filter((slug) => !pages.includes(slug));
-    expect(Object.keys(counts).sort()).toEqual([...pages, ...privateOnly].sort());
+    expect(Object.keys(counts).sort()).toEqual(pages);
     for (const [slug, t] of Object.entries(counts)) {
       expect(t.total, slug).toBeGreaterThan(0);
       expect(t.parts.reduce((n, p) => n + p.total, 0), slug).toBe(t.total);
@@ -74,10 +70,7 @@ describe('the planner does not hand out the same test twice', () => {
     .replace(/Which .*$/, '')
     .toLowerCase().replace(/[^a-z]+/g, ' ').trim();
   const questionsOf = (file: string): string[] => {
-    const path = resolve(PLANNER, 'tests', file);
-    // Private-only assignments intentionally have no public question page.
-    if (!existsSync(path)) return [];
-    const html = readFileSync(path, 'utf8');
+    const html = readFileSync(resolve(PLANNER, 'tests', file), 'utf8');
     const cfg = /window\.TEST_CONFIG=(\{.*?\});\n/s.exec(html);
     const banks = /window\.TEST_BANKS=(\{.*?\});\n/s.exec(html);
     if (!cfg || !banks) return [];
@@ -93,7 +86,7 @@ describe('the planner does not hand out the same test twice', () => {
   // Parallel Structure" and "Level 9b Parallel Structure" — two pages with
   // the same 20 questions.
   it('no two tests on the planner have exactly the same questions', () => {
-    expect(listed.length).toBe(44);
+    expect(listed.length).toBe(41);
     const seen = new Map<string, string>();
     const twice: string[] = [];
     for (const file of new Set(listed)) {
