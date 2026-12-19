@@ -15,6 +15,7 @@ import { firebaseConfigured, getFirebaseAuth } from './firebase';
 import {
   clearPersistedSession,
   requestLegacyEmailClaim,
+  decodeIdTokenClaims,
   restoreSession,
   tokenHasVerifiedEmail,
 } from './firebaseAuth';
@@ -213,17 +214,8 @@ export async function studentSignOut(): Promise<void> {
 
 /** Decode the `exp` claim (seconds → epoch ms) of a Firebase ID token. */
 function idTokenExpiryMs(idToken: string): number {
-  try {
-    const payload = idToken.split('.')[1] || '';
-    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const json = decodeURIComponent(
-      atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
-    );
-    const exp = Number(JSON.parse(json).exp) || 0;
-    return exp ? exp * 1000 : Date.now() + 55 * 60_000;
-  } catch {
-    return Date.now() + 55 * 60_000; // assume ~1h token, conservative
-  }
+  const exp = Number(decodeIdTokenClaims(idToken).exp) || 0;
+  return exp ? exp * 1000 : Date.now() + 55 * 60_000;
 }
 
 /** Resolve (and persist) the account classification for an SDK user, then
@@ -242,7 +234,11 @@ async function persistSessionFromSdkUser(
     }
     const emailVerified = tokenHasVerifiedEmail(idToken);
     if (!emailVerified) { clearPersistedSession(); return; }
-    const email = user.email || '';
+    // The signed token is authoritative when it carries an email. The SDK
+    // profile can lag behind an account change or contain a stale address.
+    const tokenClaims = decodeIdTokenClaims(idToken);
+    const tokenEmail = typeof tokenClaims.email === 'string' ? tokenClaims.email : '';
+    const email = tokenEmail || user.email || '';
     const previous = restoreSession();
     const previousType = previous && previous.localId === user.uid ? previous.accountType : null;
     const chosen: AccountType | null = isAccountType(explicitAccountType)

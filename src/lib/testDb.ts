@@ -24,8 +24,9 @@
 // teacher's device; scores are cached into test_scores so reopening the
 // dashboard is instant.
 
-import { getProjectId, getValidIdToken } from './firebaseAuth';
+import { decodeIdTokenClaims, getProjectId, getValidIdToken } from './firebaseAuth';
 import type { GradeResult, SkillResult, TestKey } from './biweeklyGrading';
+import type { PrivateTestPayload } from './privateTestDelivery';
 
 const BASE = `https://firestore.googleapis.com/v1/projects/${getProjectId()}/databases/(default)/documents`;
 
@@ -162,6 +163,10 @@ export interface AssignmentDoc {
   opensAt: string;
   closesAt: string;
   durationMinutes: number;
+  /** Answer-free questions, delivered only after the assignment read rules
+   *  authorize the teacher or enrolled student. Never store the key here. */
+  questionPayload?: PrivateTestPayload;
+  questionCount?: number;
   createdAt: string;
 }
 
@@ -226,13 +231,10 @@ export async function ensureTeacherRegistration(): Promise<boolean> {
 }
 
 function getValidUid(token: string): string {
-  // Firebase ID tokens are JWTs; the uid is the "user_id" claim.
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return String(payload.user_id || payload.sub || '');
-  } catch {
-    return '';
-  }
+  // Firebase ID tokens are JWTs; the uid is the "user_id" (or legacy "sub")
+  // claim. Use the shared decoder so unpadded/base64url payloads work too.
+  const claims = decodeIdTokenClaims(token);
+  return String(claims.user_id || claims.sub || '');
 }
 
 /** The uid the REST transport (and therefore the security rules) actually
@@ -279,6 +281,38 @@ export async function putTestKey(key: TestKey, teacherUid: string): Promise<void
   });
 }
 
+/**
+ * Private-assignment keys live beside the assignment, not in the legacy
+ * test_keys/{testId} slot. A drill can be assigned by several teachers, and
+ * each assignment must keep the key that was uploaded with its own payload.
+ * The document id is the assignment id; the rules additionally pin both the
+ * assignment id and teacher uid inside the document.
+ */
+export async function putPrivateTestKey(key: TestKey, teacherUid: string, assignmentId: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]+$/.test(assignmentId)) throw new RestError(400, 'Invalid private assignment id.');
+  await fsCall(`/private_test_keys/${encodeURIComponent(assignmentId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ fields: encMap({ ...key, assignmentId, teacherUid } as unknown as Record<string, unknown>) }),
+  });
+}
+
+export async function getPrivateTestKey(assignmentId: string, teacherUid: string): Promise<TestKey | null> {
+  try {
+    const doc = await fsCall<{ name: string; fields?: FsFields }>(`/private_test_keys/${encodeURIComponent(assignmentId)}`);
+    const data = decFields(doc.fields ?? {});
+    if (data.assignmentId !== assignmentId || data.teacherUid !== teacherUid) return null;
+    return data as unknown as TestKey;
+  } catch (err) {
+    if (err instanceof RestError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+/** Remove a key only when assignment creation failed after the key write. */
+export async function deletePrivateTestKey(assignmentId: string): Promise<void> {
+  await fsCall(`/private_test_keys/${encodeURIComponent(assignmentId)}`, { method: 'DELETE' });
+}
+
 // ── Assignments ──────────────────────────────────────────────────────
 
 export async function listAssignments(teacherUid: string): Promise<AssignmentDoc[]> {
@@ -295,6 +329,9 @@ export async function listAssignments(teacherUid: string): Promise<AssignmentDoc
 }
 
 export async function createAssignment(input: {
+  /** Optional caller-generated id, used to pair a private key with this exact
+   *  assignment before the first student link is shared. */
+  assignmentId?: string;
   testId: string;
   title: string;
   classId: string;
@@ -303,15 +340,25 @@ export async function createAssignment(input: {
   opensAt: string;
   closesAt: string;
   durationMinutes: number;
+  /** Answer-free payload for private assignment delivery. The separate
+   *  test_keys document remains the only place answer material is stored. */
+  questionPayload?: PrivateTestPayload;
+  questionCount?: number;
 }): Promise<AssignmentDoc> {
-  const doc = await fsCall<{ name: string; fields?: FsFields }>(`/test_assignments`, {
+  const { questionPayload, questionCount, assignmentId, ...assignmentFields } = input;
+  if (assignmentId && !/^[A-Za-z0-9_-]+$/.test(assignmentId)) throw new RestError(400, 'Invalid assignment id.');
+  const doc = await fsCall<{ name: string; fields?: FsFields }>(`/test_assignments${assignmentId ? `?documentId=${encodeURIComponent(assignmentId)}` : ''}`, {
     method: 'POST',
     // opensAt/closesAt MUST be stored as real timestamps (not ISO strings):
     // the submission rules compare them against request.time, and a string-vs-
     // timestamp comparison in rules CEL is a type error → always false → every
     // student submission would be rejected with 403.
     body: JSON.stringify({ fields: encMap({
-      ...input,
+      ...assignmentFields,
+      ...(questionPayload ? {
+        questionPayload,
+        questionCount: questionCount ?? questionPayload.questions.length,
+      } : {}),
       opensAt: new Date(input.opensAt),
       closesAt: new Date(input.closesAt),
       createdAt: new Date().toISOString(),
@@ -321,10 +368,11 @@ export async function createAssignment(input: {
 }
 
 export async function updateAssignmentWindow(id: string, opensAt: string, closesAt: string): Promise<void> {
-  await fsCall(`/test_assignments/${encodeURIComponent(id)}`, {
+  await fsCall(`/test_assignments/${encodeURIComponent(id)}?updateMask.fieldPaths=opensAt&updateMask.fieldPaths=closesAt`, {
     method: 'PATCH',
     // Timestamps, not strings — see createAssignment (rules compare these
-    // against request.time).
+    // against request.time). The mask is essential: without it a PATCH can
+    // replace the rest of the assignment and remove its private payload.
     body: JSON.stringify({ fields: { opensAt: enc(new Date(opensAt)), closesAt: enc(new Date(closesAt)) } }),
   });
 }
