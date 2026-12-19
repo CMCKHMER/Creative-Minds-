@@ -917,7 +917,15 @@ service cloud.firestore {
     function privateTestKeyUpdateOk(assignmentId, oldD, d) {
       return privateTestKeyStorageOk(assignmentId, d)
         && oldD.teacherUid == request.auth.uid
-        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])
+        && d.testId == oldD.testId
+        && d.title == oldD.title
+        && d.get('source', '') == oldD.get('source', '')
+        && d.get('generatedAt', '') == oldD.get('generatedAt', '')
+        && d.assignmentId == oldD.assignmentId
+        && d.teacherUid == oldD.teacherUid
+        && d.questionPayload == oldD.questionPayload
+        && d.groups == oldD.groups
+        && d.questions == oldD.questions
         && oldD.setupStage is int
         && oldD.setupStage >= 1 && oldD.setupStage <= 7
         && d.setupStage == oldD.setupStage + 1
