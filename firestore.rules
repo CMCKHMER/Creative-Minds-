@@ -1338,7 +1338,8 @@ service cloud.firestore {
       allow get: if isVerifiedTeacher() && (
         (privateTestIdOk(resource.data.testId)
           && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid
-          && privateScoreOwnershipOk(docId, resource.data))
+          && resource.data.assignmentId is string && resource.data.studentUid is string
+          && docId == (resource.data.assignmentId + '__' + resource.data.studentUid))
         || (resource.data.testId is string && !privateTestIdOk(resource.data.testId)
             && (!('teacherUid' in resource.data) || resource.data.teacherUid == request.auth.uid))
       );
