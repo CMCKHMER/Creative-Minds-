@@ -721,6 +721,14 @@
 
             const pouringEffect = { active: false, timer: 0, mesh: null, source: null, target: null };
 
+            // Phase G5: reusable per-frame temps — the steam, condensation and
+            // bubble loops update positions without allocating Vector3s.
+            const tmpCondSourcePos = new THREE.Vector3();
+            const tmpCondTargetPos = new THREE.Vector3();
+            const tmpSteamSpawnPos = new THREE.Vector3();
+            const tmpBubblePos = new THREE.Vector3();
+            let steamSourceCacheTimer = 0, cachedSteamSource = null, cachedBoilingVessel = null;
+
             const steamParticles = [];
             const bubbleParticles = [];
             const splashParticles = [];
@@ -1215,6 +1223,12 @@
                 renderer.setPixelRatio(adaptiveBaseRatio);
                 renderer.shadowMap.enabled = state.graphicsQuality !== 'low';
                 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                // Phase G5: the shadow-relevant scene is static — glass vessels,
+                // liquids, flames and particles all cast no shadows — so the
+                // shadow map renders once and then only on demand (equipment
+                // moves, sash, focus, quality changes) instead of every frame.
+                renderer.shadowMap.autoUpdate = false;
+                renderer.shadowMap.needsUpdate = true;
                 renderer.outputEncoding = THREE.sRGBEncoding;
                 renderer.toneMapping = THREE.ACESFilmicToneMapping;
                 // Phase G4: slightly higher exposure paired with lower ambient
@@ -1229,6 +1243,14 @@
                 buildRoomArchitecture();
                 buildWorkbenchesAndFixtures();
                 buildScientificEquipment();
+                // Phase G5: drop sub-texel shadow casters, then batch the
+                // static opaque room/fixture geometry per material. Both run
+                // before the env-map pass so shared materials keep their
+                // reflections; interaction, physics and dynamic meshes are
+                // excluded from merging.
+                const prunedCasters = pruneSubTexelShadowCasters();
+                state.staticBatchCount = mergeStaticSceneGeometry();
+                state.prunedShadowCasters = prunedCasters;
                 applyLabEnvironmentToMetalwork();
                 initParticlePools();
                 setupBeaconRing();
@@ -1297,6 +1319,175 @@
 
             function addCollider(minX, maxX, minZ, maxZ, label) {
                 state.colliders.push({ minX, maxX, minZ, maxZ, label });
+            }
+
+            // =================================================================
+            // Phase G5: 3D performance helpers
+            // The shadow-relevant scene is static (glass vessels, flames,
+            // particles and liquids cast no shadows), so the directional
+            // shadow map is rendered on demand instead of every frame.
+            // =================================================================
+            function markShadowMapDirty() {
+                if (renderer && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+            }
+
+            function pruneSubTexelShadowCasters() {
+                // Shadow camera spans 12.4 m across a 2048² map ≈ 6 mm per
+                // texel. Features smaller than ~2.5 cm land inside the PCF
+                // kernel and contribute nothing visible, so they stop
+                // rendering into the depth pass.
+                if (!scene) return 0;
+                const bounds = new THREE.Box3();
+                const size = new THREE.Vector3();
+                let pruned = 0;
+                scene.traverse((object) => {
+                    if (!object.isMesh || object.isInstancedMesh || !object.castShadow) return;
+                    bounds.setFromObject(object);
+                    bounds.getSize(size);
+                    if (Math.max(size.x, size.y, size.z) < 0.025) {
+                        object.castShadow = false;
+                        pruned++;
+                    }
+                });
+                return pruned;
+            }
+
+            function mergeStaticSceneGeometry() {
+                // Phase G5: batch static, opaque geometry per material into
+                // single draw calls. Two candidate classes are merged:
+                // room/fixture meshes with no userData at all, and decorative
+                // detail meshes flagged exactly `ignoreRaycast` (never raycast
+                // targets) on non-portable equipment. Meshes inside portable
+                // roots, snap pads, the faucet stream, the sash, the flame,
+                // InstancedMeshes, transparent materials and renderOrder !== 0
+                // are never merged. Shadow participation is preserved by
+                // splitting buckets on cast/receive flags, so visual output
+                // and equipment interaction stay identical.
+                if (!scene) return 0;
+                // Only portable equipment (glass vessels) can ever move; static
+                // machines stay where they are built, so their non-raycast
+                // detail parts batch exactly like room geometry.
+                const movableRoots = new Set(
+                    state.equipmentRegistry.filter(eq => eq.portable).map(eq => eq.root)
+                );
+                const dynamicRoots = new Set([faucetStreamMesh, fumeHoodSashMesh, burnerFlameGroup]);
+                state.snapPads.forEach(pad => { dynamicRoots.add(pad.mesh); dynamicRoots.add(pad.ring); });
+
+                const isInsideDynamicRoot = (mesh) => {
+                    for (let node = mesh; node; node = node.parent) {
+                        if (node === scene) break;
+                        if (movableRoots.has(node) || dynamicRoots.has(node)) return true;
+                    }
+                    return false;
+                };
+
+                scene.updateMatrixWorld(true);
+                const candidates = [];
+                scene.traverse((object) => {
+                    if (!object.isMesh || object.isInstancedMesh || !object.visible) return;
+                    if (Array.isArray(object.material) || !object.material) return;
+                    // Transparency stays unmerged everywhere except the contact
+                    // shadow decals: they share one material, never overlap and
+                    // write no depth, so a single batch renders identically.
+                    const isContactShadowDecal = object.material === contactShadowMaterial;
+                    if (object.material.transparent && !isContactShadowDecal) return;
+                    if (object.renderOrder !== 0) return;
+                    // Meshes may carry either no userData at all, or exactly the
+                    // `ignoreRaycast` flag — those are decorative detail parts
+                    // that never join the raycast list, so batching them cannot
+                    // change equipment selection or tooltips.
+                    const userDataKeys = Object.keys(object.userData);
+                    const isIgnoreRaycastDetail = userDataKeys.length === 1
+                        && userDataKeys[0] === 'ignoreRaycast'
+                        && object.userData.ignoreRaycast === true;
+                    if (userDataKeys.length > 0 && !isIgnoreRaycastDetail) return;
+                    if (isInsideDynamicRoot(object)) return;
+                    const geometry = object.geometry;
+                    if (!geometry || geometry.index === undefined) return;
+                    if (!geometry.attributes.position || !geometry.attributes.normal || !geometry.attributes.uv) return;
+                    candidates.push(object);
+                });
+
+                // Refcount every geometry so shared ones are not disposed.
+                const geometryUseCount = new Map();
+                scene.traverse((object) => {
+                    if (object.isMesh || object.isInstancedMesh) {
+                        geometryUseCount.set(object.geometry, (geometryUseCount.get(object.geometry) || 0) + 1);
+                    }
+                });
+
+                const buckets = new Map();
+                candidates.forEach((object) => {
+                    // Split by material AND shadow flags so a merged batch can
+                    // never gain or lose shadow participation vs the originals.
+                    const key = object.material.uuid + '|' + (object.castShadow ? 'c' : '-') + (object.receiveShadow ? 'r' : '-');
+                    const list = buckets.get(key) || [];
+                    list.push(object);
+                    buckets.set(key, list);
+                });
+
+                const vertexScratch = new THREE.Vector3();
+                const normalScratch = new THREE.Matrix3();
+                const mergedDecalBatches = [];
+                let mergedBatches = 0;
+                buckets.forEach((list, key) => {
+                    if (list.length < 2) return;
+                    const material = list[0].material;
+                    const positions = [];
+                    const normals = [];
+                    const uvs = [];
+                    list.forEach((mesh) => {
+                        const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+                        const pos = source.attributes.position;
+                        const nor = source.attributes.normal;
+                        const uv = source.attributes.uv;
+                        normalScratch.getNormalMatrix(mesh.matrixWorld);
+                        for (let i = 0; i < pos.count; i++) {
+                            vertexScratch.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+                            positions.push(vertexScratch.x, vertexScratch.y, vertexScratch.z);
+                            vertexScratch.fromBufferAttribute(nor, i).applyMatrix3(normalScratch).normalize();
+                            normals.push(vertexScratch.x, vertexScratch.y, vertexScratch.z);
+                            uvs.push(uv.getX(i), uv.getY(i));
+                        }
+                        if (source !== mesh.geometry) source.dispose();
+                    });
+                    const merged = new THREE.BufferGeometry();
+                    merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+                    merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                    merged.computeBoundingSphere();
+                    const batch = new THREE.Mesh(merged, material);
+                    batch.name = 'G5-static-batch';
+                    batch.castShadow = list.some(m => m.castShadow);
+                    batch.receiveShadow = list.some(m => m.receiveShadow);
+                    batch.matrixAutoUpdate = false;
+                    scene.add(batch);
+                    mergedBatches++;
+                    if (material === contactShadowMaterial) mergedDecalBatches.push(batch);
+                    list.forEach((mesh) => {
+                        mesh.parent.remove(mesh);
+                        const remaining = (geometryUseCount.get(mesh.geometry) || 1) - 1;
+                        geometryUseCount.set(mesh.geometry, remaining);
+                        if (remaining <= 0) mesh.geometry.dispose();
+                    });
+                });
+                // Keep the quality toggle working: the decal batch replaces the
+                // merged individual decals inside contactShadowMeshes, so the
+                // unchanged `visible = level !== 'low'` loop still hides every
+                // contact shadow on the low tier.
+                if (mergedDecalBatches.length > 0) {
+                    const mergedSet = new Set();
+                    buckets.forEach((list, key) => {
+                        if (list.length >= 2 && list[0].material === contactShadowMaterial) {
+                            list.forEach(m => mergedSet.add(m));
+                        }
+                    });
+                    for (let i = contactShadowMeshes.length - 1; i >= 0; i--) {
+                        if (mergedSet.has(contactShadowMeshes[i])) contactShadowMeshes.splice(i, 1);
+                    }
+                    mergedDecalBatches.forEach(batch => contactShadowMeshes.push(batch));
+                }
+                return mergedBatches;
             }
 
             function buildRoomArchitecture() {
@@ -1919,7 +2110,12 @@
                     const t = clampedY / coneLimit;
                     const topR = vessel.vesselRadius * THREE.MathUtils.lerp(0.90, 0.39, t);
                     const botR = vessel.vesselRadius * 0.90;
-                    const fillKey = liqHeight.toFixed(3);
+                    // Phase G5: quantize the rebuild key to 4 mm steps — pours
+                    // and sink filling still change level every frame, while
+                    // slow evaporation no longer allocates a geometry per
+                    // millimetre. A 4 mm level step is far below the meniscus
+                    // curvature and invisible in practice.
+                    const fillKey = Math.round(liqHeight / 0.004);
                     if (vessel.lastFlaskFillKey !== fillKey) {
                         vessel.lastFlaskFillKey = fillKey;
                         vessel.liquidMesh.geometry.dispose();
@@ -3631,21 +3827,30 @@
                     updateVesselLiquidVisuals(item);
                 });
 
-                const steamSources = state.equipmentRegistry
-                    .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 60 && e.steamRateGPerSec > 0.0003)
-                    .sort((a, b) => b.steamRateGPerSec - a.steamRateGPerSec);
-                const steamSource = steamSources[0] || null;
-                const boilingVessel = state.equipmentRegistry
-                    .filter(e => e.isVessel && e.volumeMl > 5 && e.boilProgress > 0.02)
-                    .sort((a, b) => b.boilProgress - a.boilProgress)[0] || null;
+                // Phase G5: steam/boiling source selection changes slowly, so it
+                // is recomputed every 0.5 s instead of filtering + sorting every
+                // frame; per-frame Vector3 allocations are hoisted to module
+                // temps shared across the particle and condensation loops.
+                steamSourceCacheTimer -= dt;
+                if (steamSourceCacheTimer <= 0) {
+                    steamSourceCacheTimer = 0.5;
+                    cachedSteamSource = state.equipmentRegistry
+                        .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 60 && e.steamRateGPerSec > 0.0003)
+                        .sort((a, b) => b.steamRateGPerSec - a.steamRateGPerSec)[0] || null;
+                    cachedBoilingVessel = state.equipmentRegistry
+                        .filter(e => e.isVessel && e.volumeMl > 5 && e.boilProgress > 0.02)
+                        .sort((a, b) => b.boilProgress - a.boilProgress)[0] || null;
+                }
+                const steamSource = cachedSteamSource;
+                const boilingVessel = cachedBoilingVessel;
 
                 // Condensation appears only where emitted vapor reaches cooler glass nearby.
                 state.equipmentRegistry.forEach(target => {
                     if (!target.isVessel || !target.condMesh) return;
                     let condensationTarget = 0;
                     if (target !== steamSource && steamSource) {
-                        const sourcePos = steamSource.root.getWorldPosition(new THREE.Vector3());
-                        const targetPos = target.root.getWorldPosition(new THREE.Vector3());
+                        const sourcePos = steamSource.root.getWorldPosition(tmpCondSourcePos);
+                        const targetPos = target.root.getWorldPosition(tmpCondTargetPos);
                         const distance = sourcePos.distanceTo(targetPos);
                         const surfaceTemp = Number.isFinite(target.surfaceTempC) ? target.surfaceTempC : state.ambientTempC;
                         if (distance < 0.95 && surfaceTemp < steamSource.tempC - 8) {
@@ -3678,7 +3883,7 @@
                             const spawnRate = 0.4 + THREE.MathUtils.clamp((steamSource.tempC - 55) / 45, 0, 1) * 2.5
                                 + Math.min(4, steamSource.steamRateGPerSec * 25);
                             if (Math.random() < spawnRate * dt / steamParticles.length) {
-                                const wp = steamSource.root.getWorldPosition(new THREE.Vector3());
+                                const wp = steamSource.root.getWorldPosition(tmpSteamSpawnPos);
                                 sp.mesh.position.set(
                                     wp.x + (Math.random() - 0.5) * steamSource.vesselRadius * 0.85,
                                     wp.y + steamSource.vesselHeight + 0.015,
@@ -3698,10 +3903,16 @@
                     steamParticles.forEach(sp => { sp.mesh.visible = false; sp.life = 0; });
                 }
 
+                // Phase G5: the boiling vessel's world position is read once per
+                // frame into a shared temp instead of once per bubble particle.
+                let bubbleWorldPos = null;
+                if (boilingVessel && boilingVessel.boilProgress > 0.02 && boilingVessel.volumeMl > 5) {
+                    bubbleWorldPos = boilingVessel.root.getWorldPosition(tmpBubblePos);
+                }
                 bubbleParticles.forEach(bp => {
                     const activity = boilingVessel ? boilingVessel.boilProgress : 0;
-                    if (boilingVessel && activity > 0.02 && boilingVessel.volumeMl > 5) {
-                        const wp = boilingVessel.root.getWorldPosition(new THREE.Vector3());
+                    if (bubbleWorldPos) {
+                        const wp = bubbleWorldPos;
                         const liqH = boilingVessel.vesselType === 'flask'
                             ? THREE.MathUtils.clamp(boilingVessel.volumeMl / boilingVessel.maxMl, 0.04, 0.95) * (boilingVessel.vesselHeight * 0.86)
                             : boilingVessel.liquidMesh.scale.y;
@@ -4063,6 +4274,7 @@
                         state.fumeHoodOpen = !state.fumeHoodOpen;
                         if (fumeHoodSashMesh) fumeHoodSashMesh.position.y = state.fumeHoodOpen ? 1.65 : 1.32;
                         showToast(state.fumeHoodOpen ? 'Fume hood sash set to working height.' : 'Fume hood sash lowered.');
+                        markShadowMapDirty();
                     });
                 }
 
@@ -4140,6 +4352,7 @@
                 document.getElementById('carried-name').textContent = eq.name.split('(')[0].trim();
                 showToast('Picked up ' + eq.name.split('(')[0].trim() + '. Click a glowing pad, tripod, scale, or another beaker!');
                 closeInspector();
+                markShadowMapDirty();
             }
 
             function placeCarriedOnPad(pad) {
@@ -4156,6 +4369,7 @@
                 state.carriedEquipment = null;
                 document.getElementById('carried-hud').classList.add('hidden');
                 showToast('Placed ' + item.name.split('(')[0].trim() + ' onto ' + pad.label + '.');
+                markShadowMapDirty();
             }
 
             function returnCarriedObject() {
@@ -4192,6 +4406,7 @@
                     document.getElementById('carried-hud').classList.add('hidden');
                     showToast('Returned ' + item.name.split('(')[0].trim() + ' to workbench.');
                 }
+                markShadowMapDirty();
             }
 
             function computeMixedPh(phA, volA, phB, volB) {
@@ -4891,6 +5106,7 @@
                 }
                 contactShadowMeshes.forEach(mesh => { mesh.visible = level !== 'low'; });
                 renderer.setSize(window.innerWidth, window.innerHeight);
+                markShadowMapDirty();
                 showToast('Graphics quality set to ' + level.toUpperCase() + '.');
             }
 
@@ -5435,7 +5651,15 @@
                 init, openDashboard, closeDashboard, switchTab, teleportTo, adjustZoom,
                 togglePointerLock, setGraphicsQuality, closeInspector, returnCarriedObject,
                 openMicroscope, closeMicroscope, setMicroscopeMag, updateMicroscopeFocus,
-                locateEquipmentIn3D, submitCustomJournalNote, answerSafetyQuiz
+                locateEquipmentIn3D, submitCustomJournalNote, answerSafetyQuiz,
+                // Phase G5: read-only profiling handle so automated perf tests can
+                // measure renderer.info and the scene graph from outside the closure.
+                __profile: {
+                    get renderer() { return renderer; },
+                    get scene() { return scene; },
+                    get camera() { return camera; },
+                    get state() { return state; }
+                }
             };
         })();
 
@@ -5979,6 +6203,8 @@ function dnalRenderMissionBoard() {
       : (isDone ? '<span class="dnal-chip is-info">✔ Completed</span>' : '<span class="dnal-chip is-good">● Available</span>');
     var action = mission.status === 'locked'
       ? '<span style="font-size:11px;color:#64748b;font-weight:700">Coming soon in a future update</span>'
+      : ('<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">' +
+         (isDone ? '⟲ Replay' : 'Start Investigation') + '</button>');
       : (isDone
         ? '<button type="button" class="dnal-btn is-primary" data-dnal-replay>⟲ Replay</button>'
         : '<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">Start Investigation</button>');
@@ -6140,6 +6366,8 @@ function dnalRenderTopMeta() {
 
 var dnalPairSlots = [];
 
+function dnalRenderPairing() {
+  var m = dnalGetMission();
 function dnalRestorePairSlots(m) {
   if (!Array.isArray(m.pairSlots)) m.pairSlots = [];
   if (dnalPairSlots.length === 0 && m.pairSlots.length > 0) {
@@ -6428,6 +6656,10 @@ function dnalReplayMission() {
   fresh.completedAt = dnalGetMission().completedAt;
   dnalSetMission(fresh);
   dnalPairSlots = [];
+  var holder = dnalEl('dnal-quiz-holder');
+  if (holder) { holder.removeAttribute('data-built'); holder.innerHTML = ''; }
+  var finalHolder = dnalEl('dnal-final-holder');
+  if (finalHolder) { finalHolder.removeAttribute('data-built'); finalHolder.innerHTML = ''; }
   dnalClearActivityUI();
   dnalHoloResetEvidence();
   dnalRenderMissionBoard();
@@ -7061,6 +7293,7 @@ function dnalHoloShowFallback(reason) {
       var cy = (e.clientY - rect.top) * (canvas.height / rect.height) - canvas.height / 2;
       var best = null, bestDist = 28;
       (canvas._dots || []).forEach(function (dot) {
+        var d = Math.hypot(dot.x - cx, dot.y - cy);
         var d = Math.hypot(dot.x * scale - cx, dot.y * scale - cy);
         if (d < bestDist) { best = dot; bestDist = d; }
       });
@@ -7182,6 +7415,7 @@ function dnalBindEvents() {
       else DNALAB_close();
       return;
     }
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     // Stop propagation without preventing the default typing behavior.
     e.stopPropagation();
   });
