@@ -1140,75 +1140,75 @@ service cloud.firestore {
         && request.resource.data.teacherUid == request.auth.uid
         && privateTestKeyCreateOk(assignmentId, request.resource.data)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 1
+        && request.resource.data.setupStage == 2
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 1
-        && request.resource.data.setupStage == 2
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateQuestionChunkOk(request.resource.data.questionPayload, 0)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 2
+        && request.resource.data.setupStage == 3
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 2
-        && request.resource.data.setupStage == 3
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 0)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 3
+        && request.resource.data.setupStage == 4
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 3
-        && request.resource.data.setupStage == 4
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateQuestionChunkOk(request.resource.data.questionPayload, 5)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 4
+        && request.resource.data.setupStage == 5
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 4
-        && request.resource.data.setupStage == 5
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 5)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 5
+        && request.resource.data.setupStage == 6
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 5
-        && request.resource.data.setupStage == 6
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateQuestionChunkOk(request.resource.data.questionPayload, 10)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 6
+        && request.resource.data.setupStage == 7
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 6
-        && request.resource.data.setupStage == 7
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 10)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 7
+        && request.resource.data.setupStage == 8
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 7
-        && request.resource.data.setupStage == 8
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateQuestionChunkOk(request.resource.data.questionPayload, 15)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
-      allow update: if isVerifiedTeacher()
+      allow update: if resource.data.setupStage == 8
+        && request.resource.data.setupStage == 9
+        && isVerifiedTeacher()
         && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
         && resource.data.teacherUid == request.auth.uid
         && request.resource.data.teacherUid == request.auth.uid
-        && resource.data.setupStage == 8
-        && request.resource.data.setupStage == 9
         && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)
         && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, 15)
         && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));
