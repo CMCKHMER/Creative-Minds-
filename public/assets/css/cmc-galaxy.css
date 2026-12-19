@@ -708,31 +708,34 @@ html.light #galaxy-discovery {
   box-shadow: var(--l-lift);
 }
 /* Zoom rail: milk-glass steps with navy glyphs — the same floating-chip
-   treatment the shell uses — instead of dark neon tiles. */
+   treatment the shell uses — instead of dark neon tiles. The scene's
+   transparent-surface reset uses !important, so these light-theme surfaces
+   must opt back into their intentional glass treatment explicitly. */
 html.light .zoom-label { color: #b9d4ec; text-shadow: 0 1px 4px rgba(6, 22, 44, .8); }
 html.light .zoom-step {
   color: #142b49;
-  border-color: rgba(255, 255, 255, .55);
-  background: var(--l-glass);
-  box-shadow: var(--l-lift);
+  border-color: rgba(255, 255, 255, .55) !important;
+  background: var(--l-glass) !important;
+  box-shadow: var(--l-lift) !important;
+  text-shadow: none;
 }
 html.light .zoom-step:hover, html.light .zoom-step:focus-visible {
   color: #0f6fb3;
-  border-color: rgba(22, 139, 219, .65);
-  background: linear-gradient(180deg, #ffffff, #dcebf9 70%, #c9def2);
-  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -12px rgba(3, 14, 30, .65), 0 0 18px rgba(22, 139, 219, .4);
+  border-color: rgba(22, 139, 219, .65) !important;
+  background: linear-gradient(180deg, #ffffff, #dcebf9 70%, #c9def2) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -12px rgba(3, 14, 30, .65), 0 0 18px rgba(22, 139, 219, .4) !important;
 }
-html.light .zoom-step:active { box-shadow: inset 0 2px 6px rgba(20, 43, 73, .28), 0 6px 14px -6px rgba(3, 14, 30, .5); }
+html.light .zoom-step:active { box-shadow: inset 0 2px 6px rgba(20, 43, 73, .28), 0 6px 14px -6px rgba(3, 14, 30, .5) !important; }
 html.light .reset {
   color: #142b49;
-  border-color: rgba(255, 255, 255, .55);
-  background: var(--l-glass);
-  box-shadow: var(--l-lift);
+  border-color: rgba(255, 255, 255, .55) !important;
+  background: var(--l-glass) !important;
+  box-shadow: var(--l-lift) !important;
 }
 html.light .reset:hover {
   color: #0f6fb3;
-  border-color: rgba(22, 139, 219, .7);
-  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -12px rgba(3, 14, 30, .65), 0 0 18px rgba(22, 139, 219, .4);
+  border-color: rgba(22, 139, 219, .7) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 18px 40px -12px rgba(3, 14, 30, .65), 0 0 18px rgba(22, 139, 219, .4) !important;
 }
 /* Hint chips: keep dark-scene readability, shift cyan → shell blue. */
 html.light .hint {
