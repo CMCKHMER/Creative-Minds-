@@ -914,7 +914,8 @@ service cloud.firestore {
         && privatePayloadMetadataOk(d.questionPayload)
         && privateQuestionChunkOk(d.questionPayload, 0);
     }
-    function privateTestKeyUpdateOk(assignmentId, oldD, d) {
+    function privateTestKeyUpdateOk(assignmentId, oldResource, d) {
+      let oldD = oldResource.data;
       return privateTestKeyStorageOk(assignmentId, d)
         && oldD.teacherUid == request.auth.uid
         && oldD.setupStage is int
