@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList, Copy, Download, ExternalLink, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   createAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
@@ -18,12 +18,15 @@ import {
   validateStoredPrivateTestKey,
 } from '../lib/privateTestDelivery';
 import { csvSafeText } from '../lib/csvSafe';
+import { findLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
 
 interface FirebaseClass { id: string; name?: string; program?: string; code?: string; teacherUid?: string }
 interface Props {
   teacherUid?: string;
   classes?: FirebaseClass[];
   initialSlug?: string;
+  initialAssignmentId?: string;
+  initialResultsOpen?: boolean;
 }
 interface RowState { submission: SubmissionDoc; score?: ScoreDoc }
 
@@ -86,9 +89,17 @@ function errorMessage(error: unknown): string {
  * owner-only private_test_keys collection; only the answer-free payload is embedded
  * in the assignment document readable by the authorized class.
  */
-export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }: Props) {
+export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, initialAssignmentId, initialResultsOpen = false }: Props) {
+  const requestedSlug = normalizeLiveDrill(initialSlug);
+  const deepLink = useRef({
+    drill: typeof initialSlug === 'string' ? initialSlug : '',
+    assignmentId: typeof initialAssignmentId === 'string' ? initialAssignmentId : '',
+    // A requested link stays pending even when its input is malformed or
+    // empty; otherwise refreshAssignments would select the first assignment.
+    pending: initialResultsOpen,
+  });
   const [restUid, setRestUid] = useState('');
-  const [slug, setSlug] = useState(initialSlug && isPrivateAssignmentSlug(initialSlug) ? normalize(initialSlug) : PRIVATE_ASSIGNMENT_SLUGS[0]);
+  const [slug, setSlug] = useState(requestedSlug && isPrivateAssignmentSlug(requestedSlug) ? requestedSlug : PRIVATE_ASSIGNMENT_SLUGS[0]);
   const [classId, setClassId] = useState('');
   const [minutes, setMinutes] = useState(20);
   const [closesAt, setClosesAt] = useState(() => localDateTimeValue(new Date(Date.now() + 7 * 24 * 3600_000)));
@@ -112,7 +123,21 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
     try {
       const list = await listAssignments(restUid);
       setAssignments(list);
-      setSelectedId((current) => current || list[0]?.id || '');
+      const pending = deepLink.current;
+      if (pending.pending) {
+        const match = findLiveAssignment(list, pending.drill, pending.assignmentId);
+        if (match) {
+          pending.pending = false;
+          setSlug(assignmentSlug(match));
+          setSelectedId(match.id);
+        } else {
+          // Never open another drill's answer sheet for a deep link that has
+          // no matching private assignment yet.
+          setSelectedId('');
+        }
+      } else {
+        setSelectedId((current) => current || list[0]?.id || '');
+      }
       setStatus({ tone: 'info', text: '' });
     } catch (error) {
       setStatus({ tone: 'err', text: errorMessage(error) });
@@ -196,6 +221,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
       });
       assignmentCreated = true;
       setAssignments((current) => [created, ...current.filter((item) => item.id !== created.id)]);
+      deepLink.current.pending = false;
       setSelectedId(created.id);
       setKey(answerKey);
       setQuestionFile(null); setKeyFile(null);
@@ -263,7 +289,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
   }, [key, rowList]);
 
   return (
-    <section data-private-assignment-panel className="mt-8 rounded-2xl border border-violet-400/25 bg-slate-950/50 p-5 sm:p-6" aria-labelledby="private-assignment-title">
+    <section data-private-assignment-panel data-live-drill={requestedSlug || undefined} data-live-results-open={initialResultsOpen && selectedAssignment ? 'true' : undefined} className="mt-8 rounded-2xl border border-violet-400/25 bg-slate-950/50 p-5 sm:p-6" aria-labelledby="private-assignment-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-violet-300"><ShieldCheck className="h-3.5 w-3.5" /> Server-enforced private delivery</p>
@@ -275,7 +301,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <label className="text-[11px] font-semibold text-slate-300">Private test
-          <select value={slug} onChange={(event) => { setSlug(normalize(event.target.value)); setSelectedId(''); setQuestionFile(null); setKeyFile(null); }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
+          <select value={slug} onChange={(event) => { deepLink.current.pending = false; setSlug(normalize(event.target.value)); setSelectedId(''); setQuestionFile(null); setKeyFile(null); }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
             {CATALOG.map((entry) => <option key={entry.slug} value={entry.slug}>{entry.title}</option>)}
           </select>
         </label>
@@ -312,7 +338,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug }
           {assignments.length === 0 && <p className="mt-2 text-[11px] text-slate-600">None yet.</p>}
           <div className="mt-2 space-y-2">
             {assignments.map((assignment) => (
-              <button key={assignment.id} type="button" onClick={() => setSelectedId(assignment.id)} className={`w-full rounded-lg border p-3 text-left ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
+              <button key={assignment.id} type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className={`w-full rounded-lg border p-3 text-left ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
                 <span className="block text-xs font-bold text-white">{assignment.title}</span>
                 <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'legacy assignment'}</span>
               </button>

@@ -7286,7 +7286,11 @@ var resultsKeyFailed = false;   // live test page unreadable while grading
 function openResults(){
   if (!shareDocId || !shareMeta || shareMeta.mode !== 'collect') return;
   if (shareMeta.linkedTest && isPrivateStudioTest(shareMeta.linkedTest.slug)) {
-    statusFlash('Private assignment results are available in the main site’s Private Week 5 assignments panel.'); return;
+    // Private drill answers stay in the teacher-only Live Class Results panel.
+    // Studio worksheet submissions use a different collection and are unchanged.
+    var privateDrill=String(shareMeta.linkedTest.slug||'').replace(/\.html$/,'');
+    window.location.href='../?drill='+encodeURIComponent(privateDrill)+'#live-results';
+    return;
   }
   if (!(window.__cmcIsTeacher && window.__cmcIsTeacher())) { statusFlash('Results are for teachers only'); return; }
   ensureToken(function(tok){
