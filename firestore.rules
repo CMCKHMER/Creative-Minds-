@@ -815,16 +815,14 @@ service cloud.firestore {
       return q is map
         && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
         && q.keys().hasAll(['gid', 'qnum', 'prompt'])
-        && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
         && q.gid in [p.groups[0].id, p.groups[1].id]
         && q.qnum is int && q.qnum == index + 1
         && q.prompt is string && q.prompt.size() > 0 && q.prompt.size() <= 10000
         && (!('type' in q) || q.type == 'text')
         && (!('multi' in q) || q.multi is bool)
         && (!('type' in q) || q.type != 'text' || !('multi' in q) || q.multi == false)
-        && ((('type' in q) && q.type == 'text')
-            ? privateWrittenChoicesOk(q)
-            : privateChoicesOk(q));
+        && ('choices' in q || ('type' in q && q.type == 'text'))
+        && (!('choices' in q) || privateStringListOk(q.choices, 12, 120000));
     }
     function privatePayloadMetadataOk(p) {
       return p is map
@@ -937,7 +935,15 @@ service cloud.firestore {
       let oldD = oldResource.data;
       return privateTestKeyStorageOk(assignmentId, d)
         && oldD.teacherUid == request.auth.uid
-        && d.diff(oldD).affectedKeys().hasOnly(['setupStage'])
+        && d.testId == oldD.testId
+        && d.title == oldD.title
+        && d.get('source', '') == oldD.get('source', '')
+        && d.get('generatedAt', '') == oldD.get('generatedAt', '')
+        && d.assignmentId == oldD.assignmentId
+        && d.teacherUid == oldD.teacherUid
+        && d.questionPayload == oldD.questionPayload
+        && d.groups == oldD.groups
+        && d.questions == oldD.questions
         && oldD.setupStage is int
         && oldD.setupStage >= 1 && oldD.setupStage <= 7
         && d.setupStage == oldD.setupStage + 1
