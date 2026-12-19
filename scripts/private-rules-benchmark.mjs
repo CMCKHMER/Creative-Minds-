@@ -51,6 +51,15 @@ function withDiffImmutability(rules) {
 function compactQuestions(rules) {
   return replaceFunction(rules, 'privateQuestionAtOk', `    function privateQuestionAtOk(p, index) {\n      let q = p.questions[index];\n      return q is map;\n    }`);
 }
+function singleQuestionRules(source, index) {
+  let rules = withQuestionChunkSize(source, 1);
+  const first = rules.indexOf('      allow update: if resource.data.setupStage == 1');
+  const second = rules.indexOf('      allow update: if resource.data.setupStage == 2', first);
+  const cleanup = rules.indexOf('      // Cleanup is valid only while the assignment does not exist.', first);
+  if (first < 0 || second < 0 || cleanup < 0) throw new Error('single update block not found');
+  rules = rules.slice(0, second) + rules.slice(cleanup);
+  return rules.replace('privateQuestionChunkOk(request.resource.data.questionPayload, 0)', `privateQuestionAtOk(request.resource.data.questionPayload, ${index})`);
+}
 function protocolRules(source, size, createValidates) {
   const starts = Array.from({ length: Math.ceil(20 / size) }, (_, i) => Math.min(i * size, 20 - size));
   let rules = withKeyChunkSize(withQuestionChunkSize(source, size), size);
@@ -107,13 +116,12 @@ function protocolRules(source, size, createValidates) {
 }
 
 const variants = [
-  ...[3, 2].map((size) => {
+  ...[0, 1, 8, 9, 10, 15, 16, 17, 18, 19].map((index) => ({
+    name: `single-question-${index}`, rules: singleQuestionRules(base, index), stages: 2,
+  })),
+  ...[3].map((size) => {
     const protocol = protocolRules(base, size, false);
     return { name: `protocol-${size}`, rules: protocol.rules, stages: protocol.finalStage };
-  }),
-  ...[3, 2].map((size) => {
-    const protocol = protocolRules(base, size, true);
-    return { name: `protocol-${size}-create-validation`, rules: protocol.rules, stages: protocol.finalStage };
   }),
 ];
 
