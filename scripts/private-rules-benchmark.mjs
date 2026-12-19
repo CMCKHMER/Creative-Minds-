@@ -115,13 +115,67 @@ function protocolRules(source, size, createValidates) {
   return { rules: rules.slice(0, start) + block + rules.slice(end), finalStage };
 }
 
+function dynamicRules(source, size, parity = false) {
+  let rules = withKeyChunkSize(withQuestionChunkSize(source, size), size);
+  const finalStage = (parity ? 2 * (20 / size) : 20 / size) + 1;
+  rules = rules.replace('key.data.setupStage == 9', `key.data.setupStage == ${finalStage}`);
+  const common = `        && isVerifiedTeacher()\n`
+    + `        && exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))\n`
+    + `        && resource.data.teacherUid == request.auth.uid\n`
+    + `        && request.resource.data.teacherUid == request.auth.uid\n`
+    + `        && privateTestKeyUpdateCommonOk(assignmentId, resource.data, request.resource.data)\n`;
+  const endAssignment = `        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));\n`;
+  let updates = '';
+  if (parity) {
+    updates += `      allow update: if resource.data.setupStage % 2 == 1\n`
+      + `        && request.resource.data.setupStage == resource.data.setupStage + 1\n`
+      + `        && resource.data.setupStage >= 1 && resource.data.setupStage <= ${20 - size + 1}\n`
+      + common
+      + `        && privateQuestionChunkOk(request.resource.data.questionPayload, resource.data.setupStage - 1)\n`
+      + endAssignment;
+    updates += `      allow update: if resource.data.setupStage % 2 == 0\n`
+      + `        && request.resource.data.setupStage == resource.data.setupStage + 1\n`
+      + `        && resource.data.setupStage >= 2 && resource.data.setupStage <= ${20}\n`
+      + common
+      + `        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, resource.data.setupStage - 2)\n`
+      + endAssignment;
+  } else {
+    updates += `      allow update: if resource.data.setupStage >= 1 && resource.data.setupStage <= ${20 / size}\n`
+      + `        && request.resource.data.setupStage == resource.data.setupStage + 1\n`
+      + common
+      + `        && privateQuestionChunkOk(request.resource.data.questionPayload, (resource.data.setupStage - 1) * ${size})\n`
+      + `        && privateKeyChunkAligned(request.resource.data.questionPayload.questions, request.resource.data.questions, (resource.data.setupStage - 1) * ${size})\n`
+      + endAssignment;
+  }
+  const block = `    match /private_test_keys/{assignmentId} {\n`
+    + `      allow get: if isVerifiedTeacher()\n`
+    + `        && resource.data.teacherUid == request.auth.uid\n`
+    + `        && resource.data.assignmentId == assignmentId;\n`
+    + `      allow list: if false;\n`
+    + `      allow create: if isVerifiedTeacher()\n`
+    + `        && request.resource.data.setupStage == 1\n`
+    + `        && request.resource.data.teacherUid == request.auth.uid\n`
+    + `        && privateTestKeyCreateOk(assignmentId, request.resource.data)\n`
+    + `        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));\n`
+    + updates
+    + `      allow delete: if isVerifiedTeacher()\n`
+    + `        && resource.data.teacherUid == request.auth.uid\n`
+    + `        && !exists(/databases/$(database)/documents/test_assignments/$(assignmentId));\n`
+    + `    }\n\n`;
+  const start = rules.indexOf('    match /private_test_keys/{assignmentId} {');
+  const end = rules.indexOf('    // Raw student answers.', start);
+  if (start < 0 || end < 0) throw new Error('key match block not found');
+  return { rules: rules.slice(0, start) + block + rules.slice(end), finalStage };
+}
+
 const variants = [
-  ...[0, 1, 8, 9, 10, 15, 16, 17, 18, 19].map((index) => ({
-    name: `single-question-${index}`, rules: singleQuestionRules(base, index), stages: 2,
-  })),
-  ...[3].map((size) => {
-    const protocol = protocolRules(base, size, false);
-    return { name: `protocol-${size}`, rules: protocol.rules, stages: protocol.finalStage };
+  ...[1, 2].map((size) => {
+    const dynamic = dynamicRules(base, size, false);
+    return { name: `combined-${size}`, rules: dynamic.rules, stages: dynamic.finalStage };
+  }),
+  ...[2].map((size) => {
+    const dynamic = dynamicRules(base, size, true);
+    return { name: `parity-${size}`, rules: dynamic.rules, stages: dynamic.finalStage };
   }),
 ];
 
@@ -153,7 +207,7 @@ async function runVariant(variant, index) {
     const key = keyFixture(id, payload);
     const ref = doc(teacher(), 'private_test_keys', id);
     await operation('create1', setDoc(ref, { ...key, setupStage: 1 }));
-    if (name.startsWith('protocol')) {
+    if (name.startsWith('protocol') || name.startsWith('combined') || name.startsWith('parity')) {
       // Seed each old stage with rules disabled so every transition is measured
       // independently, rather than inheriting an earlier failed write.
       for (let stage = 2; stage <= stages; stage += 1) {
