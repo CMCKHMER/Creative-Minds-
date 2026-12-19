@@ -1101,20 +1101,6 @@ html[data-theme="light"] .hud-alert { background:linear-gradient(145deg,#fff,#F8
   #weekly-study-plan .drill-grid-3 { grid-template-columns:minmax(0,1fr); }
   #weekly-study-plan .bp-test-row { align-items:center; }
 }
-/* Featured-week header: keep the results action genuinely centered between
-   the week label and the Start here badge. On narrow screens it gets its own
-   centered row rather than squeezing the two existing controls. */
-.bp-featured-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"week results start";align-items:center;gap:12px;margin-bottom:12px}
-.bp-featured-header .week-chip{grid-area:week;justify-self:start}
-.bp-featured-header .start-here{grid-area:start;justify-self:end}
-.bp-featured-header .bp-live-results{grid-area:results;justify-self:center;text-decoration:none;white-space:nowrap;transition:border-color .2s,background .2s,color .2s,transform .2s}
-.bp-live-results:hover{border-color:rgba(103,232,249,.55);background:rgba(56,189,248,.14);color:#cffafe;transform:translateY(-1px)}
-.bp-live-results:focus-visible{outline:2px solid #67e8f9;outline-offset:3px}
-html[data-theme="light"] .bp-live-results:hover{background:rgba(2,132,199,.1);color:#0e7490}
-@media (max-width:700px){
-  .bp-featured-header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"week start" "results results";row-gap:10px}
-  .bp-live-results{justify-self:center}
-}
 @media (prefers-reduced-motion:reduce) {
   #weekly-study-plan :is(.week-card,.filter-btn,.drill-btn,.btn-ic),
   #planner-resources .glass, .hud-alert, .bp-topbtn, .theme-toggle {
@@ -1480,9 +1466,6 @@ const WEEKS=[
   {n:5,cat:'reading',title:'Reading · Vocabulary in Context',skill:'Reading comprehension',activity:'Build vocabulary through context clues.',tests:[{text:'L11b Grammar: Mysteries & the Unexplained',file:'isec2-w5-grammar.html',icon:'fa-ghost'},{text:'L11c Grammar: Embedded Questions & Conditionals',file:'11c-w5-grammar.html',icon:'fa-spell-check'},{text:'L9b Grammar: Modifiers & Connectors',file:'9b-w5-grammar.html',icon:'fa-spell-check'},{text:'L9a Reading: Main Ideas & Details',file:'9a-w5-reading.html',icon:'fa-book-open'},
     {text:'ISEC II C1 Listening',file:'isec2-w5-listening.html',icon:'fa-headphones'},
     {text:'L10 Grammar: Conditionals & Agreement',file:'week5-grammar.html',icon:'fa-spell-check'},
-    {text:'L10 Grammar: Phrasal Verbs & Reported Speech',file:'week5-phrasal-verbs.html',icon:'fa-spell-check',private:true},
-    {text:'L11a Grammar: Reduced Clauses & Gerunds',file:'11a-w5-reduced-clauses.html',icon:'fa-spell-check',private:true},
-    {text:'L11c Grammar: Adjective Clauses & Tag Questions',file:'11c-w5-adjective-clauses.html',icon:'fa-spell-check',private:true},
   ]},
   {n:6,cat:'listening',title:'Listening · Extended Talks',skill:'Listening comprehension',activity:'Practice with longer academic talks.',tests:[
     {text:'L11b Listening: Tone & Attitude',file:'isec2-w6-tone.html',icon:'fa-headphones'},
@@ -1528,13 +1511,7 @@ WEEKS.forEach((w,idx)=>{
     if(t.file==='#'){
       return `<span class="drill-btn disabled" aria-disabled="true">${ic}<span class="btn-label">${t.text}</span></span>`;
     }
-    // Private-assignment drills never expose a public tests/<file> route.
-    // The planner is teacher-only UI; the destination is the dashboard's
-    // server-enforced assignment tool, where the teacher creates the link.
-    if(t.private===true){
-      return `<span class="bp-test-row"><a href="../#firebase-dashboard" class="drill-btn" data-private-assignment="${t.file.replace(/\.html$/,'')}" title="Create a private student assignment for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-lock btn-go"></i></a></span>`;
-    }
-    // Share chip (legacy public test pages only): opens the teacher share/results modal.
+    // Share chip (test pages only): opens the teacher share/results modal.
     const shareBtn=t.file.endsWith('.html')
       ? `<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Share with students · view results" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`
       : '';
@@ -1547,9 +1524,8 @@ WEEKS.forEach((w,idx)=>{
     card.classList.add('p-6');
     card.innerHTML=`
       <span class="hud-strip" aria-hidden="true"><i class="fas fa-microchip"></i><span>MDL-W${String(w.n).padStart(2,'0')}</span><i class="hud-lead"></i><b>ONLINE</b></span>
-      <div class="bp-featured-header">
+      <div class="flex items-center justify-between mb-3">
         <span class="week-chip" style="font-size:11px;padding:6px 12px"><i class="fas ${icon}"></i> Week ${w.n} · ${CAT_LABELS[w.cat]}</span>
-        <a class="week-chip bp-live-results" href="../#live-results" data-live-results aria-label="Open Live Class Results" title="Open Live Class Results" style="font-size:11px;padding:6px 12px"><i class="fas fa-chart-line" aria-hidden="true"></i> Live Class Results</a>
         <span class="start-here inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest px-3.5 py-2 rounded-full" style="color:#10151d;background:#fff;box-shadow:0 14px 26px -14px rgba(8,14,30,.55),inset 0 0 0 1px rgba(255,255,255,.9)">
           <i class="fas fa-flag-checkered text-xs"></i> Start here
         </span>
@@ -1659,10 +1635,6 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   var CODE_KEY='cmc-teacher-invite-code';
   var currentFile=null,currentText='';
   var refreshTimer=null;
-  var PRIVATE_FILES={};
-  if(typeof WEEKS!=='undefined')WEEKS.forEach(function(w){w.tests.forEach(function(t){if(t.private===true)PRIVATE_FILES[t.file]=true;});});
-  Array.prototype.forEach.call(document.querySelectorAll('[data-private-assignment]'),function(el){PRIVATE_FILES[el.getAttribute('data-private-assignment')+'.html']=true;});
-  function isPrivateFile(file){return PRIVATE_FILES[String(file||'').replace(/^\.\//,'')]===true;}
 
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1670,7 +1642,7 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   function sanitizeCode(v){return String(v||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24);}
   function getCode(){try{return sanitizeCode(localStorage.getItem(CODE_KEY)||'');}catch(e){return '';}}
   function setCode(v){try{localStorage.setItem(CODE_KEY,sanitizeCode(v));}catch(e){}}
-  function inviteUrl(file){if(isPrivateFile(file))return '';return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
+  function inviteUrl(file){return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
   function track(ev,params){try{if(typeof window.cmcTrack==='function')window.cmcTrack(ev,params);}catch(e){}}
 
   // ── modal shell ───────────────────────────────────────────────────
@@ -1745,7 +1717,6 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   }
 
   function open(file,text,tabName){
-    if(isPrivateFile(file)){window.location.href='../#firebase-dashboard';return;}
     currentFile=file;currentText=text||file;
     el('bp-modal-title').textContent=currentText;
     showCount(file);
@@ -1777,15 +1748,15 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   });
   el('bp-copy').addEventListener('click',function(){
     if(codeStatus!=='ok')return;
-    var url=inviteUrl(currentFile);if(!url)return;
+    var url=inviteUrl(currentFile);
     var done=function(){var b=el('bp-copy');b.innerHTML='<i class="fas fa-check"></i> Copied!';setTimeout(function(){b.innerHTML='<i class="fas fa-copy"></i> Copy';},1500);};
     try{navigator.clipboard.writeText(url).then(done).catch(done);}catch(e){done();}
     track('biweek_share_copy',{drill_slug:currentFile});
   });
-  el('bp-preview').addEventListener('click',function(){if(codeStatus!=='ok')return;var url=inviteUrl(currentFile);if(url)window.open(url,'_blank','noopener');});
+  el('bp-preview').addEventListener('click',function(){if(codeStatus!=='ok')return;window.open(inviteUrl(currentFile),'_blank','noopener');});
   el('bp-native-share').addEventListener('click',function(){
     if(codeStatus!=='ok')return;
-    var url=inviteUrl(currentFile);if(!url)return;
+    var url=inviteUrl(currentFile);
     if(navigator.share){navigator.share({title:currentText+' — CMC bi-weekly test',url:url}).catch(function(){});}
     else{try{navigator.clipboard.writeText(url);}catch(e){}var b=el('bp-native-share');b.innerHTML='<i class="fas fa-check"></i> Link copied';setTimeout(function(){b.innerHTML='<i class="fas fa-share-nodes"></i> Share…';},1500);}
   });
@@ -1823,10 +1794,8 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     if(!counts)return;
     Array.prototype.forEach.call(document.querySelectorAll('.bp-test-row'),function(row){
       var share=row.querySelector('.bp-share'),link=row.querySelector('a.drill-btn');
-      var privateSlug=link&&link.dataset.privateAssignment;
-      var t=counts[slugOf(share?share.dataset.file:(privateSlug||'')+'.html')];
+      var t=share&&counts[slugOf(share.dataset.file)];
       if(!t||!link)return;
-      if(privateSlug){link.title='Private assignment — '+plural(t.total,'question')+'; open teacher tools to share';return;}
       link.title='Open '+share.dataset.text+' — '+plural(t.total,'question');
       share.title='Share with students · view results — '+plural(t.total,'question');
     });

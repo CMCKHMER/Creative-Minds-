@@ -375,151 +375,18 @@ service cloud.firestore {
                 && !isRevokedTeacher()
                 && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))));
     }
-    function privateTestIdOk(id) {
-      return id is string && id in [
-        'biweek-week5-phrasal-verbs',
-        'biweek-11a-w5-reduced-clauses',
-        'biweek-11c-w5-adjective-clauses'
-      ];
-    }
-    function privateTestDocumentOk(d) {
-      return d is map && 'testId' in d && privateTestIdOk(d.testId);
-    }
-    function privateAssignmentSlugOk(slug) {
-      return slug is string && (privateTestIdOk(slug) || privateTestIdOk('biweek-' + slug));
-    }
-    function privateQuestionPayloadOk(p) {
-      return p is map
-        && p.keys().hasOnly(['testId', 'meta', 'groups', 'questions'])
-        && p.testId is string
-        && p.meta is map
-        && p.meta.keys().hasOnly(['title', 'kicker', 'icon', 'color', 'instructions', 'transcript', 'audio', 'fields'])
-        && p.meta.title is string && p.meta.title.size() > 0
-        && p.meta.kicker is string && p.meta.kicker.size() > 0
-        && p.groups is list && p.groups.size() > 0
-        && p.groups.all(g,
-          g is map
-          && g.keys().hasOnly(['id', 'title', 'focus', 'dirs', 'passage'])
-          && g.id is string && g.id.size() > 0
-          && g.title is string && g.title.size() > 0)
-        && p.questions is list && p.questions.size() == 20
-        && p.questions.all(q,
-          q is map
-          && q.keys().hasOnly(['gid', 'qnum', 'prompt', 'choices', 'type', 'multi'])
-          && q.gid is string && q.gid.size() > 0
-          && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
-          && q.prompt is string && q.prompt.size() > 0
-          && (!('type' in q) || q.type == 'text')
-          && (!('multi' in q) || q.multi is bool)
-          && ((('type' in q) && q.type == 'text')
-              || ('choices' in q && q.choices is list && q.choices.size() >= 2
-                  && q.choices.all(c, c is string))));
-    }
-    function privateAssignmentDataOk(d) {
-      return !('testId' in d)
-        || !privateTestIdOk(d.testId)
-        || ('questionPayload' in d
-            && d.questionCount is int && d.questionCount == 20
-            && d.questionPayload is map
-            && privateQuestionPayloadOk(d.questionPayload)
-            && d.questionPayload.testId == d.testId
-            && d.questionPayload.questions.size() == d.questionCount);
-    }
-    function privateKeyAssignmentOk(assignmentId, d) {
-      return !exists(/databases/$(database)/documents/test_assignments/$(assignmentId))
-        || (get(/databases/$(database)/documents/test_assignments/$(assignmentId)).data.teacherUid == d.teacherUid
-            && get(/databases/$(database)/documents/test_assignments/$(assignmentId)).data.testId == d.testId);
-    }
-    function privateAssignmentKeyOk(assignmentId, d) {
-      return !privateTestIdOk(d.testId)
-        || !exists(/databases/$(database)/documents/private_test_keys/$(assignmentId))
-        || (get(/databases/$(database)/documents/private_test_keys/$(assignmentId)).data.assignmentId == assignmentId
-            && get(/databases/$(database)/documents/private_test_keys/$(assignmentId)).data.teacherUid == d.teacherUid
-            && get(/databases/$(database)/documents/private_test_keys/$(assignmentId)).data.testId == d.testId);
-    }
-    function privateAnswerValueOk(a) {
-      return (a is string && a.size() > 0)
-        || a is number
-        || (a is list && a.size() > 0 && a.all(part, part is string || part is number));
-    }
-    function privateTestKeyDataOk(assignmentId, d) {
-      return d is map
-        && d.keys().hasOnly(['testId', 'title', 'source', 'groups', 'questions', 'generatedAt', 'assignmentId', 'teacherUid'])
-        && d.assignmentId is string && d.assignmentId == assignmentId
-        && d.teacherUid is string && d.teacherUid == request.auth.uid
-        && privateTestIdOk(d.testId)
-        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
-        && (!('source' in d) || d.source is string)
-        && (!('generatedAt' in d) || d.generatedAt is string)
-        && d.groups is list && d.groups.size() > 0 && d.groups.size() <= 50
-        && d.groups.all(g, g is map && g.keys().hasOnly(['id', 'title'])
-            && g.id is string && g.id.size() > 0 && g.id.size() <= 100
-            && g.title is string && g.title.size() > 0 && g.title.size() <= 300)
-        && d.questions is list && d.questions.size() == 20
-        && d.questions.all(q, q is map && q.keys().hasOnly(['gid', 'qnum', 'answer', 'type'])
-            && q.gid is string && q.gid.size() > 0 && q.gid.size() <= 100
-            && q.qnum is int && q.qnum >= 1 && q.qnum <= 20
-            && privateAnswerValueOk(q.answer)
-            && (!('type' in q) || q.type == 'text'));
-    }
-    function privateSubmissionDataOk(docId, d) {
-      return privateTestIdOk(d.testId)
-        && d.keys().hasOnly(['assignmentId', 'testId', 'classId', 'teacherUid', 'studentUid', 'studentName', 'status', 'answers', 'integrity', 'startedAt', 'submittedAt'])
-        && d.assignmentId is string && d.assignmentId.size() > 0
-        && d.classId is string && d.classId.size() > 0
-        && d.teacherUid is string && d.teacherUid.size() > 0
-        && d.studentUid is string && d.studentUid == request.auth.uid
-        && d.studentName is string && d.studentName.size() > 0 && d.studentName.size() <= 120
-        && d.status == 'submitted'
-        && d.answers is map && d.answers.size() <= 20
-        && d.answers.keys().hasOnly(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10', 'q11', 'q12', 'q13', 'q14', 'q15', 'q16', 'q17', 'q18', 'q19', 'q20'])
-        && d.answers.values().all(v, v is string && v.size() <= 10000)
-        && d.integrity is map && d.integrity.keys().hasOnly(['fsExits', 'blurs'])
-        && d.integrity.values().all(v, v is int && v >= 0)
-        && d.startedAt is timestamp && d.submittedAt is timestamp
-        && docId == (d.assignmentId + '__' + d.studentUid);
-    }
-    function ownsClassForTeacher(classId) {
-      return classId is string
-        && exists(/databases/$(database)/documents/classes/$(classId))
-        && get(/databases/$(database)/documents/classes/$(classId)).data.teacherUid == request.auth.uid;
-    }
-    function homeworkShareDataOk(d) {
-      return d is map
-        && d.keys().hasOnly(['shared', 'homeworkId', 'title', 'updatedAt'])
-        && d.shared is bool
-        && d.homeworkId is string && d.homeworkId.size() > 0 && d.homeworkId.size() <= 120
-        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
-        && d.updatedAt is timestamp;
-    }
-    function publicTestMetaOk(testId, d) {
-      return d is map
-        && d.keys().hasOnly(['testId', 'title', 'questionCount', 'groups', 'updatedAt'])
-        && d.testId == testId && !privateTestIdOk(testId)
-        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
-        && d.questionCount is int && d.questionCount > 0 && d.questionCount <= 500
-        && d.groups is list && d.groups.size() <= 50
-        && d.groups.all(g, g is map && g.keys().hasOnly(['id', 'title'])
-            && g.id is string && g.id.size() > 0 && g.id.size() <= 100
-            && g.title is string && g.title.size() <= 300)
-        && d.updatedAt is string && d.updatedAt.size() <= 40;
-    }
     match /biweekly_tests/{testId} {
       allow read: if true;
-      allow create, update: if isVerifiedTeacher()
-        && ((testId.matches('^hw-kid11-[A-Za-z0-9_-]+$') && homeworkShareDataOk(request.resource.data))
-            || (testId.matches('^biweek-[A-Za-z0-9_-]+$') && publicTestMetaOk(testId, request.resource.data)));
+      allow create, update: if isVerifiedTeacher();
       allow delete: if false;
     }
     match /test_keys/{testId} {
       allow read: if isVerifiedTeacher()
         && (resource.data.teacherUid == request.auth.uid
-            || (!('teacherUid' in resource.data) && !privateTestIdOk(testId)));
+            || !('teacherUid' in resource.data));
       allow create: if isVerifiedTeacher()
-        && request.resource.data.teacherUid == request.auth.uid
-        && !privateTestIdOk(testId);
+        && request.resource.data.teacherUid == request.auth.uid;
       allow update: if isVerifiedTeacher()
-        && !privateTestIdOk(testId)
         && request.resource.data.teacherUid == request.auth.uid
         && (!('teacherUid' in resource.data)
             || resource.data.teacherUid == request.auth.uid);
@@ -535,71 +402,25 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /test_assignments/{assignmentId} {
-      allow read: if (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid)
-        || (isVerifiedUser()
-            && resource.data.classId is string
-            && resource.data.opensAt <= request.time
-            && resource.data.closesAt >= request.time
-            && exists(/databases/$(database)/documents/classes/$(resource.data.classId)/enrollments/$(request.auth.uid)));
+      allow read: if request.auth != null
+        && (resource.data.teacherUid == request.auth.uid
+            || (isVerifiedUser()
+                && resource.data.classId is string
+                && exists(/databases/$(database)/documents/classes/$(resource.data.classId)/enrollments/$(request.auth.uid))));
       allow create: if isVerifiedTeacher()
-        && request.resource.data.teacherUid == request.auth.uid
-        && request.resource.data.testId is string
-        && request.resource.data.classId is string
-        && ownsClassForTeacher(request.resource.data.classId)
-        && privateAssignmentDataOk(request.resource.data)
-        && privateAssignmentKeyOk(assignmentId, request.resource.data)
-        && request.resource.data.opensAt is timestamp
-        && request.resource.data.closesAt is timestamp
-        && request.resource.data.opensAt < request.resource.data.closesAt
-        && request.resource.data.durationMinutes is int
-        && request.resource.data.durationMinutes >= 1
-        && request.resource.data.durationMinutes <= 300;
+        && request.resource.data.teacherUid == request.auth.uid;
       allow update: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid
-        && request.resource.data.teacherUid == request.auth.uid
-        && request.resource.data.classId is string
-        && ownsClassForTeacher(request.resource.data.classId)
-        && privateAssignmentDataOk(request.resource.data)
-        && privateAssignmentKeyOk(assignmentId, request.resource.data)
-        && (!privateTestIdOk(resource.data.testId) && !privateTestIdOk(request.resource.data.testId)
-            || (resource.data.testId == request.resource.data.testId
-                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['opensAt', 'closesAt'])))
-        && request.resource.data.opensAt is timestamp
-        && request.resource.data.closesAt is timestamp
-        && request.resource.data.opensAt < request.resource.data.closesAt
-        && request.resource.data.durationMinutes is int
-        && request.resource.data.durationMinutes >= 1
-        && request.resource.data.durationMinutes <= 300;
+        && request.resource.data.teacherUid == request.auth.uid;
       allow delete: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid;
-    }
-    match /private_test_keys/{assignmentId} {
-      function keyAssignmentOwned() {
-        return !exists(/databases/$(database)/documents/test_assignments/$(assignmentId))
-          || get(/databases/$(database)/documents/test_assignments/$(assignmentId)).data.teacherUid == request.auth.uid;
-      }
-      allow get: if isVerifiedTeacher()
-        && privateTestKeyDataOk(assignmentId, resource.data)
-        && keyAssignmentOwned();
-      allow list: if false;
-      allow create: if isVerifiedTeacher()
-        && privateTestKeyDataOk(assignmentId, request.resource.data)
-        && privateKeyAssignmentOk(assignmentId, request.resource.data);
-      allow update: if isVerifiedTeacher()
-        && privateTestKeyDataOk(assignmentId, resource.data)
-        && privateTestKeyDataOk(assignmentId, request.resource.data)
-        && resource.data.testId == request.resource.data.testId
-        && privateKeyAssignmentOk(assignmentId, request.resource.data);
-      allow delete: if isVerifiedTeacher()
-        && privateTestKeyDataOk(assignmentId, resource.data)
-        && keyAssignmentOwned();
     }
     match /test_submissions/{docId} {
       allow get: if (isVerifiedUser()
             && resource.data.studentUid == request.auth.uid)
         || (isVerifiedTeacher()
             && (resource.data.teacherUid == request.auth.uid
-                || (!('teacherUid' in resource.data) && !privateTestIdOk(resource.data.testId))));
+                || !('teacherUid' in resource.data)));
       allow list: if isVerifiedTeacher()
         && resource.data.teacherUid == request.auth.uid;
       allow create: if isVerifiedUser()
@@ -611,18 +432,14 @@ service cloud.firestore {
         && request.resource.data.studentName is string
         && request.resource.data.status == 'submitted'
         && request.resource.data.answers is map
+        && request.resource.data.answers.size() > 0
         && request.resource.data.answers.size() <= 300
         && request.resource.data.integrity is map
         && request.resource.data.teacherUid is string
         && request.resource.data.teacherUid.size() > 0
         && docId == (request.resource.data.assignmentId + '__' + request.auth.uid)
-        && (!privateTestIdOk(request.resource.data.testId)
-            || privateSubmissionDataOk(docId, request.resource.data))
-        && exists(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId))
         && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.classId == request.resource.data.classId
         && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.teacherUid == request.resource.data.teacherUid
-        && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.testId == request.resource.data.testId
-        && exists(/databases/$(database)/documents/classes/$(request.resource.data.classId)/enrollments/$(request.auth.uid))
         && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.opensAt <= request.time
         && get(/databases/$(database)/documents/test_assignments/$(request.resource.data.assignmentId)).data.closesAt >= request.time;
       allow update, delete: if false;
@@ -663,58 +480,16 @@ service cloud.firestore {
                 && request.resource.data.band <= 5));
       allow delete: if false;
     }
-    function privateScoreDataOk(docId, d) {
-      return d is map
-        && d.keys().hasOnly(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
-        && d.id is string && d.id == docId
-        && d.assignmentId is string && d.assignmentId.size() > 0
-        && d.studentUid is string && d.studentUid.size() > 0
-        && docId == (d.assignmentId + '__' + d.studentUid)
-        && privateTestIdOk(d.testId)
-        && d.teacherUid is string && d.teacherUid == request.auth.uid
-        && d.gradedBy is string && d.gradedBy == request.auth.uid
-        && d.studentName is string && d.studentName.size() <= 120
-        && d.correctCount is int && d.correctCount >= 0 && d.correctCount <= 20
-        && d.totalCount is int && d.totalCount == 20
-        && d.correctCount <= d.totalCount
-        && d.scorePct is int && d.scorePct >= 0 && d.scorePct <= 100
-        && d.perSkill is list && d.perSkill.size() <= 50
-        && d.perSkill.all(s, s is map && s.keys().hasOnly(['id', 'title', 'correct', 'total'])
-            && s.id is string && s.id.size() > 0
-            && s.title is string && s.title.size() <= 300
-            && s.correct is int && s.correct >= 0 && s.correct <= 20
-            && s.total is int && s.total >= 0 && s.total <= 20)
-        && d.missed is list && d.missed.size() <= 20
-        && d.missed.all(n, n is int && n >= 1 && n <= 20)
-        && d.gradedAt is string && d.gradedAt.size() <= 40;
-    }
-    function privateScoreOwnershipOk(docId, d) {
-      return d.testId is string && (!privateTestIdOk(d.testId) || (
-        privateScoreDataOk(docId, d)
-        && exists(/databases/$(database)/documents/test_assignments/$(d.assignmentId))
-        && get(/databases/$(database)/documents/test_assignments/$(d.assignmentId)).data.teacherUid == d.teacherUid
-        && get(/databases/$(database)/documents/test_assignments/$(d.assignmentId)).data.testId == d.testId
-        && exists(/databases/$(database)/documents/test_submissions/$(docId))
-        && get(/databases/$(database)/documents/test_submissions/$(docId)).data.assignmentId == d.assignmentId
-        && get(/databases/$(database)/documents/test_submissions/$(docId)).data.testId == d.testId
-        && get(/databases/$(database)/documents/test_submissions/$(docId)).data.studentUid == d.studentUid
-        && get(/databases/$(database)/documents/test_submissions/$(docId)).data.teacherUid == d.teacherUid));
-    }
     match /test_scores/{docId} {
       allow read: if isVerifiedTeacher()
-        && ((privateTestIdOk(resource.data.testId) && privateScoreOwnershipOk(docId, resource.data))
-            || (!privateTestIdOk(resource.data.testId)
-                && (resource.data.teacherUid == request.auth.uid
-                    || !('teacherUid' in resource.data))));
+        && (resource.data.teacherUid == request.auth.uid
+            || !('teacherUid' in resource.data));
       allow create: if isVerifiedTeacher()
-        && request.resource.data.teacherUid == request.auth.uid
-        && privateScoreOwnershipOk(docId, request.resource.data);
+        && request.resource.data.teacherUid == request.auth.uid;
       allow update: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
-        && (!privateTestIdOk(resource.data.testId)
-            || (resource.data.teacherUid == request.auth.uid
-                && privateScoreOwnershipOk(docId, resource.data)))
-        && privateScoreOwnershipOk(docId, request.resource.data);
+        && (!('teacherUid' in resource.data)
+            || resource.data.teacherUid == request.auth.uid);
       allow delete: if false;
     }
     match /ticker_stats/{docId} {
@@ -859,7 +634,6 @@ service cloud.firestore {
       return t is map
         && t.keys().hasOnly(['slug', 'title', 'kicker', 'instructions', 'transcript', 'minutes', 'groups', 'questions', 'audios', 'total'])
         && t.slug is string && t.slug.size() >= 1 && t.slug.size() <= 100
-        && !privateAssignmentSlugOk(t.slug)
         && t.title is string && t.title.size() >= 1 && t.title.size() <= 200
         && t.kicker is string && t.kicker.size() <= 200
         && t.instructions is string && t.instructions.size() <= 4000
@@ -909,25 +683,20 @@ service cloud.firestore {
              && d.data.sheets.size() >= 1
              && d.data.sheets.size() <= 12));
     }
-    function studioDocReadable(d) {
-      return !('linkedTest' in d)
-        || !(d.linkedTest is map && 'slug' in d.linkedTest && privateAssignmentSlugOk(d.linkedTest.slug));
-    }
     match /studio_docs/{docId} {
-      allow get: if studioDocReadable(resource.data);
-      allow list: if isCmcTeacher();
+      allow read: if true;
       allow create: if isCmcTeacher() && studioDocFieldsOk(request.resource.data);
       allow update: if isCmcTeacher()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.kind == resource.data.kind
         && studioDocFieldsOk(request.resource.data);
       allow delete: if isCmcTeacher() && resource.data.ownerUid == request.auth.uid;
+      allow list: if isCmcTeacher();
     }
     function studioSubTestOk(t) {
       return t is map
         && t.keys().hasOnly(['slug', 'title', 'total', 'answered', 'answers'])
         && t.slug is string && t.slug.size() >= 1 && t.slug.size() <= 100
-        && !privateAssignmentSlugOk(t.slug)
         && t.title is string && t.title.size() <= 200
         && t.total is number && t.total >= 1 && t.total <= 500
         && t.answered is number && t.answered >= 0 && t.answered <= 500

@@ -6576,23 +6576,20 @@ var STUDIO_TESTS = [
     { slug: 'week3-listening', title: 'Week 3 · Listening: Chance Discoveries' },
     { slug: 'week4-reading', title: 'Week 4 · Reading: Genes, Health & Longevity' },
     { slug: 'week5-grammar', title: 'Week 5 · Grammar: Conditionals & Agreement' },
-    { slug: 'week5-phrasal-verbs', title: 'Week 5 · Grammar: Phrasal Verbs & Reported Speech', private: true },
     { slug: 'week6-listening', title: 'Week 6 · Listening: Student Athletes' },
     { slug: 'week7-reading', title: 'Week 7 · Reading: How We Name the Stars' } ]},
   { group: 'Level 11a weekly tests', items: [
     { slug: '11a-w2-complex-sentences', title: 'W2 · L11a Grammar: Complex Sentence Structures & Noun Usage' },
     { slug: '11a-w3-paraphrase', title: 'W3 · L11a Listening: Identifying Paraphrased Answers' },
     { slug: '11a-w4-error-identification', title: 'W4 · L11a Structure: Error Identification' },
-    { slug: '11a-w4-reading', title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose' },
-    { slug: '11a-w5-reduced-clauses', title: 'W5 · L11a Grammar: Reduced Clauses & Gerunds', private: true } ]},
+    { slug: '11a-w4-reading', title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose' } ]},
   { group: 'Level 11c weekly tests', items: [
     { slug: '11c-w2-grammar', title: 'W2 · L11c Grammar: Ellipsis & Emphasis Structures' },
     { slug: '11c-w2-grammar-practice', title: 'W2 · L11c Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles' },
     { slug: '11c-w3-listening', title: 'W3 · L11c Listening: Long Academic Lectures' },
     { slug: '11c-w4-reading', title: 'W4 · L11c Reading: Argument Structure & Claims' },
     { slug: '11c-w4-reading-complex', title: 'W4 · L11c Reading: Complex Infographics, Argument Structure, Long Sentences, Claims and Refutations' },
-    { slug: '11c-w5-grammar', title: 'W5 · L11c Grammar: Embedded Questions & Conditionals' },
-    { slug: '11c-w5-adjective-clauses', title: 'W5 · L11c Grammar: Adjective Clauses & Tag Questions', private: true } ]},
+    { slug: '11c-w5-grammar', title: 'W5 · L11c Grammar: Embedded Questions & Conditionals' } ]},
   { group: 'Level 11b weekly tests', items: [
     { slug: 'isec2-w4-inference', title: 'W4 · L11b Reading: Recognizing Inference' },
     { slug: 'isec2-w5-grammar', title: 'W5 · L11b Grammar: Mysteries & the Unexplained' } ]},
@@ -6608,21 +6605,7 @@ function testTitleOf(slug){
       if (STUDIO_TESTS[g].items[i].slug === slug) return STUDIO_TESTS[g].items[i].title;
   return slug;
 }
-var PRIVATE_STUDIO_TESTS = {
-  'week5-phrasal-verbs': true,
-  '11a-w5-reduced-clauses': true,
-  '11c-w5-adjective-clauses': true
-};
-function isPrivateStudioTest(slug){
-  if (PRIVATE_STUDIO_TESTS[String(slug || '').replace(/\.html$/, '')]) return true;
-  for (var g = 0; g < STUDIO_TESTS.length; g++)
-    for (var i = 0; i < STUDIO_TESTS[g].items.length; i++)
-      if (STUDIO_TESTS[g].items[i].slug === slug) return STUDIO_TESTS[g].items[i].private === true;
-  return false;
-}
-function testPageUrl(slug){ return isPrivateStudioTest(slug)
-  ? '../biweek-planner/tests/private/' + slug + '.html'
-  : '../biweek-planner/tests/' + slug + '.html'; }
+function testPageUrl(slug){ return '../biweek-planner/tests/' + slug + '.html'; }
 /* Question counts of every test page: { slug: { title, total, parts } }.
    Resolves to null when the file cannot be read (labels then stay as typed). */
 var studioTestCountsPromise = null;
@@ -6765,7 +6748,7 @@ function studioShare(){
     '<label class="cmc-label">Link a test (optional)</label>' +
     '<select class="cmc-input" id="cmcLinkTest"><option value="">— No test —</option>' +
     STUDIO_TESTS.map(function(g){ return '<optgroup label="' + escapeHtml(g.group) + '">' +
-      g.items.map(function(t){ return '<option value="' + t.slug + '"' + (t.private ? ' disabled' : '') + '>' + escapeHtml(t.title) + (t.private ? ' — private assignment' : '') + '</option>'; }).join('') + '</optgroup>'; }).join('') +
+      g.items.map(function(t){ return '<option value="' + t.slug + '">' + escapeHtml(t.title) + '</option>'; }).join('') + '</optgroup>'; }).join('') +
     '</select>' +
     '<p class="cmc-hint">Students answer the linked test inside the same link. The answer key never goes to students — submissions are graded in your Results dashboard (the key is read from the live test page when you open Results).</p>' +
     (kind === 'sheet' ? '<p class="cmc-hint" id="cmcInputHint"></p>' : '') +
@@ -6824,11 +6807,6 @@ function studioShare(){
       });
     };
     if (!testSlug) { finish(null); return; }
-    if (isPrivateStudioTest(testSlug)) {
-      btn.disabled = false; statusEl.textContent = '';
-      noteEl.textContent = 'This drill is private. Create its assignment from the main site’s Bi-Weekly Tests → Private Week 5 assignments panel; Studio cannot publish its questions as a public linked test.';
-      noteEl.style.display = 'block'; return;
-    }
     statusEl.textContent = 'Reading the test page…';
     fetch(testPageUrl(testSlug)).then(function(r){ return r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function(html){
@@ -6845,10 +6823,6 @@ function studioShare(){
 window.studioShare = studioShare;
 
 function publishDoc(kind, mode, title, linkedTest, cb){
-  if (linkedTest && isPrivateStudioTest(linkedTest.slug)) {
-    cb({ ok: false, msg: 'Private Week 5 drills must be shared from the main site’s Private Week 5 assignments panel, never as a public Studio linked test.' });
-    return;
-  }
   ensureToken(function(tok){
     if (!tok) { cb({ ok: false, msg: "You're not signed in. Open the Creative Minds site, sign in with your teacher account (an “edu” email), then come back to Studio." }); return; }
     if (!uid) { cb({ ok: false, msg: 'Signed-in session is missing its user id — sign in again on the main site.' }); return; }
@@ -7008,11 +6982,6 @@ function initFromUrl(){
       if (Array.isArray(ltRaw.groups)) ltRaw.groups = ltRaw.groups.filter(Boolean);
       if (Array.isArray(ltRaw.audios)) ltRaw.audios = ltRaw.audios.filter(Boolean);
     }
-    if (ltRaw && typeof ltRaw.slug === 'string' && isPrivateStudioTest(ltRaw.slug)) {
-      shareDocId = id;
-      buildBanner('This item belongs to a private assignment. Open the exact teacher-shared assignment link instead; its questions are not published here.', 'err');
-      return;
-    }
     var lt = (ltRaw && typeof ltRaw.slug === 'string' && Array.isArray(ltRaw.questions) && ltRaw.questions.length) ? ltRaw : null;
     var meta = {
       title: fromFs(f.title) || 'Untitled', kind: fromFs(f.kind) || 'doc',
@@ -7086,7 +7055,6 @@ function openTestRunner(){
   if (shareMode !== 'collect' || !shareMeta || !shareMeta.linkedTest) return;
   if (submittedLocal) { statusFlash('Already submitted ✓'); return; }
   var lt = shareMeta.linkedTest;
-  if (isPrivateStudioTest(lt.slug)) { statusFlash('This private drill must be completed through its teacher-shared assignment link.'); return; }
   if (!testDraft) testDraft = loadTestDraft(lt.total);
   ensureCss();
   if (testOverlayEl) testOverlayEl.remove();
@@ -7208,9 +7176,6 @@ function askName(prefill, cb){
 }
 function studioSubmit(){
   if (shareMode !== 'collect' || !shareDocId || sharePreview) return;
-  if (shareMeta.linkedTest && isPrivateStudioTest(shareMeta.linkedTest.slug)) {
-    statusFlash('This private drill must be completed through its teacher-shared assignment link.'); return;
-  }
   if (submittedLocal) { statusFlash('Already submitted ✓'); return; }
   var kind = shareMeta.kind, answers = {};
   if (kind === 'doc') {
@@ -7285,9 +7250,6 @@ function studioSubmit(){
 var resultsKeyFailed = false;   // live test page unreadable while grading
 function openResults(){
   if (!shareDocId || !shareMeta || shareMeta.mode !== 'collect') return;
-  if (shareMeta.linkedTest && isPrivateStudioTest(shareMeta.linkedTest.slug)) {
-    statusFlash('Private assignment results are available in the main site’s Private Week 5 assignments panel.'); return;
-  }
   if (!(window.__cmcIsTeacher && window.__cmcIsTeacher())) { statusFlash('Results are for teachers only'); return; }
   ensureToken(function(tok){
     if (!tok) { statusFlash('Sign in with a teacher account to see results'); return; }
@@ -7328,7 +7290,6 @@ function gradeResults(subs, done){
   resultsKeyFailed = false;
   if (!lt) { done(); return; }
   subs.forEach(function(s){ s.testScore = null; });
-  if (isPrivateStudioTest(lt.slug)) { resultsKeyFailed = true; done(); return; }
   fetch(testPageUrl(lt.slug)).then(function(r){ return r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)); })
     .then(function(html){
       return sealedKeyOf(lt.slug, html, extractTestPage(html));

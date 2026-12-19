@@ -445,11 +445,9 @@ function googleAuthError(e: unknown): Error {
 }
 
 /** Decode a Firebase ID-token payload (JWT part 2) into a claims object. */
-export function decodeIdTokenClaims(idToken: string): Record<string, unknown> {
+function decodeIdTokenClaims(idToken: string): Record<string, unknown> {
   try {
-    const parts = idToken.split('.');
-    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return {};
-    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const b64 = (idToken.split('.')[1] || '').replace(/-/g, '+').replace(/_/g, '/');
     const json = decodeURIComponent(
       atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
         .split('')
@@ -995,14 +993,32 @@ export interface RestoredSession {
  *  back to the locally stored flag. The claim is minted by the server, so
  *  a freshly refreshed token always reflects current verification state. */
 export function tokenEmailVerified(idToken: string): boolean | null {
-  const claim = decodeIdTokenClaims(idToken).email_verified;
-  return typeof claim === 'boolean' ? claim : null;
+  try {
+    const payload = idToken.split('.')[1] || '';
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(
+      atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
+    );
+    const claim = (JSON.parse(json) as { email_verified?: boolean }).email_verified;
+    return typeof claim === 'boolean' ? claim : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Read the server-minted grandfathering claim. */
 export function tokenHasLegacyEmailVerification(idToken: string): boolean {
-  const claims = decodeIdTokenClaims(idToken);
-  return claims.legacy_email_verified === true && claims.legacy_email_revoked !== true;
+  try {
+    const payload = idToken.split('.')[1] || '';
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(
+      atob(b64).split('').map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''),
+    );
+    const claims = JSON.parse(json) as { legacy_email_verified?: boolean; legacy_email_revoked?: boolean };
+    return claims.legacy_email_verified === true && claims.legacy_email_revoked !== true;
+  } catch {
+    return false;
+  }
 }
 
 export function tokenHasVerifiedEmail(idToken: string): boolean {
@@ -1082,13 +1098,6 @@ export function restoreSession(): RestoredSession | null {
       || (claimedVerified ?? localStorage.getItem('cmc-student-verified') === '1');
     const expiresAtRaw = localStorage.getItem('cmc-student-token-expires');
     const expiresAt = expiresAtRaw ? Number(expiresAtRaw) : 0;
-    // A token can outlive a changed local profile. Use its signed identity
-    // when available rather than restoring a different account's cached email.
-    const tokenClaims = decodeIdTokenClaims(idToken);
-    const tokenUid = String(tokenClaims.user_id || tokenClaims.sub || '');
-    const tokenEmail = typeof tokenClaims.email === 'string' ? tokenClaims.email : '';
-    if (tokenUid && tokenUid !== localId) return null;
-    const restoredEmail = tokenEmail || email;
     // Prefer the stored role; fall back to detecting from the email so the
     // session is correct even if the role was added in a later release.
     // Admin accounts always resolve to 'teacher' — this also upgrades an
@@ -1101,7 +1110,7 @@ export function restoreSession(): RestoredSession | null {
     const storedType: AccountType | null = isAccountType(rawType) ? rawType : null;
     const access = resolveEffectiveAccess({
       uid: localId,
-      email: restoredEmail,
+      email,
       emailVerified,
       accountType: storedType,
       teacherAccess: readCachedTeacherAccess(),
@@ -1118,7 +1127,7 @@ export function restoreSession(): RestoredSession | null {
     return {
       idToken,
       localId,
-      email: restoredEmail,
+      email,
       displayName,
       emailVerified,
       isExpired: expiresAt > 0 && Date.now() >= expiresAt,
