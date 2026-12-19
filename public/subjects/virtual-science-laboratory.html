@@ -33,7 +33,10 @@
                 'init', 'openDashboard', 'closeDashboard', 'switchTab', 'teleportTo',
                 'adjustZoom', 'togglePointerLock', 'setGraphicsQuality', 'closeInspector',
                 'returnCarriedObject', 'openMicroscope', 'closeMicroscope', 'setMicroscopeMag',
-                'updateMicroscopeFocus', 'locateEquipmentIn3D', 'submitCustomJournalNote', 'answerSafetyQuiz'
+                'updateMicroscopeFocus', 'locateEquipmentIn3D', 'submitCustomJournalNote', 'answerSafetyQuiz',
+                'setMicroscopeCoarseFocus', 'setMicroscopeIllumination', 'setMicroscopeBrightness',
+                'resetMicroscopeStage', 'captureMicroscopeSnapshot', 'recordMicroscopeObservation',
+                'identifyMicroscopeStructure'
             ];
             for (var i = 0; i < methods.length; i++) {
                 (function (m) {
@@ -192,6 +195,23 @@
             overflow: hidden;
             position: relative;
         }
+        /* ===== Phase 2C-1: microscope eyepiece modal ===== */
+        .micro-lens-size { width: 18rem; height: 18rem; }
+        @media (min-width: 640px) { .micro-lens-size { width: 24rem; height: 24rem; } }
+        .micro-panel { max-height: 96vh; overflow-y: auto; }
+        .micro-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: start; }
+        @media (min-width: 1024px) { .micro-grid { grid-template-columns: 24rem minmax(0, 1fr); gap: 1.25rem; } }
+        .micro-eye-col { width: 100%; max-width: 26rem; margin-left: auto; margin-right: auto; }
+        .micro-identify-card { background: rgba(8, 47, 73, 0.6); border: 1px solid rgba(14, 165, 233, 0.4); }
+        .micro-scale-line { height: 2px; background: rgba(15, 23, 42, 0.9); border-left: 2px solid rgba(15, 23, 42, 0.9); border-right: 2px solid rgba(15, 23, 42, 0.9); }
+        .micro-hud-chip { background: rgba(0, 0, 0, 0.55); border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: 700; display: inline-block; }
+        .micro-journal-snapshot { display: block; width: 100%; max-width: 240px; margin-top: 0.5rem; border-radius: 12px; border: 1px solid #334155; cursor: zoom-in; }
+        #micro-scale-bar { background: rgba(255, 255, 255, 0.7); }
+        #microscope-canvas { touch-action: none; cursor: crosshair; display: block; }
+        #micro-coarse-slider { accent-color: #fbbf24; }
+        #micro-focus-slider { accent-color: #38bdf8; }
+        #micro-illum-slider { accent-color: #fcd34d; }
+        #micro-bright-slider { accent-color: #6ee7b7; }
         .joystick-zone { touch-action: none; }
     </style>
 </head>
@@ -487,43 +507,106 @@
         </div>
     </section>
 
-    <!-- Optical Microscope Eyepiece Modal -->
-    <div id="microscope-modal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4">
-        <div class="glass-panel rounded-3xl max-w-xl w-full p-5 sm:p-6 flex flex-col items-center gap-4 border-sky-400/30">
-            <div class="w-full flex items-center justify-between">
+    <!-- Optical Microscope Eyepiece Modal — Phase 2C-1 -->
+    <div id="microscope-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-2 sm:p-4">
+        <div class="glass-panel micro-panel rounded-3xl w-full max-w-4xl p-4 sm:p-6 flex flex-col gap-4 border-sky-400/30">
+            <div class="w-full flex items-start justify-between gap-3">
                 <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Compound Optical Microscope</span>
-                    <h3 class="text-lg font-bold text-white">Specimen: <em>Elodea canadensis</em> Leaf Cells</h3>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Compound Optical Microscope · Phase 2C-1</span>
+                    <h3 class="text-lg font-bold text-white">Specimen: <em>Elodea canadensis</em> Leaf — Wet Mount Slide</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Your focus, slide position and checklist are saved when you exit the eyepiece.</p>
                 </div>
-                <button type="button" data-action="close-microscope" class="cm-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+                <button type="button" data-action="close-microscope" class="cm-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold shrink-0">
                     Exit Eyepiece
                 </button>
             </div>
 
-            <div class="microscope-lens w-64 h-64 sm:w-80 sm:h-80 bg-emerald-950 flex items-center justify-center">
-                <canvas id="microscope-canvas" width="320" height="320" class="w-full h-full"></canvas>
-                <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                    <div class="w-40 h-[1px] bg-black/40 relative">
-                        <span id="micro-scale-bar" class="absolute -bottom-5 right-0 text-[10px] font-mono-tech text-slate-900 font-bold bg-white/60 px-1 rounded">500 µm</span>
+            <div class="micro-grid w-full">
+                <!-- Eyepiece column -->
+                <div class="micro-eye-col flex flex-col items-center gap-2.5">
+                    <div class="microscope-lens micro-lens-size bg-black flex items-center justify-center">
+                        <canvas id="microscope-canvas" width="448" height="448" class="w-full h-full cursor-crosshair touch-none" aria-label="Microscope eyepiece view. Drag to move the slide, tap to identify a structure."></canvas>
+                        <div class="absolute top-2 left-2 pointer-events-none flex flex-col gap-1 items-start">
+                            <span id="micro-mag-hud" class="micro-hud-chip font-mono-tech text-emerald-300">40x</span>
+                            <span id="micro-z-hud" class="micro-hud-chip font-mono-tech text-sky-200">Z +0.0 µm</span>
+                        </div>
                     </div>
+                    <div id="micro-identify-panel" class="micro-identify-card hidden w-full p-3 rounded-2xl">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 id="micro-identify-name" class="text-sm font-bold text-sky-200">—</h4>
+                            <button type="button" data-action="micro-record" class="cm-btn px-2 py-1 rounded-lg bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-[10px] font-bold shrink-0">Record This</button>
+                        </div>
+                        <p id="micro-identify-desc" class="text-[11px] text-slate-200 mt-1 leading-relaxed"></p>
+                        <p id="micro-identify-warn" class="hidden text-[11px] text-amber-300 mt-1 leading-relaxed"></p>
+                    </div>
+                    <p class="text-[11px] text-slate-400 text-center leading-relaxed">Drag inside the round view to move the slide. Tap a structure to identify it.</p>
                 </div>
-            </div>
 
-            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
-                <div>
-                    <label class="text-xs font-semibold text-slate-300 block mb-1.5">Objective Lens Magnification</label>
-                    <div class="flex gap-1.5">
-                        <button type="button" data-action="set-micro-mag" data-mag="40" id="mag-40" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer">40x</button>
-                        <button type="button" data-action="set-micro-mag" data-mag="100" id="mag-100" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">100x</button>
-                        <button type="button" data-action="set-micro-mag" data-mag="400" id="mag-400" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">400x</button>
+                <!-- Controls column -->
+                <div class="w-full flex flex-col gap-3">
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <label class="text-xs font-semibold text-slate-300 block mb-1.5">Objective Lens Magnification</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" data-action="set-micro-mag" data-mag="40" id="mag-40" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer">40x</button>
+                            <button type="button" data-action="set-micro-mag" data-mag="100" id="mag-100" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">100x</button>
+                            <button type="button" data-action="set-micro-mag" data-mag="400" id="mag-400" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">400x</button>
+                        </div>
+                        <p id="micro-fov-info" class="text-[10px] text-slate-400 mt-1.5">Field of view 5.0 mm wide · Depth of field ±26 µm</p>
+                        <p class="text-[10px] text-slate-500 mt-1">40x shows the whole tissue · 100x shows cells and nuclei · 400x shows organelles.</p>
                     </div>
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs mb-1.5">
-                        <label class="font-semibold text-slate-300">Fine Focus Knob</label>
-                        <span id="focus-status" class="text-emerald-400 font-mono-tech">Sharp Focus</span>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <label for="micro-coarse-slider" class="font-semibold text-slate-300">Coarse Focus Knob</label>
+                            <span id="micro-z-readout" class="text-slate-400 font-mono-tech">Z +0.0 µm</span>
+                        </div>
+                        <input id="micro-coarse-slider" type="range" min="-80" max="80" step="1" value="0" data-input="micro-coarse-focus" aria-label="Coarse focus: moves the stage in big steps" class="w-full accent-amber-400 cursor-pointer">
+                        <div class="flex justify-between text-xs mb-1.5 mt-3">
+                            <label for="micro-focus-slider" class="font-semibold text-slate-300">Fine Focus Knob</label>
+                            <span id="focus-status" class="text-emerald-400 font-mono-tech">Sharp Focus</span>
+                        </div>
+                        <input id="micro-focus-slider" type="range" min="-100" max="100" step="1" value="0" data-input="micro-focus" aria-label="Fine focus: small careful steps, best at 400x" class="w-full accent-sky-400 cursor-pointer">
+                        <p class="text-[10px] text-slate-500 mt-1.5">The fine knob turns only a little — use it at 400x. Keys: Page Up / Page Down = coarse, + / − = fine.</p>
                     </div>
-                    <input id="micro-focus-slider" type="range" min="0" max="100" value="50" data-input="micro-focus" class="w-full accent-sky-400 cursor-pointer">
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <label for="micro-illum-slider" class="font-semibold text-slate-300">LED Illumination</label>
+                            <span id="micro-illum-readout" class="text-amber-300 font-mono-tech">65%</span>
+                        </div>
+                        <input id="micro-illum-slider" type="range" min="12" max="100" step="1" value="65" data-input="micro-illumination" aria-label="LED lamp brightness under the slide" class="w-full accent-amber-300 cursor-pointer">
+                        <div class="flex justify-between text-xs mb-1.5 mt-3">
+                            <label for="micro-bright-slider" class="font-semibold text-slate-300">Image Brightness</label>
+                            <span id="micro-bright-readout" class="text-amber-300 font-mono-tech">0</span>
+                        </div>
+                        <input id="micro-bright-slider" type="range" min="-40" max="40" step="1" value="0" data-input="micro-brightness" aria-label="Camera exposure of the eyepiece image" class="w-full accent-emerald-300 cursor-pointer">
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label class="text-xs font-semibold text-slate-300">Stage Position</label>
+                            <button type="button" data-action="micro-reset-view" class="cm-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold">Center Slide</button>
+                        </div>
+                        <p id="micro-stage-readout" class="text-[11px] font-mono-tech text-slate-300">X +0.000 mm · Y +0.000 mm</p>
+                        <p class="text-[10px] text-slate-500 mt-1">Keys: arrow keys move the slide.</p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" data-action="micro-record" class="cm-btn flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Record Observation
+                        </button>
+                        <button type="button" data-action="micro-snapshot" class="cm-btn flex-1 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">
+                            <i class="fa-solid fa-camera mr-1"></i> Take Snapshot
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-semibold text-slate-300">Guided Observation Tasks</label>
+                            <span id="micro-task-count" class="text-[11px] font-mono-tech text-emerald-300">0 / 6</span>
+                        </div>
+                        <ul id="micro-task-list" class="space-y-1.5"></ul>
+                    </div>
                 </div>
             </div>
 
@@ -532,7 +615,6 @@
             </p>
         </div>
     </div>
-
     <!-- Digital lab notebook and live boiling curve -->
     <div id="notebook-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="notebook-title">
         <section class="w-full max-w-4xl max-h-[94vh] overflow-y-auto bg-slate-950 border border-cyan-500/40 rounded-3xl p-4 sm:p-6 shadow-2xl">
@@ -647,7 +729,23 @@
                 activeTab: 'explore',
                 microscopeOpen: false,
                 microMag: 40,
-                microFocus: 50,
+                microFocus: 0,
+                microStageX: 0,
+                microStageY: 0,
+                microIllumination: 65,
+                microBrightness: 0,
+                microSnapshots: [],
+                microMagSeen: new Set([40]),
+                microMovedTotal: 0,
+                microFirstOpen: true,
+                microTasks: {
+                    focus_low: false,
+                    move_slide: false,
+                    identify_chloroplast: false,
+                    identify_nucleus: false,
+                    compare_mags: false,
+                    snapshot: false
+                },
                 graphicsQuality: 'high',
                 pointerLocked: false,
 
@@ -720,6 +818,14 @@
             let adaptiveScale = 1, adaptiveBaseRatio = 2, adaptiveTimer = 0, adaptiveFrames = 0;
 
             const pouringEffect = { active: false, timer: 0, mesh: null, source: null, target: null };
+
+            // Phase G5: reusable per-frame temps — the steam, condensation and
+            // bubble loops update positions without allocating Vector3s.
+            const tmpCondSourcePos = new THREE.Vector3();
+            const tmpCondTargetPos = new THREE.Vector3();
+            const tmpSteamSpawnPos = new THREE.Vector3();
+            const tmpBubblePos = new THREE.Vector3();
+            let steamSourceCacheTimer = 0, cachedSteamSource = null, cachedBoilingVessel = null;
 
             const steamParticles = [];
             const bubbleParticles = [];
@@ -1215,6 +1321,12 @@
                 renderer.setPixelRatio(adaptiveBaseRatio);
                 renderer.shadowMap.enabled = state.graphicsQuality !== 'low';
                 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                // Phase G5: the shadow-relevant scene is static — glass vessels,
+                // liquids, flames and particles all cast no shadows — so the
+                // shadow map renders once and then only on demand (equipment
+                // moves, sash, focus, quality changes) instead of every frame.
+                renderer.shadowMap.autoUpdate = false;
+                renderer.shadowMap.needsUpdate = true;
                 renderer.outputEncoding = THREE.sRGBEncoding;
                 renderer.toneMapping = THREE.ACESFilmicToneMapping;
                 // Phase G4: slightly higher exposure paired with lower ambient
@@ -1229,6 +1341,14 @@
                 buildRoomArchitecture();
                 buildWorkbenchesAndFixtures();
                 buildScientificEquipment();
+                // Phase G5: drop sub-texel shadow casters, then batch the
+                // static opaque room/fixture geometry per material. Both run
+                // before the env-map pass so shared materials keep their
+                // reflections; interaction, physics and dynamic meshes are
+                // excluded from merging.
+                const prunedCasters = pruneSubTexelShadowCasters();
+                state.staticBatchCount = mergeStaticSceneGeometry();
+                state.prunedShadowCasters = prunedCasters;
                 applyLabEnvironmentToMetalwork();
                 initParticlePools();
                 setupBeaconRing();
@@ -1297,6 +1417,175 @@
 
             function addCollider(minX, maxX, minZ, maxZ, label) {
                 state.colliders.push({ minX, maxX, minZ, maxZ, label });
+            }
+
+            // =================================================================
+            // Phase G5: 3D performance helpers
+            // The shadow-relevant scene is static (glass vessels, flames,
+            // particles and liquids cast no shadows), so the directional
+            // shadow map is rendered on demand instead of every frame.
+            // =================================================================
+            function markShadowMapDirty() {
+                if (renderer && renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+            }
+
+            function pruneSubTexelShadowCasters() {
+                // Shadow camera spans 12.4 m across a 2048² map ≈ 6 mm per
+                // texel. Features smaller than ~2.5 cm land inside the PCF
+                // kernel and contribute nothing visible, so they stop
+                // rendering into the depth pass.
+                if (!scene) return 0;
+                const bounds = new THREE.Box3();
+                const size = new THREE.Vector3();
+                let pruned = 0;
+                scene.traverse((object) => {
+                    if (!object.isMesh || object.isInstancedMesh || !object.castShadow) return;
+                    bounds.setFromObject(object);
+                    bounds.getSize(size);
+                    if (Math.max(size.x, size.y, size.z) < 0.025) {
+                        object.castShadow = false;
+                        pruned++;
+                    }
+                });
+                return pruned;
+            }
+
+            function mergeStaticSceneGeometry() {
+                // Phase G5: batch static, opaque geometry per material into
+                // single draw calls. Two candidate classes are merged:
+                // room/fixture meshes with no userData at all, and decorative
+                // detail meshes flagged exactly `ignoreRaycast` (never raycast
+                // targets) on non-portable equipment. Meshes inside portable
+                // roots, snap pads, the faucet stream, the sash, the flame,
+                // InstancedMeshes, transparent materials and renderOrder !== 0
+                // are never merged. Shadow participation is preserved by
+                // splitting buckets on cast/receive flags, so visual output
+                // and equipment interaction stay identical.
+                if (!scene) return 0;
+                // Only portable equipment (glass vessels) can ever move; static
+                // machines stay where they are built, so their non-raycast
+                // detail parts batch exactly like room geometry.
+                const movableRoots = new Set(
+                    state.equipmentRegistry.filter(eq => eq.portable).map(eq => eq.root)
+                );
+                const dynamicRoots = new Set([faucetStreamMesh, fumeHoodSashMesh, burnerFlameGroup]);
+                state.snapPads.forEach(pad => { dynamicRoots.add(pad.mesh); dynamicRoots.add(pad.ring); });
+
+                const isInsideDynamicRoot = (mesh) => {
+                    for (let node = mesh; node; node = node.parent) {
+                        if (node === scene) break;
+                        if (movableRoots.has(node) || dynamicRoots.has(node)) return true;
+                    }
+                    return false;
+                };
+
+                scene.updateMatrixWorld(true);
+                const candidates = [];
+                scene.traverse((object) => {
+                    if (!object.isMesh || object.isInstancedMesh || !object.visible) return;
+                    if (Array.isArray(object.material) || !object.material) return;
+                    // Transparency stays unmerged everywhere except the contact
+                    // shadow decals: they share one material, never overlap and
+                    // write no depth, so a single batch renders identically.
+                    const isContactShadowDecal = object.material === contactShadowMaterial;
+                    if (object.material.transparent && !isContactShadowDecal) return;
+                    if (object.renderOrder !== 0) return;
+                    // Meshes may carry either no userData at all, or exactly the
+                    // `ignoreRaycast` flag — those are decorative detail parts
+                    // that never join the raycast list, so batching them cannot
+                    // change equipment selection or tooltips.
+                    const userDataKeys = Object.keys(object.userData);
+                    const isIgnoreRaycastDetail = userDataKeys.length === 1
+                        && userDataKeys[0] === 'ignoreRaycast'
+                        && object.userData.ignoreRaycast === true;
+                    if (userDataKeys.length > 0 && !isIgnoreRaycastDetail) return;
+                    if (isInsideDynamicRoot(object)) return;
+                    const geometry = object.geometry;
+                    if (!geometry || geometry.index === undefined) return;
+                    if (!geometry.attributes.position || !geometry.attributes.normal || !geometry.attributes.uv) return;
+                    candidates.push(object);
+                });
+
+                // Refcount every geometry so shared ones are not disposed.
+                const geometryUseCount = new Map();
+                scene.traverse((object) => {
+                    if (object.isMesh || object.isInstancedMesh) {
+                        geometryUseCount.set(object.geometry, (geometryUseCount.get(object.geometry) || 0) + 1);
+                    }
+                });
+
+                const buckets = new Map();
+                candidates.forEach((object) => {
+                    // Split by material AND shadow flags so a merged batch can
+                    // never gain or lose shadow participation vs the originals.
+                    const key = object.material.uuid + '|' + (object.castShadow ? 'c' : '-') + (object.receiveShadow ? 'r' : '-');
+                    const list = buckets.get(key) || [];
+                    list.push(object);
+                    buckets.set(key, list);
+                });
+
+                const vertexScratch = new THREE.Vector3();
+                const normalScratch = new THREE.Matrix3();
+                const mergedDecalBatches = [];
+                let mergedBatches = 0;
+                buckets.forEach((list, key) => {
+                    if (list.length < 2) return;
+                    const material = list[0].material;
+                    const positions = [];
+                    const normals = [];
+                    const uvs = [];
+                    list.forEach((mesh) => {
+                        const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+                        const pos = source.attributes.position;
+                        const nor = source.attributes.normal;
+                        const uv = source.attributes.uv;
+                        normalScratch.getNormalMatrix(mesh.matrixWorld);
+                        for (let i = 0; i < pos.count; i++) {
+                            vertexScratch.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+                            positions.push(vertexScratch.x, vertexScratch.y, vertexScratch.z);
+                            vertexScratch.fromBufferAttribute(nor, i).applyMatrix3(normalScratch).normalize();
+                            normals.push(vertexScratch.x, vertexScratch.y, vertexScratch.z);
+                            uvs.push(uv.getX(i), uv.getY(i));
+                        }
+                        if (source !== mesh.geometry) source.dispose();
+                    });
+                    const merged = new THREE.BufferGeometry();
+                    merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+                    merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                    merged.computeBoundingSphere();
+                    const batch = new THREE.Mesh(merged, material);
+                    batch.name = 'G5-static-batch';
+                    batch.castShadow = list.some(m => m.castShadow);
+                    batch.receiveShadow = list.some(m => m.receiveShadow);
+                    batch.matrixAutoUpdate = false;
+                    scene.add(batch);
+                    mergedBatches++;
+                    if (material === contactShadowMaterial) mergedDecalBatches.push(batch);
+                    list.forEach((mesh) => {
+                        mesh.parent.remove(mesh);
+                        const remaining = (geometryUseCount.get(mesh.geometry) || 1) - 1;
+                        geometryUseCount.set(mesh.geometry, remaining);
+                        if (remaining <= 0) mesh.geometry.dispose();
+                    });
+                });
+                // Keep the quality toggle working: the decal batch replaces the
+                // merged individual decals inside contactShadowMeshes, so the
+                // unchanged `visible = level !== 'low'` loop still hides every
+                // contact shadow on the low tier.
+                if (mergedDecalBatches.length > 0) {
+                    const mergedSet = new Set();
+                    buckets.forEach((list, key) => {
+                        if (list.length >= 2 && list[0].material === contactShadowMaterial) {
+                            list.forEach(m => mergedSet.add(m));
+                        }
+                    });
+                    for (let i = contactShadowMeshes.length - 1; i >= 0; i--) {
+                        if (mergedSet.has(contactShadowMeshes[i])) contactShadowMeshes.splice(i, 1);
+                    }
+                    mergedDecalBatches.forEach(batch => contactShadowMeshes.push(batch));
+                }
+                return mergedBatches;
             }
 
             function buildRoomArchitecture() {
@@ -1919,7 +2208,12 @@
                     const t = clampedY / coneLimit;
                     const topR = vessel.vesselRadius * THREE.MathUtils.lerp(0.90, 0.39, t);
                     const botR = vessel.vesselRadius * 0.90;
-                    const fillKey = liqHeight.toFixed(3);
+                    // Phase G5: quantize the rebuild key to 4 mm steps — pours
+                    // and sink filling still change level every frame, while
+                    // slow evaporation no longer allocates a geometry per
+                    // millimetre. A 4 mm level step is far below the meniscus
+                    // curvature and invisible in practice.
+                    const fillKey = Math.round(liqHeight / 0.004);
                     if (vessel.lastFlaskFillKey !== fillKey) {
                         vessel.lastFlaskFillKey = fillKey;
                         vessel.liquidMesh.geometry.dispose();
@@ -3631,21 +3925,30 @@
                     updateVesselLiquidVisuals(item);
                 });
 
-                const steamSources = state.equipmentRegistry
-                    .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 60 && e.steamRateGPerSec > 0.0003)
-                    .sort((a, b) => b.steamRateGPerSec - a.steamRateGPerSec);
-                const steamSource = steamSources[0] || null;
-                const boilingVessel = state.equipmentRegistry
-                    .filter(e => e.isVessel && e.volumeMl > 5 && e.boilProgress > 0.02)
-                    .sort((a, b) => b.boilProgress - a.boilProgress)[0] || null;
+                // Phase G5: steam/boiling source selection changes slowly, so it
+                // is recomputed every 0.5 s instead of filtering + sorting every
+                // frame; per-frame Vector3 allocations are hoisted to module
+                // temps shared across the particle and condensation loops.
+                steamSourceCacheTimer -= dt;
+                if (steamSourceCacheTimer <= 0) {
+                    steamSourceCacheTimer = 0.5;
+                    cachedSteamSource = state.equipmentRegistry
+                        .filter(e => e.isVessel && e.volumeMl > 5 && e.tempC > 60 && e.steamRateGPerSec > 0.0003)
+                        .sort((a, b) => b.steamRateGPerSec - a.steamRateGPerSec)[0] || null;
+                    cachedBoilingVessel = state.equipmentRegistry
+                        .filter(e => e.isVessel && e.volumeMl > 5 && e.boilProgress > 0.02)
+                        .sort((a, b) => b.boilProgress - a.boilProgress)[0] || null;
+                }
+                const steamSource = cachedSteamSource;
+                const boilingVessel = cachedBoilingVessel;
 
                 // Condensation appears only where emitted vapor reaches cooler glass nearby.
                 state.equipmentRegistry.forEach(target => {
                     if (!target.isVessel || !target.condMesh) return;
                     let condensationTarget = 0;
                     if (target !== steamSource && steamSource) {
-                        const sourcePos = steamSource.root.getWorldPosition(new THREE.Vector3());
-                        const targetPos = target.root.getWorldPosition(new THREE.Vector3());
+                        const sourcePos = steamSource.root.getWorldPosition(tmpCondSourcePos);
+                        const targetPos = target.root.getWorldPosition(tmpCondTargetPos);
                         const distance = sourcePos.distanceTo(targetPos);
                         const surfaceTemp = Number.isFinite(target.surfaceTempC) ? target.surfaceTempC : state.ambientTempC;
                         if (distance < 0.95 && surfaceTemp < steamSource.tempC - 8) {
@@ -3678,7 +3981,7 @@
                             const spawnRate = 0.4 + THREE.MathUtils.clamp((steamSource.tempC - 55) / 45, 0, 1) * 2.5
                                 + Math.min(4, steamSource.steamRateGPerSec * 25);
                             if (Math.random() < spawnRate * dt / steamParticles.length) {
-                                const wp = steamSource.root.getWorldPosition(new THREE.Vector3());
+                                const wp = steamSource.root.getWorldPosition(tmpSteamSpawnPos);
                                 sp.mesh.position.set(
                                     wp.x + (Math.random() - 0.5) * steamSource.vesselRadius * 0.85,
                                     wp.y + steamSource.vesselHeight + 0.015,
@@ -3698,10 +4001,16 @@
                     steamParticles.forEach(sp => { sp.mesh.visible = false; sp.life = 0; });
                 }
 
+                // Phase G5: the boiling vessel's world position is read once per
+                // frame into a shared temp instead of once per bubble particle.
+                let bubbleWorldPos = null;
+                if (boilingVessel && boilingVessel.boilProgress > 0.02 && boilingVessel.volumeMl > 5) {
+                    bubbleWorldPos = boilingVessel.root.getWorldPosition(tmpBubblePos);
+                }
                 bubbleParticles.forEach(bp => {
                     const activity = boilingVessel ? boilingVessel.boilProgress : 0;
-                    if (boilingVessel && activity > 0.02 && boilingVessel.volumeMl > 5) {
-                        const wp = boilingVessel.root.getWorldPosition(new THREE.Vector3());
+                    if (bubbleWorldPos) {
+                        const wp = bubbleWorldPos;
                         const liqH = boilingVessel.vesselType === 'flask'
                             ? THREE.MathUtils.clamp(boilingVessel.volumeMl / boilingVessel.maxMl, 0.04, 0.95) * (boilingVessel.vesselHeight * 0.86)
                             : boilingVessel.liquidMesh.scale.y;
@@ -4063,6 +4372,7 @@
                         state.fumeHoodOpen = !state.fumeHoodOpen;
                         if (fumeHoodSashMesh) fumeHoodSashMesh.position.y = state.fumeHoodOpen ? 1.65 : 1.32;
                         showToast(state.fumeHoodOpen ? 'Fume hood sash set to working height.' : 'Fume hood sash lowered.');
+                        markShadowMapDirty();
                     });
                 }
 
@@ -4140,6 +4450,7 @@
                 document.getElementById('carried-name').textContent = eq.name.split('(')[0].trim();
                 showToast('Picked up ' + eq.name.split('(')[0].trim() + '. Click a glowing pad, tripod, scale, or another beaker!');
                 closeInspector();
+                markShadowMapDirty();
             }
 
             function placeCarriedOnPad(pad) {
@@ -4156,6 +4467,7 @@
                 state.carriedEquipment = null;
                 document.getElementById('carried-hud').classList.add('hidden');
                 showToast('Placed ' + item.name.split('(')[0].trim() + ' onto ' + pad.label + '.');
+                markShadowMapDirty();
             }
 
             function returnCarriedObject() {
@@ -4192,6 +4504,7 @@
                     document.getElementById('carried-hud').classList.add('hidden');
                     showToast('Returned ' + item.name.split('(')[0].trim() + ' to workbench.');
                 }
+                markShadowMapDirty();
             }
 
             function computeMixedPh(phA, volA, phB, volB) {
@@ -4266,107 +4579,854 @@
             // =================================================================
             // 10. OPTICAL MICROSCOPE VIEWPORT
             // =================================================================
+            // =================================================================
+            // 10. OPTICAL MICROSCOPE VIEWPORT — Phase 2C-1
+            // -----------------------------------------------------------------
+            // Realistic eyepiece simulation for the existing compound microscope:
+            //  • deterministic procedural Elodea leaf specimen (cell walls,
+            //    membranes, cytoplasm, vacuoles, nuclei, chloroplasts, stoma)
+            //  • magnification-correct field of view (FN 20 eyepiece)
+            //  • coarse + fine focus with true defocus blur and specimen tilt
+            //  • stage travel (drag or arrow keys), LED illumination + brightness
+            //  • tap-to-identify structures, snapshots, guided observation tasks
+            // Public API names are unchanged (openMicroscope, closeMicroscope,
+            // setMicroscopeMag, updateMicroscopeFocus, drawMicroscopeSpecimen).
+            // =================================================================
+            const MICRO_FOV_UM = { 40: 5000, 100: 2000, 400: 500 };
+            const MICRO_DOF_UM = { 40: 26, 100: 7, 400: 1.8 };
+            const MICRO_TILT_UM = 5;
+            const MICRO_Z_LIMIT_UM = 80;
+            const MICRO_STAGE_LIMIT_X_UM = 1900;
+            const MICRO_STAGE_LIMIT_Y_UM = 1500;
+            const MICRO_BLUR_MAX_PX = 20;
+
+            // ESL-friendly structure descriptions. minMag = lowest magnification
+            // at which the structure is resolvable enough to identify.
+            const MICRO_STRUCTURE_INFO = {
+                cell_wall: { name: 'Cell Wall', minMag: 40, desc: 'The stiff outer wall of the cell. It is made of cellulose and keeps the plant cell strong and box-shaped.' },
+                cell_membrane: { name: 'Cell Membrane', minMag: 400, desc: 'A very thin skin just inside the wall. It decides what goes in and out of the cell.' },
+                cytoplasm: { name: 'Cytoplasm', minMag: 100, desc: 'The clear jelly inside the cell. Organelles float in it and travel around it.' },
+                central_vacuole: { name: 'Central Vacuole', minMag: 100, desc: 'A big bag of water in the middle of the cell. It stores water and keeps the cell firm.' },
+                nucleus: { name: 'Nucleus', minMag: 100, desc: 'The control center of the cell. It stores the DNA and sends instructions to the cell.' },
+                nucleolus: { name: 'Nucleolus', minMag: 400, desc: 'A dark round spot inside the nucleus. The cell builds its ribosomes here.' },
+                chloroplast: { name: 'Chloroplast', minMag: 100, desc: 'A green oval organelle. It catches light to make sugar for the plant (photosynthesis).' },
+                granum: { name: 'Granum Stacks', minMag: 400, desc: 'Dark stripes inside a chloroplast. These stacks hold the green chlorophyll.' },
+                granule: { name: 'Cytoplasmic Granule', minMag: 400, desc: 'A tiny particle drifting in the cytoplasm — a vesicle or a small mitochondrion.' },
+                guard_cell: { name: 'Guard Cell', minMag: 100, desc: 'A kidney-shaped cell around a stoma. Two guard cells open and close the little pore.' },
+                stoma: { name: 'Stoma (Pore)', minMag: 100, desc: 'A tiny hole in the leaf skin. The plant breathes in carbon dioxide and releases oxygen and water vapor here.' },
+                leaf_edge: { name: 'Leaf Margin', minMag: 40, desc: 'The edge of the Elodea leaf. The leaf is only a few cells thick, so light passes through it easily.' },
+                glass: { name: 'Glass Slide', minMag: 40, desc: 'You are looking past the leaf at the empty glass slide. Move the slide back toward the leaf!' }
+            };
+
+            const MICRO_TASK_DEFS = [
+                { id: 'focus_low', label: 'Focus a clear image at 40x.' },
+                { id: 'move_slide', label: 'Move the slide — find the leaf edge or the stoma.' },
+                { id: 'identify_chloroplast', label: 'Tap a green chloroplast and identify it.' },
+                { id: 'identify_nucleus', label: 'Tap a nucleus and identify it (try 100x).' },
+                { id: 'compare_mags', label: 'Use all three objectives: 40x, 100x, 400x.' },
+                { id: 'snapshot', label: 'Take one snapshot into the Experiment Journal.' }
+            ];
+
+            // Renderer-internal state (buffers, transitions). User progress lives
+            // in `state` so exiting the eyepiece never loses it.
+            const micro = {
+                specimen: false, cells: null, leaf: null, stoma: null,
+                size: 448, buf: null, bufCtx: null, tmp: null, tmpCtx: null,
+                filterOK: true,
+                lastDraw: 0, lastHud: 0,
+                blurPx: 0, fovUm: MICRO_FOV_UM[40],
+                lastFineVal: 0, bound: false,
+                lastIdentified: null
+            };
+
+            function microRng(seed) {
+                let a = seed >>> 0;
+                return function () {
+                    a |= 0; a = (a + 0x6D2B79F5) | 0;
+                    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+
+            function microClamp(v, lo, hi) {
+                return v < lo ? lo : (v > hi ? hi : v);
+            }
+
+            function microFmtUm(v) {
+                return Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + ' mm' : Math.round(v) + ' µm';
+            }
+
+            function microFmtSignedMm(v) {
+                const mm = v / 1000;
+                return (mm >= 0 ? '+' : '−') + Math.abs(mm).toFixed(3) + ' mm';
+            }
+
+            // Specimen surface height (µm): the wet-mount leaf is slightly tilted,
+            // so at 400x one side of the field goes subtly out of focus first.
+            function microSurfaceZUm(wx, wy) {
+                return -(wx / 2600) * MICRO_TILT_UM + (wy / 1900) * MICRO_TILT_UM * 0.6;
+            }
+
+            function buildMicroSpecimen() {
+                const rng = microRng(0x2C11C1);
+                const leaf = { x: -1300, y: -950, w: 2600, h: 1900 };
+                const cellW = 150, cellH = 62;
+                const cols = Math.floor(leaf.w / cellW);
+                const rows = Math.floor(leaf.h / cellH);
+                const cells = [];
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cx = leaf.x + (c + 0.5) * cellW + (rng() - 0.5) * 16;
+                        const cy = leaf.y + (r + 0.5) * cellH + (rng() - 0.5) * 9;
+                        const w = cellW * (0.84 + rng() * 0.26);
+                        const h = cellH * (0.8 + rng() * 0.3);
+                        const isEdge = c === 0 || c === cols - 1 || r === 0 || r === rows - 1;
+                        const hasNucleus = !isEdge && rng() < 0.8;
+                        const nucleus = hasNucleus ? {
+                            ox: (rng() - 0.5) * w * 0.42,
+                            oy: h * (rng() < 0.5 ? -0.27 : 0.27),
+                            r: 7.5 + rng() * 3.5,
+                            nuR: 2.4 + rng() * 1.3,
+                            phase: rng() * 6.283,
+                            speed: 0.25 + rng() * 0.2
+                        } : null;
+                        // Chloroplasts ride an elliptical streaming path hugging the
+                        // vacuole (cyclosis). Edge cells carry fewer chloroplasts.
+                        const chloros = [];
+                        const nChloro = isEdge ? Math.round(3 + rng() * 4) : Math.round(10 + rng() * 12);
+                        for (let i = 0; i < nChloro; i++) {
+                            chloros.push({
+                                a0: rng() * 6.283,
+                                speed: (0.055 + rng() * 0.075) * (rng() < 0.5 ? 1 : -1),
+                                rx: w * (0.31 + rng() * 0.1),
+                                ry: h * (0.25 + rng() * 0.09),
+                                len: 4.6 + rng() * 2.4,
+                                wid: 2.5 + rng() * 1.1,
+                                rot: (rng() - 0.5) * 0.7,
+                                ph: rng() * 6.283
+                            });
+                        }
+                        const granules = [];
+                        const nGran = Math.round(6 + rng() * 8);
+                        for (let i = 0; i < nGran; i++) {
+                            granules.push({ ox: (rng() - 0.5) * w * 0.5, oy: (rng() - 0.5) * h * 0.48, r: 0.9 + rng() * 0.9, ph: rng() * 6.283 });
+                        }
+                        cells.push({
+                            cx, cy, w, h, isEdge, nucleus, chloros, granules,
+                            tint: 0.35 + rng() * 0.3,
+                            zOff: (rng() - 0.5) * 4
+                        });
+                    }
+                }
+                micro.leaf = leaf;
+                micro.cells = cells;
+                micro.stoma = { cx: leaf.x + leaf.w * 0.52, cy: leaf.y + leaf.h * 0.34, angle: 0.5, len: 34, wid: 16 };
+                micro.specimen = true;
+            }
+
+            function microEnsureCanvas() {
+                const canvas = document.getElementById('microscope-canvas');
+                if (!canvas) return false;
+                if (canvas.width !== micro.size) canvas.width = canvas.height = micro.size;
+                if (!micro.buf) {
+                    micro.buf = document.createElement('canvas');
+                    micro.buf.width = micro.size; micro.buf.height = micro.size;
+                    micro.bufCtx = micro.buf.getContext('2d');
+                    micro.tmp = document.createElement('canvas');
+                    micro.tmp.width = micro.size; micro.tmp.height = micro.size;
+                    micro.tmpCtx = micro.tmp.getContext('2d');
+                    micro.filterOK = typeof micro.bufCtx.filter === 'string';
+                }
+                if (!micro.specimen) buildMicroSpecimen();
+                return true;
+            }
+
+            function microRoundRectPath(ctx, x, y, w, h, r) {
+                r = Math.min(r, w / 2 - 0.5, h / 2 - 0.5);
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+            }
+
+            // Level of detail rises with magnification: 40x shows the tissue
+            // mosaic, 100x resolves nuclei and chloroplasts, 400x resolves the
+            // membrane line, grana stacks and Brownian granules.
+            function microCellLod(longPx) {
+                if (longPx >= 60) return 3;
+                if (longPx >= 30) return 2;
+                if (longPx >= 12) return 1;
+                return 0;
+            }
+
+            function microDrawLeafBase(R) {
+                const { ctx, pxPerUm, viewCx, viewCy, size } = R;
+                const leaf = micro.leaf;
+                const lx = (leaf.x - viewCx) * pxPerUm + size / 2;
+                const ly = (leaf.y - viewCy) * pxPerUm + size / 2;
+                const lw = leaf.w * pxPerUm, lh = leaf.h * pxPerUm;
+                ctx.fillStyle = 'rgba(199, 233, 198, 0.92)';
+                ctx.fillRect(lx, ly, lw, lh);
+                // leaf margin: dark outline + inner second-layer hint
+                ctx.strokeStyle = 'rgba(27, 94, 32, 0.9)';
+                ctx.lineWidth = Math.max(1, 3.2 * pxPerUm);
+                ctx.strokeRect(lx, ly, lw, lh);
+                ctx.strokeStyle = 'rgba(27, 94, 32, 0.35)';
+                ctx.lineWidth = Math.max(0.6, 1.6 * pxPerUm);
+                ctx.strokeRect(lx + 7 * pxPerUm, ly + 7 * pxPerUm, lw - 14 * pxPerUm, lh - 14 * pxPerUm);
+            }
+
+            function microDrawCell(R, cell) {
+                const { ctx, pxPerUm, viewCx, viewCy, size, t } = R;
+                const sx = (cell.cx - viewCx) * pxPerUm + size / 2;
+                const sy = (cell.cy - viewCy) * pxPerUm + size / 2;
+                const wPx = cell.w * pxPerUm, hPx = cell.h * pxPerUm;
+                if (sx + wPx < 0 || sx - wPx > size || sy + hPx < 0 || sy - hPx > size) return;
+                const lod = microCellLod(Math.max(wPx, hPx));
+                const x = sx - wPx / 2, y = sy - hPx / 2;
+                // cytoplasm fill
+                ctx.fillStyle = 'rgba(196, 232, 190, ' + cell.tint.toFixed(2) + ')';
+                microRoundRectPath(ctx, x, y, wPx, hPx, Math.min(wPx, hPx) * 0.14);
+                ctx.fill();
+                // central vacuole
+                if (lod >= 1) {
+                    ctx.fillStyle = 'rgba(228, 245, 228, 0.5)';
+                    microRoundRectPath(ctx, x + wPx * 0.21, y + hPx * 0.2, wPx * 0.58, hPx * 0.6, Math.min(wPx, hPx) * 0.1);
+                    ctx.fill();
+                }
+                // nucleus (slow wobble) + nucleolus
+                if (lod >= 1 && cell.nucleus) {
+                    const nx = sx + (cell.nucleus.ox + Math.sin(t * cell.nucleus.speed + cell.nucleus.phase) * 0.9) * pxPerUm;
+                    const ny = sy + (cell.nucleus.oy + Math.cos(t * cell.nucleus.speed * 0.8 + cell.nucleus.phase) * 0.6) * pxPerUm;
+                    const nPx = Math.max(1, cell.nucleus.r * pxPerUm);
+                    ctx.fillStyle = 'rgba(104, 78, 132, 0.55)';
+                    ctx.beginPath();
+                    ctx.arc(nx, ny, nPx, 0, 6.283);
+                    ctx.fill();
+                    if (lod >= 2) {
+                        ctx.fillStyle = 'rgba(60, 42, 84, 0.75)';
+                        ctx.beginPath();
+                        ctx.arc(nx + nPx * 0.2, ny - nPx * 0.15, Math.max(0.8, cell.nucleus.nuR * pxPerUm), 0, 6.283);
+                        ctx.fill();
+                    }
+                }
+                // chloroplasts streaming around the vacuole
+                if (lod >= 2) {
+                    const cpLen = Math.max(1.6, 5.8 * pxPerUm);
+                    const cpWid = Math.max(1.0, 3.0 * pxPerUm);
+                    ctx.fillStyle = 'rgba(22, 101, 52, 0.88)';
+                    for (let i = 0; i < cell.chloros.length; i++) {
+                        const ch = cell.chloros[i];
+                        const a = ch.a0 + ch.speed * t;
+                        const cxp = sx + (ch.rx * Math.cos(a) + Math.sin(t * 2 + ch.ph) * 0.6) * pxPerUm;
+                        const cyp = sy + (ch.ry * Math.sin(a) + Math.cos(t * 1.6 + ch.ph) * 0.4) * pxPerUm;
+                        const tang = Math.atan2(ch.ry * Math.cos(a), -ch.rx * Math.sin(a)) + ch.rot;
+                        ctx.save();
+                        ctx.translate(cxp, cyp);
+                        ctx.rotate(tang);
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, cpLen * (ch.len / 5.8), cpWid * (ch.wid / 3.0), 0, 0, 6.283);
+                        ctx.fill();
+                        if (lod >= 3 && cpLen > 7) {
+                            // granum stripes at 400x
+                            ctx.fillStyle = 'rgba(15, 61, 30, 0.8)';
+                            ctx.beginPath();
+                            ctx.ellipse(-cpLen * 0.22, 0, cpLen * 0.22, cpWid * 0.55, 0, 0, 6.283);
+                            ctx.fill();
+                            ctx.beginPath();
+                            ctx.ellipse(cpLen * 0.18, 0, cpLen * 0.2, cpWid * 0.5, 0, 0, 6.283);
+                            ctx.fill();
+                            ctx.fillStyle = 'rgba(22, 101, 52, 0.88)';
+                        }
+                        ctx.restore();
+                    }
+                }
+                // granules with Brownian jitter
+                if (lod >= 3) {
+                    ctx.fillStyle = 'rgba(70, 60, 50, 0.45)';
+                    for (let i = 0; i < cell.granules.length; i++) {
+                        const g = cell.granules[i];
+                        const gx = sx + (g.ox + (Math.sin(t * 1.3 + g.ph) + Math.sin(t * 2.7 + g.ph * 1.7)) * 0.6) * pxPerUm;
+                        const gy = sy + (g.oy + (Math.cos(t * 1.7 + g.ph) + Math.sin(t * 3.1 + g.ph * 2.3)) * 0.5) * pxPerUm;
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, Math.max(0.6, g.r * pxPerUm), 0, 6.283);
+                        ctx.fill();
+                    }
+                }
+                // cell wall
+                ctx.strokeStyle = 'rgba(27, 94, 32, 0.95)';
+                ctx.lineWidth = Math.max(0.8, 2.4 * pxPerUm);
+                microRoundRectPath(ctx, x, y, wPx, hPx, Math.min(wPx, hPx) * 0.14);
+                ctx.stroke();
+                // plasma membrane line just inside the wall (resolvable at 400x)
+                if (lod >= 3) {
+                    ctx.strokeStyle = 'rgba(46, 84, 48, 0.5)';
+                    ctx.lineWidth = Math.max(0.5, 0.9 * pxPerUm);
+                    microRoundRectPath(ctx, x + 1.6 * pxPerUm, y + 1.6 * pxPerUm, wPx - 3.2 * pxPerUm, hPx - 3.2 * pxPerUm, Math.min(wPx, hPx) * 0.12);
+                    ctx.stroke();
+                }
+            }
+
+            function microDrawStoma(R) {
+                const { ctx, pxPerUm, viewCx, viewCy, size, t } = R;
+                const st = micro.stoma;
+                const stPx = st.len * pxPerUm;
+                if (stPx < 4) return;
+                const sx = (st.cx - viewCx) * pxPerUm + size / 2;
+                const sy = (st.cy - viewCy) * pxPerUm + size / 2;
+                if (sx < -60 || sx > size + 60 || sy < -60 || sy > size + 60) return;
+                const lenPx = Math.max(3, st.len * pxPerUm);
+                const widPx = Math.max(1.6, st.wid * pxPerUm);
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.rotate(st.angle);
+                // pore
+                ctx.fillStyle = 'rgba(10, 31, 14, 0.85)';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, lenPx * 0.16, widPx * 0.42, 0, 0, 6.283);
+                ctx.fill();
+                // two kidney guard cells
+                ctx.fillStyle = 'rgba(42, 118, 60, 0.85)';
+                for (let side = -1; side <= 1; side += 2) {
+                    ctx.beginPath();
+                    ctx.ellipse(0, side * widPx * 0.55, lenPx * 0.42, widPx * 0.42, 0, 0, 6.283);
+                    ctx.fill();
+                }
+                // dense guard-cell chloroplasts
+                ctx.fillStyle = 'rgba(22, 101, 52, 0.95)';
+                for (let side = -1; side <= 1; side += 2) {
+                    for (let i = 0; i < 5; i++) {
+                        const ga = (i / 5) * 6.283 + t * 0.1 * side;
+                        const gx = Math.cos(ga) * lenPx * 0.26;
+                        const gy = side * widPx * 0.55 + Math.sin(ga) * widPx * 0.24;
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, Math.max(0.8, 1.7 * pxPerUm), 0, 6.283);
+                        ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+
+            function microApplyIllumination(ctx, size) {
+                const illum = state.microIllumination / 100;
+                const bright = (state.microBrightness || 0) / 40;
+                if (illum < 0.5) {
+                    ctx.fillStyle = 'rgba(4, 10, 8, ' + ((0.5 - illum) * 1.15).toFixed(3) + ')';
+                    ctx.fillRect(0, 0, size, size);
+                }
+                if (illum < 0.34) {
+                    // shot noise when the lamp is nearly off
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+                    for (let i = 0; i < 90; i++) {
+                        ctx.fillRect(Math.random() * size, Math.random() * size, 1.2, 1.2);
+                    }
+                }
+                if (illum > 0.86) {
+                    ctx.fillStyle = 'rgba(255, 255, 250, ' + ((illum - 0.86) * 1.6).toFixed(3) + ')';
+                    ctx.fillRect(0, 0, size, size);
+                }
+                if (bright > 0) {
+                    ctx.fillStyle = 'rgba(255, 255, 245, ' + (bright * 0.3).toFixed(3) + ')';
+                    ctx.fillRect(0, 0, size, size);
+                } else if (bright < 0) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, ' + (-bright * 0.34).toFixed(3) + ')';
+                    ctx.fillRect(0, 0, size, size);
+                }
+            }
+
+            function microDrawVignette(ctx, size) {
+                const R = size / 2;
+                const grad = ctx.createRadialGradient(R, R, R * 0.55, R, R, R);
+                grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                grad.addColorStop(0.72, 'rgba(0, 0, 0, 0.12)');
+                grad.addColorStop(0.9, 'rgba(0, 0, 0, 0.42)');
+                grad.addColorStop(1, 'rgba(0, 0, 0, 0.92)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, size, size);
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(R, R, R - 2.5, 0, 6.283);
+                ctx.stroke();
+            }
+
+            function microDrawScaleBar(ctx, size, pxPerUm) {
+                // pick a round number close to a quarter of the field width
+                const raw = micro.fovUm / 4;
+                const steps = [10, 25, 50, 100, 250, 500, 1000, 2500];
+                let barUm = steps[steps.length - 1];
+                for (let i = 0; i < steps.length; i++) {
+                    if (steps[i] >= raw) { barUm = steps[i]; break; }
+                }
+                const barPx = barUm * pxPerUm;
+                const bx = size / 2 - barPx / 2;
+                const by = size * 0.88;
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.fillRect(bx - 8, by - 16, barPx + 16, 26);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx + barPx, by);
+                ctx.moveTo(bx, by - 4);
+                ctx.lineTo(bx, by + 4);
+                ctx.moveTo(bx + barPx, by - 4);
+                ctx.lineTo(bx + barPx, by + 4);
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '600 11px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(microFmtUm(barUm), size / 2, by - 6);
+                return barUm;
+            }
+
+
+            function drawMicroscopeSpecimen() {
+                if (!state.microscopeOpen) return;
+                if (!microEnsureCanvas()) return;
+                const now = performance.now();
+                if (micro.lastDraw && now - micro.lastDraw < 31) return; // cap eyepiece at ~30 FPS
+                const dtMs = micro.lastDraw ? Math.min(120, now - micro.lastDraw) : 16;
+                micro.lastDraw = now;
+                const dt = dtMs / 1000;
+                const t = now * 0.001;
+                const size = micro.size;
+                const canvas = document.getElementById('microscope-canvas');
+                const ctx = canvas.getContext('2d');
+
+                // Smooth transitions: objective "zoom" toward the new field of
+                // view and a rack-focus feel for the blur radius.
+                const targetFov = MICRO_FOV_UM[state.microMag] || 5000;
+                micro.fovUm += (targetFov - micro.fovUm) * Math.min(1, dt * 9);
+                const pxPerUm = size / micro.fovUm;
+                const defocusUm = state.microFocus - microSurfaceZUm(state.microStageX, state.microStageY);
+                const targetBlur = Math.min(MICRO_BLUR_MAX_PX, Math.abs(defocusUm) * pxPerUm * 1.15);
+                micro.blurPx += (targetBlur - micro.blurPx) * Math.min(1, dt * 7);
+
+                const dof = MICRO_DOF_UM[state.microMag] || 26;
+                const focusRatio = Math.abs(defocusUm) / dof;
+                const sharp = focusRatio < 0.3;
+                if (sharp && state.microMag === 40) completeMicroTask('focus_low');
+
+                // 1. Render the specimen into the offscreen buffer.
+                const R = { ctx: micro.bufCtx, pxPerUm, viewCx: state.microStageX, viewCy: state.microStageY, size, t, dt };
+                const bctx = micro.bufCtx;
+                bctx.setTransform(1, 0, 0, 1, 0, 0);
+                bctx.fillStyle = '#dfe7ea'; // empty glass slide around the leaf
+                bctx.fillRect(0, 0, size, size);
+                microDrawLeafBase(R);
+                for (let i = 0; i < micro.cells.length; i++) microDrawCell(R, micro.cells[i]);
+                microDrawStoma(R);
+
+                // 2. Composite into the visible eyepiece canvas.
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(0, 0, size, size);
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(size / 2, size / 2, size / 2 - 1, 0, 6.283);
+                ctx.clip();
+                if (micro.blurPx < 0.5) {
+                    ctx.drawImage(micro.buf, 0, 0);
+                } else if (micro.filterOK) {
+                    ctx.filter = 'blur(' + micro.blurPx.toFixed(1) + 'px)';
+                    ctx.drawImage(micro.buf, 0, 0);
+                    ctx.filter = 'none';
+                } else {
+                    // Fallback for browsers without canvas filter support:
+                    // downscale then upscale to soften the image.
+                    const f = Math.max(0.12, 1 - micro.blurPx / 26);
+                    const tw = Math.max(16, Math.round(size * f));
+                    if (micro.tmp.width !== tw) { micro.tmp.width = tw; micro.tmp.height = tw; }
+                    micro.tmpCtx.imageSmoothingEnabled = true;
+                    micro.tmpCtx.drawImage(micro.buf, 0, 0, tw, tw);
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.drawImage(micro.tmp, 0, 0, size, size);
+                }
+                microApplyIllumination(ctx, size);
+                microDrawVignette(ctx, size);
+                microDrawScaleBar(ctx, size, pxPerUm);
+                ctx.restore();
+
+                // 3. Throttled HUD text updates.
+                if (now - micro.lastHud > 240) {
+                    micro.lastHud = now;
+                    microUpdateFocusStatus(focusRatio, sharp);
+                }
+            }
+
+            function microUpdateFocusStatus(focusRatio, sharp) {
+                const statusEl = document.getElementById('focus-status');
+                if (!statusEl) return;
+                let text, cls;
+                if (sharp) { text = 'Sharp Focus'; cls = 'text-emerald-400 font-mono-tech'; }
+                else if (focusRatio < 1.2) { text = 'Slightly Blurred'; cls = 'text-amber-400 font-mono-tech'; }
+                else { text = 'Adjust Focus'; cls = 'text-amber-400 font-mono-tech'; }
+                statusEl.textContent = text;
+                statusEl.className = cls;
+            }
+
+            function updateMicroHud() {
+                const mag = state.microMag || 40;
+                const dof = MICRO_DOF_UM[mag];
+                const fovEl = document.getElementById('micro-fov-info');
+                if (fovEl) fovEl.textContent = 'Field of view ' + microFmtUm(MICRO_FOV_UM[mag]) + ' wide · Depth of field ±' + dof + ' µm';
+                const magHud = document.getElementById('micro-mag-hud');
+                if (magHud) magHud.textContent = mag + 'x';
+                const zHud = document.getElementById('micro-z-hud');
+                const zRead = document.getElementById('micro-z-readout');
+                const zText = 'Z ' + (state.microFocus >= 0 ? '+' : '−') + Math.abs(state.microFocus).toFixed(1) + ' µm';
+                if (zHud) zHud.textContent = zText;
+                if (zRead) zRead.textContent = zText;
+                const stageRead = document.getElementById('micro-stage-readout');
+                if (stageRead) stageRead.textContent = 'X ' + microFmtSignedMm(state.microStageX) + ' · Y ' + microFmtSignedMm(state.microStageY);
+                const illumRead = document.getElementById('micro-illum-readout');
+                if (illumRead) illumRead.textContent = state.microIllumination + '%';
+                const brightRead = document.getElementById('micro-bright-readout');
+                if (brightRead) brightRead.textContent = (state.microBrightness > 0 ? '+' : '') + state.microBrightness;
+                const scaleLine = document.getElementById('micro-scale-line');
+                const scaleBar = document.getElementById('micro-scale-bar');
+                const lens = canvasLens();
+                if (scaleLine && scaleBar && lens) {
+                    const cssPxPerUm = lens.clientWidth / (MICRO_FOV_UM[mag] || 5000);
+                    const steps = [10, 25, 50, 100, 250, 500, 1000, 2500];
+                    const raw = (MICRO_FOV_UM[mag] || 5000) / 4;
+                    let barUm = steps[steps.length - 1];
+                    for (let i = 0; i < steps.length; i++) {
+                        if (steps[i] >= raw) { barUm = steps[i]; break; }
+                    }
+                    const wPx = Math.round(barUm * cssPxPerUm);
+                    if (wPx > 10) {
+                        scaleLine.style.width = wPx + 'px';
+                        scaleBar.textContent = microFmtUm(barUm);
+                    }
+                }
+            }
+
+            function canvasLens() {
+                const canvas = document.getElementById('microscope-canvas');
+                return canvas && canvas.parentElement ? canvas.parentElement : null;
+            }
+
+            function syncMicroControls() {
+                const coarse = document.getElementById('micro-coarse-slider');
+                if (coarse) coarse.value = Math.round(state.microFocus);
+                const fine = document.getElementById('micro-focus-slider');
+                if (fine) fine.value = 0;
+                micro.lastFineVal = 0;
+                const illum = document.getElementById('micro-illum-slider');
+                if (illum) illum.value = state.microIllumination;
+                const bright = document.getElementById('micro-bright-slider');
+                if (bright) bright.value = state.microBrightness;
+            }
+
             function openMicroscope() {
                 if (document.pointerLockElement) {
                     try { document.exitPointerLock(); } catch (err) { /* ignore */ }
                 }
                 clearActiveInputs();
                 state.microscopeOpen = true;
+                micro.lastDraw = 0;
+                micro.blurPx = 0;
                 const modal = document.getElementById('microscope-modal');
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                if (!microEnsureCanvas()) return;
+                bindMicroViewportEvents();
                 markDiscoveryTask('use_microscope');
-                addJournalEntry('Observed Plant Cells Under Microscope', 'Examined Elodea canadensis leaf cell walls and streaming chloroplasts.');
-                drawMicroscopeSpecimen();
+                if (state.microFirstOpen) {
+                    state.microFirstOpen = false;
+                    addJournalEntry('Observed Plant Cells Under Microscope', 'Examined Elodea canadensis leaf cell walls and streaming chloroplasts.');
+                }
+                renderMicroTaskList();
+                setMicroscopeMag(state.microMag || 40);
+                syncMicroControls();
+                updateMicroHud();
             }
 
+            // Exiting keeps every knob where the student left it.
             function closeMicroscope() {
                 state.microscopeOpen = false;
                 const modal = document.getElementById('microscope-modal');
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
+                const idPanel = document.getElementById('micro-identify-panel');
+                if (idPanel) idPanel.classList.add('hidden');
+                micro.lastDraw = 0;
             }
 
             function setMicroscopeMag(mag) {
+                if (!MICRO_FOV_UM[mag]) mag = 40;
                 state.microMag = mag;
-                state.microFocus = mag === 40 ? 50 : (mag === 100 ? 44 : 38);
-                document.getElementById('micro-focus-slider').value = state.microFocus;
+                state.microMagSeen.add(mag);
+                if (state.microMagSeen.size >= 3) completeMicroTask('compare_mags');
                 [40, 100, 400].forEach(m => {
-                    document.getElementById('mag-' + m).className = m === mag
+                    const btn = document.getElementById('mag-' + m);
+                    if (btn) btn.className = m === mag
                         ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer'
                         : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer';
                 });
-                document.getElementById('micro-scale-bar').textContent = mag === 40 ? '500 µm' : (mag === 100 ? '200 µm' : '50 µm');
-                updateMicroscopeFocus(state.microFocus);
+                // Switching objectives does not move the stage: like a real
+                // microscope, the student re-focuses with the knobs.
+                micro.lastFineVal = 0;
+                const fine = document.getElementById('micro-focus-slider');
+                if (fine) fine.value = 0;
+                updateMicroHud();
             }
 
             function updateMicroscopeFocus(val) {
-                state.microFocus = Number(val);
-                const sharp = Math.abs(state.microFocus - 50) <= 5;
-                const statusEl = document.getElementById('focus-status');
-                statusEl.textContent = sharp ? 'Sharp Focus' : 'Adjust Focus';
-                statusEl.className = sharp ? 'text-emerald-400 font-mono-tech' : 'text-amber-400 font-mono-tech';
-                drawMicroscopeSpecimen();
+                // Fine knob is relative (like a real micrometer knob): dragging
+                // from -100..100 adds at most ±6 µm around the current stage Z.
+                const v = Number(val) || 0;
+                const delta = (v - micro.lastFineVal) * 0.06;
+                micro.lastFineVal = v;
+                state.microFocus = microClamp(state.microFocus + delta, -MICRO_Z_LIMIT_UM, MICRO_Z_LIMIT_UM);
+                updateMicroHud();
             }
 
-            function drawMicroscopeSpecimen() {
-                const canvas = document.getElementById('microscope-canvas');
-                if (!canvas) return;
-                const ctx = canvas.getContext('2d');
-                const w = canvas.width, h = canvas.height;
-                const blurPx = Math.abs(state.microFocus - 50) * 0.22;
-                ctx.filter = 'blur(' + blurPx.toFixed(1) + 'px)';
+            function setMicroscopeCoarseFocus(val) {
+                state.microFocus = microClamp(Number(val) || 0, -MICRO_Z_LIMIT_UM, MICRO_Z_LIMIT_UM);
+                updateMicroHud();
+            }
 
-                const grad = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2);
-                grad.addColorStop(0, '#dcfce7');
-                grad.addColorStop(0.85, '#bbf7d0');
-                grad.addColorStop(1, '#14532d');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, w, h);
+            function setMicroscopeIllumination(val) {
+                state.microIllumination = microClamp(Math.round(Number(val) || 65), 12, 100);
+                updateMicroHud();
+            }
 
-                const scale = state.microMag === 40 ? 0.40 : (state.microMag === 100 ? 1.00 : 4.00);
-                const cellW = 78 * scale, cellH = 38 * scale;
-                const halfCols = Math.ceil(w / cellW) + 2;
-                const halfRows = Math.ceil(h / cellH) + 2;
-                const t = performance.now() * 0.001;
+            function setMicroscopeBrightness(val) {
+                state.microBrightness = microClamp(Math.round(Number(val) || 0), -40, 40);
+                updateMicroHud();
+            }
 
-                for (let row = -halfRows; row <= halfRows; row++) {
-                    const rowStagger = Math.abs(row % 2) * (cellW * 0.5);
-                    for (let col = -halfCols; col <= halfCols; col++) {
-                        const x = w / 2 + col * cellW + rowStagger - cellW;
-                        const y = h / 2 + row * cellH - cellH;
+            function resetMicroscopeStage() {
+                state.microStageX = 0;
+                state.microStageY = 0;
+                updateMicroHud();
+                showToast('Slide centered on the stage.');
+            }
 
-                        ctx.fillStyle = 'rgba(134, 239, 172, 0.45)';
-                        ctx.strokeStyle = '#15803d';
-                        ctx.lineWidth = Math.max(1.5, 2.6 * scale);
-                        ctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
-                        ctx.strokeRect(x, y, cellW, cellH);
+            function nudgeMicroslide(dxUm, dyUm) {
+                state.microStageX = microClamp(state.microStageX + dxUm, -MICRO_STAGE_LIMIT_X_UM, MICRO_STAGE_LIMIT_X_UM);
+                state.microStageY = microClamp(state.microStageY + dyUm, -MICRO_STAGE_LIMIT_Y_UM, MICRO_STAGE_LIMIT_Y_UM);
+                state.microMovedTotal += Math.abs(dxUm) + Math.abs(dyUm);
+                if (state.microMovedTotal > 350) completeMicroTask('move_slide');
+                updateMicroHud();
+            }
 
-                        ctx.fillStyle = 'rgba(240, 253, 244, 0.45)';
-                        ctx.fillRect(x + cellW * 0.16, y + cellH * 0.2, cellW * 0.68, cellH * 0.6);
+            function nudgeMicroFocusZ(dzUm) {
+                state.microFocus = microClamp(state.microFocus + dzUm, -MICRO_Z_LIMIT_UM, MICRO_Z_LIMIT_UM);
+                const coarse = document.getElementById('micro-coarse-slider');
+                if (coarse) coarse.value = Math.round(state.microFocus);
+                updateMicroHud();
+            }
 
-                        ctx.fillStyle = 'rgba(21, 128, 61, 0.35)';
-                        ctx.beginPath();
-                        ctx.arc(x + cellW * 0.25, y + cellH * 0.5, 3.5 * scale, 0, Math.PI * 2);
-                        ctx.fill();
+            // -----------------------------------------------------------------
+            // Guided observation checklist (ESL wording)
+            // -----------------------------------------------------------------
+            function renderMicroTaskList() {
+                const list = document.getElementById('micro-task-list');
+                if (!list) return;
+                const countEl = document.getElementById('micro-task-count');
+                let done = 0;
+                list.innerHTML = MICRO_TASK_DEFS.map(task => {
+                    const isDone = !!(state.microTasks && state.microTasks[task.id]);
+                    if (isDone) done++;
+                    return '<li class="flex items-start gap-2 text-[11px] leading-snug ' + (isDone ? 'text-emerald-300' : 'text-slate-300') + '">' +
+                        '<i class="fa-solid ' + (isDone ? 'fa-circle-check text-emerald-400' : 'fa-circle text-slate-600') + ' mt-0.5"></i>' +
+                        '<span>' + task.label + '</span></li>';
+                }).join('');
+                if (countEl) countEl.textContent = done + ' / ' + MICRO_TASK_DEFS.length;
+            }
 
-                        ctx.fillStyle = '#166534';
-                        for (let c = 0; c < 8; c++) {
-                            const phase = ((c / 8) + t * 0.05 + (row + col) * 0.13) % 1;
-                            let cx, cy;
-                            if (phase < 0.25) { cx = x + 6 + (phase / 0.25) * (cellW - 12); cy = y + 6; }
-                            else if (phase < 0.5) { cx = x + cellW - 6; cy = y + 6 + ((phase - 0.25) / 0.25) * (cellH - 12); }
-                            else if (phase < 0.75) { cx = x + cellW - 6 - ((phase - 0.5) / 0.25) * (cellW - 12); cy = y + cellH - 6; }
-                            else { cx = x + 6; cy = y + cellH - 6 - ((phase - 0.75) / 0.25) * (cellH - 12); }
-                            ctx.beginPath();
-                            ctx.ellipse(cx, cy, Math.max(1.8, 3.2 * scale), Math.max(1.2, 2.0 * scale), 0.3, 0, Math.PI * 2);
-                            ctx.fill();
+            function completeMicroTask(taskId) {
+                if (!state.microTasks || state.microTasks[taskId]) return;
+                state.microTasks[taskId] = true;
+                renderMicroTaskList();
+                const done = MICRO_TASK_DEFS.filter(task => state.microTasks[task.id]).length;
+                if (done === MICRO_TASK_DEFS.length) {
+                    addJournalEntry('Cellular Microscopy Checklist Complete', 'Finished all six guided observation tasks on the Elodea slide. Careful looking pays off!');
+                    showToast('Observation Checklist Complete — great work, scientist!');
+                } else {
+                    showToast('Checklist: ' + done + ' / ' + MICRO_TASK_DEFS.length + ' done.');
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // Structure identification
+            // -----------------------------------------------------------------
+            function microStructResult(key) {
+                const info = MICRO_STRUCTURE_INFO[key] || MICRO_STRUCTURE_INFO.cytoplasm;
+                const tooSmall = info.minMag > (state.microMag || 40);
+                return {
+                    key, name: info.name, desc: info.desc, minMag: info.minMag,
+                    tooSmall, neededMag: info.minMag
+                };
+            }
+
+            function microIdentifyAtPoint(wx, wy, pxPerUm, tNow) {
+                const leaf = micro.leaf;
+                const inLeaf = wx > leaf.x && wx < leaf.x + leaf.w && wy > leaf.y && wy < leaf.y + leaf.h;
+                if (!inLeaf) return microStructResult('glass');
+                // Stoma sits on top of the epidermis cells.
+                const st = micro.stoma;
+                const sdist = Math.hypot(wx - st.cx, wy - st.cy);
+                if (sdist < st.wid * 0.45) return microStructResult('stoma');
+                if (sdist < st.len * 0.62) return microStructResult('guard_cell');
+                for (let i = 0; i < micro.cells.length; i++) {
+                    const cell = micro.cells[i];
+                    const hx = Math.abs(wx - cell.cx);
+                    const hy = Math.abs(wy - cell.cy);
+                    if (hx <= cell.w / 2 && hy <= cell.h / 2) {
+                        const insetX = cell.w / 2 - hx;
+                        const insetY = cell.h / 2 - hy;
+                        const wallUm = 2.6;
+                        if (insetX < wallUm || insetY < wallUm) return microStructResult('cell_wall');
+                        if (cell.nucleus) {
+                            const nx = cell.cx + cell.nucleus.ox + Math.sin(tNow * cell.nucleus.speed + cell.nucleus.phase) * 0.9;
+                            const ny = cell.cy + cell.nucleus.oy + Math.cos(tNow * cell.nucleus.speed * 0.8 + cell.nucleus.phase) * 0.6;
+                            const nd = Math.hypot(wx - nx, wy - ny);
+                            if (nd < cell.nucleus.nuR) return microStructResult('nucleolus');
+                            if (nd < cell.nucleus.r) return microStructResult('nucleus');
                         }
+                        for (let j = 0; j < cell.chloros.length; j++) {
+                            const ch = cell.chloros[j];
+                            const a = ch.a0 + ch.speed * tNow;
+                            const chx = cell.cx + ch.rx * Math.cos(a) + Math.sin(tNow * 2 + ch.ph) * 0.6;
+                            const chy = cell.cy + ch.ry * Math.sin(a) + Math.cos(tNow * 1.6 + ch.ph) * 0.4;
+                            if (Math.hypot(wx - chx, wy - chy) < ch.len * 0.6) return microStructResult('chloroplast');
+                        }
+                        if (hx < cell.w * 0.27 && hy < cell.h * 0.26) return microStructResult('central_vacuole');
+                        if (insetX < wallUm + 1.4 || insetY < wallUm + 1.4) return microStructResult('cell_membrane');
+                        return microStructResult('cytoplasm');
                     }
                 }
-                ctx.filter = 'none';
+                return microStructResult('leaf_edge');
             }
 
+            function identifyMicroscopeStructure(clientX, clientY) {
+                const canvas = document.getElementById('microscope-canvas');
+                if (!canvas || !micro.specimen || !state.microscopeOpen) return null;
+                const rect = canvas.getBoundingClientRect();
+                const u = (clientX - rect.left) / rect.width - 0.5;
+                const v = (clientY - rect.top) / rect.height - 0.5;
+                if (Math.hypot(u, v) * 2 > 1.02) return null;
+                const wx = state.microStageX + u * micro.fovUm;
+                const wy = state.microStageY + v * micro.fovUm;
+                const tNow = performance.now() * 0.001;
+                const result = microIdentifyAtPoint(wx, wy, micro.size / micro.fovUm, tNow);
+                showMicroIdentify(result);
+                return result;
+            }
+
+            function showMicroIdentify(result) {
+                micro.lastIdentified = result.tooSmall ? null : result.name;
+                const panel = document.getElementById('micro-identify-panel');
+                if (!panel) return;
+                document.getElementById('micro-identify-name').textContent = result.name;
+                document.getElementById('micro-identify-desc').textContent = result.desc;
+                const warn = document.getElementById('micro-identify-warn');
+                if (result.tooSmall) {
+                    warn.textContent = 'Too small to identify at ' + state.microMag + 'x — switch to ' + result.neededMag + 'x and try again.';
+                    warn.classList.remove('hidden');
+                } else {
+                    warn.classList.add('hidden');
+                    if (result.key === 'chloroplast') completeMicroTask('identify_chloroplast');
+                    if (result.key === 'nucleus' || result.key === 'nucleolus') completeMicroTask('identify_nucleus');
+                }
+                panel.classList.remove('hidden');
+            }
+
+            // -----------------------------------------------------------------
+            // Slide dragging (mouse + touch via pointer events) on the eyepiece
+            // -----------------------------------------------------------------
+            function bindMicroViewportEvents() {
+                if (micro.bound) return;
+                const canvas = document.getElementById('microscope-canvas');
+                if (!canvas) return;
+                micro.bound = true;
+                let dragging = false, movedPx = 0, lastX = 0, lastY = 0, pointerId = null;
+                canvas.addEventListener('pointerdown', (e) => {
+                    if (!state.microscopeOpen) return;
+                    dragging = true;
+                    movedPx = 0;
+                    lastX = e.clientX;
+                    lastY = e.clientY;
+                    pointerId = e.pointerId;
+                    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+                    e.preventDefault();
+                });
+                canvas.addEventListener('pointermove', (e) => {
+                    if (!dragging || e.pointerId !== pointerId) return;
+                    const dx = e.clientX - lastX;
+                    const dy = e.clientY - lastY;
+                    lastX = e.clientX;
+                    lastY = e.clientY;
+                    movedPx += Math.abs(dx) + Math.abs(dy);
+                    const lens = canvasLens();
+                    const cssSize = lens ? lens.clientWidth : 320;
+                    const k = cssSize / micro.fovUm;
+                    // grabbing the image moves the slide the opposite way
+                    nudgeMicroslide(-dx / k, -dy / k);
+                });
+                const endDrag = (e) => {
+                    if (!dragging || e.pointerId !== pointerId) return;
+                    dragging = false;
+                    if (movedPx < 7) identifyMicroscopeStructure(e.clientX, e.clientY);
+                };
+                canvas.addEventListener('pointerup', endDrag);
+                canvas.addEventListener('pointercancel', () => { dragging = false; });
+            }
+
+            // -----------------------------------------------------------------
+            // Snapshot + observation recording (journal integration)
+            // -----------------------------------------------------------------
+            function captureMicroscopeSnapshot() {
+                const canvas = document.getElementById('microscope-canvas');
+                if (!canvas || !state.microscopeOpen) return;
+                let dataUrl = null;
+                try { dataUrl = canvas.toDataURL('image/jpeg', 0.86); } catch (err) { return; }
+                state.microSnapshots.push(dataUrl);
+                if (state.microSnapshots.length > 12) state.microSnapshots.shift();
+                addJournalEntry('Microscope Snapshot — ' + state.microMag + 'x',
+                    'Captured the Elodea leaf at ' + state.microMag + 'x magnification. Field width ' + microFmtUm(micro.fovUm) +
+                    ', stage Z ' + (state.microFocus >= 0 ? '+' : '−') + Math.abs(state.microFocus).toFixed(1) + ' µm, LED ' + state.microIllumination + '%.');
+                const entry = state.journalEntries[state.journalEntries.length - 1];
+                if (entry) entry.image = dataUrl;
+                completeMicroTask('snapshot');
+                showToast('Snapshot saved to your Experiment Journal. Click it there to download.');
+                if (state.dashboardOpen) renderDashboardContent('journal');
+            }
+
+            function recordMicroscopeObservation() {
+                if (!state.microscopeOpen) return;
+                const idName = micro.lastIdentified;
+                const detail = (idName ? 'Identified ' + idName + '. ' : '') +
+                    'Magnification ' + state.microMag + 'x, field width ' + microFmtUm(micro.fovUm) +
+                    ', stage X ' + microFmtSignedMm(state.microStageX) + ', Y ' + microFmtSignedMm(state.microStageY) +
+                    ', Z ' + (state.microFocus >= 0 ? '+' : '−') + Math.abs(state.microFocus).toFixed(1) + ' µm, LED ' + state.microIllumination + '%.';
+                addJournalEntry('Microscope Observation — ' + state.microMag + 'x', detail);
+                showToast('Observation saved to your Experiment Journal.');
+                if (state.dashboardOpen) renderDashboardContent('journal');
+            }
+
+            function downloadMicroscopeSnapshot(imgEl) {
+                if (!imgEl || !imgEl.src) return;
+                const a = document.createElement('a');
+                a.href = imgEl.src;
+                a.download = 'microscope-snapshot-' + Date.now() + '.jpg';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
             // =================================================================
             // 11. 6-MODULE LABORATORY DASHBOARD
             // =================================================================
@@ -4478,6 +5538,17 @@
                                 `;
                             }).join('')}
                         </div>
+                        ${(() => {
+                            const mt = state.microTasks || {};
+                            const microDone = Object.keys(mt).filter(k => mt[k]).length;
+                            return `<div class="glass-card p-4 rounded-2xl mt-1 border-sky-500/40">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-sm font-bold text-sky-300">Micro-Lab Observation Checklist — Task 4 Add-on</h3>
+                                    <span class="text-xs font-mono-tech text-sky-200">${microDone} / 6</span>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-1 leading-relaxed">Open the microscope eyepiece and finish the six guided observation tasks. Every snapshot and observation is recorded in your journal.</p>
+                            </div>`;
+                        })()}
                     `;
                 } else if (tab === 'equipment') {
                     el.innerHTML = `
@@ -4524,6 +5595,7 @@
                                     <span class="text-[10px] font-mono-tech text-sky-400">${escapeHtml(entry.time)}</span>
                                     <h4 class="text-sm font-bold text-white">${escapeHtml(entry.title)}</h4>
                                     <p class="text-xs text-slate-300 mt-0.5">${escapeHtml(entry.detail)}</p>
+                                    ${entry.image ? `<img src="${entry.image}" alt="Microscope snapshot" data-action="download-snapshot" class="micro-journal-snapshot" title="Click to download this snapshot">` : ''}
                                 </div>
                             `).join('')}
                         </div>
@@ -4550,6 +5622,11 @@
                                     <div class="h-full bg-emerald-400 rounded-full" style="width:${taskPct}%"></div>
                                 </div>
                                 <p class="text-xs text-slate-300 mt-2">Thermodynamics, pH, Mass, Microscopy & Safety.</p>
+                            </div>
+                            <div class="glass-card p-5 rounded-2xl">
+                                <span class="text-xs text-slate-400">Cellular Microscopy (Phase 2C-1)</span>
+                                <div class="text-3xl font-extrabold text-sky-300 mt-1">${(() => { const mt = state.microTasks || {}; return Object.keys(mt).filter(k => mt[k]).length; })()} / 6</div>
+                                <p class="text-xs text-slate-300 mt-3">Guided eyepiece checklist finished. Snapshots saved: ${state.microSnapshots.length}.</p>
                             </div>
                             <div class="glass-card p-5 rounded-2xl">
                                 <span class="text-xs text-slate-400">Safety Readiness Badge</span>
@@ -4615,6 +5692,20 @@
                         return;
                     }
                     state.keys[e.code] = true;
+                    // Phase 2C-1: while the eyepiece is open the arrows, focus
+                    // keys and Escape drive the microscope (movement is already
+                    // gated in updatePlayerMovement while a modal is open).
+                    if (state.microscopeOpen) {
+                        if (e.code === 'Escape') { closeMicroscope(); return; }
+                        if (e.code === 'ArrowUp') { nudgeMicroslide(0, -90); e.preventDefault(); return; }
+                        if (e.code === 'ArrowDown') { nudgeMicroslide(0, 90); e.preventDefault(); return; }
+                        if (e.code === 'ArrowLeft') { nudgeMicroslide(-90, 0); e.preventDefault(); return; }
+                        if (e.code === 'ArrowRight') { nudgeMicroslide(90, 0); e.preventDefault(); return; }
+                        if (e.code === 'PageUp') { nudgeMicroFocusZ(4); e.preventDefault(); return; }
+                        if (e.code === 'PageDown') { nudgeMicroFocusZ(-4); e.preventDefault(); return; }
+                        if (e.code === 'Equal') { nudgeMicroFocusZ(0.4); e.preventDefault(); return; }
+                        if (e.code === 'Minus') { nudgeMicroFocusZ(-0.4); e.preventDefault(); return; }
+                    }
                     if (e.code === 'KeyR' && state.carriedEquipment) returnCarriedObject();
                     if (e.code === 'Escape' && state.selectedEquipment) closeInspector();
                     if (e.code === 'Escape') closeNotebook();
@@ -4891,6 +5982,7 @@
                 }
                 contactShadowMeshes.forEach(mesh => { mesh.visible = level !== 'low'; });
                 renderer.setSize(window.innerWidth, window.innerHeight);
+                markShadowMapDirty();
                 showToast('Graphics quality set to ' + level.toUpperCase() + '.');
             }
 
@@ -5353,6 +6445,12 @@
                         case 'close-inspector': closeInspector(); break;
                         case 'close-microscope': closeMicroscope(); break;
                         case 'set-micro-mag': setMicroscopeMag(Number(el.dataset.mag || 40)); break;
+                        case 'micro-snapshot': captureMicroscopeSnapshot(); break;
+                        case 'micro-record': recordMicroscopeObservation(); break;
+                        case 'micro-reset-view': resetMicroscopeStage(); break;
+                        case 'download-snapshot':
+                            if (el.tagName === 'IMG') downloadMicroscopeSnapshot(el);
+                            break;
                         case 'locate-equipment': if (el.dataset.eqId) locateEquipmentIn3D(el.dataset.eqId); break;
                         case 'submit-journal-note': submitCustomJournalNote(); break;
                         case 'safety-quiz': answerSafetyQuiz(el.dataset.correct === 'true'); break;
@@ -5399,7 +6497,11 @@
                 document.addEventListener('input', (e) => {
                     const target = e.target instanceof Element ? e.target : (e.target && e.target.parentElement);
                     const el = target ? target.closest('[data-input]') : null;
-                    if (el && el.dataset.input === 'micro-focus') updateMicroscopeFocus(el.value);
+                    if (!el) return;
+                    if (el.dataset.input === 'micro-focus') updateMicroscopeFocus(el.value);
+                    if (el.dataset.input === 'micro-coarse-focus') setMicroscopeCoarseFocus(el.value);
+                    if (el.dataset.input === 'micro-illumination') setMicroscopeIllumination(el.value);
+                    if (el.dataset.input === 'micro-brightness') setMicroscopeBrightness(el.value);
                 });
             }
 
@@ -5435,7 +6537,28 @@
                 init, openDashboard, closeDashboard, switchTab, teleportTo, adjustZoom,
                 togglePointerLock, setGraphicsQuality, closeInspector, returnCarriedObject,
                 openMicroscope, closeMicroscope, setMicroscopeMag, updateMicroscopeFocus,
-                locateEquipmentIn3D, submitCustomJournalNote, answerSafetyQuiz
+                locateEquipmentIn3D, submitCustomJournalNote, answerSafetyQuiz,
+                setMicroscopeCoarseFocus, setMicroscopeIllumination, setMicroscopeBrightness,
+                resetMicroscopeStage, captureMicroscopeSnapshot, recordMicroscopeObservation,
+                identifyMicroscopeStructure,
+                // Phase G5: read-only profiling handle so automated perf tests can
+                // measure renderer.info and the scene graph from outside the closure.
+                __profile: {
+                    get renderer() { return renderer; },
+                    get scene() { return scene; },
+                    get camera() { return camera; },
+                    get state() { return state; }
+                },
+                // Phase 2C-1: read-only microscope handle for automated smoke tests.
+                __microscope: {
+                    get fovUmByMag() { return MICRO_FOV_UM; },
+                    get dofUmByMag() { return MICRO_DOF_UM; },
+                    get cellCount() { return micro.cells ? micro.cells.length : 0; },
+                    get fovUm() { return micro.fovUm; },
+                    get snapshotCount() { return state.microSnapshots.length; },
+                    get tasks() { return state.microTasks; },
+                    get lastIdentified() { return micro.lastIdentified; }
+                }
             };
         })();
 
@@ -5979,6 +7102,8 @@ function dnalRenderMissionBoard() {
       : (isDone ? '<span class="dnal-chip is-info">✔ Completed</span>' : '<span class="dnal-chip is-good">● Available</span>');
     var action = mission.status === 'locked'
       ? '<span style="font-size:11px;color:#64748b;font-weight:700">Coming soon in a future update</span>'
+      : ('<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">' +
+         (isDone ? '⟲ Replay' : 'Start Investigation') + '</button>');
       : (isDone
         ? '<button type="button" class="dnal-btn is-primary" data-dnal-replay>⟲ Replay</button>'
         : '<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">Start Investigation</button>');
@@ -6140,6 +7265,8 @@ function dnalRenderTopMeta() {
 
 var dnalPairSlots = [];
 
+function dnalRenderPairing() {
+  var m = dnalGetMission();
 function dnalRestorePairSlots(m) {
   if (!Array.isArray(m.pairSlots)) m.pairSlots = [];
   if (dnalPairSlots.length === 0 && m.pairSlots.length > 0) {
@@ -6428,6 +7555,10 @@ function dnalReplayMission() {
   fresh.completedAt = dnalGetMission().completedAt;
   dnalSetMission(fresh);
   dnalPairSlots = [];
+  var holder = dnalEl('dnal-quiz-holder');
+  if (holder) { holder.removeAttribute('data-built'); holder.innerHTML = ''; }
+  var finalHolder = dnalEl('dnal-final-holder');
+  if (finalHolder) { finalHolder.removeAttribute('data-built'); finalHolder.innerHTML = ''; }
   dnalClearActivityUI();
   dnalHoloResetEvidence();
   dnalRenderMissionBoard();
@@ -7061,6 +8192,7 @@ function dnalHoloShowFallback(reason) {
       var cy = (e.clientY - rect.top) * (canvas.height / rect.height) - canvas.height / 2;
       var best = null, bestDist = 28;
       (canvas._dots || []).forEach(function (dot) {
+        var d = Math.hypot(dot.x - cx, dot.y - cy);
         var d = Math.hypot(dot.x * scale - cx, dot.y * scale - cy);
         if (d < bestDist) { best = dot; bestDist = d; }
       });
@@ -7182,6 +8314,7 @@ function dnalBindEvents() {
       else DNALAB_close();
       return;
     }
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     // Stop propagation without preventing the default typing behavior.
     e.stopPropagation();
   });
