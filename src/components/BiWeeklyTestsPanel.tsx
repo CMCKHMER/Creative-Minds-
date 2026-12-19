@@ -64,6 +64,9 @@ const TEST_CATALOG: TestEntry[] = [
   // Orientation
   { title: 'Orientation Diagnostic (Week 2 · All Sections)', slug: 'diagnostic.html', group: RETIRED_GROUP, retired: true, retiredFor: 'W2 · L9a TOEFL ITP Orientation Diagnostic' },
   { title: 'W2 · L9a TOEFL ITP Orientation Diagnostic', slug: '9a-w2-orientation.html', group: 'Orientation' },
+  // ISEC I bi-weekly series
+  { title: 'W3 · ISEC I Grammar and Language Use', slug: 'isec1-w3-grammar.html', group: 'ISEC I weekly tests' },
+  { title: 'W4 · ISEC I Workplace Inference and Functional Language', slug: 'isec1-w4-reading.html', group: 'ISEC I weekly tests' },
   // ISEC II bi-weekly series
   { title: 'W2 · Business Listening (B2 + C1)', slug: 'isec2-w2-listening.html', group: 'ISEC II weekly tests' },
   { title: 'W3 · C1 Grammar: Conciseness & Precision', slug: 'isec2-w3-grammar.html', group: 'ISEC II weekly tests' },
@@ -87,10 +90,12 @@ const TEST_CATALOG: TestEntry[] = [
   { title: 'W2 · L11a Grammar: Complex Sentence Structures & Noun Usage', slug: '11a-w2-complex-sentences.html', group: 'Level 11a weekly tests' },
   { title: 'W3 · L11a Listening: Identifying Paraphrased Answers', slug: '11a-w3-paraphrase.html', group: 'Level 11a weekly tests' },
   { title: 'W4 · L11a Structure: Error Identification', slug: '11a-w4-error-identification.html', group: 'Level 11a weekly tests' },
+  { title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose', slug: '11a-w4-reading.html', group: 'Level 11a weekly tests' },
   { title: 'W2 · L11c Grammar: Ellipsis & Emphasis Structures', slug: '11c-w2-grammar.html', group: 'Level 11c weekly tests' },
   { title: 'W2 · L11c Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles', slug: '11c-w2-grammar-practice.html', group: 'Level 11c weekly tests' },
   { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests' },
   { title: 'W4 · L11c Reading: Argument Structure & Claims', slug: '11c-w4-reading.html', group: 'Level 11c weekly tests' },
+  { title: 'W4 · L11c Reading: Complex Infographics, Argument Structure, Long Sentences, Claims and Refutations', slug: '11c-w4-reading-complex.html', group: 'Level 11c weekly tests' },
   { title: 'W5 · L11c Grammar: Embedded Questions & Conditionals', slug: '11c-w5-grammar.html', group: 'Level 11c weekly tests' },
   // Level 9 weekly tests
   { title: 'W3 · L9a Listening: Short Conversation Quiz', slug: '9a-w3-listening.html', group: 'Level 9 weekly tests' },
