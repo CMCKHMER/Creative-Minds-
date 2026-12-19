@@ -48,11 +48,17 @@ function withoutStorageGroupEquality(rules) {
 function compactQuestions(rules) {
   return rules.replace(/    function privateQuestionAtOk\(p, index\) \{[\s\S]*?\n    \}/, `    function privateQuestionAtOk(p, index) {\n      let q = p.questions[index];\n      return q is map;\n    }`);
 }
+function withQuestionChunkSize(rules, size) {
+  const calls = Array.from({ length: size - 1 }, (_, i) => `        && privateQuestionAtOk(p, start + ${i + 1})`).join('\n');
+  return rules.replace(/    function privateQuestionChunkOk\(p, start\) \{[\s\S]*?\n    \}/, `    function privateQuestionChunkOk(p, start) {\n      return privateQuestionAtOk(p, start)\n${calls}\n    }`);
+}
 const variants = [
   ['current', base],
-  ['only-first-update', withoutOtherUpdates(base)],
-  ['diff-immutability', withDiffImmutability(base)],
-  ['diff-and-no-group-equality', withoutStorageGroupEquality(withDiffImmutability(base))],
+  ['question-chunk-1', withQuestionChunkSize(base, 1)],
+  ['question-chunk-2', withQuestionChunkSize(base, 2)],
+  ['question-chunk-3', withQuestionChunkSize(base, 3)],
+  ['question-chunk-4', withQuestionChunkSize(base, 4)],
+  ['question-chunk-5', withQuestionChunkSize(base, 5)],
   ['compact-question-diagnostic', compactQuestions(base)],
 ];
 
