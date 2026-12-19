@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  cleanSealCode, formatSealCode, gradeSheet, keyMapOf, normalizeAnswer, openAnswerKey, openSeal, parseSheet,
+  cleanSealCode, formatSealCode, gradeSheet, keyMapOf, normalizeAnswer, normalizeWrittenAnswer, openAnswerKey, openSeal, parseSheet,
   sealCodeMatches,
 } from '../lib/answerSeal';
 import type { SealBlob, SealBundle, SealPayload, SealPublicKey } from '../lib/answerSeal';
@@ -59,6 +59,9 @@ describe('repository: no readable answer key ships with the site', () => {
             expect(row[3] ?? '', file).toBe('');
           } else if (Array.isArray(answer)) {
             expect(answer, file).toEqual(['?']);
+          } else if (row[3] === 'text') {
+            // Written rows keep their type marker and an empty answer placeholder.
+            expect(answer, file).toBe('');
           } else {
             expect(answer, file).toBe(-1);
           }
@@ -68,7 +71,7 @@ describe('repository: no readable answer key ships with the site', () => {
   });
 
   it('the dashboard bundle holds exactly one seal per page, made with the repo key', () => {
-    expect(Object.keys(bundle.seals).sort()).toEqual(pages.map((f) => f.replace(/\.html$/, '')));
+    expect(Object.keys(bundle.seals).sort()).toEqual(pages.map((f) => f.replace(/\.html$/, '')).sort());
     expect(bundle.kid).toBe(pub.kid);
     for (const file of pages) {
       const html = readFileSync(resolve(TESTS_DIR, file), 'utf8');
@@ -137,6 +140,18 @@ describe('grading a raw answer sheet', () => {
     expect(key).toEqual({ 'g1:0': '2', 'g1:1': '0', 'g1:2': '0|2', 'g2:0': '1|10|2', 'RA:0': '2:1', 'RB:0': '1|3' });
   });
 
+  it('grades written model answers without confusing them with option indices', () => {
+    const model = 'If it rains, we will stay home.';
+    const writtenKey = keyMapOf({ v: 1, slug: 'written', banks: { g1: [model] } });
+    expect(writtenKey).toEqual({ 'g1:0': `text:${model.toLowerCase().replace(/\.$/, '')}` });
+    expect(normalizeWrittenAnswer('  IF IT   RAINS, WE WILL STAY HOME!  '))
+      .toBe('if it rains, we will stay home');
+    expect(gradeSheet({ 'g1:0': '  IF IT   RAINS, WE WILL STAY HOME!  ' }, writtenKey))
+      .toEqual({ correct: 1, total: 1, answered: 1, pct: 100 });
+    expect(gradeSheet({ 'g1:0': 'If it rains, we will go outside.' }, writtenKey).correct).toBe(0);
+    expect(gradeSheet({ ...writtenKey }, writtenKey).pct).toBe(100);
+  });
+
   it('scores correct, wrong, partial multi-select and unanswered questions', () => {
     const grade = gradeSheet({ 'g1:0': '2', 'g1:1': '1', 'g1:2': '0', 'RA:0': '2:1', 'RB:0': '1|3' }, key);
     expect(grade).toEqual({ correct: 3, total: 6, answered: 5, pct: 50 });
@@ -180,7 +195,7 @@ describe('the sealing tool and the dashboard agree on the format', () => {
     '</head><body><div id="g1"></div><div id="g2"></div>',
     '<script>',
     'window.TEST_CONFIG={"title":"Sample","groups":[{"id":"g1","title":"One"},{"id":"g2","title":"Two"}]};',
-    'window.TEST_BANKS={"g1":[["Pick C",["a","b","c"],2],["Pick A",["a","b"],0]],"g2":[["Pick two",["a","b","c"],[0,2]]],"unused-list":[["never shown",["a","b"],1]]};',
+    'window.TEST_BANKS={"g1":[["Pick C",["a","b","c"],2],["Pick A",["a","b"],0]],"g2":[["Pick two",["a","b","c"],[0,2]],["Rewrite",[],"If it rains, we will stay home.","text"]],"unused-list":[["never shown",["a","b"],1]]};',
     '</script>',
     '<script>',
     '/* CMC-TEMPLATE-V2 */',
@@ -212,6 +227,8 @@ describe('the sealing tool and the dashboard agree on the format', () => {
     // Questions and options survive; the answers do not.
     expect(once).toContain('"Pick C",["a","b","c"],-1]');
     expect(once).toContain('"Pick two",["a","b","c"],["?"]]');
+    expect(once).toContain('"Rewrite",[],"","text"]');
+    expect(once).not.toContain('If it rains');
     expect(once).toContain('student-invite.js?v=3');
     expect(once).toContain('<script src="../answer-seal.js?v=1"></script>');
     testBundle = JSON.parse(readFileSync(join(dir, 'public/biweek-planner/answer-seals.json'), 'utf8')) as SealBundle;
@@ -221,8 +238,9 @@ describe('the sealing tool and the dashboard agree on the format', () => {
     expect(await sealCodeMatches(testPub, code)).toBe(true);
     const key = await openAnswerKey(testPub, testBundle, code, 'sample');
     // Only rendered banks are sealed ("unused-list" has no container).
-    expect(key).toEqual({ 'g1:0': '2', 'g1:1': '0', 'g2:0': '0|2' });
-    expect(gradeSheet({ 'g1:0': '2', 'g1:1': '1', 'g2:0': '0|2' }, key!)).toEqual({ correct: 2, total: 3, answered: 3, pct: 67 });
+    expect(key).toEqual({ 'g1:0': '2', 'g1:1': '0', 'g2:0': '0|2', 'g2:1': 'text:if it rains, we will stay home' });
+    expect(gradeSheet({ 'g1:0': '2', 'g1:1': '1', 'g2:0': '0|2', 'g2:1': 'IF IT RAINS, WE WILL STAY HOME!' }, key!))
+      .toEqual({ correct: 3, total: 4, answered: 4, pct: 75 });
     expect(await openAnswerKey(testPub, testBundle, code, 'no-such-test')).toBeNull();
   });
 

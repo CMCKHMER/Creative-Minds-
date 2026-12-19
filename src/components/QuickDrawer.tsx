@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X, Search, Sparkles, GraduationCap, FileSpreadsheet,
   UploadCloud, Type, Users, BarChart3, Gamepad2,
@@ -29,6 +29,23 @@ export const QuickDrawer: React.FC<QuickDrawerProps> = ({
   onSelectAction
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Keep keyboard focus in the drawer's invocation context and return it when
+  // the drawer closes. The target may have routed away, so only restore a
+  // connected element.
+  useEffect(() => {
+    if (!isOpen) return;
+    returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusFrame = window.requestAnimationFrame(() => searchRef.current?.focus());
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      const target = returnFocusRef.current;
+      if (target?.isConnected) target.focus();
+      returnFocusRef.current = null;
+    };
+  }, [isOpen]);
 
   // Close on escape key & lock background scroll without clobbering overflow-x
   useEffect(() => {
@@ -117,12 +134,12 @@ export const QuickDrawer: React.FC<QuickDrawerProps> = ({
           <div className="relative">
             <Search className="cmc-qdrawer-search-icon w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              ref={searchRef}
               type="text"
               placeholder="Search tools, assessments, games..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="cmc-qdrawer-search w-full pl-10 pr-14 py-2.5 text-xs rounded-xl focus:outline-none transition"
-              autoFocus
             />
             {searchTerm && (
               <button

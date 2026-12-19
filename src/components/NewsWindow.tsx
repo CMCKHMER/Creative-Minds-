@@ -292,13 +292,13 @@ export function NewsPage({ onBackHome }: { onBackHome: () => void }) {
       {/* Filter + search bar */}
       <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
-          <div>
+          <div className="shrink-0">
             <p className="text-[9px] font-bold tracking-[0.17em] text-cyan-300 uppercase">All headlines</p>
             <h2 className="mt-2 font-[var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Browse every story
             </h2>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
               <input
@@ -309,7 +309,7 @@ export function NewsPage({ onBackHome }: { onBackHome: () => void }) {
                 className="w-full min-w-[200px] rounded-lg border border-white/10 bg-slate-900/60 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-cyan-300 focus:outline-none sm:w-64"
               />
             </div>
-            <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/60 p-1" role="tablist" aria-label="Filter by source">
+            <div className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-slate-900/60 p-1 sm:w-auto" role="tablist" aria-label="Filter by source">
               {sources.map((src) => (
                 <button
                   key={src}

@@ -728,6 +728,41 @@ html.embedded .hud .read-br { display:none; }
   </details>
   <a id="galaxy-atlas" href="./?atlas=1" aria-label="Open Star Atlas" hidden>Atlas</a>
 </div>
+<aside id="cmc-home-intro" class="cmc-home-intro glass" aria-labelledby="cmc-home-intro-title">
+  <p class="cmc-home-intro__eyebrow">CREATIVE MINDS NETWORK · WELCOME</p>
+  <h1 id="cmc-home-intro-title">Welcome to <span>Creative Minds</span></h1>
+  <p class="cmc-home-intro__tagline">Explore. Discover. Learn. Create.</p>
+  <p class="cmc-home-intro__summary">An interactive educational platform where curiosity meets innovation. Explore science, Cambodian history, educational games, digital archives, and creative discoveries.</p>
+  <details class="cmc-home-intro__mission">
+    <summary>Discover our mission <span aria-hidden="true">+</span></summary>
+    <div class="cmc-home-intro__details">
+      <section>
+        <h2>Our mission</h2>
+        <p>We believe learning should inspire curiosity, creativity, critical thinking, and discovery.</p>
+      </section>
+      <section>
+        <h2>What you can explore</h2>
+        <ul>
+          <li>Interactive educational experiences</li>
+          <li>Science laboratories and simulations</li>
+          <li>Cambodian history and heritage</li>
+          <li>Educational games and activities</li>
+          <li>Digital archives and interactive books</li>
+          <li>Research and learning resources</li>
+        </ul>
+      </section>
+      <section>
+        <h2>How to navigate</h2>
+        <p>Use the galaxy controls above to explore network destinations. Teachers can access classroom tools and resources; students can explore learning activities and assessments.</p>
+      </section>
+      <section>
+        <h2>Our vision</h2>
+        <p>To build an engaging digital learning environment that encourages exploration, creativity, independent thinking, and lifelong learning.</p>
+      </section>
+    </div>
+  </details>
+  <button id="cmc-home-intro-start" class="cmc-home-intro__start" type="button">Start exploring <span aria-hidden="true">↗</span></button>
+</aside>
 <a id="galaxy-core" href="./?core=1" aria-label="Ask the CMC AI Core" title="Ask the CMC AI Core" hidden>
   <span aria-hidden="true">CMC AI CORE</span>
 </a>
@@ -2213,6 +2248,8 @@ launchLink.addEventListener('click', function () {
 });
 var flightControls = document.getElementById('galaxy-flight');
 var galaxyToggle = document.getElementById('galaxy-toggle');
+var homeIntroStart = document.getElementById('cmc-home-intro-start');
+if (homeIntroStart && galaxyToggle) homeIntroStart.addEventListener('click', function () { galaxyToggle.click(); });
 var flightLog = document.getElementById('galaxy-log');
 var flightStats = ['energy', 'intelligence', 'rank', 'level'].map(function (key) { return document.getElementById('galaxy-' + key); });
 var energyChip = document.getElementById('galaxy-energy-chip');
@@ -2933,6 +2970,7 @@ window.addEventListener('message', function (event) {
   }
   if (event.data?.type !== 'cmc-galaxy-presentation') return;
   galaxyActive = event.data.active === true;
+  document.documentElement.classList.toggle('galaxy-inactive', !galaxyActive);
   voicePanel.hidden = !galaxyActive || event.data.transiting === true;
   if (galaxyTransiting || event.data.transiting === true || !galaxyActive) departurePendingUntil = 0;
   galaxyTransiting = event.data.transiting === true;
@@ -3963,7 +4001,7 @@ document.addEventListener('keydown', function (e) {
     if (window.parent !== window) window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin);
     revealGalaxy(false); return;
   }
-  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #galaxy-core, #galaxy-route-controls, #core-voice-panel')) return;
+  if (e.target === searchInput || e.target.closest?.('#galaxy-map :is(a, button), #galaxy-flight, #cmc-home-intro, #galaxy-core, #galaxy-route-controls, #core-voice-panel')) return;
   if (e.key === '/') { e.preventDefault(); searchInput.focus(); return; }
   if (e.key === 'Escape') {
     if (activeCardNode >= 0 || focus.node >= 0) { e.preventDefault(); unfocus(); return; }
@@ -4321,6 +4359,11 @@ var labelBoxes = new Array(nodes.length).fill(0).map(function () { return { x1: 
 function updateLabels(dt) {
   var w = innerWidth, hgt = innerHeight, k = clamp(3.4 / view.dist, 0.55, 1.6);
   var order = [], lightTheme = document.documentElement.classList.contains('light');
+  var introEl = document.getElementById('cmc-home-intro');
+  var introBox = introEl && getComputedStyle(introEl).display !== 'none' ? introEl.getBoundingClientRect() : null;
+  var coreEl = document.getElementById('galaxy-core');
+  var coreLabel = coreEl?.querySelector('span');
+  var coreBox = coreLabel && getComputedStyle(coreEl).display !== 'none' ? coreLabel.getBoundingClientRect() : null;
   var sceneCenter = _tmp.set(0, 0, 0).applyMatrix4(holo.group.matrixWorld).project(camera);
   var sceneCenterX = (sceneCenter.x * 0.5 + 0.5) * w, sceneCenterY = (-sceneCenter.y * 0.5 + 0.5) * hgt;
   nodes.forEach(function (d, i) {
@@ -4347,6 +4390,23 @@ function updateLabels(dt) {
     return pb - pa || priorityB - priorityA || faceB - faceA || a - b;
   });
   var placed = 0;
+  var reservedLabelBoxes = [];
+  /* The welcome card and Core label are fixed UI surfaces, not orbiting labels.
+     Keep their rectangles separate so they cannot overwrite category-label
+     slots while still preventing text from being drawn underneath them. */
+  if (introBox && introBox.width && introBox.height) {
+    reservedLabelBoxes.push({
+      x1: introBox.left - 10, y1: introBox.top - 10,
+      x2: introBox.right + 10, y2: introBox.bottom + 10
+    });
+  }
+  if (coreBox && coreBox.width && coreBox.height) {
+    reservedLabelBoxes.push({
+      x1: coreBox.left - 8, y1: coreBox.top - 8,
+      x2: coreBox.right + 8, y2: coreBox.bottom + 8
+    });
+  }
+  var collisionBoxes = reservedLabelBoxes.concat(labelBoxes);
   nodes.forEach(function (d) { d.nameShown = false; });
   order.forEach(function (i) {
     var d = nodes[i];
@@ -4390,8 +4450,8 @@ function updateLabels(dt) {
       var box = { x1: slotX - tw / 2, y1: top, x2: slotX + tw / 2, y2: top + th };
       if (box.x1 < safeEdge || box.x2 > w - safeEdge || box.y1 < safeEdge || box.y2 > hgt - safeEdge) continue;
       var clash = false;
-      for (var p = 0; p < placed; p++) {
-        var o = labelBoxes[p];
+      for (var p = 0; p < reservedLabelBoxes.length + placed; p++) {
+        var o = collisionBoxes[p];
         // Leave breathing room for the text shadow as well as glyph bounds.
         if (box.x1 < o.x2 + 12 && box.x2 > o.x1 - 12 && box.y1 < o.y2 + 8 && box.y2 > o.y1 - 8) { clash = true; break; }
       }
