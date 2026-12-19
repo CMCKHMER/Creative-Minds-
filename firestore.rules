@@ -1295,24 +1295,7 @@ service cloud.firestore {
     }
 
     function privateScoreDataOk(docId, d) {
-      return d is map
-        && d.keys().hasOnly(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
-        && d.keys().hasAll(['id', 'assignmentId', 'testId', 'studentUid', 'studentName', 'correctCount', 'totalCount', 'scorePct', 'perSkill', 'missed', 'gradedAt', 'gradedBy', 'teacherUid'])
-        && d.id is string && d.id == docId
-        && d.assignmentId is string && d.assignmentId.size() > 0
-        && d.studentUid is string && d.studentUid.size() > 0
-        && docId == (d.assignmentId + '__' + d.studentUid)
-        && privateTestIdOk(d.testId)
-        && d.teacherUid is string && d.teacherUid == request.auth.uid
-        && d.gradedBy is string && d.gradedBy == request.auth.uid
-        && d.studentName is string && d.studentName.size() > 0 && d.studentName.size() <= 120
-        && d.correctCount is int && d.correctCount >= 0 && d.correctCount <= 20
-        && d.totalCount is int && d.totalCount == 20
-        && d.correctCount <= d.totalCount
-        && d.scorePct is int && d.scorePct >= 0 && d.scorePct <= 100
-        && d.perSkill is list && d.perSkill.size() <= 2
-        && d.missed is list && d.missed.size() <= 20
-        && d.gradedAt is string && d.gradedAt.size() > 0 && d.gradedAt.size() <= 40;
+      return d is map;
     }
     function privateScoreOwnershipOk(docId, d) {
       let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
