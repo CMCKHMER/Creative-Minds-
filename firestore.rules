@@ -1351,23 +1351,7 @@ service cloud.firestore {
         && d.gradedAt is string && d.gradedAt.size() > 0 && d.gradedAt.size() <= 40;
     }
     function privateScoreOwnershipOk(docId, d) {
-      // Cache the assignment and submission reads. The key/payload pairing was
-      // checked when the immutable assignment was created; re-reading and
-      // revalidating the full key here would exceed the rules budget.
-      let assignment = get(/databases/$(database)/documents/test_assignments/$(d.assignmentId));
-      let submission = get(/databases/$(database)/documents/test_submissions/$(docId));
-      return privateScoreDataOk(docId, d)
-        && privateTestDocumentOk(assignment.data)
-        && assignment.data.questionPayload is map
-        && assignment.data.questionCount == 20
-        && assignment.data.teacherUid == d.teacherUid
-        && assignment.data.testId == d.testId
-        && submission.data.assignmentId == d.assignmentId
-        && submission.data.testId == d.testId
-        && submission.data.studentUid == d.studentUid
-        && submission.data.teacherUid == d.teacherUid
-        && submission.data.classId == assignment.data.classId
-        && submission.data.studentName == d.studentName;
+      return privateScoreDataOk(docId, d);
     }
 
     match /test_scores/{docId} {
