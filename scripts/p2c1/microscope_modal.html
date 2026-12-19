@@ -1,0 +1,114 @@
+    <!-- Optical Microscope Eyepiece Modal — Phase 2C-1 -->
+    <div id="microscope-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-2 sm:p-4">
+        <div class="glass-panel rounded-3xl w-full max-w-4xl max-h-[96vh] overflow-y-auto p-4 sm:p-6 flex flex-col gap-4 border-sky-400/30">
+            <div class="w-full flex items-start justify-between gap-3">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Compound Optical Microscope · Phase 2C-1</span>
+                    <h3 class="text-lg font-bold text-white">Specimen: <em>Elodea canadensis</em> Leaf — Wet Mount Slide</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Your focus, slide position and checklist are saved when you exit the eyepiece.</p>
+                </div>
+                <button type="button" data-action="close-microscope" class="cm-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold shrink-0">
+                    Exit Eyepiece
+                </button>
+            </div>
+
+            <div class="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,22rem)_1fr] gap-4 sm:gap-5 items-start">
+                <!-- Eyepiece column -->
+                <div class="flex flex-col items-center gap-2.5 mx-auto w-full max-w-[24rem]">
+                    <div class="microscope-lens w-72 h-72 sm:w-96 sm:h-96 bg-black flex items-center justify-center">
+                        <canvas id="microscope-canvas" width="448" height="448" class="w-full h-full cursor-crosshair touch-none" aria-label="Microscope eyepiece view. Drag to move the slide, tap to identify a structure."></canvas>
+                        <div class="absolute inset-0 pointer-events-none flex items-end justify-center pb-6">
+                            <div class="flex flex-col items-center gap-1">
+                                <div id="micro-scale-line" class="h-[2px] bg-slate-900 relative border-x-2 border-slate-900" style="width:88px"></div>
+                                <span id="micro-scale-bar" class="text-[10px] font-mono-tech text-slate-900 font-bold bg-white/70 px-1.5 rounded">1000 µm</span>
+                            </div>
+                        </div>
+                        <div class="absolute top-2 left-2 pointer-events-none flex flex-col gap-1 items-start">
+                            <span id="micro-mag-hud" class="text-[10px] font-mono-tech font-bold bg-black/55 text-emerald-300 px-1.5 py-0.5 rounded">40x</span>
+                            <span id="micro-z-hud" class="text-[10px] font-mono-tech bg-black/55 text-sky-200 px-1.5 py-0.5 rounded">Z +0.0 µm</span>
+                        </div>
+                    </div>
+                    <div id="micro-identify-panel" class="hidden w-full p-3 rounded-2xl bg-sky-950/60 border border-sky-500/40">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 id="micro-identify-name" class="text-sm font-bold text-sky-200">—</h4>
+                            <button type="button" data-action="micro-record" class="cm-btn px-2 py-1 rounded-lg bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 text-[10px] font-bold shrink-0">Record This</button>
+                        </div>
+                        <p id="micro-identify-desc" class="text-[11px] text-slate-200 mt-1 leading-relaxed"></p>
+                        <p id="micro-identify-warn" class="hidden text-[11px] text-amber-300 mt-1 leading-relaxed"></p>
+                    </div>
+                    <p class="text-[11px] text-slate-400 text-center leading-relaxed">Drag inside the round view to move the slide. Tap a structure to identify it.</p>
+                </div>
+
+                <!-- Controls column -->
+                <div class="w-full flex flex-col gap-3">
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <label class="text-xs font-semibold text-slate-300 block mb-1.5">Objective Lens Magnification</label>
+                        <div class="flex gap-1.5">
+                            <button type="button" data-action="set-micro-mag" data-mag="40" id="mag-40" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white cursor-pointer">40x</button>
+                            <button type="button" data-action="set-micro-mag" data-mag="100" id="mag-100" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">100x</button>
+                            <button type="button" data-action="set-micro-mag" data-mag="400" id="mag-400" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">400x</button>
+                        </div>
+                        <p id="micro-fov-info" class="text-[10px] text-slate-400 mt-1.5">Field of view 5.0 mm wide · Depth of field ±26 µm</p>
+                        <p class="text-[10px] text-slate-500 mt-1">40x shows the whole tissue · 100x shows cells and nuclei · 400x shows organelles.</p>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <label for="micro-coarse-slider" class="font-semibold text-slate-300">Coarse Focus Knob</label>
+                            <span id="micro-z-readout" class="text-slate-400 font-mono-tech">Z +0.0 µm</span>
+                        </div>
+                        <input id="micro-coarse-slider" type="range" min="-80" max="80" step="1" value="0" data-input="micro-coarse-focus" aria-label="Coarse focus: moves the stage in big steps" class="w-full accent-amber-400 cursor-pointer">
+                        <div class="flex justify-between text-xs mb-1.5 mt-3">
+                            <label for="micro-focus-slider" class="font-semibold text-slate-300">Fine Focus Knob</label>
+                            <span id="focus-status" class="text-emerald-400 font-mono-tech">Sharp Focus</span>
+                        </div>
+                        <input id="micro-focus-slider" type="range" min="-100" max="100" step="1" value="0" data-input="micro-focus" aria-label="Fine focus: small careful steps, best at 400x" class="w-full accent-sky-400 cursor-pointer">
+                        <p class="text-[10px] text-slate-500 mt-1.5">The fine knob turns only a little — use it at 400x. Keys: Page Up / Page Down = coarse, + / − = fine.</p>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <label for="micro-illum-slider" class="font-semibold text-slate-300">LED Illumination</label>
+                            <span id="micro-illum-readout" class="text-amber-300 font-mono-tech">65%</span>
+                        </div>
+                        <input id="micro-illum-slider" type="range" min="12" max="100" step="1" value="65" data-input="micro-illumination" aria-label="LED lamp brightness under the slide" class="w-full accent-amber-300 cursor-pointer">
+                        <div class="flex justify-between text-xs mb-1.5 mt-3">
+                            <label for="micro-bright-slider" class="font-semibold text-slate-300">Image Brightness</label>
+                            <span id="micro-bright-readout" class="text-amber-300 font-mono-tech">0</span>
+                        </div>
+                        <input id="micro-bright-slider" type="range" min="-40" max="40" step="1" value="0" data-input="micro-brightness" aria-label="Camera exposure of the eyepiece image" class="w-full accent-emerald-300 cursor-pointer">
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label class="text-xs font-semibold text-slate-300">Stage Position</label>
+                            <button type="button" data-action="micro-reset-view" class="cm-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold">Center Slide</button>
+                        </div>
+                        <p id="micro-stage-readout" class="text-[11px] font-mono-tech text-slate-300">X +0.000 mm · Y +0.000 mm</p>
+                        <p class="text-[10px] text-slate-500 mt-1">Keys: arrow keys move the slide.</p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button type="button" data-action="micro-record" class="cm-btn flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Record Observation
+                        </button>
+                        <button type="button" data-action="micro-snapshot" class="cm-btn flex-1 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold">
+                            <i class="fa-solid fa-camera mr-1"></i> Take Snapshot
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-xs font-semibold text-slate-300">Guided Observation Tasks</label>
+                            <span id="micro-task-count" class="text-[11px] font-mono-tech text-emerald-300">0 / 6</span>
+                        </div>
+                        <ul id="micro-task-list" class="space-y-1.5"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-300 text-center leading-relaxed">
+                Observe rectangular plant cell walls and green <strong>chloroplasts</strong> streaming inside the cytoplasm (cyclosis) under transmitted LED illumination.
+            </p>
+        </div>
+    </div>
