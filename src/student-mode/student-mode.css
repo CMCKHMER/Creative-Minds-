@@ -1,0 +1,612 @@
+/*
+ * Copyright © 2026 CMCKHMER.
+ * All rights reserved.
+ * No use, reproduction, redistribution, or adaptation of this project content
+ * is permitted without the express written permission of the copyright owner.
+ */
+
+/*
+ * Student Mode stylesheet — a calm, minimal learning surface.
+ *
+ * Everything is scoped under .cmc-student-root so the standard website is
+ * untouched. Light and dark themes come from the site-wide `html.light`
+ * switch (ThemeToggle / index.html pre-paint), expressed here as CSS custom
+ * properties. Colours are flat and consistent; spacing is generous; type is
+ * set for long reading sessions.
+ *
+ * Performance contract (classroom devices): decorative motion is disabled
+ * inside Student Mode (animations/short transitions only), there are no
+ * gradients, no blur filters and no fixed backgrounds — the heavy 3D sphere,
+ * particles and tickers are simply never mounted while Student Mode is on.
+ */
+
+.cmc-student-root {
+  --sm-bg: #0b1220;
+  --sm-surface: #101a2e;
+  --sm-surface-2: #16223a;
+  --sm-border: rgba(148, 163, 184, 0.20);
+  --sm-fg: #e6ebf4;
+  --sm-muted: #9aa8bd;
+  --sm-accent: #22d3ee;
+  --sm-accent-ink: #062a33;
+  --sm-accent-soft: rgba(34, 211, 238, 0.12);
+  --sm-good: #34d399;
+  --sm-warn: #fbbf24;
+
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sm-bg);
+  color: var(--sm-fg);
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.6;
+}
+
+html.light .cmc-student-root {
+  --sm-bg: #f4f7fc;
+  --sm-surface: #ffffff;
+  --sm-surface-2: #eef2f9;
+  --sm-border: rgba(15, 23, 42, 0.14);
+  --sm-fg: #17233b;
+  --sm-muted: #5b6a80;
+  --sm-accent: #0e7490;
+  --sm-accent-ink: #ffffff;
+  --sm-accent-soft: rgba(14, 116, 144, 0.10);
+  --sm-good: #059669;
+  --sm-warn: #b45309;
+}
+
+/* Phase 5 — keep rendering cheap: no decorative motion inside Student Mode. */
+.cmc-student-root *,
+.cmc-student-root *::before,
+.cmc-student-root *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.08s !important;
+  scroll-behavior: auto !important;
+  will-change: auto !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────────── */
+
+.cmc-student-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem clamp(0.75rem, 3vw, 1.5rem);
+  padding-top: calc(0.65rem + env(safe-area-inset-top));
+  background: var(--sm-surface);
+  border-bottom: 1px solid var(--sm-border);
+}
+
+.cmc-student-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  color: var(--sm-fg);
+  background: none;
+  border: 0;
+  padding: 0.25rem 0.25rem;
+  cursor: pointer;
+}
+
+.cmc-student-brand svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--sm-accent);
+}
+
+.cmc-student-topbar-spacer {
+  flex: 1 1 auto;
+}
+
+.cmc-student-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--sm-border);
+  background: var(--sm-surface-2);
+  color: var(--sm-fg);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cmc-student-btn:hover {
+  border-color: var(--sm-accent);
+  color: var(--sm-accent);
+}
+
+.cmc-student-btn:active {
+  transform: scale(0.97);
+}
+
+.cmc-student-btn:focus-visible,
+.cmc-student-card-btn:focus-visible,
+.cmc-student-link:focus-visible {
+  outline: 2px solid var(--sm-accent);
+  outline-offset: 2px;
+}
+
+.cmc-student-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.cmc-student-btn--primary {
+  background: var(--sm-accent);
+  border-color: var(--sm-accent);
+  color: var(--sm-accent-ink);
+}
+
+.cmc-student-btn--primary:hover {
+  color: var(--sm-accent-ink);
+  opacity: 0.9;
+}
+
+/* ── Page area ───────────────────────────────────────────────────────── */
+
+.cmc-student-main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2rem) clamp(0.75rem, 3vw, 1.5rem) calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+.cmc-student-page-title {
+  font-size: clamp(1.25rem, 3.5vw, 1.6rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.25rem;
+}
+
+.cmc-student-page-sub {
+  margin: 0 0 1.5rem;
+  color: var(--sm-muted);
+  font-size: 0.9rem;
+}
+
+/* ── Dashboard ───────────────────────────────────────────────────────── */
+
+.cmc-student-hero {
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: 1rem;
+  padding: 1.25rem 1.35rem;
+  margin-bottom: 1.5rem;
+}
+
+.cmc-student-hero h1 {
+  margin: 0 0 0.3rem;
+  font-size: clamp(1.3rem, 4vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.cmc-student-hero p {
+  margin: 0;
+  color: var(--sm-muted);
+  font-size: 0.92rem;
+}
+
+.cmc-student-hero-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.cmc-student-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--sm-accent-soft);
+  color: var(--sm-fg);
+  border: 1px solid var(--sm-border);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cmc-student-chip svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--sm-accent);
+}
+
+.cmc-student-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .cmc-student-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .cmc-student-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.cmc-student-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: 1rem;
+  padding: 1.15rem 1.2rem;
+}
+
+.cmc-student-card-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--sm-accent-soft);
+  color: var(--sm-accent);
+}
+
+.cmc-student-card-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cmc-student-card h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.cmc-student-card-blurb {
+  margin: -0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--sm-muted);
+}
+
+.cmc-student-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.cmc-student-card-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--sm-border);
+  background: var(--sm-surface-2);
+  color: var(--sm-fg);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cmc-student-card-btn:hover {
+  border-color: var(--sm-accent);
+}
+
+.cmc-student-card-btn small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: var(--sm-muted);
+}
+
+.cmc-student-card-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--sm-muted);
+  flex-shrink: 0;
+}
+
+.cmc-student-card-btn:hover svg {
+  color: var(--sm-accent);
+}
+
+.cmc-student-card-disabled {
+  opacity: 0.55;
+}
+
+.cmc-student-card-disabled .cmc-student-card-btn {
+  cursor: not-allowed;
+}
+
+/* ── Notices ─────────────────────────────────────────────────────────── */
+
+.cmc-student-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-left: 3px solid var(--sm-warn);
+  border-radius: 0.7rem;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.25rem;
+  font-size: 0.86rem;
+}
+
+.cmc-student-notice svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--sm-warn);
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+/* ── Embedded learning page ──────────────────────────────────────── */
+
+.cmc-student-embed {
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: 1rem;
+  padding: clamp(0.9rem, 3vw, 1.5rem);
+  color: var(--sm-fg);
+}
+
+.cmc-student-embed-loading {
+  display: grid;
+  place-items: center;
+  min-height: 45vh;
+  color: var(--sm-muted);
+  font-size: 0.9rem;
+}
+
+/* ── Focus Mode ──────────────────────────────────────────────────────── */
+
+.cmc-student-focusbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.55rem clamp(0.75rem, 3vw, 1.5rem);
+  padding-top: calc(0.55rem + env(safe-area-inset-top));
+  background: var(--sm-surface);
+  border-bottom: 1px solid var(--sm-border);
+}
+
+.cmc-student-focusbar-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmc-student-focusbar-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sm-accent);
+  background: var(--sm-accent-soft);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+}
+
+/* ── My Progress panel ───────────────────────────────────────────────── */
+
+.cmc-student-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.cmc-student-stat {
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+}
+
+.cmc-student-stat b {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.cmc-student-stat span {
+  font-size: 0.76rem;
+  color: var(--sm-muted);
+  font-weight: 600;
+}
+
+.cmc-student-achv-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.cmc-student-achv-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.cmc-student-achv-list .cmc-student-achv-name {
+  font-weight: 700;
+}
+
+.cmc-student-achv-list .cmc-student-achv-desc {
+  color: var(--sm-muted);
+  font-size: 0.78rem;
+}
+
+/* ── Teacher configuration panel ─────────────────────────────────────── */
+
+.cmc-student-teacher {
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: 1rem;
+  padding: 1.15rem 1.25rem;
+  margin-top: 1.75rem;
+}
+
+.cmc-student-teacher h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cmc-student-teacher h2 svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--sm-accent);
+}
+
+.cmc-student-teacher > p {
+  margin: 0.3rem 0 1rem;
+  font-size: 0.82rem;
+  color: var(--sm-muted);
+}
+
+.cmc-student-teacher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--sm-border);
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+
+.cmc-student-teacher-row small {
+  display: block;
+  font-weight: 500;
+  color: var(--sm-muted);
+  font-size: 0.75rem;
+}
+
+/* Toggle switch — simple, keyboard reachable */
+.cmc-student-switch {
+  position: relative;
+  width: 2.6rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--sm-border);
+  background: var(--sm-surface-2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cmc-student-switch::after {
+  content: '';
+  position: absolute;
+  top: 0.18rem;
+  left: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 999px;
+  background: var(--sm-muted);
+  transition: left 0.08s ease;
+}
+
+.cmc-student-switch[aria-checked='true'] {
+  background: var(--sm-accent);
+  border-color: var(--sm-accent);
+}
+
+.cmc-student-switch[aria-checked='true']::after {
+  left: 1.28rem;
+  background: var(--sm-accent-ink);
+}
+
+.cmc-student-focus-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--sm-border);
+}
+
+.cmc-student-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border: 1px solid var(--sm-border);
+  background: var(--sm-surface-2);
+  color: var(--sm-fg);
+  cursor: pointer;
+}
+
+.cmc-student-focus-chip[aria-pressed='true'] {
+  border-color: var(--sm-accent);
+  color: var(--sm-accent);
+  background: var(--sm-accent-soft);
+}
+
+.cmc-student-teacher-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sm-border);
+}
+
+.cmc-student-teacher-saved {
+  font-size: 0.78rem;
+  color: var(--sm-good);
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+
+/* Focus Mode keeps the page chrome of embedded pages quiet */
+.cmc-student-focus-root .cmc-student-embed {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
