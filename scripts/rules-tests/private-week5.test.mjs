@@ -219,6 +219,7 @@ test('private scores require the owning teacher and matching submission', async 
   const score = scoreFixture(assignmentId, payload);
   const scoreRef = doc(teacher(), 'test_scores', score.id);
   await assertSucceeds(setDoc(scoreRef, score));
+  await assertFails(setDoc(scoreRef, { ...score, unexpected: 'not-allowed' }));
   await assertSucceeds(getDoc(scoreRef));
   await assertFails(getDoc(doc(student(), 'test_scores', score.id)));
   await assertFails(getDoc(doc(otherTeacher(), 'test_scores', score.id)));

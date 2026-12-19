@@ -1295,6 +1295,8 @@ service cloud.firestore {
     }
 
     function privateScoreDataOk(docId, d) {
+      // All 13 required fields are checked below. A single key-count check
+      // preserves the exact schema without the costly hasOnly/hasAll sets.
       return d is map
         && d.keys().size() == 13
         && d.id is string && d.id == docId
