@@ -14,6 +14,8 @@ const context = (uid, emailVerified = true) => env.authenticatedContext(uid, {
 
 before(async () => {
   env = await initializeTestEnvironment({ projectId, firestore: { rules: readFileSync('firestore.rules', 'utf8') } });
+  // The npm script runs suites sequentially; clear fixtures left by the previous suite.
+  await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     await Promise.all([
