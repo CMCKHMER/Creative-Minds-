@@ -13,8 +13,12 @@
  * switch (ThemeToggle / index.html pre-paint), expressed here as CSS custom
  * properties. The system is intentionally quiet: soft neutral backgrounds,
  * rounded cards, subtle borders, small ambient shadows (light theme only)
- * and subject-specific accent colours that stay muted. No gradients, no
- * blur, no neon — decoration comes from hierarchy and spacing, not effects.
+ * and subject-specific accent colours that stay muted. No blur, no neon,
+ * no keyframe animation — decoration comes from hierarchy and spacing, not
+ * effects. The light theme adds a premium soft-3D lighting system: one
+ * virtual light above and slightly left, expressed as layered contact /
+ * ambient / directional shadows, gentle top-edge highlights and static
+ * linear-gradient sheens (painted once, never animated).
  *
  * Performance contract (classroom devices): decorative motion stays disabled
  * inside Student Mode (no keyframe animations run here, transitions are
@@ -69,34 +73,51 @@
 }
 
 html.light .cmc-student-root {
-  --sm-bg: #f3f6fb;
+  /* ── Light palette — richer, balanced (soft light from above-left) ── */
+  --sm-bg: #edf2f8;
   --sm-surface: #ffffff;
-  --sm-surface-2: #f0f4fa;
-  --sm-border: rgba(15, 23, 42, 0.12);
-  --sm-border-strong: rgba(15, 23, 42, 0.26);
-  --sm-fg: #1a2438;
-  --sm-fg-strong: #0b1220;
-  --sm-muted: #5c6b83;
-  --sm-accent: #0369a1;
+  --sm-surface-2: #f5f8fc;
+  --sm-border: #d5dfea;
+  --sm-border-strong: #b9c7d6;
+  --sm-fg: #14243a;
+  --sm-fg-strong: #0f1c30;
+  --sm-muted: #52647a;
+  --sm-accent: #087fb8;
   --sm-accent-ink: #ffffff;
-  --sm-accent-soft: rgba(3, 105, 161, 0.08);
-  --sm-good: #059669;
+  --sm-accent-soft: #ddf3ff;
+  --sm-good: #0e9f6e;
   --sm-warn: #b45309;
 
-  /* ── Elevation (layered, paper-soft in light) ── */
-  --sm-shadow-rest: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -22px rgba(15, 23, 42, 0.28);
-  --sm-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 36px -22px rgba(15, 23, 42, 0.34);
+  /* ── Elevation: one virtual light above-left → layered depth.
+     contact shadow + soft ambient + directional far shadow, plus a
+     gentle top-edge highlight riding along in the same token. */
+  --sm-shadow-rest:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 1px rgba(20, 36, 58, 0.05),
+    0 3px 7px -3px rgba(20, 36, 58, 0.08),
+    0 14px 30px -18px rgba(20, 36, 58, 0.22);
+  --sm-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 3px rgba(20, 36, 58, 0.06),
+    0 8px 16px -6px rgba(20, 36, 58, 0.12),
+    0 22px 44px -20px rgba(20, 36, 58, 0.28);
 
+  /* Surface sheens: natural light reflection — brightest top, faint
+     ambient shading at the bottom. Static, cheap, quiet. */
+  --sm-sheen: linear-gradient(180deg, #ffffff 0%, #fdfeff 52%, #f7fafd 100%);
+  --sm-sheen-2: linear-gradient(180deg, #fafcfe 0%, #f2f6fa 100%);
+
+  /* ── Subject accents — soft, distinct identities per learning area ── */
   --sm-c-lessons: #4f46e5;
-  --sm-c-lessons-soft: rgba(79, 70, 229, 0.09);
-  --sm-c-assignments: #b45309;
-  --sm-c-assignments-soft: rgba(180, 83, 9, 0.10);
-  --sm-c-activities: #7e22ce;
-  --sm-c-activities-soft: rgba(126, 34, 206, 0.09);
+  --sm-c-lessons-soft: rgba(79, 70, 229, 0.10);
+  --sm-c-assignments: #d97706;
+  --sm-c-assignments-soft: rgba(217, 119, 6, 0.11);
+  --sm-c-activities: #8b5cf6;
+  --sm-c-activities-soft: rgba(139, 92, 246, 0.11);
   --sm-c-science: #0d9488;
   --sm-c-science-soft: rgba(13, 148, 136, 0.10);
-  --sm-c-reading: #e11d48;
-  --sm-c-reading-soft: rgba(225, 29, 72, 0.09);
+  --sm-c-reading: #e4586b;
+  --sm-c-reading-soft: rgba(228, 88, 107, 0.10);
 }
 
 /* Phase 5 — keep rendering cheap: no decorative motion inside Student Mode.
@@ -1700,7 +1721,280 @@ html.light .cmc-student-scrim {
 @media (prefers-reduced-motion: reduce) {
   .cmc-student-continue-card:hover,
   .cmc-student-assign-row:hover,
-  .cmc-student-card:not(.cmc-student-card-disabled):hover {
+  .cmc-student-card:not(.cmc-student-card-disabled):hover,
+  .cmc-student-featured:hover,
+  html.light .cmc-student-featured:hover,
+  html.light .cmc-student-btn--primary:hover {
     transform: none;
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   LIGHT THEME — premium soft-3D lighting system
+   One virtual light above and slightly left. Every surface gets:
+   1. a contact shadow (it sits on the page),
+   2. a soft ambient shadow (it floats above the page),
+   3. a faint directional far shadow (depth without noise),
+   4. a gentle top-edge highlight (the light catching the upper edge).
+   Surfaces also carry a static vertical sheen — brightest at the top,
+   a breath darker at the bottom — so nothing reads as a flat rectangle.
+   All of it is scoped under html.light; the dark theme is untouched.
+   Static gradients only: no blur filters, no keyframes, no repaint churn.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* The page itself carries the light source: a soft white glow in the
+   upper-left fading into the #EDF2F8 base. */
+html.light .cmc-student-root {
+  background:
+    radial-gradient(1100px 540px at 16% -6%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 64%),
+    linear-gradient(180deg, #f0f4f9 0%, #ebf0f7 100%);
+}
+
+/* ── Navigation surfaces ── */
+
+html.light .cmc-student-sidebar {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+  border-right-color: #dbe4ee;
+  box-shadow: 6px 0 18px -14px rgba(20, 36, 58, 0.16);
+}
+
+html.light .cmc-student-navitem:hover {
+  background: var(--sm-surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(20, 36, 58, 0.07),
+    0 3px 8px -4px rgba(20, 36, 58, 0.14);
+}
+
+html.light .cmc-student-navitem--active,
+html.light .cmc-student-navitem--active:hover {
+  background: linear-gradient(180deg, #e3f4fe 0%, #d2ebfb 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(8, 127, 184, 0.14),
+    0 2px 6px -3px rgba(8, 127, 184, 0.38);
+}
+
+/* ── Top bar + Focus bar: a quietly floating strip ── */
+
+html.light .cmc-student-topbar,
+html.light .cmc-student-focusbar {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f9fc 100%);
+  border-bottom-color: #dbe4ee;
+  box-shadow: 0 6px 16px -12px rgba(20, 36, 58, 0.18);
+}
+
+/* ── Buttons: tactile, slightly raised ── */
+
+html.light .cmc-student-iconbtn,
+html.light .cmc-student-btn {
+  background: var(--sm-sheen-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(20, 36, 58, 0.08),
+    0 3px 8px -4px rgba(20, 36, 58, 0.14);
+}
+
+html.light .cmc-student-iconbtn:hover,
+html.light .cmc-student-btn:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(20, 36, 58, 0.08),
+    0 6px 14px -6px rgba(8, 127, 184, 0.32);
+}
+
+html.light .cmc-student-iconbtn:active,
+html.light .cmc-student-btn:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 2px 4px rgba(20, 36, 58, 0.10);
+}
+
+/* Primary buttons read as a raised, gently lit cap. */
+html.light .cmc-student-btn--primary {
+  background: linear-gradient(180deg, #169ad2 0%, #087fb8 55%, #0671a4 100%);
+  border-color: #066a9c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(6, 45, 66, 0.25),
+    0 1px 2px rgba(6, 58, 87, 0.28),
+    0 6px 14px -6px rgba(8, 127, 184, 0.5);
+}
+
+html.light .cmc-student-btn--primary:hover {
+  opacity: 1;
+  background: linear-gradient(180deg, #1aa4dd 0%, #0b8ac4 55%, #0877ab 100%);
+  border-color: #05618f;
+  color: var(--sm-accent-ink);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 2px 3px rgba(6, 58, 87, 0.26),
+    0 10px 20px -8px rgba(8, 127, 184, 0.55);
+}
+
+html.light .cmc-student-btn--primary:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px rgba(4, 38, 56, 0.35);
+}
+
+/* ── Dashboard cards: layered paper depth ── */
+
+html.light .cmc-student-welcome,
+html.light .cmc-student-continue-card,
+html.light .cmc-student-assign-row,
+html.light .cmc-student-progress-card,
+html.light .cmc-student-teacher,
+html.light .cmc-student-notice,
+html.light .cmc-student-embed {
+  background: var(--sm-sheen);
+}
+
+/* Per-subject ambient tints — the light falls differently on each area. */
+html.light .cmc-student-card {
+  background: var(--sm-sheen);
+}
+
+html.light .cmc-student-card--lessons {
+  background: linear-gradient(180deg, #ffffff 0%, #f7f8ff 100%);
+}
+
+html.light .cmc-student-card--activities {
+  background: linear-gradient(180deg, #ffffff 0%, #faf7ff 100%);
+}
+
+html.light .cmc-student-card--science {
+  background: linear-gradient(180deg, #ffffff 0%, #f5faf9 100%);
+}
+
+html.light .cmc-student-card--reading {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8f9 100%);
+}
+
+/* More defined card headers: a hairline drawn in the card's own accent. */
+html.light .cmc-student-card-head {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--sm-card-soft, var(--sm-accent-soft));
+}
+
+/* Icon tiles become small raised chips — soft colored background, lit top. */
+html.light .cmc-student-card-icon,
+html.light .cmc-student-continue-icon,
+html.light .cmc-student-assign-icon,
+html.light .cmc-student-featured-icon,
+html.light .cmc-student-sidebar-title svg,
+html.light .cmc-student-welcome-avatar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(20, 36, 58, 0.08),
+    0 4px 10px -6px rgba(20, 36, 58, 0.16);
+}
+
+html.light .cmc-student-continue-icon,
+html.light .cmc-student-featured-icon {
+  background: var(--sm-continue-soft, var(--sm-accent-soft));
+}
+
+html.light .cmc-student-assign-icon {
+  background: var(--sm-c-assignments-soft);
+}
+
+/* Inner destination tiles sit slightly below their card. */
+html.light .cmc-student-card-btn {
+  background: var(--sm-sheen-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(20, 36, 58, 0.06);
+}
+
+html.light .cmc-student-card-btn:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 6px -2px rgba(20, 36, 58, 0.10);
+}
+
+/* ── Continue Learning: the most prominent card in light mode ── */
+
+html.light .cmc-student-featured {
+  background: var(--sm-sheen);
+  border-color: #cfe3f2;
+  border-left-color: var(--sm-continue-accent, var(--sm-accent));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(20, 36, 58, 0.05),
+    0 6px 14px -6px rgba(20, 36, 58, 0.10),
+    0 18px 36px -18px rgba(20, 36, 58, 0.24);
+}
+
+html.light .cmc-student-featured:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 3px rgba(20, 36, 58, 0.06),
+    0 10px 20px -8px rgba(20, 36, 58, 0.12),
+    0 26px 48px -20px rgba(20, 36, 58, 0.30);
+}
+
+/* ── Progress panel: inner tiles, grooved bars ── */
+
+html.light .cmc-student-stat {
+  background: var(--sm-sheen-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(20, 36, 58, 0.06),
+    0 4px 10px -8px rgba(20, 36, 58, 0.14);
+}
+
+html.light .cmc-student-xpbar,
+html.light .cmc-student-card-bar {
+  background: #eef3f9;
+  box-shadow:
+    inset 0 1px 2px rgba(20, 36, 58, 0.10),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+}
+
+html.light .cmc-student-xpbar span {
+  background: linear-gradient(180deg, #22a7dc 0%, #087fb8 60%, #066fa3 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 1px 3px rgba(8, 127, 184, 0.4);
+}
+
+/* ── Small pills and badges: micro-bevels ── */
+
+html.light .cmc-student-chip,
+html.light .cmc-student-level-badge,
+html.light .cmc-student-achv-badge,
+html.light .cmc-student-status,
+html.light .cmc-student-focusbar-tag {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(20, 36, 58, 0.08);
+}
+
+html.light .cmc-student-focus-chip {
+  background: var(--sm-sheen-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(20, 36, 58, 0.07);
+}
+
+html.light .cmc-student-focus-chip[aria-pressed='true'] {
+  background: var(--sm-accent-soft);
+}
+
+/* Toggle switch: groove track, raised lit knob, gently domed "on" state. */
+html.light .cmc-student-switch {
+  background: var(--sm-sheen-2);
+  box-shadow: inset 0 1px 2px rgba(20, 36, 58, 0.10);
+}
+
+html.light .cmc-student-switch::after {
+  box-shadow: 0 1px 2px rgba(20, 36, 58, 0.28);
+}
+
+html.light .cmc-student-switch[aria-checked='true'] {
+  background: linear-gradient(180deg, #1899d2 0%, #087fb8 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 1px 3px rgba(8, 127, 184, 0.4);
 }
