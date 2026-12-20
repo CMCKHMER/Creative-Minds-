@@ -1137,9 +1137,10 @@ html[data-theme="light"] .bp-live-results:hover{background:rgba(2,132,199,.1);co
 <!-- Google Analytics 4 (gtag.js) -->
 <!-- Teacher-account gate: this planner hub page is teacher-only. Must load
      before cmc-shared.js so the lock is applied before first paint.
-     Every drill is a private assignment: students complete tests ONLY via a
-     teacher-built ?assignment= link to tests/private/<slug>.html. There is
-     no public tests/<slug>.html route and no invite link anywhere. -->
+     Private-assignment drills use teacher-built ?assignment= links to
+     tests/private/<slug>.html. The four Week 7 reading drills are direct,
+     verified-teacher HTML pages (directHtml), with sealed answers and no
+     retired invite-link flow; they do not use private twins or PDFs. -->
 <script src="./teacher-gate.js"></script>
     <script src="../assets/js/cmc-shared.js?v=2"></script>
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
@@ -1499,10 +1500,10 @@ const WEEKS=[
     {text:'L9a Grammar: Verb Tenses',file:'9a-w7-grammar.html',icon:'fa-spell-check',private:true},
     {text:'ISEC II C2 Reading: The Algorithmic Enterprise',file:'isec2-w7-reading.html',icon:'fa-book-open',private:true},
     {text:'L11b Reading: Human Bionics',file:'isec2-w7-bionics.html',icon:'fa-robot',private:true},
-    {text:'ISEC I Reading: Interpreting Workplace Materials',file:'isec1-w7-interpreting-materials.html',icon:'fa-book-open',publicHtml:true},
-    {text:'Level 10 Reading: Summarizing and Synthesis',file:'level10-w7-summarizing-synthesis.html',icon:'fa-book-open',publicHtml:true},
-    {text:'Level 11a Reading: Synthesizing Across Paragraphs',file:'11a-w7-synthesizing-paragraphs.html',icon:'fa-book-open',publicHtml:true},
-    {text:'Level 11c Reading: Vocabulary Precision and Usage',file:'11c-w7-vocabulary-precision.html',icon:'fa-book-open',publicHtml:true},
+    {text:'ISEC I Reading: Interpreting Workplace Materials',file:'isec1-w7-interpreting-materials.html',icon:'fa-book-open',directHtml:true},
+    {text:'Level 10 Reading: Summarizing and Synthesis',file:'level10-w7-summarizing-synthesis.html',icon:'fa-book-open',directHtml:true},
+    {text:'Level 11a Reading: Synthesizing Across Paragraphs',file:'11a-w7-synthesizing-paragraphs.html',icon:'fa-book-open',directHtml:true},
+    {text:'Level 11c Reading: Vocabulary Precision and Usage',file:'11c-w7-vocabulary-precision.html',icon:'fa-book-open',directHtml:true},
   ]},
   {n:8,cat:'reading',title:'Week 8 · Practice + Full Mock',skill:'Grammar · Reading · Full mock test',activity:'Practice grammar and reading, then sit the Level 10 mock test under timed conditions.',tests:[
     {text:'L9b Grammar: Parallel Structure & Connectors',file:'9b-w8-grammar.html',icon:'fa-spell-check',private:true},
@@ -1540,6 +1541,11 @@ WEEKS.forEach((w,idx)=>{
     // The planner is teacher-only UI; the destination is the dashboard's
     // server-enforced assignment tool, where the teacher creates the link.
     const slug=t.file.replace(/\.html$/,'');
+    // Week 7's direct HTML conversions are verified-teacher previews. Keep
+    // them as real HTML files, without a PDF, twin, or retired invite link.
+    if(t.directHtml===true){
+      return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open verified-teacher HTML preview for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a></span>`;
+    }
     // Results always have one canonical destination. The test/assignment
     // action stays separate so students can still take the drill.
     const resultsBtn=`<a href="../?drill=${encodeURIComponent(slug)}#live-results" class="bp-results" data-live-results="true" data-file="${t.file}" title="View live results for ${t.text}" aria-label="View live results for ${t.text}"><i class="fas fa-chart-line"></i></a>`;

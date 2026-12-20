@@ -385,7 +385,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
         <div>
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-violet-300"><ShieldCheck className="h-3.5 w-3.5" /> Server-enforced private delivery</p>
           <h3 id="private-assignment-title" className="mt-1 font-[var(--font-display)] text-lg font-bold text-white">Private test assignments</h3>
-          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Every planner drill is assigned here — there is no public page and no invite link. A student must open a teacher-created assignment link while signed in and enrolled; Firestore checks enrollment, the test and the assignment window before anything is shown.</p>
+          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Private-assignment drills are assigned here — there is no invite link. The four Week 7 direct HTML previews remain verified-teacher-only and do not create student assignment links. A student must open a teacher-created assignment link while signed in and enrolled; Firestore checks enrollment, the test and the assignment window before anything is shown.</p>
         </div>
         <ClipboardList className="h-5 w-5 text-violet-300" aria-hidden="true" />
       </div>

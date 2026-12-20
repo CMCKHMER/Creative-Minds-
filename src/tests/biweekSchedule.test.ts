@@ -7,7 +7,7 @@ import { ALL_PRIVATE_PAGE_SLUGS } from '../lib/privateTestDelivery';
 const html = readFileSync('public/biweek-planner/index.html', 'utf8');
 const data = html.match(/const WEEKS=\[[\s\S]*?\n\];/);
 if (!data) throw new Error('Planner week data not found');
-const weeks = runInNewContext(`${data[0]} WEEKS`) as { n: number; title: string; tests: { file: string; text?: string; private?: boolean; publicHtml?: boolean }[] }[];
+const weeks = runInNewContext(`${data[0]} WEEKS`) as { n: number; title: string; tests: { file: string; text?: string; private?: boolean; directHtml?: boolean }[] }[];
 const files = (n: number) => weeks.find(week => week.n === n)!.tests.map(test => test.file);
 
 describe('bi-weekly schedule', () => {
@@ -22,18 +22,30 @@ describe('bi-weekly schedule', () => {
   });
   it('keeps every listed destination and every test question count available', () => {
     const counts = JSON.parse(readFileSync('public/biweek-planner/test-counts.json', 'utf8')).tests;
-    for (const week of weeks) for (const { file, private: isPrivate } of week.tests) {
-      expect(existsSync(`public/biweek-planner/tests/${file}`), file).toBe(!isPrivate);
-      if (isPrivate) expect(existsSync(`public/biweek-planner/tests/private/${file}`), file).toBe(true);
+    for (const week of weeks) for (const { file, private: isPrivate, directHtml } of week.tests) {
+      const page = `public/biweek-planner/tests/${file}`;
+      const twin = `public/biweek-planner/tests/private/${file}`;
+      expect(existsSync(page), file).toBe(!isPrivate);
+      if (isPrivate) expect(existsSync(twin), file).toBe(true);
+      if (directHtml) {
+        // Direct HTML is a verified-teacher preview, not a public invite
+        // drill and not a private twin. Both safeguards must remain explicit.
+        expect(existsSync(twin), file).toBe(false);
+        expect(existsSync(page.replace(/\.html$/, '.pdf')), file).toBe(false);
+        const source = readFileSync(page, 'utf8');
+        expect(source, file).toContain('<script src="../teacher-gate.js"></script>');
+        expect(source, file).toContain('<script src="../answer-seal.js?v=1"></script>');
+        expect(source, file).not.toContain('student-invite.js');
+      }
       if (file.endsWith('.html')) expect(counts[file.replace(/\.html$/, '')], file).toBeTruthy();
     }
   });
-  it('mirrors the planner page exactly in the dashboard dropdown catalog', () => {
+  it('mirrors the planner’s private-assignment drills in the dashboard dropdown catalog', () => {
     // The dashboard dropdowns render plannerCatalog — it must carry the same
-    // weeks, the same drills in the same order and the same labels as the
-    // planner page, so the drop-down box always matches the bi-weekly planner.
+    // weeks, private-assignment drills in the same order and the same labels
+    // as the planner page. directHtml teacher previews are intentionally excluded.
     const plannerHtmlDrills = weeks.flatMap((week) =>
-      week.tests.filter((test) => test.file.endsWith('.html') && !test.publicHtml).map((test) => ({
+      week.tests.filter((test) => test.file.endsWith('.html') && !test.directHtml).map((test) => ({
         slug: test.file.replace(/\.html$/, ''),
         label: test.text ?? '',
       })),
@@ -43,7 +55,8 @@ describe('bi-weekly schedule', () => {
     expect(PLANNER_DRILLS).toEqual(plannerHtmlDrills);
     // Group headings read like the planner cards (week number + heading).
     for (const week of PLANNER_WEEKS) expect(plannerWeekLabel(week)).toMatch(new RegExp(`^Week ${week.week}\\b`));
-    // Every planner drill stays privately deliverable with a question count.
+    // Every private-assignment planner drill stays deliverable with a count;
+    // directHtml teacher previews are intentionally excluded from this picker.
     const counts = JSON.parse(readFileSync('public/biweek-planner/test-counts.json', 'utf8')).tests;
     for (const drill of PLANNER_DRILLS) {
       expect(ALL_PRIVATE_PAGE_SLUGS, drill.slug).toContain(drill.slug);

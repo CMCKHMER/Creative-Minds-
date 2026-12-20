@@ -48,6 +48,10 @@ check "twin with a bogus assignment id still gated (auth checked first)" \
   "http://localhost:4173/biweek-planner/tests/private/week3-listening.html?assignment=bogus123" "Sign in first"
 check "practice page stays teacher-locked (rhetorical)" \
   "http://localhost:4173/biweek-planner/tests/rhetorical.html" "Verified teacher access"
+check "Week 7 direct HTML stays teacher-locked" \
+  "http://localhost:4173/biweek-planner/tests/isec1-w7-interpreting-materials.html" "Verified teacher access"
+code "Week 7 PDF is discarded" \
+  "http://localhost:4173/biweek-planner/tests/isec1-w7-interpreting-materials.pdf" 404
 check "planner hub stays teacher-locked" \
   "http://localhost:4173/biweek-planner/" "Verified teacher access"
 
@@ -55,10 +59,11 @@ check "planner hub stays teacher-locked" \
 hub="dist/biweek-planner/index.html"
 entries=$(grep -o "file:'[a-z0-9-]*\.html'" "$hub" | sort -u | wc -l)
 flagged=$(grep -o "file:'[a-z0-9-]*\.html',icon:'[^']*',private:true" "$hub" | sort -u | wc -l)
-if [ "$entries" -gt 0 ] && [ "$entries" = "$flagged" ]; then
-  echo "PASS  hub WEEKS: $entries/$entries entries flagged private"; PASS=$((PASS+1))
+direct=$(grep -o "file:'[a-z0-9-]*\.html',icon:'[^']*',directHtml:true" "$hub" | sort -u | wc -l)
+if [ "$entries" -gt 0 ] && [ "$entries" = "$((flagged + direct))" ]; then
+  echo "PASS  hub WEEKS: $flagged private + $direct direct teacher previews"; PASS=$((PASS+1))
 else
-  echo "FAIL  hub WEEKS: $flagged of $entries entries flagged private"; FAIL=$((FAIL+1))
+  echo "FAIL  hub WEEKS: $flagged private + $direct direct of $entries HTML entries"; FAIL=$((FAIL+1))
 fi
 if ! grep -q "student-invite" "$hub"; then echo "PASS  hub offers no invite links"; PASS=$((PASS+1));
 else echo "FAIL  hub still references student-invite"; FAIL=$((FAIL+1)); fi
