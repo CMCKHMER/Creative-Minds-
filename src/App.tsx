@@ -53,6 +53,7 @@ import { getWorldPrimaryDestination } from './lib/educationalWorlds';
 import type { NexusActionHandler, NexusContextState, NexusDestination } from './lib/voiceCore/nexusBridge';
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
+import { StudentModeProvider, useStudentMode } from './student-mode/StudentModeContext';
 
 /**
  * The sections that used to be stacked on the one-page home. Each is now a
@@ -114,6 +115,8 @@ const TeacherToolsPage = lazy(() => retryImport(() => import('./components/Teach
 const CommandPalette = lazy(() => retryImport(() => import('./components/CommandPalette')).then(m => ({ default: m.CommandPalette })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
+// Student Mode shell — lazy: visitors of the standard site never download it.
+const StudentModeShell = lazy(() => retryImport(() => import('./student-mode/StudentModeShell')).then(m => ({ default: m.StudentModeShell })));
 
 const HOME_TITLE = typeof document !== 'undefined' ? document.title : '';
 
@@ -139,7 +142,12 @@ const LEARNING_SURFACE_ROUTES = new Set<string>([
 export function App() {
   return (
     <ProgressProvider>
-      <AppBody />
+      {/* Student Mode sits above the shell but below progress, so the
+          dashboard can read the same XP / streak record. Mode switching
+          never unmounts this provider — progress and auth survive it. */}
+      <StudentModeProvider>
+        <AppBody />
+      </StudentModeProvider>
     </ProgressProvider>
   );
 }
@@ -182,6 +190,10 @@ function AppBody() {
   // sees the misleading "Secure membership is not configured" gate even
   // though they're fully authenticated.
   const firebaseAuth = useFirebaseAuth();
+  // Student Mode — the simplified alternative interface. The provider reads
+  // the same session/role system as everything else; when it is active the
+  // shell below renders the student dashboard instead of the standard chrome.
+  const studentMode = useStudentMode();
 
   // Which page is open. The hash is the address: `/#pricing` is the Pricing
   // page, `/#games` the Play Lab, no hash (or #top / #sections) the home page.
@@ -711,6 +723,52 @@ function AppBody() {
     </div>
   );
 
+  // ── Student Mode ────────────────────────────────────────────────
+  // The distraction-free alternative interface. While it is on, this shell
+  // replaces the standard chrome (no sphere, no ticker, no floating
+  // panels) but keeps every existing page component, its access gates and
+  // the hash router — the current route survives switching either way.
+  // Focus Mode lives inside the shell itself. `sectionBody` below is a
+  // hoisted function declaration on purpose: this branch sits above its
+  // definition and calls it only once the shell renders a page.
+  // (The four standalone pages are dispatched through a record, not a
+  // switch, so the sitePages structural test keeps counting only the real
+  // section bodies in `sectionBody`.)
+  const renderStudentRoute = (id: string): ReactNode => {
+    const standalone: Record<string, () => ReactNode> = {
+      games: () => (
+        <Suspense fallback={null}>
+          <LearningGamesPage onBackHome={returnHome} />
+        </Suspense>
+      ),
+      library: () => (
+        <Suspense fallback={null}>
+          <LibraryPage onBackHome={returnHome} />
+        </Suspense>
+      ),
+      news: () => (
+        <Suspense fallback={null}>
+          <NewsPage onBackHome={returnHome} />
+        </Suspense>
+      ),
+      'brain-lounge': () => (
+        <Suspense fallback={null}>
+          <BrainLoungePage onBackHome={returnHome} />
+        </Suspense>
+      ),
+    };
+    return standalone[id]?.() ?? sectionBody(id);
+  };
+  if (studentMode?.active) {
+    return (
+      <ErrorBoundary variant="page" label="student-mode-shell">
+        <Suspense fallback={null}>
+          <StudentModeShell route={route} renderRoute={renderStudentRoute} openPage={openPage} />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+
   // ── Pages that bring their own header ──────────────────────────────
   if (route === 'games') return standaloneFrame(
     <Suspense fallback={null}>
@@ -750,7 +808,10 @@ function AppBody() {
   // LazyMount keeps what it gave the long page: a per-section error
   // boundary, a placeholder of about the right height while the chunk
   // downloads, and the section's anchor id.
-  const sectionBody = (id: string): ReactNode => {
+  // A `function` declaration (not an arrow const) so the Student Mode branch
+  // above can reference it — function declarations hoist to the top of the
+  // component scope, arrows do not.
+  function sectionBody(id: string): ReactNode {
     switch (id) {
       // Blog-style announcement board. Public to read. Only approved admins
       // (site owner + accounts approved in the board's "Approve admins"
@@ -909,7 +970,7 @@ function AppBody() {
       );
       default: return null;
     }
-  };
+  }
 
   const body = page ? sectionBody(page.id) : null;
 

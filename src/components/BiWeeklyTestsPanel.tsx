@@ -44,9 +44,11 @@ import { PrivateAssignmentPanel } from './PrivateAssignmentPanel';
 import { countLine, loadTestCounts, testSlug, versionNote } from '../lib/testCounts';
 import type { TestCounts } from '../lib/testCounts';
 import { findLiveDrillEntry, normalizeLiveDrill } from '../lib/liveResults';
+import { PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
 
-/** Shareable test catalog — keep slugs in sync with the files under
- *  public/biweek-planner/tests/ (each has a student invite gate built in).
+/** Teacher-assignment catalog — keep slugs in sync with the private twins
+ *  under public/biweek-planner/tests/private/ (students never see a public
+ *  page; completion happens only through a teacher-built assignment link).
  *  Question counts are NOT typed here: the picker shows the real count from
  *  biweek-planner/test-counts.json, which is generated from the pages
  *  (`node scripts/test_counts.mjs --check` fails on a slug with no page). */
@@ -63,89 +65,84 @@ interface TestEntry {
   /** Private-assignment delivery: no public page or invite-code URL. */
   private?: boolean;
 }
+/** Files of the planner's drills — the picker mirrors the bi-weekly planner
+ *  EXACTLY (same weeks, same order, same labels, src/lib/plannerCatalog.ts).
+ *  TEST_CATALOG above stays for the retired entries and the deep-link lookup. */
+const PLANNER_FILES: readonly string[] = PLANNER_WEEKS.flatMap((week) => week.drills.map((drill) => `${drill.slug}.html`));
 const RETIRED_GROUP = 'Retired — earlier results only';
 const TEST_CATALOG: TestEntry[] = [
   // Orientation
   { title: 'Orientation Diagnostic (Week 2 · All Sections)', slug: 'diagnostic.html', group: RETIRED_GROUP, retired: true, retiredFor: 'W2 · L9a TOEFL ITP Orientation Diagnostic' },
-  { title: 'W2 · L9a TOEFL ITP Orientation Diagnostic', slug: '9a-w2-orientation.html', group: 'Orientation' },
+  { title: 'W2 · L9a TOEFL ITP Orientation Diagnostic', slug: '9a-w2-orientation.html', group: 'Orientation', private: true },
   // ISEC I bi-weekly series
-  { title: 'W3 · ISEC I Grammar and Language Use', slug: 'isec1-w3-grammar.html', group: 'ISEC I weekly tests' },
-  { title: 'W4 · ISEC I Workplace Inference and Functional Language', slug: 'isec1-w4-reading.html', group: 'ISEC I weekly tests' },
-  { title: 'W7 · ISEC I Reading: Interpreting Workplace Materials', slug: 'isec1-w7-interpreting-materials.html', group: 'ISEC I weekly tests' },
+  { title: 'W3 · ISEC I Grammar and Language Use', slug: 'isec1-w3-grammar.html', group: 'ISEC I weekly tests', private: true },
+  { title: 'W4 · ISEC I Workplace Inference and Functional Language', slug: 'isec1-w4-reading.html', group: 'ISEC I weekly tests', private: true },
   // ISEC II bi-weekly series
-  { title: 'W2 · Business Listening (B2 + C1)', slug: 'isec2-w2-listening.html', group: 'ISEC II weekly tests' },
-  { title: 'W3 · C1 Grammar: Conciseness & Precision', slug: 'isec2-w3-grammar.html', group: 'ISEC II weekly tests' },
-  { title: 'W4 · C2 Reading: Corporate Epistemology', slug: 'isec2-w4-reading.html', group: 'ISEC II weekly tests' },
-  { title: 'W5 · C1 Listening: Innovation in Business', slug: 'isec2-w5-listening.html', group: 'ISEC II weekly tests' },
-  { title: 'W6 · C2 Grammar: Modals & Conditionals', slug: 'isec2-w6-grammar.html', group: 'ISEC II weekly tests' },
-  { title: 'W7 · C2 Reading: The Algorithmic Enterprise', slug: 'isec2-w7-reading.html', group: 'ISEC II weekly tests' },
-  { title: 'W8 · Recap: Listening · Grammar · Reading', slug: 'isec2-w8-recap.html', group: 'ISEC II weekly tests' },
-  { title: 'Level 10 TOEFL Mock Test', slug: 'week8-mock.html', group: 'ISEC II weekly tests' },
+  { title: 'W2 · Business Listening (B2 + C1)', slug: 'isec2-w2-listening.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'W3 · C1 Grammar: Conciseness & Precision', slug: 'isec2-w3-grammar.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'W4 · C2 Reading: Corporate Epistemology', slug: 'isec2-w4-reading.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'W5 · C1 Listening: Innovation in Business', slug: 'isec2-w5-listening.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'W6 · C2 Grammar: Modals & Conditionals', slug: 'isec2-w6-grammar.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'W7 · C2 Reading: The Algorithmic Enterprise', slug: 'isec2-w7-reading.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'W8 · Recap: Listening · Grammar · Reading', slug: 'isec2-w8-recap.html', group: 'ISEC II weekly tests', private: true },
+  { title: 'Level 10 TOEFL Mock Test', slug: 'week8-mock.html', group: 'ISEC II weekly tests', private: true },
   // Week 8 recaps
-  { title: 'Grammar Drill — Recap', slug: 'week8-recap-grammar.html', group: 'Week 8 recaps' },
-  { title: 'Listening Drill — Recap', slug: 'week8-recap-listening.html', group: 'Week 8 recaps' },
-  { title: 'Reading Drill — Recap', slug: 'week8-recap-reading.html', group: 'Week 8 recaps' },
+  { title: 'Grammar Drill — Recap', slug: 'week8-recap-grammar.html', group: 'Week 8 recaps', private: true },
+  { title: 'Listening Drill — Recap', slug: 'week8-recap-listening.html', group: 'Week 8 recaps', private: true },
+  { title: 'Reading Drill — Recap', slug: 'week8-recap-reading.html', group: 'Week 8 recaps', private: true },
   // Weekly drills (earlier cohort)
-  { title: 'Week 2 · Grammar: Conditionals & Agreement', slug: 'week2-grammar.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'Week 3 · Listening: Chance Discoveries', slug: 'week3-listening.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'Week 4 · Reading: Genes, Health & Longevity', slug: 'week4-reading.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'Week 5 · Grammar: Conditionals & Agreement', slug: 'week5-grammar.html', group: 'Weekly drills (earlier cohort)' },
+  { title: 'Week 2 · Grammar: Conditionals & Agreement', slug: 'week2-grammar.html', group: 'Weekly drills (earlier cohort)', private: true },
+  { title: 'Week 3 · Listening: Chance Discoveries', slug: 'week3-listening.html', group: 'Weekly drills (earlier cohort)', private: true },
+  { title: 'Week 4 · Reading: Genes, Health & Longevity', slug: 'week4-reading.html', group: 'Weekly drills (earlier cohort)', private: true },
+  { title: 'Week 5 · Grammar: Conditionals & Agreement', slug: 'week5-grammar.html', group: 'Weekly drills (earlier cohort)', private: true },
   { title: 'Week 5 · Grammar: Phrasal Verbs & Reported Speech', slug: 'week5-phrasal-verbs.html', group: 'Weekly drills (earlier cohort)', private: true },
-  { title: 'Week 6 · Listening: Student Athletes', slug: 'week6-listening.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'Week 7 · Reading: How We Name the Stars', slug: 'week7-reading.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'W7 · Level 10 Reading: Summarizing and Synthesis', slug: 'level10-w7-summarizing-synthesis.html', group: 'Weekly drills (earlier cohort)' },
-  { title: 'W2 · L11a Grammar: Complex Sentence Structures & Noun Usage', slug: '11a-w2-complex-sentences.html', group: 'Level 11a weekly tests' },
-  { title: 'W3 · L11a Listening: Identifying Paraphrased Answers', slug: '11a-w3-paraphrase.html', group: 'Level 11a weekly tests' },
-  { title: 'W4 · L11a Structure: Error Identification', slug: '11a-w4-error-identification.html', group: 'Level 11a weekly tests' },
-  { title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose', slug: '11a-w4-reading.html', group: 'Level 11a weekly tests' },
+  { title: 'Week 6 · Listening: Student Athletes', slug: 'week6-listening.html', group: 'Weekly drills (earlier cohort)', private: true },
+  { title: 'Week 7 · Reading: How We Name the Stars', slug: 'week7-reading.html', group: 'Weekly drills (earlier cohort)', private: true },
+  { title: 'W2 · L11a Grammar: Complex Sentence Structures & Noun Usage', slug: '11a-w2-complex-sentences.html', group: 'Level 11a weekly tests', private: true },
+  { title: 'W3 · L11a Listening: Identifying Paraphrased Answers', slug: '11a-w3-paraphrase.html', group: 'Level 11a weekly tests', private: true },
+  { title: 'W4 · L11a Structure: Error Identification', slug: '11a-w4-error-identification.html', group: 'Level 11a weekly tests', private: true },
+  { title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose', slug: '11a-w4-reading.html', group: 'Level 11a weekly tests', private: true },
   { title: 'W5 · L11a Grammar: Reduced Clauses & Gerunds', slug: '11a-w5-reduced-clauses.html', group: 'Level 11a weekly tests', private: true },
-  { title: 'W7 · L11a Reading: Synthesizing Across Paragraphs', slug: '11a-w7-synthesizing-paragraphs.html', group: 'Level 11a weekly tests' },
-  { title: 'W2 · L11c Grammar: Ellipsis & Emphasis Structures', slug: '11c-w2-grammar.html', group: 'Level 11c weekly tests' },
-  { title: 'W2 · L11a Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles', slug: '11c-w2-grammar-practice.html', group: 'Level 11c weekly tests' },
-  { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests' },
-  { title: 'W4 · L11c Reading: Argument Structure & Claims', slug: '11c-w4-reading.html', group: 'Level 11c weekly tests' },
-  { title: 'W4 · L11c Reading: Complex Infographics, Argument Structure, Long Sentences, Claims and Refutations', slug: '11c-w4-reading-complex.html', group: 'Level 11c weekly tests' },
-  { title: 'W5 · L11c Grammar: Embedded Questions & Conditionals', slug: '11c-w5-grammar.html', group: 'Level 11c weekly tests' },
+  { title: 'W2 · L11c Grammar: Ellipsis & Emphasis Structures', slug: '11c-w2-grammar.html', group: 'Level 11c weekly tests', private: true },
+  { title: 'W2 · L11a Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles', slug: '11c-w2-grammar-practice.html', group: 'Level 11c weekly tests', private: true },
+  { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests', private: true },
+  { title: 'W4 · L11c Reading: Argument Structure & Claims', slug: '11c-w4-reading.html', group: 'Level 11c weekly tests', private: true },
+  { title: 'W4 · L11c Reading: Complex Infographics, Argument Structure, Long Sentences, Claims and Refutations', slug: '11c-w4-reading-complex.html', group: 'Level 11c weekly tests', private: true },
+  { title: 'W5 · L11c Grammar: Embedded Questions & Conditionals', slug: '11c-w5-grammar.html', group: 'Level 11c weekly tests', private: true },
   { title: 'W5 · L11c Grammar: Adjective Clauses & Tag Questions', slug: '11c-w5-adjective-clauses.html', group: 'Level 11c weekly tests', private: true },
-  { title: 'W7 · L11c Reading: Vocabulary Precision and Usage', slug: '11c-w7-vocabulary-precision.html', group: 'Level 11c weekly tests' },
   // Level 9 weekly tests
-  { title: 'W3 · L9a Listening: Short Conversation Quiz', slug: '9a-w3-listening.html', group: 'Level 9 weekly tests' },
-  { title: 'W4 · L9a Grammar: Sentence Completion', slug: '9a-w4-grammar.html', group: 'Level 9 weekly tests' },
-  { title: 'W5 · L9a Reading: Main Ideas & Details', slug: '9a-w5-reading.html', group: 'Level 9 weekly tests' },
-  { title: 'W2 · L9b Grammar: Parallel Structure (B2)', slug: '9b-w2-grammar.html', group: 'Level 9 weekly tests' },
-  { title: 'W3 · L9b Listening: Inference & Attitude', slug: '9b-w3-listening.html', group: 'Level 9 weekly tests' },
-  { title: 'W4 · L9b Reading: Inference Questions', slug: '9b-w4-reading.html', group: 'Level 9 weekly tests' },
-  { title: 'W5 · L9b Grammar: Modifiers & Connectors', slug: '9b-w5-grammar.html', group: 'Level 9 weekly tests' },
-  { title: 'W6 · L9a Listening: Dialogue Analysis', slug: '9a-w6-listening.html', group: 'Level 9 weekly tests' },
-  { title: 'W7 · L9a Grammar: Verb Tenses', slug: '9a-w7-grammar.html', group: 'Level 9 weekly tests' },
-  { title: 'W8 · L9a Reading: Vocabulary in Context', slug: '9a-w8-reading.html', group: 'Level 9 weekly tests' },
-  { title: 'W6 · L9b Listening: Note-Taking Techniques', slug: '9b-w6-listening.html', group: 'Level 9 weekly tests' },
-  { title: 'W7 · L9b Reading: Reference & Cohesion', slug: '9b-w7-reading.html', group: 'Level 9 weekly tests' },
-  { title: 'W8 · L9b Grammar: Parallel Structure & Connectors', slug: '9b-w8-grammar.html', group: 'Level 9 weekly tests' },
+  { title: 'W3 · L9a Listening: Short Conversation Quiz', slug: '9a-w3-listening.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W4 · L9a Grammar: Sentence Completion', slug: '9a-w4-grammar.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W5 · L9a Reading: Main Ideas & Details', slug: '9a-w5-reading.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W2 · L9b Grammar: Parallel Structure (B2)', slug: '9b-w2-grammar.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W3 · L9b Listening: Inference & Attitude', slug: '9b-w3-listening.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W4 · L9b Reading: Inference Questions', slug: '9b-w4-reading.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W5 · L9b Grammar: Modifiers & Connectors', slug: '9b-w5-grammar.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W6 · L9a Listening: Dialogue Analysis', slug: '9a-w6-listening.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W7 · L9a Grammar: Verb Tenses', slug: '9a-w7-grammar.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W8 · L9a Reading: Vocabulary in Context', slug: '9a-w8-reading.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W6 · L9b Listening: Note-Taking Techniques', slug: '9b-w6-listening.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W7 · L9b Reading: Reference & Cohesion', slug: '9b-w7-reading.html', group: 'Level 9 weekly tests', private: true },
+  { title: 'W8 · L9b Grammar: Parallel Structure & Connectors', slug: '9b-w8-grammar.html', group: 'Level 9 weekly tests', private: true },
   // Level 11b weekly tests
-  { title: 'W3 · L11b Listening: Paraphrasing', slug: 'isec2-w3-paraphrase.html', group: 'Level 11b weekly tests' },
-  { title: 'W4 · L11b Reading: Recognizing Inference', slug: 'isec2-w4-inference.html', group: 'Level 11b weekly tests' },
-  { title: 'W5 · L11b Grammar: Mysteries & the Unexplained', slug: 'isec2-w5-grammar.html', group: 'Level 11b weekly tests' },
-  { title: 'W6 · L11b Listening: Tone & Attitude', slug: 'isec2-w6-tone.html', group: 'Level 11b weekly tests' },
-  { title: 'W7 · L11b Reading: Human Bionics', slug: 'isec2-w7-bionics.html', group: 'Level 11b weekly tests' },
-  { title: 'W8 · L11b Peer-Led: AI Practice', slug: 'isec2-w8-ai.html', group: 'Level 11b weekly tests' },
+  { title: 'W3 · L11b Listening: Paraphrasing', slug: 'isec2-w3-paraphrase.html', group: 'Level 11b weekly tests', private: true },
+  { title: 'W4 · L11b Reading: Recognizing Inference', slug: 'isec2-w4-inference.html', group: 'Level 11b weekly tests', private: true },
+  { title: 'W5 · L11b Grammar: Mysteries & the Unexplained', slug: 'isec2-w5-grammar.html', group: 'Level 11b weekly tests', private: true },
+  { title: 'W6 · L11b Listening: Tone & Attitude', slug: 'isec2-w6-tone.html', group: 'Level 11b weekly tests', private: true },
+  { title: 'W7 · L11b Reading: Human Bionics', slug: 'isec2-w7-bionics.html', group: 'Level 11b weekly tests', private: true },
+  { title: 'W8 · L11b Peer-Led: AI Practice', slug: 'isec2-w8-ai.html', group: 'Level 11b weekly tests', private: true },
   // Skills drills
-  { title: 'Level 11b Written Expressions', slug: 'structure.html', group: 'Skills drills' },
-  { title: 'Level 11b Rhetorical Purpose', slug: 'rhetorical.html', group: 'Skills drills' },
-  { title: 'Listening · Inference', slug: 'inference-listening.html', group: 'Skills drills' },
-  { title: 'Listening · Prediction', slug: 'prediction-listening.html', group: 'Skills drills' },
-  { title: 'Listening · Short Conversations', slug: 'short-conversations.html', group: 'Skills drills' },
+  { title: 'Level 11b Written Expressions', slug: 'structure.html', group: 'Skills drills', private: true },
+  { title: 'Level 11b Rhetorical Purpose', slug: 'rhetorical.html', group: 'Skills drills', private: true },
+  { title: 'Listening · Inference', slug: 'inference-listening.html', group: 'Skills drills', private: true },
+  { title: 'Listening · Prediction', slug: 'prediction-listening.html', group: 'Skills drills', private: true },
+  { title: 'Listening · Short Conversations', slug: 'short-conversations.html', group: 'Skills drills', private: true },
   // Retired — kept only so existing invite links and earlier student results
   // remain readable and gradeable.
   { title: 'Level 9b Parallel Structure (duplicate)', slug: 'grammar.html', group: RETIRED_GROUP, retired: true, retiredFor: 'W2 · L9b Grammar: Parallel Structure (B2)' },
   { title: 'B2 Business Listening Drill (retired)', slug: 'business-listening.html', group: RETIRED_GROUP, retired: true, retiredFor: 'W2 · Business Listening (B2 + C1)' },
   { title: 'W2 · Structure: Matching Practice (retired)', slug: 'isec2-w2-matching.html', group: RETIRED_GROUP, retired: true },
 ];
-const CATALOG_GROUPS = TEST_CATALOG.reduce<{ label: string; items: TestEntry[] }[]>((acc, t) => {
-  const g = acc.find((x) => x.label === t.group);
-  if (g) g.items.push(t); else acc.push({ label: t.group, items: [t] });
-  return acc;
-}, []);
 
 interface AttemptDoc {
   id: string;
@@ -242,12 +239,15 @@ export const BiWeeklyTestsPanel: React.FC<{
 }> = ({ teacherUid, classes, initialSlug, initialAssignmentId, initialResultsOpen = false }) => {
   const requestedSlug = normalizeLiveDrill(initialSlug);
   const requestedEntry = findLiveDrillEntry(TEST_CATALOG, requestedSlug);
-  const initialEntry = requestedEntry && requestedEntry.private !== true
-    ? requestedEntry
-    : TEST_CATALOG.find((entry) => entry.private !== true) ?? TEST_CATALOG[0];
+  // The picker mirrors the bi-weekly planner (PLANNER_FILES): a deep link
+  // preselects its drill when the drill is on the planner, otherwise the
+  // first planner drill is shown.
+  const initialFile = requestedEntry && PLANNER_FILES.includes(requestedEntry.slug)
+    ? requestedEntry.slug
+    : PLANNER_FILES[0];
   const [teacherCode, setTeacherCode] = useState('');
   const [restUid, setRestUid] = useState('');
-  const [formSlug, setFormSlug] = useState(initialEntry.slug);
+  const [formSlug, setFormSlug] = useState(initialFile);
   const [resultsOpen, setResultsOpen] = useState(
     initialResultsOpen && requestedEntry?.private !== true && !!requestedEntry && !initialAssignmentId,
   );
@@ -491,11 +491,12 @@ export const BiWeeklyTestsPanel: React.FC<{
       className="rounded-lg border border-cyan-200/25 bg-slate-950/60 px-2.5 py-2 text-xs text-cyan-50 focus:border-cyan-200 focus:outline-none"
       aria-label="Pick a bi-weekly test"
     >
-      {CATALOG_GROUPS.map((g) => (
-        <optgroup key={g.label} label={g.label}>
-          {g.items.filter((t) => t.private !== true).map((t) => {
-            const n = counts?.[testSlug(t.slug)]?.total;
-            return <option key={t.slug} value={t.slug}>{n ? `${t.title} — ${n} question${n === 1 ? '' : 's'}` : t.title}</option>;
+      {PLANNER_WEEKS.map((week) => (
+        <optgroup key={week.week} label={plannerWeekLabel(week)}>
+          {week.drills.map((drill) => {
+            const file = `${drill.slug}.html`;
+            const n = counts?.[drill.slug]?.total;
+            return <option key={file} value={file}>{n ? `${drill.label} — ${n} question${n === 1 ? '' : 's'}` : drill.label}</option>;
           })}
         </optgroup>
       ))}
@@ -530,7 +531,7 @@ export const BiWeeklyTestsPanel: React.FC<{
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/25 bg-cyan-200/10 text-cyan-100"><ClipboardList className="h-5 w-5" /></span>
           <div>
             <h3 className="font-[var(--font-display)] text-lg font-bold text-white">Bi-Weekly Tests</h3>
-            <p className="text-[11px] text-slate-400">Legacy tests use one-tap invite links. The three new Week 5 drills use the private-assignment panel above instead.</p>
+            <p className="text-[11px] text-slate-400">Every drill is assigned through the private-assignment panel above — there is no public page and no invite link anywhere. The picker below mirrors the bi-weekly planner exactly and stays for viewing results of links sent before the migration.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

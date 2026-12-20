@@ -13,6 +13,11 @@ import { useEffect, useState } from 'react';
 export function SpinLogo({ size, className = '' }: { size: number; className?: string }) {
   const [spin, setSpin] = useState(true);
   useEffect(() => {
+    // jsdom (and exotic webviews) may lack matchMedia: no query, no spin.
+    if (typeof window.matchMedia !== 'function') {
+      setSpin(false);
+      return;
+    }
     setSpin(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }, []);
   return (

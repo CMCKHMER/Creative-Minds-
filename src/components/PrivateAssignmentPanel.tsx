@@ -8,9 +8,10 @@ import {
 import { getRestAuthUid } from '../lib/testDb';
 import { gradeSubmission, mostMissedQuestions, type GradeResult, type TestKey } from '../lib/biweeklyGrading';
 import {
-  PRIVATE_ASSIGNMENT_SLUGS,
   isPrivateAssignmentSlug,
+  isPrivatePageSlug,
   privateAssignmentPath,
+  testIdForSlug,
   validatePrivateTestKey,
   validatePrivateTestPair,
   validatePrivateTestPayload,
@@ -19,6 +20,8 @@ import {
 } from '../lib/privateTestDelivery';
 import { csvSafeText } from '../lib/csvSafe';
 import { findLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
+import { loadTestCounts, type TestCounts } from '../lib/testCounts';
+import { PLANNER_DRILL_SLUGS, PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
 
 interface FirebaseClass { id: string; name?: string; program?: string; code?: string; teacherUid?: string }
 interface Props {
@@ -30,11 +33,12 @@ interface Props {
 }
 interface RowState { submission: SubmissionDoc; score?: ScoreDoc }
 
-const CATALOG = [
-  { slug: 'week5-phrasal-verbs', title: 'Week 5 · Phrasal Verbs & Reported Speech' },
-  { slug: '11a-w5-reduced-clauses', title: 'Week 5 · Reduced Clauses & Gerunds' },
-  { slug: '11c-w5-adjective-clauses', title: 'Week 5 · Adjective Clauses & Tag Questions' },
-] as const;
+/** The dropdown mirrors the bi-weekly planner EXACTLY: the same drills, the
+ *  same week grouping and the same labels (src/lib/plannerCatalog.ts is
+ *  generated from the planner page and a contract test keeps it in sync).
+ *  Tests that are not on the planner are not offered for new assignments —
+ *  their earlier assignments and results stay readable in the list below. */
+const CATALOG: readonly string[] = PLANNER_DRILL_SLUGS;
 
 function localDateTimeValue(date: Date): string {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -52,7 +56,11 @@ function assignmentSlug(assignment: AssignmentDoc): string {
 
 function assignmentUrl(assignment: AssignmentDoc): string {
   const slug = assignmentSlug(assignment);
-  if (!assignment.questionPayload || !isPrivateAssignmentSlug(slug)) return '';
+  if (!isPrivatePageSlug(slug)) return '';
+  // PDF drills (payload-delivered) need their installed payload before the
+  // link is meaningful; the legacy twins ship their answer-free payload
+  // inside the private page itself, so the link works right after creation.
+  if (isPrivateAssignmentSlug(slug) && !assignment.questionPayload) return '';
   return appRootBase() + privateAssignmentPath(slug, assignment.id);
 }
 
@@ -99,7 +107,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     pending: initialResultsOpen,
   });
   const [restUid, setRestUid] = useState('');
-  const [slug, setSlug] = useState(requestedSlug && isPrivateAssignmentSlug(requestedSlug) ? requestedSlug : PRIVATE_ASSIGNMENT_SLUGS[0]);
+  const [slug, setSlug] = useState(requestedSlug && isPrivatePageSlug(requestedSlug) ? requestedSlug : PLANNER_DRILL_SLUGS[0]);
   const [classId, setClassId] = useState('');
   const [minutes, setMinutes] = useState(20);
   const [closesAt, setClosesAt] = useState(() => localDateTimeValue(new Date(Date.now() + 7 * 24 * 3600_000)));
@@ -112,11 +120,20 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const [key, setKey] = useState<TestKey | null>(null);
   const [lastSync, setLastSync] = useState<Date | null>(null);
+  const [counts, setCounts] = useState<TestCounts | null>(null);
 
-  const selected = CATALOG.find((entry) => entry.slug === slug) ?? CATALOG[0];
+  const selected = CATALOG.includes(slug) ? slug : CATALOG[0];
+  const selectedTitle = counts?.[selected]?.title || selected;
+  const firestoreDelivered = isPrivateAssignmentSlug(selected);
   const ownedClasses = classes.filter((cls) => cls.teacherUid === restUid);
   const selectedAssignment = useMemo(() => assignments.find((assignment) => assignment.id === selectedId) ?? null, [assignments, selectedId]);
   const selectedUrl = selectedAssignment ? assignmentUrl(selectedAssignment) : '';
+
+  useEffect(() => {
+    let alive = true;
+    void loadTestCounts().then((c) => { if (alive) setCounts(c); }).catch(() => { /* picker falls back to slugs */ });
+    return () => { alive = false; };
+  }, []);
 
   const refreshAssignments = useCallback(async () => {
     if (!restUid) { setAssignments([]); setSelectedId(''); return; }
@@ -187,9 +204,11 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
 
   const createPrivateAssignment = async () => {
     const cls = ownedClasses.find((item) => item.id === classId);
+    const qFile = questionFile;
+    const kFile = keyFile;
     if (!restUid) { setStatus({ tone: 'err', text: 'Sign in with your Firebase teacher account before creating a private assignment.' }); return; }
     if (!cls || (cls.teacherUid && cls.teacherUid !== restUid)) { setStatus({ tone: 'err', text: 'Choose a class that you own. Another teacher’s class cannot be used for this assignment.' }); return; }
-    if (!questionFile || !keyFile) { setStatus({ tone: 'err', text: 'Choose both the external .questions.json and .key.json files. Neither file is stored in Git.' }); return; }
+    if (firestoreDelivered && (!qFile || !kFile)) { setStatus({ tone: 'err', text: 'Choose both the external .questions.json and .key.json files. Neither file is stored in Git.' }); return; }
     if (!closesAt || new Date(closesAt).getTime() <= Date.now()) { setStatus({ tone: 'err', text: 'Choose a closing time in the future.' }); return; }
     setBusy(true);
     setStatus({ tone: 'info', text: 'Validating and publishing the private assignment…' });
@@ -197,34 +216,55 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     let keyWritten = false;
     let assignmentCreated = false;
     try {
-      const payload = validatePrivateTestPayload(JSON.parse(await questionFile.text()), slug);
-      const answerKey = validatePrivateTestKey(JSON.parse(await keyFile.text()), slug, payload.questions.length);
-      validatePrivateTestPair(payload, answerKey);
-      // Write the owner-only key with an exact answer-free payload snapshot.
-      // It is never included in the student assignment payload. Cleanup below
-      // is allowed only for an orphan; once assignment creation succeeds the
-      // key is part of the live pairing and must remain installed.
-      await putPrivateTestKey(answerKey, restUid, assignmentId, payload);
-      keyWritten = true;
-      const created = await createAssignment({
-        assignmentId,
-        testId: payload.testId,
-        title: payload.meta.title,
-        classId: cls.id,
-        className: cls.name || cls.id,
-        teacherUid: restUid,
-        opensAt: new Date().toISOString(),
-        closesAt: new Date(closesAt).toISOString(),
-        durationMinutes: minutes,
-        questionPayload: payload,
-        questionCount: payload.questions.length,
-      });
+      let created: AssignmentDoc;
+      if (firestoreDelivered) {
+        // Re-check here so TypeScript narrows the files; the catch below
+        // surfaces it through the status line if it ever fires.
+        if (!qFile || !kFile) throw new Error('Choose both the external .questions.json and .key.json files. Neither file is stored in Git.');
+        const payload = validatePrivateTestPayload(JSON.parse(await qFile.text()), selected);
+        const answerKey = validatePrivateTestKey(JSON.parse(await kFile.text()), selected, payload.questions.length);
+        validatePrivateTestPair(payload, answerKey);
+        // Write the owner-only key with an exact answer-free payload snapshot.
+        // It is never included in the student assignment payload. Cleanup below
+        // is allowed only for an orphan; once assignment creation succeeds the
+        // key is part of the live pairing and must remain installed.
+        await putPrivateTestKey(answerKey, restUid, assignmentId, payload);
+        keyWritten = true;
+        created = await createAssignment({
+          assignmentId,
+          testId: payload.testId,
+          title: payload.meta.title,
+          classId: cls.id,
+          className: cls.name || cls.id,
+          teacherUid: restUid,
+          opensAt: new Date().toISOString(),
+          closesAt: new Date(closesAt).toISOString(),
+          durationMinutes: minutes,
+          questionPayload: payload,
+          questionCount: payload.questions.length,
+        });
+        setKey(answerKey);
+        setQuestionFile(null); setKeyFile(null);
+      } else {
+        // Legacy twin: the assignment document is metadata only (the rules
+        // forbid a payload on these testIds) — the twin page itself carries
+        // the answer-free questions, and grading reads test_keys/{testId}.
+        created = await createAssignment({
+          assignmentId,
+          testId: testIdForSlug(selected),
+          title: selectedTitle,
+          classId: cls.id,
+          className: cls.name || cls.id,
+          teacherUid: restUid,
+          opensAt: new Date().toISOString(),
+          closesAt: new Date(closesAt).toISOString(),
+          durationMinutes: minutes,
+        });
+      }
       assignmentCreated = true;
       setAssignments((current) => [created, ...current.filter((item) => item.id !== created.id)]);
       deepLink.current.pending = false;
       setSelectedId(created.id);
-      setKey(answerKey);
-      setQuestionFile(null); setKeyFile(null);
       const url = assignmentUrl(created);
       setStatus({ tone: 'ok', text: `Private assignment created. Share only this link: ${url}` });
     } catch (error) {
@@ -237,11 +277,8 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     }
   };
 
-  /**
-   * Delete only assignment documents. The test shells, question/key files,
-   * submissions, scores, and private keys are deliberately left untouched.
-   * Firestore independently requires a verified teacher and matching owner.
-   */
+  /** Delete assignment records only. Test shells, keys, submissions, scores,
+   *  and result documents remain available for historical grading. */
   const removeAssignments = async (targets: AssignmentDoc[]) => {
     if (!restUid || busy || targets.length === 0) return;
     if (targets.some((assignment) => assignment.teacherUid !== restUid)) {
@@ -284,10 +321,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
           text: `Deleted ${deletedIds.size} assignment record${deletedIds.size === 1 ? '' : 's'}. Test files, answer keys, submissions, scores, and result documents were kept.`,
         });
       } else {
-        setStatus({
-          tone: 'err',
-          text: `Deleted ${deletedIds.size} of ${targets.length} assignment records. ${failures.join(' ')}`,
-        });
+        setStatus({ tone: 'err', text: `Deleted ${deletedIds.size} of ${targets.length} assignment records. ${failures.join(' ')}` });
       }
     } finally {
       setBusy(false);
@@ -331,7 +365,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
       lines.push([submission.studentName, score?.scorePct ?? 'pending', score?.correctCount ?? '', score?.totalCount ?? key?.questions.length ?? '', submission.submittedAt, JSON.stringify(submission.answers)].map(cell).join(','));
     });
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `private-${selected.slug}.csv`; anchor.click(); URL.revokeObjectURL(url);
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = `private-${selected}.csv`; anchor.click(); URL.revokeObjectURL(url);
   };
 
   const rowList = Object.values(rows).sort((a, b) => String(b.submission.submittedAt).localeCompare(String(a.submission.submittedAt)));
@@ -350,8 +384,8 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-violet-300"><ShieldCheck className="h-3.5 w-3.5" /> Server-enforced private delivery</p>
-          <h3 id="private-assignment-title" className="mt-1 font-[var(--font-display)] text-lg font-bold text-white">Private Week 5 assignments</h3>
-          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Questions are not in public HTML or Git. A student must open a teacher-created assignment link while signed in and enrolled; Firestore checks that access before returning the answer-free payload.</p>
+          <h3 id="private-assignment-title" className="mt-1 font-[var(--font-display)] text-lg font-bold text-white">Private test assignments</h3>
+          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Every planner drill is assigned here — there is no public page and no invite link. A student must open a teacher-created assignment link while signed in and enrolled; Firestore checks enrollment, the test and the assignment window before anything is shown.</p>
         </div>
         <ClipboardList className="h-5 w-5 text-violet-300" aria-hidden="true" />
       </div>
@@ -359,7 +393,14 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <label className="text-[11px] font-semibold text-slate-300">Private test
           <select value={slug} onChange={(event) => { deepLink.current.pending = false; setSlug(normalize(event.target.value)); setSelectedId(''); setQuestionFile(null); setKeyFile(null); }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
-            {CATALOG.map((entry) => <option key={entry.slug} value={entry.slug}>{entry.title}</option>)}
+            {PLANNER_WEEKS.map((week) => (
+              <optgroup key={week.week} label={plannerWeekLabel(week)}>
+                {week.drills.map((drill) => {
+                  const n = counts?.[drill.slug]?.total;
+                  return <option key={drill.slug} value={drill.slug}>{n ? `${drill.label} — ${n} question${n === 1 ? '' : 's'}` : drill.label}</option>;
+                })}
+              </optgroup>
+            ))}
           </select>
         </label>
         <label className="text-[11px] font-semibold text-slate-300">Assigned class
@@ -374,15 +415,17 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
         <label className="text-[11px] font-semibold text-slate-300">Closes
           <input type="datetime-local" value={closesAt} onChange={(event) => setClosesAt(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white" />
         </label>
-        <label className="text-[11px] font-semibold text-slate-300">External questions (.questions.json)
-          <input type="file" accept=".json,application/json" onChange={(event) => setQuestionFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-violet-500/20 file:px-2 file:py-1 file:text-violet-200" />
-        </label>
-        <label className="text-[11px] font-semibold text-slate-300">External answer key (.key.json)
-          <input type="file" accept=".json,application/json" onChange={(event) => setKeyFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-violet-500/20 file:px-2 file:py-1 file:text-violet-200" />
-        </label>
+        {firestoreDelivered ? <>
+          <label className="text-[11px] font-semibold text-slate-300">External questions (.questions.json)
+            <input type="file" accept=".json,application/json" onChange={(event) => setQuestionFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-violet-500/20 file:px-2 file:py-1 file:text-violet-200" />
+          </label>
+          <label className="text-[11px] font-semibold text-slate-300">External answer key (.key.json)
+            <input type="file" accept=".json,application/json" onChange={(event) => setKeyFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-violet-500/20 file:px-2 file:py-1 file:text-violet-200" />
+          </label>
+        </> : <p className="text-[11px] leading-relaxed text-slate-500 lg:col-span-2">No question files needed for this drill — its answer-free questions ship inside the private page, and the assignment only carries the class and the window. Grading uses the drill's installed answer key.</p>}
       </div>
-      <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Keep both JSON files outside the repository. The question file must have no answer fields; the key is uploaded only to the owner-private private_test_keys collection for this assignment.</p>
-      <button type="button" onClick={() => void createPrivateAssignment()} disabled={busy || !restUid || !classId || !questionFile || !keyFile} className="mt-3 rounded-lg bg-gradient-to-r from-violet-400 to-cyan-400 px-4 py-2 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
+      {firestoreDelivered && <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Keep both JSON files outside the repository. The question file must have no answer fields; the key is uploaded only to the owner-private private_test_keys collection for this assignment.</p>}
+      <button type="button" onClick={() => void createPrivateAssignment()} disabled={busy || !restUid || !classId || (firestoreDelivered && (!questionFile || !keyFile))} className="mt-3 rounded-lg bg-gradient-to-r from-violet-400 to-cyan-400 px-4 py-2 text-xs font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
         {busy ? 'Working…' : 'Create private assignment'}
       </button>
       {!restUid && <p className="mt-2 text-[11px] text-amber-200">Sign in with your verified teacher account to enable assignment creation.</p>}
@@ -410,7 +453,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
               <div key={assignment.id} data-assignment-id={assignment.id} className={`rounded-lg border ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
                 <button type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className="w-full p-3 text-left">
                   <span className="block text-xs font-bold text-white">{assignment.title}</span>
-                  <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'legacy assignment'}</span>
+                  <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'questions from its private page'}</span>
                 </button>
                 <div className="flex justify-end border-t border-white/5 px-3 py-2">
                   <button
@@ -437,13 +480,13 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
                 <button type="button" onClick={exportCsv} disabled={!rowList.length} className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40"><Download className="mr-1 inline h-3 w-3" />CSV</button>
               </div>
             </div>
-            {selectedUrl && selectedAssignment.questionPayload ? <div className="border-b border-white/10 p-4">
+            {selectedUrl ? <div className="border-b border-white/10 p-4">
               <p className="break-all rounded-lg bg-cyan-400/5 p-2 font-mono text-[10px] text-cyan-100">{selectedUrl}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" onClick={() => void copyLink()} className="flex items-center gap-1 rounded-md bg-cyan-400/15 px-2.5 py-1.5 text-[10px] font-bold text-cyan-100"><Copy className="h-3 w-3" />Copy private student link</button>
                 <a href={selectedUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 text-[10px] text-slate-200"><ExternalLink className="h-3 w-3" />Open authorized preview</a>
               </div>
-            </div> : <p className="border-b border-white/10 p-4 text-[11px] text-amber-200">This legacy assignment has no server-delivered payload. Keep its original private link; create a new assignment for the private Week 5 flow.</p>}
+            </div> : <p className="border-b border-white/10 p-4 text-[11px] text-amber-200">This assignment has no private student link — its test is not privately deliverable. Keep earlier results readable; do not share old invite links.</p>}
             {missed.length > 0 && <p className="border-b border-white/10 px-4 py-2 text-[11px] text-amber-200">Re-teach: {missed.map((item) => `Q${item.qnum} (${Math.round(item.rate * 100)}%)`).join(' · ')}</p>}
             {rowList.length === 0 ? <p className="p-8 text-center text-xs text-slate-500">No submissions yet. Student answers and scores are visible only to the assigning teacher.</p> : <div className="overflow-x-auto"><table className="w-full text-xs"><thead className="bg-slate-900/50 text-[10px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">Student</th><th className="px-3 py-2 text-center">Score</th><th className="px-3 py-2 text-right">Submitted</th></tr></thead><tbody>{rowList.map(({ submission, score }) => <tr key={submission.id} className="border-t border-white/5"><td className="px-3 py-2 text-slate-200">{submission.studentName}</td><td className="px-3 py-2 text-center">{score ? <span className="font-bold text-cyan-200">{score.scorePct}% <span className="font-normal text-slate-500">({score.correctCount}/{score.totalCount})</span></span> : <span className="text-slate-500">Pending grade</span>}</td><td className="px-3 py-2 text-right text-slate-500">{new Date(submission.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
           </>}
