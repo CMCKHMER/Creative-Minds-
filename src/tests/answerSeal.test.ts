@@ -28,6 +28,9 @@ const TESTS_DIR = resolve(PLANNER, 'tests');
 const SCRIPT = resolve(ROOT, 'scripts/seal_tests.mjs');
 
 const pages = readdirSync(TESTS_DIR).filter((f) => f.endsWith('.html') && f !== '_template.html').sort();
+// Only the teacher-preview practice pages remain public (rhetorical); every
+// planner drill now ships as a private twin under tests/private/.
+const twins = readdirSync(resolve(TESTS_DIR, 'private')).filter((f) => f.endsWith('.html')).sort();
 const pub = JSON.parse(readFileSync(resolve(PLANNER, 'answer-seal.pub.json'), 'utf8')) as SealPublicKey;
 const bundle = JSON.parse(readFileSync(resolve(PLANNER, 'answer-seals.json'), 'utf8')) as SealBundle;
 
@@ -35,11 +38,13 @@ describe('repository: no readable answer key ships with the site', () => {
   it('every bi-weekly test page is sealed (the sealing tool agrees)', () => {
     const out = execFileSync(process.execPath, [SCRIPT, '--check'], { encoding: 'utf8' });
     expect(out).toContain('check passed');
-    expect(out).toContain(`${pages.length} test pages sealed`);
+    // The count covers on-disk pages plus every retired page's preserved seal.
+    expect(out).toContain(`${Object.keys(bundle.seals).length} test pages sealed`);
   });
 
-  it('every page loads the unlock script and carries only placeholder answers', () => {
-    expect(pages.length).toBeGreaterThanOrEqual(45);
+  it('every remaining page loads the unlock script and carries only placeholder answers', () => {
+    expect(pages.map((f) => f.replace(/\.html$/, ''))).toEqual(['rhetorical']);
+    expect(twins.length).toBeGreaterThanOrEqual(60);
     for (const file of pages) {
       const html = readFileSync(resolve(TESTS_DIR, file), 'utf8');
       expect(html, file).toContain('<script src="../answer-seal.js?v=1"></script>');
@@ -68,10 +73,16 @@ describe('repository: no readable answer key ships with the site', () => {
         }
       }
     }
+    // Twins hold no answers at all: no seal, no unlock script, no invite tag.
+    for (const file of twins) {
+      const html = readFileSync(resolve(TESTS_DIR, 'private', file), 'utf8');
+      expect(html, file).not.toContain('window.CMC_SEAL=');
+      expect(html, file).not.toContain('answer-seal.js');
+      expect(html, file).not.toContain('student-invite.js');
+    }
   });
 
-  it('the dashboard bundle holds exactly one seal per page, made with the repo key', () => {
-    expect(Object.keys(bundle.seals).sort()).toEqual(pages.map((f) => f.replace(/\.html$/, '')).sort());
+  it('the dashboard bundle holds the on-disk seals plus every retired page\'s seal, made with the repo key', () => {
     expect(bundle.kid).toBe(pub.kid);
     for (const file of pages) {
       const html = readFileSync(resolve(TESTS_DIR, file), 'utf8');
@@ -80,24 +91,40 @@ describe('repository: no readable answer key ships with the site', () => {
       expect(seal.kid, file).toBe(pub.kid);
       expect(bundle.seals[file.replace(/\.html$/, '')].ct, file).toBe(seal.ct);
     }
+    // Retired pages keep their encrypted answers (append-only) so the
+    // dashboard can still grade historical invite-era attempts.
+    const onDisk = pages.map((f) => f.replace(/\.html$/, ''));
+    const legacy = Object.keys(bundle.seals).filter((slug) => !onDisk.includes(slug));
+    expect(legacy.length).toBeGreaterThanOrEqual(57);
+    expect(legacy, 'week3-listening').toContain('week3-listening');
+    expect(legacy, 'week5-grammar').toContain('week5-grammar');
   });
 
-  it('every legacy test the dashboard can share has a seal; private assignments do not', () => {
+  it('every dashboard test is handed out privately and no public route remains', () => {
     const panel = readFileSync(resolve(ROOT, 'src/components/BiWeeklyTestsPanel.tsx'), 'utf8');
     const entries = [...panel.matchAll(/slug: '([^']+)\.html'([^\n]*)/g)].map((m) => ({
       slug: m[1],
-      private: /private:\s*true/.test(m[2]),
+      handout: /private:\s*true/.test(m[2]),
+      retired: /retired:\s*true/.test(m[2]),
     }));
     expect(entries.length).toBeGreaterThan(20);
-    const shareable = entries.filter((entry) => !entry.private).map((entry) => entry.slug);
-    for (const slug of shareable) expect(Object.keys(bundle.seals), slug).toContain(slug);
-    for (const entry of entries.filter((item) => item.private)) {
-      expect(Object.keys(bundle.seals), entry.slug).not.toContain(entry.slug);
-      expect(existsSync(resolve(TESTS_DIR, `${entry.slug}.html`)), entry.slug).toBe(false);
+    for (const entry of entries) {
+      // Every drill is either a private assignment or retired from handout.
+      expect(entry.handout || entry.retired, entry.slug).toBe(true);
+      // No public route remains — the one exception is rhetorical, the
+      // teacher-preview practice page (not in the planner, not in Studio).
+      expect(existsSync(resolve(TESTS_DIR, `${entry.slug}.html`)), entry.slug).toBe(entry.slug === 'rhetorical');
     }
-    // …and the other way round: students' browsers cannot grade any more, so
-    // a legacy test missing from the dashboard list could never be scored at all.
-    expect(shareable.sort()).toEqual(Object.keys(bundle.seals).sort());
+    // Retired pages keep their seal so earlier results stay gradeable; the
+    // payload-delivered PDF drills are the only entries without one.
+    const payloadDelivered = ['week5-phrasal-verbs', '11a-w5-reduced-clauses', '11c-w5-adjective-clauses'];
+    for (const entry of entries) {
+      if (payloadDelivered.includes(entry.slug)) {
+        expect(Object.keys(bundle.seals), entry.slug).not.toContain(entry.slug);
+      } else {
+        expect(Object.keys(bundle.seals), entry.slug).toContain(entry.slug);
+      }
+    }
   });
 
   it('the private key is not in the repository', async () => {
@@ -237,7 +264,8 @@ describe('the sealing tool and the dashboard agree on the format', () => {
     expect(once).toContain('"Pick two",["a","b","c"],["?"]]');
     expect(once).toContain('"Rewrite",[],"","text"]');
     expect(once).not.toContain('If it rains');
-    expect(once).toContain('student-invite.js?v=3');
+    // Invite links are retired — the tool strips the tag instead of bumping it.
+    expect(once).not.toContain('student-invite.js');
     expect(once).toContain('<script src="../answer-seal.js?v=1"></script>');
     testBundle = JSON.parse(readFileSync(join(dir, 'public/biweek-planner/answer-seals.json'), 'utf8')) as SealBundle;
   });

@@ -138,35 +138,27 @@ describe('the planner does not hand out the same test twice', () => {
     expect(panel).toMatch(/slug: 'isec2-w2-matching\.html', group: RETIRED_GROUP, retired: true/);
   });
 
-  it('Grammar: Parallel Structure (B2) uses clean underlined segments (no brackets or error-prompt suffix) on both pages', () => {
-    const openHtml = readFileSync(resolve(PLANNER, 'tests/9b-w2-grammar.html'), 'utf8');
+  it('Grammar: Parallel Structure (B2) uses clean underlined segments (no brackets or error-prompt suffix) on the private page', () => {
     const privHtml = readFileSync(resolve(PLANNER, 'tests/private/9b-w2-grammar.html'), 'utf8');
-    expect(openHtml).not.toContain('Which marked part contains the error?');
     expect(privHtml).not.toContain('Which marked part contains the error?');
-    expect(openHtml).toContain('.err-u{text-decoration:underline');
     expect(privHtml).toContain('.err-u{text-decoration:underline');
 
-    const banksMatch = /window\.TEST_BANKS=(\{.*?\});\n/s.exec(openHtml);
     const privMatch = /window\.CMC_PRIVATE_TEST=(\{.*?\});\n/s.exec(privHtml);
-    expect(banksMatch).not.toBeNull();
     expect(privMatch).not.toBeNull();
 
-    const banks = JSON.parse(banksMatch![1]) as Record<string, [string, string[], number][]>;
     const priv = JSON.parse(privMatch![1]) as { questions: { gid: string; qnum: number; prompt: string; choices: string[] }[] };
-    expect(banks['l9b-w2-a']).toHaveLength(10);
-    for (const [prompt, choices] of banks['l9b-w2-a']) {
-      expect(prompt).not.toMatch(/[[\]]/);
-      const underlined = [...prompt.matchAll(/<u class="err-u">(.*?)<\/u>/g)].map((m) => m[1]);
-      expect(underlined).toEqual(choices);
+    const partA = priv.questions.filter((q) => q.gid === 'l9b-w2-a');
+    const partB = priv.questions.filter((q) => q.gid === 'l9b-w2-b');
+    expect(partA).toHaveLength(10);
+    for (const question of partA) {
+      expect(question.prompt).not.toMatch(/[[\]]/);
+      const underlined = [...question.prompt.matchAll(/<u class="err-u">(.*?)<\/u>/g)].map((m) => m[1]);
+      expect(underlined).toEqual(question.choices);
     }
 
-    const openFlat = [...banks['l9b-w2-a'], ...banks['l9b-w2-b']];
-    expect(openFlat).toHaveLength(20);
-    expect(priv.questions).toHaveLength(20);
-    for (let i = 0; i < 20; i++) {
-      expect(openFlat[i][0].endsWith('.')).toBe(true);
-      expect(priv.questions[i].prompt).toBe(openFlat[i][0]);
-      expect(priv.questions[i].choices).toEqual(openFlat[i][1]);
+    expect([...partA, ...partB]).toHaveLength(20);
+    for (const question of priv.questions) {
+      expect(question.prompt.endsWith('.')).toBe(true);
     }
   });
 });

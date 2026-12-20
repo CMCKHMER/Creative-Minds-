@@ -44,13 +44,14 @@ function shellData(html: string, name: 'CMC_PRIVATE_SHELL' | 'CMC_PRIVATE_MANIFE
 }
 
 describe('additional Week 5 PDF drills: private-by-default catalog contract', () => {
-  it('keeps exactly the three new private slugs and preserves the older grammar drills', () => {
+  it('keeps exactly the three new private slugs and preserves the older grammar drills as private twins', () => {
     expect([...PRIVATE_ASSIGNMENT_SLUGS]).toEqual(cases.map((entry) => entry.slug));
     for (const slug of ['week5-grammar', '11c-w5-grammar']) {
-      const html = readFileSync(`${root}/tests/${slug}.html`, 'utf8');
-      expect(html).toContain('window.TEST_CONFIG=');
-      expect(html).toContain('window.TEST_BANKS=');
-      if (slug === '11c-w5-grammar') expect(existsSync(`${root}/tests/private/${slug}.html`)).toBe(true);
+      expect(existsSync(`${root}/tests/${slug}.html`)).toBe(false);
+      const assigned = readFileSync(`${root}/tests/private/${slug}.html`, 'utf8');
+      expect(assigned).toContain('window.CMC_PRIVATE_TEST=');
+      expect(assigned).not.toContain('window.TEST_BANKS=');
+      expect(assigned).not.toContain('student-invite.js');
     }
     expect(new Set(cases.map((entry) => entry.title)).size).toBe(3);
   });
@@ -85,7 +86,7 @@ describe('additional Week 5 PDF drills: private-by-default catalog contract', ()
       expect(studio).toContain(`slug: '${slug}'`);
       expect(studio).toContain('function isPrivateStudioTest');
       expect(studio).toContain('function publishDoc');
-      expect(studio).toContain('Private Week 5 drills must be shared');
+      expect(studio).toContain('Private drills must be assigned');
     });
   }
 });
