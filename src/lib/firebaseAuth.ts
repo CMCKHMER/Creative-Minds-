@@ -19,6 +19,7 @@
 // verified fallback) so the REST and SDK paths can never disagree on the
 // API key or project id.
 
+import type { Auth, AuthCredential, UserCredential } from 'firebase/auth';
 import { firebaseConfig, firebaseConfigured as sdkFirebaseConfigured } from './firebase';
 import { selfHealStoredStudentName } from './studentName';
 import {
@@ -414,34 +415,59 @@ export async function signInWithEmail(input: SignInInput): Promise<FirebaseSessi
 }
 
 // ── Google (Gmail) sign-in ───────────────────────────────────────────
-// Uses the Firebase SDK popup flow — the Identity Toolkit REST API has no
-// OAuth broker, and the SDK is already a lazy dependency (bridgeToSdk uses
-// it). On success the SDK auth state is ALREADY signed in (the popup IS the
-// SDK session — dashboard listeners just work, no bridgeToSdk call needed);
-// persistSession mirrors it into the same localStorage keys every static
-// worksheet page reads, so the two auth worlds stay aligned.
+// The exported popup helper remains available for compatibility; the main
+// membership dialog uses a full-page redirect. The Identity Toolkit REST API
+// has no OAuth broker, and the SDK is already a lazy dependency (bridgeToSdk
+// uses it). On success the SDK auth state is ALREADY signed in (dashboard
+// listeners just work, no bridgeToSdk call needed); persistSession mirrors it
+// into the same localStorage keys every static worksheet page reads, so the
+// two auth worlds stay aligned.
 
-function googleAuthError(e: unknown): Error {
-  const code = String((e as { code?: string })?.code || '');
+export interface GoogleSignInError extends Error {
+  code?: string;
+  email?: string;
+  /** Kept only in memory while the user confirms the existing password. */
+  credential?: AuthCredential | null;
+  returnUrl?: string | null;
+}
+
+function googleAuthError(
+  e: unknown,
+  credentialFromError?: (error: unknown) => AuthCredential | null,
+  accountLinkingAvailable = false,
+): GoogleSignInError {
+  const raw = e as { code?: string; customData?: { email?: string }; credential?: AuthCredential } | null;
+  const code = String(raw?.code || '');
   const MESSAGES: Record<string, string> = {
     'auth/operation-not-allowed':
       'Google sign-in is not enabled for this Firebase project yet. In Firebase Console → Authentication → Sign-in method, enable the "Google" provider, then try again.',
     'auth/unauthorized-domain':
       `This domain (${typeof location !== 'undefined' ? location.host : 'this page'}) is not authorized for Google sign-in. In Firebase Console → Authentication → Settings → Authorized domains, add cmckhmer.github.io (plus localhost for testing).`,
     'auth/popup-blocked':
-      'The browser blocked the Google sign-in window. Allow pop-ups for this site, open this link in Chrome or Safari (if inside Telegram/Messenger), or sign in with email and password instead.',
+      'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again, or use email and password sign-in.',
     'auth/popup-closed-by-user':
       'Google sign-in was cancelled — the window closed before it finished.',
     'auth/cancelled-popup-request':
       'Another Google sign-in window is already open. Finish or close it first.',
-    'auth/account-exists-with-different-credential':
-      'This Google email already has a password account on CMC. Sign in with that email and password instead — or pick a different Google account.',
+    'auth/account-exists-with-different-credential': accountLinkingAvailable
+      ? 'This Google email already has a password account on CMC. Enter that account’s password to link Google and sign in.'
+      : 'This Google email already has a password account on CMC. Sign in with that email and password instead — or pick a different Google account.',
     'auth/network-request-failed':
       'Network unreachable — check the connection and try again.',
     'auth/user-disabled':
       'This account has been disabled by an administrator. Contact the site administrator.',
+    'auth/operation-not-supported-in-this-environment':
+      'This browser cannot complete Google sign-in here. Try Chrome or Safari, or sign in with email and password.',
+    'auth/too-many-requests':
+      'Too many sign-in attempts. Wait a minute and try again.',
   };
-  return new Error(MESSAGES[code] || 'Google sign-in failed. Please try again.');
+  const error = new Error(MESSAGES[code] || 'Google sign-in failed. Please try again.') as GoogleSignInError;
+  error.code = code;
+  error.email = raw?.customData?.email || '';
+  if (code === 'auth/account-exists-with-different-credential') {
+    error.credential = raw?.credential || credentialFromError?.(e) || null;
+  }
+  return error;
 }
 
 /** Decode a Firebase ID-token payload (JWT part 2) into a claims object. */
@@ -473,87 +499,278 @@ function googleIdentityEmail(claims: Record<string, unknown>): string {
   return '';
 }
 
-/**
- * Sign in (or auto-create an account) with a Google / Gmail account through
- * a popup. Google verifies the email server-side, so the verification gate
- * passes naturally — the role still comes from the email domain (contains
- * "edu" → teacher), exactly like password accounts.
- */
-export async function signInWithGoogle(accountType?: AccountType): Promise<FirebaseSession> {
-  const { getFirebaseAuth } = await import('./firebase');
-  const auth = await getFirebaseAuth();
-  if (!auth) throw new Error('Firebase is not configured.');
-  const { GoogleAuthProvider, getAdditionalUserInfo, signInWithPopup } = await import('firebase/auth');
+/** Create the same provider configuration for popup and redirect flows. */
+async function makeGoogleProvider() {
+  const { GoogleAuthProvider } = await import('firebase/auth');
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  // Defaults already include email+profile; request them EXPLICITLY so a
-  // consent-screen scope change can never silently drop the email.
   provider.addScope('email');
   provider.addScope('profile');
-  let uid: string;
-  let email: string;
-  let displayName: string | null;
-  let refreshToken: string;
-  let idToken: string;
-  let diag = '';
-  try {
-    const cred = await signInWithPopup(auth, provider);
-    uid = cred.user.uid;
-    displayName = cred.user.displayName;
-    refreshToken = cred.user.refreshToken;
-    idToken = await cred.user.getIdToken();
-    // Some Google accounts come back with an EMPTY top-level email even
-    // though the OAuth flow completed (supervised/Family-Link accounts,
-    // Workspace accounts with contact sharing off, stale user records).
-    // Recover the address from every place it can hide, in priority order:
-    // user record → provider entries → raw OAuth profile → ID-token claims
-    // (email claim, then firebase.identities.google.com) → server reload.
-    const providerEmails = cred.user.providerData.map((p) => p.email).filter((x): x is string => !!x);
-    const profile = (getAdditionalUserInfo(cred)?.profile || {}) as Record<string, unknown>;
-    const claims = decodeIdTokenClaims(idToken);
-    email = cred.user.email
-      || providerEmails[0]
-      || (typeof profile.email === 'string' && profile.email ? profile.email : '')
-      || (typeof claims.email === 'string' && claims.email ? claims.email : '')
-      || googleIdentityEmail(claims)
-      || '';
-    if (!email) {
-      try {
-        await cred.user.reload();
-        const fresh = auth.currentUser;
-        email = fresh?.email || fresh?.providerData.map((p) => p.email).filter((x): x is string => !!x)[0] || '';
-      } catch { /* reload failed — fall through to the friendly error */ }
-    }
-    // Compact diagnostic so a user screenshot of the failure pinpoints
-    // exactly which sources existed: pd = provider entries with an email,
-    // pf = OAuth profile keys, tk = ID-token email claim, nw = new account.
-    diag = `pd=${providerEmails.length} pf=${Object.keys(profile).slice(0, 6).join('+') || '-'} tk=${typeof claims.email === 'string' && claims.email ? '1' : '0'} nw=${getAdditionalUserInfo(cred)?.isNewUser ? '1' : '0'}`;
-  } catch (e) {
-    // Surface whatever diagnostics we captured before the popup failed.
-    if (diag) console.warn('[cmc-auth] Google sign-in failed after popup — diag:', diag);
-    throw googleAuthError(e);
+  return { GoogleAuthProvider, provider };
+}
+
+function googleCredentialFromError(
+  GoogleAuthProvider: typeof import('firebase/auth').GoogleAuthProvider,
+  error: unknown,
+): AuthCredential | null {
+  return GoogleAuthProvider.credentialFromError(
+    error as Parameters<typeof GoogleAuthProvider.credentialFromError>[0],
+  );
+}
+
+/** Turn either popup or redirect SDK result into the shared CMC session. */
+async function sessionFromGoogleCredential(
+  auth: Auth,
+  cred: UserCredential,
+  accountType?: AccountType,
+): Promise<FirebaseSession> {
+  const { getAdditionalUserInfo } = await import('firebase/auth');
+  const idToken = await cred.user.getIdToken();
+  const providerEmails = cred.user.providerData.map((p) => p.email).filter((x): x is string => !!x);
+  const profile = (getAdditionalUserInfo(cred)?.profile || {}) as Record<string, unknown>;
+  const claims = decodeIdTokenClaims(idToken);
+  let email = cred.user.email
+    || providerEmails[0]
+    || (typeof profile.email === 'string' && profile.email ? profile.email : '')
+    || (typeof claims.email === 'string' && claims.email ? claims.email : '')
+    || googleIdentityEmail(claims)
+    || '';
+  // Some supervised, Workspace, and stale provider records have no top-level
+  // email. Reload once before declaring that Google did not share an address.
+  if (!email) {
+    try {
+      await cred.user.reload();
+      const fresh = auth.currentUser;
+      email = fresh?.email || fresh?.providerData.map((p) => p.email).filter((x): x is string => !!x)[0] || '';
+    } catch { /* use the diagnostic below */ }
   }
+  const diag = `pd=${providerEmails.length} pf=${Object.keys(profile).slice(0, 6).join('+') || '-'} tk=${typeof claims.email === 'string' && claims.email ? '1' : '0'} nw=${getAdditionalUserInfo(cred)?.isNewUser ? '1' : '0'}`;
   if (!email) {
     console.warn('[cmc-auth] Google sign-in completed without an email — diagnostics:', diag);
     throw new Error(`Google did not share an email address for this account (diag ${diag}). Try a different Google account — a personal @gmail.com account works best — or sign up with an email and password instead.`);
   }
   const session: FirebaseSession = {
     idToken,
-    refreshToken,
-    localId: uid,
+    refreshToken: cred.user.refreshToken,
+    localId: cred.user.uid,
     email,
-    displayName,
-    // The server-minted claim inside the fresh token is authoritative
-    // (firestore.rules isVerifiedUser reads the same claim).
+    displayName: cred.user.displayName,
+    // Google's verified provider identity is authoritative for this flow.
     emailVerified: tokenEmailVerified(idToken) ?? true,
     expiresIn: 3600,
     expiresAt: Date.now() + 3600_000,
   };
   if (!session.emailVerified) {
-    // Practically unreachable for Google accounts — kept as a hard gate so
-    // the verification invariant can never be bypassed by any provider.
     throw new Error('Your Google account email is not verified — confirm it with Google first, then try again.');
   }
+  return finalizeAuthenticatedSession(session, accountType);
+}
+
+/**
+ * Popup sign-in remains available to explicit callers. The main membership
+ * dialog uses the redirect flow below to avoid blank popups; the separate
+ * student dashboard has its own SDK session bridge.
+ */
+export async function signInWithGoogle(accountType?: AccountType): Promise<FirebaseSession> {
+  const { getFirebaseAuth } = await import('./firebase');
+  const auth = await getFirebaseAuth();
+  if (!auth) throw new Error('Firebase is not configured.');
+  const { signInWithPopup } = await import('firebase/auth');
+  const { GoogleAuthProvider, provider } = await makeGoogleProvider();
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    return await sessionFromGoogleCredential(auth, cred, accountType);
+  } catch (e) {
+    const code = String((e as { code?: unknown })?.code || '');
+    if (code.startsWith('auth/')) {
+      throw googleAuthError(e, (error) => googleCredentialFromError(GoogleAuthProvider, error));
+    }
+    throw e;
+  }
+}
+
+const GOOGLE_REDIRECT_STATE_KEY = 'cmc-google-redirect-state';
+const GOOGLE_REDIRECT_MAX_AGE_MS = 15 * 60_000;
+
+export interface PendingGoogleRedirect {
+  accountType: AccountType | null;
+  returnUrl: string | null;
+  createdAt: number;
+}
+
+export interface GoogleRedirectCompletion {
+  session: FirebaseSession;
+  returnUrl: string | null;
+}
+
+/** Read the small, non-sensitive redirect handoff state. OAuth credentials
+ *  and passwords are deliberately never written here. */
+export function getPendingGoogleRedirect(): PendingGoogleRedirect | null {
+  try {
+    const raw = sessionStorage.getItem(GOOGLE_REDIRECT_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingGoogleRedirect>;
+    if (!Number.isFinite(parsed.createdAt) || Date.now() - Number(parsed.createdAt) > GOOGLE_REDIRECT_MAX_AGE_MS) {
+      sessionStorage.removeItem(GOOGLE_REDIRECT_STATE_KEY);
+      return null;
+    }
+    return {
+      accountType: isAccountType(parsed.accountType) ? parsed.accountType : null,
+      returnUrl: typeof parsed.returnUrl === 'string' ? parsed.returnUrl : null,
+      createdAt: Number(parsed.createdAt),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingGoogleRedirect(): void {
+  try { sessionStorage.removeItem(GOOGLE_REDIRECT_STATE_KEY); } catch { /* storage unavailable */ }
+}
+
+/** Start a full-page Google redirect. This avoids browsers that open a blank
+ *  popup or block it after the lazy Firebase imports have completed. */
+export async function startGoogleRedirect(
+  accountType?: AccountType,
+  returnUrl?: string | null,
+): Promise<void> {
+  const { getFirebaseAuth } = await import('./firebase');
+  const auth = await getFirebaseAuth();
+  if (!auth) throw new Error('Firebase is not configured.');
+  const { signInWithRedirect } = await import('firebase/auth');
+  const { GoogleAuthProvider, provider } = await makeGoogleProvider();
+  try {
+    sessionStorage.setItem(GOOGLE_REDIRECT_STATE_KEY, JSON.stringify({
+      accountType: accountType ?? null,
+      returnUrl: returnUrl ?? null,
+      createdAt: Date.now(),
+    } satisfies PendingGoogleRedirect));
+  } catch {
+    throw new Error('Google sign-in needs browser storage to return securely. Allow site data for this page and try again.');
+  }
+  try {
+    await signInWithRedirect(auth, provider);
+  } catch (e) {
+    clearPendingGoogleRedirect();
+    throw googleAuthError(e, (error) => googleCredentialFromError(GoogleAuthProvider, error), true);
+  }
+}
+
+/** Finish a redirect after Firebase returns to the site. */
+export async function completeGoogleRedirect(): Promise<GoogleRedirectCompletion | null> {
+  const pending = getPendingGoogleRedirect();
+  if (!pending) return null;
+  try {
+    const { getFirebaseAuth } = await import('./firebase');
+    const auth = await getFirebaseAuth();
+    if (!auth) throw new Error('Firebase is not configured.');
+    const { getRedirectResult } = await import('firebase/auth');
+    const cred = await getRedirectResult(auth);
+    if (!cred) {
+      clearPendingGoogleRedirect();
+      return null;
+    }
+    const session = await sessionFromGoogleCredential(auth, cred, pending.accountType ?? undefined);
+    clearPendingGoogleRedirect();
+    return { session, returnUrl: pending.returnUrl };
+  } catch (e) {
+    clearPendingGoogleRedirect();
+    const rawCode = String((e as { code?: unknown })?.code || '');
+    // CMC's own errors (for example EMAIL_NOT_VERIFIED) already have a
+    // friendly message and may carry a pending session for the resend UI.
+    // Only raw Firebase SDK errors need the Google error mapper.
+    if (rawCode && !rawCode.startsWith('auth/')) {
+      if (e instanceof Error) (e as GoogleSignInError).returnUrl = pending.returnUrl;
+      throw e;
+    }
+    const { GoogleAuthProvider } = await import('firebase/auth');
+    const error = rawCode
+      ? googleAuthError(e, (error) => googleCredentialFromError(GoogleAuthProvider, error), true)
+      : e;
+    if (error instanceof Error) (error as GoogleSignInError).returnUrl = pending.returnUrl;
+    throw error;
+  }
+}
+
+function sdkAuthError(e: unknown): Error {
+  const code = String((e as { code?: string })?.code || '');
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(code)) {
+    return toAuthError({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } });
+  }
+  if (code === 'auth/too-many-requests') {
+    return toAuthError({ error: { message: 'TOO_MANY_ATTEMPTS_TRY_LATER' } });
+  }
+  if (code === 'auth/user-disabled') {
+    return toAuthError({ error: { message: 'USER_DISABLED' } });
+  }
+  if (code === 'auth/network-request-failed') return new Error('Network unreachable — check the connection and try again.');
+  if (code === 'auth/credential-already-in-use') return new Error('This Google account is already linked to another CMC account. Sign in with that Google account instead.');
+  return e instanceof Error ? e : new Error('Could not complete account linking. Please try again.');
+}
+
+/** Link a Google credential only after the existing account owner proves
+ *  ownership with its password. The normal verified-email gate is re-checked
+ *  on a fresh token before any CMC session is persisted. */
+export async function linkGoogleAccountWithPassword(
+  email: string,
+  password: string,
+  credential: AuthCredential,
+  accountType?: AccountType,
+): Promise<FirebaseSession> {
+  const { getFirebaseAuth } = await import('./firebase');
+  const auth = await getFirebaseAuth();
+  if (!auth) throw new Error('Firebase is not configured.');
+  const normalizedEmail = email.trim().toLowerCase();
+  const {
+    signInWithEmailAndPassword,
+    linkWithCredential,
+    signOut,
+    sendEmailVerification: sendSdkEmailVerification,
+  } = await import('firebase/auth');
+  let passwordCredential: UserCredential;
+  try {
+    passwordCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+  } catch (e) {
+    throw sdkAuthError(e);
+  }
+  let linkedCredential: UserCredential;
+  try {
+    linkedCredential = await linkWithCredential(passwordCredential.user, credential);
+  } catch (e) {
+    await signOut(auth).catch(() => {});
+    throw sdkAuthError(e);
+  }
+
+  let idToken: string;
+  try {
+    idToken = await linkedCredential.user.getIdToken(true);
+    if (!tokenHasVerifiedEmail(idToken) && await requestLegacyEmailClaim(idToken)) {
+      idToken = await linkedCredential.user.getIdToken(true);
+    }
+  } catch (e) {
+    await signOut(auth).catch(() => {});
+    throw sdkAuthError(e);
+  }
+  if (!tokenHasVerifiedEmail(idToken)) {
+    try { await sendSdkEmailVerification(linkedCredential.user); } catch { /* UI explains the next step */ }
+    await signOut(auth).catch(() => {});
+    const error = toAuthError({ error: { message: 'EMAIL_NOT_VERIFIED' } });
+    error.message = 'Your password account still needs email verification. Open the verification link, then try Google again.';
+    throw error;
+  }
+
+  const claims = decodeIdTokenClaims(idToken);
+  const expiresAt = Number(claims.exp) * 1000 || Date.now() + 3600_000;
+  const session: FirebaseSession = {
+    idToken,
+    refreshToken: linkedCredential.user.refreshToken,
+    localId: linkedCredential.user.uid,
+    email: (typeof claims.email === 'string' && claims.email) || linkedCredential.user.email || normalizedEmail,
+    displayName: linkedCredential.user.displayName,
+    emailVerified: true,
+    expiresIn: Math.max(0, Math.round((expiresAt - Date.now()) / 1000)),
+    expiresAt,
+  };
   return finalizeAuthenticatedSession(session, accountType);
 }
 

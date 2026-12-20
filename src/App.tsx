@@ -23,7 +23,7 @@ import { retryImport } from './lib/lazyRetry';
 import { Sparkles, ArrowUp } from 'lucide-react';
 import { useMemberAuth } from './hooks/useMemberAuth';
 import { useFirebaseAuth } from './hooks/useFirebaseAuth';
-import { ensureFreshSession, restoreSession } from './lib/firebaseAuth';
+import { ensureFreshSession, getPendingGoogleRedirect, restoreSession } from './lib/firebaseAuth';
 import { AUTH_PROMPT_EVENT, type AuthPromptRequest } from './lib/authPrompt';
 import {
   currentRelativeUrl,
@@ -581,6 +581,19 @@ function AppBody() {
           );
         }
       }
+      // A full-page Google redirect returns to the same URL, which may not
+      // contain ?auth= at all. Reopen the membership dialog from the small
+      // pending handoff so Firebase's one-shot redirect result is consumed.
+      const pendingGoogle = getPendingGoogleRedirect();
+      if (pendingGoogle) {
+        setAuthInitialMode('sign-in');
+        setAuthAccountType(pendingGoogle.accountType);
+        setAuthContext('Finishing Google sign-in…');
+        setAuthReturnUrl(safeReturnUrl(pendingGoogle.returnUrl) ?? request.returnUrl);
+        setTeacherPassModalOpen(true);
+        return;
+      }
+
       if (!request.mode && !request.returnUrl) return;
 
       const openDialogFor = (req: AuthLinkRequest, fallbackMode?: 'sign-up' | 'sign-in', fallbackContext?: string) => {

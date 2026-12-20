@@ -1,22 +1,27 @@
 import './auth-glass.css';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import type { AuthCredential } from 'firebase/auth';
 import {
   ArrowRight, CheckCircle2, Clock, Eye, EyeOff, GraduationCap, KeyRound, LockKeyhole,
   Mail, School, ShieldCheck, Sparkles, User, X,
 } from 'lucide-react';
 import {
   clearPersistedSession,
+  completeGoogleRedirect,
   firebaseConfigured,
+  getPendingGoogleRedirect,
   isAdminUid,
+  linkGoogleAccountWithPassword,
   restoreSession,
   sendEmailVerification,
   sendPasswordReset,
   signInWithEmail,
-  signInWithGoogle,
   signUpWithEmail,
+  startGoogleRedirect,
   toRestoredSession,
   updateSessionAccountType,
   type FirebaseAuthError,
+  type GoogleSignInError,
   type RestoredSession,
 } from '../lib/firebaseAuth';
 import { navigateToReturnUrl, safeReturnUrl } from '../lib/authLinks';
@@ -79,6 +84,9 @@ export const TeacherPassModal = ({
   const [returning, setReturning] = useState(false);
   const [activeSession, setActiveSession] = useState<RestoredSession | null>(() => restoreSession());
   const [accountType, setAccountType] = useState<AccountType | null>(initialAccountType);
+  const [linkingCredential, setLinkingCredential] = useState<AuthCredential | null>(null);
+  const [linkingReturnUrl, setLinkingReturnUrl] = useState<string | null>(null);
+  const redirectPromiseRef = useRef<ReturnType<typeof completeGoogleRedirect> | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstControlRef = useRef<HTMLButtonElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -88,8 +96,84 @@ export const TeacherPassModal = ({
   /** Sign-in for an existing account whose type was never recorded. */
   const needsTypePrompt = mode === 'authenticated' && Boolean(activeSession?.needsAccountTypePrompt);
 
+  /** Shared welcome copy for both sign-in paths (password + Google). */
+  const welcomeFor = useCallback((session: RestoredSession): string => {
+    if (isAdminUid(session.localId)) {
+      return 'You\'re signed in as the site admin. Everything — Teacher Tools, answer keys, assignments, grading, assessment records — is unlocked across the whole site.';
+    }
+    if (session.role === 'teacher') {
+      return 'You\'re signed in as a verified teacher. Answer keys, Teacher Tools, the Resource Library and every download are unlocked.';
+    }
+    if (session.accountType === 'teacher') {
+      return session.isRevokedTeacher
+        ? 'Your teacher access was revoked by the site admin. Student access still works — contact the admin if you think this is a mistake.'
+        : `Your account is a Teacher account pending verification. Everything students get is unlocked now; teacher tools unlock once ${
+          eduEmail ? 'your email is verified' : 'the site admin approves your account'
+        }.`;
+    }
+    if (session.accountType === 'user') {
+      return 'You\'re signed in as a general user. Games, worksheets, tests and your score history are unlocked — explore them whenever you like.';
+    }
+    return 'You\'re signed in as a student. Worksheets, drills, tests and your score history are unlocked — explore them whenever you like.';
+  }, [eduEmail]);
+
+  /** Finish an authenticated transition and auto-return to any deep-linked
+   *  destination (such as a shared homework worksheet) so visitors never get
+   *  stuck on the welcome card waiting to spot a separate Continue button. */
+  const completeAuth = useCallback((restored: RestoredSession, returnTarget?: string | null) => {
+    setActiveSession(restored);
+    setMode('authenticated');
+    window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
+    const target = safeReturnUrl(returnTarget === undefined ? returnUrl : returnTarget);
+    if (target && !restored.needsAccountTypePrompt && !isAwaitingTeacherVerification(restored)) {
+      if (target.startsWith('#')) {
+        onClose();
+        navigateToReturnUrl(target);
+        return;
+      }
+      if (navigateToReturnUrl(target)) {
+        setReturning(true);
+        setMessage('Signed in — returning you to your page…');
+        return;
+      }
+    }
+    setReturning(false);
+    setMessage(welcomeFor(restored));
+  }, [onClose, returnUrl, welcomeFor]);
+
+  const showGoogleAuthError = useCallback((e: unknown, fallbackReturnUrl?: string | null) => {
+    const googleErr = e as GoogleSignInError;
+    const authErr = e as Partial<FirebaseAuthError>;
+    setLinkingCredential(null);
+    setLinkingReturnUrl(null);
+    if (authErr.code === 'EMAIL_NOT_VERIFIED') {
+      setError('');
+      setErrorCode(null);
+      setMode('check-email');
+      setMessage(googleErr.message || 'Please verify your email before signing in.');
+      return;
+    }
+    if (googleErr.code === 'auth/account-exists-with-different-credential' && googleErr.credential) {
+      setLinkingCredential(googleErr.credential);
+      setLinkingReturnUrl(googleErr.returnUrl ?? fallbackReturnUrl ?? null);
+      setMode('sign-in');
+      if (googleErr.email) setEmail(googleErr.email);
+      setError(googleErr.message);
+      setErrorCode(googleErr.code);
+      return;
+    }
+    setError(googleErr instanceof Error ? googleErr.message : 'Google sign-in failed. Please try again.');
+    setErrorCode(googleErr.code ?? null);
+  }, []);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setBusy(false);
+      setPassword('');
+      setLinkingCredential(null);
+      setLinkingReturnUrl(null);
+      return;
+    }
     setMode(initialMode);
     setMessage('');
     setError('');
@@ -98,7 +182,46 @@ export const TeacherPassModal = ({
     setPassword('');
     setActiveSession(restoreSession());
     setAccountType(initialAccountType);
+    setLinkingCredential(null);
+    setLinkingReturnUrl(null);
   }, [isOpen, initialMode, initialAccountType]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      redirectPromiseRef.current = null;
+      return;
+    }
+    const pending = getPendingGoogleRedirect();
+    // StrictMode runs effects twice in development. Reuse the same promise so
+    // Firebase's one-shot redirect result is consumed only once. Keep an
+    // in-flight promise even if Firebase cleared its handoff just before the
+    // promise handlers ran during a parent re-render.
+    let promise = redirectPromiseRef.current;
+    if (!promise && pending) {
+      promise = completeGoogleRedirect();
+      redirectPromiseRef.current = promise;
+    }
+    if (!promise) return;
+    let active = true;
+    setBusy(true);
+    void promise.then((result) => {
+      if (!active) return;
+      redirectPromiseRef.current = null;
+      if (!result) {
+        setError('Google sign-in did not complete. Please try again.');
+        setErrorCode(null);
+        return;
+      }
+      completeAuth(toRestoredSession(result.session), result.returnUrl);
+    }).catch((e: unknown) => {
+      if (!active) return;
+      redirectPromiseRef.current = null;
+      showGoogleAuthError(e, pending?.returnUrl ?? null);
+    }).finally(() => {
+      if (active) setBusy(false);
+    });
+    return () => { active = false; };
+  }, [isOpen, showGoogleAuthError, completeAuth]);
 
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
@@ -150,30 +273,6 @@ export const TeacherPassModal = ({
     const target = safeReturnUrl(returnUrl);
     onClose();
     if (target) navigateToReturnUrl(target);
-  };
-
-  /** Finish an authenticated transition and auto-return to any deep-linked
-   *  destination (such as a shared homework worksheet) so visitors never get
-   *  stuck on the welcome card waiting to spot a separate Continue button. */
-  const completeAuth = (restored: RestoredSession) => {
-    setActiveSession(restored);
-    setMode('authenticated');
-    window.dispatchEvent(new CustomEvent('cmc-auth-changed'));
-    const target = safeReturnUrl(returnUrl);
-    if (target && !restored.needsAccountTypePrompt && !isAwaitingTeacherVerification(restored)) {
-      if (target.startsWith('#')) {
-        onClose();
-        navigateToReturnUrl(target);
-        return;
-      }
-      if (navigateToReturnUrl(target)) {
-        setReturning(true);
-        setMessage('Signed in — returning you to your page…');
-        return;
-      }
-    }
-    setReturning(false);
-    setMessage(welcomeFor(restored));
   };
 
   const handleSignUp = async (event: FormEvent<HTMLFormElement>) => {
@@ -344,35 +443,64 @@ export const TeacherPassModal = ({
     }
   };
 
-  /** Shared welcome copy for both sign-in paths (password + Google). */
-  const welcomeFor = (session: RestoredSession): string => {
-    if (isAdminUid(session.localId)) {
-      return 'You\'re signed in as the site admin. Everything — Teacher Tools, answer keys, assignments, grading, assessment records — is unlocked across the whole site.';
-    }
-    if (session.role === 'teacher') {
-      return 'You\'re signed in as a verified teacher. Answer keys, Teacher Tools, the Resource Library and every download are unlocked.';
-    }
-    if (session.accountType === 'teacher') {
-      return session.isRevokedTeacher
-        ? 'Your teacher access was revoked by the site admin. Student access still works — contact the admin if you think this is a mistake.'
-        : `Your account is a Teacher account pending verification. Everything students get is unlocked now; teacher tools unlock once ${
-          eduEmail ? 'your email is verified' : 'the site admin approves your account'
-        }.`;
-    }
-    if (session.accountType === 'user') {
-      return 'You\'re signed in as a general user. Games, worksheets, tests and your score history are unlocked — explore them whenever you like.';
-    }
-    return 'You\'re signed in as a student. Worksheets, drills, tests and your score history are unlocked — explore them whenever you like.';
-  };
-
   const handleGoogleSignIn = async () => {
     resetFeedback();
+    setLinkingCredential(null);
+    setLinkingReturnUrl(null);
+    if (!firebaseConfigured) {
+      setError('Google sign-in is not configured yet. Add VITE_FIREBASE_API_KEY to your .env.local, then redeploy.');
+      return;
+    }
     setBusy(true);
     try {
-      const session = await signInWithGoogle(accountType ?? undefined);
-      completeAuth(toRestoredSession(session));
+      await startGoogleRedirect(accountType ?? undefined, returnUrl);
+      // A successful redirect leaves this page; the return trip is completed
+      // by the redirect effect above.
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Google sign-in failed. Please try again.');
+      showGoogleAuthError(e, returnUrl);
+    } finally {
+      // Some browsers resolve signInWithRedirect just before navigation. Do
+      // not leave the button disabled if the page remains visible.
+      setBusy(false);
+    }
+  };
+
+  const handleLinkGoogle = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    resetFeedback();
+    if (!linkingCredential) {
+      setError('Your Google sign-in session expired. Please try Google again.');
+      return;
+    }
+    if (!firebaseConfigured) {
+      setError('Account linking is not configured yet. Add VITE_FIREBASE_API_KEY to your .env.local, then redeploy.');
+      return;
+    }
+    setBusy(true);
+    const target = linkingReturnUrl;
+    try {
+      const session = await linkGoogleAccountWithPassword(
+        email,
+        password,
+        linkingCredential,
+        accountType ?? undefined,
+      );
+      setLinkingCredential(null);
+      setLinkingReturnUrl(null);
+      setPassword('');
+      completeAuth(toRestoredSession(session), target);
+    } catch (e) {
+      const authErr = e as FirebaseAuthError;
+      if (authErr.code === 'EMAIL_NOT_VERIFIED') {
+        setLinkingCredential(null);
+        setLinkingReturnUrl(null);
+        setMode('check-email');
+        setMessage(authErr.message);
+        setError('');
+        return;
+      }
+      setError(authErr instanceof Error ? authErr.message : 'Could not link Google. Check your password and try again.');
+      setErrorCode(authErr.code ?? null);
     } finally {
       setBusy(false);
     }
@@ -382,6 +510,8 @@ export const TeacherPassModal = ({
     resetFeedback();
     setMode(nextMode);
     setPassword('');
+    setLinkingCredential(null);
+    setLinkingReturnUrl(null);
   };
 
   const handleBackdropKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -490,7 +620,28 @@ export const TeacherPassModal = ({
           </form>
         )}
 
-        {mode === 'sign-in' && (
+        {mode === 'sign-in' && linkingCredential && (
+          <form onSubmit={handleLinkGoogle} className="mt-5 space-y-4">
+            <div className="rounded-xl border border-amber-200/20 bg-amber-100/[0.06] p-3">
+              <p className="text-sm font-semibold text-amber-50">Link Google to your existing account</p>
+              <p className="mt-1 text-xs leading-relaxed text-amber-100/80">
+                We found a password account for <strong>{email || 'this email'}</strong>. Enter its password to prove you own it. We will not ask for or store your Google password.
+              </p>
+            </div>
+            <label className="block text-xs font-semibold text-slate-300">Email address
+              <span className="relative mt-1.5 block"><Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" /><input value={email} onChange={(event) => setEmail(event.target.value)} required type="email" maxLength={254} autoComplete="email" className="w-full rounded-lg border border-slate-700 bg-slate-950 py-3 pr-3 pl-9 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/15" placeholder="you@example.com" /></span>
+            </label>
+            <label className="block text-xs font-semibold text-slate-300">Existing account password
+              <span className="relative mt-1.5 block"><LockKeyhole className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" /><input value={password} onChange={(event) => setPassword(event.target.value)} required type={showPassword ? 'text' : 'password'} autoComplete="current-password" className="w-full rounded-lg border border-slate-700 bg-slate-950 py-3 pr-12 pl-9 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/15" placeholder="Your existing CMC password" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-500 hover:text-white">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span>
+            </label>
+            <button disabled={busy} type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-teal-200 px-5 py-3 text-sm font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">
+              {busy ? 'Verifying and linking…' : 'Verify password and link Google'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => switchMode('sign-in')} className="w-full text-center text-xs text-cyan-200 hover:text-white">Cancel and use password sign-in</button>
+          </form>
+        )}
+
+        {mode === 'sign-in' && !linkingCredential && (
           <form onSubmit={handleSignIn} className="mt-5 space-y-4">
             <div className="rounded-xl border border-slate-700/70 bg-slate-950/60 p-3">
               <AccountTypePicker value={accountType} onChange={setAccountType} disabled={busy} label="Signing in as a… (optional)" />
@@ -611,6 +762,13 @@ export const TeacherPassModal = ({
                 </button>
                 <button type="button" onClick={() => switchMode('reset')} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10">
                   Forgot password?
+                </button>
+              </div>
+            )}
+            {errorCode === 'auth/account-exists-with-different-credential' && !linkingCredential && mode === 'sign-in' && (
+              <div className="mt-2">
+                <button type="button" onClick={() => switchMode('sign-in')} className="inline-flex items-center gap-1.5 rounded-md border border-cyan-200/30 bg-cyan-200/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 transition hover:bg-cyan-200/20">
+                  Use email and password instead <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </button>
               </div>
             )}
