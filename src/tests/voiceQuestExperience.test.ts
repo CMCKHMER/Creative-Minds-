@@ -104,7 +104,7 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
   });
 
   it('loads transparent 2.5D sprite sheets for the Explorer, Elder Vanna, Teacher Leakhena, and Sopheak', () => {
-    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp', 'leakhena-sheet.webp', 'sopheak-sheet.webp']) {
+    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp', 'leakhena-sheet.webp']) {
       const image = readFileSync(resolve(publicDir, 'images/voice-quest-rpg', file));
       expect(image.subarray(0, 4).toString()).toBe('RIFF');
       expect(image.subarray(8, 12).toString()).toBe('WEBP');
@@ -113,8 +113,15 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(rpgJs).toContain("explorer: './images/voice-quest-rpg/explorer-sheet.webp'");
     expect(rpgJs).toContain("vanna: './images/voice-quest-rpg/vanna-sheet.webp'");
     expect(rpgJs).toContain("leakhena: './images/voice-quest-rpg/leakhena-sheet.webp'");
-    expect(rpgJs).toContain("sopheak: './images/voice-quest-rpg/sopheak-sheet.webp'");
-    expect(rpgJs).toContain('const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2 }');
+    expect(rpgJs).toContain("sopheak: './images/voice-quest-rpg/sopheak-sheet.png'");
+    expect(rpgJs).toContain('CHARACTER_SPRITE_COLUMNS = {');
+    for (const entry of ['explorer: 4', 'vanna: 4', 'leakhena: 4', 'sopheak: 4', 'dara: 4', 'maly: 4', 'rithy: 4', 'bopha: 4', 'channary: 4']) {
+      expect(rpgJs).toContain(entry);
+    }
+    for (const file of ['sopheak-sheet.png', 'dara-sheet.png', 'maly-sheet.png', 'rithy-sheet.png', 'bopha-sheet.png', 'channary-sheet.png']) {
+      expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg', file))).toBe(true);
+      expect(rpgJs).toContain(`voice-quest-rpg/${file}`);
+    }
     expect(rpgJs).toContain('CHARACTER_SPRITE_PATHS[npc.id] ? npc.id : null');
     expect(rpgJs).toContain('drawRpgCharacterSprite');
     expect(rpgJs).toContain('sprite.naturalWidth / columns');
