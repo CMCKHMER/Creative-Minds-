@@ -369,8 +369,181 @@
 
 #toefl-junior-assessments .cmc-assessment-tab,
 #toefl-junior-assessments .cmc-assessment-open {
+  min-width: var(--cmc-touch-target, 44px);
   min-height: var(--cmc-touch-target, 44px);
   white-space: normal;
+}
+
+/* Learning destinations -------------------------------------------------- */
+#resources .mt-14 > button {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+
+#firebase-dashboard .cmcdc-cta,
+#firebase-dashboard button[aria-label],
+#firebase-dashboard form button,
+#firebase-dashboard .mb-6.flex.flex-wrap > div.flex > div > button {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+#firebase-dashboard .mt-2.grid.gap-2 > input,
+#firebase-dashboard .mt-2.flex.flex-wrap > input {
+  min-width: 0;
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+#firebase-dashboard .mb-6.flex.flex-wrap > div.flex {
+  flex-wrap: wrap;
+}
+
+#firebase-dashboard .mb-6.flex.flex-wrap > div.flex > div {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+#daily-assessment,
+#toefl-ibt-mock,
+#toefl-itp-planner {
+  overflow-wrap: anywhere;
+}
+
+#daily-assessment a,
+#toefl-ibt-mock a,
+#toefl-itp-planner a {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+:is(#daily-assessment, #toefl-ibt-mock, #toefl-itp-planner) > .relative.mx-auto.grid > div:last-child {
+  min-width: 0;
+}
+
+:is(#daily-assessment, #toefl-ibt-mock, #toefl-itp-planner) :is(.cmc-daily-assessment__preview-head, div.flex.items-center.justify-between.gap-4.border-b) {
+  flex-wrap: wrap;
+}
+
+.cmc-dock {
+  /* Keep the existing Quick Links and Scroll to top actions in document flow.
+     A fixed dock covers filters, cards, and footer links while the page scrolls. */
+  position: static;
+  width: max-content;
+  margin: 12px 12px 12px auto;
+  pointer-events: none;
+}
+
+.cmc-dock > button {
+  pointer-events: auto;
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-dock > button[aria-label='Scroll to top'] {
+  flex: 0 0 var(--cmc-touch-target, 44px);
+  width: var(--cmc-touch-target, 44px);
+  min-width: var(--cmc-touch-target, 44px);
+  padding: 0;
+}
+
+.cmc-atlas-entry {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+/* Open account and mobile menus use the same touch target as the header. */
+.cmc-app .cmc-account-menu :is(button, a),
+.cmc-app .cmc-mobile-menu :is(button, a) {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-app .cmc-account-menu a,
+.cmc-app .cmc-mobile-menu a {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 639px) {
+  /* The account button sits 55px from the viewport edge beside the mobile
+     menu button. Offset the dropdown by the same 43px and use the full
+     available width so its left edge never falls off a 320px phone. */
+  .cmc-app .cmc-account-menu {
+    right: -43px;
+    width: calc(100vw - 24px);
+    max-width: none;
+  }
+}
+
+/* Keep all header destinations reachable without making the logo disappear.
+   The primary row remains a compact, independently scrollable region. */
+.cmc-nav .cmc-nav-actions,
+.cmc-nav .cmc-nav-brand {
+  flex-shrink: 0;
+}
+
+.cmc-nav .cmc-nav-actions > .cmc-nav-search,
+.cmc-nav .cmc-nav-actions > button[aria-label^='Switch to '],
+.cmc-nav .cmc-nav-actions > button[title='View student experience demo'],
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'],
+.cmc-nav .cmc-nav-actions > .cmc-nav-signup,
+.cmc-nav .cmc-nav-brand > button {
+  min-width: var(--cmc-touch-target, 44px);
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] {
+  min-height: var(--cmc-touch-target, 44px) !important;
+}
+
+.cmc-nav .cmc-nav-primary .cmc-nav-link {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-nav .cmc-nav-brand > a {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span:first-of-type {
+  flex: none;
+}
+
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span[data-cmc-badge],
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > svg {
+  flex: none;
+}
+
+@media (max-width: 639px) {
+  .cmc-nav > .max-w-7xl { padding-inline: 8px; }
+  .cmc-nav .cmc-nav-row { row-gap: 4px; }
+  .cmc-nav .cmc-nav-brand { gap: 6px; }
+  .cmc-nav .cmc-nav-brand > a > :first-child {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .cmc-nav .cmc-nav-actions { gap: 4px; }
+
+  .cmc-nav .cmc-nav-actions > .cmc-nav-search,
+  .cmc-nav .cmc-nav-actions > button[aria-label^='Switch to '] {
+    width: var(--cmc-touch-target, 44px);
+    height: var(--cmc-touch-target, 44px);
+    padding: 0;
+  }
+
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] {
+    gap: 4px;
+    padding-inline: 6px !important;
+    font-size: .68rem;
+  }
+
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span[data-cmc-badge] {
+    padding-inline: 4px;
+    font-size: 8px;
+  }
+
+  .cmc-nav-primary {
+    max-width: 100%;
+    padding-inline: 2px;
+  }
+
+  .cmc-standalone-shell {
+    padding-bottom: 72px;
+  }
 }
 
 /* Grade and program cards ------------------------------------------------ */
@@ -394,6 +567,10 @@
 }
 
 @media (max-width: 767px) {
+  #firebase-dashboard .mt-2.grid.gap-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .cmc-resource-header,
   .cmc-resource-search {
     max-width: none;
@@ -447,5 +624,48 @@
   .cmc-grade-grid,
   .cmc-program-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 400px) {
+  /* These selectors intentionally outrank the older compact-header rules in
+     holographic-theme.css; the visual logo can shrink, the hit area cannot. */
+  .cmc-app .cmc-nav .cmc-nav-row > .cmc-nav-brand > button {
+    width: var(--cmc-touch-target, 44px) !important;
+    min-width: var(--cmc-touch-target, 44px) !important;
+  }
+
+  .cmc-app .cmc-nav .cmc-nav-brand > a {
+    width: var(--cmc-touch-target, 44px);
+    min-width: var(--cmc-touch-target, 44px);
+    min-height: var(--cmc-touch-target, 44px);
+    justify-content: center;
+  }
+}
+
+@media (max-width: 350px) {
+  .cmc-app .cmc-nav .cmc-nav-brand > a {
+    gap: 0;
+  }
+
+  .cmc-app .cmc-nav .cmc-nav-brand > a > :first-child {
+    width: 38px !important;
+    height: 38px !important;
+  }
+}
+
+@media (max-width: 379px) {
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span[data-cmc-badge] {
+    display: none;
+  }
+
+  .cmc-nav .cmc-nav-signup {
+    width: var(--cmc-touch-target, 44px);
+    min-width: var(--cmc-touch-target, 44px);
+    padding-inline: 0 !important;
+  }
+
+  .cmc-nav .cmc-nav-signup > span {
+    display: none;
   }
 }

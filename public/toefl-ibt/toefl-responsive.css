@@ -46,6 +46,26 @@
   flex-wrap: wrap;
 }
 
+/* Global navigation and the primary dashboard actions remain comfortably
+   tappable even when the older inline dimensions are smaller. */
+#cmc-back-btn,
+#themeToggle,
+#cmc-share-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#dashboard-screen .glass-frame button,
+#next-step-banner > button {
+  min-height: 44px;
+}
+
+html[data-theme='light'] #cmc-role-badge {
+  color: #0e7490 !important;
+  background: rgba(8, 145, 178, .1) !important;
+  border-color: rgba(8, 145, 178, .35) !important;
+}
+
 .toefl-logo-text,
 .toefl-logo-text h1,
 .toefl-logo-text p {

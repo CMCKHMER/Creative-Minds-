@@ -2,18 +2,39 @@
    Activity copy and destinations stay intact; only responsive flow and touch
    sizing change. Theme tokens and card motion remain in index.html. */
 
-/* Regular week cards are narrow even on desktop. Two activity columns there
-   leave no room for an icon, a complete label and two actions. */
+/* Use the available planner width without changing the existing content or
+   card design. Medium screens get two readable columns; large screens can
+   retain three columns with room for the complete activity names. */
+.bp-content { max-width: 1152px; }
+
+#weekly-study-plan #schedule-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+
 #weekly-study-plan #schedule-grid .drill-grid {
   grid-template-columns: minmax(0, 1fr);
 }
 
+@media (min-width: 1280px) {
+  .bp-content { max-width: 1280px; }
+  #weekly-study-plan #schedule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1600px) {
+  .bp-content { max-width: 1536px; }
+  #weekly-study-plan #schedule-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Keep the original grid as the small-screen fallback. Above phone widths,
+   let the activity and its actions wrap as a unit instead of compressing the
+   label into the space left by two fixed controls. */
 #weekly-study-plan .bp-test-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
   width: 100%;
+  min-width: 0;
 }
 
 #weekly-study-plan .drill-btn {
@@ -23,9 +44,11 @@
   align-items: flex-start;
 }
 
-/* The original two-line clamp hides the full activity name on small cards. */
+/* The label must grow into the available flex space. Without this, its
+   intrinsic width wins and long activity names wrap unnecessarily. */
 #weekly-study-plan .drill-btn .btn-label,
 html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label {
+  flex: 1 1 auto;
   display: block;
   overflow: visible;
   -webkit-box-orient: initial;
@@ -46,6 +69,21 @@ html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label {
   height: 44px;
 }
 
+@media (min-width: 521px) {
+  #weekly-study-plan .bp-test-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #weekly-study-plan .drill-btn {
+    flex: 1 0 220px;
+    width: auto;
+    max-width: 100%;
+  }
+}
+
 #weekly-study-plan .bp-featured-header,
 #weekly-study-plan .week-card > .flex.items-center.justify-between {
   min-width: 0;
@@ -64,6 +102,30 @@ html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label {
 
 #planner-resources .grid > .glass :is(h3, p, a) {
   overflow-wrap: break-word;
+}
+
+/* Interactive controls retain a 44px pointer target without enlarging the
+   purely decorative hero status elements. */
+.bp-topbtn,
+.theme-toggle,
+#weekly-study-plan .filter-btn,
+#weekly-study-plan .bp-live-results,
+.bp-hero-video-pill,
+#bpHeroReplay,
+#bp-share-modal :is(button, input) {
+  min-height: 44px;
+}
+
+.theme-toggle,
+#bpHeroReplay,
+#bp-share-modal #bp-modal-x {
+  width: 44px;
+  min-width: 44px;
+}
+
+#bp-share-modal #bp-code-gen,
+#bp-share-modal #bp-copy {
+  min-height: 44px;
 }
 
 @media (max-width: 1023px) {
@@ -94,20 +156,25 @@ html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label {
   /* Give the activity name the full row, then place its two actions below it.
      This avoids shrinking a long label to make room for icon-only controls. */
   #weekly-study-plan .bp-test-row {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) 44px 44px;
-    row-gap: 6px;
+    align-items: start;
+    gap: 6px 8px;
   }
 
   #weekly-study-plan .drill-btn {
     grid-column: 1 / -1;
+    width: 100%;
   }
 
   #weekly-study-plan .bp-share {
     grid-column: 2;
+    grid-row: 2;
   }
 
   #weekly-study-plan .bp-results {
     grid-column: 3;
+    grid-row: 2;
   }
 
   /* Let the top controls scroll with the hero instead of covering the weekly
@@ -126,6 +193,13 @@ html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label {
   .theme-toggle {
     top: 20px !important;
     right: 172px !important;
+  }
+
+  .bp-topbtn,
+  #weekly-study-plan .filter-btn,
+  #weekly-study-plan .bp-live-results,
+  #bp-share-modal :is(button, input) {
+    min-height: 44px;
   }
 
   #cmc-role-badge {
