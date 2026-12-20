@@ -59,7 +59,10 @@ describe('repository: one question count per test, everywhere', () => {
     const hub = readFileSync(resolve(PLANNER, 'index.html'), 'utf8');
     expect(hub).toContain('data-live-results="true"');
     expect(hub).toContain('#live-results');
-    expect(hub).toContain('window.location.href=liveResultsUrl(file)');
+    // Private drills share from the planner itself: the share chip opens the
+    // one-time-assignment pane (same test_assignments flow as the dashboard)
+    // instead of redirecting to the dashboard first.
+    expect(hub).toContain('id="bp-pane-assign"');
     expect(hub).not.toContain("query('invite_attempts'");
     expect(hub).not.toContain('bp-results-wrap');
     expect(hub).toContain('test-counts.json');
@@ -97,7 +100,7 @@ describe('the planner does not hand out the same test twice', () => {
   // Parallel Structure" and "Level 9b Parallel Structure" — two pages with
   // the same 20 questions.
   it('no two tests on the planner have exactly the same questions', () => {
-    expect(listed.length).toBe(46);
+    expect(listed.length).toBe(47);
     const seen = new Map<string, string>();
     const twice: string[] = [];
     for (const file of new Set(listed)) {

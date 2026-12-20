@@ -34,7 +34,7 @@ const LEGACY_PRIVATE_PAGE_SLUGS = [
   '9a-w2-orientation', '9a-w3-listening', '9a-w4-grammar', '9a-w5-reading', '9a-w6-listening', '9a-w7-grammar', '9a-w8-reading',
   '9b-w2-grammar', '9b-w3-listening', '9b-w4-reading', '9b-w5-grammar', '9b-w6-listening', '9b-w7-reading', '9b-w8-grammar',
   'business-listening', 'diagnostic', 'grammar', 'inference-listening',
-  'isec1-w3-grammar', 'isec1-w4-reading',
+  'isec1-w3-grammar', 'isec1-w4-reading', 'isec1-w6-politeness',
   'isec2-w2-listening', 'isec2-w2-matching', 'isec2-w3-grammar', 'isec2-w3-paraphrase', 'isec2-w4-inference', 'isec2-w4-reading',
   'isec2-w5-grammar', 'isec2-w5-listening', 'isec2-w6-grammar', 'isec2-w6-tone', 'isec2-w7-bionics', 'isec2-w7-reading',
   'isec2-w8-ai', 'isec2-w8-recap',

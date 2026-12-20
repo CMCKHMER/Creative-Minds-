@@ -90,6 +90,7 @@ export const PLANNER_WEEKS: readonly PlannerWeek[] = [
     { slug: '9b-w6-listening', label: 'L9b: Note-Taking Techniques' },
     { slug: '9a-w6-listening', label: 'L9a: Dialogue Analysis' },
     { slug: 'isec2-w6-grammar', label: 'ISEC II C2 Grammar' },
+    { slug: 'isec1-w6-politeness', label: 'ISEC I Grammar: Politeness & Modal Clarity' },
     ],
   },
   {
