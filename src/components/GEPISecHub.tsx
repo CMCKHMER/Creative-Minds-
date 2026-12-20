@@ -98,7 +98,7 @@ export function GEPISecHub() {
         </header>
         </Reveal>
 
-        <Reveal stagger className="mt-10 grid gap-5 lg:grid-cols-2">
+        <Reveal stagger className="cmc-program-grid mt-10 grid gap-5 lg:grid-cols-2">
           {PROGRAMS.map((program) => {
             const isAvailable = program.status === 'available' && program.resources.length > 0;
             const isCyan = program.color === 'cyan';

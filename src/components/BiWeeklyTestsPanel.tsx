@@ -531,7 +531,7 @@ export const BiWeeklyTestsPanel: React.FC<{
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/25 bg-cyan-200/10 text-cyan-100"><ClipboardList className="h-5 w-5" /></span>
           <div>
             <h3 className="font-[var(--font-display)] text-lg font-bold text-white">Bi-Weekly Tests</h3>
-            <p className="text-[11px] text-slate-400">Every drill is assigned through the private-assignment panel above — there is no public page and no invite link anywhere. The picker below mirrors the bi-weekly planner exactly and stays for viewing results of links sent before the migration.</p>
+            <p className="text-[11px] text-slate-400">Private-assignment drills use the panel above — there is no invite link. The four Week 7 direct HTML previews remain verified-teacher-only. The picker mirrors the planner’s private-assignment drills and stays for viewing results of links sent before the migration.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

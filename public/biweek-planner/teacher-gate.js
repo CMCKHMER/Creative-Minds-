@@ -64,8 +64,8 @@
     var domain = (String(email || '').split('@')[1] || '').toLowerCase();
     return SCHOOL_DOMAINS.indexOf(domain) !== -1 ? 'teacher' : 'student';
   }
-  /** Decode the `email_verified` claim of an ID token (no network call). */
-  function tokenVerified(token) {
+  /** Decode an ID token payload (no network call). */
+  function tokenClaims(token) {
     try {
       var payload = String(token || '').split('.')[1] || '';
       var padded = payload.replace(/-/g, '+').replace(/_/g, '/');
@@ -73,9 +73,15 @@
       var json = decodeURIComponent(atob(padded).split('').map(function (c) {
         return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
       }).join(''));
-      var claim = JSON.parse(json).email_verified;
-      return typeof claim === 'boolean' ? claim : null;
+      return JSON.parse(json);
     } catch (e) { return null; }
+  }
+  function tokenVerified(claims) {
+    var claim = claims && claims.email_verified;
+    return typeof claim === 'boolean' ? claim : null;
+  }
+  function tokenExpired(claims) {
+    return Boolean(claims && typeof claims.exp === 'number' && claims.exp * 1000 <= Date.now());
   }
   /**
    * VERIFIED teacher only (Nov 2026): the role written by the app's
@@ -86,18 +92,23 @@
    */
   function isTeacher() {
     var token = ls('cmc-student-token');
-    if (!token) return false; // no Firebase session at all
-    var claimed = tokenVerified(token);
+    var uid = ls('cmc-student-uid') || '';
+    if (!token || !uid) return false; // no complete Firebase session
+    var claims = tokenClaims(token);
+    if (!claims || tokenExpired(claims)) return false;
+    var tokenUid = String(claims.user_id || claims.sub || '');
+    if (tokenUid && tokenUid !== uid) return false;
+    var claimed = tokenVerified(claims);
     var verified = claimed === null ? ls('cmc-student-verified') === '1' : claimed;
     if (!verified) return false;
-    var uid = ls('cmc-student-uid') || '';
-    if (uid === '5iLvnjzmV8QY7WFZhyTq6PIgcI63') return true; // site owner
     var role = ls('cmc-student-role') || detectRoleFromEmail(ls('cmc-student-email'));
     if (role !== 'teacher') return false;
-    // `cmc-teacher-verified` is '0' for a pending/revoked teacher on the new
-    // session shape; older sessions have no key and fall back to the role.
+    // Sharing requires an explicit verified-teacher grant. Do not treat a
+    // missing flag on an old session as verification: the role can be
+    // self-declared or stale, while Firestore still decides the actual write.
+    // The site owner uses this same resolved grant; there is no UID bypass.
     var flag = ls('cmc-teacher-verified');
-    return flag === null || flag === '' || flag === '1';
+    return flag === '1';
   }
   // Student share links (?invite=CODE) are honoured for SIGNED-IN accounts
   // only — student-invite.js shows a sign-up card to guests.
@@ -106,8 +117,17 @@
   // window.CMC_INVITE_OK when the URL carries a valid ?invite=<teacher-code>
   // — students arriving through a teacher's share link are let through and
   // student-invite.js runs its own name/ID entry gate instead.
-  window.CMC_TEACHER_GATE_OK = isTeacher() || window.CMC_INVITE_OK === true;
-  if (window.CMC_TEACHER_GATE_OK) return; // teacher — page runs normally
+  // Keep the verified-teacher decision separate from the student invite
+  // exception. A student with ?invite= may open a test, but must never gain
+  // the planner's teacher sharing controls.
+  window.CMC_VERIFIED_TEACHER = isTeacher();
+  window.CMC_TEACHER_GATE_OK = window.CMC_VERIFIED_TEACHER || window.CMC_INVITE_OK === true;
+  if (window.CMC_TEACHER_GATE_OK) {
+    // Even an unlocked page must notice a later revocation/sign-out. The
+    // watcher is hoisted below and reloads when the verified state changes.
+    watchSession();
+    return; // teacher or invited student — page runs normally
+  }
 
   /* ── 2. Lock the page before first paint ───────────────────────────── */
   var LOCK_CLASS = 'cmc-teacher-gate-locked';
@@ -186,14 +206,20 @@
          writes; focus/visibility/pageshow cover same-tab restores. ─────── */
   function recheck() {
     var now = isTeacher();
-    if (now !== window.CMC_TEACHER_GATE_OK) { window.location.reload(); }
+    var gateOk = now || window.CMC_INVITE_OK === true;
+    if (now !== window.CMC_VERIFIED_TEACHER || gateOk !== window.CMC_TEACHER_GATE_OK) {
+      window.location.reload();
+    }
   }
-  window.addEventListener('focus', recheck);
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) recheck();
-  });
-  window.addEventListener('pageshow', recheck); // bfcache restores
-  window.addEventListener('storage', function (e) {
-    if (e.key && e.key.indexOf('cmc-student-') === 0) recheck();
-  });
+  function watchSession() {
+    window.addEventListener('focus', recheck);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) recheck();
+    });
+    window.addEventListener('pageshow', recheck); // bfcache restores
+    window.addEventListener('storage', function (e) {
+      if (e.key && (e.key.indexOf('cmc-student-') === 0 || e.key.indexOf('cmc-teacher-') === 0 || e.key === 'cmc-account-type')) recheck();
+    });
+  }
+  watchSession();
 })();

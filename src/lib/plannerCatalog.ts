@@ -1,6 +1,6 @@
 // Mirror of the bi-weekly planner schedule (public/biweek-planner/index.html,
-// WEEKS data) — the single source of truth for which drills exist and what
-// they are called on the planner page.
+// WEEKS data) — the single source of truth for which private-assignment
+// drills exist and what they are called on the planner page.
 //
 // The dashboard dropdowns (PrivateAssignmentPanel and the BiWeeklyTestsPanel
 // picker) render THIS catalog — grouped by planner week, in planner order,
@@ -8,9 +8,9 @@
 // bi-weekly planner. src/tests/biweekSchedule.test.ts re-reads the planner
 // page and fails if this file ever drifts from it (slug, order or label).
 //
-// PDF reference sheets on the planner (isec1-w6-politeness.pdf, the four
-// Week 7 reading PDFs, …) are not scored tests: they stay planner-only
-// downloads and are intentionally absent here.
+// PDF reference sheets and direct-HTML conversions marked directHtml are not
+// private-assignment drills: they stay planner-only links and are intentionally
+// absent from this dropdown catalog.
 
 export interface PlannerDrill {
   /** Slug without extension — matches tests/private/<slug>.html and test-counts.json. */
@@ -113,7 +113,7 @@ export const PLANNER_WEEKS: readonly PlannerWeek[] = [
   },
 ];
 
-/** Every scored drill on the bi-weekly planner, in planner order. */
+/** Every private-assignment drill on the bi-weekly planner, in planner order. */
 export const PLANNER_DRILLS: readonly PlannerDrill[] = PLANNER_WEEKS.flatMap((week) => week.drills);
 
 export const PLANNER_DRILL_SLUGS: readonly string[] = PLANNER_DRILLS.map((drill) => drill.slug);

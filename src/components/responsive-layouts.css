@@ -1,0 +1,671 @@
+/*
+ * Final responsive layout layer.
+ *
+ * This file intentionally changes flow, spacing and wrapping only. Colour,
+ * contrast, card motion and the data-keep-dark boundaries stay with their
+ * existing owners. It is imported after the theme layers from main.tsx.
+ * The shared 4/8/12/16/20/24/32/40/48px scale is in cmc-system.css.
+ */
+
+.cmc-app :is(.cmc-page-body, .cmc-world-panel--page, .cmc-section, .cmc-card, .cmc-glass, .cmc-page-card, .cmc-assessment-module) {
+  min-width: 0;
+}
+
+.cmc-app .cmc-page-body :is(p, li, label) {
+  overflow-wrap: break-word;
+}
+
+.cmc-app :is(.cmc-hero-actions, .cmc-page-bar-steps, .cmc-page-bar > div) {
+  flex-wrap: wrap;
+}
+
+.cmc-app .cmc-page-bar > div {
+  gap: var(--cmc-gap-12, 12px);
+}
+
+.cmc-app .cmc-page-bar-back,
+.cmc-app .cmc-page-bar-steps a,
+.cmc-app .cmc-page-more-all {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+/* Neighbouring-page cards use one readable column on narrow screens instead
+   of hiding their descriptions to make two cramped cards fit. */
+.cmc-app:not([data-route='home']) .cmc-page-more .cmc-directory-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--cmc-gap-16, 16px);
+}
+
+.cmc-app:not([data-route='home']) .cmc-page-card {
+  min-height: 160px;
+  padding: var(--cmc-card-padding, 20px);
+}
+
+.cmc-app:not([data-route='home']) .cmc-page-card-top {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--cmc-gap-12, 12px);
+  padding-right: 24px;
+}
+
+.cmc-app:not([data-route='home']) .cmc-page-card-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.cmc-app:not([data-route='home']) .cmc-page-card-title {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.cmc-app:not([data-route='home']) .cmc-page-card-blurb {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* Resource library ------------------------------------------------------- */
+#resources > .max-w-7xl {
+  padding-inline: var(--cmc-layout-gutter, clamp(16px, 4vw, 32px));
+}
+
+.cmc-resource-header {
+  gap: var(--cmc-gap-24, 24px) !important;
+  margin-bottom: var(--cmc-gap-32, 32px) !important;
+}
+
+.cmc-resource-header > div:first-child {
+  max-width: var(--cmc-reading-measure, 68ch);
+}
+
+.cmc-resource-search {
+  flex: 0 1 320px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.cmc-resource-search input {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+/* Filters wrap into a useful grid on phones; the previous horizontal strip
+   put off-screen buttons beyond the viewport without a visible affordance. */
+.cmc-resource-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--cmc-gap-8, 8px);
+  overflow: visible;
+  padding-bottom: 0;
+  margin-bottom: var(--cmc-gap-24, 24px);
+}
+
+.cmc-resource-filters button {
+  min-height: var(--cmc-touch-target, 44px);
+  white-space: normal;
+}
+
+.cmc-resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: stretch;
+  gap: var(--cmc-gap-24, 24px);
+}
+
+.cmc-resource-card {
+  min-width: 0;
+  min-height: 100%;
+  padding: var(--cmc-card-padding, 24px);
+  gap: var(--cmc-gap-16, 16px);
+}
+
+.cmc-resource-card > div:first-child {
+  min-width: 0;
+}
+
+.cmc-resource-card-top {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cmc-gap-8, 8px);
+  margin-bottom: var(--cmc-gap-12, 12px);
+}
+
+/* Keep the complete assignment context available on small screens. */
+.cmc-resource-card h3,
+.cmc-resource-card p {
+  display: block;
+  overflow: visible;
+  -webkit-box-orient: initial;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.cmc-resource-card h3 {
+  line-height: 1.4;
+}
+
+.cmc-resource-card p {
+  line-height: 1.65;
+}
+
+.cmc-resource-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--cmc-gap-12, 12px);
+  padding-top: var(--cmc-gap-16, 16px);
+}
+
+.cmc-resource-actions button {
+  min-height: var(--cmc-touch-target, 44px);
+  white-space: normal;
+  text-align: left;
+}
+
+.cmc-resource-actions button:last-child {
+  margin-left: auto;
+}
+
+.cmc-resource-empty {
+  padding: var(--cmc-gap-32, 32px) !important;
+}
+
+/* Assignment preview ----------------------------------------------------- */
+.cmc-assignment-overlay {
+  padding: clamp(8px, 2vw, 16px);
+}
+
+.cmc-assignment-dialog {
+  width: min(100%, 72rem);
+  max-height: calc(100dvh - 16px);
+}
+
+.cmc-assignment-dialog > header {
+  gap: var(--cmc-gap-16, 16px);
+  padding: var(--cmc-card-padding, 20px) var(--cmc-gap-24, 24px);
+}
+
+.cmc-assignment-dialog > header h2 {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.cmc-assignment-dialog > header > button {
+  width: var(--cmc-touch-target, 44px);
+  height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-assignment-dialog [role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cmc-gap-4, 4px);
+  max-width: 100%;
+}
+
+.cmc-assignment-dialog [role='tab'] {
+  min-height: var(--cmc-touch-target, 44px);
+  white-space: normal;
+}
+
+.cmc-assignment-dialog #assignment-tab-panel {
+  padding: var(--cmc-card-padding, 24px);
+}
+
+.cmc-assignment-dialog .assignment-paper {
+  width: 100%;
+  max-width: 48rem;
+  padding: clamp(20px, 4vw, 32px);
+}
+
+.cmc-assignment-dialog .assignment-paper :is(h3, h4, p, li) {
+  overflow-wrap: break-word;
+}
+
+.cmc-assignment-dialog > footer {
+  gap: var(--cmc-gap-12, 12px);
+}
+
+.cmc-assignment-dialog > footer > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cmc-gap-8, 8px);
+  width: 100%;
+}
+
+.cmc-assignment-dialog > footer button {
+  flex: 1 1 220px;
+  min-height: var(--cmc-touch-target, 44px);
+  white-space: normal;
+}
+
+/* Firebase command center ------------------------------------------------ */
+#firebase-dashboard > .relative.z-10,
+#firebase-dashboard > section.max-w-7xl {
+  padding-inline: var(--cmc-layout-gutter, clamp(16px, 4vw, 32px));
+}
+
+#firebase-dashboard .cmcdc-consolebar {
+  flex-wrap: wrap;
+  gap: var(--cmc-gap-8, 8px);
+  padding: var(--cmc-gap-12, 12px) var(--cmc-gap-16, 16px);
+}
+
+#firebase-dashboard .cmcdc-consolebar-title,
+#firebase-dashboard .cmcdc-chip {
+  white-space: normal;
+  line-height: 1.45;
+}
+
+#firebase-dashboard .cmcdc-stage {
+  gap: var(--cmc-gap-16, 16px);
+}
+
+#firebase-dashboard .cmcdc-stat,
+#firebase-dashboard .cmcdc-panel {
+  min-width: 0;
+}
+
+#firebase-dashboard .cmcdc-stat {
+  padding: var(--cmc-gap-20, 20px);
+}
+
+#firebase-dashboard .cmcdc-stat p:last-child {
+  line-height: 1.45;
+}
+
+#firebase-dashboard .cmcdc-panel-head {
+  padding: var(--cmc-gap-12, 12px) var(--cmc-gap-16, 16px);
+  line-height: 1.5;
+  white-space: normal;
+}
+
+#firebase-dashboard .cmcdc-panel-head .ml-2 {
+  min-height: var(--cmc-touch-target, 44px);
+  margin-left: 0;
+}
+
+#firebase-dashboard .cmcdc-panel :is(input, select) {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+/* Wide score sheets stay available through a local horizontal scroller,
+   rather than forcing the whole dashboard beyond the phone viewport. */
+#firebase-dashboard .cmc-table-scroll {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+#firebase-dashboard .cmc-table-scroll table {
+  min-width: 540px;
+}
+
+#firebase-dashboard .cmcdc-modal {
+  padding: clamp(20px, 4vw, 32px);
+}
+
+#firebase-dashboard .cmcdc-modal > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cmc-gap-8, 8px);
+}
+
+#firebase-dashboard .cmcdc-modal button {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+/* Progress rail: retain the established journey track and node transforms. */
+.cmc-rail {
+  min-width: 0;
+}
+
+.cmc-rail__chips,
+.cmc-rail__shelf {
+  flex-wrap: wrap;
+  gap: var(--cmc-gap-8, 8px);
+}
+
+.cmc-rail__next {
+  min-height: var(--cmc-touch-target, 44px);
+  white-space: normal;
+}
+
+/* TOEFL preparation surfaces in the React app ---------------------------- */
+#toefl-ibt-mock > .relative.mx-auto {
+  min-width: 0;
+}
+
+#toefl-ibt-mock .cmc-btn-3d {
+  min-height: 48px;
+  white-space: normal;
+}
+
+#toefl-junior-assessments .cmc-assessment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--cmc-gap-24, 24px);
+}
+
+#toefl-junior-assessments .cmc-assessment-module {
+  min-width: 0;
+  padding: var(--cmc-card-padding, 24px) !important;
+}
+
+#toefl-junior-assessments .cmc-assessment-card-title {
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+#toefl-junior-assessments .cmc-assessment-card-summary {
+  line-height: 1.65;
+}
+
+#toefl-junior-assessments .cmc-assessment-meta,
+#toefl-junior-assessments .cmc-assessment-module > div:last-child {
+  flex-wrap: wrap;
+  gap: var(--cmc-gap-8, 8px);
+}
+
+#toefl-junior-assessments .cmc-assessment-tab,
+#toefl-junior-assessments .cmc-assessment-open {
+  min-width: var(--cmc-touch-target, 44px);
+  min-height: var(--cmc-touch-target, 44px);
+  white-space: normal;
+}
+
+/* Learning destinations -------------------------------------------------- */
+#resources .mt-14 > button {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+
+#firebase-dashboard .cmcdc-cta,
+#firebase-dashboard button[aria-label],
+#firebase-dashboard form button,
+#firebase-dashboard .mb-6.flex.flex-wrap > div.flex > div > button {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+#firebase-dashboard .mt-2.grid.gap-2 > input,
+#firebase-dashboard .mt-2.flex.flex-wrap > input {
+  min-width: 0;
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+#firebase-dashboard .mb-6.flex.flex-wrap > div.flex {
+  flex-wrap: wrap;
+}
+
+#firebase-dashboard .mb-6.flex.flex-wrap > div.flex > div {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+#daily-assessment,
+#toefl-ibt-mock,
+#toefl-itp-planner {
+  overflow-wrap: anywhere;
+}
+
+#daily-assessment a,
+#toefl-ibt-mock a,
+#toefl-itp-planner a {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+:is(#daily-assessment, #toefl-ibt-mock, #toefl-itp-planner) > .relative.mx-auto.grid > div:last-child {
+  min-width: 0;
+}
+
+:is(#daily-assessment, #toefl-ibt-mock, #toefl-itp-planner) :is(.cmc-daily-assessment__preview-head, div.flex.items-center.justify-between.gap-4.border-b) {
+  flex-wrap: wrap;
+}
+
+.cmc-dock {
+  /* Keep the existing Quick Links and Scroll to top actions in document flow.
+     A fixed dock covers filters, cards, and footer links while the page scrolls. */
+  position: static;
+  width: max-content;
+  margin: 12px 12px 12px auto;
+  pointer-events: none;
+}
+
+.cmc-dock > button {
+  pointer-events: auto;
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-dock > button[aria-label='Scroll to top'] {
+  flex: 0 0 var(--cmc-touch-target, 44px);
+  width: var(--cmc-touch-target, 44px);
+  min-width: var(--cmc-touch-target, 44px);
+  padding: 0;
+}
+
+.cmc-atlas-entry {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+/* Open account and mobile menus use the same touch target as the header. */
+.cmc-app .cmc-account-menu :is(button, a),
+.cmc-app .cmc-mobile-menu :is(button, a) {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-app .cmc-account-menu a,
+.cmc-app .cmc-mobile-menu a {
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 639px) {
+  /* The account button sits 55px from the viewport edge beside the mobile
+     menu button. Offset the dropdown by the same 43px and use the full
+     available width so its left edge never falls off a 320px phone. */
+  .cmc-app .cmc-account-menu {
+    right: -43px;
+    width: calc(100vw - 24px);
+    max-width: none;
+  }
+}
+
+/* Keep all header destinations reachable without making the logo disappear.
+   The primary row remains a compact, independently scrollable region. */
+.cmc-nav .cmc-nav-actions,
+.cmc-nav .cmc-nav-brand {
+  flex-shrink: 0;
+}
+
+.cmc-nav .cmc-nav-actions > .cmc-nav-search,
+.cmc-nav .cmc-nav-actions > button[aria-label^='Switch to '],
+.cmc-nav .cmc-nav-actions > button[title='View student experience demo'],
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'],
+.cmc-nav .cmc-nav-actions > .cmc-nav-signup,
+.cmc-nav .cmc-nav-brand > button {
+  min-width: var(--cmc-touch-target, 44px);
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] {
+  min-height: var(--cmc-touch-target, 44px) !important;
+}
+
+.cmc-nav .cmc-nav-primary .cmc-nav-link {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-nav .cmc-nav-brand > a {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span:first-of-type {
+  flex: none;
+}
+
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span[data-cmc-badge],
+.cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > svg {
+  flex: none;
+}
+
+@media (max-width: 639px) {
+  .cmc-nav > .max-w-7xl { padding-inline: 8px; }
+  .cmc-nav .cmc-nav-row { row-gap: 4px; }
+  .cmc-nav .cmc-nav-brand { gap: 6px; }
+  .cmc-nav .cmc-nav-brand > a > :first-child {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .cmc-nav .cmc-nav-actions { gap: 4px; }
+
+  .cmc-nav .cmc-nav-actions > .cmc-nav-search,
+  .cmc-nav .cmc-nav-actions > button[aria-label^='Switch to '] {
+    width: var(--cmc-touch-target, 44px);
+    height: var(--cmc-touch-target, 44px);
+    padding: 0;
+  }
+
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] {
+    gap: 4px;
+    padding-inline: 6px !important;
+    font-size: .68rem;
+  }
+
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span[data-cmc-badge] {
+    padding-inline: 4px;
+    font-size: 8px;
+  }
+
+  .cmc-nav-primary {
+    max-width: 100%;
+    padding-inline: 2px;
+  }
+
+  .cmc-standalone-shell {
+    padding-bottom: 72px;
+  }
+}
+
+/* Grade and program cards ------------------------------------------------ */
+.cmc-grade-grid,
+.cmc-program-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--cmc-gap-16, 16px);
+}
+
+.cmc-grade-grid > article,
+.cmc-program-grid > article {
+  min-width: 0;
+  padding: var(--cmc-card-padding, 24px);
+  overflow-wrap: break-word;
+}
+
+.cmc-grade-grid > article :is(a, button),
+.cmc-program-grid > article a {
+  min-height: var(--cmc-touch-target, 44px);
+}
+
+@media (max-width: 767px) {
+  #firebase-dashboard .mt-2.grid.gap-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cmc-resource-header,
+  .cmc-resource-search {
+    max-width: none;
+  }
+
+  .cmc-resource-search {
+    flex-basis: 100%;
+  }
+
+  .cmc-resource-grid {
+    gap: var(--cmc-gap-16, 16px);
+  }
+
+  .cmc-resource-card {
+    padding: var(--cmc-gap-20, 20px);
+  }
+
+  .cmc-resource-actions button:last-child {
+    margin-left: 0;
+  }
+
+  .cmc-assignment-dialog > header,
+  .cmc-assignment-dialog #assignment-tab-panel,
+  .cmc-assignment-dialog .assignment-paper {
+    padding: var(--cmc-gap-20, 20px);
+  }
+}
+
+@media (max-width: 520px) {
+  .cmc-resource-actions {
+    align-items: stretch;
+  }
+
+  .cmc-resource-actions button,
+  .cmc-resource-actions button:last-child {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-left: 0;
+    text-align: center;
+  }
+
+  #firebase-dashboard .cmcdc-stage.grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #firebase-dashboard .cmcdc-stage.grid-cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #toefl-junior-assessments .cmc-assessment-grid,
+  .cmc-grade-grid,
+  .cmc-program-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 400px) {
+  /* These selectors intentionally outrank the older compact-header rules in
+     holographic-theme.css; the visual logo can shrink, the hit area cannot. */
+  .cmc-app .cmc-nav .cmc-nav-row > .cmc-nav-brand > button {
+    width: var(--cmc-touch-target, 44px) !important;
+    min-width: var(--cmc-touch-target, 44px) !important;
+  }
+
+  .cmc-app .cmc-nav .cmc-nav-brand > a {
+    width: var(--cmc-touch-target, 44px);
+    min-width: var(--cmc-touch-target, 44px);
+    min-height: var(--cmc-touch-target, 44px);
+    justify-content: center;
+  }
+}
+
+@media (max-width: 350px) {
+  .cmc-app .cmc-nav .cmc-nav-brand > a {
+    gap: 0;
+  }
+
+  .cmc-app .cmc-nav .cmc-nav-brand > a > :first-child {
+    width: 38px !important;
+    height: 38px !important;
+  }
+}
+
+@media (max-width: 379px) {
+  .cmc-nav .cmc-nav-actions button[aria-label^='Signed in as'] > span[data-cmc-badge] {
+    display: none;
+  }
+
+  .cmc-nav .cmc-nav-signup {
+    width: var(--cmc-touch-target, 44px);
+    min-width: var(--cmc-touch-target, 44px);
+    padding-inline: 0 !important;
+  }
+
+  .cmc-nav .cmc-nav-signup > span {
+    display: none;
+  }
+}

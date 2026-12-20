@@ -385,7 +385,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
           </div>
         </Reveal>
 
-        <Reveal stagger className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Reveal stagger className="cmc-grade-grid mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {KID_GRADE_RESOURCES.map((resource) => {
             const isAvailable = resource.status === 'available' && resource.materials.length > 0;
             const hasKid12TeacherFolder = resource.grade === 12 && isTeacher;

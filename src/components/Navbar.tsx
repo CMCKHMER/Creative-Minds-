@@ -255,12 +255,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div ref={userMenuRef} className="relative">
                   <button
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
-                    className="inline-flex items-center gap-2 !min-h-0 !rounded-full !px-2 sm:!px-2.5 !py-1 !text-xs font-semibold transition active:scale-95 border border-cyan-300/30 bg-gradient-to-r from-cyan-300/10 to-emerald-300/10 text-cyan-100 hover:from-cyan-300/20 hover:to-emerald-300/20"
+                    className="inline-flex items-center gap-2 min-h-0 !rounded-full !px-2 sm:!px-2.5 !py-1 !text-xs font-semibold transition active:scale-95 border border-cyan-300/30 bg-gradient-to-r from-cyan-300/10 to-emerald-300/10 text-cyan-100 hover:from-cyan-300/20 hover:to-emerald-300/20"
                     aria-label={`Signed in as ${session.email}. Click to open user menu.`}
                     aria-expanded={userMenuOpen}
                   >
                     <AvatarBadge avatar={avatar} initial={firstName} size={24} toneClass={avatarTone} />
-                    <span className="hidden sm:inline max-w-[120px] truncate">
+                    <span className="hidden md:inline max-w-[120px] truncate">
                       Hi, {firstName}
                     </span>
                     <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeTone}`} data-cmc-badge={badgeLabel}>
@@ -378,7 +378,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               ) : (
                 <button
                   onClick={() => { onOpenTeacherPass(); requestAuth({ mode: 'sign-up' }); }}
-                  className="cmc-btn-primary cmc-nav-signup !min-h-0 !px-5 !py-2.5 !text-[0.68rem]"
+                  className="cmc-btn-primary cmc-nav-signup min-h-0 !px-5 !py-2.5 !text-[0.68rem]"
                   aria-label="Sign up free"
                 >
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />

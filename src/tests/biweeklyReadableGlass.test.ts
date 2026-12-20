@@ -23,9 +23,9 @@ describe('biweekly planner readability theme', () => {
 
   it('loads the shared readable glass layer on all test and private-assignment pages', () => {
     const pages = htmlFiles(join(root, 'public/biweek-planner/tests'));
-    // One authoring template + one teacher-preview practice page + 60 private
-    // twins (every planner drill is now a private assignment page).
-    expect(pages.length).toBe(62);
+    // One authoring template, five direct sealed HTML pages, and 60 private
+    // assignment pages.
+    expect(pages.length).toBe(66);
     for (const page of pages) {
       const source = readFileSync(page, 'utf8');
       expect(source, page).toContain('cmc-utilities.css');

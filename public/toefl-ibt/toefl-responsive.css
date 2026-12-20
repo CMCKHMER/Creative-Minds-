@@ -1,0 +1,302 @@
+/* Final standalone TOEFL layout rules.
+   Loaded after cmc-utilities.css so these rules also cover the listening and
+   speaking pages, which use utility classes instead of the shared header
+   classes. No colours, question content or test behaviour are changed here. */
+
+.toefl-container {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.toefl-container > .toefl-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.toefl-container > .toefl-sidebar {
+  flex: 0 0 18rem;
+  width: 18rem;
+  min-width: 0;
+}
+
+.toefl-main,
+.toefl-sidebar,
+.toefl-main :is(.glass-frame, .question-frame, .module-content) {
+  min-width: 0;
+}
+
+.toefl-main :is(p, li, label, h2, h3, h4) {
+  overflow-wrap: break-word;
+}
+
+.toefl-main .mt-8.text-center {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+.toefl-header-content,
+.toefl-header-row,
+.toefl-header-actions,
+.toefl-brand {
+  min-width: 0;
+}
+
+.toefl-header-actions {
+  flex-wrap: wrap;
+}
+
+/* Global navigation and the primary dashboard actions remain comfortably
+   tappable even when the older inline dimensions are smaller. */
+#cmc-back-btn,
+#themeToggle,
+#cmc-share-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#dashboard-screen .glass-frame button,
+#next-step-banner > button {
+  min-height: 44px;
+}
+
+html[data-theme='light'] #cmc-role-badge {
+  color: #0e7490 !important;
+  background: rgba(8, 145, 178, .1) !important;
+  border-color: rgba(8, 145, 178, .35) !important;
+}
+
+.toefl-logo-text,
+.toefl-logo-text h1,
+.toefl-logo-text p {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* The dashboard's four destination cards use the same readable grid as the
+   standalone section pages when a student opens the complete-test view. */
+#dashboard-screen .toefl-section-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1.5rem;
+}
+
+#dashboard-screen .toefl-dashboard-row {
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+@media (min-width: 1025px) {
+  /* Leave room for the fixed return and theme controls at the right edge. */
+  .toefl-header-content {
+    padding-right: 13rem;
+  }
+
+  /* The dashboard's welcome card otherwise reaches underneath those fixed
+     controls at the right edge of the viewport. */
+  #dashboard-screen .glass-frame > div:first-child {
+    padding-right: 13rem;
+  }
+}
+
+@media (max-width: 1024px) {
+  /* On phones and tablets the global controls travel with the document. The
+     header and each ready/test view reserve their own clearance instead of
+     letting a fixed button cover a timer, question, or submit action. */
+  #cmc-back-btn,
+  #cmc-share-btn,
+  .theme-toggle {
+    position: absolute !important;
+  }
+
+  #cmc-back-btn {
+    top: 1rem !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 1rem !important;
+  }
+
+  #cmc-share-btn {
+    top: 1rem !important;
+    right: 1rem !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 44px;
+    height: 44px;
+  }
+
+  .theme-toggle {
+    top: 1rem !important;
+    right: 4.5rem !important;
+    bottom: auto !important;
+  }
+
+  #cmc-share-panel {
+    position: absolute !important;
+    top: 4.5rem;
+    right: 1rem;
+    bottom: auto;
+    left: auto;
+  }
+
+  #cmc-role-badge {
+    position: absolute !important;
+    top: 4rem !important;
+    right: 1rem !important;
+  }
+
+  body > .toefl-header {
+    margin-top: 4.5rem;
+  }
+
+  #login-screen,
+  #security-notice,
+  #dashboard-screen {
+    padding-top: 7rem !important;
+  }
+
+  /* The index has a second, in-page Back to Dashboard link. Put it below
+     the global controls and badge rather than letting the two overlap. */
+  .section-view > .back-btn {
+    position: absolute !important;
+    top: 7.5rem !important;
+    left: 1rem !important;
+  }
+
+  .ready-screen {
+    padding-top: 12rem !important;
+  }
+
+  #reading-test,
+  #listening-test,
+  #speaking-test,
+  #writing-test {
+    padding-top: 12rem !important;
+  }
+
+  /* The index writes this header as fixed inline; keep it in the document
+     flow on narrow screens so its clearance remains predictable. */
+  #writing-test .toefl-header {
+    position: sticky !important;
+    top: 0 !important;
+  }
+
+  #start-screen {
+    overflow-y: auto;
+    padding-top: 5.5rem !important;
+  }
+
+  .toefl-container {
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem 1rem;
+  }
+
+  .toefl-container > .toefl-sidebar {
+    order: 2;
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .toefl-container > .toefl-main {
+    order: 1;
+    width: 100%;
+  }
+
+  .toefl-sidebar-content {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Keep the dashboard action and suggestion readable on narrow screens. */
+  #dashboard-screen .glass-frame > div:first-child {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  #dashboard-screen .glass-frame button {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+
+  #next-step-banner {
+    flex-wrap: wrap;
+    align-items: flex-start !important;
+  }
+
+  #next-step-banner > div:nth-child(2) {
+    flex: 1 1 calc(100% - 64px);
+    min-width: 0;
+  }
+
+  #next-step-banner > button {
+    flex: 0 0 100%;
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .toefl-header-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .toefl-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .toefl-brand {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .toefl-logo {
+    padding: .75rem 1rem;
+  }
+
+  .toefl-header-actions {
+    width: 100%;
+    justify-content: center;
+    gap: .75rem;
+  }
+
+  .toefl-header-actions .btn-3d {
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  .timer-display {
+    font-size: 1.5rem;
+    padding: .5rem 1rem;
+  }
+
+  .toefl-container {
+    gap: 1rem;
+    padding: 1.25rem 1rem;
+  }
+
+  .toefl-sidebar .glass-frame,
+  .toefl-main .glass-frame {
+    padding: 1rem;
+  }
+
+  .toefl-main .question-frame {
+    padding: 1rem;
+  }
+
+  #dashboard-screen {
+    padding: 7rem 1rem 1.5rem !important;
+  }
+
+  #dashboard-screen .toefl-section-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+}

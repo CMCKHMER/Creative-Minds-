@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList, Copy, Download, ExternalLink, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  createAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
+  createAssignment, deleteAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
   RestError,
   type AssignmentDoc, type ScoreDoc, type SubmissionDoc,
 } from '../lib/testDb';
@@ -277,6 +277,57 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     }
   };
 
+  /** Delete assignment records only. Test shells, keys, submissions, scores,
+   *  and result documents remain available for historical grading. */
+  const removeAssignments = async (targets: AssignmentDoc[]) => {
+    if (!restUid || busy || targets.length === 0) return;
+    if (targets.some((assignment) => assignment.teacherUid !== restUid)) {
+      setStatus({ tone: 'err', text: 'Only assignments owned by the signed-in verified teacher can be deleted.' });
+      return;
+    }
+    const deletingAll = targets.length === assignments.length;
+    const subject = deletingAll
+      ? `all ${targets.length} private assignment record${targets.length === 1 ? '' : 's'}`
+      : `“${targets[0].title}”`;
+    const confirmed = window.confirm(
+      `Permanently delete ${subject}? Test files, answer keys, student submissions, scores, and result documents are not deleted. Existing private result links may stop opening because their assignment will be removed.`,
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    setStatus({ tone: 'info', text: `Deleting ${subject}…` });
+    const deletedIds = new Set<string>();
+    const failures: string[] = [];
+    try {
+      for (const assignment of targets) {
+        try {
+          await deleteAssignment(assignment.id);
+          deletedIds.add(assignment.id);
+        } catch (error) {
+          failures.push(`${assignment.title}: ${errorMessage(error)}`);
+        }
+      }
+      setAssignments((current) => current.filter((assignment) => !deletedIds.has(assignment.id)));
+      if (deletedIds.has(selectedId)) {
+        setSelectedId('');
+        setRows({});
+        setKey(null);
+        setLastSync(null);
+        deepLink.current.pending = false;
+      }
+      if (deletedIds.size === targets.length) {
+        setStatus({
+          tone: 'ok',
+          text: `Deleted ${deletedIds.size} assignment record${deletedIds.size === 1 ? '' : 's'}. Test files, answer keys, submissions, scores, and result documents were kept.`,
+        });
+      } else {
+        setStatus({ tone: 'err', text: `Deleted ${deletedIds.size} of ${targets.length} assignment records. ${failures.join(' ')}` });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const gradeNow = async () => {
     if (!selectedAssignment || !restUid) return;
     setBusy(true);
@@ -334,7 +385,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
         <div>
           <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-violet-300"><ShieldCheck className="h-3.5 w-3.5" /> Server-enforced private delivery</p>
           <h3 id="private-assignment-title" className="mt-1 font-[var(--font-display)] text-lg font-bold text-white">Private test assignments</h3>
-          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Every planner drill is assigned here — there is no public page and no invite link. A student must open a teacher-created assignment link while signed in and enrolled; Firestore checks enrollment, the test and the assignment window before anything is shown.</p>
+          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Private-assignment drills are assigned here — there is no invite link. The four Week 7 direct HTML previews remain verified-teacher-only and do not create student assignment links. A student must open a teacher-created assignment link while signed in and enrolled; Firestore checks enrollment, the test and the assignment window before anything is shown.</p>
         </div>
         <ClipboardList className="h-5 w-5 text-violet-300" aria-hidden="true" />
       </div>
@@ -383,14 +434,39 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[280px_1fr]">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Your private assignments</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Your private assignments</p>
+            <button
+              type="button"
+              data-delete-all-assignments
+              onClick={() => void removeAssignments(assignments)}
+              disabled={busy || !restUid || assignments.length === 0}
+              className="rounded-md border border-rose-400/30 px-2 py-1 text-[10px] font-bold text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Delete all
+            </button>
+          </div>
+          {assignments.length > 0 && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Delete removes assignment records only; test files, keys, submissions, scores, and result documents are kept.</p>}
           {assignments.length === 0 && <p className="mt-2 text-[11px] text-slate-600">None yet.</p>}
           <div className="mt-2 space-y-2">
             {assignments.map((assignment) => (
-              <button key={assignment.id} type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className={`w-full rounded-lg border p-3 text-left ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
-                <span className="block text-xs font-bold text-white">{assignment.title}</span>
-                <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'questions from its private page'}</span>
-              </button>
+              <div key={assignment.id} data-assignment-id={assignment.id} className={`rounded-lg border ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
+                <button type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className="w-full p-3 text-left">
+                  <span className="block text-xs font-bold text-white">{assignment.title}</span>
+                  <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'questions from its private page'}</span>
+                </button>
+                <div className="flex justify-end border-t border-white/5 px-3 py-2">
+                  <button
+                    type="button"
+                    aria-label={`Delete ${assignment.title} assignment`}
+                    onClick={() => void removeAssignments([assignment])}
+                    disabled={busy || !restUid}
+                    className="rounded-md border border-rose-400/20 px-2 py-1 text-[10px] text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
         </div>

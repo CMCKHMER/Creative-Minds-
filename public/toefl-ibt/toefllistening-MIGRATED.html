@@ -301,6 +301,7 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
   window.cmcTrack=function(ev,params){try{if(typeof window.gtag==='function'){window.gtag('event',ev,params||{})}}catch(e){}};
 </script>
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
+  <link rel="stylesheet" href="toefl-responsive.css">
 </head>
 <body class="section-listening">
 <script>CMC_GATE.guard('account', 'Sign up free to open the TOEFL listening practice.');</script>
@@ -342,11 +343,11 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
     </div>
 
     <!-- Header -->
-    <header class="bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50 border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-6 py-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-6">
-                    <div class="glass-frame px-6 py-3 flex items-center gap-3">
+    <header class="toefl-header bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50 border-b border-slate-800">
+        <div class="toefl-header-content max-w-7xl mx-auto px-6 py-4">
+            <div class="toefl-header-row flex items-center justify-between">
+                <div class="toefl-brand flex items-center gap-6">
+                    <div class="toefl-logo glass-frame px-6 py-3 flex items-center gap-3">
                         <i class="fas fa-headphones text-3xl text-blue-500"></i>
                         <div>
                             <h1 class="text-xl font-bold text-white tracking-tight">TOEFL iBT</h1>
@@ -355,7 +356,7 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
                     </div>
                 </div>
 
-                <div class="flex items-center gap-6">
+                <div class="toefl-header-actions flex items-center gap-6">
                     <div id="timer-container" class="timer-display paused">
                         <i class="fas fa-hourglass-half mr-2 text-sm"></i><span id="timer">29:00</span>
                     </div>
@@ -368,9 +369,9 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
     </header>
 
     <!-- Main Container -->
-    <div id="test-container" class="max-w-7xl mx-auto px-6 py-8 flex gap-8 opacity-50 pointer-events-none">
+    <div id="test-container" class="toefl-container max-w-7xl mx-auto px-6 py-8 flex gap-8 opacity-50 pointer-events-none">
         <!-- Sidebar -->
-        <aside class="w-72 flex-shrink-0">
+        <aside class="toefl-sidebar w-72 flex-shrink-0">
             <div class="glass-frame p-6 sticky top-28">
                 <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider mb-6">
                     <i class="fas fa-chart-pie text-blue-500 mr-2"></i>Progress
@@ -412,7 +413,7 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
         </aside>
 
         <!-- Main Content -->
-        <main class="flex-1 toefl-learning-desk">
+        <main class="toefl-main flex-1 toefl-learning-desk">
             <!-- Module 1 -->
             <div id="module-1" class="module-content fade-in">
                 <div class="glass-frame p-6 mb-6">
@@ -1945,12 +1946,12 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
                     </div>
                 </div>
             </div>
-        </main>
         <div class="mt-8 text-center">
             <button onclick="submitListening()" class="btn-3d">
                 <i class="fas fa-paper-plane mr-2"></i>Submit
             </button>
         </div>
+        </main>
     </div>
 
     <!-- Results Modal -->

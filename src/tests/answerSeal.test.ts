@@ -28,8 +28,14 @@ const TESTS_DIR = resolve(PLANNER, 'tests');
 const SCRIPT = resolve(ROOT, 'scripts/seal_tests.mjs');
 
 const pages = readdirSync(TESTS_DIR).filter((f) => f.endsWith('.html') && f !== '_template.html').sort();
-// Only the teacher-preview practice pages remain public (rhetorical); every
-// planner drill now ships as a private twin under tests/private/.
+// The Week 7 direct HTML conversions and rhetorical are verified-teacher
+// previews. Other planner drills use private assignment pages under private/.
+const directTeacherPages = [
+  '11a-w7-synthesizing-paragraphs',
+  '11c-w7-vocabulary-precision',
+  'isec1-w7-interpreting-materials',
+  'level10-w7-summarizing-synthesis',
+];
 const twins = readdirSync(resolve(TESTS_DIR, 'private')).filter((f) => f.endsWith('.html')).sort();
 const pub = JSON.parse(readFileSync(resolve(PLANNER, 'answer-seal.pub.json'), 'utf8')) as SealPublicKey;
 const bundle = JSON.parse(readFileSync(resolve(PLANNER, 'answer-seals.json'), 'utf8')) as SealBundle;
@@ -43,12 +49,16 @@ describe('repository: no readable answer key ships with the site', () => {
   });
 
   it('every remaining page loads the unlock script and carries only placeholder answers', () => {
-    expect(pages.map((f) => f.replace(/\.html$/, ''))).toEqual(['rhetorical']);
+    expect(pages.map((f) => f.replace(/\.html$/, ''))).toEqual([...directTeacherPages, 'rhetorical']);
     expect(twins.length).toBeGreaterThanOrEqual(60);
     for (const file of pages) {
       const html = readFileSync(resolve(TESTS_DIR, file), 'utf8');
       expect(html, file).toContain('<script src="../answer-seal.js?v=1"></script>');
       expect(html, file).toContain('window.CMC_SEAL=');
+      if (directTeacherPages.includes(file.replace(/\.html$/, ''))) {
+        expect(html, file).toContain('<script src="../teacher-gate.js"></script>');
+        expect(html, file).not.toContain('student-invite.js');
+      }
       // Classic rows end `],<answer>]`; after sealing the answer is -1 or ["?"].
       const line = html.split('\n').find((l) => l.startsWith('window.TEST_BANKS=')) ?? '';
       expect(line, file).not.toBe('');

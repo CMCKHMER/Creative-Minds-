@@ -1137,12 +1137,14 @@ html[data-theme="light"] .bp-live-results:hover{background:rgba(2,132,199,.1);co
 <!-- Google Analytics 4 (gtag.js) -->
 <!-- Teacher-account gate: this planner hub page is teacher-only. Must load
      before cmc-shared.js so the lock is applied before first paint.
-     Every drill is a private assignment: students complete tests ONLY via a
-     teacher-built ?assignment= link to tests/private/<slug>.html. There is
-     no public tests/<slug>.html route and no invite link anywhere. -->
+     Private-assignment drills use teacher-built ?assignment= links to
+     tests/private/<slug>.html. The four Week 7 reading drills are direct,
+     verified-teacher HTML pages (directHtml), with sealed answers and no
+     retired invite-link flow; they do not use private twins or PDFs. -->
 <script src="./teacher-gate.js"></script>
     <script src="../assets/js/cmc-shared.js?v=2"></script>
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
+  <link rel="stylesheet" href="./planner-responsive.css">
 </head>
 <body>
 <div class="hud-floor" aria-hidden="true"></div>
@@ -1400,7 +1402,7 @@ html[data-theme="light"] .bp-live-results:hover{background:rgba(2,132,199,.1);co
   </div>
 </header>
 
-<div class="relative z-10 max-w-6xl mx-auto px-4 py-10 sm:px-6">
+<div class="bp-content relative z-10 max-w-6xl mx-auto px-4 py-10 sm:px-6">
 
   <!-- ===== SCHEDULE ===== -->
   <section id="weekly-study-plan" class="mb-8" aria-labelledby="weekly-study-title">
@@ -1498,10 +1500,10 @@ const WEEKS=[
     {text:'L9a Grammar: Verb Tenses',file:'9a-w7-grammar.html',icon:'fa-spell-check',private:true},
     {text:'ISEC II C2 Reading: The Algorithmic Enterprise',file:'isec2-w7-reading.html',icon:'fa-book-open',private:true},
     {text:'L11b Reading: Human Bionics',file:'isec2-w7-bionics.html',icon:'fa-robot',private:true},
-    {text:'ISEC I Reading: Interpreting Workplace Materials (PDF)',file:'isec1-w7-interpreting-materials.pdf',icon:'fa-file-pdf'},
-    {text:'Level 10 Reading: Summarizing and Synthesis (PDF)',file:'level10-w7-summarizing-synthesis.pdf',icon:'fa-file-pdf'},
-    {text:'Level 11a Reading: Synthesizing Across Paragraphs (PDF)',file:'11a-w7-synthesizing-paragraphs.pdf',icon:'fa-file-pdf'},
-    {text:'Level 11c Reading: Vocabulary Precision and Usage (PDF)',file:'11c-w7-vocabulary-precision.pdf',icon:'fa-file-pdf'},
+    {text:'ISEC I Reading: Interpreting Workplace Materials',file:'isec1-w7-interpreting-materials.html',icon:'fa-book-open',directHtml:true},
+    {text:'Level 10 Reading: Summarizing and Synthesis',file:'level10-w7-summarizing-synthesis.html',icon:'fa-book-open',directHtml:true},
+    {text:'Level 11a Reading: Synthesizing Across Paragraphs',file:'11a-w7-synthesizing-paragraphs.html',icon:'fa-book-open',directHtml:true},
+    {text:'Level 11c Reading: Vocabulary Precision and Usage',file:'11c-w7-vocabulary-precision.html',icon:'fa-book-open',directHtml:true},
   ]},
   {n:8,cat:'reading',title:'Week 8 · Practice + Full Mock',skill:'Grammar · Reading · Full mock test',activity:'Practice grammar and reading, then sit the Level 10 mock test under timed conditions.',tests:[
     {text:'L9b Grammar: Parallel Structure & Connectors',file:'9b-w8-grammar.html',icon:'fa-spell-check',private:true},
@@ -1539,6 +1541,11 @@ WEEKS.forEach((w,idx)=>{
     // The planner is teacher-only UI; the destination is the dashboard's
     // server-enforced assignment tool, where the teacher creates the link.
     const slug=t.file.replace(/\.html$/,'');
+    // Week 7's direct HTML conversions are verified-teacher previews. Keep
+    // them as real HTML files, without a PDF, twin, or retired invite link.
+    if(t.directHtml===true){
+      return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open verified-teacher HTML preview for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a></span>`;
+    }
     // Results always have one canonical destination. The test/assignment
     // action stays separate so students can still take the drill.
     const resultsBtn=`<a href="../?drill=${encodeURIComponent(slug)}#live-results" class="bp-results" data-live-results="true" data-file="${t.file}" title="View live results for ${t.text}" aria-label="View live results for ${t.text}"><i class="fas fa-chart-line"></i></a>`;
@@ -1680,7 +1687,10 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   function sanitizeCode(v){return String(v||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24);}
   function getCode(){try{return sanitizeCode(localStorage.getItem(CODE_KEY)||'');}catch(e){return '';}}
   function setCode(v){try{localStorage.setItem(CODE_KEY,sanitizeCode(v));}catch(e){}}
-  function inviteUrl(file){if(isPrivateFile(file))return '';return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
+  // Never render a shareable URL before both the verified-teacher UI gate and
+  // the server-checked invite-code registration have succeeded. The input is
+  // cleared again whenever the code changes or verification fails.
+  function inviteUrl(file){if(isPrivateFile(file)||!window.CMC_VERIFIED_TEACHER||codeStatus!=='ok')return '';return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
   // Every drill's results view has one destination: the signed-in Live Class
   // Results dashboard. Keep the test page itself available for students.
   function liveResultsUrl(file){return '../?drill='+encodeURIComponent(String(file||'').replace(/\.html$/,''))+'#live-results';}
@@ -1727,6 +1737,8 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   document.body.appendChild(modal);
 
   function open(file,text){
+    // ?invite= can unlock a student test page, but it never unlocks sharing.
+    if(!window.CMC_VERIFIED_TEACHER)return;
     if(isPrivateFile(file)){window.location.href=liveResultsUrl(file);return;}
     currentFile=file;currentText=text||file;
     el('bp-modal-title').textContent=currentText;
@@ -1734,7 +1746,7 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     var code=getCode();
     if(!code){setCode(freshCode());code=getCode();}
     el('bp-code').value=code;
-    el('bp-link').value=inviteUrl(file);
+    el('bp-link').value='';
     checkCode(0);
     modal.hidden=false;
     track('biweek_share_open',{drill_slug:file});
@@ -1748,11 +1760,11 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     var before=el('bp-code').value;
     var clean=sanitizeCode(before);
     if(clean!==before)el('bp-code').value=clean;
-    setCode(clean);el('bp-link').value=inviteUrl(currentFile);checkCode(700);
+    setCode(clean);el('bp-link').value='';checkCode(700);
   });
   el('bp-code-gen').addEventListener('click',function(){
     setCode(freshCode());
-    el('bp-code').value=getCode();el('bp-link').value=inviteUrl(currentFile);checkCode(0);
+    el('bp-code').value=getCode();el('bp-link').value='';checkCode(0);
   });
   el('bp-copy').addEventListener('click',function(){
     if(codeStatus!=='ok')return;
@@ -1843,6 +1855,7 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
    *  only ever used this planner is added here. Resolves to true/false. */
   var teacherReady=null;
   function ensureTeacher(){
+    if(!window.CMC_VERIFIED_TEACHER)return Promise.resolve(false);
     if(!teacherReady){
       teacherReady=session(false).then(function(s){
         if(!s||!s.token)return false;
@@ -1867,7 +1880,10 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   /** Resolves to 'ok' | 'taken' | 'short' | 'signin' | 'denied' | 'offline'. */
   function registerCode(code){
     if(code.length<MIN_CODE||code.length>MAX_CODE)return Promise.resolve('short');
-    return ensureTeacher().then(function(){return session(false);}).then(function(s){
+    return ensureTeacher().then(function(registered){
+      if(!registered)return 'denied';
+      return session(false);
+    }).then(function(s){
       if(!s||!s.token)return 'signin';
       return authFetch(FS+'/invite_codes?documentId='+encodeURIComponent(code),{method:'POST',
         body:JSON.stringify({fields:{teacherUid:{stringValue:s.uid},registeredAt:{stringValue:new Date().toISOString()}}})
@@ -1899,10 +1915,11 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     var hint=el('bp-code-hint');
     hint.textContent=CODE_TEXT[codeStatus]||'';
     hint.style.color=codeStatus==='ok'?'#34d399':(codeStatus==='idle'||codeStatus==='checking'||codeStatus==='short')?'var(--muted)':'#f87171';
-    var ready=codeStatus==='ok';
+    var ready=codeStatus==='ok'&&window.CMC_VERIFIED_TEACHER===true;
     ['bp-copy','bp-preview','bp-native-share'].forEach(function(id){
       var b=el(id);b.disabled=!ready;b.style.opacity=ready?'1':'.45';b.style.cursor=ready?'pointer':'not-allowed';
     });
+    el('bp-link').value=ready&&currentFile?inviteUrl(currentFile):'';
     el('bp-link').style.opacity=ready?'1':'.5';
   }
   function checkCode(delay){

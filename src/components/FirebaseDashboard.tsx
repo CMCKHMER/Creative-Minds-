@@ -20,6 +20,7 @@ import { fetchInviteScores, inviteAttemptCount } from '../lib/inviteScores';
 import type { InviteScores } from '../lib/inviteScores';
 import type { TestCounts } from '../lib/testCounts';
 import { liveResultsRequestFromSearch, normalizeLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
+import { canShareBiweeklyTests } from '../lib/testSharing';
 import { CLASSROOM_CREATED_SIGNAL } from '../lib/universeSignals';
 import './command-center.css';
 
@@ -52,12 +53,14 @@ export function FirebaseDashboard() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
-  // A user is recognized as a teacher if EITHER the Supabase member-auth
-  // flow (old TeacherPassModal path) OR the Firebase REST flow (new
-  // TeacherPassModal path) sees them as a teacher. Same for student —
-  // either the Firebase SDK onAuthStateChanged OR the REST localStorage
-  // session counts.
+  // General teacher/member access is kept for the existing class workspace.
+  // Bi-Weekly sharing is deliberately stricter: only a current, explicitly
+  // verified Firebase teacher session may create or share a test. In
+  // particular, Supabase membership and a self-declared teacher role are not
+  // sufficient for the Firestore-backed sharing flow.
   const isTeacher = memberAuth.status === 'active' || (firebaseAuth.isTeacher && !!firebaseAuth.session);
+  const firebaseTeacher = canShareBiweeklyTests(firebaseAuth.session) ? firebaseAuth.session : null;
+  const canShareTests = Boolean(firebaseTeacher);
   const isStudent = studentAuth.status === 'signed-in' || (firebaseAuth.isStudent && !!firebaseAuth.session);
 
   // A planner results link opens the specific teacher panel, not merely the
@@ -73,12 +76,11 @@ export function FirebaseDashboard() {
   // ── Identity resolution ──
   // A teacher may be signed in through EITHER auth path: the Supabase
   // member flow (memberAuth) or the Firebase REST flow (TeacherPassModal
-  // hero button — uid is `localId`). Without this fallback, hero-button
-  // teachers saw the teacher UI but every data load and the Create Class
-  // button silently no-op'd, because memberAuth.member is null on that
-  // path. Same dual-path resolution for students (SDK profile uid or
-  // REST localId).
-  const teacherUid = memberAuth.member?.userId
+  // hero button — uid is `localId`). For the verified Firebase flow, prefer
+  // its UID so classes and Firestore test writes use the same identity as the
+  // token. The member UID remains the fallback for the older member workspace.
+  const teacherUid = firebaseTeacher?.localId
+    || memberAuth.member?.userId
     || (firebaseAuth.isTeacher && firebaseAuth.session ? firebaseAuth.session.localId : null);
   const studentUid = studentAuth.student?.uid
     || (firebaseAuth.isStudent && firebaseAuth.session ? firebaseAuth.session.localId : null);
@@ -215,7 +217,7 @@ export function FirebaseDashboard() {
   const [invite, setInvite] = useState<InviteScores | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
   const inviteSeen = useRef<number | null>(null);
-  const restTeacher = firebaseAuth.isTeacher && !!firebaseAuth.session;
+  const restTeacher = canShareTests;
   const loadInvite = useCallback(async () => {
     setInviteBusy(true);
     const r = await fetchInviteScores();
@@ -554,7 +556,7 @@ export function FirebaseDashboard() {
                   bi-weekly test you shared with your link.
                 </div>
               ) : (
-                <table className="w-full text-sm">
+                <div className="cmc-table-scroll"><table className="w-full text-sm">
                   <thead className="border-b border-white/10 bg-slate-900/50">
                     <tr className="text-[10px] uppercase tracking-wider text-slate-500">
                       <th className="px-4 py-3 text-left">Student</th>
@@ -605,7 +607,7 @@ export function FirebaseDashboard() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               )}
               {hiddenAttemptCount > 0 && (
                 <div className="border-t border-white/10 px-4 py-2.5 text-center">
@@ -635,10 +637,18 @@ export function FirebaseDashboard() {
             student invite link (teacher ID code rides on it), students take
             the test behind a name+ID gate, invite attempts stream back with
             the full answer sheet + CSV. */}
-        {isTeacher && (
+        {isTeacher && !canShareTests && (
+          <section data-verified-teacher-required className="mx-auto mt-8 max-w-7xl px-5 sm:px-8">
+            <div className="rounded-2xl border border-amber-400/25 bg-amber-400/5 p-5 text-sm text-amber-100">
+              <h3 className="font-bold">Verified teacher sign-in required</h3>
+              <p className="mt-1 text-xs leading-relaxed text-amber-200/80">Bi-Weekly test sharing and private assignments are available only to verified teachers. Sign in with the verified Firebase teacher account to manage them.</p>
+            </div>
+          </section>
+        )}
+        {canShareTests && (
           <div data-live-drill-results={liveResultsRequest.requested ? requestedDrill || requestedAssignment || 'requested' : undefined}>
             <BiWeeklyTestsPanel
-              teacherUid={teacherUid ?? undefined}
+              teacherUid={firebaseTeacher?.localId}
               classes={classes}
               initialSlug={liveResultsRequest.requested ? liveResultsRequest.drill : undefined}
               initialAssignmentId={liveResultsRequest.requested ? liveResultsRequest.assignmentId : undefined}
@@ -650,7 +660,7 @@ export function FirebaseDashboard() {
         {/* Bi-Weekly Test Scores — simple spreadsheet export. The old private
             panel (key installs + assignments + live scoreboard) was retired:
             open drills already record every score to drill_attempts. */}
-        {isTeacher && (
+        {canShareTests && (
           <BiWeeklyScoresCard />
         )}
 
@@ -710,7 +720,7 @@ export function FirebaseDashboard() {
                 No drill attempts yet. Complete a Bi-Weekly Planner test and your score will appear here.
               </div>
             ) : (
-              <table className="w-full text-sm">
+              <div className="cmc-table-scroll"><table className="w-full text-sm">
                 <thead className="border-b border-white/10 bg-slate-900/50">
                   <tr className="text-[10px] uppercase tracking-wider text-slate-500">
                     <th className="px-4 py-3 text-left">Drill</th>
@@ -736,7 +746,7 @@ export function FirebaseDashboard() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
             {studentAttempts.length > 5 && (
               <div className="border-t border-white/10 px-4 py-2.5 text-center">
@@ -919,7 +929,7 @@ function CommunityLive() {
             The public feed is quiet right now. Sign in and complete a drill to be the first on the board.
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="cmc-table-scroll"><table className="w-full text-sm">
             <thead className="border-b border-white/10 bg-slate-900/50">
               <tr className="text-[10px] uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3 text-left">Student</th>
@@ -947,7 +957,7 @@ function CommunityLive() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </div>
