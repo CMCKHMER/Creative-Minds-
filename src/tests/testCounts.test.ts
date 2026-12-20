@@ -97,7 +97,7 @@ describe('the planner does not hand out the same test twice', () => {
   // Parallel Structure" and "Level 9b Parallel Structure" — two pages with
   // the same 20 questions.
   it('no two tests on the planner have exactly the same questions', () => {
-    expect(listed.length).toBe(44);
+    expect(listed.length).toBe(42);
     const seen = new Map<string, string>();
     const twice: string[] = [];
     for (const file of new Set(listed)) {
