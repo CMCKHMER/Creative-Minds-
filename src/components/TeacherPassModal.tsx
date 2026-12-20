@@ -6,18 +6,20 @@ import {
   Mail, School, ShieldCheck, Sparkles, User, X,
 } from 'lucide-react';
 import {
+  clearPendingGoogleRedirect,
   clearPersistedSession,
   completeGoogleRedirect,
   firebaseConfigured,
   getPendingGoogleRedirect,
   isAdminUid,
   linkGoogleAccountWithPassword,
+  prepareGoogleSignIn,
   restoreSession,
   sendEmailVerification,
   sendPasswordReset,
   signInWithEmail,
+  signInWithGoogle,
   signUpWithEmail,
-  startGoogleRedirect,
   toRestoredSession,
   updateSessionAccountType,
   type FirebaseAuthError,
@@ -78,6 +80,7 @@ export const TeacherPassModal = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googlePreparing, setGooglePreparing] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [resendAvailable, setResendAvailable] = useState(false);
@@ -185,6 +188,25 @@ export const TeacherPassModal = ({
     setLinkingCredential(null);
     setLinkingReturnUrl(null);
   }, [isOpen, initialMode, initialAccountType]);
+
+  useEffect(() => {
+    let active = true;
+    if (!isOpen || !firebaseConfigured) {
+      setGooglePreparing(false);
+      return () => { active = false; };
+    }
+    setGooglePreparing(true);
+    void prepareGoogleSignIn()
+      .catch((e: unknown) => {
+        if (!active) return;
+        setError(e instanceof Error ? e.message : 'Google sign-in could not be loaded. Please try again.');
+        setErrorCode(null);
+      })
+      .finally(() => {
+        if (active) setGooglePreparing(false);
+      });
+    return () => { active = false; };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -451,16 +473,16 @@ export const TeacherPassModal = ({
       setError('Google sign-in is not configured yet. Add VITE_FIREBASE_API_KEY to your .env.local, then redeploy.');
       return;
     }
+    // Do not let a stale redirect handoff consume this new popup attempt.
+    clearPendingGoogleRedirect();
     setBusy(true);
     try {
-      await startGoogleRedirect(accountType ?? undefined, returnUrl);
-      // A successful redirect leaves this page; the return trip is completed
-      // by the redirect effect above.
+      await prepareGoogleSignIn();
+      const session = await signInWithGoogle(accountType ?? undefined);
+      completeAuth(toRestoredSession(session), returnUrl);
     } catch (e) {
       showGoogleAuthError(e, returnUrl);
     } finally {
-      // Some browsers resolve signInWithRedirect just before navigation. Do
-      // not leave the button disabled if the page remains visible.
       setBusy(false);
     }
   };
@@ -610,8 +632,8 @@ export const TeacherPassModal = ({
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">or</span>
               <span className="h-px flex-1 bg-white/10" />
             </div>
-            <button type="button" disabled={busy} onClick={() => void handleGoogleSignIn()} className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:border-cyan-300/40 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50">
-              <GoogleIcon /> Sign up with Google
+            <button type="button" disabled={busy || googlePreparing} onClick={() => void handleGoogleSignIn()} className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:border-cyan-300/40 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50">
+              <GoogleIcon /> {googlePreparing ? 'Loading Google…' : 'Sign up with Google'}
             </button>
             <p className="text-center text-[10px] leading-relaxed text-slate-500">
               Google accounts are verified automatically. Your Student / Teacher / General-user choice is saved to your profile.
@@ -661,8 +683,8 @@ export const TeacherPassModal = ({
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">or</span>
               <span className="h-px flex-1 bg-white/10" />
             </div>
-            <button type="button" disabled={busy} onClick={() => void handleGoogleSignIn()} className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:border-cyan-300/40 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50">
-              <GoogleIcon /> Continue with Google
+            <button type="button" disabled={busy || googlePreparing} onClick={() => void handleGoogleSignIn()} className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.05] px-5 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:border-cyan-300/40 hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50">
+              <GoogleIcon /> {googlePreparing ? 'Loading Google…' : 'Continue with Google'}
             </button>
             <p className="text-center text-[10px] leading-relaxed text-slate-500">Google / Gmail accounts are verified automatically. Teachers with Gmail addresses are approved by the site admin.</p>
             <p className="text-center text-xs text-slate-500">New to CMC? <button type="button" onClick={() => switchMode('sign-up')} className="font-semibold text-cyan-200 hover:text-white">Create an account</button></p>

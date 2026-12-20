@@ -415,11 +415,10 @@ export async function signInWithEmail(input: SignInInput): Promise<FirebaseSessi
 }
 
 // ── Google (Gmail) sign-in ───────────────────────────────────────────
-// The exported popup helper remains available for compatibility; the main
-// membership dialog uses a full-page redirect. The Identity Toolkit REST API
-// has no OAuth broker, and the SDK is already a lazy dependency (bridgeToSdk
-// uses it). On success the SDK auth state is ALREADY signed in (dashboard
-// listeners just work, no bridgeToSdk call needed); persistSession mirrors it
+// The main membership dialog uses the preloaded popup helper below. The
+// Identity Toolkit REST API has no OAuth broker, and the SDK is already a lazy
+// dependency (bridgeToSdk uses it). On success the SDK auth state is signed in
+// (dashboard listeners just work, no bridgeToSdk call needed); persistSession mirrors it
 // into the same localStorage keys every static worksheet page reads, so the
 // two auth worlds stay aligned.
 
@@ -444,7 +443,9 @@ function googleAuthError(
     'auth/unauthorized-domain':
       `This domain (${typeof location !== 'undefined' ? location.host : 'this page'}) is not authorized for Google sign-in. In Firebase Console → Authentication → Settings → Authorized domains, add cmckhmer.github.io (plus localhost for testing).`,
     'auth/popup-blocked':
-      'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again, or use email and password sign-in.',
+      'The browser blocked the Google sign-in window. Allow pop-ups for this site, open CMC in Chrome or Safari, and try again — or use email and password sign-in.',
+    'auth/web-storage-unsupported':
+      'This browser is blocking the secure Google sign-in window. Open CMC in Chrome or Safari and try again, or use email and password sign-in.',
     'auth/popup-closed-by-user':
       'Google sign-in was cancelled — the window closed before it finished.',
     'auth/cancelled-popup-request':
@@ -566,24 +567,62 @@ async function sessionFromGoogleCredential(
   return finalizeAuthenticatedSession(session, accountType);
 }
 
-/**
- * Popup sign-in remains available to explicit callers. The main membership
- * dialog uses the redirect flow below to avoid blank popups; the separate
- * student dashboard has its own SDK session bridge.
- */
-export async function signInWithGoogle(accountType?: AccountType): Promise<FirebaseSession> {
-  const { getFirebaseAuth } = await import('./firebase');
+interface GooglePopupDependencies {
+  auth: Auth;
+  GoogleAuthProvider: typeof import('firebase/auth').GoogleAuthProvider;
+  signInWithPopup: typeof import('firebase/auth').signInWithPopup;
+}
+
+let googlePopupDependenciesPromise: Promise<GooglePopupDependencies> | null = null;
+
+async function loadGooglePopupDependencies(): Promise<GooglePopupDependencies> {
+  const [{ getFirebaseAuth }, authSdk] = await Promise.all([
+    import('./firebase'),
+    import('firebase/auth'),
+  ]);
   const auth = await getFirebaseAuth();
   if (!auth) throw new Error('Firebase is not configured.');
-  const { signInWithPopup } = await import('firebase/auth');
-  const { GoogleAuthProvider, provider } = await makeGoogleProvider();
+  return {
+    auth,
+    GoogleAuthProvider: authSdk.GoogleAuthProvider,
+    signInWithPopup: authSdk.signInWithPopup,
+  };
+}
+
+function googlePopupDependencies(): Promise<GooglePopupDependencies> {
+  googlePopupDependenciesPromise ??= loadGooglePopupDependencies().catch((e) => {
+    // A transient network/import failure must not permanently disable the button.
+    googlePopupDependenciesPromise = null;
+    throw e;
+  });
+  return googlePopupDependenciesPromise;
+}
+
+/** Load Firebase Auth before the membership dialog enables its popup button.
+ *  This avoids losing the browser's user gesture to a first-time lazy import. */
+export async function prepareGoogleSignIn(): Promise<void> {
+  await googlePopupDependencies();
+}
+
+/**
+ * The main membership dialog uses popup sign-in because this site is hosted
+ * outside Firebase Hosting, where redirect sign-in depends on cross-origin
+ * storage. Redirect helpers below remain available to finish stale handoffs;
+ * the separate student dashboard has its own SDK session bridge.
+ */
+export async function signInWithGoogle(accountType?: AccountType): Promise<FirebaseSession> {
+  const { auth, GoogleAuthProvider, signInWithPopup } = await googlePopupDependencies();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  provider.addScope('email');
+  provider.addScope('profile');
   try {
     const cred = await signInWithPopup(auth, provider);
     return await sessionFromGoogleCredential(auth, cred, accountType);
   } catch (e) {
     const code = String((e as { code?: unknown })?.code || '');
     if (code.startsWith('auth/')) {
-      throw googleAuthError(e, (error) => googleCredentialFromError(GoogleAuthProvider, error));
+      throw googleAuthError(e, (error) => googleCredentialFromError(GoogleAuthProvider, error), true);
     }
     throw e;
   }

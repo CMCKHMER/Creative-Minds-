@@ -2,6 +2,7 @@ import './auth-glass.css';
 import { useState, useEffect } from 'react';
 import { GraduationCap, LockKeyhole, Mail, User, ArrowRight } from 'lucide-react';
 import { studentSignUp, studentSignIn, studentGoogleSignIn } from '../lib/studentAuth';
+import { prepareGoogleSignIn } from '../lib/firebaseAuth';
 import type { AccountType } from '../lib/userProfile';
 import { AccountTypePicker } from './AccountTypePicker';
 
@@ -30,6 +31,7 @@ export function StudentAuthModal({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googlePreparing, setGooglePreparing] = useState(true);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -48,6 +50,20 @@ export function StudentAuthModal({
       document.removeEventListener('keydown', onKey);
     };
   }, [isOpen, initialMode, initialAccountType, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setGooglePreparing(true);
+    void prepareGoogleSignIn()
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : 'Google sign-in could not be loaded. Please try again.');
+      })
+      .finally(() => {
+        if (active) setGooglePreparing(false);
+      });
+    return () => { active = false; };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -194,8 +210,8 @@ export function StudentAuthModal({
           <div className="h-px flex-1 bg-slate-800" />
         </div>
 
-        <button onClick={handleGoogle} disabled={busy} className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-900 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 disabled:opacity-60">
-          Continue with Google
+        <button onClick={handleGoogle} disabled={busy || googlePreparing} className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-900 py-2.5 text-sm font-semibold text-slate-300 transition hover:border-cyan-500/50 hover:bg-slate-800 disabled:opacity-60">
+          {googlePreparing ? 'Loading Google…' : 'Continue with Google'}
         </button>
 
         <p className="mt-4 text-center text-xs text-slate-500">

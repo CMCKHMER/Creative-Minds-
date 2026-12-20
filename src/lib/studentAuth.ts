@@ -14,6 +14,7 @@
 import { firebaseConfigured, getFirebaseAuth } from './firebase';
 import {
   clearPersistedSession,
+  prepareGoogleSignIn,
   requestLegacyEmailClaim,
   decodeIdTokenClaims,
   restoreSession,
@@ -182,10 +183,13 @@ export async function studentSignIn(
 export async function studentGoogleSignIn(
   accountType?: AccountType,
 ): Promise<{ ok: boolean; error?: string }> {
-  const auth = await getFirebaseAuth();
-  if (!auth) return { ok: false, error: 'Firebase not configured' };
-  const { signInWithPopup, GoogleAuthProvider } = await import('firebase/auth');
   try {
+    // The dialog preloads this on open; awaiting the memoized initializer here
+    // also makes direct callers safe without repeating Firebase imports.
+    await prepareGoogleSignIn();
+    const auth = await getFirebaseAuth();
+    if (!auth) return { ok: false, error: 'Firebase not configured' };
+    const { signInWithPopup, GoogleAuthProvider } = await import('firebase/auth');
     const cred = await signInWithPopup(auth, new GoogleAuthProvider());
     await persistSessionFromSdkUser(cred.user, undefined, accountType);
     return { ok: true };

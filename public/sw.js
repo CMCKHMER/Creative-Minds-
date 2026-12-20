@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v153';  // v153: Purge stale offline caches after static content cleanup.
+const CACHE_VERSION = 'cmc-v154';  // v154: Refresh the installed app after the Google popup auth fix.
+// v153: Purge stale offline caches after static content cleanup.
 // v151: Teacher Command Center navigation guard.
 // v150: public Science and Khmer History navigation.
 // v149: public archive navigation and Core microphone feedback.
