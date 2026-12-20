@@ -62,7 +62,9 @@ describe('live student results deep links', () => {
     expect(helper).toBeTruthy();
     expect(runInNewContext(`${helper}; liveResultsUrl('week5-grammar.html')`)).toBe('../?drill=week5-grammar#live-results');
     expect(html).toContain('data-live-results="true"');
-    expect(html).toContain('window.location.href=liveResultsUrl(file)');
+    // Private drills now share in place: the share chip opens the one-time
+    // assignment pane instead of redirecting to the dashboard.
+    expect(html).toContain('id="bp-pane-assign"');
     expect(html).not.toContain('bp-tab-results');
     expect(html).not.toContain('bp-results-wrap');
   });
