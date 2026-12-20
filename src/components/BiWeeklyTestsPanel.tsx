@@ -98,7 +98,7 @@ const TEST_CATALOG: TestEntry[] = [
   { title: 'W4 · L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose', slug: '11a-w4-reading.html', group: 'Level 11a weekly tests' },
   { title: 'W5 · L11a Grammar: Reduced Clauses & Gerunds', slug: '11a-w5-reduced-clauses.html', group: 'Level 11a weekly tests', private: true },
   { title: 'W2 · L11c Grammar: Ellipsis & Emphasis Structures', slug: '11c-w2-grammar.html', group: 'Level 11c weekly tests' },
-  { title: 'W2 · L11c Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles', slug: '11c-w2-grammar-practice.html', group: 'Level 11c weekly tests' },
+  { title: 'W2 · L11a Grammar Practice: Ellipsis, Emphasis, Inversion, Conditionals & Articles', slug: '11c-w2-grammar-practice.html', group: 'Level 11c weekly tests' },
   { title: 'W3 · L11c Listening: Long Academic Lectures', slug: '11c-w3-listening.html', group: 'Level 11c weekly tests' },
   { title: 'W4 · L11c Reading: Argument Structure & Claims', slug: '11c-w4-reading.html', group: 'Level 11c weekly tests' },
   { title: 'W4 · L11c Reading: Complex Infographics, Argument Structure, Long Sentences, Claims and Refutations', slug: '11c-w4-reading-complex.html', group: 'Level 11c weekly tests' },
