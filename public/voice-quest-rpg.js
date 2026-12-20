@@ -1181,89 +1181,19 @@
     explorer: './images/voice-quest-rpg/explorer-sheet.webp',
     vanna: './images/voice-quest-rpg/vanna-sheet.webp',
     leakhena: './images/voice-quest-rpg/leakhena-sheet.webp',
-    sopheak: './images/voice-quest-rpg/sopheak-sheet.png',
-    dara: './images/voice-quest-rpg/dara-sheet.png',
-    maly: './images/voice-quest-rpg/maly-sheet.png',
-    rithy: './images/voice-quest-rpg/rithy-sheet.png',
-    bopha: './images/voice-quest-rpg/bopha-sheet.png',
-    channary: './images/voice-quest-rpg/channary-sheet.png',
+    sopheak: './images/voice-quest-rpg/sopheak-sheet.webp',
   };
-  // All 9 characters now have 4-column front/rear idle and walk sprite sheets.
-  const CHARACTER_SPRITE_COLUMNS = {
-    explorer: 4,
-    vanna: 4,
-    leakhena: 4,
-    sopheak: 4,
-    dara: 4,
-    maly: 4,
-    rithy: 4,
-    bopha: 4,
-    channary: 4,
-  };
+  // Leakhena has front/rear idle and walk frames; Sopheak currently has front
+  // idle/walk only. Keep column counts explicit so the renderer never samples
+  // beyond the generated atlas dimensions.
+  const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2 };
   const CHARACTER_SPRITES = Object.create(null);
-
-  function keyOutBlackBackground(img) {
-    try {
-      const w = img.naturalWidth;
-      const h = img.naturalHeight;
-      if (!w || !h || typeof document === 'undefined') return img;
-      const off = document.createElement('canvas');
-      off.width = w;
-      off.height = h;
-      const octx = off.getContext('2d');
-      if (!octx) return img;
-      octx.drawImage(img, 0, 0);
-      const imageData = octx.getImageData(0, 0, w, h);
-      const d = imageData.data;
-      const visited = new Uint8Array(w * h);
-      const isNearBlack = (idx) => {
-        const p = idx * 4;
-        return d[p] <= 24 && d[p + 1] <= 24 && d[p + 2] <= 24 && d[p + 3] > 0;
-      };
-      // Flood-fill only from image edges so dark hair/outlines inside the sprite stay opaque.
-      const stack = [];
-      for (let x = 0; x < w; x++) {
-        stack.push(x);
-        stack.push((h - 1) * w + x);
-      }
-      for (let y = 1; y < h - 1; y++) {
-        stack.push(y * w);
-        stack.push(y * w + (w - 1));
-      }
-      while (stack.length) {
-        const idx = stack.pop();
-        if (visited[idx]) continue;
-        visited[idx] = 1;
-        if (!isNearBlack(idx)) continue;
-        d[idx * 4 + 3] = 0;
-        const x = idx % w;
-        const y = (idx - x) / w;
-        if (x > 0) stack.push(idx - 1);
-        if (x < w - 1) stack.push(idx + 1);
-        if (y > 0) stack.push(idx - w);
-        if (y < h - 1) stack.push(idx + w);
-      }
-      octx.putImageData(imageData, 0, 0);
-      // Expose naturalWidth/naturalHeight/complete so drawRpgCharacterSprite works uniformly.
-      off.naturalWidth = w;
-      off.naturalHeight = h;
-      off.complete = true;
-      return off;
-    } catch (_) {
-      return img;
-    }
-  }
 
   function loadCharacterSprites() {
     if (typeof Image === 'undefined') return;
     for (const [key, src] of Object.entries(CHARACTER_SPRITE_PATHS)) {
       const sprite = new Image();
       sprite.decoding = 'async';
-      if (src.endsWith('.png')) {
-        sprite.addEventListener('load', () => {
-          CHARACTER_SPRITES[key] = keyOutBlackBackground(sprite);
-        });
-      }
       sprite.src = src;
       CHARACTER_SPRITES[key] = sprite;
     }
@@ -2708,26 +2638,9 @@
         ctx.fillStyle = '#d59c50'; ctx.fillRect(bx - 16, by - 15, 32, 10);
       }
     } else if (p.type === 'bridge') {
-      // Soft shadow on water beneath the wooden bridge
-      ctx.fillStyle = 'rgba(10,36,48,0.28)';
-      ctx.beginPath(); ctx.roundRect(p.x + 2, p.y + 8, p.w, p.h, 8); ctx.fill();
-      // Main timber deck
-      const deckGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-      deckGrad.addColorStop(0, '#b46224'); deckGrad.addColorStop(1, '#7a3712');
-      ctx.fillStyle = deckGrad;
+      ctx.fillStyle = '#92400e';
       ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 8); ctx.fill();
-      // Individual plank seams
-      ctx.strokeStyle = 'rgba(59,26,9,0.42)'; ctx.lineWidth = 1.6;
-      for (let px = p.x + 14; px < p.x + p.w - 8; px += 14) {
-        ctx.beginPath(); ctx.moveTo(px, p.y + 3); ctx.lineTo(px, p.y + p.h - 3); ctx.stroke();
-      }
-      // Side railings and golden corner posts
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 8); ctx.stroke();
-      ctx.fillStyle = '#fbbf24';
-      for (const [cx, cy] of [[p.x + 4, p.y + 3], [p.x + p.w - 4, p.y + 3], [p.x + 4, p.y + p.h - 3], [p.x + p.w - 4, p.y + p.h - 3]]) {
-        ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
-      }
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.stroke();
     } else if (p.type === 'stiltHouse' || p.type === 'school' || p.type === 'marketDome' || p.type === 'kiosk' || p.type === 'stage') {
       // Soft cast shadow and raised plinth make each structure sit in the landscape.
       ctx.fillStyle = 'rgba(15,36,31,0.24)';
@@ -2782,9 +2695,6 @@
         for (const tipX of [p.x - 12, p.x + p.w + 12]) {
           ctx.beginPath(); ctx.moveTo(tipX - 3, p.y + 34); ctx.lineTo(tipX, p.y + 22); ctx.lineTo(tipX + 3, p.y + 34); ctx.fill();
         }
-        // Central golden Khmer peak finial
-        const peakX = p.x + p.w / 2;
-        ctx.beginPath(); ctx.moveTo(peakX - 4, p.y - 11); ctx.lineTo(peakX, p.y - 28); ctx.lineTo(peakX + 4, p.y - 11); ctx.closePath(); ctx.fill();
       }
       // Carved columns, framed windows and a central Khmer arch detail.
       ctx.fillStyle = 'rgba(255,231,177,0.84)';
@@ -2792,13 +2702,6 @@
         ctx.fillRect(cx, p.y + 42, 4, p.h - 46);
         ctx.fillRect(cx - 2, p.y + 41, 8, 3);
       }
-      // Front entrance steps
-      const stepW = Math.min(44, p.w * 0.32);
-      const stepX = p.x + (p.w - stepW) / 2;
-      ctx.fillStyle = '#6f4b2c';
-      ctx.fillRect(stepX, p.y + p.h - 2, stepW, 8);
-      ctx.fillStyle = '#9c6e44';
-      ctx.fillRect(stepX + 3, p.y + p.h + 1, stepW - 6, 4);
       ctx.fillStyle = nightFactor > 0.3 ? '#ffd875' : '#327f8b';
       for (let wx = p.x + 24; wx < p.x + p.w - 30; wx += 48) {
         ctx.beginPath(); ctx.roundRect(wx, p.y + 53, 24, 25, 8); ctx.fill();
@@ -2807,67 +2710,29 @@
         ctx.fillStyle = nightFactor > 0.3 ? '#ffd875' : '#327f8b';
       }
       if (p.name) {
-        ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-        const tw = ctx.measureText(p.name).width;
-        const bw = tw + 18;
-        ctx.fillStyle = 'rgba(11,18,32,0.78)';
-        ctx.beginPath(); ctx.roundRect(p.x + (p.w - bw) / 2, p.y + p.h + 10, bw, 19, 9); ctx.fill();
-        ctx.strokeStyle = 'rgba(246,212,118,0.55)'; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = '#fff8e7';
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 11.5px "Plus Jakarta Sans", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(p.name, p.x + p.w / 2, p.y + p.h + 23);
+        ctx.fillText(p.name, p.x + p.w / 2, p.y + p.h + 18);
       }
     } else if (p.type === 'stall') {
-      // Soft ground shadow
-      ctx.fillStyle = 'rgba(15,23,42,0.22)';
-      ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, p.y + p.h + 4, p.w * 0.52, 9, 0, 0, Math.PI * 2); ctx.fill();
-      // Wooden counter base
       ctx.fillStyle = '#78350f';
-      ctx.beginPath(); ctx.roundRect(p.x + 8, p.y + 30, p.w - 16, p.h - 30, 4); ctx.fill();
-      ctx.fillStyle = '#a16207';
-      ctx.fillRect(p.x + 5, p.y + 44, p.w - 10, 5);
-      // Striped fabric awning with scalloped lower edge
-      const canopyCol = p.canopy || '#ef4444';
-      ctx.fillStyle = canopyCol;
-      ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 36, 10); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      for (let sx = p.x + 12; sx < p.x + p.w - 12; sx += 26) {
-        ctx.fillRect(sx, p.y + 2, 11, 32);
-      }
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(p.x + 4, p.y + 33, p.w - 8, 4);
-      // Colorful fruit baskets with specular highlights
+      ctx.fillRect(p.x + 8, p.y + 30, p.w - 16, p.h - 30);
+      ctx.fillStyle = p.canopy || '#ef4444';
+      ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, 38, 10); ctx.fill();
+      // Colorful fruit baskets
       ['#facc15', '#ec4899', '#22c55e', '#fb923c'].forEach((c, idx) => {
-        const fx = p.x + 28 + idx * 36;
-        const fy = p.y + 58;
-        ctx.fillStyle = '#5c2d0e';
-        ctx.beginPath(); ctx.arc(fx, fy + 2, 12, 0, Math.PI, false); ctx.fill();
         ctx.fillStyle = c;
-        ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.beginPath(); ctx.arc(fx - 3, fy - 3, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x + 28 + idx * 36, p.y + 58, 11, 0, Math.PI * 2); ctx.fill();
       });
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(p.label, p.x + p.w / 2, p.y + 22);
+      ctx.fillText(p.label, p.x + p.w / 2, p.y + 23);
     } else if (p.type === 'stupa') {
-      ctx.fillStyle = 'rgba(15,23,42,0.24)';
-      ctx.beginPath(); ctx.ellipse(p.x, p.y + 62, 70, 21, 0, 0, Math.PI * 2); ctx.fill();
-      // Subtle golden glow behind stupa spire
-      const halo = ctx.createRadialGradient(p.x, p.y - 44, 6, p.x, p.y - 44, 68);
-      halo.addColorStop(0, 'rgba(254,240,138,0.38)');
-      halo.addColorStop(1, 'rgba(254,240,138,0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(p.x, p.y - 44, 68, 0, Math.PI * 2); ctx.fill();
-      // Tiered stone & lotus pedestal
-      ctx.fillStyle = '#92400e';
-      ctx.beginPath(); ctx.roundRect(p.x - 56, p.y + 52, 112, 12, 4); ctx.fill();
-      const stupaGrad = ctx.createLinearGradient(p.x - 40, p.y - 78, p.x + 40, p.y + 56);
-      stupaGrad.addColorStop(0, '#fef08a');
-      stupaGrad.addColorStop(0.45, '#eab308');
-      stupaGrad.addColorStop(1, '#b45309');
-      ctx.fillStyle = stupaGrad;
+      ctx.fillStyle = 'rgba(15,23,42,0.22)';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 62, 68, 20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eab308';
       ctx.beginPath();
       ctx.moveTo(p.x - 52, p.y + 56);
       ctx.lineTo(p.x - 24, p.y - 6);
@@ -3029,9 +2894,9 @@
   }
 
   function drawCharacter(x, y, skin, hair, outfit, accessory, walkPhase, facing, celebrate, wave, talkTimer, label, isPlayer, nowSec, spriteKey = null, isWalking = false, moveDx = 0, moveDy = 0) {
-    // Always keep the player on the crisp 2.5D explorer sprite so customization
-    // never drops them back to the smaller flat procedural silhouette.
-    const selectedSprite = spriteKey || (isPlayer ? 'explorer' : null);
+    const defaultExplorerLook = isPlayer && outfit.id === 'student' && accessory === 'none'
+      && skin === SKINS[1] && hair === HAIRS[0];
+    const selectedSprite = spriteKey || (defaultExplorerLook ? 'explorer' : null);
     const sprite = selectedSprite && CHARACTER_SPRITES[selectedSprite];
     if (sprite && sprite.complete && sprite.naturalWidth > 0) {
       drawRpgCharacterSprite(sprite, CHARACTER_SPRITE_COLUMNS[selectedSprite] || 4, x, y, facing, walkPhase, celebrate, wave, talkTimer, label, isPlayer, nowSec, isWalking, moveDx, moveDy);
