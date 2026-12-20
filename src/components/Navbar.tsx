@@ -3,8 +3,10 @@ import {
   Menu, X, Sparkles,
   ExternalLink, ArrowRight,
   Compass, GraduationCap,
+  BookOpen,
   User as UserIcon, LogOut, ChevronDown, ImagePlus, Search, Palette,
 } from 'lucide-react';
+import { requestStudentMode } from '../student-mode/studentMode';
 import { useSignedInSession } from '../hooks/useSignedInSession';
 import { clearPersistedSession } from '../lib/firebaseAuth';
 import { sessionAccountTitle, sessionBadgeLabel } from '../lib/userProfile';
@@ -320,6 +322,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <GraduationCap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Member practice room
                       </a>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setUserMenuOpen(false); requestStudentMode(); }}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition"
+                        data-testid="student-mode-entry"
+                      >
+                        <BookOpen className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
+                        Student Mode (distraction-free)
+                      </button>
                       {isTeacher && (
                         <a
                           href="#teacher-tools"
@@ -528,6 +540,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <GraduationCap className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
                     Member practice room
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => { setMobileMenuOpen(false); requestStudentMode(); }}
+                    className="flex w-full items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-800/40 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800/80"
+                    data-testid="student-mode-entry-mobile"
+                  >
+                    <BookOpen className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+                    Student Mode (distraction-free)
+                  </button>
                   {isTeacher && (
                     <a
                       href="#teacher-tools"
