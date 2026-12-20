@@ -15,7 +15,7 @@ describe('bi-weekly schedule', () => {
     expect(files(4)).toEqual(['isec2-w4-inference.html', 'isec1-w4-reading.html', '11a-w4-reading.html', '11c-w4-reading-complex.html', '9b-w4-reading.html', '9a-w4-grammar.html', 'week4-reading.html']);
     expect(files(5)).toEqual(['isec2-w5-grammar.html', '11c-w5-grammar.html', '9b-w5-grammar.html', '9a-w5-reading.html', 'isec2-w5-listening.html', 'week5-grammar.html', 'week5-phrasal-verbs.html', '11a-w5-reduced-clauses.html', '11c-w5-adjective-clauses.html']);
     expect(files(6)).toEqual(['isec2-w6-tone.html', '9b-w6-listening.html', '9a-w6-listening.html', 'isec2-w6-grammar.html', 'isec1-w6-politeness.pdf']);
-    expect(files(7)).toEqual(['9b-w7-reading.html', '9a-w7-grammar.html', 'isec2-w7-reading.html', 'isec2-w7-bionics.html']);
+    expect(files(7)).toEqual(['9b-w7-reading.html', '9a-w7-grammar.html', 'isec2-w7-reading.html', 'isec2-w7-bionics.html', 'isec1-w7-interpreting-materials.pdf', 'level10-w7-summarizing-synthesis.pdf', '11a-w7-synthesizing-paragraphs.pdf', '11c-w7-vocabulary-precision.pdf']);
     expect(files(8)).toEqual(['9b-w8-grammar.html', '9a-w8-reading.html', 'week8-mock.html']);
   });
   it('keeps every listed destination and every test question count available', () => {
