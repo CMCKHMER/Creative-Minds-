@@ -8,7 +8,7 @@
 /*
  * Student Mode shell — the simplified, distraction-free interface.
  *
- * It renders the site's EXISTING lazy page components inside a plain frame:
+ * It renders the site's EXISTING lazy page components inside a calm frame:
  * no 3D navigation sphere, no ticker, no particles, no floating panels — the
  * decorative layer is simply not mounted while Student Mode is on, which is
  * also the biggest performance win on classroom devices. All access gates of
@@ -16,9 +16,15 @@
  * keys), because the very same components render here as everywhere else.
  *
  * Three views:
- *   Dashboard  — the six learning cards + My Progress;
+ *   Dashboard  — welcome header, Continue learning, Upcoming assignments,
+ *                learning resource grid and the My Progress overview;
  *   Page view  — one permitted SPA page with a "Dashboard" button;
  *   Focus view — one activity only, with Back / Exit Focus Mode.
+ *
+ * Navigation is a slim, collapsible sidebar (a drawer on small screens). It
+ * only ever leads to the same destinations the dashboard offers — the
+ * allowlist and the teacher tool switches decide what is reachable, never
+ * the entry point. In Focus Mode the whole sidebar is gone.
  *
  * Teachers (verified teacher or admin) additionally get a configuration
  * panel to switch tool groups on/off and require Focus Mode for assigned
@@ -31,20 +37,27 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  ChevronRight,
   ClipboardList,
   Compass,
   Flame,
   FlaskConical,
   Focus as FocusIcon,
   Gamepad2,
+  Home,
   Library,
   Lock,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Play,
   Rocket,
   ShieldCheck,
   Sparkles,
   TrendingUp,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -60,6 +73,7 @@ import {
   toolGroupLabel,
   updateTeacherConfig,
   writeTeacherConfig,
+  type StudentDashboardCard,
   type StudentDestination,
   type StudentModeTeacherConfig,
   type StudentToolGroup,
@@ -99,15 +113,38 @@ const ACHIEVEMENT_ICONS: Record<string, ComponentType<{ className?: string }>> =
   book: BookOpen,
 };
 
+/** Sidebar labels — the seven entry points of the learning menu. Each one
+ *  opens exactly what the matching dashboard card offers; nothing new is
+ *  reachable from here. */
+const NAV_LABELS: Record<StudentToolGroup, string> = {
+  lessons: 'My Lessons',
+  assignments: 'Assignments',
+  activities: 'Learning Activities',
+  science: 'Science Laboratory',
+  reading: 'Reading Library',
+};
+
+const CARD_BY_GROUP = Object.fromEntries(
+  STUDENT_CARDS.map((card) => [card.group, card]),
+) as Record<StudentToolGroup, StudentDashboardCard>;
+
 function firstNameOf(displayName: string | undefined, email: string | undefined): string {
   const name = displayName && !displayName.includes('@') ? displayName : email?.split('@')[0] ?? '';
   return name.split(' ')[0];
 }
 
+/** Honour the OS "reduce motion" setting for programmatic scrolling too. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export function StudentModeShell({ route, renderRoute, openPage }: StudentModeShellProps) {
   const sm = useStudentMode();
   const progress = useProgress();
-  const [progressOpen, setProgressOpen] = useState(false);
+  const [rail, setRail] = useState(false); // desktop: collapse the sidebar to icons
+  const [drawer, setDrawer] = useState(false); // small screens: navigation drawer
   const [authOpen, setAuthOpen] = useState(false);
 
   const active = Boolean(sm?.active);
@@ -124,15 +161,20 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
     if (route !== 'home' && isStudentRoute(route) && isFocusRequired(teacherConfig, route)) sm.enterFocus(route);
   }, [sm, active, focus, route, teacherConfig]);
 
-  // Escape always leaves Focus Mode (an essential, always-available control).
+  // Escape always leaves Focus Mode (an essential, always-available control),
+  // and closes the navigation drawer.
   useEffect(() => {
-    if (!sm || !focus) return;
+    if (!sm) return;
+    if (!focus && !drawer) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') sm.exitFocus();
+      if (event.key === 'Escape') {
+        if (focus) sm.exitFocus();
+        else setDrawer(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sm, focus]);
+  }, [sm, focus, drawer]);
 
   // Locked content inside the embedded pages asks for sign-in through the
   // site-wide auth prompt event; show the same modal here.
@@ -157,7 +199,11 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
   const routeBlocked = route !== 'home' && !isStudentRoute(route);
   const openRouteId = route !== 'home' && !routeBlocked && isStudentRoute(route) ? route : null;
 
+  const closeDrawer = () => setDrawer(false);
+  const openDashboard = () => { closeDrawer(); openPage('home'); };
+
   const openDestination = (destination: StudentDestination) => {
+    closeDrawer();
     if (destination.href) {
       // Existing static page (science lab…): the browser takes over, Student
       // Mode resumes when the visitor comes back to the app.
@@ -169,8 +215,37 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
       openPage(destination.id);
       return;
     }
-    setProgressOpen(false);
     openPage(destination.id);
+  };
+
+  // "My Progress" in the learning menu: land on the dashboard, then bring the
+  // progress overview into view.
+  const goToProgress = () => {
+    closeDrawer();
+    const wasHome = route === 'home';
+    if (!wasHome) openPage('home');
+    const delay = wasHome ? 0 : 120;
+    window.setTimeout(() => {
+      document.getElementById('student-progress')?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }, delay);
+  };
+
+  // Continue learning — real navigation history only (never fabricated). Deep
+  // links to pages outside the allowlist are filtered out; when there is no
+  // history yet, the first lesson destinations stand in as honest starters.
+  const recents = (progress?.recents ?? []).filter((recent) => isStudentRoute(recent.id));
+
+  // Real "explored" hint for a resource card: how many of its SPA areas the
+  // student has already opened (from the existing progress store).
+  const seen = new Set(progress?.state.seen ?? []);
+  const exploredOf = (card: StudentDashboardCard): { visited: number; total: number } | null => {
+    const spa = card.destinations.filter((d) => d.href === null);
+    if (!progress || spa.length === 0) return null;
+    const visited = spa.filter((d) => seen.has(d.id)).length;
+    return visited > 0 ? { visited, total: spa.length } : null;
   };
 
   /* ── Focus Mode: only the current learning activity ─────────────── */
@@ -202,196 +277,398 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
   }
 
   /* ── Student Mode dashboard / page view ─────────────────────────────── */
+  const assignmentsCard = CARD_BY_GROUP.assignments;
+  const assignmentsEnabled = activeConfig.tools.assignments;
+
   return (
-    <div className="cmc-student-root" data-student-mode="true">
-      {/* Simple, traditional top navigation */}
-      <header className="cmc-student-topbar">
+    <div className="cmc-student-root" data-student-mode="true" data-rail={rail ? 'on' : 'off'}>
+      {/* ── Slim learning menu (collapsible rail; drawer on small screens) ── */}
+      <aside
+        className={`cmc-student-sidebar${drawer ? ' cmc-student-sidebar--open' : ''}`}
+        aria-label="Student navigation"
+      >
+        <div className="cmc-student-sidebar-head">
+          <span className="cmc-student-sidebar-title">
+            <BookOpen aria-hidden="true" />
+            <span className="cmc-student-navlabel">Learning menu</span>
+          </span>
+          <button
+            type="button"
+            className="cmc-student-iconbtn cmc-student-sidebar-close"
+            aria-label="Close navigation"
+            onClick={closeDrawer}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        <nav className="cmc-student-nav" aria-label="Learning areas">
+          <button
+            type="button"
+            className={`cmc-student-navitem${route === 'home' ? ' cmc-student-navitem--active' : ''}`}
+            aria-current={route === 'home' ? 'page' : undefined}
+            title="Home"
+            onClick={() => { closeDrawer(); openPage('home'); }}
+          >
+            <Home aria-hidden="true" />
+            <span className="cmc-student-navlabel">Home</span>
+          </button>
+          {STUDENT_CARDS.map((card) => {
+            const Icon = CARD_ICONS[card.group];
+            const enabled = activeConfig.tools[card.group];
+            const primary = card.destinations[0];
+            const navActive = enabled && primary.href === null && openRouteId === primary.id;
+            return (
+              <button
+                key={card.group}
+                type="button"
+                className={`cmc-student-navitem${navActive ? ' cmc-student-navitem--active' : ''}${enabled ? '' : ' cmc-student-navitem--off'}`}
+                aria-current={navActive ? 'page' : undefined}
+                aria-disabled={enabled ? undefined : 'true'}
+                title={enabled ? NAV_LABELS[card.group] : `${NAV_LABELS[card.group]} — your teacher has turned this off for now`}
+                onClick={() => { if (enabled) openDestination(primary); }}
+              >
+                <Icon aria-hidden="true" />
+                <span className="cmc-student-navlabel">{NAV_LABELS[card.group]}</span>
+                {!enabled && <Lock aria-hidden="true" className="cmc-student-navlock" />}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="cmc-student-navitem"
+            title="My Progress"
+            onClick={goToProgress}
+          >
+            <TrendingUp aria-hidden="true" />
+            <span className="cmc-student-navlabel">My Progress</span>
+          </button>
+        </nav>
+        <p className="cmc-student-sidebar-foot">Student Mode — a quiet place to learn.</p>
+      </aside>
+      {drawer && (
         <button
           type="button"
-          className="cmc-student-brand"
-          onClick={() => { setProgressOpen(false); openPage('home'); }}
-          aria-label="Student dashboard"
-        >
-          <BookOpen aria-hidden="true" />
-          CMC Student
-        </button>
-        <span className="cmc-student-topbar-spacer" />
-        {openRouteId && (
+          className="cmc-student-scrim"
+          aria-label="Close navigation"
+          onClick={closeDrawer}
+        />
+      )}
+
+      <div className="cmc-student-frame">
+        {/* Slim top bar: menu toggles, identity, theme, mode switch */}
+        <header className="cmc-student-topbar">
           <button
             type="button"
-            className="cmc-student-btn"
-            onClick={() => { setProgressOpen(false); openPage('home'); }}
-            data-testid="student-dashboard-btn"
+            className="cmc-student-iconbtn cmc-student-topbar-menu"
+            aria-label="Open navigation"
+            aria-expanded={drawer}
+            onClick={() => setDrawer(true)}
           >
-            <ArrowLeft aria-hidden="true" />
-            Dashboard
+            <Menu aria-hidden="true" />
           </button>
-        )}
-        {openRouteId && (
           <button
             type="button"
-            className="cmc-student-btn"
-            onClick={() => sm.enterFocus(openRouteId)}
-            title="Hide everything except this activity"
-            data-testid="student-focus-enter"
+            className="cmc-student-iconbtn cmc-student-topbar-railbtn"
+            aria-label={rail ? 'Expand navigation' : 'Collapse navigation'}
+            onClick={() => setRail((v) => !v)}
           >
-            <FocusIcon aria-hidden="true" />
-            Focus
+            {rail ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
           </button>
-        )}
-        <ThemeToggle />
-        <button type="button" className="cmc-student-btn" onClick={exitToStandard} title="Back to the full website">
-          Standard Mode
-        </button>
-      </header>
+          <button
+            type="button"
+            className="cmc-student-brand"
+            onClick={openDashboard}
+            aria-label="Student dashboard"
+          >
+            <BookOpen aria-hidden="true" />
+            CMC Student
+          </button>
+          <span className="cmc-student-topbar-spacer" />
+          {openRouteId && (
+            <button
+              type="button"
+              className="cmc-student-btn"
+              onClick={openDashboard}
+              data-testid="student-dashboard-btn"
+            >
+              <ArrowLeft aria-hidden="true" />
+              Dashboard
+            </button>
+          )}
+          {openRouteId && (
+            <button
+              type="button"
+              className="cmc-student-btn"
+              onClick={() => sm.enterFocus(openRouteId)}
+              title="Hide everything except this activity"
+              data-testid="student-focus-enter"
+            >
+              <FocusIcon aria-hidden="true" />
+              Focus
+            </button>
+          )}
+          <ThemeToggle />
+          <button type="button" className="cmc-student-btn" onClick={exitToStandard} title="Back to the full website">
+            Standard Mode
+          </button>
+        </header>
 
-      <main className="cmc-student-main">
-        {routeBlocked && (
-          <div className="cmc-student-notice" role="status">
-            <Lock aria-hidden="true" />
-            <span>
-              That section is not part of Student Mode. Choose one of the cards below —
-              everything in the full website is still there in Standard Mode.
-            </span>
-          </div>
-        )}
-
-        {openRouteId ? (
-          /* One permitted learning page, embedded from the existing app */
-          <>
-            <h1 className="cmc-student-page-title">{findPage(openRouteId)?.title ?? 'Learning activity'}</h1>
-            <p className="cmc-student-page-sub">Use the Dashboard button above to switch activities.</p>
-            <div className="cmc-student-embed">
-              <ErrorBoundary variant="silent" label="student-page-embed">
-                <Suspense fallback={<div className="cmc-student-embed-loading">Loading…</div>}>
-                  {renderRoute(openRouteId)}
-                </Suspense>
-              </ErrorBoundary>
+        <main className="cmc-student-main">
+          {routeBlocked && (
+            <div className="cmc-student-notice" role="status">
+              <Lock aria-hidden="true" />
+              <span>
+                That section is not part of Student Mode. Choose one of the cards below —
+                everything in the full website is still there in Standard Mode.
+              </span>
             </div>
-          </>
-        ) : (
-          /* ── Dashboard ── */
-          <>
-            <section className="cmc-student-hero" aria-label="Welcome">
-              <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
-              <p>A quiet place to learn: lessons, assignments, activities, reading and your progress.</p>
-              {progress && (
-                <div className="cmc-student-hero-strip">
-                  <span className="cmc-student-chip"><Flame aria-hidden="true" />{progress.streak}-day streak</span>
-                  <span className="cmc-student-chip"><TrendingUp aria-hidden="true" />Level {progress.level.level} · {progress.level.title}</span>
-                  <span className="cmc-student-chip"><Sparkles aria-hidden="true" />{progress.state.xp} XP</span>
-                </div>
-              )}
-            </section>
+          )}
 
-            <div className="cmc-student-grid">
-              {STUDENT_CARDS.map((card) => {
-                const Icon = CARD_ICONS[card.group];
-                const enabled = activeConfig.tools[card.group];
-                return (
-                  <section key={card.group} className={`cmc-student-card${enabled ? '' : ' cmc-student-card-disabled'}`} aria-label={card.title}>
-                    <span className="cmc-student-card-icon"><Icon aria-hidden="true" /></span>
-                    <h2>{card.title}</h2>
-                    <p className="cmc-student-card-blurb">{card.blurb}</p>
-                    <div className="cmc-student-card-list">
-                      {!enabled && (
-                        <p className="cmc-student-card-blurb">
-                          <Lock aria-hidden="true" style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }} />
-                          Your teacher has turned this off for now.
+          {openRouteId ? (
+            /* One permitted learning page, embedded from the existing app */
+            <>
+              <h1 className="cmc-student-page-title">{findPage(openRouteId)?.title ?? 'Learning activity'}</h1>
+              <p className="cmc-student-page-sub">Use the Dashboard button above to switch activities.</p>
+              <div className="cmc-student-embed">
+                <ErrorBoundary variant="silent" label="student-page-embed">
+                  <Suspense fallback={<div className="cmc-student-embed-loading">Loading…</div>}>
+                    {renderRoute(openRouteId)}
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
+            </>
+          ) : (
+            /* ── Dashboard ── */
+            <>
+              {/* Compact personalised welcome */}
+              <section className="cmc-student-welcome" aria-label="Welcome">
+                <div className="cmc-student-welcome-text">
+                  <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
+                  <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
+                </div>
+                {progress && (
+                  <div className="cmc-student-welcome-strip">
+                    <span className="cmc-student-chip"><Flame aria-hidden="true" />{progress.streak}-day streak</span>
+                    <span className="cmc-student-chip"><TrendingUp aria-hidden="true" />Level {progress.level.level} · {progress.level.title}</span>
+                    <span className="cmc-student-chip"><Sparkles aria-hidden="true" />{progress.state.xp} XP</span>
+                  </div>
+                )}
+              </section>
+
+              {/* Prominent Continue Learning — real history, honest starters */}
+              <section className="cmc-student-section" aria-label="Continue learning">
+                <header className="cmc-student-section-head">
+                  <p className="cmc-student-eyebrow">Jump back in</p>
+                  <h2>Continue learning</h2>
+                </header>
+                <div className="cmc-student-continue">
+                  {recents.length > 0
+                    ? recents.map((recent) => (
+                      <button
+                        key={recent.id}
+                        type="button"
+                        className="cmc-student-continue-card"
+                        onClick={() => { closeDrawer(); openPage(recent.id); }}
+                      >
+                        <span className="cmc-student-continue-icon"><Play aria-hidden="true" /></span>
+                        <span className="cmc-student-continue-body">
+                          <b>{recent.page?.title ?? recent.id}</b>
+                          <small>Recently opened — pick up where you left off</small>
+                        </span>
+                        <ArrowUpRight aria-hidden="true" />
+                      </button>
+                    ))
+                    : CARD_BY_GROUP.lessons.destinations.slice(0, 2).map((destination) => (
+                      <button
+                        key={destination.id}
+                        type="button"
+                        className="cmc-student-continue-card"
+                        onClick={() => openDestination(destination)}
+                      >
+                        <span className="cmc-student-continue-icon"><Play aria-hidden="true" /></span>
+                        <span className="cmc-student-continue-body">
+                          <b>{destination.label}</b>
+                          <small>{destination.hint}</small>
+                        </span>
+                        <ArrowUpRight aria-hidden="true" />
+                      </button>
+                    ))}
+                </div>
+              </section>
+
+              {/* Upcoming assignments — the real assignment destinations */}
+              <section className="cmc-student-section" aria-label="My Assignments">
+                <header className="cmc-student-section-head">
+                  <p className="cmc-student-eyebrow">Upcoming</p>
+                  <h2>My assignments</h2>
+                </header>
+                <div className="cmc-student-assign">
+                  {assignmentsEnabled ? (
+                    assignmentsCard.destinations.map((destination) => (
+                      <button
+                        key={destination.id}
+                        type="button"
+                        className="cmc-student-assign-row"
+                        onClick={() => openDestination(destination)}
+                      >
+                        <span className="cmc-student-assign-icon"><ClipboardList aria-hidden="true" /></span>
+                        <span className="cmc-student-assign-body">
+                          <b>{destination.label}</b>
+                          <small>{destination.hint}</small>
+                        </span>
+                        <ChevronRight aria-hidden="true" />
+                      </button>
+                    ))
+                  ) : (
+                    <p className="cmc-student-offnote">
+                      <Lock aria-hidden="true" />
+                      Your teacher has turned assignments off for now.
+                    </p>
+                  )}
+                </div>
+              </section>
+
+              {/* Streamlined learning resource grid */}
+              <section className="cmc-student-section" aria-label="Learning resources">
+                <header className="cmc-student-section-head">
+                  <p className="cmc-student-eyebrow">Everything in one place</p>
+                  <h2>Learning resources</h2>
+                </header>
+                <div className="cmc-student-resources">
+                  {STUDENT_CARDS.filter((card) => card.group !== 'assignments').map((card) => {
+                    const Icon = CARD_ICONS[card.group];
+                    const enabled = activeConfig.tools[card.group];
+                    const explored = exploredOf(card);
+                    return (
+                      <article
+                        key={card.group}
+                        className={`cmc-student-card cmc-student-card--${card.group}${enabled ? '' : ' cmc-student-card-disabled'}`}
+                        aria-label={card.title}
+                      >
+                        <div className="cmc-student-card-head">
+                          <span className="cmc-student-card-icon"><Icon aria-hidden="true" /></span>
+                          <div className="cmc-student-card-heading">
+                            <h3>{card.title}</h3>
+                            <p className="cmc-student-card-blurb">{card.blurb}</p>
+                          </div>
+                        </div>
+                        <div className="cmc-student-card-list">
+                          {!enabled && (
+                            <p className="cmc-student-offnote">
+                              <Lock aria-hidden="true" />
+                              Your teacher has turned this off for now.
+                            </p>
+                          )}
+                          {enabled && card.destinations.map((destination) => (
+                            <button
+                              key={destination.id}
+                              type="button"
+                              className="cmc-student-card-btn"
+                              onClick={() => openDestination(destination)}
+                            >
+                              <span>
+                                {destination.label}
+                                <small>{destination.hint}</small>
+                              </span>
+                              {destination.href
+                                ? <ArrowUpRight aria-hidden="true" />
+                                : <FocusIcon aria-hidden="true" />}
+                            </button>
+                          ))}
+                        </div>
+                        {enabled && explored && (
+                          <p className="cmc-student-card-progress">
+                            <TrendingUp aria-hidden="true" />
+                            {explored.visited} of {explored.total} areas explored
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Compact progress overview — the student's own real record */}
+              <section id="student-progress" className="cmc-student-section" aria-label="My Progress">
+                <header className="cmc-student-section-head">
+                  <p className="cmc-student-eyebrow">Your learning record</p>
+                  <h2>My progress</h2>
+                </header>
+                {progress ? (
+                  <div className="cmc-student-progress-card">
+                    <div className="cmc-student-progress-top">
+                      <span className="cmc-student-level-badge">
+                        <Trophy aria-hidden="true" />
+                        Level {progress.level.level}
+                      </span>
+                      <div className="cmc-student-progress-meta">
+                        <b>{progress.level.title}</b>
+                        <span>
+                          {progress.state.xp} XP
+                          {Number.isFinite(progress.level.ceiling)
+                            ? ` · next level at ${progress.level.ceiling} XP`
+                            : ' · top level reached'}
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      className="cmc-student-xpbar"
+                      role="progressbar"
+                      aria-label={`Level ${progress.level.level} progress`}
+                      aria-valuemin={progress.level.floor}
+                      aria-valuemax={Number.isFinite(progress.level.ceiling) ? progress.level.ceiling : progress.level.floor + 1}
+                      aria-valuenow={progress.state.xp}
+                      aria-valuetext={Number.isFinite(progress.level.ceiling)
+                        ? `${progress.state.xp} of ${progress.level.ceiling} XP for the next level`
+                        : `${progress.state.xp} XP — highest level reached`}
+                    >
+                      <span style={{ width: `${Math.round(progress.level.progress * 100)}%` }} />
+                    </div>
+                    <div className="cmc-student-progress-stats">
+                      <div className="cmc-student-stat"><b>{progress.streak}</b><span>day streak</span></div>
+                      <div className="cmc-student-stat"><b>{progress.state.completed.length}</b><span>activities completed</span></div>
+                      <div className="cmc-student-stat"><b>{progress.state.seen.length}</b><span>areas explored</span></div>
+                      <div className="cmc-student-stat"><b>{progress.state.xp}</b><span>XP earned</span></div>
+                    </div>
+                    <div className="cmc-student-achv">
+                      <h3><Sparkles aria-hidden="true" />Achievements</h3>
+                      {progress.earned.length > 0 ? (
+                        <ul className="cmc-student-achv-list">
+                          {progress.earned.map((achievement) => {
+                            const Icon = ACHIEVEMENT_ICONS[achievement.icon] ?? Sparkles;
+                            return (
+                              <li key={achievement.id} className="cmc-student-achv-badge">
+                                <Icon aria-hidden="true" />
+                                <span className="cmc-student-achv-name">{achievement.title}</span>
+                                <span className="cmc-student-achv-desc">{achievement.hint}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="cmc-student-offnote">
+                          No achievements yet — finish an activity to earn your first badge.
                         </p>
                       )}
-                      {enabled && card.destinations.map((destination) => (
-                        <button
-                          key={destination.id}
-                          type="button"
-                          className="cmc-student-card-btn"
-                          onClick={() => openDestination(destination)}
-                        >
-                          <span>
-                            {destination.label}
-                            <small>{destination.hint}</small>
-                          </span>
-                          {destination.href
-                            ? <ArrowUpRight aria-hidden="true" />
-                            : <FocusIcon aria-hidden="true" />}
-                        </button>
-                      ))}
                     </div>
-                  </section>
-                );
-              })}
-
-              {/* My Progress — the student's own record, always available */}
-              <section className="cmc-student-card" aria-label="My Progress">
-                <span className="cmc-student-card-icon"><TrendingUp aria-hidden="true" /></span>
-                <h2>My Progress</h2>
-                <p className="cmc-student-card-blurb">Streak, XP, level and achievements from your learning.</p>
-                <div className="cmc-student-card-list">
-                  <button type="button" className="cmc-student-card-btn" onClick={() => setProgressOpen((v) => !v)}>
-                    <span>{progressOpen ? 'Hide my progress' : 'Show my progress'}</span>
-                    <TrendingUp aria-hidden="true" />
-                  </button>
-                </div>
-              </section>
-            </div>
-
-            {progressOpen && progress && (
-              <section aria-label="My progress details" style={{ marginTop: '1.5rem' }}>
-                <div className="cmc-student-progress-grid">
-                  <div className="cmc-student-stat"><b>{progress.streak}</b><span>day streak</span></div>
-                  <div className="cmc-student-stat"><b>{progress.level.level}</b><span>level · {progress.level.title}</span></div>
-                  <div className="cmc-student-stat"><b>{progress.state.xp}</b><span>XP earned</span></div>
-                  <div className="cmc-student-stat"><b>{progress.state.completed.length}</b><span>activities completed</span></div>
-                </div>
-                {progress.earned.length > 0 && (
-                  <>
-                    <h2 className="cmc-student-page-title" style={{ fontSize: '1.05rem' }}>Achievements</h2>
-                    <ul className="cmc-student-achv-list">
-                      {progress.earned.map((achievement) => {
-                        const Icon = ACHIEVEMENT_ICONS[achievement.icon] ?? Sparkles;
-                        return (
-                          <li key={achievement.id}>
-                            <Icon aria-hidden="true" />
-                            <span className="cmc-student-achv-name">{achievement.title}</span>
-                            <span className="cmc-student-achv-desc">{achievement.hint}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </>
-                )}
-                {progress.recents.length > 0 && (
-                  <>
-                    <h2 className="cmc-student-page-title" style={{ fontSize: '1.05rem', marginTop: '1.25rem' }}>Continue where you left off</h2>
-                    <div className="cmc-student-card-list" style={{ maxWidth: '28rem' }}>
-                      {progress.recents.map((recent) => (
-                        <button
-                          key={recent.id}
-                          type="button"
-                          className="cmc-student-card-btn"
-                          onClick={() => { setProgressOpen(false); openPage(recent.id); }}
-                        >
-                          <span>{recent.page?.title ?? recent.id}</span>
-                          <ArrowUpRight aria-hidden="true" />
-                        </button>
-                      ))}
-                    </div>
-                  </>
+                  </div>
+                ) : (
+                  <p className="cmc-student-offnote">Progress appears here once you start learning.</p>
                 )}
               </section>
-            )}
 
-            {/* ── Teacher controls (verified teachers + admins only) ── */}
-            {isTeacher && <StudentModeTeacherPanel />}
+              {/* ── Teacher controls (verified teachers + admins only) ── */}
+              {isTeacher && <StudentModeTeacherPanel />}
 
-            {!isAuthed && (
-              <p className="cmc-student-page-sub" style={{ marginTop: '1.75rem' }}>
-                Sign in from the full website to keep your streak, scores and assignments together.
-              </p>
-            )}
-          </>
-        )}
-      </main>
+              {!isAuthed && (
+                <p className="cmc-student-signin-hint">
+                  Sign in from the full website to keep your streak, scores and assignments together.
+                </p>
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
       {/* Same account dialog the standard site uses — locked content inside
           the embedded pages can still open it. */}
@@ -460,7 +737,7 @@ function StudentModeTeacherPanel() {
           />
         </div>
       ))}
-      <div className="cmc-student-teacher-row" style={{ borderTop: 0 }}>
+      <div className="cmc-student-teacher-row cmc-student-teacher-row--open">
         <span>
           Focus Mode for assigned activities
           <small>Open these straight in Focus Mode — nothing else on screen</small>
@@ -484,7 +761,7 @@ function StudentModeTeacherPanel() {
                 }));
               }}
             >
-              <FocusIcon aria-hidden="true" style={{ width: '0.8rem', height: '0.8rem' }} />
+              <FocusIcon aria-hidden="true" className="cmc-student-focus-chip-icon" />
               {destination.label}
             </button>
           );
