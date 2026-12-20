@@ -604,21 +604,26 @@ export async function prepareGoogleSignIn(): Promise<void> {
   await googlePopupDependencies();
 }
 
-/**
- * The main membership dialog uses popup sign-in because this site is hosted
- * outside Firebase Hosting, where redirect sign-in depends on cross-origin
- * storage. Redirect helpers below remain available to finish stale handoffs;
- * the separate student dashboard has its own SDK session bridge.
- */
-export async function signInWithGoogle(accountType?: AccountType): Promise<FirebaseSession> {
+export interface GooglePopupSignIn {
+  auth: Auth;
+  credential: UserCredential;
+}
+
+/** Run one popup operation and finish it with the caller's session policy.
+ *  Keeping the popup call and its completion in the same async operation is
+ *  important: the student bridge must not do another dynamic import after the
+ *  button's user gesture has been spent. */
+async function withGooglePopup<T>(
+  complete: (result: GooglePopupSignIn) => Promise<T> | T,
+): Promise<T> {
   const { auth, GoogleAuthProvider, signInWithPopup } = await googlePopupDependencies();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   provider.addScope('email');
   provider.addScope('profile');
   try {
-    const cred = await signInWithPopup(auth, provider);
-    return await sessionFromGoogleCredential(auth, cred, accountType);
+    const credential = await signInWithPopup(auth, provider);
+    return await complete({ auth, credential });
   } catch (e) {
     const code = String((e as { code?: unknown })?.code || '');
     if (code.startsWith('auth/')) {
@@ -626,6 +631,24 @@ export async function signInWithGoogle(accountType?: AccountType): Promise<Fireb
     }
     throw e;
   }
+}
+
+/** Start the shared popup flow without choosing a CMC session policy.
+ *  The student authentication layer uses this to retain its own verified
+ *  session bridge and account-type handling. */
+export async function signInWithGooglePopup(): Promise<GooglePopupSignIn> {
+  return withGooglePopup((result) => result);
+}
+
+/**
+ * The main membership dialog uses popup sign-in because this site is hosted
+ * outside Firebase Hosting, where redirect sign-in depends on cross-origin
+ * storage. Redirect helpers below remain available to finish stale handoffs;
+ * the separate student dashboard has its own SDK session bridge.
+ */
+export async function signInWithGoogle(accountType?: AccountType): Promise<FirebaseSession> {
+  return withGooglePopup(({ auth, credential }) =>
+    sessionFromGoogleCredential(auth, credential, accountType));
 }
 
 const GOOGLE_REDIRECT_STATE_KEY = 'cmc-google-redirect-state';
