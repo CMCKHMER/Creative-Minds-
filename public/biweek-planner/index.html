@@ -1541,14 +1541,15 @@ WEEKS.forEach((w,idx)=>{
     // The planner is teacher-only UI; the destination is the dashboard's
     // server-enforced assignment tool, where the teacher creates the link.
     const slug=t.file.replace(/\.html$/,'');
-    // Week 7's direct HTML conversions are verified-teacher previews. Keep
-    // them as real HTML files, without a PDF, twin, or retired invite link.
-    if(t.directHtml===true){
-      return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open verified-teacher HTML preview for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a></span>`;
-    }
     // Results always have one canonical destination. The test/assignment
     // action stays separate so students can still take the drill.
     const resultsBtn=`<a href="../?drill=${encodeURIComponent(slug)}#live-results" class="bp-results" data-live-results="true" data-file="${t.file}" title="View live results for ${t.text}" aria-label="View live results for ${t.text}"><i class="fas fa-chart-line"></i></a>`;
+    // Week 7's direct HTML conversions are verified-teacher previews. Keep
+    // them as real HTML files and expose the same share and live-results chips.
+    if(t.directHtml===true){
+      const shareBtn=`<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Create a one-time student link" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`;
+      return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open verified-teacher HTML preview for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a>${shareBtn}${resultsBtn}</span>`;
+    }
     if(t.private===true){
       // Share chip: the teacher creates the one-time assignment link right
       // here on the planner (server-checked, same test_assignments flow as
