@@ -1555,7 +1555,7 @@ WEEKS.forEach((w,idx)=>{
       // here on the planner (server-checked, same test_assignments flow as
       // the dashboard) instead of being bounced to the dashboard first.
       const shareBtn=`<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Create a one-time student link" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`;
-      return `<span class="bp-test-row"><a href="../?drill=${encodeURIComponent(slug)}#live-results" class="drill-btn" data-private-assignment="${slug}" title="Open the assignment dashboard for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a>${shareBtn}${resultsBtn}</span>`;
+      return `<span class="bp-test-row"><a href="tests/private/${t.file}" class="drill-btn" target="_blank" rel="noopener" data-private-assignment="${slug}" title="Open ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a>${shareBtn}${resultsBtn}</span>`;
     }
     // Share chip (legacy public test pages only): opens the teacher share modal.
     const shareBtn=t.file.endsWith('.html')
