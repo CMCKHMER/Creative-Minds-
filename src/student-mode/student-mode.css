@@ -394,14 +394,21 @@ html.light .cmc-student-scrim {
   cursor: pointer;
 }
 
-.cmc-student-brand svg {
-  box-sizing: content-box;
-  width: 1.05rem;
-  height: 1.05rem;
-  padding: 0.36rem;
-  border-radius: 0.6rem;
-  background: var(--sm-accent);
-  color: var(--sm-accent-ink);
+/* The spinning CMC medallion — brand recognition in the header. SpinLogo
+   handles prefers-reduced-motion itself (it freezes on its poster frame). */
+.cmc-student-brand-logo {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+}
+
+.cmc-student-brand-logo video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 999px;
 }
 
 .cmc-student-brand:hover {
@@ -512,9 +519,47 @@ html.light .cmc-student-scrim {
 .cmc-student-main {
   flex: 1 0 auto;
   width: 100%;
-  max-width: 78rem;
+  max-width: 84rem;
   margin: 0 auto;
   padding: clamp(1rem, 3vw, 1.75rem) clamp(0.85rem, 3vw, 1.5rem) calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+/* ── Dashboard grid: one responsive system for the whole dashboard.
+   Single column on small screens; from 1100px the assignments and
+   progress sections sit side by side so the dashboard needs far less
+   vertical scrolling. Section spacing comes from the grid gap only. */
+.cmc-student-dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'welcome'
+    'continue'
+    'assign'
+    'progress'
+    'resources';
+  gap: 1.4rem;
+}
+
+.cmc-student-area-welcome { grid-area: welcome; }
+.cmc-student-area-continue { grid-area: continue; }
+.cmc-student-area-assign { grid-area: assign; }
+.cmc-student-area-progress { grid-area: progress; }
+.cmc-student-area-resources { grid-area: resources; }
+
+.cmc-student-dash .cmc-student-section,
+.cmc-student-dash .cmc-student-welcome {
+  margin-bottom: 0;
+}
+
+@media (min-width: 1100px) {
+  .cmc-student-dash {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-areas:
+      'welcome welcome'
+      'continue continue'
+      'assign progress'
+      'resources resources';
+  }
 }
 
 .cmc-student-page-title {
@@ -694,6 +739,85 @@ html.light .cmc-student-scrim {
   }
 }
 
+/* Featured card — the primary Continue Learning surface. Subject accent,
+   real status wording, one clear action. Compact by design: no oversized
+   banner, no animation. */
+.cmc-student-featured {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  grid-column: 1 / -1;
+  padding: 1rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid var(--sm-border);
+  border-left: 3px solid var(--sm-continue-accent, var(--sm-accent));
+  background: var(--sm-surface);
+  box-shadow: var(--sm-shadow-rest);
+}
+
+.cmc-student-featured:hover {
+  border-color: var(--sm-continue-accent, var(--sm-accent));
+}
+
+.cmc-student-featured-icon {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: var(--sm-continue-soft, var(--sm-accent-soft));
+  color: var(--sm-continue-accent, var(--sm-accent));
+}
+
+.cmc-student-featured-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cmc-student-featured-body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cmc-student-featured-subject {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--sm-continue-accent, var(--sm-accent));
+}
+
+.cmc-student-featured-body h3 {
+  margin: 0.12rem 0 0.22rem;
+  font-size: clamp(1.05rem, 2.6vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--sm-fg-strong);
+}
+
+.cmc-student-featured-meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--sm-muted);
+}
+
+.cmc-student-featured-action {
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .cmc-student-featured {
+    flex-wrap: wrap;
+  }
+
+  .cmc-student-featured-action {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .cmc-student-continue-card {
   display: flex;
   align-items: center;
@@ -824,6 +948,59 @@ html.light .cmc-student-scrim {
   color: var(--sm-fg);
   text-align: left;
   cursor: pointer;
+}
+
+/* Honest status badge — only derived from the real progress store. */
+.cmc-student-status {
+  flex-shrink: 0;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  border: 1px solid var(--sm-border);
+  color: var(--sm-muted);
+  background: var(--sm-surface-2);
+}
+
+.cmc-student-status--in-progress {
+  color: var(--sm-c-assignments);
+  background: var(--sm-c-assignments-soft);
+  border-color: transparent;
+}
+
+.cmc-student-status--completed {
+  color: var(--sm-good);
+  background: rgba(52, 211, 153, 0.12);
+  border-color: transparent;
+}
+
+.cmc-student-assign-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--sm-fg-strong);
+}
+
+.cmc-student-assign-action svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--sm-c-assignments);
+}
+
+@media (max-width: 560px) {
+  /* Narrow rows: badge and action wrap under the title line. */
+  .cmc-student-assign-row {
+    flex-wrap: wrap;
+  }
+
+  .cmc-student-assign-body {
+    flex: 1 1 calc(100% - 3.6rem);
+  }
 }
 
 .cmc-student-assign-row:hover {
@@ -1309,6 +1486,48 @@ html.light .cmc-student-scrim {
   .cmc-student-achv-badge {
     flex-wrap: wrap;
   }
+}
+
+/* View-all disclosure for the achievements list (real badges only). */
+.cmc-student-achv-toggle {
+  margin-top: 0.65rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--sm-border-strong);
+  background: none;
+  color: var(--sm-fg);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cmc-student-achv-toggle:hover {
+  border-color: var(--sm-accent);
+  color: var(--sm-accent);
+}
+
+/* ── Settings view (teachers) — the relocated configuration area ─────── */
+
+.cmc-student-settings {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.cmc-student-settings-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.cmc-student-settings-head .cmc-student-page-title,
+.cmc-student-settings-head .cmc-student-page-sub {
+  margin-bottom: 0.25rem;
+}
+
+.cmc-student-settings-head .cmc-student-page-sub {
+  margin-bottom: 0;
+  max-width: 34rem;
 }
 
 .cmc-student-signin-hint {
