@@ -8,7 +8,6 @@ import {
 import { getRestAuthUid } from '../lib/testDb';
 import { gradeSubmission, mostMissedQuestions, type GradeResult, type TestKey } from '../lib/biweeklyGrading';
 import {
-  ALL_PRIVATE_PAGE_SLUGS,
   isPrivateAssignmentSlug,
   isPrivatePageSlug,
   privateAssignmentPath,
@@ -22,6 +21,7 @@ import {
 import { csvSafeText } from '../lib/csvSafe';
 import { findLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
 import { loadTestCounts, type TestCounts } from '../lib/testCounts';
+import { PLANNER_DRILL_SLUGS, PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
 
 interface FirebaseClass { id: string; name?: string; program?: string; code?: string; teacherUid?: string }
 interface Props {
@@ -33,10 +33,12 @@ interface Props {
 }
 interface RowState { submission: SubmissionDoc; score?: ScoreDoc }
 
-/** Every planner drill, assignable ONLY through this panel — no public page,
- *  no invite link. Titles come from biweek-planner/test-counts.json (the one
- *  source of truth, verified by scripts/test_counts.mjs --check). */
-const CATALOG: readonly string[] = ALL_PRIVATE_PAGE_SLUGS;
+/** The dropdown mirrors the bi-weekly planner EXACTLY: the same drills, the
+ *  same week grouping and the same labels (src/lib/plannerCatalog.ts is
+ *  generated from the planner page and a contract test keeps it in sync).
+ *  Tests that are not on the planner are not offered for new assignments —
+ *  their earlier assignments and results stay readable in the list below. */
+const CATALOG: readonly string[] = PLANNER_DRILL_SLUGS;
 
 function localDateTimeValue(date: Date): string {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -105,7 +107,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     pending: initialResultsOpen,
   });
   const [restUid, setRestUid] = useState('');
-  const [slug, setSlug] = useState(requestedSlug && isPrivatePageSlug(requestedSlug) ? requestedSlug : ALL_PRIVATE_PAGE_SLUGS[0]);
+  const [slug, setSlug] = useState(requestedSlug && isPrivatePageSlug(requestedSlug) ? requestedSlug : PLANNER_DRILL_SLUGS[0]);
   const [classId, setClassId] = useState('');
   const [minutes, setMinutes] = useState(20);
   const [closesAt, setClosesAt] = useState(() => localDateTimeValue(new Date(Date.now() + 7 * 24 * 3600_000)));
@@ -340,7 +342,14 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <label className="text-[11px] font-semibold text-slate-300">Private test
           <select value={slug} onChange={(event) => { deepLink.current.pending = false; setSlug(normalize(event.target.value)); setSelectedId(''); setQuestionFile(null); setKeyFile(null); }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white">
-            {CATALOG.map((entry) => <option key={entry} value={entry}>{counts?.[entry]?.title || entry}</option>)}
+            {PLANNER_WEEKS.map((week) => (
+              <optgroup key={week.week} label={plannerWeekLabel(week)}>
+                {week.drills.map((drill) => {
+                  const n = counts?.[drill.slug]?.total;
+                  return <option key={drill.slug} value={drill.slug}>{n ? `${drill.label} — ${n} question${n === 1 ? '' : 's'}` : drill.label}</option>;
+                })}
+              </optgroup>
+            ))}
           </select>
         </label>
         <label className="text-[11px] font-semibold text-slate-300">Assigned class

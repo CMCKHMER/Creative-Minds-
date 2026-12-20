@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { PLANNER_DRILLS, PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
+import { ALL_PRIVATE_PAGE_SLUGS } from '../lib/privateTestDelivery';
 
 const html = readFileSync('public/biweek-planner/index.html', 'utf8');
 const data = html.match(/const WEEKS=\[[\s\S]*?\n\];/);
 if (!data) throw new Error('Planner week data not found');
-const weeks = runInNewContext(`${data[0]} WEEKS`) as { n: number; tests: { file: string; private?: boolean }[] }[];
+const weeks = runInNewContext(`${data[0]} WEEKS`) as { n: number; title: string; tests: { file: string; text?: string; private?: boolean }[] }[];
 const files = (n: number) => weeks.find(week => week.n === n)!.tests.map(test => test.file);
 
 describe('bi-weekly schedule', () => {
@@ -25,5 +27,39 @@ describe('bi-weekly schedule', () => {
       if (isPrivate) expect(existsSync(`public/biweek-planner/tests/private/${file}`), file).toBe(true);
       if (file.endsWith('.html')) expect(counts[file.replace(/\.html$/, '')], file).toBeTruthy();
     }
+  });
+  it('mirrors the planner page exactly in the dashboard dropdown catalog', () => {
+    // The dashboard dropdowns render plannerCatalog — it must carry the same
+    // weeks, the same drills in the same order and the same labels as the
+    // planner page, so the drop-down box always matches the bi-weekly planner.
+    const plannerHtmlDrills = weeks.flatMap((week) =>
+      week.tests.filter((test) => test.file.endsWith('.html')).map((test) => ({
+        slug: test.file.replace(/\.html$/, ''),
+        label: test.text ?? '',
+      })),
+    );
+    expect(PLANNER_WEEKS.map((week) => week.week)).toEqual(weeks.map((week) => week.n));
+    expect(PLANNER_WEEKS.map((week) => week.title)).toEqual(weeks.map((week) => week.title));
+    expect(PLANNER_DRILLS).toEqual(plannerHtmlDrills);
+    // Group headings read like the planner cards (week number + heading).
+    for (const week of PLANNER_WEEKS) expect(plannerWeekLabel(week)).toMatch(new RegExp(`^Week ${week.week}\\b`));
+    // Every planner drill stays privately deliverable with a question count.
+    const counts = JSON.parse(readFileSync('public/biweek-planner/test-counts.json', 'utf8')).tests;
+    for (const drill of PLANNER_DRILLS) {
+      expect(ALL_PRIVATE_PAGE_SLUGS, drill.slug).toContain(drill.slug);
+      expect(existsSync(`public/biweek-planner/tests/private/${drill.slug}.html`), drill.slug).toBe(true);
+      expect(counts[drill.slug]?.total, drill.slug).toBeGreaterThan(0);
+    }
+  });
+  it('renders the planner catalog in both dashboard dropdowns', () => {
+    const assignmentPanel = readFileSync('src/components/PrivateAssignmentPanel.tsx', 'utf8');
+    const testsPanel = readFileSync('src/components/BiWeeklyTestsPanel.tsx', 'utf8');
+    for (const [name, source] of [['PrivateAssignmentPanel', assignmentPanel], ['BiWeeklyTestsPanel', testsPanel]] as const) {
+      expect(source, name).toContain('PLANNER_WEEKS.map((week)');
+      expect(source, name).toContain('plannerWeekLabel(week)');
+    }
+    // The assignment picker no longer offers the off-planner slug list.
+    expect(assignmentPanel).not.toContain('CATALOG.map((entry)');
+    expect(testsPanel).not.toContain('CATALOG_GROUPS.map(');
   });
 });
