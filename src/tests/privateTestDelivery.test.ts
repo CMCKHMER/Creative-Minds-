@@ -116,7 +116,9 @@ describe('private assignment payload and key validation', () => {
 
   it('only creates private links for private slugs and safe assignment ids', () => {
     expect(privateAssignmentPath(slug, 'assignment_123')).toBe(`biweek-planner/tests/private/${slug}.html?assignment=assignment_123`);
-    expect(() => privateAssignmentPath('week5-grammar', 'assignment_123')).toThrow(/private-assignment/);
+    // Legacy twins are private pages too (metadata-only assignments).
+    expect(privateAssignmentPath('week3-listening', 'assignment_123')).toBe('biweek-planner/tests/private/week3-listening.html?assignment=assignment_123');
+    expect(() => privateAssignmentPath('rhetorical', 'assignment_123')).toThrow(/private-assignment/);
     expect(() => privateAssignmentPath(slug, '../secret')).toThrow(/Invalid assignment/);
   });
 });

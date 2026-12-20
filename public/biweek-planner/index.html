@@ -1137,7 +1137,9 @@ html[data-theme="light"] .bp-live-results:hover{background:rgba(2,132,199,.1);co
 <!-- Google Analytics 4 (gtag.js) -->
 <!-- Teacher-account gate: this planner hub page is teacher-only. Must load
      before cmc-shared.js so the lock is applied before first paint.
-     Individual drill pages under tests/ stay open for shared student links. -->
+     Every drill is a private assignment: students complete tests ONLY via a
+     teacher-built ?assignment= link to tests/private/<slug>.html. There is
+     no public tests/<slug>.html route and no invite link anywhere. -->
 <script src="./teacher-gate.js"></script>
     <script src="../assets/js/cmc-shared.js?v=2"></script>
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
@@ -1458,53 +1460,53 @@ function svgPreview(cat,color){
 }
 
 const WEEKS=[
-  {n:2,cat:'orientation',title:'Orientation & Diagnostic',skill:'All sections · Baseline',activity:'Take the diagnostic test to identify strengths and weaknesses.',tests:[{text:'L9b Grammar: Parallel Structure',file:'9b-w2-grammar.html',icon:'fa-spell-check'},
-    {text:'L9a: TOEFL ITP Orientation Diagnostic',file:'9a-w2-orientation.html',icon:'fa-clipboard-list'},
-    {text:'Level 11b Structure',file:'structure.html',icon:'fa-pen-ruler'},
-    {text:'L11a: Complex Sentences & Noun Usage',file:'11a-w2-complex-sentences.html',icon:'fa-spell-check'},
-    {text:'L11c Grammar: Ellipsis & Emphasis Structures',file:'11c-w2-grammar.html',icon:'fa-spell-check'},
-    {text:'L11a Grammar Practice: Inversion & Conditionals',file:'11c-w2-grammar-practice.html',icon:'fa-spell-check'},
-    {text:'Level 10 TOEFL Drill',file:'week2-grammar.html',icon:'fa-pen'},
-    {text:'ISEC II Biz Listening',file:'isec2-w2-listening.html',icon:'fa-briefcase'},
+  {n:2,cat:'orientation',title:'Orientation & Diagnostic',skill:'All sections · Baseline',activity:'Take the diagnostic test to identify strengths and weaknesses.',tests:[{text:'L9b Grammar: Parallel Structure',file:'9b-w2-grammar.html',icon:'fa-spell-check',private:true},
+    {text:'L9a: TOEFL ITP Orientation Diagnostic',file:'9a-w2-orientation.html',icon:'fa-clipboard-list',private:true},
+    {text:'Level 11b Structure',file:'structure.html',icon:'fa-pen-ruler',private:true},
+    {text:'L11a: Complex Sentences & Noun Usage',file:'11a-w2-complex-sentences.html',icon:'fa-spell-check',private:true},
+    {text:'L11c Grammar: Ellipsis & Emphasis Structures',file:'11c-w2-grammar.html',icon:'fa-spell-check',private:true},
+    {text:'L11a Grammar Practice: Inversion & Conditionals',file:'11c-w2-grammar-practice.html',icon:'fa-spell-check',private:true},
+    {text:'Level 10 TOEFL Drill',file:'week2-grammar.html',icon:'fa-pen',private:true},
+    {text:'ISEC II Biz Listening',file:'isec2-w2-listening.html',icon:'fa-briefcase',private:true},
   ]},
-  {n:3,cat:'listening',title:'Listening · Prediction & Inference',skill:'Listening comprehension',activity:'Practice predicting outcomes and drawing inferences.',tests:[{text:'L9b: Inference & Attitude',file:'9b-w3-listening.html',icon:'fa-headphones'},{text:'L9a: Short Conversations Quiz',file:'9a-w3-listening.html',icon:'fa-headphones'},
-    {text:'L11a: Identifying Paraphrased Answers',file:'11a-w3-paraphrase.html',icon:'fa-headphones'},
-    {text:'L11c: Long Academic Lectures',file:'11c-w3-listening.html',icon:'fa-headphones'},
-    {text:'L10: Chance Discoveries',file:'week3-listening.html',icon:'fa-flask'},
-    {text:'ISEC II C1 Grammar',file:'isec2-w3-grammar.html',icon:'fa-spell-check'},
-    {text:'ISEC I Grammar & Language Use',file:'isec1-w3-grammar.html',icon:'fa-spell-check'},
+  {n:3,cat:'listening',title:'Listening · Prediction & Inference',skill:'Listening comprehension',activity:'Practice predicting outcomes and drawing inferences.',tests:[{text:'L9b: Inference & Attitude',file:'9b-w3-listening.html',icon:'fa-headphones',private:true},{text:'L9a: Short Conversations Quiz',file:'9a-w3-listening.html',icon:'fa-headphones',private:true},
+    {text:'L11a: Identifying Paraphrased Answers',file:'11a-w3-paraphrase.html',icon:'fa-headphones',private:true},
+    {text:'L11c: Long Academic Lectures',file:'11c-w3-listening.html',icon:'fa-headphones',private:true},
+    {text:'L10: Chance Discoveries',file:'week3-listening.html',icon:'fa-flask',private:true},
+    {text:'ISEC II C1 Grammar',file:'isec2-w3-grammar.html',icon:'fa-spell-check',private:true},
+    {text:'ISEC I Grammar & Language Use',file:'isec1-w3-grammar.html',icon:'fa-spell-check',private:true},
   ]},
-  {n:4,cat:'structure',title:'Structure · Rhetorical Purpose',skill:'Written expression',activity:'Identify rhetorical purpose errors in sentences.',tests:[{text:'L11b Reading: Recognizing Inference',file:'isec2-w4-inference.html',icon:'fa-lightbulb'},{text:'ISEC I Workplace Inference & Functional Language',file:'isec1-w4-reading.html',icon:'fa-book-open'},{text:'L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose',file:'11a-w4-reading.html',icon:'fa-book-open'},{text:'L11c Reading: Complex Infographics & Claims',file:'11c-w4-reading-complex.html',icon:'fa-book-open'},{text:'L9b Reading: Inference Questions',file:'9b-w4-reading.html',icon:'fa-book-open'},{text:'L9a Grammar: Sentence Completion',file:'9a-w4-grammar.html',icon:'fa-spell-check'},
-    {text:'L10 Reading: Genes & Longevity',file:'week4-reading.html',icon:'fa-dna'},
+  {n:4,cat:'structure',title:'Structure · Rhetorical Purpose',skill:'Written expression',activity:'Identify rhetorical purpose errors in sentences.',tests:[{text:'L11b Reading: Recognizing Inference',file:'isec2-w4-inference.html',icon:'fa-lightbulb',private:true},{text:'ISEC I Workplace Inference & Functional Language',file:'isec1-w4-reading.html',icon:'fa-book-open',private:true},{text:'L11a Reading: Infographics, Arguments, Idioms & Rhetorical Purpose',file:'11a-w4-reading.html',icon:'fa-book-open',private:true},{text:'L11c Reading: Complex Infographics & Claims',file:'11c-w4-reading-complex.html',icon:'fa-book-open',private:true},{text:'L9b Reading: Inference Questions',file:'9b-w4-reading.html',icon:'fa-book-open',private:true},{text:'L9a Grammar: Sentence Completion',file:'9a-w4-grammar.html',icon:'fa-spell-check',private:true},
+    {text:'L10 Reading: Genes & Longevity',file:'week4-reading.html',icon:'fa-dna',private:true},
   ]},
-  {n:5,cat:'reading',title:'Reading · Vocabulary in Context',skill:'Reading comprehension',activity:'Build vocabulary through context clues.',tests:[{text:'L11b Grammar: Mysteries & the Unexplained',file:'isec2-w5-grammar.html',icon:'fa-ghost'},{text:'L11c Grammar: Embedded Questions & Conditionals',file:'11c-w5-grammar.html',icon:'fa-spell-check'},{text:'L9b Grammar: Modifiers & Connectors',file:'9b-w5-grammar.html',icon:'fa-spell-check'},{text:'L9a Reading: Main Ideas & Details',file:'9a-w5-reading.html',icon:'fa-book-open'},
-    {text:'ISEC II C1 Listening',file:'isec2-w5-listening.html',icon:'fa-headphones'},
-    {text:'L10 Grammar: Conditionals & Agreement',file:'week5-grammar.html',icon:'fa-spell-check'},
+  {n:5,cat:'reading',title:'Reading · Vocabulary in Context',skill:'Reading comprehension',activity:'Build vocabulary through context clues.',tests:[{text:'L11b Grammar: Mysteries & the Unexplained',file:'isec2-w5-grammar.html',icon:'fa-ghost',private:true},{text:'L11c Grammar: Embedded Questions & Conditionals',file:'11c-w5-grammar.html',icon:'fa-spell-check',private:true},{text:'L9b Grammar: Modifiers & Connectors',file:'9b-w5-grammar.html',icon:'fa-spell-check',private:true},{text:'L9a Reading: Main Ideas & Details',file:'9a-w5-reading.html',icon:'fa-book-open',private:true},
+    {text:'ISEC II C1 Listening',file:'isec2-w5-listening.html',icon:'fa-headphones',private:true},
+    {text:'L10 Grammar: Conditionals & Agreement',file:'week5-grammar.html',icon:'fa-spell-check',private:true},
     {text:'L10 Grammar: Phrasal Verbs & Reported Speech',file:'week5-phrasal-verbs.html',icon:'fa-spell-check',private:true},
     {text:'L11a Grammar: Reduced Clauses & Gerunds',file:'11a-w5-reduced-clauses.html',icon:'fa-spell-check',private:true},
     {text:'L11c Grammar: Adjective Clauses & Tag Questions',file:'11c-w5-adjective-clauses.html',icon:'fa-spell-check',private:true},
   ]},
   {n:6,cat:'listening',title:'Listening · Extended Talks',skill:'Listening comprehension',activity:'Practice with longer academic talks.',tests:[
-    {text:'L11b Listening: Tone & Attitude',file:'isec2-w6-tone.html',icon:'fa-headphones'},
-    {text:'L9b: Note-Taking Techniques',file:'9b-w6-listening.html',icon:'fa-headphones'},
-    {text:'L9a: Dialogue Analysis',file:'9a-w6-listening.html',icon:'fa-headphones'},
-    {text:'ISEC II C2 Grammar',file:'isec2-w6-grammar.html',icon:'fa-pen-fancy'},
+    {text:'L11b Listening: Tone & Attitude',file:'isec2-w6-tone.html',icon:'fa-headphones',private:true},
+    {text:'L9b: Note-Taking Techniques',file:'9b-w6-listening.html',icon:'fa-headphones',private:true},
+    {text:'L9a: Dialogue Analysis',file:'9a-w6-listening.html',icon:'fa-headphones',private:true},
+    {text:'ISEC II C2 Grammar',file:'isec2-w6-grammar.html',icon:'fa-pen-fancy',private:true},
     {text:'ISEC I Politeness & Modal Clarity (PDF)',file:'isec1-w6-politeness.pdf',icon:'fa-file-pdf'},
   ]},
   {n:7,cat:'structure',title:'Structure · Error Identification',skill:'Written expression',activity:'Advanced error identification practice.',tests:[
-    {text:'L9b Reading: Reference & Cohesion',file:'9b-w7-reading.html',icon:'fa-book-open'},
-    {text:'L9a Grammar: Verb Tenses',file:'9a-w7-grammar.html',icon:'fa-spell-check'},
-    {text:'ISEC II C2 Reading: The Algorithmic Enterprise',file:'isec2-w7-reading.html',icon:'fa-book-open'},
-    {text:'L11b Reading: Human Bionics',file:'isec2-w7-bionics.html',icon:'fa-robot'},
+    {text:'L9b Reading: Reference & Cohesion',file:'9b-w7-reading.html',icon:'fa-book-open',private:true},
+    {text:'L9a Grammar: Verb Tenses',file:'9a-w7-grammar.html',icon:'fa-spell-check',private:true},
+    {text:'ISEC II C2 Reading: The Algorithmic Enterprise',file:'isec2-w7-reading.html',icon:'fa-book-open',private:true},
+    {text:'L11b Reading: Human Bionics',file:'isec2-w7-bionics.html',icon:'fa-robot',private:true},
     {text:'ISEC I Reading: Interpreting Workplace Materials (PDF)',file:'isec1-w7-interpreting-materials.pdf',icon:'fa-file-pdf'},
     {text:'Level 10 Reading: Summarizing and Synthesis (PDF)',file:'level10-w7-summarizing-synthesis.pdf',icon:'fa-file-pdf'},
     {text:'Level 11a Reading: Synthesizing Across Paragraphs (PDF)',file:'11a-w7-synthesizing-paragraphs.pdf',icon:'fa-file-pdf'},
     {text:'Level 11c Reading: Vocabulary Precision and Usage (PDF)',file:'11c-w7-vocabulary-precision.pdf',icon:'fa-file-pdf'},
   ]},
   {n:8,cat:'reading',title:'Week 8 · Practice + Full Mock',skill:'Grammar · Reading · Full mock test',activity:'Practice grammar and reading, then sit the Level 10 mock test under timed conditions.',tests:[
-    {text:'L9b Grammar: Parallel Structure & Connectors',file:'9b-w8-grammar.html',icon:'fa-spell-check'},
-    {text:'L9a Reading: Vocabulary in Context',file:'9a-w8-reading.html',icon:'fa-book-open'},
-    {text:'Level 10 Mock Test',file:'week8-mock.html',icon:'fa-graduation-cap'},
+    {text:'L9b Grammar: Parallel Structure & Connectors',file:'9b-w8-grammar.html',icon:'fa-spell-check',private:true},
+    {text:'L9a Reading: Vocabulary in Context',file:'9a-w8-reading.html',icon:'fa-book-open',private:true},
+    {text:'Level 10 Mock Test',file:'week8-mock.html',icon:'fa-graduation-cap',private:true},
   ]},
 ];
 

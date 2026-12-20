@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, CheckCircle2, Clock3, GraduationCap, Layers3, Lock, Sparkles, Headphones, PenLine, BookMarked } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CheckCircle2, Clock3, GraduationCap, Layers3, Lock, Sparkles, BookMarked } from 'lucide-react';
 import { Reveal } from './Reveal';
 
 interface ProgramResource {
@@ -64,29 +64,9 @@ const PROGRAMS: Program[] = [
         title: 'TOEFL ITP Bi-Weekly Planner',
         href: 'https://cmckhmer.github.io/Creative-Minds-/biweek-planner/',
         kind: '8-week study plan',
-        description: '21 test pages, 192 questions, 6 audio files. Listening, Structure, and Reading drills.',
+        description: 'Listening, Structure, and Reading drills for every level. All drills are private class assessments: only a verified teacher can assign them, and students complete them through their teacher\'s assignment link. Scores appear in the teacher\'s Live Class Results.',
         icon: GraduationCap,
-      },
-      {
-        title: 'Business Listening (B2 + C2)',
-        href: 'https://cmckhmer.github.io/Creative-Minds-/biweek-planner/tests/isec2-w2-listening.html',
-        kind: 'Listening drill',
-        description: 'Business interview + job interview, 12 questions with audio.',
-        icon: Headphones,
-      },
-      {
-        title: 'C2 Grammar: Advanced Modals',
-        href: 'https://cmckhmer.github.io/Creative-Minds-/biweek-planner/tests/isec2-w6-grammar.html',
-        kind: 'Grammar drill',
-        description: '15 questions on conditionals, modals, and subjunctive structures.',
-        icon: PenLine,
-      },
-      {
-        title: 'C2 Reading: The Algorithmic Enterprise',
-        href: 'https://cmckhmer.github.io/Creative-Minds-/biweek-planner/tests/isec2-w7-reading.html',
-        kind: 'Reading drill',
-        description: '5 analytical questions on argument evaluation and bias detection.',
-        icon: BookOpen,
+        teacherOnly: true,
       },
     ],
   },
