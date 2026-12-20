@@ -109,6 +109,37 @@ describe('student dashboard', () => {
     expect(allButtons.some((t) => t.includes('Users & teachers'))).toBe(false);
     expect(allButtons.some((t) => t.includes('Pricing'))).toBe(false);
   });
+
+  it('shows honest assignment statuses and prioritises what needs attention', () => {
+    writeModePreference('student');
+    localStorage.setItem('cmc-progress-v1', JSON.stringify({
+      xp: 30,
+      days: ['2026-01-01'],
+      streak: 1,
+      seen: ['toefl-ibt-mock', 'kid-grades'],
+      lastSeen: { 'toefl-ibt-mock': Date.now() - 3_600_000, 'kid-grades': Date.now() - 7_200_000 },
+      achievements: [],
+      completed: ['toefl-mini-test'],
+      horizonCrossings: [],
+      lastDay: '2026-01-01',
+    }));
+    const { container } = mountShell('home');
+    const rows = Array.from(
+      container.querySelector('[aria-label="My Assignments"]')!.querySelectorAll('button'),
+    ).map((b) => b.textContent ?? '');
+    expect(rows).toHaveLength(3);
+    // In progress first, not started next, completed last — and only real
+    // statuses from the progress store, never invented ones.
+    expect(rows[0]!).toContain('TOEFL iBT full mock test');
+    expect(rows[0]!).toContain('In progress');
+    expect(rows[1]!).toContain('TOEFL Junior assessments');
+    expect(rows[1]!).toContain('Not started');
+    expect(rows[2]!).toContain('TOEFL mini mock');
+    expect(rows[2]!).toContain('Completed');
+    // The featured Continue Learning card uses the real history.
+    expect(container.textContent).toContain('Resume Learning');
+    expect(container.textContent).toContain('Last opened');
+  });
 });
 
 describe('page view and blocked routes', () => {
@@ -190,6 +221,11 @@ describe('teacher configuration panel', () => {
     seedSession('teacher');
     writeModePreference('student');
     const { container } = mountShell('home');
+    // The settings panel is relocated to the Settings view: not on the dashboard.
+    expect(container.textContent).not.toContain('Student Mode settings');
+    const settingsBtn = container.querySelector('[aria-label="Student Mode settings"]');
+    expect(settingsBtn, 'settings entry for verified teachers').toBeTruthy();
+    fireEvent.click(settingsBtn!);
     expect(container.textContent).toContain('Student Mode settings');
     const switches = Array.from(container.querySelectorAll('[role="switch"]'));
     expect(switches.length).toBe(5);

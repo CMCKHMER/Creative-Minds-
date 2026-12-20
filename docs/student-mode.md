@@ -44,8 +44,10 @@ activities (the dashboard then opens those straight into Focus Mode).
 
 ## Teacher controls
 
-Verified teachers (and the site admin) get a "Student Mode settings" panel
-at the bottom of the dashboard (`isTeacher` from the provider). They can:
+Verified teachers (and the site admin) get a dedicated Settings view
+(`isTeacher` from the provider): a gear button in the top bar and a Settings
+entry in the learning menu open it, so the student dashboard itself stays
+clean. They can:
 
 - switch each of the five tool groups on/off (My Lessons, My Assignments,
   Learning Activities, Science Laboratory, Reading Materials);
