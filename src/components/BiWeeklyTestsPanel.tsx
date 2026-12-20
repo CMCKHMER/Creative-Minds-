@@ -44,6 +44,7 @@ import { PrivateAssignmentPanel } from './PrivateAssignmentPanel';
 import { countLine, loadTestCounts, testSlug, versionNote } from '../lib/testCounts';
 import type { TestCounts } from '../lib/testCounts';
 import { findLiveDrillEntry, normalizeLiveDrill } from '../lib/liveResults';
+import { PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
 
 /** Teacher-assignment catalog — keep slugs in sync with the private twins
  *  under public/biweek-planner/tests/private/ (students never see a public
@@ -64,6 +65,10 @@ interface TestEntry {
   /** Private-assignment delivery: no public page or invite-code URL. */
   private?: boolean;
 }
+/** Files of the planner's drills — the picker mirrors the bi-weekly planner
+ *  EXACTLY (same weeks, same order, same labels, src/lib/plannerCatalog.ts).
+ *  TEST_CATALOG above stays for the retired entries and the deep-link lookup. */
+const PLANNER_FILES: readonly string[] = PLANNER_WEEKS.flatMap((week) => week.drills.map((drill) => `${drill.slug}.html`));
 const RETIRED_GROUP = 'Retired — earlier results only';
 const TEST_CATALOG: TestEntry[] = [
   // Orientation
@@ -138,11 +143,6 @@ const TEST_CATALOG: TestEntry[] = [
   { title: 'B2 Business Listening Drill (retired)', slug: 'business-listening.html', group: RETIRED_GROUP, retired: true, retiredFor: 'W2 · Business Listening (B2 + C1)' },
   { title: 'W2 · Structure: Matching Practice (retired)', slug: 'isec2-w2-matching.html', group: RETIRED_GROUP, retired: true },
 ];
-const CATALOG_GROUPS = TEST_CATALOG.reduce<{ label: string; items: TestEntry[] }[]>((acc, t) => {
-  const g = acc.find((x) => x.label === t.group);
-  if (g) g.items.push(t); else acc.push({ label: t.group, items: [t] });
-  return acc;
-}, []);
 
 interface AttemptDoc {
   id: string;
@@ -239,12 +239,15 @@ export const BiWeeklyTestsPanel: React.FC<{
 }> = ({ teacherUid, classes, initialSlug, initialAssignmentId, initialResultsOpen = false }) => {
   const requestedSlug = normalizeLiveDrill(initialSlug);
   const requestedEntry = findLiveDrillEntry(TEST_CATALOG, requestedSlug);
-  const initialEntry = requestedEntry && requestedEntry.private !== true
-    ? requestedEntry
-    : TEST_CATALOG.find((entry) => entry.private !== true) ?? TEST_CATALOG[0];
+  // The picker mirrors the bi-weekly planner (PLANNER_FILES): a deep link
+  // preselects its drill when the drill is on the planner, otherwise the
+  // first planner drill is shown.
+  const initialFile = requestedEntry && PLANNER_FILES.includes(requestedEntry.slug)
+    ? requestedEntry.slug
+    : PLANNER_FILES[0];
   const [teacherCode, setTeacherCode] = useState('');
   const [restUid, setRestUid] = useState('');
-  const [formSlug, setFormSlug] = useState(initialEntry.slug);
+  const [formSlug, setFormSlug] = useState(initialFile);
   const [resultsOpen, setResultsOpen] = useState(
     initialResultsOpen && requestedEntry?.private !== true && !!requestedEntry && !initialAssignmentId,
   );
@@ -488,11 +491,12 @@ export const BiWeeklyTestsPanel: React.FC<{
       className="rounded-lg border border-cyan-200/25 bg-slate-950/60 px-2.5 py-2 text-xs text-cyan-50 focus:border-cyan-200 focus:outline-none"
       aria-label="Pick a bi-weekly test"
     >
-      {CATALOG_GROUPS.map((g) => (
-        <optgroup key={g.label} label={g.label}>
-          {g.items.filter((t) => t.private !== true).map((t) => {
-            const n = counts?.[testSlug(t.slug)]?.total;
-            return <option key={t.slug} value={t.slug}>{n ? `${t.title} — ${n} question${n === 1 ? '' : 's'}` : t.title}</option>;
+      {PLANNER_WEEKS.map((week) => (
+        <optgroup key={week.week} label={plannerWeekLabel(week)}>
+          {week.drills.map((drill) => {
+            const file = `${drill.slug}.html`;
+            const n = counts?.[drill.slug]?.total;
+            return <option key={file} value={file}>{n ? `${drill.label} — ${n} question${n === 1 ? '' : 's'}` : drill.label}</option>;
           })}
         </optgroup>
       ))}
@@ -527,7 +531,7 @@ export const BiWeeklyTestsPanel: React.FC<{
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/25 bg-cyan-200/10 text-cyan-100"><ClipboardList className="h-5 w-5" /></span>
           <div>
             <h3 className="font-[var(--font-display)] text-lg font-bold text-white">Bi-Weekly Tests</h3>
-            <p className="text-[11px] text-slate-400">Every drill is assigned through the private-assignment panel above — there is no public page and no invite link anywhere. The picker below stays for viewing results of links sent before the migration.</p>
+            <p className="text-[11px] text-slate-400">Every drill is assigned through the private-assignment panel above — there is no public page and no invite link anywhere. The picker below mirrors the bi-weekly planner exactly and stays for viewing results of links sent before the migration.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
