@@ -11,6 +11,46 @@ export const PRIVATE_ASSIGNMENT_SLUGS = [
   '11c-w5-adjective-clauses',
 ] as const;
 
+/**
+ * Every planner drill is delivered as a teacher-built private assignment —
+ * none of these slugs may expose a public tests/<slug>.html route (the
+ * biweekSchedule contract test and scripts/test_counts.mjs --check enforce
+ * the matching files). Two delivery tiers share the same student link shape:
+ *
+ *  - PRIVATE_ASSIGNMENT_SLUGS (above): the PDF drills whose answer-free
+ *    question payload is server-delivered inside the assignment document;
+ *    the teacher installs the paired key file per assignment.
+ *  - LEGACY_PRIVATE_PAGE_SLUGS (below): drills whose answer-free payload is
+ *    embedded in the twin page itself; the assignment document is metadata
+ *    only (test, class, window) and grading reads the test_keys/{testId}
+ *    document as before.
+ *
+ * src/tests/privateTestDelivery.test.ts keeps this list in sync with the
+ * files on disk, the planner WEEKS flags and test-counts.json.
+ */
+const LEGACY_PRIVATE_PAGE_SLUGS = [
+  '11a-w2-complex-sentences', '11a-w3-paraphrase', '11a-w4-error-identification', '11a-w4-reading',
+  '11c-w2-grammar', '11c-w2-grammar-practice', '11c-w3-listening', '11c-w4-reading', '11c-w4-reading-complex', '11c-w5-grammar',
+  '9a-w2-orientation', '9a-w3-listening', '9a-w4-grammar', '9a-w5-reading', '9a-w6-listening', '9a-w7-grammar', '9a-w8-reading',
+  '9b-w2-grammar', '9b-w3-listening', '9b-w4-reading', '9b-w5-grammar', '9b-w6-listening', '9b-w7-reading', '9b-w8-grammar',
+  'business-listening', 'diagnostic', 'grammar', 'inference-listening',
+  'isec1-w3-grammar', 'isec1-w4-reading',
+  'isec2-w2-listening', 'isec2-w2-matching', 'isec2-w3-grammar', 'isec2-w3-paraphrase', 'isec2-w4-inference', 'isec2-w4-reading',
+  'isec2-w5-grammar', 'isec2-w5-listening', 'isec2-w6-grammar', 'isec2-w6-tone', 'isec2-w7-bionics', 'isec2-w7-reading',
+  'isec2-w8-ai', 'isec2-w8-recap',
+  'prediction-listening', 'short-conversations', 'structure',
+  'week2-grammar', 'week3-listening', 'week4-reading', 'week5-grammar', 'week6-listening', 'week7-reading',
+  'week8-mock', 'week8-recap-grammar', 'week8-recap-listening', 'week8-recap-reading',
+] as const;
+
+/** Every slug that may carry a private assignment student link. */
+export const ALL_PRIVATE_PAGE_SLUGS: readonly string[] = [...PRIVATE_ASSIGNMENT_SLUGS, ...LEGACY_PRIVATE_PAGE_SLUGS].sort();
+
+export function isPrivatePageSlug(value: string): boolean {
+  const slug = normalizeSlug(value);
+  return ALL_PRIVATE_PAGE_SLUGS.includes(slug);
+}
+
 export type PrivateAssignmentSlug = typeof PRIVATE_ASSIGNMENT_SLUGS[number];
 
 /** The three source PDFs each produce one 20-question drill. */
@@ -78,7 +118,7 @@ export function testIdForSlug(value: string): string {
 
 export function privateAssignmentPath(value: string, assignmentId: string): string {
   const slug = normalizeSlug(value);
-  if (!isPrivateAssignmentSlug(slug)) throw new Error('Only a private-assignment test can have a private student link.');
+  if (!isPrivatePageSlug(slug)) throw new Error('Only a private-assignment test can have a private student link.');
   if (!/^[A-Za-z0-9_-]+$/.test(slug)) throw new Error('Invalid private test slug.');
   if (!/^[A-Za-z0-9_-]+$/.test(assignmentId)) throw new Error('Invalid assignment id.');
   return `biweek-planner/tests/private/${slug}.html?assignment=${encodeURIComponent(assignmentId)}`;

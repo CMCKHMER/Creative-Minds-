@@ -10,8 +10,10 @@
 //   went from 9 to 23 questions) while old 9-question results kept showing
 //   up under the same name, unmarked.
 //
-//   This script reads every page under public/biweek-planner/tests/ and
-//   writes public/biweek-planner/test-counts.json:
+//   This script reads every remaining page under public/biweek-planner/tests/
+//   plus every private twin under tests/private/ (answer-free payload or
+//   metadata-only shell — never questions' answers) and writes
+//   public/biweek-planner/test-counts.json:
 //
 //     { "v": 1, "tests": { "<slug>": { "title", "kicker", "total",
 //                                       "parts": [{ "title", "total" }] } } }
@@ -109,17 +111,41 @@ function privateShellManifest(file) {
   };
 }
 
+/** Twin whose answer-free question payload is embedded in the page
+ *  (window.CMC_PRIVATE_TEST). Supplies counts/metadata only — the answers
+ *  live in the sealed bundle / test_keys, never in this page. */
+function privateTwinManifest(file) {
+  const html = fs.readFileSync(path.join(PRIVATE_DIR, file), 'utf8');
+  const at = html.indexOf('window.CMC_PRIVATE_TEST=');
+  if (at < 0) return null;
+  const end = html.indexOf('\n', at);
+  const json = html.slice(at + 'window.CMC_PRIVATE_TEST='.length, end < 0 ? html.length : end).replace(/;\s*$/, '');
+  const data = JSON.parse(json);
+  if (!data || !Array.isArray(data.questions) || !Array.isArray(data.groups)) return null;
+  return {
+    title: strip(data.meta?.title), kicker: strip(data.meta?.kicker),
+    total: data.questions.length,
+    parts: data.groups.map((g) => ({
+      title: strip(g.title) || g.id,
+      total: data.questions.filter((q) => q.gid === g.id).length,
+    })),
+  };
+}
+
 function buildManifest() {
   const tests = {};
   for (const file of listTestPages()) tests[file.replace(/\.html$/, '')] = countPage(file);
   // Private-only tests still need counts in the planner, dashboard and
-  // Studio. Their shell supplies counts/metadata, never questions.
+  // Studio. A metadata-only shell or the twin's answer-free payload supplies
+  // counts/metadata — never questions or answers.
   if (fs.existsSync(PRIVATE_DIR)) {
     for (const file of fs.readdirSync(PRIVATE_DIR).filter((f) => f.endsWith('.html')).sort()) {
       const slug = file.replace(/\.html$/, '');
       if (!tests[slug]) {
         const shell = privateShellManifest(file);
-        if (shell) tests[slug] = shell;
+        if (shell) { tests[slug] = shell; continue; }
+        const twin = privateTwinManifest(file);
+        if (twin) tests[slug] = twin;
       }
     }
   }

@@ -76,8 +76,8 @@ const BUNDLE_PATH = path.join(PLANNER_DIR, 'answer-seals.json');
 const INFO = 'cmc-answer-seal-v1';
 const KEY_PREFIX = 'cmcseal1.';
 const SEAL_SCRIPT_TAG = '<script src="../answer-seal.js?v=1"></script>';
-const INVITE_TAG_RE = /student-invite\.js\?v=\d+/g;
-const INVITE_TAG = 'student-invite.js?v=3';
+// Invite links are retired (students reach drills only through private
+// assignments) — the seal tool strips any student-invite script tag.
 const ALLOWED_WINDOW_KEYS = new Set(['TEST_CONFIG', 'TEST_BANKS', 'RHETORICAL_A', 'RHETORICAL_B', 'AMAP_OFF', 'CMC_SEAL']);
 
 // ── small helpers ────────────────────────────────────────────────────
@@ -333,7 +333,10 @@ function patchRecapEngine(engineBody, file) {
 }
 
 function withTags(html) {
-  let out = html.replace(INVITE_TAG_RE, INVITE_TAG);
+  // Invite links are retired: students reach drills only through a teacher
+  // built private-assignment link. Drop the script tag instead of
+  // version-bumping it.
+  let out = html.replace(/<script src="\.\.\/student-invite\.js\?v=\d+"><\/script>\s*\n?/g, '');
   if (!out.includes(SEAL_SCRIPT_TAG)) {
     const { engine } = locateBlocks(out, 'page');
     const end = engine.index + engine[0].length;
@@ -389,6 +392,17 @@ async function cmdSeal() {
     html = withTags(html);
     if (html !== page.html) fs.writeFileSync(path.join(TESTS_DIR, file), html);
   }
+  // Legacy seals: pages retired from the public route keep their encrypted
+  // answer bundle so the dashboard can still grade historical invite-era
+  // attempts and install answer keys. The bundle is append-only for retired
+  // slugs — never drop an entry just because its page was removed.
+  try {
+    const existing = JSON.parse(fs.readFileSync(BUNDLE_PATH, 'utf8'));
+    const onDisk = new Set(listTestPages().map((f) => f.replace(/\.html$/, '')));
+    for (const [legacySlug, seal] of Object.entries(existing.seals || {})) {
+      if (!onDisk.has(legacySlug)) seals[legacySlug] = seal;
+    }
+  } catch { /* no bundle yet — nothing to preserve */ }
   const bundle = buildBundle(pub, seals);
   const before = fs.existsSync(BUNDLE_PATH) ? fs.readFileSync(BUNDLE_PATH, 'utf8') : '';
   if (bundle !== before) fs.writeFileSync(BUNDLE_PATH, bundle);
@@ -408,13 +422,22 @@ function cmdCheck() {
       if (!win.CMC_SEAL) { problems.push(`${file}: has no seal — run "npm run seal"`); continue; }
       if (pub && win.CMC_SEAL.kid !== pub.kid) problems.push(`${file}: sealed with key ${win.CMC_SEAL.kid}, repo public key is ${pub.kid}`);
       if (!html.includes(SEAL_SCRIPT_TAG)) problems.push(`${file}: missing the answer-seal.js script tag — run "npm run seal"`);
-      if (!html.includes(INVITE_TAG)) problems.push(`${file}: must load ${INVITE_TAG} (older invite scripts cannot submit a sealed test)`);
+      if (/student-invite\.js/.test(html)) problems.push(`${file}: loads student-invite.js — invite links are retired; students reach drills only through private assignments`);
       if (isRecap(win) && !html.includes('card.dataset.order')) problems.push(`${file}: recap engine is missing the seal hooks — run "npm run seal"`);
       seals[slug] = win.CMC_SEAL;
     } catch (err) {
       problems.push(err.message);
     }
   }
+  // Same append-only legacy preservation as cmdSeal, so --check compares
+  // like with like: disk seals + retired slugs' seals must equal the bundle.
+  try {
+    const existing = JSON.parse(fs.readFileSync(BUNDLE_PATH, 'utf8'));
+    const onDisk = new Set(listTestPages().map((f) => f.replace(/\.html$/, '')));
+    for (const [legacySlug, seal] of Object.entries(existing.seals || {})) {
+      if (!onDisk.has(legacySlug)) seals[legacySlug] = seal;
+    }
+  } catch { /* no bundle yet — nothing to preserve */ }
   if (pub) {
     const want = buildBundle(pub, seals);
     const have = fs.existsSync(BUNDLE_PATH) ? fs.readFileSync(BUNDLE_PATH, 'utf8') : '';
