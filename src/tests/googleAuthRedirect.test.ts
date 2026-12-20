@@ -43,6 +43,7 @@ import {
   completeGoogleRedirect,
   getPendingGoogleRedirect,
   linkGoogleAccountWithPassword,
+  signInWithGoogle,
   startGoogleRedirect,
 } from '../lib/firebaseAuth';
 
@@ -101,6 +102,49 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('Google popup sign-in', () => {
+  it('creates a verified session for a new Google account without redirecting', async () => {
+    const token = verifiedToken('new-member@example.com');
+    const user = userWithToken(token, 'new-member@example.com', 'google-uid');
+    sdk.signInWithPopup.mockResolvedValue({ user } as UserCredential);
+    sdk.getAdditionalUserInfo.mockReturnValue({
+      profile: { email: 'new-member@example.com' },
+      isNewUser: true,
+    });
+
+    const session = await signInWithGoogle('student');
+
+    expect(sdk.signInWithPopup).toHaveBeenCalledOnce();
+    expect(sdk.signInWithPopup.mock.calls[0][0]).toBe(auth);
+    expect(sdk.signInWithRedirect).not.toHaveBeenCalled();
+    expect(session).toMatchObject({
+      localId: 'google-uid',
+      email: 'new-member@example.com',
+      emailVerified: true,
+      accountType: 'student',
+    });
+    expect(localStorage.getItem('cmc-student-token')).toBe(token);
+  });
+
+  it('keeps the Google credential for verified-password account linking', async () => {
+    const credential = { providerId: 'google.com' } as AuthCredential;
+    const firebaseError = Object.assign(new Error('conflict'), {
+      code: 'auth/account-exists-with-different-credential',
+      customData: { email: 'owner@example.com' },
+    });
+    sdk.signInWithPopup.mockRejectedValue(firebaseError);
+    sdk.credentialFromError.mockReturnValue(credential);
+
+    await expect(signInWithGoogle()).rejects.toMatchObject({
+      code: 'auth/account-exists-with-different-credential',
+      credential,
+      email: 'owner@example.com',
+    });
+    expect(sdk.credentialFromError).toHaveBeenCalledWith(firebaseError);
+    expect(sdk.signInWithRedirect).not.toHaveBeenCalled();
+  });
 });
 
 describe('Google redirect handoff', () => {

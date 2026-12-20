@@ -17,6 +17,7 @@ import {
   requestLegacyEmailClaim,
   decodeIdTokenClaims,
   restoreSession,
+  signInWithGooglePopup,
   tokenHasVerifiedEmail,
 } from './firebaseAuth';
 import { createStudentProfile } from './firebaseDb';
@@ -182,12 +183,12 @@ export async function studentSignIn(
 export async function studentGoogleSignIn(
   accountType?: AccountType,
 ): Promise<{ ok: boolean; error?: string }> {
-  const auth = await getFirebaseAuth();
-  if (!auth) return { ok: false, error: 'Firebase not configured' };
-  const { signInWithPopup, GoogleAuthProvider } = await import('firebase/auth');
   try {
-    const cred = await signInWithPopup(auth, new GoogleAuthProvider());
-    await persistSessionFromSdkUser(cred.user, undefined, accountType);
+    // The dialog preloads the shared initializer. The helper also initializes
+    // direct callers, but does not dynamically import Firebase again after the
+    // button click, preserving the browser's popup user gesture.
+    const { credential } = await signInWithGooglePopup();
+    await persistSessionFromSdkUser(credential.user, undefined, accountType);
     return { ok: true };
   } catch (err: any) {
     return { ok: false, error: err?.message ?? 'Google sign in failed' };

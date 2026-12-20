@@ -11,23 +11,33 @@ interface PendingState {
 }
 
 interface ModalHarnessOptions {
-  complete: () => Promise<unknown>;
+  complete?: () => Promise<unknown>;
   link?: ReturnType<typeof vi.fn>;
+  signIn?: ReturnType<typeof vi.fn>;
+  pending?: PendingState | null;
+  prepare?: ReturnType<typeof vi.fn>;
 }
 
-async function renderModalHarness({ complete, link = vi.fn() }: ModalHarnessOptions) {
-  vi.resetModules();
-  let pending: PendingState | null = {
+async function renderModalHarness({
+  complete = () => Promise.resolve(null),
+  link = vi.fn(),
+  signIn = vi.fn(),
+  pending: initialPending = {
     accountType: null,
     returnUrl: '#games',
     createdAt: Date.now(),
-  };
+  },
+  prepare = vi.fn().mockResolvedValue(undefined),
+}: ModalHarnessOptions = {}) {
+  vi.resetModules();
+  let pending: PendingState | null = initialPending;
   const completeMock = vi.fn(() => Promise.resolve().then(() => {
     // Match the real helper: the one-shot state remains available during the
     // StrictMode effect replay, then is cleared when the result settles.
     pending = null;
     return complete();
   }));
+  const clearPendingMock = vi.fn(() => { pending = null; });
   const onClose = vi.fn();
   const navigate = vi.fn().mockReturnValue(true);
 
@@ -38,9 +48,11 @@ async function renderModalHarness({ complete, link = vi.fn() }: ModalHarnessOpti
       firebaseConfigured: true,
       restoreSession: () => null,
       getPendingGoogleRedirect: () => pending,
+      clearPendingGoogleRedirect: clearPendingMock,
       completeGoogleRedirect: completeMock,
       linkGoogleAccountWithPassword: link,
-      startGoogleRedirect: vi.fn().mockResolvedValue(undefined),
+      prepareGoogleSignIn: prepare,
+      signInWithGoogle: signIn,
     };
   });
   vi.doMock('../lib/authLinks', async (importOriginal) => {
@@ -60,7 +72,7 @@ async function renderModalHarness({ complete, link = vi.fn() }: ModalHarnessOpti
       />
     </StrictMode>,
   );
-  return { completeMock, link, navigate, onClose };
+  return { completeMock, clearPendingMock, link, navigate, onClose, prepare, signIn };
 }
 
 function fakeSession(email = 'owner@example.com') {
@@ -159,5 +171,60 @@ describe('TeacherPassModal Google redirect and account linking', () => {
     expect(link).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: /Verify password and link Google/i })).toBeTruthy();
     expect(harness.navigate).not.toHaveBeenCalled();
+  });
+
+  it('preloads Google and completes a new account through the popup', async () => {
+    let resolvePrepare!: () => void;
+    const preparePromise = new Promise<void>((resolve) => { resolvePrepare = resolve; });
+    const prepare = vi.fn(() => preparePromise);
+    const signIn = vi.fn().mockResolvedValue(fakeSession('new-member@example.com'));
+    const harness = await renderModalHarness({ pending: null, prepare, signIn });
+
+    const loadingButton = screen.getByRole('button', { name: 'Loading Google…' });
+    expect((loadingButton as HTMLButtonElement).disabled).toBe(true);
+    resolvePrepare();
+    const googleButton = await screen.findByRole('button', { name: 'Continue with Google' });
+    await waitFor(() => expect((googleButton as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(googleButton);
+
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('student'));
+    expect(harness.prepare).toHaveBeenCalled();
+    expect(harness.clearPendingMock).toHaveBeenCalledOnce();
+    expect(harness.completeMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(harness.navigate).toHaveBeenCalledWith('#games'));
+  });
+
+  it('keeps verified-password linking for an existing account after popup conflict', async () => {
+    const credential = { providerId: 'google.com' } as AuthCredential;
+    const conflict = Object.assign(new Error('Account conflict'), {
+      code: 'auth/account-exists-with-different-credential',
+      credential,
+      email: 'owner@example.com',
+      returnUrl: '#games',
+    });
+    const signIn = vi.fn().mockRejectedValue(conflict);
+    const link = vi.fn().mockResolvedValue(fakeSession());
+    const harness = await renderModalHarness({ pending: null, signIn, link });
+
+    const googleButton = await screen.findByRole('button', { name: 'Continue with Google' });
+    await waitFor(() => expect((googleButton as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(googleButton);
+
+    const linkButton = await screen.findByRole('button', { name: /Verify password and link Google/i });
+    expect(screen.getByText(/Link Google to your existing account/i)).toBeTruthy();
+    expect((screen.getByPlaceholderText('you@example.com') as HTMLInputElement).value).toBe('owner@example.com');
+    fireEvent.change(screen.getByPlaceholderText('Your existing CMC password'), {
+      target: { value: 'correct-password' },
+    });
+    fireEvent.click(linkButton);
+
+    await waitFor(() => expect(link).toHaveBeenCalledWith(
+      'owner@example.com',
+      'correct-password',
+      credential,
+      'student',
+    ));
+    await waitFor(() => expect(harness.navigate).toHaveBeenCalledWith('#games'));
+    expect(harness.completeMock).not.toHaveBeenCalled();
   });
 });
