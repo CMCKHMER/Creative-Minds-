@@ -1141,6 +1141,7 @@ html[data-theme="light"] .bp-live-results:hover{background:rgba(2,132,199,.1);co
 <script src="./teacher-gate.js"></script>
     <script src="../assets/js/cmc-shared.js?v=2"></script>
   <link rel="stylesheet" href="../assets/css/cmc-utilities.css">
+  <link rel="stylesheet" href="./planner-responsive.css">
 </head>
 <body>
 <div class="hud-floor" aria-hidden="true"></div>
@@ -1678,7 +1679,10 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   function sanitizeCode(v){return String(v||'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,24);}
   function getCode(){try{return sanitizeCode(localStorage.getItem(CODE_KEY)||'');}catch(e){return '';}}
   function setCode(v){try{localStorage.setItem(CODE_KEY,sanitizeCode(v));}catch(e){}}
-  function inviteUrl(file){if(isPrivateFile(file))return '';return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
+  // Never render a shareable URL before both the verified-teacher UI gate and
+  // the server-checked invite-code registration have succeeded. The input is
+  // cleared again whenever the code changes or verification fails.
+  function inviteUrl(file){if(isPrivateFile(file)||!window.CMC_VERIFIED_TEACHER||codeStatus!=='ok')return '';return window.location.origin+getBasePath()+'tests/'+file+'?invite='+encodeURIComponent(getCode());}
   // Every drill's results view has one destination: the signed-in Live Class
   // Results dashboard. Keep the test page itself available for students.
   function liveResultsUrl(file){return '../?drill='+encodeURIComponent(String(file||'').replace(/\.html$/,''))+'#live-results';}
@@ -1725,6 +1729,8 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   document.body.appendChild(modal);
 
   function open(file,text){
+    // ?invite= can unlock a student test page, but it never unlocks sharing.
+    if(!window.CMC_VERIFIED_TEACHER)return;
     if(isPrivateFile(file)){window.location.href=liveResultsUrl(file);return;}
     currentFile=file;currentText=text||file;
     el('bp-modal-title').textContent=currentText;
@@ -1732,7 +1738,7 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     var code=getCode();
     if(!code){setCode(freshCode());code=getCode();}
     el('bp-code').value=code;
-    el('bp-link').value=inviteUrl(file);
+    el('bp-link').value='';
     checkCode(0);
     modal.hidden=false;
     track('biweek_share_open',{drill_slug:file});
@@ -1746,11 +1752,11 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     var before=el('bp-code').value;
     var clean=sanitizeCode(before);
     if(clean!==before)el('bp-code').value=clean;
-    setCode(clean);el('bp-link').value=inviteUrl(currentFile);checkCode(700);
+    setCode(clean);el('bp-link').value='';checkCode(700);
   });
   el('bp-code-gen').addEventListener('click',function(){
     setCode(freshCode());
-    el('bp-code').value=getCode();el('bp-link').value=inviteUrl(currentFile);checkCode(0);
+    el('bp-code').value=getCode();el('bp-link').value='';checkCode(0);
   });
   el('bp-copy').addEventListener('click',function(){
     if(codeStatus!=='ok')return;
@@ -1841,6 +1847,7 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
    *  only ever used this planner is added here. Resolves to true/false. */
   var teacherReady=null;
   function ensureTeacher(){
+    if(!window.CMC_VERIFIED_TEACHER)return Promise.resolve(false);
     if(!teacherReady){
       teacherReady=session(false).then(function(s){
         if(!s||!s.token)return false;
@@ -1865,7 +1872,10 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
   /** Resolves to 'ok' | 'taken' | 'short' | 'signin' | 'denied' | 'offline'. */
   function registerCode(code){
     if(code.length<MIN_CODE||code.length>MAX_CODE)return Promise.resolve('short');
-    return ensureTeacher().then(function(){return session(false);}).then(function(s){
+    return ensureTeacher().then(function(registered){
+      if(!registered)return 'denied';
+      return session(false);
+    }).then(function(s){
       if(!s||!s.token)return 'signin';
       return authFetch(FS+'/invite_codes?documentId='+encodeURIComponent(code),{method:'POST',
         body:JSON.stringify({fields:{teacherUid:{stringValue:s.uid},registeredAt:{stringValue:new Date().toISOString()}}})
@@ -1897,10 +1907,11 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     var hint=el('bp-code-hint');
     hint.textContent=CODE_TEXT[codeStatus]||'';
     hint.style.color=codeStatus==='ok'?'#34d399':(codeStatus==='idle'||codeStatus==='checking'||codeStatus==='short')?'var(--muted)':'#f87171';
-    var ready=codeStatus==='ok';
+    var ready=codeStatus==='ok'&&window.CMC_VERIFIED_TEACHER===true;
     ['bp-copy','bp-preview','bp-native-share'].forEach(function(id){
       var b=el(id);b.disabled=!ready;b.style.opacity=ready?'1':'.45';b.style.cursor=ready?'pointer':'not-allowed';
     });
+    el('bp-link').value=ready&&currentFile?inviteUrl(currentFile):'';
     el('bp-link').style.opacity=ready?'1':'.5';
   }
   function checkCode(delay){

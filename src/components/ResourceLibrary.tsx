@@ -68,7 +68,7 @@ export const ResourceLibrary: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+        <div className="cmc-resource-header flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-800/60 text-xs font-semibold text-cyan-400">
               <GraduationCap className="w-3.5 h-3.5" />
@@ -83,7 +83,7 @@ export const ResourceLibrary: React.FC = () => {
           </div>
 
           {/* Search Input */}
-          <div className="w-full md:w-80 relative">
+          <div className="cmc-resource-search w-full md:w-80 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -97,7 +97,7 @@ export const ResourceLibrary: React.FC = () => {
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none">
+        <div className="cmc-resource-filters flex items-center gap-2 overflow-x-auto pb-4 mb-8 scrollbar-none">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -115,17 +115,17 @@ export const ResourceLibrary: React.FC = () => {
         </div>
 
         {/* Resource Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="cmc-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredResources.map((resource) => {
             const assignment = CLASSROOM_ASSIGNMENTS[resource.id];
             return (
             <div
               key={resource.id}
-              className="group rounded-3xl p-6 bg-slate-900/60 border border-slate-800/80 hover:border-cyan-500/40 transition-all duration-300 shadow-xl flex flex-col justify-between hover:-translate-y-1"
+              className="cmc-resource-card group rounded-3xl p-6 bg-slate-900/60 border border-slate-800/80 hover:border-cyan-500/40 transition-all duration-300 shadow-xl flex flex-col justify-between hover:-translate-y-1"
             >
               <div>
                 {/* Top badges */}
-                <div className="flex items-center justify-between mb-3">
+                <div className="cmc-resource-card-top flex items-center justify-between mb-3">
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
                     {resource.tag}
                   </span>
@@ -161,7 +161,7 @@ export const ResourceLibrary: React.FC = () => {
               </div>
 
               {/* Actions */}
-              <div className="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
+              <div className="cmc-resource-actions pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
                 <button
                   onClick={() => {
                     if (!assignment) return;
@@ -213,7 +213,7 @@ export const ResourceLibrary: React.FC = () => {
             );
           })}
           {filteredResources.length === 0 && (
-            <p className="col-span-full rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">
+            <p className="cmc-resource-empty col-span-full rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">
               No assignments match that search. Try a different topic or choose “All”.
             </p>
           )}

@@ -3,6 +3,23 @@
   --cmc-radius: 24px;
   --cmc-pill: 999px;
   --cmc-circle: 50%;
+
+  /* Shared layout rhythm: use these tokens instead of ad-hoc card gaps.
+     The existing --cmc-space-* variables above are colours, not spacing. */
+  --cmc-gap-4: 4px;
+  --cmc-gap-8: 8px;
+  --cmc-gap-12: 12px;
+  --cmc-gap-16: 16px;
+  --cmc-gap-20: 20px;
+  --cmc-gap-24: 24px;
+  --cmc-gap-32: 32px;
+  --cmc-gap-40: 40px;
+  --cmc-gap-48: 48px;
+  --cmc-layout-gutter: clamp(16px, 4vw, 32px);
+  --cmc-card-padding: clamp(16px, 2vw, 24px);
+  --cmc-touch-target: 44px;
+  --cmc-reading-measure: 68ch;
+
   --cmc-space-0: #05070A;
   --cmc-space-1: #08111C;
   --cmc-space-2: #0E1624;

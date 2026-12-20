@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList, Copy, Download, ExternalLink, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  createAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
+  createAssignment, deleteAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
   RestError,
   type AssignmentDoc, type ScoreDoc, type SubmissionDoc,
 } from '../lib/testDb';
@@ -237,6 +237,63 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     }
   };
 
+  /**
+   * Delete only assignment documents. The test shells, question/key files,
+   * submissions, scores, and private keys are deliberately left untouched.
+   * Firestore independently requires a verified teacher and matching owner.
+   */
+  const removeAssignments = async (targets: AssignmentDoc[]) => {
+    if (!restUid || busy || targets.length === 0) return;
+    if (targets.some((assignment) => assignment.teacherUid !== restUid)) {
+      setStatus({ tone: 'err', text: 'Only assignments owned by the signed-in verified teacher can be deleted.' });
+      return;
+    }
+    const deletingAll = targets.length === assignments.length;
+    const subject = deletingAll
+      ? `all ${targets.length} private assignment record${targets.length === 1 ? '' : 's'}`
+      : `“${targets[0].title}”`;
+    const confirmed = window.confirm(
+      `Permanently delete ${subject}? Test files, answer keys, student submissions, scores, and result documents are not deleted. Existing private result links may stop opening because their assignment will be removed.`,
+    );
+    if (!confirmed) return;
+
+    setBusy(true);
+    setStatus({ tone: 'info', text: `Deleting ${subject}…` });
+    const deletedIds = new Set<string>();
+    const failures: string[] = [];
+    try {
+      for (const assignment of targets) {
+        try {
+          await deleteAssignment(assignment.id);
+          deletedIds.add(assignment.id);
+        } catch (error) {
+          failures.push(`${assignment.title}: ${errorMessage(error)}`);
+        }
+      }
+      setAssignments((current) => current.filter((assignment) => !deletedIds.has(assignment.id)));
+      if (deletedIds.has(selectedId)) {
+        setSelectedId('');
+        setRows({});
+        setKey(null);
+        setLastSync(null);
+        deepLink.current.pending = false;
+      }
+      if (deletedIds.size === targets.length) {
+        setStatus({
+          tone: 'ok',
+          text: `Deleted ${deletedIds.size} assignment record${deletedIds.size === 1 ? '' : 's'}. Test files, answer keys, submissions, scores, and result documents were kept.`,
+        });
+      } else {
+        setStatus({
+          tone: 'err',
+          text: `Deleted ${deletedIds.size} of ${targets.length} assignment records. ${failures.join(' ')}`,
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const gradeNow = async () => {
     if (!selectedAssignment || !restUid) return;
     setBusy(true);
@@ -334,14 +391,39 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[280px_1fr]">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Your private assignments</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Your private assignments</p>
+            <button
+              type="button"
+              data-delete-all-assignments
+              onClick={() => void removeAssignments(assignments)}
+              disabled={busy || !restUid || assignments.length === 0}
+              className="rounded-md border border-rose-400/30 px-2 py-1 text-[10px] font-bold text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Delete all
+            </button>
+          </div>
+          {assignments.length > 0 && <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Delete removes assignment records only; test files, keys, submissions, scores, and result documents are kept.</p>}
           {assignments.length === 0 && <p className="mt-2 text-[11px] text-slate-600">None yet.</p>}
           <div className="mt-2 space-y-2">
             {assignments.map((assignment) => (
-              <button key={assignment.id} type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className={`w-full rounded-lg border p-3 text-left ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
-                <span className="block text-xs font-bold text-white">{assignment.title}</span>
-                <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'legacy assignment'}</span>
-              </button>
+              <div key={assignment.id} data-assignment-id={assignment.id} className={`rounded-lg border ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
+                <button type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className="w-full p-3 text-left">
+                  <span className="block text-xs font-bold text-white">{assignment.title}</span>
+                  <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'legacy assignment'}</span>
+                </button>
+                <div className="flex justify-end border-t border-white/5 px-3 py-2">
+                  <button
+                    type="button"
+                    aria-label={`Delete ${assignment.title} assignment`}
+                    onClick={() => void removeAssignments([assignment])}
+                    disabled={busy || !restUid}
+                    className="rounded-md border border-rose-400/20 px-2 py-1 text-[10px] text-rose-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
         </div>

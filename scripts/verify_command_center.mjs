@@ -1,9 +1,20 @@
-import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
-const DIST = '/home/z/my-project/tmp/cmc-site/dist';
-const PORT = 8921; const BASE = `http://127.0.0.1:${PORT}`;
+import { extname, join, normalize, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const DIST = resolve(process.env.CMC_DIST || 'dist');
+const PORT = Number(process.env.CMC_PORT || 8921);
+// FirebaseDashboard is a standalone route in the current app, not a lazy
+// section on the landing page. Keep the route overridable for older fixtures.
+const ROUTE = process.env.CMC_ROUTE || '#live-results';
+const BASE = `http://127.0.0.1:${PORT}/${ROUTE}`;
+const ARTIFACTS = resolve(process.env.CMC_ARTIFACTS || '.arena');
+const launchOptions = { headless: true };
+if (process.env.CMC_CHROMIUM) launchOptions.executablePath = process.env.CMC_CHROMIUM;
+if (process.env.CMC_LAUNCH_ARGS) launchOptions.args = process.env.CMC_LAUNCH_ARGS.split(',');
+const browserModule = await import(process.env.CMC_PLAYWRIGHT
+  ? pathToFileURL(resolve(process.env.CMC_PLAYWRIGHT)).href
+  : 'playwright');
 const server = createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, BASE).pathname);
@@ -16,9 +27,13 @@ const server = createServer(async (req, res) => {
   } catch { res.writeHead(404); res.end(); }
 });
 await new Promise(r => server.listen(PORT, r));
-const browser = await chromium.launch({ headless: true });
+const browser = await browserModule.chromium.launch(launchOptions);
 const results = [];
-const ok = (name, cond, detail) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`);
+const ok = (name, cond, detail) => {
+  const line = `${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`;
+  results.push(line);
+  console.log(line);
+};
 // The dashboard is LazyMount-ed: its chunk downloads only when the mount
 // point nears the viewport, so scroll the page progressively until the
 // section appears, then settle on it.
@@ -42,7 +57,9 @@ const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } }
 await ctx.route('**firestore.googleapis.com**', r => r.abort());
 await ctx.addInitScript(TEACHER_KEYS);
 const page = await ctx.newPage();
-await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+page.setDefaultTimeout(10000);
+console.log('stage: teacher dashboard');
+await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
 await page.waitForTimeout(2500);
 await scrollToDashboard(page);
 const base = await page.evaluate(() => {
@@ -152,11 +169,11 @@ if (stat) {
     return { z: m ? parseFloat(m[1].split(',')[14]) : null, scale: cs.scale, rx: s.style.getPropertyValue('--rx'), gy: s.style.getPropertyValue('--gy') };
   });
   ok('hover pop: translateZ 96 + tilt vars fed', hv && hv.z !== null && hv.z > 90 && hv.z < 102 && hv.rx !== '' && hv.gy !== '', hv ? `z=${hv.z} scale=${hv.scale} --rx=${hv.rx}` : 'none hovered');
-  await page.screenshot({ path: '/home/z/my-project/scripts/cmcdc_teacher_hover.png' });
+  await page.screenshot({ path: `${ARTIFACTS}/cmcdc_teacher_hover.png` });
 } else ok('hover pop check', false, 'no stat card found');
 await page.mouse.move(5, 5);
 await page.waitForTimeout(400);
-await page.screenshot({ path: '/home/z/my-project/scripts/cmcdc_teacher.png' });
+await page.screenshot({ path: `${ARTIFACTS}/cmcdc_teacher.png` });
 
 // overflow check
 const ovf = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -167,7 +184,9 @@ await ctx.close();
 const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
 await ctx2.route('**firestore.googleapis.com**', r => r.abort());
 const page2 = await ctx2.newPage();
-await page2.goto(BASE, { waitUntil: 'domcontentloaded' });
+page2.setDefaultTimeout(10000);
+console.log('stage: signed-out dashboard');
+await page2.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
 await page2.waitForTimeout(2500);
 await scrollToDashboard(page2);
 const pub = await page2.evaluate(() => {
@@ -186,7 +205,7 @@ const pub = await page2.evaluate(() => {
 ok('signed-out: community stats holographic', pub?.stats === 3 && pub?.z === 44, `stats=${pub?.stats} z=${pub?.z}`);
 ok('signed-out: drill floor console head', (pub?.heads || []).some(t => t.includes('drill floor')), JSON.stringify(pub?.heads));
 ok('signed-out: CTA press-glow class', (pub?.cta || 0) >= 1, `${pub?.cta}`);
-await page2.screenshot({ path: '/home/z/my-project/scripts/cmcdc_public.png' });
+await page2.screenshot({ path: `${ARTIFACTS}/cmcdc_public.png` });
 await ctx2.close();
 
 // ---- REDUCED MOTION ----
@@ -194,7 +213,9 @@ const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 1100 },
 await ctx3.route('**firestore.googleapis.com**', r => r.abort());
 await ctx3.addInitScript(TEACHER_KEYS);
 const page3 = await ctx3.newPage();
-await page3.goto(BASE, { waitUntil: 'domcontentloaded' });
+page3.setDefaultTimeout(10000);
+console.log('stage: reduced motion');
+await page3.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
 await page3.waitForTimeout(2500);
 await scrollToDashboard(page3);
 const rm = await page3.evaluate(() => {
@@ -211,7 +232,9 @@ const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 }, h
 await ctx4.route('**firestore.googleapis.com**', r => r.abort());
 await ctx4.addInitScript(TEACHER_KEYS);
 const page4 = await ctx4.newPage();
-await page4.goto(BASE, { waitUntil: 'domcontentloaded' });
+page4.setDefaultTimeout(10000);
+console.log('stage: mobile dashboard');
+await page4.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 15000 });
 await page4.waitForTimeout(2500);
 await scrollToDashboard(page4);
 const mob = await page4.evaluate(() => {
@@ -223,7 +246,6 @@ ok('mobile: no overflow, touch lift 26px', mob.overflow <= 0 && mob.z === 26, `d
 await ctx4.close();
 
 await browser.close(); server.close();
-console.log(results.join('\n'));
 const fails = results.filter(r => r.startsWith('FAIL')).length;
 console.log(`\n${results.length - fails}/${results.length} checks passed`);
 process.exit(fails ? 1 : 0);

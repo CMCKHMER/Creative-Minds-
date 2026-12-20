@@ -1,0 +1,171 @@
+/* Final planner layout rules, loaded after the utility stylesheet.
+   Activity copy and destinations stay intact; only responsive flow and touch
+   sizing change. Theme tokens and card motion remain in index.html. */
+
+/* Regular week cards are narrow even on desktop. Two activity columns there
+   leave no room for an icon, a complete label and two actions. */
+#weekly-study-plan #schedule-grid .drill-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#weekly-study-plan .bp-test-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+#weekly-study-plan .drill-btn {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+/* The original two-line clamp hides the full activity name on small cards. */
+#weekly-study-plan .drill-btn .btn-label,
+html[data-theme="light"] #weekly-study-plan .drill-btn .btn-label {
+  display: block;
+  overflow: visible;
+  -webkit-box-orient: initial;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+#weekly-study-plan .drill-btn .btn-ic {
+  align-self: flex-start;
+}
+
+#weekly-study-plan :is(.bp-share, .bp-results) {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+
+#weekly-study-plan .bp-featured-header,
+#weekly-study-plan .week-card > .flex.items-center.justify-between {
+  min-width: 0;
+}
+
+#weekly-study-plan .week-chip,
+#weekly-study-plan .start-here,
+#weekly-study-plan .bp-live-results {
+  max-width: 100%;
+  white-space: normal;
+}
+
+#planner-resources .grid > .glass {
+  min-width: 0;
+}
+
+#planner-resources .grid > .glass :is(h3, p, a) {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1023px) {
+  /* The hero already reserves space for these controls on tablets. Let them
+     scroll with that hero instead of covering the schedule on a long page. */
+  .bp-topbtn,
+  .theme-toggle,
+  #cmc-role-badge,
+  #cmc-share-btn {
+    position: absolute !important;
+  }
+
+  #cmc-share-btn {
+    top: 26px;
+    left: 28px;
+    bottom: auto;
+  }
+
+  #cmc-share-panel {
+    position: absolute !important;
+    top: 76px;
+    left: 28px;
+    bottom: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Give the activity name the full row, then place its two actions below it.
+     This avoids shrinking a long label to make room for icon-only controls. */
+  #weekly-study-plan .bp-test-row {
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    row-gap: 6px;
+  }
+
+  #weekly-study-plan .drill-btn {
+    grid-column: 1 / -1;
+  }
+
+  #weekly-study-plan .bp-share {
+    grid-column: 2;
+  }
+
+  #weekly-study-plan .bp-results {
+    grid-column: 3;
+  }
+
+  /* Let the top controls scroll with the hero instead of covering the weekly
+     heading and filters after the visitor scrolls down the planner. */
+  .bp-topbtn,
+  .theme-toggle,
+  #cmc-role-badge {
+    position: absolute !important;
+  }
+
+  .bp-topbtn {
+    top: 20px !important;
+    right: 20px !important;
+  }
+
+  .theme-toggle {
+    top: 20px !important;
+    right: 172px !important;
+  }
+
+  #cmc-role-badge {
+    top: 64px !important;
+    right: 20px !important;
+  }
+
+  #cmc-share-btn {
+    top: 20px;
+    left: 20px;
+  }
+
+  #cmc-share-panel {
+    top: 70px;
+    left: 20px;
+  }
+
+  /* Teacher share dialog: keep its controls reachable without changing the
+     invite-link or registration flow. */
+  .bp-modal {
+    padding: 12px !important;
+  }
+
+  .bp-modal-card {
+    max-height: calc(100dvh - 24px) !important;
+    padding: 18px !important;
+  }
+
+  .bp-modal-card h3 {
+    padding-right: 48px;
+  }
+
+  #bp-modal-x {
+    top: 10px !important;
+    right: 10px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .bp-modal-card :is(button, input) {
+    min-height: 44px;
+  }
+}

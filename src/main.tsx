@@ -34,6 +34,9 @@ import "./light-mode-repair.css";
 // radial wings and a single bottom activity dock.
 import "./components/home-command-phase1.css";
 import "./components/welcome-panel.css";
+// Final responsive layout layer. It only changes sizing, wrapping and flow;
+// the established colour, motion and accessibility layers remain intact.
+import "./components/responsive-layouts.css";
 
 // /?motion=demo — the one page where every button behaviour can be seen and
 // tapped without a login. Lazy, so it costs nothing on the real site.
