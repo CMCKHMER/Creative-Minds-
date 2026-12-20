@@ -69,6 +69,7 @@ import {
   isFocusRequired,
   isStudentRoute,
   STUDENT_CARDS,
+  studentRouteGroup,
   studentSpaDestinations,
   toolGroupLabel,
   updateTeacherConfig,
@@ -131,6 +132,25 @@ const CARD_BY_GROUP = Object.fromEntries(
 function firstNameOf(displayName: string | undefined, email: string | undefined): string {
   const name = displayName && !displayName.includes('@') ? displayName : email?.split('@')[0] ?? '';
   return name.split(' ')[0];
+}
+
+/** Avatar initials from the real account name (guests get a neutral glyph). */
+function initialsOf(displayName: string | undefined, email: string | undefined): string {
+  const name = displayName && !displayName.includes('@') ? displayName : email?.split('@')[0] ?? '';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'S';
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? '' : '';
+  return (first + last).toUpperCase() || 'S';
+}
+
+/** Today's date for the welcome header (real clock, locale of the site). */
+function todayLabel(): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+  } catch {
+    return '';
+  }
 }
 
 /** Honour the OS "reduce motion" setting for programmatic scrolling too. */
@@ -442,14 +462,20 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             <>
               {/* Compact personalised welcome */}
               <section className="cmc-student-welcome" aria-label="Welcome">
-                <div className="cmc-student-welcome-text">
-                  <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
-                  <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
+                <div className="cmc-student-welcome-identity">
+                  {isAuthed && (
+                    <span className="cmc-student-welcome-avatar" aria-hidden="true">{initialsOf(session?.displayName, session?.email)}</span>
+                  )}
+                  <div className="cmc-student-welcome-text">
+                    <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
+                    <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
+                    {todayLabel() && <span className="cmc-student-welcome-date">{todayLabel()}</span>}
+                  </div>
                 </div>
                 {progress && (
                   <div className="cmc-student-welcome-strip">
-                    <span className="cmc-student-chip"><Flame aria-hidden="true" />{progress.streak}-day streak</span>
-                    <span className="cmc-student-chip"><TrendingUp aria-hidden="true" />Level {progress.level.level} · {progress.level.title}</span>
+                    <span className="cmc-student-chip cmc-student-chip--streak"><Flame aria-hidden="true" />{progress.streak}-day streak</span>
+                    <span className="cmc-student-chip cmc-student-chip--level"><TrendingUp aria-hidden="true" />Level {progress.level.level} · {progress.level.title}</span>
                     <span className="cmc-student-chip"><Sparkles aria-hidden="true" />{progress.state.xp} XP</span>
                   </div>
                 )}
@@ -467,7 +493,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                       <button
                         key={recent.id}
                         type="button"
-                        className="cmc-student-continue-card"
+                        className={`cmc-student-continue-card cmc-student-continue-card--${studentRouteGroup(recent.id) ?? 'lessons'}`}
                         onClick={() => { closeDrawer(); openPage(recent.id); }}
                       >
                         <span className="cmc-student-continue-icon"><Play aria-hidden="true" /></span>
@@ -475,14 +501,14 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                           <b>{recent.page?.title ?? recent.id}</b>
                           <small>Recently opened — pick up where you left off</small>
                         </span>
-                        <ArrowUpRight aria-hidden="true" />
+                        <span className="cmc-student-continue-pill">Resume</span>
                       </button>
                     ))
                     : CARD_BY_GROUP.lessons.destinations.slice(0, 2).map((destination) => (
                       <button
                         key={destination.id}
                         type="button"
-                        className="cmc-student-continue-card"
+                        className="cmc-student-continue-card cmc-student-continue-card--lessons"
                         onClick={() => openDestination(destination)}
                       >
                         <span className="cmc-student-continue-icon"><Play aria-hidden="true" /></span>
@@ -490,7 +516,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                           <b>{destination.label}</b>
                           <small>{destination.hint}</small>
                         </span>
-                        <ArrowUpRight aria-hidden="true" />
+                        <span className="cmc-student-continue-pill">Start</span>
                       </button>
                     ))}
                 </div>
@@ -580,6 +606,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                           <p className="cmc-student-card-progress">
                             <TrendingUp aria-hidden="true" />
                             {explored.visited} of {explored.total} areas explored
+                            <span className="cmc-student-card-bar" aria-hidden="true"><i style={{ width: `${Math.round((explored.visited / explored.total) * 100)}%` }} /></span>
                           </p>
                         )}
                       </article>
