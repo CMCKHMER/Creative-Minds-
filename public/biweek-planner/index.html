@@ -1493,7 +1493,7 @@ const WEEKS=[
     {text:'L9b: Note-Taking Techniques',file:'9b-w6-listening.html',icon:'fa-headphones',private:true},
     {text:'L9a: Dialogue Analysis',file:'9a-w6-listening.html',icon:'fa-headphones',private:true},
     {text:'ISEC II C2 Grammar',file:'isec2-w6-grammar.html',icon:'fa-pen-fancy',private:true},
-    {text:'ISEC I Politeness & Modal Clarity (PDF)',file:'isec1-w6-politeness.pdf',icon:'fa-file-pdf'},
+    {text:'ISEC I Grammar: Politeness & Modal Clarity',file:'isec1-w6-politeness.html',icon:'fa-spell-check',private:true},
   ]},
   {n:7,cat:'structure',title:'Structure · Error Identification',skill:'Written expression',activity:'Advanced error identification practice.',tests:[
     {text:'L9b Reading: Reference & Cohesion',file:'9b-w7-reading.html',icon:'fa-book-open',private:true},
@@ -1541,16 +1541,21 @@ WEEKS.forEach((w,idx)=>{
     // The planner is teacher-only UI; the destination is the dashboard's
     // server-enforced assignment tool, where the teacher creates the link.
     const slug=t.file.replace(/\.html$/,'');
-    // Week 7's direct HTML conversions are verified-teacher previews. Keep
-    // them as real HTML files, without a PDF, twin, or retired invite link.
-    if(t.directHtml===true){
-      return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open verified-teacher HTML preview for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a></span>`;
-    }
     // Results always have one canonical destination. The test/assignment
     // action stays separate so students can still take the drill.
     const resultsBtn=`<a href="../?drill=${encodeURIComponent(slug)}#live-results" class="bp-results" data-live-results="true" data-file="${t.file}" title="View live results for ${t.text}" aria-label="View live results for ${t.text}"><i class="fas fa-chart-line"></i></a>`;
+    // Week 7's direct HTML conversions are verified-teacher previews. Keep
+    // them as real HTML files and expose the same share and live-results chips.
+    if(t.directHtml===true){
+      const shareBtn=`<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Create a one-time student link" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`;
+      return `<span class="bp-test-row"><a href="tests/${t.file}" class="drill-btn" target="_blank" rel="noopener" title="Open verified-teacher HTML preview for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a>${shareBtn}${resultsBtn}</span>`;
+    }
     if(t.private===true){
-      return `<span class="bp-test-row"><a href="../?drill=${encodeURIComponent(slug)}#live-results" class="drill-btn" data-private-assignment="${slug}" title="Create a private student assignment for ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-lock btn-go"></i></a>${resultsBtn}</span>`;
+      // Share chip: the teacher creates the one-time assignment link right
+      // here on the planner (server-checked, same test_assignments flow as
+      // the dashboard) instead of being bounced to the dashboard first.
+      const shareBtn=`<button type="button" class="bp-share" data-file="${t.file}" data-text="${t.text.replace(/"/g,'&quot;')}" title="Create a one-time student link" aria-label="Share ${t.text} with students"><i class="fas fa-share-nodes"></i></button>`;
+      return `<span class="bp-test-row"><a href="tests/private/${t.file}" class="drill-btn" target="_blank" rel="noopener" data-private-assignment="${slug}" title="Open ${t.text}">${ic}<span class="btn-label">${t.text}</span><i class="fas fa-external-link-alt btn-go"></i></a>${shareBtn}${resultsBtn}</span>`;
     }
     // Share chip (legacy public test pages only): opens the teacher share modal.
     const shareBtn=t.file.endsWith('.html')
@@ -1733,21 +1738,68 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
           '<p style="margin:12px 0 0;font-size:11px;line-height:1.6;color:var(--muted)">Students open the link, type their <b>name + student ID</b>, and press Start — the test opens in <b>full screen</b>, the timer begins and every answer is recorded. Leaving the tab, leaving full-screen or trying to copy triggers an on-screen warning that is counted and stored with the attempt. On Submit they land on the homepage with a thank-you message. The teacher can open <b>Live Class Results</b> from the chart icon beside the test for the score and full answer sheet.</p>'+
         '</div>'+
       '</section>'+
+      // One-time assignment links for private-assignment drills: the teacher
+      // creates the server-checked assignment (test_assignments) right here —
+      // the same flow as the dashboard Private Assignment panel — instead of
+      // being bounced to the dashboard first.
+      '<section id="bp-pane-assign" hidden>'+
+        '<div style="margin-top:16px;padding:13px;border:1px solid var(--border);border-radius:12px;background:rgba(196,181,253,.06)">'+
+          '<p style="margin:0 0 10px;font-size:11px;line-height:1.6;color:var(--muted)">This drill is delivered with <b>one-time assignment links</b>. Each link carries a unique assignment id; the server checks the enrolment, the test window and the single-attempt rule, so every link works for exactly <b>one submission</b>. Results return to <b>your</b> Live Class Results only.</p>'+
+          '<label for="bp-class" style="display:block;font-size:11px;font-weight:700;margin-bottom:6px;color:var(--muted)">CLASS — only enrolled students can open the link</label>'+
+          '<select id="bp-class" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:13px;outline:none"><option value="">Loading your classes…</option></select>'+
+          '<div style="display:flex;gap:8px;margin-top:10px">'+
+            '<div style="flex:1;min-width:0">'+
+              '<label for="bp-mins" style="display:block;font-size:11px;font-weight:700;margin-bottom:6px;color:var(--muted)">MINUTES</label>'+
+              '<input id="bp-mins" type="number" min="1" max="300" value="20" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:13px;outline:none">'+
+            '</div>'+
+            '<div style="flex:2;min-width:0">'+
+              '<label for="bp-closes" style="display:block;font-size:11px;font-weight:700;margin-bottom:6px;color:var(--muted)">LINK CLOSES</label>'+
+              '<input id="bp-closes" type="datetime-local" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:13px;outline:none">'+
+            '</div>'+
+          '</div>'+
+          '<button type="button" id="bp-assign-create" style="margin-top:12px;width:100%;padding:11px 14px;border:0;border-radius:10px;background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;cursor:pointer;font-size:13px;font-weight:800"><i class="fas fa-link"></i> Create one-time link</button>'+
+          '<p id="bp-assign-status" style="margin:9px 0 0;font-size:11px;line-height:1.5;color:var(--muted)"></p>'+
+        '</div>'+
+        '<div id="bp-assign-linkrow" hidden style="margin-top:12px">'+
+          '<label for="bp-assign-link" style="display:block;font-size:11px;font-weight:700;margin-bottom:6px;color:var(--muted)">ONE-TIME STUDENT LINK — send it to the intended student</label>'+
+          '<div style="display:flex;gap:8px">'+
+            '<input id="bp-assign-link" type="text" readonly style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);font-size:12px;outline:none">'+
+            '<button type="button" id="bp-assign-copy" style="padding:10px 16px;border:0;border-radius:10px;background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;cursor:pointer;font-size:12.5px;font-weight:800;white-space:nowrap"><i class="fas fa-copy"></i> Copy</button>'+
+          '</div>'+
+          '<div style="display:flex;gap:8px;margin-top:8px">'+
+            '<button type="button" id="bp-assign-open" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600"><i class="fas fa-eye"></i> Open as student sees it</button>'+
+            '<button type="button" id="bp-assign-share" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:11.5px;font-weight:600"><i class="fas fa-share-nodes"></i> Share…</button>'+
+          '</div>'+
+        '</div>'+
+      '</section>'+
     '</div>';
   document.body.appendChild(modal);
 
   function open(file,text){
     // ?invite= can unlock a student test page, but it never unlocks sharing.
     if(!window.CMC_VERIFIED_TEACHER)return;
-    if(isPrivateFile(file)){window.location.href=liveResultsUrl(file);return;}
     currentFile=file;currentText=text||file;
     el('bp-modal-title').textContent=currentText;
     showCount(file);
-    var code=getCode();
-    if(!code){setCode(freshCode());code=getCode();}
-    el('bp-code').value=code;
-    el('bp-link').value='';
-    checkCode(0);
+    var privateDrill=isPrivateFile(file);
+    el('bp-pane-share').hidden=privateDrill;
+    el('bp-pane-assign').hidden=!privateDrill;
+    if(privateDrill){
+      // One-time assignment link flow (private-assignment drill).
+      el('bp-assign-linkrow').hidden=true;
+      el('bp-assign-link').value='';
+      assignStatus('');
+      el('bp-mins').value=20;
+      el('bp-closes').value=localDT(new Date(Date.now()+7*24*3600*1000));
+      loadClasses();
+    }else{
+      // Invite-code flow (legacy public test pages).
+      var code=getCode();
+      if(!code){setCode(freshCode());code=getCode();}
+      el('bp-code').value=code;
+      el('bp-link').value='';
+      checkCode(0);
+    }
     modal.hidden=false;
     track('biweek_share_open',{drill_slug:file});
   }
@@ -1817,7 +1869,11 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
       var privateSlug=link&&link.dataset.privateAssignment;
       var t=counts[slugOf(share?share.dataset.file:(privateSlug||'')+'.html')];
       if(!t||!link)return;
-      if(privateSlug){link.title='Private assignment — '+plural(t.total,'question')+'; open teacher tools to share';return;}
+      if(privateSlug){
+        link.title='Private assignment — '+plural(t.total,'question')+'; results in Live Class Results';
+        if(share)share.title='Create a one-time student link — '+plural(t.total,'question');
+        return;
+      }
       link.title='Open '+share.dataset.text+' — '+plural(t.total,'question');
       share.title='Share with students — '+plural(t.total,'question');
     });
@@ -1935,6 +1991,139 @@ document.querySelectorAll('.filter-btn').forEach(btn=>{
     },delay||0);
   }
   function freshCode(){return 'TEACHER-'+Math.random().toString(36).slice(2,6).toUpperCase();}
+
+  // ── one-time assignment links (private-assignment drills) ─────────
+  // Same server-checked flow as the dashboard Private Assignment panel:
+  // the teacher creates test_assignments/{uniqueId} from here with their own
+  // Firebase session. Firestore rules stamp and enforce ownership (teacherUid
+  // == auth.uid, class ownership, window, single-attempt submissions). The
+  // private twin page carries the answer-free questions, so the link works
+  // right after creation — no dashboard detour needed.
+  var assignClasses=null,assignClassesPromise=null;
+  function localDT(d){
+    var p=function(n){return String(n).padStart(2,'0');};
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  function assignStatus(msg,tone){
+    var s=el('bp-assign-status');
+    s.textContent=msg||'';
+    s.style.color=tone==='ok'?'#34d399':tone==='err'?'#f87171':'var(--muted)';
+  }
+  function newAssignmentId(){
+    if(window.crypto&&typeof crypto.randomUUID==='function')return crypto.randomUUID().replace(/-/g,'');
+    return 'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+  }
+  function loadClasses(){
+    if(assignClasses){fillClasses();return;}
+    if(assignClassesPromise)return;
+    assignClassesPromise=ensureTeacher().then(function(registered){
+      if(!registered){var e=new Error('denied');e.code='denied';throw e;}
+      return session(false);
+    }).then(function(s){
+      if(!s||!s.token){var e=new Error('signin');e.code='signin';throw e;}
+      // Owner-filtered classes list — the same equality query the dashboard
+      // runs (classes where teacherUid == uid); the rules reject any other.
+      return fetch(FS+':runQuery',{method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.token},
+        body:JSON.stringify({structuredQuery:{from:[{collectionId:'classes',allDescendants:false}],
+          where:{fieldFilter:{field:{fieldPath:'teacherUid'},op:'EQUAL',value:{stringValue:s.uid}}},limit:50}})});
+    }).then(function(r){return r.json();}).then(function(rows){
+      if(!Array.isArray(rows))return [];
+      return rows.filter(function(row){return row&&row.document;}).map(function(row){
+        var f=row.document.fields||{};
+        return {id:String(row.document.name).split('/').pop(),
+          name:(f.name&&f.name.stringValue)||(f.title&&f.title.stringValue)||''};
+      });
+    }).then(function(list){
+      assignClasses=list;assignClassesPromise=null;fillClasses();
+    }).catch(function(e){
+      assignClassesPromise=null;
+      fillClasses();
+      assignStatus(e&&e.code==='signin'?'⚠ Your teacher session has expired. Sign in again on the main site, then reopen this window.'
+        :(e&&e.code==='denied')?'⚠ This account cannot create assignments (verified teacher accounts only).'
+        :'⚠ Could not load your classes. Check the connection and try again.','err');
+    });
+  }
+  function fillClasses(){
+    var sel=el('bp-class');
+    if(!assignClasses){sel.innerHTML='<option value="">Loading your classes…</option>';return;}
+    var owned=assignClasses.filter(function(c){return c&&c.id;});
+    if(!owned.length){sel.innerHTML='<option value="">No classes yet — create one in the dashboard first</option>';return;}
+    sel.innerHTML=owned.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name||c.id)+'</option>';}).join('');
+  }
+  function createAssignmentLink(){
+    if(!currentFile)return;
+    if(!assignClasses){assignStatus('Still loading your classes — one moment…','err');return;}
+    var classId=el('bp-class').value;
+    if(!classId){assignStatus('Choose a class first — only enrolled students can open the link.','err');return;}
+    var cls=null;
+    assignClasses.forEach(function(c){if(c.id===classId)cls=c;});
+    var mins=Math.round(Number(el('bp-mins').value)||0);
+    if(!(mins>=1&&mins<=300)){assignStatus('Set a duration between 1 and 300 minutes.','err');return;}
+    var closes=el('bp-closes').value?new Date(el('bp-closes').value):null;
+    if(!closes||isNaN(closes.getTime())||closes.getTime()<=Date.now()){assignStatus('Choose a closing time in the future.','err');return;}
+    var assignmentId=newAssignmentId();
+    if(!/^[A-Za-z0-9_-]+$/.test(assignmentId)){assignStatus('Could not build an assignment id — try again.','err');return;}
+    var btn=el('bp-assign-create');
+    btn.disabled=true;btn.style.opacity='.6';
+    assignStatus('Validating and publishing the assignment…');
+    loadCounts().then(function(counts){
+      var slug=slugOf(currentFile);
+      var t=counts&&counts[slug];
+      var title=(t&&t.title)||currentText;
+      return session(false).then(function(s){
+        if(!s||!s.token){var e=new Error('signin');e.code='signin';throw e;}
+        // Timestamps MUST be stored as timestampValue (not ISO strings) — the
+        // submission rules compare them against request.time.
+        return authFetch(FS+'/test_assignments?documentId='+encodeURIComponent(assignmentId),{method:'POST',
+          body:JSON.stringify({fields:{
+            testId:{stringValue:'biweek-'+slug},
+            title:{stringValue:title},
+            classId:{stringValue:classId},
+            className:{stringValue:(cls&&(cls.name||cls.id))||classId},
+            teacherUid:{stringValue:s.uid},
+            opensAt:{timestampValue:new Date().toISOString()},
+            closesAt:{timestampValue:closes.toISOString()},
+            durationMinutes:{integerValue:String(mins)},
+            createdAt:{stringValue:new Date().toISOString()}
+          }})},false).then(function(out){
+          if(!out.res.ok){
+            return out.res.json().catch(function(){return null;}).then(function(body){
+              var msg=body&&body.error&&body.error.message?body.error.message:'the database refused the assignment (HTTP '+out.res.status+')';
+              throw new Error(msg);
+            });
+          }
+          return out;
+        });
+      });
+    }).then(function(){
+      var url=window.location.origin+getBasePath()+'tests/private/'+currentFile+'?assignment='+encodeURIComponent(assignmentId);
+      el('bp-assign-link').value=url;
+      el('bp-assign-linkrow').hidden=false;
+      assignStatus('✓ Assignment created. This link works for ONE submission by a student enrolled in the chosen class, until it closes. Results land in your Live Class Results.','ok');
+      track('biweek_assign_create',{drill_slug:currentFile});
+    }).catch(function(e){
+      assignStatus(e&&e.code==='signin'?'⚠ Your teacher session has expired. Sign in again on the main site, then reopen this window.'
+        :(e&&e.code==='denied')?'⚠ This account cannot create assignments (verified teacher accounts only).'
+        :(e&&e.message)?('⚠ '+e.message)
+        :'⚠ Could not reach the server. Check the connection and try again.','err');
+    }).then(function(){
+      btn.disabled=false;btn.style.opacity='1';
+    });
+  }
+  el('bp-assign-create').addEventListener('click',createAssignmentLink);
+  el('bp-assign-copy').addEventListener('click',function(){
+    var url=el('bp-assign-link').value;if(!url)return;
+    var done=function(){var b=el('bp-assign-copy');b.innerHTML='<i class="fas fa-check"></i> Copied!';setTimeout(function(){b.innerHTML='<i class="fas fa-copy"></i> Copy';},1500);};
+    try{navigator.clipboard.writeText(url).then(done).catch(done);}catch(e){done();}
+    track('biweek_assign_copy',{drill_slug:currentFile});
+  });
+  el('bp-assign-open').addEventListener('click',function(){var url=el('bp-assign-link').value;if(url)window.open(url,'_blank','noopener');});
+  el('bp-assign-share').addEventListener('click',function(){
+    var url=el('bp-assign-link').value;if(!url)return;
+    if(navigator.share){navigator.share({title:currentText+' — CMC bi-weekly test',url:url}).catch(function(){});}
+    else{try{navigator.clipboard.writeText(url);}catch(e){}var b=el('bp-assign-share');b.innerHTML='<i class="fas fa-check"></i> Link copied';setTimeout(function(){b.innerHTML='<i class="fas fa-share-nodes"></i> Share…';},1500);}
+  });
 
   // wire the per-test share chips
   document.addEventListener('click',function(e){
