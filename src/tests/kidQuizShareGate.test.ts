@@ -36,7 +36,18 @@ describe('Kid 11 secure quiz — share switch actually fires', () => {
     expect(polled).toContain('hw-kid11-u12-13-quiz');
     expect(polled).toContain('hw-kid11-u15-quiz');
     expect(polled).toContain('hw-kid11-u16-quiz');
-    expect(new Set(polled).size).toBe(24); // 21 homeworks + the three secure quizzes
+    expect(new Set(polled).size).toBe(27); // 24 homeworks (including Unit 9) + the three secure quizzes
+  });
+
+  it('allows every registered Kid 6, Kid 11 and Kid 12 share document in both rules files', () => {
+    const ids = KID_GRADE_RESOURCES.flatMap((grade) => grade.materials)
+      .map((material) => material.shareDoc)
+      .filter((id): id is string => Boolean(id));
+    for (const id of ['hw-kid6-u9-hw1', 'hw-kid12-u9-hw1', 'hw-kid12-u9-hw2']) expect(ids).toContain(id);
+    for (const file of ['firestore.rules', 'firestore-min.rules']) {
+      const source = readFileSync(resolve(root, file), 'utf8');
+      expect(source, file).toContain("testId.matches('^hw-kid(6|11|12)-[A-Za-z0-9_-]+$'");
+    }
   });
 
   it('the toggle writes the exact field the quiz page reads', () => {

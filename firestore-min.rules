@@ -601,7 +601,7 @@ service cloud.firestore {
     match /biweekly_tests/{testId} {
       allow read: if true;
       allow create, update: if isVerifiedTeacher()
-        && ((testId.matches('^hw-kid11-[A-Za-z0-9_-]+$') && homeworkShareDataOk(request.resource.data))
+        && ((testId.matches('^hw-kid(6|11|12)-[A-Za-z0-9_-]+$') && homeworkShareDataOk(request.resource.data))
             || (testId.matches('^biweek-[A-Za-z0-9_-]+$') && publicTestMetaOk(testId, request.resource.data)));
       allow delete: if false;
     }

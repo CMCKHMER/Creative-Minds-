@@ -14,6 +14,10 @@ export interface KidGradeMaterial {
   /** Students must not even see the row until the teacher shares this
    *  homework (the card hides it; the page hides its tab and content). */
   hideUntilShared?: boolean;
+  /** Optional explicit Firestore drill slug for a standalone assignment.
+   *  Kid 11's multi-homework pages use #hw-a/#hw-b/#hw-c instead; a standalone
+   *  page has no anchor and must keep every submission under this slug. */
+  drillSlug?: string;
 }
 
 export interface KidGradeResource {
@@ -64,6 +68,19 @@ const kid6Resources: KidGradeMaterial[] = [
     description: 'Full unit tests: vocabulary fill-ins, sentence matching/unscramble, and reading comprehension. Auto-graded against the publisher answer key. Includes light/dark theme toggle.',
     href: './rfc2/rfc2unittest.html',
     units: 16,
+  },
+  // Unit 9 Smart Glasses — the supplied sheet is explicitly Kid 6 / Room 213.
+  // It is a standalone assignment, so its own page and drill slug keep its
+  // submissions separate from the two KID12 Unit 9 sheets.
+  {
+    id: 'kid-6-homework-u9-hw1',
+    title: 'Unit 9 · Smart Glasses for the Blind',
+    kind: 'Online homework',
+    description: 'Reading Future Connect 2 · Social Studies & Technology: target-word definitions, context fill-ins, reading comprehension, sentence unscrambling and writing — 20 points. Room 213 · Teacher Ry Mam. Only visible once the teacher shares it.',
+    href: './rfc2/unit9-smart-glasses-hw.html',
+    drillSlug: 'unit9-smart-glasses-hw.html',
+    shareDoc: 'hw-kid6-u9-hw1',
+    hideUntilShared: true,
   },
 ];
 
@@ -446,6 +463,33 @@ const kid11Resources: KidGradeMaterial[] = [
   },
 ];
 
+// Kid 12 — Unit 9 related sheets transcribed from the supplied KID12 PDFs.
+// Each PDF is a separate standalone assignment with its own share gate and
+// drill slug. The teacher master answer keys are included in the HTML pages
+// behind the verified-teacher preview gate, just like the Kid 11 homework.
+const kid12Resources: KidGradeMaterial[] = [
+  {
+    id: 'kid-12-homework-u9-hw1',
+    title: 'Unit 9 Related Homework — Cloze, Morphology & Sentences',
+    kind: 'Online homework',
+    description: 'Reading Future Create 3 · RFC3 / Listening 6: related-reading cloze, prefixes & suffixes, sentence unscrambling and reflection — 15 questions / 15 points. Includes the teacher master answer key. Only visible once the teacher shares it.',
+    href: './rfc3/unit9-related-homework.html',
+    drillSlug: 'unit9-related-homework.html',
+    shareDoc: 'hw-kid12-u9-hw1',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-homework-u9-hw2',
+    title: 'Unit 9 Related Practice — Reading & Vocabulary Usage',
+    kind: 'Online homework',
+    description: 'Reading Future Create 3 · RFC3 / Listening 6: VR reading, cause & effect, synonyms, prefixes & suffixes and sentence writing — 15 questions / 15 points. Includes the teacher master answer key. Only visible once the teacher shares it.',
+    href: './rfc3/unit9-reading-vocab-practice.html',
+    drillSlug: 'unit9-reading-vocab-practice.html',
+    shareDoc: 'hw-kid12-u9-hw2',
+    hideUntilShared: true,
+  },
+];
+
 const kidGradeResources = ([
   plannedGrade(5),
   { grade: 6, status: 'available', materials: kid6Resources },
@@ -454,7 +498,7 @@ const kidGradeResources = ([
   plannedGrade(9),
   plannedGrade(10),
   { grade: 11, status: 'available', materials: kid11Resources },
-  plannedGrade(12),
+  { grade: 12, status: 'available', materials: kid12Resources },
 ].sort((a, b) => a.grade - b.grade)) as KidGradeResource[];
 
 export const KID_GRADE_RESOURCES: KidGradeResource[] = kidGradeResources;

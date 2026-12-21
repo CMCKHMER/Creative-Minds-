@@ -271,6 +271,7 @@ export function KidMyHomeworkScore({
                   <p className="text-[9px] font-bold tracking-[0.12em] text-slate-400 uppercase">Handed in</p>
                   <p className="mt-1 text-xl font-bold text-white">{score!.submissions === 1 ? 'Once' : `${score!.submissions}×`}</p>
                   <p className="text-[10px] font-semibold text-slate-400">{scoreWhen(score!.lastAt)}</p>
+                  {score!.homeworkDate && <p className="mt-0.5 text-[10px] text-slate-500">Work date: {score!.homeworkDate}</p>}
                 </div>
               </div>
 

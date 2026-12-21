@@ -86,6 +86,8 @@ export interface HomeworkAttempt {
    *  row was handed in without an account). Lets a student find THEIR OWN
    *  submission even if they typed their name differently. */
   studentUid: string;
+  /** Optional date typed on the homework (YYYY-MM-DD). Older rows have none. */
+  homeworkDate?: string;
   /** Integrity violations reported by the secure quiz (tab hides, screenshot
    *  keys, …). null when the page reported none — homework rows omit it. */
   violations?: number | null;
@@ -139,6 +141,9 @@ export function parseHomeworkAttempt(doc: FsDoc): HomeworkAttempt | null {
     firstAnswered: first !== null && answered !== null && answered >= 0 ? Math.min(answered, total || answered) : null,
     checks: checks !== null && checks >= 1 ? checks : null,
     studentUid: (f.studentUid?.stringValue || '').trim(),
+    homeworkDate: /^\d{4}-\d{2}-\d{2}$/.test(f.homeworkDate?.stringValue || '')
+      ? f.homeworkDate!.stringValue!
+      : '',
     violations: viol !== null && viol >= 0 ? viol : null,
   };
 }
@@ -163,6 +168,8 @@ export interface StudentScore {
   /** Epoch ms of the first and the latest submission (0 = unknown). */
   firstAt: number;
   lastAt: number;
+  /** Latest homework date supplied by the student, when the page recorded it. */
+  homeworkDate?: string;
   /** Worst violation count across the student's submissions (quiz only). */
   violations?: number | null;
 }
@@ -213,6 +220,7 @@ export function scoreForAttempts(list: HomeworkAttempt[]): StudentScore | null {
   // were already seen.
   const measured = first.firstCorrect !== null;
   const firstCorrect = measured ? (first.firstCorrect as number) : first.correct;
+  const homeworkDate = [...sorted].reverse().find((a) => a.homeworkDate)?.homeworkDate || '';
   return {
     key: nameKey(first.studentName),
     name: bestSpelling(sorted.map((a) => a.studentName)),
@@ -224,6 +232,7 @@ export function scoreForAttempts(list: HomeworkAttempt[]): StudentScore | null {
     checks: first.checks,
     firstAt: first.at,
     lastAt: last.at,
+    ...(homeworkDate ? { homeworkDate } : {}),
     violations: sorted.reduce<number | null>(
       (mx, a) => (a.violations == null ? mx : mx === null ? a.violations : Math.max(mx, a.violations)),
       null,
