@@ -12,11 +12,15 @@ let env;
 const teacher = () => env.authenticatedContext('teacher', { email: 'teacher@aii.edu.kh', email_verified: true }).firestore();
 const student = () => env.authenticatedContext('student', { email: 'student@example.test', email_verified: true }).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
-const ids = ['hw-kid6-u9-hw1', 'hw-kid12-u9-hw1', 'hw-kid12-u9-hw2'];
+const ids = [
+  'hw-kid6-u9-hw1',
+  'hw-kid12-u9-hw1', 'hw-kid12-u9-hw2', 'hw-kid12-u9-hw3',
+  'hw-kid12-u10-hw1', 'hw-kid12-u10-hw2', 'hw-kid12-u11-hw1',
+];
 const share = (id, shared = true) => ({
   shared,
   homeworkId: id,
-  title: 'Unit 9 homework',
+  title: 'Classroom homework',
   updatedAt: Timestamp.now(),
 });
 
@@ -30,14 +34,14 @@ before(async () => {
 
 after(async () => { if (env) await env.cleanup(); });
 
-test('verified teachers can create and close every Unit 9 grade share document', async () => {
+test('verified teachers can create and close every classroom grade share document', async () => {
   for (const id of ids) {
     await assertSucceeds(setDoc(doc(teacher(), 'biweekly_tests', id), share(id)));
     await assertSucceeds(setDoc(doc(teacher(), 'biweekly_tests', id), share(id, false)));
   }
 });
 
-test('students and guests cannot create Unit 9 share documents', async () => {
+test('students and guests cannot create classroom share documents', async () => {
   for (const id of ids) {
     await assertFails(setDoc(doc(student(), 'biweekly_tests', id), share(id)));
     await assertFails(setDoc(doc(guest(), 'biweekly_tests', id), share(id)));

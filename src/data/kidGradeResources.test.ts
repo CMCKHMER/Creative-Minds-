@@ -198,11 +198,51 @@ describe('Kid Program grade resource pathway', () => {
     const related = kid12?.materials.find((material) => material.id === 'kid-12-homework-u9-hw1');
     const practice = kid12?.materials.find((material) => material.id === 'kid-12-homework-u9-hw2');
     expect(kid12?.status).toBe('available');
-    expect(kid12?.materials).toHaveLength(2);
+    expect(kid12?.materials).toHaveLength(6);
     expect(smart).toMatchObject({ href: './rfc2/unit9-smart-glasses-hw.html', drillSlug: 'unit9-smart-glasses-hw.html', shareDoc: 'hw-kid6-u9-hw1', hideUntilShared: true });
     expect(related).toMatchObject({ href: './rfc3/unit9-related-homework.html', drillSlug: 'unit9-related-homework.html', shareDoc: 'hw-kid12-u9-hw1', hideUntilShared: true });
     expect(practice).toMatchObject({ href: './rfc3/unit9-reading-vocab-practice.html', drillSlug: 'unit9-reading-vocab-practice.html', shareDoc: 'hw-kid12-u9-hw2', hideUntilShared: true });
     expect(new Set([smart?.shareDoc, related?.shareDoc, practice?.shareDoc]).size).toBe(3);
+  });
+
+  it('adds the four KID12 assignments in the requested order with independent gates and printable PDFs', () => {
+    const kid12 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 12);
+    const added = kid12?.materials.filter((material) => [
+      'kid-12-homework-u9-hw3',
+      'kid-12-homework-u10-hw1',
+      'kid-12-homework-u10-hw2',
+      'kid-12-homework-u11-hw1',
+    ].includes(material.id)) ?? [];
+    expect(added.map((material) => material.id)).toEqual([
+      'kid-12-homework-u9-hw3',
+      'kid-12-homework-u10-hw1',
+      'kid-12-homework-u10-hw2',
+      'kid-12-homework-u11-hw1',
+    ]);
+    expect(added.map((material) => material.href)).toEqual([
+      './rfc3/unit-9-vocab-assignment.html',
+      './rfc3/unit-10-reading-vocab-practice.html',
+      './rfc3/unit-10-vocab-assignment.html',
+      './rfc3/unit-11-reading-vocab-practice.html',
+    ]);
+    expect(added.map((material) => material.shareDoc)).toEqual([
+      'hw-kid12-u9-hw3',
+      'hw-kid12-u10-hw1',
+      'hw-kid12-u10-hw2',
+      'hw-kid12-u11-hw1',
+    ]);
+    for (const material of added) {
+      expect(material).toMatchObject({
+        kind: 'Online homework',
+        drillSlug: material.href.split('/').pop(),
+        hideUntilShared: true,
+        printPdf: material.href.replace(/\.html$/, '.pdf'),
+      });
+      expect(material.description).toContain('Only visible once shared');
+    }
+    expect(new Set(added.map((material) => material.shareDoc)).size).toBe(4);
+    expect(new Set(added.map((material) => material.drillSlug)).size).toBe(4);
+    expect(added[2].description).toContain('Q12 is clearly reconstructed');
   });
 
   it('uses the published Reading Future book name per available grade', async () => {
