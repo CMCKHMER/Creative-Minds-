@@ -1,7 +1,7 @@
 // Types for public/assets/js/cmc-ai-logic.js — the lazy Firebase AI Logic
 // helper on the static TOEFL speaking page.
 declare module '*cmc-ai-logic.js' {
-  export type AiReason = 'not-configured' | 'no-audio' | 'too-large' | 'quota' | 'unavailable' | 'failed';
+  export type AiReason = 'not-configured' | 'no-audio' | 'no-image' | 'invalid-image' | 'no-essay' | 'too-large' | 'quota' | 'unavailable' | 'failed';
 
   export type AiResult =
     | { ok: true; text: string }
@@ -29,20 +29,38 @@ declare module '*cmc-ai-logic.js' {
     stats?: Record<string, number>;
   }): string;
   export function askAboutRecording(input: RecordingInput): Promise<AiResult>;
+  export function writingCoachPrompt(input: { essay: string; observations?: string | string[] }): string;
+  export function pictureDescriptionPrompt(): string;
+  export function askAboutWriting(input: {
+    essay: string;
+    observations?: string | string[];
+  }, deps?: { generate?: (parts: unknown[]) => Promise<string> }): Promise<AiResult>;
+  export function describePicture(input: { blob: Blob }, deps?: {
+    generate?: (parts: unknown[]) => Promise<string>;
+    readImage?: (blob: Blob) => Promise<string>;
+  }): Promise<AiResult>;
 
   export const AI_MODEL: string;
   export const AI_DAILY_LIMIT: number;
+  export const AI_MAX_WRITING_CHARS: number;
+  export const AI_MAX_IMAGE_BYTES: number;
 
   const api: {
     aiConfigured: typeof aiConfigured;
     resolveAppCheckKey: typeof resolveAppCheckKey;
     refreshAiConfig: typeof refreshAiConfig;
     askAboutRecording: typeof askAboutRecording;
+    askAboutWriting: typeof askAboutWriting;
+    describePicture: typeof describePicture;
     remainingUses: typeof remainingUses;
     speechPrompt: typeof speechPrompt;
+    writingCoachPrompt: typeof writingCoachPrompt;
+    pictureDescriptionPrompt: typeof pictureDescriptionPrompt;
     blobToBase64: typeof blobToBase64;
     AI_MODEL: string;
     AI_DAILY_LIMIT: number;
+    AI_MAX_WRITING_CHARS: number;
+    AI_MAX_IMAGE_BYTES: number;
   };
   export default api;
 }
