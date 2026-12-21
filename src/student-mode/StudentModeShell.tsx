@@ -341,7 +341,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
 
   /* ── Student Mode dashboard / page view ─────────────────────────────── */
   const assignmentsCard = CARD_BY_GROUP.assignments;
-  const assignmentsEnabled = isTeacher || activeConfig.tools.assignments;
+  const assignmentsEnabled = activeConfig.tools.assignments;
 
   return (
     <div className="cmc-student-root" data-student-mode="true" data-rail={rail ? 'on' : 'off'}>
@@ -377,7 +377,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
           </button>
           {STUDENT_CARDS.map((card) => {
             const Icon = CARD_ICONS[card.group];
-            const enabled = isTeacher || activeConfig.tools[card.group];
+            const enabled = activeConfig.tools[card.group];
             const primary = card.destinations[0];
             const navActive = enabled && primary.href === null && openRouteId === primary.id;
             return (
@@ -410,7 +410,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
               type="button"
               className={`cmc-student-navitem${settingsOpen ? ' cmc-student-navitem--active' : ''}`}
               aria-current={settingsOpen ? 'page' : undefined}
-              title="Simple Mode settings — teachers only"
+              title="Student Mode settings — teachers only"
               onClick={() => { closeDrawer(); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
             >
               <Settings aria-hidden="true" />
@@ -418,7 +418,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             </button>
           )}
         </nav>
-        <p className="cmc-student-sidebar-foot">Simple Mode — a quiet place to learn.</p>
+        <p className="cmc-student-sidebar-foot">Student Mode — a quiet place to learn.</p>
       </aside>
       {drawer && (
         <button
@@ -454,10 +454,10 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             type="button"
             className="cmc-student-brand"
             onClick={openDashboard}
-            aria-label="Dashboard"
+            aria-label="Student dashboard"
           >
             <span className="cmc-student-brand-logo"><SpinLogo size={30} /></span>
-            CMC Simple
+            CMC Student
           </button>
           <span className="cmc-student-topbar-spacer" />
           {openRouteId && (
@@ -487,8 +487,8 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             <button
               type="button"
               className="cmc-student-iconbtn cmc-student-topbar-settings"
-              aria-label="Simple Mode settings"
-              title="Simple Mode settings — teachers only"
+              aria-label="Student Mode settings"
+              title="Student Mode settings — teachers only"
               aria-expanded={settingsOpen}
               onClick={() => { setDrawer(false); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
             >
@@ -506,7 +506,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             <div className="cmc-student-notice" role="status">
               <Lock aria-hidden="true" />
               <span>
-                That section is not part of Simple Mode. Choose one of the cards below —
+                That section is not part of Student Mode. Choose one of the cards below —
                 everything in the full website is still there in Standard Mode.
               </span>
             </div>
@@ -514,7 +514,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
 
           {settingsOpen && isTeacher && !openRouteId ? (
             /* ── Settings view (teachers only) — relocated from the dashboard ── */
-            <section className="cmc-student-settings" aria-label="Simple Mode settings">
+            <section className="cmc-student-settings" aria-label="Student Mode settings">
               <div className="cmc-student-settings-head">
                 <button type="button" className="cmc-student-btn" onClick={() => setSettingsOpen(false)}>
                   <ArrowLeft aria-hidden="true" />
@@ -524,8 +524,8 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                   <p className="cmc-student-eyebrow">Teachers only · verified staff</p>
                   <h1 className="cmc-student-page-title">Settings</h1>
                   <p className="cmc-student-page-sub">
-                    Control what is shown in Simple Mode on this device. Access to the
-                    underlying pages still follows each account&rsquo;s own permissions.
+                    Control what students see in Student Mode on this device. Access to the
+                    underlying pages still follows each student&rsquo;s own account.
                   </p>
                 </div>
               </div>
@@ -554,7 +554,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                     <span className="cmc-student-welcome-avatar" aria-hidden="true">{initialsOf(session?.displayName, session?.email)}</span>
                   )}
                   <div className="cmc-student-welcome-text">
-                    <h1>{isAuthed ? 'Welcome back' : 'Welcome to Simple Mode'}</h1>
+                    <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
                     <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
                     {todayLabel() && <span className="cmc-student-welcome-date">{todayLabel()}</span>}
                   </div>
@@ -734,7 +734,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                 <div className="cmc-student-resources">
                   {STUDENT_CARDS.filter((card) => card.group !== 'assignments').map((card) => {
                     const Icon = CARD_ICONS[card.group];
-                    const enabled = isTeacher || activeConfig.tools[card.group];
+                    const enabled = activeConfig.tools[card.group];
                     const explored = exploredOf(card);
                     return (
                       <article

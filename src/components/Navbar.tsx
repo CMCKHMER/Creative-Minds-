@@ -330,7 +330,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         data-testid="student-mode-entry"
                       >
                         <BookOpen className="h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden="true" />
-                        Simple Mode
+                        Student Mode (distraction-free)
                       </button>
                       {isTeacher && (
                         <a
@@ -547,7 +547,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     data-testid="student-mode-entry-mobile"
                   >
                     <BookOpen className="h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
-                    Simple Mode
+                    Student Mode (distraction-free)
                   </button>
                   {isTeacher && (
                     <a
