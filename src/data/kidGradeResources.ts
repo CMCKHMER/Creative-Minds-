@@ -18,6 +18,10 @@ export interface KidGradeMaterial {
    *  Kid 11's multi-homework pages use #hw-a/#hw-b/#hw-c instead; a standalone
    *  page has no anchor and must keep every submission under this slug. */
   drillSlug?: string;
+  /** Original printable worksheet. Supplied classroom PDFs also contain the
+   *  teacher key, so the hub and standalone page expose this link to verified
+   *  teachers only; students use the interactive page's Print button. */
+  printPdf?: string;
 }
 
 export interface KidGradeResource {
@@ -463,7 +467,7 @@ const kid11Resources: KidGradeMaterial[] = [
   },
 ];
 
-// Kid 12 — Unit 9 related sheets transcribed from the supplied KID12 PDFs.
+// Kid 12 — Unit 9 related sheets and the four supplied Unit 9–11 KID12 PDFs.
 // Each PDF is a separate standalone assignment with its own share gate and
 // drill slug. The teacher master answer keys are included in the HTML pages
 // behind the verified-teacher preview gate, just like the Kid 11 homework.
@@ -487,6 +491,54 @@ const kid12Resources: KidGradeMaterial[] = [
     drillSlug: 'unit9-reading-vocab-practice.html',
     shareDoc: 'hw-kid12-u9-hw2',
     hideUntilShared: true,
+  },
+  // The four supplied KID12 / RFC3 / Listening 6 PDFs, in the teacher's
+  // requested order. Each has its own share gate and submission slug. Their
+  // original PDFs remain available to teachers for printing (page 3 is the
+  // supplied master key); Unit 10 Q12 is explicitly reconstructed in HTML.
+  {
+    id: 'kid-12-homework-u9-hw3',
+    title: 'Unit 9 Vocabulary Assignment — Virtual Reality & Art',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: 15 key words, word choice, synonyms, prefixes & suffixes, and sentence writing — 15 points. Interactive answers plus teacher key; original printable PDF preserved. Only visible once shared.',
+    href: './rfc3/unit-9-vocab-assignment.html',
+    drillSlug: 'unit-9-vocab-assignment.html',
+    shareDoc: 'hw-kid12-u9-hw3',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-9-vocab-assignment.pdf',
+  },
+  {
+    id: 'kid-12-homework-u10-hw1',
+    title: 'Unit 10 Reading & Vocabulary Practice — From Hidden Alleys to Museum Walls',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: reading comprehension, cause & effect, synonyms, word forms, and sentence writing — 15 points. Interactive answers plus teacher key; original printable PDF preserved. Only visible once shared.',
+    href: './rfc3/unit-10-reading-vocab-practice.html',
+    drillSlug: 'unit-10-reading-vocab-practice.html',
+    shareDoc: 'hw-kid12-u10-hw1',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-10-reading-vocab-practice.pdf',
+  },
+  {
+    id: 'kid-12-homework-u10-hw2',
+    title: "Unit 10 Vocabulary Assignment — Banksy's Graffiti Art",
+    kind: 'Online homework',
+    description: "RFC3 / Listening 6: Banksy's Graffiti Art word choice, synonyms, word forms, and sentence writing — 15 points. Q12 is clearly reconstructed from the teacher key because the student PDF omits it. Original PDF preserved. Only visible once shared.",
+    href: './rfc3/unit-10-vocab-assignment.html',
+    drillSlug: 'unit-10-vocab-assignment.html',
+    shareDoc: 'hw-kid12-u10-hw2',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-10-vocab-assignment.pdf',
+  },
+  {
+    id: 'kid-12-homework-u11-hw1',
+    title: 'Unit 11 Reading & Vocabulary Practice — The Art of LEGO',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: The Art of LEGO reading, cause & effect, synonyms, word forms, and sentence writing — 15 points. Interactive answers plus teacher key; original printable PDF preserved. Only visible once shared.',
+    href: './rfc3/unit-11-reading-vocab-practice.html',
+    drillSlug: 'unit-11-reading-vocab-practice.html',
+    shareDoc: 'hw-kid12-u11-hw1',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-11-reading-vocab-practice.pdf',
   },
 ];
 

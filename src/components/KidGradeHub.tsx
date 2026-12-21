@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { ArrowUpRight, BarChart3, BookOpen, CheckCircle2, Check, ChevronDown, ChevronUp, ClipboardList, Clock3, GraduationCap, KeyRound, Layers3, Link2, Lock, PenLine, Share2, Sparkles, Trophy } from 'lucide-react';
+import { ArrowUpRight, BarChart3, BookOpen, CheckCircle2, Check, ChevronDown, ChevronUp, ClipboardList, Clock3, GraduationCap, KeyRound, Layers3, Link2, Lock, PenLine, Printer, Share2, Sparkles, Trophy } from 'lucide-react';
 import { KID_GRADE_RESOURCES, type KidGradeMaterial } from '../data/kidGradeResources';
 import { READER_WORKBOOKS, type ReaderWorkbookMeta } from '../data/readerWorkbooks';
 import { getProjectId, getValidIdToken, restoreSession } from '../lib/firebaseAuth';
@@ -256,7 +256,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
           <div className="max-w-3xl">
             <span className="cmc-eyebrow"><GraduationCap className="h-3.5 w-3.5" aria-hidden="true" /> Kid Program · Grades 5–12</span>
             <h2 id="kid-grade-hub-title" className="cmc-h2">A grade-by-grade home<br /><span className="cmc-gradient-text">for what comes next.</span></h2>
-            <p className="cmc-lead">Build a clear path from Kid 5 through Kid 12. Kid 6 has Reading Future Connect 2, including the Unit 9 Smart Glasses homework; Kid 7 has Reading Future Change 1, and Kid 8 now has four live Reading Future Change 3 materials — a 16-unit Word List, Dictation, Unscramble, and four 15-question Review Tests covering Units 1–16, all built from the supplied PDFs. Kid 11 starts with the Reading Future Create 3A syllabus, including clickable links to its supporting Drive resources, followed by worksheets and teacher-shared online homework — Units 2, 3, 4, 13, 14 and 15 each come as three separate homeworks, alongside the teacher-only Units 12–13 Secure Quiz. Kid 12 now has the two Unit 9 Related Create 3 homework sheets, each with its own teacher share switch.</p>
+            <p className="cmc-lead">Build a clear path from Kid 5 through Kid 12. Kid 6 has Reading Future Connect 2, including the Unit 9 Smart Glasses homework; Kid 7 has Reading Future Change 1, and Kid 8 now has four live Reading Future Change 3 materials — a 16-unit Word List, Dictation, Unscramble, and four 15-question Review Tests covering Units 1–16, all built from the supplied PDFs. Kid 11 starts with the Reading Future Create 3A syllabus, including clickable links to its supporting Drive resources, followed by worksheets and teacher-shared online homework — Units 2, 3, 4, 13, 14 and 15 each come as three separate homeworks, alongside the teacher-only Units 12–13 Secure Quiz. Kid 12 now has six Create 3 homework sheets—two Unit 9 Related sheets plus the four supplied Unit 9–11 assignments in teacher-requested order—each with its own teacher share switch and a preserved original PDF for teacher printing.</p>
           </div>
           <div className="flex max-w-md items-start gap-3 border-l border-cyan-200/25 pl-4 text-xs leading-relaxed text-slate-400 lg:mb-1">
             <Layers3 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
@@ -528,6 +528,18 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                                       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                                       <span className="min-w-0 flex-1"><span className="block text-[10px] font-semibold leading-snug text-slate-300">{material.title}</span><span className="mt-1 block text-[9px] leading-relaxed text-slate-500">{material.kind}</span><span className="mt-1 block text-[9px] leading-relaxed text-slate-600">{isPending ? 'Checking whether your teacher has opened this homework…' : isTeacher ? 'Not shared — students can’t see this homework until you open it.' : 'Locked — your teacher opens this homework for the class when it’s time.'}</span></span>
                                     </span>
+                                  )}
+                                  {isTeacher && material.printPdf && (
+                                    <a
+                                      href={material.printPdf}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`Open original printable PDF for ${material.title}`}
+                                      title="Original PDF includes the teacher answer key — open or print"
+                                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-200/25 bg-amber-200/[0.06] px-2 py-1.5 text-[9px] font-bold text-amber-100 transition hover:border-amber-100/50 hover:bg-amber-200/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                                    >
+                                      <Printer className="h-3 w-3" aria-hidden="true" /> PDF / Print
+                                    </a>
                                   )}
                                   {isOpen && (
                                     <button type="button" onClick={() => shareHomework(material)} aria-label={`Share ${material.title} homework link`} title="Share this homework" className="shrink-0 rounded-md border border-emerald-200/25 bg-slate-950/50 p-1.5 text-emerald-100 transition hover:border-emerald-100/50 hover:bg-emerald-200/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200">

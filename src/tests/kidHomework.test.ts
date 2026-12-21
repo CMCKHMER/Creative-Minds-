@@ -52,8 +52,8 @@ describe('kid homework — which homework a row belongs to', () => {
     for (const m of homework) {
       const ref = homeworkRefFromHref(m.href);
       if (m.drillSlug) {
-        // Unit 9 uses one standalone HTML file per assignment. Its explicit
-        // slug keeps all rows together without inventing a Homework 1–3 tab.
+        // Standalone classroom assignments use one explicit slug per HTML
+        // page, keeping rows together without inventing a Homework 1–3 tab.
         expect(ref, m.href).toBeNull();
         expect(m.drillSlug).toBe(m.href.split('/').pop());
         continue;
@@ -118,11 +118,15 @@ describe('kid homework — the pages send what the sheet needs', () => {
   });
 });
 
-describe('kid homework — Unit 9 standalone pages', () => {
+describe('kid homework — standalone classroom pages', () => {
   const standalone = [
     ['public/rfc2/unit9-smart-glasses-hw.html', 'unit9-smart-glasses-hw.html', 20, 'Smart Glasses for the Blind'],
     ['public/rfc3/unit9-related-homework.html', 'unit9-related-homework.html', 15, 'Unit 9 Related Homework'],
     ['public/rfc3/unit9-reading-vocab-practice.html', 'unit9-reading-vocab-practice.html', 15, 'Reading &amp; Vocabulary Usage'],
+    ['public/rfc3/unit-9-vocab-assignment.html', 'unit-9-vocab-assignment.html', 15, 'Virtual Reality &amp; Art'],
+    ['public/rfc3/unit-10-reading-vocab-practice.html', 'unit-10-reading-vocab-practice.html', 15, 'From Hidden Alleys to Museum Walls'],
+    ['public/rfc3/unit-10-vocab-assignment.html', 'unit-10-vocab-assignment.html', 15, 'Banksy'],
+    ['public/rfc3/unit-11-reading-vocab-practice.html', 'unit-11-reading-vocab-practice.html', 15, 'The Art of LEGO'],
   ] as const;
 
   it.each(standalone)('%s preserves its source and uses the common homework pipeline', (path, slug, points, title) => {
