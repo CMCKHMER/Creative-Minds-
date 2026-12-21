@@ -341,7 +341,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
 
   /* ── Student Mode dashboard / page view ─────────────────────────────── */
   const assignmentsCard = CARD_BY_GROUP.assignments;
-  const assignmentsEnabled = activeConfig.tools.assignments;
+  const assignmentsEnabled = isTeacher || activeConfig.tools.assignments;
 
   return (
     <div className="cmc-student-root" data-student-mode="true" data-rail={rail ? 'on' : 'off'}>
@@ -377,7 +377,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
           </button>
           {STUDENT_CARDS.map((card) => {
             const Icon = CARD_ICONS[card.group];
-            const enabled = activeConfig.tools[card.group];
+            const enabled = isTeacher || activeConfig.tools[card.group];
             const primary = card.destinations[0];
             const navActive = enabled && primary.href === null && openRouteId === primary.id;
             return (
@@ -734,7 +734,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                 <div className="cmc-student-resources">
                   {STUDENT_CARDS.filter((card) => card.group !== 'assignments').map((card) => {
                     const Icon = CARD_ICONS[card.group];
-                    const enabled = activeConfig.tools[card.group];
+                    const enabled = isTeacher || activeConfig.tools[card.group];
                     const explored = exploredOf(card);
                     return (
                       <article
