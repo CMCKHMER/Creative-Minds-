@@ -2,7 +2,7 @@
 // Simple Mode core rules — pure logic, no rendering.
 //
 // Covers the permission model from the owner brief:
-//   · which routes the student interface may open (allowlist);
+//   · regular-site route recognition and role-aware destination access;
 //   · automatic Simple Mode for verified student accounts only;
 //   · teacher configuration write access (verified teacher / admin only);
 //   · focus-required activities and disabled tool groups.
@@ -31,7 +31,15 @@ import {
   type StudentModeTeacherConfig,
   type StorageLike,
 } from '../student-mode/studentMode';
-import { SITE_PAGES } from '../lib/sitePages';
+import { KHMER_SUBJECT_PAGES, SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE } from '../lib/sitePages';
+import {
+  SIMPLE_MODE_DESTINATIONS,
+  SIMPLE_MODE_STATIC_DESTINATIONS,
+  canOpenSimpleModeRoute,
+  getSimpleModeDestination,
+  simpleModeAccountStatus,
+  simpleModeDestinationsForSession,
+} from '../student-mode/simpleModeCatalog';
 import { isAwaitingTeacherVerification } from '../lib/gameAccess';
 import type { RestoredSession } from '../lib/firebaseAuth';
 
@@ -89,27 +97,88 @@ describe('student dashboard catalog', () => {
     expect(missing.map((d) => d.href)).toEqual([]);
   });
 
-  it('allowlists permitted learning routes', () => {
-    expect(isStudentRoute('kid-grades')).toBe(true);
+  it('recognizes every regular SPA route without confusing recognition with permission', () => {
+    for (const page of SITE_PAGES) expect(isStudentRoute(page.id), page.id).toBe(true);
+    expect(isStudentRoute(TEACHER_COMMAND_CENTER_ROUTE)).toBe(true);
+    expect(isStudentRoute('not-a-real-page')).toBe(false);
     expect(studentRouteGroup('kid-grades')).toBe('lessons');
     expect(studentRouteGroup('games')).toBe('activities');
     expect(studentRouteGroup('library')).toBe('reading');
     expect(studentRouteGroup('toefl-junior-assessments')).toBe('assignments');
-    expect(isStudentRoute('gep-isec')).toBe(true);
-    expect(isStudentRoute('brain-lounge')).toBe(true);
-    expect(isStudentRoute('resources')).toBe(true);
-    expect(isStudentRoute('toefl-ibt-mock')).toBe(true);
-    expect(isStudentRoute('toefl-mini-test')).toBe(true);
   });
 
-  it('never allowlists teacher, admin or marketing routes', () => {
-    for (const route of [
-      'teacher-tools', 'lms-workspace', 'toefl-itp-planner', 'live-results',
-      'users-admin', 'event-horizon', 'interactive-demo',
-      'features', 'toolkit', 'whats-live', 'practice-notes', 'roi-calc',
-      'pricing', 'faq', 'get-started', 'announcements', 'news', 'daily-assessment',
-    ]) {
-      expect(isStudentRoute(route), route).toBe(false);
+  it('keeps student and general-user privileges identical while hiding teacher/admin bodies', () => {
+    const student = makeSession();
+    const generalUser = makeSession({ accountType: 'user' });
+    const studentIds = simpleModeDestinationsForSession(student).map((destination) => destination.id);
+    expect(simpleModeDestinationsForSession(generalUser).map((destination) => destination.id)).toEqual(studentIds);
+    for (const route of ['pricing', 'features', 'announcements', 'news', 'daily-assessment', 'live-results', 'interactive-demo']) {
+      expect(canOpenSimpleModeRoute(route, student), route).toBe(true);
+      expect(canOpenSimpleModeRoute(route, generalUser), route).toBe(true);
+    }
+    for (const route of ['teacher-tools', TEACHER_COMMAND_CENTER_ROUTE, 'users-admin']) {
+      expect(canOpenSimpleModeRoute(route, student), route).toBe(false);
+      expect(canOpenSimpleModeRoute(route, generalUser), route).toBe(false);
+    }
+    // These two Standard Mode pages intentionally include public/locked
+    // previews; their own components enforce the teacher-only workspace.
+    for (const route of ['lms-workspace', 'toefl-itp-planner']) {
+      expect(canOpenSimpleModeRoute(route, student), route).toBe(true);
+      expect(canOpenSimpleModeRoute(route, generalUser), route).toBe(true);
+      expect(getSimpleModeDestination(route)?.badge, route).toBe('Teachers');
+    }
+    expect(simpleModeAccountStatus(generalUser).title).toBe('General user access');
+  });
+
+  it('gives verified teachers non-admin teacher areas but never admin areas', () => {
+    const teacher = makeSession({ role: 'teacher', accountType: 'teacher', teacherVerified: true });
+    for (const route of ['teacher-tools', 'lms-workspace', 'toefl-itp-planner', TEACHER_COMMAND_CENTER_ROUTE]) {
+      expect(canOpenSimpleModeRoute(route, teacher), route).toBe(true);
+    }
+    expect(canOpenSimpleModeRoute('users-admin', teacher)).toBe(false);
+    const admin = makeSession({ role: 'teacher', accountType: 'teacher', teacherVerified: true, isAdmin: true });
+    expect(canOpenSimpleModeRoute('users-admin', admin)).toBe(true);
+    expect(simpleModeAccountStatus(admin).title).toBe('Administrator access');
+  });
+
+  it('preserves pending, revoked and guest access behavior', () => {
+    const pending = makeSession({ role: 'student', accountType: 'teacher', isPendingTeacher: true });
+    expect(simpleModeDestinationsForSession(pending)).toEqual([]);
+    expect(canOpenSimpleModeRoute('teacher-tools', pending)).toBe(false);
+    expect(simpleModeAccountStatus(pending).title).toBe('Teacher verification pending');
+
+    const revoked = makeSession({ accountType: 'teacher', isPendingTeacher: true, isRevokedTeacher: true });
+    expect(canOpenSimpleModeRoute('teacher-tools', revoked)).toBe(false);
+    expect(canOpenSimpleModeRoute('pricing', revoked)).toBe(true);
+    expect(simpleModeDestinationsForSession(revoked).some((destination) => destination.id === 'pricing')).toBe(true);
+    expect(simpleModeAccountStatus(revoked).title).toBe('Teacher access revoked');
+    const contradictoryRevoked = makeSession({ role: 'teacher', teacherVerified: true, isRevokedTeacher: true });
+    expect(canOpenSimpleModeRoute('teacher-tools', contradictoryRevoked)).toBe(false);
+    expect(simpleModeAccountStatus(contradictoryRevoked).title).toBe('Teacher access revoked');
+
+    expect(canOpenSimpleModeRoute('pricing', null)).toBe(true);
+    expect(canOpenSimpleModeRoute('toefl-mini-test', null)).toBe(true); // existing member gate remains in the page
+    expect(canOpenSimpleModeRoute('users-admin', null)).toBe(false);
+    expect(simpleModeAccountStatus(null).privileges).toContain('No downloads');
+  });
+
+  it('inventories standalone/static destinations outside SITE_PAGES', () => {
+    const spaIds = new Set(SITE_PAGES.map((page) => page.id));
+    const externalIds = new Set(SIMPLE_MODE_STATIC_DESTINATIONS.map((destination) => destination.id));
+    expect(externalIds.size).toBeGreaterThan(0);
+    for (const id of Object.keys(KHMER_SUBJECT_PAGES)) expect(externalIds.has(id), id).toBe(true);
+    for (const id of ['science', 'virtual-science-laboratory', 'toefl-speaking-practice', 'toefl-ibt-exam', 'studio', 'biweek-planner', TEACHER_COMMAND_CENTER_ROUTE]) {
+      expect(externalIds.has(id), id).toBe(true);
+      expect(getSimpleModeDestination(id)?.href, id).toBeTruthy();
+    }
+    const allIds = SIMPLE_MODE_DESTINATIONS.map((destination) => destination.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    for (const page of SITE_PAGES) expect(allIds).toContain(page.id);
+    for (const destination of SIMPLE_MODE_STATIC_DESTINATIONS) {
+      expect(spaIds.has(destination.id), destination.id).toBe(false);
+      const file = destination.href?.split('#')[0];
+      expect(file, destination.id).toBeTruthy();
+      expect(existsSync(join(resolve(process.cwd(), 'public'), file as string)), destination.id).toBe(true);
     }
   });
 });
@@ -129,6 +198,7 @@ describe('automatic mode selection', () => {
     const pending = makeSession({ role: 'teacher', accountType: 'teacher', isPendingTeacher: true });
     expect(isAwaitingTeacherVerification(pending)).toBe(true);
     expect(defaultModeForSession(pending)).toBe('standard');
+    expect(defaultModeForSession(makeSession({ accountType: 'teacher', isPendingTeacher: true, isRevokedTeacher: true }))).toBe('standard');
     expect(defaultModeForSession(makeSession({ idToken: '' }))).toBe('standard');
   });
 });
@@ -153,13 +223,18 @@ describe('teacher-managed configuration', () => {
     expect(normalizeTeacherConfig({ focusRequired: ['games', 42] }).focusRequired).toEqual([]);
   });
 
-  it('refuses writes from guests, students and unverified teachers', () => {
+  it('refuses writes from guests, students, pending teachers and revoked teachers', () => {
     const config = defaultTeacherConfig();
     const storage = makeStorage();
     expect(writeTeacherConfig(null, config, storage).ok).toBe(false);
     expect(writeTeacherConfig(makeSession(), config, storage).ok).toBe(false);
     expect(writeTeacherConfig(
       makeSession({ role: 'teacher', accountType: 'teacher', isPendingTeacher: true }),
+      config,
+      storage,
+    ).ok).toBe(false);
+    expect(writeTeacherConfig(
+      makeSession({ role: 'teacher', accountType: 'teacher', teacherVerified: true, isRevokedTeacher: true }),
       config,
       storage,
     ).ok).toBe(false);

@@ -42,6 +42,7 @@ export function isAwaitingTeacherVerification(session?: RestoredSession | null):
     session
       && session.idToken
       && session.isPendingTeacher
+      && !session.isRevokedTeacher
       && !session.teacherVerified
       && !session.isAdmin,
   );

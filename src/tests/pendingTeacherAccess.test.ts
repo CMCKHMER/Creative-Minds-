@@ -75,6 +75,19 @@ describe('pending teacher accounts get no platform access until verified', () =>
     expect(hasActiveAccount(admin)).toBe(true);
   });
 
+  it('keeps revoked teachers in student access rather than the pending lock', () => {
+    const revoked = session({
+      accountType: 'teacher',
+      isPendingTeacher: true,
+      isRevokedTeacher: true,
+    });
+    expect(isAwaitingTeacherVerification(revoked)).toBe(false);
+    expect(hasActiveAccount(revoked)).toBe(true);
+    expect(hasVerifiedTeacherAccess(revoked)).toBe(false);
+    expect(canDownloadCopy(revoked, 'student')).toBe(true);
+    expect(canDownloadCopy(revoked, 'teacher')).toBe(false);
+  });
+
   it('leaves students and general users unchanged', () => {
     expect(hasActiveAccount(session({ accountType: 'student' }))).toBe(true);
     expect(hasActiveAccount(session({ accountType: 'user' }))).toBe(true);
