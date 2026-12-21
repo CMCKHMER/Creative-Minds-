@@ -44,6 +44,7 @@ export const GRADE_BOOK_NAMES: Record<number, string> = {
   7: 'Reading Future Change 1',
   8: 'Reading Future Change 3',
   11: 'Reading Future Create 3',
+  12: 'Reading Future Create 3',
 };
 
 // AI-generated card artwork (public/images) for the grades that have live
@@ -255,7 +256,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
           <div className="max-w-3xl">
             <span className="cmc-eyebrow"><GraduationCap className="h-3.5 w-3.5" aria-hidden="true" /> Kid Program · Grades 5–12</span>
             <h2 id="kid-grade-hub-title" className="cmc-h2">A grade-by-grade home<br /><span className="cmc-gradient-text">for what comes next.</span></h2>
-            <p className="cmc-lead">Build a clear path from Kid 5 through Kid 12. Kid 6 has Reading Future Connect 2, Kid 7 has Reading Future Change 1, and Kid 8 now has four live Reading Future Change 3 materials — a 16-unit Word List, Dictation, Unscramble, and four 15-question Review Tests covering Units 1–16, all built from the supplied PDFs. Kid 11 starts with the Reading Future Create 3A syllabus, including clickable links to its supporting Drive resources, followed by worksheets and teacher-shared online homework — Units 2, 3, 4, 13, 14 and 15 each come as three separate homeworks, alongside the teacher-only Units 12–13 Secure Quiz.</p>
+            <p className="cmc-lead">Build a clear path from Kid 5 through Kid 12. Kid 6 has Reading Future Connect 2, including the Unit 9 Smart Glasses homework; Kid 7 has Reading Future Change 1, and Kid 8 now has four live Reading Future Change 3 materials — a 16-unit Word List, Dictation, Unscramble, and four 15-question Review Tests covering Units 1–16, all built from the supplied PDFs. Kid 11 starts with the Reading Future Create 3A syllabus, including clickable links to its supporting Drive resources, followed by worksheets and teacher-shared online homework — Units 2, 3, 4, 13, 14 and 15 each come as three separate homeworks, alongside the teacher-only Units 12–13 Secure Quiz. Kid 12 now has the two Unit 9 Related Create 3 homework sheets, each with its own teacher share switch.</p>
           </div>
           <div className="flex max-w-md items-start gap-3 border-l border-cyan-200/25 pl-4 text-xs leading-relaxed text-slate-400 lg:mb-1">
             <Layers3 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
@@ -589,23 +590,23 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                 ) : (
                   <>
                     <div className="mt-4 min-h-[66px]"><h3 className="text-sm font-semibold leading-snug text-slate-300">Kid {resource.grade} learning materials</h3><p className="mt-2 text-[11px] leading-relaxed text-slate-500">Worksheets and created materials will be added here.</p></div>
-                    {hasKid12TeacherFolder && (
-                      <a
-                        href={KID_12_TEACHER_FOLDER_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Open teacher-only Kid 11 and Kid 12 speaking tests and rubric copies in Google Drive"
-                        className="mt-3 inline-flex items-start gap-2 rounded-lg border border-amber-200/25 bg-amber-200/[0.06] p-2.5 text-amber-50 transition hover:border-amber-100/45 hover:bg-amber-200/[0.10] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
-                      >
-                        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 text-[10px] font-semibold">Speaking tests &amp; rubric copies <ArrowUpRight className="h-3 w-3" aria-hidden="true" /></span>
-                          <span className="mt-1 block text-[9px] leading-relaxed text-amber-100/65">Kid 11 + Kid 12 · Teacher only</span>
-                        </span>
-                      </a>
-                    )}
                     <div className="mt-5 flex items-center justify-between border-t border-white/8 pt-3"><span className="inline-flex items-center gap-1.5 text-[9px] font-medium text-slate-500"><BookOpen className="h-3 w-3" aria-hidden="true" /> Collection space reserved</span><span className="text-[9px] font-semibold text-slate-600">Coming later</span></div>
                   </>
+                )}
+                {hasKid12TeacherFolder && (
+                  <a
+                    href={KID_12_TEACHER_FOLDER_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open teacher-only Kid 11 and Kid 12 speaking tests and rubric copies in Google Drive"
+                    className="relative z-10 mt-3 inline-flex items-start gap-2 rounded-lg border border-amber-200/25 bg-amber-200/[0.06] p-2.5 text-amber-50 transition hover:border-amber-100/45 hover:bg-amber-200/[0.10] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                  >
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-[10px] font-semibold">Speaking tests &amp; rubric copies <ArrowUpRight className="h-3 w-3" aria-hidden="true" /></span>
+                      <span className="mt-1 block text-[9px] leading-relaxed text-amber-100/65">Kid 11 + Kid 12 · Teacher only</span>
+                    </span>
+                  </a>
                 )}
               </article>
             );
@@ -620,6 +621,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
         <KidHomeworkScores
           title={scoresFor.material.title}
           href={scoresFor.material.href}
+          drillSlug={scoresFor.material.drillSlug}
           gradeLabel={`Kid ${scoresFor.grade}`}
           wholePage={scoresFor.material.id === 'kid-11-secure-quiz-u12-13' || scoresFor.material.id === 'kid-11-secure-quiz-u15' || scoresFor.material.id === 'kid-11-secure-quiz-u16'}
           kindLabel={(scoresFor.material.id === 'kid-11-secure-quiz-u12-13' || scoresFor.material.id === 'kid-11-secure-quiz-u15' || scoresFor.material.id === 'kid-11-secure-quiz-u16') ? 'Secure quiz scores & violations' : undefined}
@@ -631,6 +633,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
         <KidMyHomeworkScore
           title={myScoreFor.material.title}
           href={myScoreFor.material.href}
+          drillSlug={myScoreFor.material.drillSlug}
           gradeLabel={`Kid ${myScoreFor.grade}`}
           uid={session?.localId ?? ''}
           name={session?.displayName ?? ''}

@@ -18,7 +18,8 @@ import type { FsDoc, HomeworkAttempt } from '../lib/kidHomework';
 
 const ROOT = resolve(__dirname, '../..');
 const homework = KID_GRADE_RESOURCES.flatMap((g) => g.materials).filter((m) => m.kind === 'Online homework');
-const pages = [...new Set(homework.map((m) => homeworkRefFromHref(m.href)?.slug))];
+const linkedHomework = homework.filter((m) => homeworkRefFromHref(m.href));
+const pages = [...new Set(linkedHomework.map((m) => homeworkRefFromHref(m.href)?.slug).filter((slug): slug is string => Boolean(slug)))];
 
 const T0 = Date.parse('2026-11-10T08:00:00Z');
 const HOUR = 3_600_000;
@@ -46,10 +47,17 @@ function attempt(name: string, correct: number, atHours: number, extra: Partial<
 }
 
 describe('kid homework — which homework a row belongs to', () => {
-  it('every homework on the Kid cards maps to a page and a number 1–3', () => {
+  it('every homework on the Kid cards maps to a tab or a standalone drill slug', () => {
     expect(homework.length).toBeGreaterThanOrEqual(18);
     for (const m of homework) {
       const ref = homeworkRefFromHref(m.href);
+      if (m.drillSlug) {
+        // Unit 9 uses one standalone HTML file per assignment. Its explicit
+        // slug keeps all rows together without inventing a Homework 1–3 tab.
+        expect(ref, m.href).toBeNull();
+        expect(m.drillSlug).toBe(m.href.split('/').pop());
+        continue;
+      }
       expect(ref, m.href).not.toBeNull();
       expect([1, 2, 3]).toContain(ref!.number);
       // the card title and the link agree on the number
@@ -99,6 +107,43 @@ describe('kid homework — the pages send what the sheet needs', () => {
         expect(html, `${slug} ${field}`).toMatch(new RegExp(`\\n {6}${field}: +\\{ `));
       }
     }
+  });
+
+  it('stores the optional homework date and keeps it separate from the submission timestamp', () => {
+    const a = parseHomeworkAttempt(doc({ homeworkDate: { stringValue: '2026-12-18' } }));
+    expect(a?.homeworkDate).toBe('2026-12-18');
+    expect(a?.at).toBe(T0);
+    expect(parseHomeworkAttempt(doc({ homeworkDate: { stringValue: '18/12/2026' } }))?.homeworkDate).toBe('');
+    expect(parseHomeworkAttempt(doc({}))?.homeworkDate).toBe('');
+  });
+});
+
+describe('kid homework — Unit 9 standalone pages', () => {
+  const standalone = [
+    ['public/rfc2/unit9-smart-glasses-hw.html', 'unit9-smart-glasses-hw.html', 20, 'Smart Glasses for the Blind'],
+    ['public/rfc3/unit9-related-homework.html', 'unit9-related-homework.html', 15, 'Unit 9 Related Homework'],
+    ['public/rfc3/unit9-reading-vocab-practice.html', 'unit9-reading-vocab-practice.html', 15, 'Reading &amp; Vocabulary Usage'],
+  ] as const;
+
+  it.each(standalone)('%s preserves its source and uses the common homework pipeline', (path, slug, points, title) => {
+    const html = readFileSync(resolve(ROOT, path), 'utf8');
+    expect(html).toContain(title);
+    expect(html).toContain(`id="homeworkDate"`);
+    expect(html).toContain(`id="submitBtn"`);
+    expect(html).toContain("Submit to Teacher");
+    expect(html).toContain('id="teacherKey"');
+    expect(html).toContain(`"slug": "${slug}"`);
+    expect(html).toContain('drillSlug: { stringValue: slug }');
+    expect(html).toContain("drillSource: { stringValue: 'rfc3' }");
+    const questionCount = (html.match(/class="[^"]*\bq\b[^"]*"/g) || []).length;
+    const writingCount = (html.match(/class="[^"]*\bwrite-task\b[^"]*"/g) || []).length;
+    expect(questionCount + writingCount).toBe(points);
+    expect(html).toContain("studentName: { stringValue:");
+    expect(html).toContain("homeworkDate: { stringValue:");
+    expect(html).toContain("submittedAt: { timestampValue:");
+    // The runtime must not bypass the share gate in the print stylesheet.
+    expect(html).toContain('#homework[hidden],.teacher-key[hidden]{display:none!important}');
+    expect(html).not.toContain('.teacher-key[hidden]{display:block!important}');
   });
 });
 

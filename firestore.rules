@@ -234,7 +234,7 @@ service cloud.firestore {
         && request.resource.data.totalCount is int
         && request.resource.data.totalCount >= 0;
 
-      // KID 11 CLASSROOM BRANCH (restored): the standalone Kid 11 pages
+      // KID CLASSROOM BRANCH (restored): the standalone Kid 6/11/12 pages
       // (drillSource 'rfc3' — online homework + the Units 12–13 secure quiz)
       // are used live in class with a TYPED name + student ID; the quiz has
       // no account gate by design, and the homework pages post the same
@@ -1015,7 +1015,7 @@ service cloud.firestore {
     match /biweekly_tests/{testId} {
       allow read: if true;
       allow create, update: if isVerifiedTeacher()
-        && ((testId.matches('^hw-kid11-[A-Za-z0-9_-]+$') && homeworkShareDataOk(request.resource.data))
+        && ((testId.matches('^hw-kid(6|11|12)-[A-Za-z0-9_-]+$') && homeworkShareDataOk(request.resource.data))
             || (testId.matches('^biweek-[A-Za-z0-9_-]+$') && publicTestMetaOk(testId, request.resource.data)));
       allow delete: if false;
     }
