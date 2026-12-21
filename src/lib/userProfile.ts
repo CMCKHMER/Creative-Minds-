@@ -168,7 +168,8 @@ export interface EffectiveAccess {
   accountType: AccountType;
   /** True for verified teachers and site admins. */
   isVerifiedTeacher: boolean;
-  /** True when user selected 'teacher' but is not yet verified (or was revoked). */
+  /** True when user selected 'teacher' but is not yet verified. Revoked
+   *  sessions may retain this legacy flag; isRevokedTeacher distinguishes them. */
   isPendingTeacher: boolean;
   /** True when an admin explicitly revoked this user's teacher privileges. */
   isRevokedTeacher: boolean;

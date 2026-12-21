@@ -54,6 +54,7 @@ import type { NexusActionHandler, NexusContextState, NexusDestination } from './
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 import { StudentModeProvider, useStudentMode } from './student-mode/StudentModeContext';
+import { canOpenSimpleModeDestination, getSimpleModeDestination } from './student-mode/simpleModeCatalog';
 
 /**
  * The sections that used to be stacked on the one-page home. Each is now a
@@ -413,8 +414,9 @@ function AppBody() {
   const [coreDialogueReady, setCoreDialogueReady] = useState(false);
   const [coreDestination, setCoreDestination] = useState<{ route: string; title: string } | null>(null);
   const [coreSurvey, setCoreSurvey] = useState<SurveyBearing | null>(null);
-  const teacher = Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
-    (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')));
+  const memberTeacher = Boolean(memberAuth.status === 'active'
+    && memberAuth.member?.role?.toLowerCase().includes('educat'));
+  const teacher = Boolean((firebaseAuth.isTeacher && firebaseAuth.session) || memberTeacher);
   const member = Boolean(firebaseAuth.session || memberAuth.status === 'active');
   const account = hasActiveAccount(firebaseAuth.session);
   const planner = hasVerifiedTeacherAccess(firebaseAuth.session);
@@ -458,6 +460,40 @@ function AppBody() {
     const title = findPage(id)?.title ?? (id === SPEAKING_PRACTICE.id ? SPEAKING_PRACTICE.title : 'Teacher System');
     setCoreDestination({ route: id, title });
   }, [route, coreDialogueReady, flight, flyToPage]);
+
+  // Simple Mode's atlas uses the same catalog as its directory. Unauthorized
+  // routes go through the hash so the shell can show its locked state; known
+  // static destinations keep their existing HTML authentication gates.
+  const chooseSimpleModeDestination = useCallback((id: string) => {
+    const destination = getSimpleModeDestination(id);
+    if (destination && !canOpenSimpleModeDestination(destination, firebaseAuth.session, { memberTeacher })) {
+      // Keep unauthorized SPA bodies unmounted and let the shell explain the
+      // locked state. Static pages are never handed off without this check.
+      openPage(id);
+      return;
+    }
+    // Search and the atlas can name standalone pages too. Preserve their real
+    // HTML destination (and its own authentication gate) instead of turning
+    // them into in-app hashes that Simple Mode would correctly reject.
+    if (destination?.kind === 'static' && destination.href) {
+      window.location.assign(destination.href);
+      return;
+    }
+    if (destination) {
+      openPage(destination.id);
+      return;
+    }
+    // Compatibility fallback for atlas/voice ids outside the catalog.
+    if (id === SPEAKING_PRACTICE.id) {
+      window.location.assign(SPEAKING_PRACTICE.path);
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)) {
+      window.location.assign(KHMER_SUBJECT_PAGES[id].href);
+      return;
+    }
+    openPage(id);
+  }, [firebaseAuth.session, memberTeacher, openPage]);
 
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);
@@ -756,16 +792,59 @@ function AppBody() {
           <BrainLoungePage onBackHome={returnHome} />
         </Suspense>
       ),
+      'teacher-tools': () => (
+        <Suspense fallback={null}>
+          <TeacherToolsPage onBackHome={returnHome} onOpenAuth={() => openMemberAuth('sign-up')} />
+        </Suspense>
+      ),
+      [TEACHER_COMMAND_CENTER_ROUTE]: () => (
+        <TeacherCommandCenterHandoff pageHref={TEACHER_COMMAND_CENTER_PAGE} />
+      ),
     };
     return standalone[id]?.() ?? sectionBody(id);
   };
   if (studentMode?.active) {
+    // The regular app's global dialog and pending-teacher lock must remain
+    // mounted here too. The shell intentionally does not duplicate them.
     return (
-      <ErrorBoundary variant="page" label="student-mode-shell">
-        <Suspense fallback={null}>
-          <StudentModeShell route={route} renderRoute={renderStudentRoute} openPage={openPage} />
-        </Suspense>
-      </ErrorBoundary>
+      <>
+        <ErrorBoundary variant="page" label="student-mode-shell">
+          <Suspense fallback={null}>
+            <StudentModeShell
+              route={route}
+              renderRoute={renderStudentRoute}
+              openPage={openPage}
+              memberTeacher={memberTeacher}
+              onOpenAtlas={openAtlas}
+            />
+          </Suspense>
+        </ErrorBoundary>
+        {paletteOpen && (
+          <ErrorBoundary variant="silent" label="command-palette">
+            <Suspense fallback={null}>
+              <CommandPalette
+                open={paletteOpen}
+                atlas={atlasMode}
+                admin={firebaseAuth.isAdmin}
+                onAtlas={openAtlas}
+                onClose={closeCore}
+                onOpenPage={chooseSimpleModeDestination}
+                onNavigateVoice={navigateVoiceRoute}
+                onOpenVoicePanel={openCore}
+                decisionContext={decisionContext}
+                onShowSurvey={showSurvey}
+                nexusDestinations={nexusDestinations}
+                nexusContext={nexusContext}
+                onNexusAction={performNexusAction}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {authModal}
+        {firebaseAuth.hydrated && isAwaitingTeacherVerification(firebaseAuth.session) && (
+          <PendingTeacherGate onSignOut={firebaseAuth.signOut} />
+        )}
+      </>
     );
   }
 

@@ -154,9 +154,16 @@ export function StudentModeProvider({ children }: { children: ReactNode }) {
     && auth.session
     && auth.session.emailVerified
     && auth.session.role === 'student'
-    && !auth.session.isPendingTeacher,
+    && !auth.session.isPendingTeacher
+    && !auth.session.isRevokedTeacher,
   );
-  const isTeacher = Boolean(auth.hydrated && (auth.isTeacher || auth.isAdmin));
+  // A restored session can contain stale legacy flags. Never let those flags
+  // re-enable teacher settings after an explicit revocation.
+  const isTeacher = Boolean(
+    auth.hydrated
+    && !auth.session?.isRevokedTeacher
+    && (auth.isTeacher || auth.isAdmin),
+  );
 
   const value = useMemo<StudentModeContextValue>(() => ({
     ready: auth.hydrated,
