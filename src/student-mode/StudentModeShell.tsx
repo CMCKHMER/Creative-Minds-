@@ -6,11 +6,11 @@
  */
 
 /*
- * Student Mode shell — the simplified, distraction-free interface.
+ * Simple Mode shell — the simplified, distraction-free interface.
  *
  * It renders the site's EXISTING lazy page components inside a calm frame:
  * no 3D navigation sphere, no ticker, no particles, no floating panels — the
- * decorative layer is simply not mounted while Student Mode is on, which is
+ * decorative layer is simply not mounted while Simple Mode is on, which is
  * also the biggest performance win on classroom devices. All access gates of
  * the embedded components keep working (role checks, member gating, teacher
  * keys), because the very same components render here as everywhere else.
@@ -21,10 +21,9 @@
  *   Page view  — one permitted SPA page with a "Dashboard" button;
  *   Focus view — one activity only, with Back / Exit Focus Mode.
  *
- * Navigation is a slim, collapsible sidebar (a drawer on small screens). It
- * only ever leads to the same destinations the dashboard offers — the
- * allowlist and the teacher tool switches decide what is reachable, never
- * the entry point. In Focus Mode the whole sidebar is gone.
+ * Navigation is a slim, collapsible sidebar (a drawer on small screens). The
+ * dashboard keeps its quick shortcuts, while “All site pages” opens the full
+ * role-filtered regular-site directory. In Focus Mode the whole sidebar is gone.
  *
  * Teachers (verified teacher or admin) additionally get a configuration
  * panel to switch tool groups on/off and require Focus Mode for assigned
@@ -32,7 +31,7 @@
  * else.
  */
 
-import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -63,13 +62,13 @@ import {
 import { ThemeToggle } from '../components/ThemeToggle';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SpinLogo } from '../components/SpinLogo';
-import { AUTH_PROMPT_EVENT } from '../lib/authPrompt';
+import { requestAuth } from '../lib/authPrompt';
 import { useProgress } from '../hooks/useProgress';
+import type { RestoredSession } from '../lib/firebaseAuth';
 import { useStudentMode } from './StudentModeContext';
 import {
   emitStudentModeChange,
   isFocusRequired,
-  isStudentRoute,
   STUDENT_CARDS,
   studentRouteGroup,
   studentSpaDestinations,
@@ -81,13 +80,21 @@ import {
   type StudentModeTeacherConfig,
   type StudentToolGroup,
 } from './studentMode';
-import { findPage } from '../lib/sitePages';
+import { findPage, PAGE_GROUPS } from '../lib/sitePages';
+import { PAGE_ICONS } from '../components/pageIcons';
+import {
+  canOpenSimpleModeDestination,
+  canOpenSimpleModeRoute,
+  getSimpleModeDestination,
+  isSimpleModeSpaRoute,
+  simpleModeAccountStatus,
+  simpleModeCapabilities,
+  simpleModeDestinationsForSession,
+  type SimpleModeAccessOverrides,
+  type SimpleModeAccountStatus,
+  type SimpleModeDestination,
+} from './simpleModeCatalog';
 import './student-mode.css';
-
-/* The teacher sign-in modal: the student dashboard embeds the same gated
- * components as the standard site, so the same auth prompt must be reachable
- * here (locked cards inside kid-grades, mini mock, … call requestAuth()). */
-const TeacherPassModal = lazy(() => import('../components/TeacherPassModal').then((m) => ({ default: m.TeacherPassModal })));
 
 export interface StudentModeShellProps {
   /** Current SPA route id ('home' or a SITE_PAGES id). */
@@ -96,6 +103,11 @@ export interface StudentModeShellProps {
   renderRoute: (id: string) => ReactNode;
   /** The site's existing hash navigation. */
   openPage: (id: string) => void;
+  /** Active educator from the secondary member-auth flow. Firebase teacher
+   *  status is still derived from the existing session in the catalog. */
+  memberTeacher?: boolean;
+  /** Open the site's existing Star Atlas overlay without leaving Simple Mode. */
+  onOpenAtlas?: () => void;
 }
 
 const CARD_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -200,14 +212,14 @@ function relativeTime(at: number): string {
   return 'a while ago';
 }
 
-export function StudentModeShell({ route, renderRoute, openPage }: StudentModeShellProps) {
+export function StudentModeShell({ route, renderRoute, openPage, memberTeacher = false, onOpenAtlas }: StudentModeShellProps) {
   const sm = useStudentMode();
   const progress = useProgress();
   const [rail, setRail] = useState(false); // desktop: collapse the sidebar to icons
   const [drawer, setDrawer] = useState(false); // small screens: navigation drawer
   const [settingsOpen, setSettingsOpen] = useState(false); // teachers only: settings view
+  const [directoryOpen, setDirectoryOpen] = useState(false); // full regular-site directory
   const [showAllAchievements, setShowAllAchievements] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
 
   const active = Boolean(sm?.active);
   const focus = Boolean(sm?.focus);
@@ -216,12 +228,23 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
 
   // Teacher-assigned Focus Mode: deep links to a focus-required activity
   // open straight into Focus Mode — unless the student just deliberately
-  // left Focus Mode for this same activity (no exit trap).
+  // left Focus Mode for this same activity (no exit trap). Role checks are
+  // applied here as well as when the page is rendered.
   useEffect(() => {
     if (!sm || !active || focus || !teacherConfig) return;
     if (sm.focusExitedFor === route) return;
-    if (route !== 'home' && isStudentRoute(route) && isFocusRequired(teacherConfig, route)) sm.enterFocus(route);
-  }, [sm, active, focus, route, teacherConfig]);
+    const allowed = route !== 'home'
+      && isSimpleModeSpaRoute(route)
+      && canOpenSimpleModeRoute(route, sm.session, { memberTeacher });
+    if (allowed && isFocusRequired(teacherConfig, route)) sm.enterFocus(route);
+  }, [sm, active, focus, route, teacherConfig, memberTeacher]);
+
+  // A focus route can outlive an account/role change in another tab. Never
+  // render that stale route with the previous privileges.
+  useEffect(() => {
+    if (!sm || !active || !focus || !focusRoute) return;
+    if (!canOpenSimpleModeRoute(focusRoute, sm.session, { memberTeacher })) sm.exitFocus();
+  }, [sm, active, focus, focusRoute, memberTeacher]);
 
   // Escape always leaves Focus Mode (an essential, always-available control),
   // and closes the navigation drawer.
@@ -238,40 +261,55 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
     return () => window.removeEventListener('keydown', onKey);
   }, [sm, focus, drawer]);
 
-  // Locked content inside the embedded pages asks for sign-in through the
-  // site-wide auth prompt event; show the same modal here.
-  useEffect(() => {
-    if (!active) return;
-    const handler = () => setAuthOpen(true);
-    window.addEventListener(AUTH_PROMPT_EVENT, handler as EventListener);
-    return () => window.removeEventListener(AUTH_PROMPT_EVENT, handler as EventListener);
-  }, [active]);
-
   // The provider decides auto/exit behaviour; the shell only renders.
   if (!sm || !active) return null;
 
   const { exitFocus, exitToStandard, session, isTeacher } = sm;
   const activeConfig = sm.teacherConfig;
+  const accessOverrides: SimpleModeAccessOverrides = { memberTeacher };
+  const capabilities = simpleModeCapabilities(session, accessOverrides);
+  const accountStatus = simpleModeAccountStatus(session, accessOverrides);
+  const availableDestinations = simpleModeDestinationsForSession(session, accessOverrides);
 
   const isAuthed = Boolean(session);
   const greeting = firstNameOf(session?.displayName, session?.email);
 
-  // A hash pointing outside the student allowlist (teacher pages, marketing
-  // pages, …) shows the dashboard with a notice instead of the page.
-  const routeBlocked = route !== 'home' && !isStudentRoute(route);
-  const openRouteId = route !== 'home' && !routeBlocked && isStudentRoute(route) ? route : null;
+  // Every regular SPA route is recognized. Only teacher/admin destinations
+  // are blocked for the wrong role; public/member pages still use their own
+  // existing authentication gates.
+  const routeBlocked = route !== 'home' && (
+    capabilities.platformLocked
+    || !isSimpleModeSpaRoute(route)
+    || !canOpenSimpleModeRoute(route, session, accessOverrides)
+  );
+  const openRouteId = route !== 'home' && !routeBlocked ? route : null;
 
   const closeDrawer = () => setDrawer(false);
-  const openDashboard = () => { closeDrawer(); openPage('home'); };
+  const openDashboard = () => {
+    closeDrawer();
+    setDirectoryOpen(false);
+    setSettingsOpen(false);
+    openPage('home');
+  };
+  const openDirectory = () => {
+    closeDrawer();
+    setSettingsOpen(false);
+    setDirectoryOpen(true);
+    if (route !== 'home') openPage('home');
+  };
 
   const openDestination = (destination: StudentDestination) => {
     closeDrawer();
+    setDirectoryOpen(false);
+    const catalogDestination = getSimpleModeDestination(destination.id);
+    if (!catalogDestination || !canOpenSimpleModeDestination(catalogDestination, session, accessOverrides)) return;
     if (destination.href) {
-      // Existing static page (science lab…): the browser takes over, Student
+      // Existing static page (science lab…): the browser takes over, Simple
       // Mode resumes when the visitor comes back to the app.
       window.location.assign(destination.href);
       return;
     }
+    if (!canOpenSimpleModeRoute(destination.id, session, accessOverrides)) return;
     if (isFocusRequired(activeConfig, destination.id)) {
       sm.enterFocus(destination.id);
       openPage(destination.id);
@@ -280,10 +318,26 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
     openPage(destination.id);
   };
 
+  const openSiteDestination = (destination: SimpleModeDestination) => {
+    closeDrawer();
+    setDirectoryOpen(false);
+    if (!canOpenSimpleModeDestination(destination, session, accessOverrides)) return;
+    if (destination.kind === 'static') {
+      if (destination.href) window.location.assign(destination.href);
+      return;
+    }
+    if (isFocusRequired(activeConfig, destination.id)) {
+      sm.enterFocus(destination.id);
+    }
+    openPage(destination.id);
+  };
+
   // "My Progress" in the learning menu: land on the dashboard, then bring the
   // progress overview into view.
   const goToProgress = () => {
     closeDrawer();
+    setDirectoryOpen(false);
+    setSettingsOpen(false);
     const wasHome = route === 'home';
     if (!wasHome) openPage('home');
     const delay = wasHome ? 0 : 120;
@@ -295,10 +349,10 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
     }, delay);
   };
 
-  // Continue learning — real navigation history only (never fabricated). Deep
-  // links to pages outside the allowlist are filtered out; when there is no
-  // history yet, the first lesson destinations stand in as honest starters.
-  const recents = (progress?.recents ?? []).filter((recent) => isStudentRoute(recent.id));
+  // Continue learning uses real navigation history, filtered by the current
+  // role rather than by the old student-only destination list.
+  const recents = (progress?.recents ?? []).filter((recent) =>
+    isSimpleModeSpaRoute(recent.id) && canOpenSimpleModeRoute(recent.id, session, accessOverrides));
 
   // Real "explored" hint for a resource card: how many of its SPA areas the
   // student has already opened (from the existing progress store).
@@ -312,8 +366,8 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
   };
 
   /* ── Focus Mode: only the current learning activity ─────────────── */
-  if (focus && focusRoute) {
-    const title = findPage(focusRoute)?.title ?? 'Learning activity';
+  if (focus && focusRoute && canOpenSimpleModeRoute(focusRoute, session, accessOverrides)) {
+    const title = getSimpleModeDestination(focusRoute)?.title ?? findPage(focusRoute)?.title ?? 'Learning activity';
     return (
       <div className="cmc-student-root cmc-student-focus-root" data-student-focus="true">
         <div className="cmc-student-focusbar" role="region" aria-label="Focus mode controls">
@@ -339,7 +393,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
     );
   }
 
-  /* ── Student Mode dashboard / page view ─────────────────────────────── */
+  /* ── Simple Mode dashboard / page view ─────────────────────────────── */
   const assignmentsCard = CARD_BY_GROUP.assignments;
   const assignmentsEnabled = activeConfig.tools.assignments;
 
@@ -370,10 +424,20 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             className={`cmc-student-navitem${route === 'home' ? ' cmc-student-navitem--active' : ''}`}
             aria-current={route === 'home' ? 'page' : undefined}
             title="Home"
-            onClick={() => { closeDrawer(); openPage('home'); }}
+            onClick={openDashboard}
           >
             <Home aria-hidden="true" />
             <span className="cmc-student-navlabel">Home</span>
+          </button>
+          <button
+            type="button"
+            className={`cmc-student-navitem${directoryOpen ? ' cmc-student-navitem--active' : ''}`}
+            aria-current={directoryOpen ? 'page' : undefined}
+            title="All site pages"
+            onClick={openDirectory}
+          >
+            <Compass aria-hidden="true" />
+            <span className="cmc-student-navlabel">All site pages</span>
           </button>
           {STUDENT_CARDS.map((card) => {
             const Icon = CARD_ICONS[card.group];
@@ -410,15 +474,15 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
               type="button"
               className={`cmc-student-navitem${settingsOpen ? ' cmc-student-navitem--active' : ''}`}
               aria-current={settingsOpen ? 'page' : undefined}
-              title="Student Mode settings — teachers only"
-              onClick={() => { closeDrawer(); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
+              title="Simple Mode settings — teachers only"
+              onClick={() => { closeDrawer(); setDirectoryOpen(false); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
             >
               <Settings aria-hidden="true" />
               <span className="cmc-student-navlabel">Settings</span>
             </button>
           )}
         </nav>
-        <p className="cmc-student-sidebar-foot">Student Mode — a quiet place to learn.</p>
+        <p className="cmc-student-sidebar-foot">Simple Mode — a quiet place to learn.</p>
       </aside>
       {drawer && (
         <button
@@ -454,10 +518,10 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             type="button"
             className="cmc-student-brand"
             onClick={openDashboard}
-            aria-label="Student dashboard"
+            aria-label="Simple Mode dashboard"
           >
             <span className="cmc-student-brand-logo"><SpinLogo size={30} /></span>
-            CMC Student
+            CMC Simple
           </button>
           <span className="cmc-student-topbar-spacer" />
           {openRouteId && (
@@ -487,12 +551,18 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             <button
               type="button"
               className="cmc-student-iconbtn cmc-student-topbar-settings"
-              aria-label="Student Mode settings"
-              title="Student Mode settings — teachers only"
+              aria-label="Simple Mode settings"
+              title="Simple Mode settings — teachers only"
               aria-expanded={settingsOpen}
-              onClick={() => { setDrawer(false); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
+              onClick={() => { setDrawer(false); setDirectoryOpen(false); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
             >
               <Settings aria-hidden="true" />
+            </button>
+          )}
+          {onOpenAtlas && (
+            <button type="button" className="cmc-student-btn" onClick={onOpenAtlas} title="Browse the regular-site Star Atlas">
+              <Compass aria-hidden="true" />
+              Star Atlas
             </button>
           )}
           <ThemeToggle />
@@ -502,21 +572,19 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
         </header>
 
         <main className={openRouteId ? 'cmc-student-main' : 'cmc-student-main cmc-student-main--dash'}>
-          {routeBlocked && (
-            <div className="cmc-student-notice" role="status">
-              <Lock aria-hidden="true" />
-              <span>
-                That section is not part of Student Mode. Choose one of the cards below —
-                everything in the full website is still there in Standard Mode.
-              </span>
-            </div>
-          )}
-
-          {settingsOpen && isTeacher && !openRouteId ? (
+          {routeBlocked ? (
+            <SimpleModeLocked route={route} session={session} overrides={accessOverrides} />
+          ) : directoryOpen && route === 'home' ? (
+            <SimpleModeDirectory
+              destinations={availableDestinations}
+              onOpen={openSiteDestination}
+              onDashboard={openDashboard}
+            />
+          ) : settingsOpen && isTeacher && !openRouteId ? (
             /* ── Settings view (teachers only) — relocated from the dashboard ── */
-            <section className="cmc-student-settings" aria-label="Student Mode settings">
+            <section className="cmc-student-settings" aria-label="Simple Mode settings">
               <div className="cmc-student-settings-head">
-                <button type="button" className="cmc-student-btn" onClick={() => setSettingsOpen(false)}>
+                <button type="button" className="cmc-student-btn" onClick={openDashboard}>
                   <ArrowLeft aria-hidden="true" />
                   Dashboard
                 </button>
@@ -524,8 +592,8 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                   <p className="cmc-student-eyebrow">Teachers only · verified staff</p>
                   <h1 className="cmc-student-page-title">Settings</h1>
                   <p className="cmc-student-page-sub">
-                    Control what students see in Student Mode on this device. Access to the
-                    underlying pages still follows each student&rsquo;s own account.
+                    Control the dashboard shortcuts and Focus Mode assignments on this device.
+                    The full-site directory and every underlying page still follow each account&rsquo;s role.
                   </p>
                 </div>
               </div>
@@ -534,7 +602,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
           ) : openRouteId ? (
             /* One permitted learning page, embedded from the existing app */
             <>
-              <h1 className="cmc-student-page-title">{findPage(openRouteId)?.title ?? 'Learning activity'}</h1>
+              <h1 className="cmc-student-page-title">{getSimpleModeDestination(openRouteId)?.title ?? findPage(openRouteId)?.title ?? 'Learning activity'}</h1>
               <p className="cmc-student-page-sub">Use the Dashboard button above to switch activities.</p>
               <div className="cmc-student-embed">
                 <ErrorBoundary variant="silent" label="student-page-embed">
@@ -554,7 +622,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                     <span className="cmc-student-welcome-avatar" aria-hidden="true">{initialsOf(session?.displayName, session?.email)}</span>
                   )}
                   <div className="cmc-student-welcome-text">
-                    <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
+                    <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Simple Mode'}</h1>
                     <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
                     {todayLabel() && <span className="cmc-student-welcome-date">{todayLabel()}</span>}
                   </div>
@@ -567,6 +635,8 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                   </div>
                 )}
               </section>
+
+              <SimpleModeAccessCard status={accountStatus} onBrowse={openDirectory} />
 
               {/* Continue Learning — the primary card of the dashboard. Real
                   history only: the most recent page becomes the featured card,
@@ -873,29 +943,180 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
 
               {!isAuthed && (
                 <p className="cmc-student-signin-hint">
-                  Sign in from the full website to keep your streak, scores and assignments together.
+                  <button
+                    type="button"
+                    className="cmc-student-btn"
+                    onClick={() => requestAuth({ mode: 'sign-up', contextPrompt: 'Sign in to keep your streak, scores and assignments together.' })}
+                  >
+                    Sign in to save your learning
+                  </button>
                 </p>
               )}
             </div>
           )}
         </main>
       </div>
+    </div>
+  );
+}
 
-      {/* Same account dialog the standard site uses — locked content inside
-          the embedded pages can still open it. */}
-      {authOpen && (
-        <Suspense fallback={null}>
-          <TeacherPassModal
-            isOpen={authOpen}
-            onClose={() => setAuthOpen(false)}
-            initialMode="sign-in"
-            initialAccountType={null}
-            contextPrompt={null}
-            returnUrl={null}
-          />
-        </Suspense>
+const ACCESS_LABELS: Record<SimpleModeDestination['access'], string> = {
+  public: 'Public',
+  member: 'Members',
+  teacher: 'Teachers',
+  admin: 'Admin',
+};
+
+/** The complete regular-site directory, grouped exactly like SITE_PAGES. */
+function SimpleModeDirectory({
+  destinations,
+  onOpen,
+  onDashboard,
+}: {
+  destinations: readonly SimpleModeDestination[];
+  onOpen: (destination: SimpleModeDestination) => void;
+  onDashboard: () => void;
+}) {
+  return (
+    <div className="cmc-student-dash cmc-student-directory-view">
+      <section className="cmc-student-section cmc-student-directory-intro" aria-label="All site pages">
+        <div className="cmc-student-section-head">
+          <div>
+            <p className="cmc-student-eyebrow">Regular site · your privileges</p>
+            <h1 className="cmc-student-page-title">All site pages</h1>
+            <p className="cmc-student-page-sub">
+              The same destinations as Standard Mode, filtered by your account. Public and member pages keep their existing sign-in and download rules.
+            </p>
+          </div>
+          <button type="button" className="cmc-student-btn" onClick={onDashboard}>
+            <ArrowLeft aria-hidden="true" />
+            Dashboard
+          </button>
+        </div>
+      </section>
+      {PAGE_GROUPS.map((group) => {
+        const groupDestinations = destinations.filter((destination) => destination.group === group.id);
+        if (groupDestinations.length === 0) return null;
+        return (
+          <section key={group.id} className="cmc-student-section cmc-student-directory-group" aria-label={`${group.title} destinations`}>
+            <header className="cmc-student-section-head">
+              <p className="cmc-student-eyebrow">{group.hint}</p>
+              <h2>{group.title}</h2>
+            </header>
+            <div className="cmc-student-directory-grid">
+              {groupDestinations.map((destination) => {
+                const Icon = PAGE_ICONS[destination.icon] ?? BookOpen;
+                return (
+                  <button
+                    key={destination.id}
+                    type="button"
+                    className="cmc-student-directory-item"
+                    data-simple-mode-destination={destination.id}
+                    aria-label={`Open ${destination.title}`}
+                    onClick={() => onOpen(destination)}
+                  >
+                    <span className="cmc-student-directory-item-icon"><Icon aria-hidden="true" /></span>
+                    <span className="cmc-student-directory-item-body">
+                      <span className="cmc-student-directory-item-title">
+                        {destination.title}
+                        {(destination.badge || destination.access !== 'public') && (
+                          <span className={`cmc-student-access-badge cmc-student-access-badge--${destination.access}`}>
+                            {destination.badge ?? ACCESS_LABELS[destination.access]}
+                          </span>
+                        )}
+                      </span>
+                      <small>{destination.blurb}</small>
+                    </span>
+                    {destination.kind === 'static'
+                      ? <ArrowUpRight aria-hidden="true" />
+                      : <ChevronRight aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      {destinations.length === 0 && (
+        <p className="cmc-student-offnote">No destinations are available for this account status.</p>
       )}
     </div>
+  );
+}
+
+/** Make the account's actual privileges visible, especially for general users. */
+function SimpleModeAccessCard({ status, onBrowse }: { status: SimpleModeAccountStatus; onBrowse: () => void }) {
+  return (
+    <section className="cmc-student-section cmc-student-access-card" aria-label="Your access" data-testid="simple-mode-access-status">
+      <div className="cmc-student-access-card-head">
+        <div>
+          <p className="cmc-student-eyebrow">Account &amp; privileges</p>
+          <h2>{status.title}</h2>
+        </div>
+        <span className="cmc-student-access-badge cmc-student-access-badge--account">{status.label}</span>
+      </div>
+      <p className="cmc-student-access-card-description">{status.description}</p>
+      <ul className="cmc-student-access-card-list">
+        {status.privileges.map((privilege) => <li key={privilege}>{privilege}</li>)}
+      </ul>
+      <button type="button" className="cmc-student-btn" onClick={onBrowse}>
+        <Compass aria-hidden="true" />
+        Browse all site pages
+      </button>
+    </section>
+  );
+}
+
+/** A role-aware locked state for direct hash links. In particular, the admin
+ *  and teacher render callbacks are never invoked for an unauthorized role. */
+function SimpleModeLocked({
+  route,
+  session,
+  overrides,
+}: {
+  route: string;
+  session: RestoredSession | null;
+  overrides: SimpleModeAccessOverrides;
+}) {
+  const destination = getSimpleModeDestination(route);
+  const capabilities = simpleModeCapabilities(session, overrides);
+  const adminArea = destination?.access === 'admin';
+  const teacherArea = destination?.access === 'teacher';
+  let title = 'Page unavailable in Simple Mode';
+  let description = 'This destination is not available in the current interface. Return to Standard Mode or choose another page.';
+
+  if (capabilities.pending) {
+    title = 'Teacher verification pending';
+    description = 'Teacher accounts have no platform access until their email or admin approval is verified.';
+  } else if (capabilities.revoked && teacherArea) {
+    title = 'Teacher access was revoked';
+    description = 'Your teacher privileges were revoked. Student/general-user content and the existing account rules remain unchanged.';
+  } else if (adminArea) {
+    title = 'Admin access required';
+    description = 'This area is restricted to site administrators. No admin content has been rendered for your account.';
+  } else if (teacherArea) {
+    title = 'Verified teacher access required';
+    description = session?.accountType === 'user'
+      ? 'Your general-user account has the same privileges as a student account on the main site. Teacher-only areas stay locked.'
+      : session
+        ? 'Your current account keeps student-accessible content and downloads; verified teacher areas stay locked.'
+        : 'Sign in with a verified teacher account to open this teacher-only area.';
+  }
+
+  const openAuth = () => requestAuth({
+    mode: session ? 'sign-in' : 'sign-up',
+    contextPrompt: title,
+  });
+  return (
+    <section className="cmc-student-locked" role="status" data-testid="simple-mode-route-locked">
+      <span className="cmc-student-locked-icon"><Lock aria-hidden="true" /></span>
+      <p className="cmc-student-eyebrow">{adminArea ? 'Admin only' : teacherArea ? 'Teacher only' : 'Simple Mode'}</p>
+      <h1 className="cmc-student-page-title">{title}</h1>
+      <p className="cmc-student-page-sub">{description}</p>
+      <button type="button" className="cmc-student-btn cmc-student-btn--primary" onClick={openAuth}>
+        {session ? 'View account / sign in' : 'Sign in or create an account'}
+      </button>
+    </section>
   );
 }
 
@@ -926,10 +1147,10 @@ function StudentModeTeacherPanel() {
   const destinations = studentSpaDestinations();
 
   return (
-    <section className="cmc-student-teacher" aria-label="Student Mode teacher settings">
-      <h2><ShieldCheck aria-hidden="true" />Student Mode settings</h2>
+    <section className="cmc-student-teacher" aria-label="Simple Mode teacher settings">
+      <h2><ShieldCheck aria-hidden="true" />Simple Mode settings</h2>
       <p>
-        Choose what students see in Student Mode on this device. Access to the full pages
+        Choose what students see in Simple Mode on this device. Access to the full pages
         still follows each student&rsquo;s account — this never unlocks teacher-only areas.
       </p>
       {(Object.keys(teacherConfig.tools) as StudentToolGroup[]).map((group) => (

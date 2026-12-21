@@ -6,34 +6,35 @@
  */
 
 /*
- * Student Mode — core rules, pure data and pure functions (no React, no DOM
+ * Simple Mode — core rules, pure data and pure functions (no React, no DOM
  * writes). Keeping the logic here means the whole permission model is covered
  * by unit tests without rendering the app (see src/tests/studentMode.test.ts).
  *
  * Design contract (owner brief):
- *  - Student Mode is an ALTERNATIVE interface over the existing site, not a
+ *  - Simple Mode is an ALTERNATIVE interface over the existing site, not a
  *    rebuild: it re-renders the same lazy page components inside a simplified
  *    frame and never duplicates or bypasses their own access gates.
- *  - Only features students are permitted to access appear (allowlist below);
- *    teacher/admin pages stay out of reach.
- *  - Teachers control which tool groups are enabled and can require Focus
+ *  - Simple Mode offers the regular-site destination catalog with role-aware
+ *    access checks; the old dashboard card list is only a shortcut catalog.
+ *  - Teachers control which dashboard tool groups are enabled and can require Focus
  *    Mode for assigned activities. Verified-teacher/admin check comes from
  *    the existing gameAccess helpers — students can never write the config.
  */
 
 import { hasVerifiedTeacherAccess, isAwaitingTeacherVerification } from '../lib/gameAccess';
 import type { RestoredSession } from '../lib/firebaseAuth';
+import { SITE_PAGES, TEACHER_COMMAND_CENTER_ROUTE, findPage } from '../lib/sitePages';
 
 /** Explicit interface choice, persisted per browser. */
 export type StudentModeChoice = 'standard' | 'student';
 
 /** localStorage key for the explicit Standard/Student choice. */
 export const STUDENT_MODE_PREF_KEY = 'cmc-student-mode';
-/** localStorage key for the teacher-managed Student Mode configuration. */
+/** localStorage key for the teacher-managed Simple Mode configuration. */
 export const STUDENT_TEACHER_CONFIG_KEY = 'cmc-student-mode-teacher-config';
-/** Fired on `window` after any Student Mode state change (same-tab + cross-tab sync). */
+/** Fired on `window` after any Simple Mode state change (same-tab + cross-tab sync). */
 export const STUDENT_MODE_EVENT = 'cmc-student-mode-changed';
-/** Fired by the navbar account menu to ask the provider to enter Student Mode. */
+/** Fired by the navbar account menu to ask the provider to enter Simple Mode. */
 export const STUDENT_MODE_REQUEST_EVENT = 'cmc-student-mode-request';
 
 /**
@@ -138,19 +139,31 @@ export function studentRouteGroup(routeId: string): StudentToolGroup | null {
   return null;
 }
 
-/** True when this SPA route may be opened inside Student Mode. */
+/**
+ * True when this id is a regular-site SPA route. This is route recognition,
+ * not an authorization decision: role checks live in simpleModeCatalog.ts and
+ * the existing page-level gates still apply. The legacy name is retained for
+ * compatibility with the original internal `student-mode` identifiers.
+ */
 export function isStudentRoute(routeId: string): boolean {
-  return studentRouteGroup(routeId) !== null;
+  return routeId === TEACHER_COMMAND_CENTER_ROUTE || Boolean(findPage(routeId));
 }
 
-/** Every SPA destination offered on the dashboard (for the teacher panel). */
+/** Every regular-site SPA destination, for teacher Focus Mode choices. Static
+ *  HTML destinations are intentionally not hash routes and live in the
+ *  simpleModeCatalog inventory instead. */
 export function studentSpaDestinations(): StudentDestination[] {
-  return STUDENT_CARDS.flatMap((card) => card.destinations.filter((d) => d.href === null));
+  return SITE_PAGES.map((page) => ({
+    id: page.id,
+    label: page.title,
+    hint: page.blurb,
+    href: null,
+  }));
 }
 
 /**
  * The interface mode the visitor starts in when they have not made an
- * explicit choice: authenticated, verified student accounts get Student Mode
+ * explicit choice: authenticated, verified student accounts get Simple Mode
  * automatically; teachers, admins, guests and pending-teacher accounts see
  * the standard website.
  */
@@ -160,6 +173,7 @@ export function defaultModeForSession(session: RestoredSession | null | undefine
     && session.idToken
     && session.emailVerified
     && session.role === 'student'
+    && !session.isRevokedTeacher
     && !isAwaitingTeacherVerification(session)
   ) return 'student';
   return 'standard';
@@ -252,7 +266,8 @@ export function writeTeacherConfig(
   config: StudentModeTeacherConfig,
   storage?: StorageLike,
 ): { ok: boolean; reason?: 'forbidden' } {
-  if (!hasVerifiedTeacherAccess(session) && !session?.isAdmin) return { ok: false, reason: 'forbidden' };
+  const verifiedTeacher = hasVerifiedTeacherAccess(session) && !session?.isRevokedTeacher;
+  if (!verifiedTeacher && !session?.isAdmin) return { ok: false, reason: 'forbidden' };
   const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
   if (!store) return { ok: false, reason: 'forbidden' };
   try {
@@ -309,13 +324,13 @@ export function writeModePreference(mode: StudentModeChoice, storage?: StorageLi
   }
 }
 
-/** Announce a Student Mode change so the provider and other tabs re-sync. */
+/** Announce a Simple Mode change so the provider and other tabs re-sync. */
 export function emitStudentModeChange(): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(STUDENT_MODE_EVENT));
 }
 
-/** Ask the provider to enter Student Mode (used by the navbar account menu). */
+/** Ask the provider to enter Simple Mode (used by the navbar account menu). */
 export function requestStudentMode(): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(STUDENT_MODE_REQUEST_EVENT));

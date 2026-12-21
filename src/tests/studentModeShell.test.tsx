@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Student Mode shell — rendering tests for the distraction-free interface.
+// Simple Mode shell — rendering tests for the distraction-free interface.
 //
 // The shell is mounted inside the real StudentModeProvider + ProgressProvider
 // with the real auth (localStorage-backed). Sessions are simulated with the
@@ -16,9 +16,12 @@ import { STUDENT_MODE_PREF_KEY, writeModePreference } from '../student-mode/stud
 const SESSION_KEYS = [
   'cmc-student-token', 'cmc-student-uid', 'cmc-student-email', 'cmc-student-name',
   'cmc-student-verified', 'cmc-student-role', 'cmc-account-type', 'cmc-student-token-expires',
+  'cmc-teacher-verified', 'cmc-teacher-access-cache',
 ];
 
-function seedSession(kind: 'student' | 'teacher' | null) {
+type SessionKind = 'student' | 'user' | 'teacher' | 'admin' | 'pending' | null;
+
+function seedSession(kind: SessionKind) {
   SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
   localStorage.removeItem(STUDENT_MODE_PREF_KEY);
   localStorage.removeItem('cmc-student-mode-teacher-config');
@@ -32,31 +35,59 @@ function seedSession(kind: 'student' | 'teacher' | null) {
       'cmc-student-verified': '1',
       'cmc-account-type': 'teacher',
     }
-    : {
-      'cmc-student-token': 'test-token',
-      'cmc-student-uid': 'uid-student',
-      'cmc-student-email': 'student@gmail.com',
-      'cmc-student-name': 'Sok Dara',
-      'cmc-student-verified': '1',
-      'cmc-account-type': 'student',
-    };
+    : kind === 'admin'
+      ? {
+        'cmc-student-token': 'test-token',
+        'cmc-student-uid': '5iLvnjzmV8QY7WFZhyTq6PIgcI63',
+        'cmc-student-email': 'owner@gmail.com',
+        'cmc-student-name': 'Site Owner',
+        'cmc-student-verified': '1',
+        'cmc-account-type': 'teacher',
+      }
+      : kind === 'user'
+        ? {
+          'cmc-student-token': 'test-token',
+          'cmc-student-uid': 'uid-user',
+          'cmc-student-email': 'user@gmail.com',
+          'cmc-student-name': 'General User',
+          'cmc-student-verified': '1',
+          'cmc-account-type': 'user',
+        }
+        : kind === 'pending'
+          ? {
+            'cmc-student-token': 'test-token',
+            'cmc-student-uid': 'uid-pending',
+            'cmc-student-email': 'pending@gmail.com',
+            'cmc-student-name': 'Pending Teacher',
+            'cmc-student-verified': '1',
+            'cmc-account-type': 'teacher',
+          }
+          : {
+            'cmc-student-token': 'test-token',
+            'cmc-student-uid': 'uid-student',
+            'cmc-student-email': 'student@gmail.com',
+            'cmc-student-name': 'Sok Dara',
+            'cmc-student-verified': '1',
+            'cmc-account-type': 'student',
+          };
   for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
 }
 
 function mountShell(
   route: string,
-  options: { renderRoute?: Mock; openPage?: Mock } = {},
+  options: { renderRoute?: Mock; openPage?: Mock; onOpenAtlas?: Mock } = {},
 ) {
   const renderRoute = options.renderRoute ?? vi.fn(() => <div>activity-stub</div>);
   const openPage = options.openPage ?? vi.fn();
+  const onOpenAtlas = options.onOpenAtlas;
   const utils = render(
     <ProgressProvider>
       <StudentModeProvider>
-        <StudentModeShell route={route} renderRoute={renderRoute} openPage={openPage} />
+        <StudentModeShell route={route} renderRoute={renderRoute} openPage={openPage} onOpenAtlas={onOpenAtlas} />
       </StudentModeProvider>
     </ProgressProvider>,
   );
-  return { ...utils, renderRoute, openPage };
+  return { ...utils, renderRoute, openPage, onOpenAtlas };
 }
 
 beforeEach(() => {
@@ -78,16 +109,16 @@ describe('student dashboard', () => {
       expect(container.querySelector(`[aria-label="${title}"]`), title).toBeTruthy();
     }
     // Guests see the welcome hero, not a personal greeting.
-    expect(container.textContent).toContain('Welcome to Student Mode');
+    expect(container.textContent).toContain('Welcome to Simple Mode');
     // No teacher controls for guests.
-    expect(container.textContent).not.toContain('Student Mode settings');
+    expect(container.textContent).not.toContain('Simple Mode settings');
   });
 
-  it('auto-selects Student Mode for a verified student account', () => {
+  it('auto-selects Simple Mode for a verified student account', () => {
     seedSession('student');
     const { container } = mountShell('home');
     expect(container.textContent).toContain('Welcome back, Sok');
-    expect(container.textContent).not.toContain('Student Mode settings');
+    expect(container.textContent).not.toContain('Simple Mode settings');
     expect(container.querySelector('[aria-label="My Lessons"]')).toBeTruthy();
   });
 
@@ -99,15 +130,71 @@ describe('student dashboard', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('never offers teacher, admin or marketing destinations', () => {
+  it('offers regular pages while hiding teacher and admin destinations from students', () => {
     writeModePreference('student');
     const { container, openPage } = mountShell('home');
     fireEvent.click(container.querySelector('[aria-label="My Assignments"]')!.querySelectorAll('button')[0]!);
     expect(openPage).toHaveBeenCalledWith('toefl-junior-assessments');
-    const allButtons = Array.from(container.querySelectorAll('button')).map((b) => b.textContent ?? '');
-    expect(allButtons.some((t) => t.includes('Teacher tools'))).toBe(false);
-    expect(allButtons.some((t) => t.includes('Users & teachers'))).toBe(false);
-    expect(allButtons.some((t) => t.includes('Pricing'))).toBe(false);
+    fireEvent.click(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'All site pages')!);
+    expect(container.querySelector('[data-simple-mode-destination="pricing"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="announcements"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="teacher-tools"]')).toBeNull();
+    expect(container.querySelector('[data-simple-mode-destination="users-admin"]')).toBeNull();
+    expect(container.querySelector('[data-simple-mode-destination="toefl-itp-planner"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="lms-workspace"]')).toBeTruthy();
+  });
+
+  it('opens the existing Star Atlas overlay from Simple Mode', () => {
+    writeModePreference('student');
+    const onOpenAtlas = vi.fn();
+    const { container } = mountShell('home', { onOpenAtlas });
+    const atlasButton = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Star Atlas')!;
+    fireEvent.click(atlasButton);
+    expect(onOpenAtlas).toHaveBeenCalledOnce();
+  });
+
+  it('shows general-user status and the same regular-site privileges', () => {
+    seedSession('user');
+    const { container } = mountShell('home');
+    expect(container.textContent).toContain('General user access');
+    expect(container.textContent).toContain('same privileges as student accounts');
+    fireEvent.click(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'All site pages')!);
+    expect(container.querySelector('[data-simple-mode-destination="pricing"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="teacher-tools"]')).toBeNull();
+  });
+
+  it('includes non-admin teacher areas for verified teachers but not admin areas', () => {
+    seedSession('teacher');
+    writeModePreference('student');
+    const { container } = mountShell('home');
+    fireEvent.click(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'All site pages')!);
+    expect(container.querySelector('[data-simple-mode-destination="teacher-tools"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="lms-workspace"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="toefl-itp-planner"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="users-admin"]')).toBeNull();
+  });
+
+  it('includes the admin directory only for an admin', () => {
+    seedSession('admin');
+    writeModePreference('student');
+    const { container } = mountShell('home');
+    fireEvent.click(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'All site pages')!);
+    expect(container.querySelector('[data-simple-mode-destination="users-admin"]')).toBeTruthy();
+  });
+
+  it('keeps revoked teachers on student access without teacher settings or workspaces', () => {
+    seedSession('teacher');
+    localStorage.setItem('cmc-teacher-access-cache', JSON.stringify({
+      approvedUids: [], revokedUids: ['uid-teacher'], allowedEmailDomains: ['aii.edu.kh'],
+    }));
+    writeModePreference('student');
+    const { container } = mountShell('home');
+    expect(container.textContent).toContain('Teacher access revoked');
+    expect(container.querySelector('[aria-label="Simple Mode settings"]')).toBeNull();
+    fireEvent.click(Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'All site pages')!);
+    expect(container.querySelector('[data-simple-mode-destination="pricing"]')).toBeTruthy();
+    expect(container.querySelector('[data-simple-mode-destination="teacher-tools"]')).toBeNull();
+    expect(container.querySelector('[data-simple-mode-destination="biweek-planner"]')).toBeNull();
   });
 
   it('shows honest assignment statuses and prioritises what needs attention', () => {
@@ -151,11 +238,42 @@ describe('page view and blocked routes', () => {
     expect(container.textContent).toContain('Use the Dashboard button above');
   });
 
-  it('shows a notice instead of the page for non-student routes', () => {
+  it('shows an admin locked state without rendering the admin page for a guest', () => {
     writeModePreference('student');
     const { container, renderRoute } = mountShell('users-admin');
-    expect(container.textContent).toContain('not part of Student Mode');
+    expect(container.textContent).toContain('Admin access required');
     expect(renderRoute).not.toHaveBeenCalled();
+  });
+
+  it('locks complete teacher workspaces but keeps public teacher previews renderable', () => {
+    writeModePreference('student');
+    const student = mountShell('teacher-tools');
+    expect(student.container.textContent).toContain('Verified teacher access required');
+    expect(student.renderRoute).not.toHaveBeenCalled();
+    cleanup();
+    const planner = mountShell('toefl-itp-planner');
+    expect(planner.renderRoute).toHaveBeenCalledWith('toefl-itp-planner');
+    expect(planner.container.textContent).toContain('activity-stub');
+    cleanup();
+    seedSession('teacher');
+    writeModePreference('student');
+    const teacher = mountShell('teacher-tools');
+    expect(teacher.renderRoute).toHaveBeenCalledWith('teacher-tools');
+    expect(teacher.container.textContent).toContain('activity-stub');
+  });
+
+  it('renders regular marketing and informational pages in Simple Mode', () => {
+    writeModePreference('student');
+    const { container, renderRoute } = mountShell('pricing');
+    expect(renderRoute).toHaveBeenCalledWith('pricing');
+    expect(container.textContent).toContain('activity-stub');
+  });
+
+  it('renders the admin page for an admin', () => {
+    seedSession('admin');
+    writeModePreference('student');
+    const { renderRoute } = mountShell('users-admin');
+    expect(renderRoute).toHaveBeenCalledWith('users-admin');
   });
 
   it('routes back to the dashboard from an open page', () => {
@@ -222,11 +340,11 @@ describe('teacher configuration panel', () => {
     writeModePreference('student');
     const { container } = mountShell('home');
     // The settings panel is relocated to the Settings view: not on the dashboard.
-    expect(container.textContent).not.toContain('Student Mode settings');
-    const settingsBtn = container.querySelector('[aria-label="Student Mode settings"]');
+    expect(container.textContent).not.toContain('Simple Mode settings');
+    const settingsBtn = container.querySelector('[aria-label="Simple Mode settings"]');
     expect(settingsBtn, 'settings entry for verified teachers').toBeTruthy();
     fireEvent.click(settingsBtn!);
-    expect(container.textContent).toContain('Student Mode settings');
+    expect(container.textContent).toContain('Simple Mode settings');
     const switches = Array.from(container.querySelectorAll('[role="switch"]'));
     expect(switches.length).toBe(5);
     expect(switches.every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true);
@@ -245,10 +363,10 @@ describe('teacher configuration panel', () => {
   it('stays hidden for students and guests', () => {
     writeModePreference('student');
     const guest = mountShell('home');
-    expect(guest.container.textContent).not.toContain('Student Mode settings');
+    expect(guest.container.textContent).not.toContain('Simple Mode settings');
     cleanup();
     seedSession('student');
     const student = mountShell('home');
-    expect(student.container.textContent).not.toContain('Student Mode settings');
+    expect(student.container.textContent).not.toContain('Simple Mode settings');
   });
 });

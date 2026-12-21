@@ -54,6 +54,7 @@ import type { NexusActionHandler, NexusContextState, NexusDestination } from './
 import type { PortalOrigin } from './lib/portalFlight';
 import { postIdFromSearch } from './lib/announcementMedia';
 import { StudentModeProvider, useStudentMode } from './student-mode/StudentModeContext';
+import { canOpenSimpleModeDestination, getSimpleModeDestination } from './student-mode/simpleModeCatalog';
 
 /**
  * The sections that used to be stacked on the one-page home. Each is now a
@@ -115,7 +116,7 @@ const TeacherToolsPage = lazy(() => retryImport(() => import('./components/Teach
 const CommandPalette = lazy(() => retryImport(() => import('./components/CommandPalette')).then(m => ({ default: m.CommandPalette })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
-// Student Mode shell — lazy: visitors of the standard site never download it.
+// Simple Mode shell — lazy: visitors of the standard site never download it.
 const StudentModeShell = lazy(() => retryImport(() => import('./student-mode/StudentModeShell')).then(m => ({ default: m.StudentModeShell })));
 
 const HOME_TITLE = typeof document !== 'undefined' ? document.title : '';
@@ -142,7 +143,7 @@ const LEARNING_SURFACE_ROUTES = new Set<string>([
 export function App() {
   return (
     <ProgressProvider>
-      {/* Student Mode sits above the shell but below progress, so the
+      {/* Simple Mode sits above the shell but below progress, so the
           dashboard can read the same XP / streak record. Mode switching
           never unmounts this provider — progress and auth survive it. */}
       <StudentModeProvider>
@@ -190,7 +191,7 @@ function AppBody() {
   // sees the misleading "Secure membership is not configured" gate even
   // though they're fully authenticated.
   const firebaseAuth = useFirebaseAuth();
-  // Student Mode — the simplified alternative interface. The provider reads
+  // Simple Mode — the simplified alternative interface. The provider reads
   // the same session/role system as everything else; when it is active the
   // shell below renders the student dashboard instead of the standard chrome.
   const studentMode = useStudentMode();
@@ -413,8 +414,9 @@ function AppBody() {
   const [coreDialogueReady, setCoreDialogueReady] = useState(false);
   const [coreDestination, setCoreDestination] = useState<{ route: string; title: string } | null>(null);
   const [coreSurvey, setCoreSurvey] = useState<SurveyBearing | null>(null);
-  const teacher = Boolean((firebaseAuth.isTeacher && firebaseAuth.session) ||
-    (memberAuth.status === 'active' && memberAuth.member?.role?.toLowerCase().includes('educat')));
+  const memberTeacher = Boolean(memberAuth.status === 'active'
+    && memberAuth.member?.role?.toLowerCase().includes('educat'));
+  const teacher = Boolean((firebaseAuth.isTeacher && firebaseAuth.session) || memberTeacher);
   const member = Boolean(firebaseAuth.session || memberAuth.status === 'active');
   const account = hasActiveAccount(firebaseAuth.session);
   const planner = hasVerifiedTeacherAccess(firebaseAuth.session);
@@ -458,6 +460,40 @@ function AppBody() {
     const title = findPage(id)?.title ?? (id === SPEAKING_PRACTICE.id ? SPEAKING_PRACTICE.title : 'Teacher System');
     setCoreDestination({ route: id, title });
   }, [route, coreDialogueReady, flight, flyToPage]);
+
+  // Simple Mode's atlas uses the same catalog as its directory. Unauthorized
+  // routes go through the hash so the shell can show its locked state; known
+  // static destinations keep their existing HTML authentication gates.
+  const chooseSimpleModeDestination = useCallback((id: string) => {
+    const destination = getSimpleModeDestination(id);
+    if (destination && !canOpenSimpleModeDestination(destination, firebaseAuth.session, { memberTeacher })) {
+      // Keep unauthorized SPA bodies unmounted and let the shell explain the
+      // locked state. Static pages are never handed off without this check.
+      openPage(id);
+      return;
+    }
+    // Search and the atlas can name standalone pages too. Preserve their real
+    // HTML destination (and its own authentication gate) instead of turning
+    // them into in-app hashes that Simple Mode would correctly reject.
+    if (destination?.kind === 'static' && destination.href) {
+      window.location.assign(destination.href);
+      return;
+    }
+    if (destination) {
+      openPage(destination.id);
+      return;
+    }
+    // Compatibility fallback for atlas/voice ids outside the catalog.
+    if (id === SPEAKING_PRACTICE.id) {
+      window.location.assign(SPEAKING_PRACTICE.path);
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(KHMER_SUBJECT_PAGES, id)) {
+      window.location.assign(KHMER_SUBJECT_PAGES[id].href);
+      return;
+    }
+    openPage(id);
+  }, [firebaseAuth.session, memberTeacher, openPage]);
 
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
   const openNewsPage = useCallback(() => openPage('news'), [openPage]);
@@ -723,7 +759,7 @@ function AppBody() {
     </div>
   );
 
-  // ── Student Mode ────────────────────────────────────────────────
+  // ── Simple Mode ────────────────────────────────────────────────
   // The distraction-free alternative interface. While it is on, this shell
   // replaces the standard chrome (no sphere, no ticker, no floating
   // panels) but keeps every existing page component, its access gates and
@@ -756,16 +792,59 @@ function AppBody() {
           <BrainLoungePage onBackHome={returnHome} />
         </Suspense>
       ),
+      'teacher-tools': () => (
+        <Suspense fallback={null}>
+          <TeacherToolsPage onBackHome={returnHome} onOpenAuth={() => openMemberAuth('sign-up')} />
+        </Suspense>
+      ),
+      [TEACHER_COMMAND_CENTER_ROUTE]: () => (
+        <TeacherCommandCenterHandoff pageHref={TEACHER_COMMAND_CENTER_PAGE} />
+      ),
     };
     return standalone[id]?.() ?? sectionBody(id);
   };
   if (studentMode?.active) {
+    // The regular app's global dialog and pending-teacher lock must remain
+    // mounted here too. The shell intentionally does not duplicate them.
     return (
-      <ErrorBoundary variant="page" label="student-mode-shell">
-        <Suspense fallback={null}>
-          <StudentModeShell route={route} renderRoute={renderStudentRoute} openPage={openPage} />
-        </Suspense>
-      </ErrorBoundary>
+      <>
+        <ErrorBoundary variant="page" label="student-mode-shell">
+          <Suspense fallback={null}>
+            <StudentModeShell
+              route={route}
+              renderRoute={renderStudentRoute}
+              openPage={openPage}
+              memberTeacher={memberTeacher}
+              onOpenAtlas={openAtlas}
+            />
+          </Suspense>
+        </ErrorBoundary>
+        {paletteOpen && (
+          <ErrorBoundary variant="silent" label="command-palette">
+            <Suspense fallback={null}>
+              <CommandPalette
+                open={paletteOpen}
+                atlas={atlasMode}
+                admin={firebaseAuth.isAdmin}
+                onAtlas={openAtlas}
+                onClose={closeCore}
+                onOpenPage={chooseSimpleModeDestination}
+                onNavigateVoice={navigateVoiceRoute}
+                onOpenVoicePanel={openCore}
+                decisionContext={decisionContext}
+                onShowSurvey={showSurvey}
+                nexusDestinations={nexusDestinations}
+                nexusContext={nexusContext}
+                onNexusAction={performNexusAction}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {authModal}
+        {firebaseAuth.hydrated && isAwaitingTeacherVerification(firebaseAuth.session) && (
+          <PendingTeacherGate onSignOut={firebaseAuth.signOut} />
+        )}
+      </>
     );
   }
 
@@ -808,7 +887,7 @@ function AppBody() {
   // LazyMount keeps what it gave the long page: a per-section error
   // boundary, a placeholder of about the right height while the chunk
   // downloads, and the section's anchor id.
-  // A `function` declaration (not an arrow const) so the Student Mode branch
+  // A `function` declaration (not an arrow const) so the Simple Mode branch
   // above can reference it — function declarations hoist to the top of the
   // component scope, arrows do not.
   function sectionBody(id: string): ReactNode {

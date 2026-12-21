@@ -6,15 +6,15 @@
  */
 
 /*
- * Student Mode state provider.
+ * Simple Mode state provider.
  *
  * Owns three interface states and the switches between them:
  *   1. Standard Website Mode  — the existing shell, untouched;
- *   2. Student Mode           — the simplified student interface;
- *   3. Focus Mode             — one activity inside Student Mode.
+ *   2. Simple Mode           — the simplified student interface;
+ *   3. Focus Mode             — one activity inside Simple Mode.
  *
  * Rules implemented here:
- *  - A verified, signed-in student account starts in Student Mode UNLESS they
+ *  - A verified, signed-in student account starts in Simple Mode UNLESS they
  *    (or someone on this device) explicitly chose Standard Mode before — the
  *    explicit choice always wins, so nobody is trapped in either interface.
  *  - Switching modes never touches progress, assignments or auth: those live
@@ -54,7 +54,7 @@ export interface StudentModeContextValue {
   /** What the visitor picked explicitly, or null while following the default. */
   choice: StudentModeChoice | null;
   session: ReturnType<typeof useFirebaseAuth>['session'];
-  /** The signed-in account is a verified student (auto Student Mode eligible). */
+  /** The signed-in account is a verified student (auto Simple Mode eligible). */
   isStudentAccount: boolean;
   /** Verified teacher or site admin — allowed to edit the teacher configuration. */
   isTeacher: boolean;
@@ -77,7 +77,7 @@ export function StudentModeProvider({ children }: { children: ReactNode }) {
   const [teacherConfig, setTeacherConfig] = useState<StudentModeTeacherConfig>(() => readTeacherConfig());
 
   // While no explicit choice exists, follow the account: a verified student
-  // signs in → Student Mode; the account signs out or changes → back to the
+  // signs in → Simple Mode; the account signs out or changes → back to the
   // standard website. The existing role system decides, nothing is invented.
   const autoMode = auth.hydrated ? defaultModeForSession(auth.session) : 'standard';
   const mode: StudentModeChoice = choice ?? autoMode;
@@ -112,12 +112,12 @@ export function StudentModeProvider({ children }: { children: ReactNode }) {
   const enterStudentMode = useCallback(() => {
     writeModePreference('student');
     setChoice('student');
-    // Focus is a layer inside Student Mode; entering Student Mode never
+    // Focus is a layer inside Simple Mode; entering Simple Mode never
     // interrupts a running activity on purpose, so focus state is kept.
     emitStudentModeChange();
   }, []);
 
-  // The navbar account menu asks to enter Student Mode.
+  // The navbar account menu asks to enter Simple Mode.
   useEffect(() => {
     const onRequest = () => enterStudentMode();
     window.addEventListener(STUDENT_MODE_REQUEST_EVENT, onRequest);
@@ -154,9 +154,16 @@ export function StudentModeProvider({ children }: { children: ReactNode }) {
     && auth.session
     && auth.session.emailVerified
     && auth.session.role === 'student'
-    && !auth.session.isPendingTeacher,
+    && !auth.session.isPendingTeacher
+    && !auth.session.isRevokedTeacher,
   );
-  const isTeacher = Boolean(auth.hydrated && (auth.isTeacher || auth.isAdmin));
+  // A restored session can contain stale legacy flags. Never let those flags
+  // re-enable teacher settings after an explicit revocation.
+  const isTeacher = Boolean(
+    auth.hydrated
+    && !auth.session?.isRevokedTeacher
+    && (auth.isTeacher || auth.isAdmin),
+  );
 
   const value = useMemo<StudentModeContextValue>(() => ({
     ready: auth.hydrated,

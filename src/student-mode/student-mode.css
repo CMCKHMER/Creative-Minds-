@@ -6,7 +6,7 @@
  */
 
 /*
- * Student Mode stylesheet — a modern, calm learning surface.
+ * Simple Mode stylesheet — a modern, calm learning surface.
  *
  * Everything is scoped under .cmc-student-root so the standard website is
  * untouched. Light and dark themes come from the site-wide `html.light`
@@ -21,10 +21,10 @@
  * linear-gradient sheens (painted once, never animated).
  *
  * Performance contract (classroom devices): decorative motion stays disabled
- * inside Student Mode (no keyframe animations run here, transitions are
+ * inside Simple Mode (no keyframe animations run here, transitions are
  * short and limited to colour/transform), there are no gradients, no blur
  * filters and no fixed backgrounds — and the heavy 3D sphere, particles and
- * tickers are simply never mounted while Student Mode is on. Embedded page
+ * tickers are simply never mounted while Simple Mode is on. Embedded page
  * components keep their own styles, but their decorative shadows/glow are
  * neutralised inside the shell.
  */
@@ -120,7 +120,7 @@ html.light .cmc-student-root {
   --sm-c-reading-soft: rgba(228, 88, 107, 0.10);
 }
 
-/* Phase 5 — keep rendering cheap: no decorative motion inside Student Mode.
+/* Phase 5 — keep rendering cheap: no decorative motion inside Simple Mode.
    Colour/transform transitions stay snappy (0.16s); nothing else animates. */
 .cmc-student-root *,
 .cmc-student-root *::before,
@@ -150,7 +150,7 @@ html.light .cmc-student-root {
 }
 
 /* The site's global button-depth (button-depth.css) paints chunky offset
-   plates on native buttons (:where-based, zero specificity). Student Mode's
+   plates on native buttons (:where-based, zero specificity). Simple Mode's
    calm chrome opts out with this one scoped rule; embedded pages are already
    neutralised by the rules above. */
 .cmc-student-root button {
@@ -554,6 +554,7 @@ html.light .cmc-student-scrim {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     'welcome'
+    'access'
     'continue'
     'assign'
     'progress'
@@ -562,6 +563,7 @@ html.light .cmc-student-scrim {
 }
 
 .cmc-student-area-welcome { grid-area: welcome; }
+.cmc-student-access-card { grid-area: access; }
 .cmc-student-area-continue { grid-area: continue; }
 .cmc-student-area-assign { grid-area: assign; }
 .cmc-student-area-progress { grid-area: progress; }
@@ -577,6 +579,7 @@ html.light .cmc-student-scrim {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     grid-template-areas:
       'welcome welcome'
+      'access access'
       'continue continue'
       'assign progress'
       'resources resources';
@@ -1997,4 +2000,228 @@ html.light .cmc-student-switch[aria-checked='true'] {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
     0 1px 3px rgba(8, 127, 184, 0.4);
+}
+
+/* ── Role-aware access and full-site directory ───────────────────────── */
+
+.cmc-student-access-card {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--sm-border);
+  border-radius: 1rem;
+  background: var(--sm-surface);
+}
+
+.cmc-student-access-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.cmc-student-access-card-head h2 {
+  margin: 0;
+  color: var(--sm-fg-strong);
+  font-size: 1.05rem;
+}
+
+.cmc-student-access-card-description {
+  margin: 0.55rem 0;
+  color: var(--sm-muted);
+  font-size: 0.84rem;
+}
+
+.cmc-student-access-card-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  list-style: none;
+  color: var(--sm-fg);
+  font-size: 0.76rem;
+}
+
+.cmc-student-access-card-list li::before {
+  content: '•';
+  margin-right: 0.35rem;
+  color: var(--sm-muted);
+  font-weight: 800;
+}
+
+.cmc-student-access-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid var(--sm-border);
+  border-radius: 999px;
+  color: var(--sm-muted);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cmc-student-access-badge--account,
+.cmc-student-access-badge--member {
+  border-color: var(--sm-accent);
+  color: var(--sm-accent);
+  background: var(--sm-accent-soft);
+}
+
+.cmc-student-access-badge--teacher {
+  border-color: var(--sm-good);
+  color: var(--sm-good);
+  background: var(--sm-c-lessons-soft);
+}
+
+.cmc-student-access-badge--admin {
+  border-color: var(--sm-warn);
+  color: var(--sm-warn);
+  background: var(--sm-c-assignments-soft);
+}
+
+.cmc-student-directory-view {
+  display: block;
+}
+
+.cmc-student-directory-intro .cmc-student-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.cmc-student-directory-intro .cmc-student-page-sub {
+  max-width: 48rem;
+  margin-bottom: 0;
+}
+
+.cmc-student-directory-group {
+  padding: 1rem 0;
+  border-top: 1px solid var(--sm-border);
+}
+
+.cmc-student-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.65rem;
+}
+
+.cmc-student-directory-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--sm-border);
+  border-radius: 0.85rem;
+  background: var(--sm-surface);
+  color: var(--sm-fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmc-student-directory-item:hover {
+  border-color: var(--sm-accent);
+  background: var(--sm-accent-soft);
+}
+
+.cmc-student-directory-item-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: var(--sm-accent-soft);
+  color: var(--sm-accent);
+}
+
+.cmc-student-directory-item-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.cmc-student-directory-item-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.cmc-student-directory-item-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  color: var(--sm-fg-strong);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.cmc-student-directory-item-body small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--sm-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.cmc-student-directory-item > svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  color: var(--sm-muted);
+}
+
+.cmc-student-locked {
+  max-width: 42rem;
+  margin: clamp(1rem, 5vw, 3rem) auto;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid var(--sm-border);
+  border-radius: 1.1rem;
+  background: var(--sm-surface);
+}
+
+.cmc-student-locked-icon {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  margin-bottom: 0.9rem;
+  border-radius: 0.8rem;
+  background: var(--sm-c-assignments-soft);
+  color: var(--sm-warn);
+}
+
+.cmc-student-locked-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.cmc-student-locked .cmc-student-page-sub {
+  margin-bottom: 1.1rem;
+}
+
+.cmc-student-signin-hint .cmc-student-btn {
+  white-space: normal;
+  text-align: left;
+}
+
+html.light .cmc-student-access-card,
+html.light .cmc-student-directory-item,
+html.light .cmc-student-locked {
+  box-shadow: var(--sm-shadow-rest);
+}
+
+html.light .cmc-student-access-badge--teacher {
+  color: #087b5b;
+}
+
+html.light .cmc-student-access-badge--admin {
+  color: #9a5b00;
 }
