@@ -6,7 +6,7 @@
  */
 
 /*
- * Student Mode stylesheet — a modern, calm learning surface.
+ * Simple Mode stylesheet — a modern, calm learning surface.
  *
  * Everything is scoped under .cmc-student-root so the standard website is
  * untouched. Light and dark themes come from the site-wide `html.light`
@@ -21,10 +21,10 @@
  * linear-gradient sheens (painted once, never animated).
  *
  * Performance contract (classroom devices): decorative motion stays disabled
- * inside Student Mode (no keyframe animations run here, transitions are
+ * inside Simple Mode (no keyframe animations run here, transitions are
  * short and limited to colour/transform), there are no gradients, no blur
  * filters and no fixed backgrounds — and the heavy 3D sphere, particles and
- * tickers are simply never mounted while Student Mode is on. Embedded page
+ * tickers are simply never mounted while Simple Mode is on. Embedded page
  * components keep their own styles, but their decorative shadows/glow are
  * neutralised inside the shell.
  */
@@ -120,7 +120,7 @@ html.light .cmc-student-root {
   --sm-c-reading-soft: rgba(228, 88, 107, 0.10);
 }
 
-/* Phase 5 — keep rendering cheap: no decorative motion inside Student Mode.
+/* Phase 5 — keep rendering cheap: no decorative motion inside Simple Mode.
    Colour/transform transitions stay snappy (0.16s); nothing else animates. */
 .cmc-student-root *,
 .cmc-student-root *::before,
@@ -150,7 +150,7 @@ html.light .cmc-student-root {
 }
 
 /* The site's global button-depth (button-depth.css) paints chunky offset
-   plates on native buttons (:where-based, zero specificity). Student Mode's
+   plates on native buttons (:where-based, zero specificity). Simple Mode's
    calm chrome opts out with this one scoped rule; embedded pages are already
    neutralised by the rules above. */
 .cmc-student-root button {

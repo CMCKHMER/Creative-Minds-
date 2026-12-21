@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-// Student Mode core rules — pure logic, no rendering.
+// Simple Mode core rules — pure logic, no rendering.
 //
 // Covers the permission model from the owner brief:
 //   · which routes the student interface may open (allowlist);
-//   · automatic Student Mode for verified student accounts only;
+//   · automatic Simple Mode for verified student accounts only;
 //   · teacher configuration write access (verified teacher / admin only);
 //   · focus-required activities and disabled tool groups.
 
@@ -115,7 +115,7 @@ describe('student dashboard catalog', () => {
 });
 
 describe('automatic mode selection', () => {
-  it('selects Student Mode for a verified, signed-in student account', () => {
+  it('selects Simple Mode for a verified, signed-in student account', () => {
     expect(defaultModeForSession(makeSession())).toBe('student');
   });
 
