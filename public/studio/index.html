@@ -482,6 +482,23 @@ try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(isE(s)){var h=fr(s)
 .sheet-grid td.cell.fx-bordered{box-shadow:inset 0 0 0 1px #8a94a6}
 /* Spreadsheet: fill handle */
 #fxFillHandle{position:fixed;width:8px;height:8px;background:#12b76a;border:1.5px solid #fff;box-shadow:0 0 0 1px #12b76a;cursor:crosshair;z-index:61;display:none}
+/* CMC-EXCEL-FULL — Spreadsheet mode takes over the whole workspace:
+   the page box snaps (no width/height transition) to fill the stage,
+   canvas-only side sections hide, and the grid gets the room it needs.
+   width/aspect-ratio need !important because fitCanvas() sets them inline. */
+body.sheet-live .canvas-wrap{transition:none}
+body.sheet-live .stage{padding:0; height:100%}
+body.sheet-live .stage-wrap{display:block}
+body.sheet-live .ruler-corner, body.sheet-live .ruler-x, body.sheet-live .ruler-y{display:none}
+body.sheet-live .stage .canvas-wrap{position:absolute; inset:0; width:auto!important; aspect-ratio:auto!important; border-radius:0; box-shadow:none}
+body.sheet-live .stage .canvas-wrap > canvas{display:none}
+body.sheet-live .panel .sec.canvas-only{display:none}
+/* CMC-EXCEL-FULL: the top bar's canvas-only actions hide while Excel is active
+   (the sheet tool set has its own import/export buttons). */
+body.sheet-live #importBtn, body.sheet-live #exportBtn{display:none}
+.sheet-toolbar{flex-wrap:wrap; row-gap:4px}
+.sheet-toolbar .formula{min-width:180px}
+.sheet-toolbar .label{flex:none}
   /* Excel-style drag-selection: every cell inside the range gets a real shaded
      fill (inset spread shadow tints over any inline cell background). */
   .sheet-grid td.cell.fx-inrange{box-shadow:inset 0 0 0 999px rgba(10,132,255,.14)}
@@ -982,6 +999,12 @@ try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(isE(s)){var h=fr(s)
       <button class="quick-btn" data-tool="bold" onclick="sheetCmd('bold')" title="Bold"><b>B</b></button>
       <button class="quick-btn" data-tool="italic" onclick="sheetCmd('italic')" title="Italic"><i>I</i></button>
       <button class="quick-btn" data-tool="underline" onclick="sheetCmd('underline')" title="Underline"><u>U</u></button>
+      <span data-tool="fxSel"><select id="sheetFxSel" onchange="sheetInsertFunction(this.value); this.selectedIndex=0" title="Insert a function template into the formula bar">
+        <option value="">ƒx Function…</option><option value="SUM">=SUM(…)</option><option value="AVERAGE">=AVERAGE(…)</option><option value="MIN">=MIN(…)</option><option value="MAX">=MAX(…)</option><option value="COUNT">=COUNT(…)</option><option value="COUNTA">=COUNTA(…)</option><option value="IF">=IF(…)</option><option value="CONCAT">=CONCAT(…)</option><option value="ROUND">=ROUND(…)</option><option value="ABS">=ABS(…)</option><option value="TODAY">=TODAY()</option>
+      </select></span>
+      <span data-tool="fmtSel"><select id="sheetFmtSel" onchange="sheetCmd('fmt', this.value); this.selectedIndex=0" title="Number format (applies to the whole selection)">
+        <option value="">123 Format…</option><option value="gen">General</option><option value="int">1,234</option><option value="thou2">1,234.00</option><option value="cur">$1,234.00</option><option value="eur">€1,234.00</option><option value="pct">12%</option><option value="pct2">12.34%</option><option value="date">Date</option><option value="time">Time</option><option value="dt">Date &amp; time</option><option value="num0">Plain number</option><option value="num3">3 decimals</option><option value="sci">Scientific</option><option value="text">Text (as typed)</option>
+      </select></span>
       <button class="quick-btn" data-tool="alignLeft" onclick="sheetCmd('alignLeft')" title="Align Left">≡←</button>
       <button class="quick-btn" data-tool="alignCenter" onclick="sheetCmd('alignCenter')" title="Align Center">≡</button>
       <button class="quick-btn" data-tool="alignRight" onclick="sheetCmd('alignRight')" title="Align Right">≡→</button>
@@ -1006,13 +1029,6 @@ try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(isE(s)){var h=fr(s)
       <button class="quick-btn" data-tool="addSheet" onclick="sheetCmd('addSheet')" title="Add sheet">+Sheet</button>
       <div class="quick-sep" data-tool="sep3"></div>
       <button class="quick-btn" data-tool="freezeToggle" onclick="sheetCmd('freezeToggle')" title="Freeze Panes">⏸</button>
-      <button class="quick-btn" data-tool="recalc" onclick="sheetRecalc()" title="Recalculate formulas">↻ Recalc</button>
-      <span data-tool="fxSel"><select id="sheetFxSel" onchange="sheetInsertFunction(this.value); this.selectedIndex=0" title="Insert a function template into the formula bar">
-        <option value="">ƒx Function…</option><option value="SUM">=SUM(…)</option><option value="AVERAGE">=AVERAGE(…)</option><option value="MIN">=MIN(…)</option><option value="MAX">=MAX(…)</option><option value="COUNT">=COUNT(…)</option><option value="COUNTA">=COUNTA(…)</option><option value="IF">=IF(…)</option><option value="CONCAT">=CONCAT(…)</option><option value="ROUND">=ROUND(…)</option><option value="ABS">=ABS(…)</option><option value="TODAY">=TODAY()</option>
-      </select></span>
-      <span data-tool="fmtSel"><select id="sheetFmtSel" onchange="sheetCmd('fmt', this.value); this.selectedIndex=0" title="Number format (applies to the whole selection)">
-        <option value="">123 Format…</option><option value="gen">General</option><option value="int">1,234</option><option value="thou2">1,234.00</option><option value="cur">$1,234.00</option><option value="eur">€1,234.00</option><option value="pct">12%</option><option value="pct2">12.34%</option><option value="date">Date</option><option value="time">Time</option><option value="dt">Date &amp; time</option><option value="num0">Plain number</option><option value="num3">3 decimals</option><option value="sci">Scientific</option><option value="text">Text (as typed)</option>
-      </select></span>
       <button class="quick-btn" data-tool="border" onclick="sheetCmd('border')" title="Toggle box borders on the selection">⊞</button>
       <span data-tool="borderSel"><select id="sheetBorderSel" onchange="sheetCmd(this.value); this.selectedIndex=0" title="Border styles (applies to the whole selection)">
         <option value="">⊞ Borders…</option><option value="borderAll">All borders</option><option value="borderOutside">Outside borders</option><option value="borderNone">No borders</option>
@@ -1032,6 +1048,7 @@ try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(isE(s)){var h=fr(s)
       <button class="quick-btn" data-tool="exportCsv" onclick="fileSaveCsv()" title="Export current sheet as CSV">⬇CSV</button>
       <button class="quick-btn" data-tool="exportXls" onclick="fxSheetExportXls()" title="Export current sheet as .xls — opens in Microsoft Excel">X ⬇xls</button>
       <button class="quick-btn" data-tool="importCsv" onclick="sheetCsvInput.click()" title="Import a .csv file into the current sheet">⬆CSV</button>
+      <button class="quick-btn" data-tool="importXlsx" onclick="fileOpenSheetPick()" title="Open a .xlsx (Microsoft Excel) workbook — all sheets become tabs">⬆XLSX</button>
       <div class="quick-sep" data-tool="sep7"></div>
       <button class="quick-btn cmc-teacher-only" data-tool="inputCells" onclick="studioToggleInputCell()" title="Mark / unmark the selected cells as student-input cells (shaded — students can only fill these in a shared worksheet)">✎ Input</button>
       <button class="quick-btn cmc-teacher-only" data-tool="share" onclick="studioShare()" title="Publish to a live link students can open — or collect their answers as a worksheet">☁ Share</button>
@@ -1182,7 +1199,6 @@ console.log(greet('Creative Minds'));" spellcheck="false"></textarea>
               <span class="label">fx</span>
               <input class="formula" id="sheetFormula" placeholder="Enter a formula or value… (e.g. =SUM(A1:A10), =A1+B1*2)" />
               <button onclick="sheetApplyFormula()">Apply</button>
-              <button onclick="sheetRecalc()">↻ Recalc</button>
             </div>
             <div class="sheet-grid-wrap" id="sheetGridWrap"><table class="sheet-grid" id="sheetGrid"></table></div>
             <div class="sheet-tabs" id="sheetTabs"><span class="sheet-tab-add" onclick="sheetCmd('addSheet')">+</span></div>
@@ -1200,7 +1216,7 @@ console.log(greet('Creative Minds'));" spellcheck="false"></textarea>
     </div>
 
     <aside class="panel" id="panel">
-      <section class="sec" style="--i:0; --tick:var(--cm-primary)">
+      <section class="sec canvas-only" style="--i:0; --tick:var(--cm-primary)">
         <h2>Colour</h2>
         <div class="palette-tabs">
           <button class="palette-tab on" data-palette="default">Default</button>
@@ -1214,7 +1230,7 @@ console.log(greet('Creative Minds'));" spellcheck="false"></textarea>
         <div class="palette-recent" id="paletteRecent"></div>
       </section>
 
-      <section class="sec" style="--i:1; --tick:var(--teal)">
+      <section class="sec canvas-only" style="--i:1; --tick:var(--teal)">
         <h2>Brush</h2>
         <div class="slider-row"><label>Size <output id="sizeOut">8</output></label><input type="range" id="size" min="1" max="80" value="8"></div>
         <div class="slider-row"><label>Opacity <output id="opOut">100%</output></label><input type="range" id="opacity" min="5" max="100" value="100"></div>
@@ -1265,19 +1281,19 @@ console.log(greet('Creative Minds'));" spellcheck="false"></textarea>
         <p class="hint">Click canvas to place text. Drag to move, Del to remove.</p>
       </section>
 
-      <section class="sec" style="--i:3; --tick:var(--coral)">
+      <section class="sec canvas-only" style="--i:3; --tick:var(--coral)">
         <h2>Shapes</h2>
         <div class="seg"><button id="strokeBtn" class="on">Stroke</button><button id="fillBtn">Fill</button></div>
       </section>
 
-      <section class="sec" style="--i:4; --tick:var(--green)">
+      <section class="sec canvas-only" style="--i:4; --tick:var(--green)">
         <h2>Photo Filters</h2>
         <div class="chips" id="presets"></div>
         <div id="filterSliders"></div>
         <div class="filter-actions"><button id="applyFilters">Apply</button><button id="resetFilters">Reset</button></div>
       </section>
 
-      <section class="sec" style="--i:5; --tick:var(--blue)">
+      <section class="sec canvas-only" style="--i:5; --tick:var(--blue)">
         <h2>Layers <span class="h-actions"><span class="h-act" data-layer-act="new" title="New layer">＋</span><span class="h-act" data-layer-act="dup" title="Duplicate">⧉</span><span class="h-act" data-layer-act="merge" title="Merge down">↧</span><span class="h-act" data-layer-act="delete" title="Delete">🗑</span></span></h2>
         <select id="blendMode" title="Blend mode">
           <option value="source-over">Normal</option>
@@ -1301,7 +1317,7 @@ console.log(greet('Creative Minds'));" spellcheck="false"></textarea>
         <div class="layer-list" id="layerList"></div>
       </section>
 
-      <section class="sec" style="--i:6; --tick:var(--teal)">
+      <section class="sec canvas-only" style="--i:6; --tick:var(--teal)">
         <h2>Canvas</h2>
         <div class="bg-row" id="bgRow"></div>
         <button class="btn-clear" id="clearBtn">Clear canvas</button>
@@ -1678,6 +1694,11 @@ function fitCanvas(){
   wrap.style.aspectRatio = `${vw} / ${vh}`;
   const fitW = Math.max(280, Math.min(availW, availH*(vw/vh)));
   wrap.style.width = (fitW * (zoomPct/100))+'px';
+  /* CMC-FILL-HANDLE-FIX: every geometry change must repaint the floating
+     overlays (selection ring, fill handle) or they drift off their cells —
+     zoom, window resize and page-size changes all funnel through here. */
+  try { if (typeof fxPaintSelection === 'function') fxPaintSelection(); } catch (err) {}
+  try { requestAnimationFrame(function(){ try { fxPaintSelection(); } catch (err2) {} }); } catch (err) {}
   setTimeout(drawRulers, 50);
 }
 setCanvasSize(W,H);
@@ -1729,7 +1750,7 @@ function restore(snap){
         if (typeof fxHealDocImages === 'function') setTimeout(fxHealDocImages, 400);   // revive blob: images saved by older versions
         docFooter.classList.toggle('show', !!snap.docFooterShow);
         docRotation = snap.docRotation || 0; applyDocRotation();
-        if (snap.sheets) { sheets = JSON.parse(snap.sheets); currentSheet = snap.currentSheet || 0; renderSheet(); renderSheetTabs(); }
+        if (snap.sheets) { sheets = JSON.parse(snap.sheets); currentSheet = snap.currentSheet || 0; resetSheetUndoStacks(); renderSheet(); renderSheetTabs(); }
         rebuildImgs(snap.imgs, () => { renderTexts(); });
         composite(); renderTexts(); renderLayerList(); resetFiltersUI(); fitCanvas();
       }
@@ -1873,6 +1894,7 @@ function loadProject(proj){
         docHeader.classList.toggle('show', !!proj.docHeaderShow);
         docFooter.classList.toggle('show', !!proj.docFooterShow);
         sheets = proj.sheets || [{ name: 'Sheet1', rows: 30, cols: 12, cells: {} }];
+        resetSheetUndoStacks(); /* CMC-UNDO: opening a project must forget the previous document's sheet undo history */
         currentSheet = proj.currentSheet || 0;
         docRotation = proj.docRotation || 0; applyDocRotation();
         if (proj.code) {
@@ -1966,6 +1988,9 @@ lineHeightEl.oninput=()=>{tLineHeight=(+lineHeightEl.value)/100; lhOut.textConte
 /* ── Tool Selection ────────────────────────────────── */
 const toolNames={select:'Select/Move',brush:'Brush',eraser:'Eraser',line:'Line',rect:'Rectangle',ellipse:'Ellipse',gradient:'Gradient',text:'Vector Text',doc:'Document Mode (Word)',sheet:'Spreadsheet (Excel)',transform:'Free Transform',perspective:'Perspective Warp',crop:'Crop',margins:'Margins & Guides',picker:'Eyedropper',code:'Code Editor'};
 const railEl=document.getElementById('rail');
+/* CMC-EXCEL-FULL: remembers whether the side panel was open before entering
+   Spreadsheet mode, so leaving Excel can restore it. */
+let sheetPanelWas = false;
 /* Rail tooltips are position:fixed (so the scrolling rail cannot clip them);
    pin each one beside its tool at hover time. */
 railEl.addEventListener('mouseover', e => {
@@ -2004,6 +2029,15 @@ function selectTool(t){
   syncQuickMode(isCode ? 'code' : isDoc ? 'doc' : isSheet ? 'sheet' : 'canvas');
   // Dim + disable the left rail outside Canvas mode — its tools are canvas-only and must never switch the view
   railEl.classList.toggle('off', isDoc || isSheet || isCode);
+  /* CMC-EXCEL-FULL: Spreadsheet mode takes over the workspace — flip the body
+     flag BEFORE fitCanvas so the page box snaps instantly (the width/height
+     transition is disabled while sheet-live), and auto-collapse the canvas
+     side panel so the grid fills the window. Leaving Excel restores it. */
+  if (isSheet !== document.body.classList.contains('sheet-live')) {
+    if (isSheet) { sheetPanelWas = panelVisible; if (panelVisible) togglePanelSlide(); }
+    else if (prevTool === 'sheet' && !panelVisible && sheetPanelWas) togglePanelSlide();
+    document.body.classList.toggle('sheet-live', isSheet);
+  }
   if (isCode) {
     if (!codeEditor.value && !codeContent[currentCodeLang]) {
       const templates = {
@@ -2025,13 +2059,18 @@ function selectTool(t){
   }
   vectorTextPanel.classList.toggle('hidden', isDoc || isSheet || isCode); // vector text is canvas-only — the one tool that genuinely does not apply in doc/sheet/code
   preview.style.pointerEvents = (isDoc || isSheet) ? 'none' : 'auto';
-  if (isSheet) { renderSheet(); renderSheetTabs(); }
   /* CMC-SHEET-LANDSCAPE: entering or leaving the Excel tool re-presents the page box.
      CMC-MOBILE: refit on ANY mode change — the stage width differs between canvas
      (48px rail) and doc/sheet/code (rail collapsed), so a stale page box would
      overflow the smaller stage after switching back. */
   const modeOf = (x) => (x === 'doc' || x === 'sheet' || x === 'code') ? x : 'canvas';
   if (isSheet || prevTool === 'sheet' || modeOf(t) !== modeOf(prevTool)) fitCanvas();
+  /* CMC-FILL-HANDLE-FIX: paint the grid AFTER fitCanvas. The old order
+     rendered the sheet first and resized the page box afterwards, so the
+     selection ring and the fill handle were left at stale coordinates —
+     selecting A1 put the handle near D1/D2. Rendering last guarantees the
+     overlay positions match the final layout. */
+  if (isSheet) { renderSheet(); renderSheetTabs(); }
 }
 
 /* ── Rulers ─────────────────────────────────────── */
@@ -2237,7 +2276,21 @@ function recordSheetEdit(sheetIdx, r, c, prev){
 }
 /* Whole-workbook state for structural undo (rows/cols/tabs/styles/freeze). */
 function sheetFullState(){ return { sheets: JSON.parse(JSON.stringify(sheets)), currentSheet, rowHeights: { ...rowHeights }, colWidths: { ...colWidths }, freezeRows, freezeCols }; }
-function sheetSnapshotPush(){ sheetCellUndo.push({ changes: [], full: sheetFullState() }); if (sheetCellUndo.length > 80) sheetCellUndo.shift(); sheetCellRedo = []; }
+/* CMC-UNDO-STYLE: style commands push full snapshots too. Consecutive style
+   snapshots inside 700 ms (a color picker dragged across swatches fires a
+   cascade of 'input' events) coalesce into ONE undo step instead of
+   flooding the stack. */
+let lastStyleSnapAt = 0;
+function sheetSnapshotPush(kind){
+  const now = Date.now();
+  const top = sheetCellUndo[sheetCellUndo.length - 1];
+  if (kind === 'style' && top && top.full && top.styleOnly && now - lastStyleSnapAt < 700) { top.full = sheetFullState(); lastStyleSnapAt = now; return; }
+  const entry = { changes: [], full: sheetFullState() };
+  if (kind === 'style') entry.styleOnly = true;
+  sheetCellUndo.push(entry); if (sheetCellUndo.length > 80) sheetCellUndo.shift();
+  lastStyleSnapAt = kind === 'style' ? now : 0;
+  sheetCellRedo = [];
+}
 function applySheetEntry(entry, pushTo){
   if (entry.full) {
     // Structural entry — restore the whole workbook and record the current
@@ -2505,7 +2558,10 @@ sheetGrid.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp') { moveSelection(-1, 0); e.preventDefault(); }
   if (e.key === 'ArrowRight') { moveSelection(0, 1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { moveSelection(0, -1); e.preventDefault(); }
-  if (e.key === 'Enter' || e.key === 'F2') { startCellEdit(); e.preventDefault(); }
+  /* Excel semantics: Enter moves DOWN (F2 opens the in-cell editor). Typing a
+     character still starts editing via the keypress handler below. */
+  if (e.key === 'Enter') { moveSelection(1, 0); e.preventDefault(); }
+  if (e.key === 'F2') { startCellEdit(); e.preventDefault(); }
   if (e.key === 'Delete' || e.key === 'Backspace') { setCell(selectedCell.row, selectedCell.col, ''); renderSheet(); e.preventDefault(); }
   if (e.ctrlKey && e.key.toLowerCase() === 'b') { sheetCmd('bold'); e.preventDefault(); }
   if (e.ctrlKey && e.key.toLowerCase() === 'i') { sheetCmd('italic'); e.preventDefault(); }
@@ -2587,8 +2643,12 @@ function renameSheetAt(i){
   const trimmed = name.trim();
   if (!trimmed) return;
   sheetSnapshotPush();
+  const oldName = sheets[i].name;
   sheets[i].name = trimmed.slice(0, 31);
-  renderSheetTabs(); scheduleAutoSave();
+  /* CMC-REFS: renaming a sheet must rewrite cross-sheet references
+     (=Sheet2!A1), or every formula pointing at it breaks into #REF!. */
+  fxRewriteSheetRefsInWorkbook(oldName, sheets[i].name);
+  renderSheetTabs(); renderSheet(); scheduleAutoSave();
 }
 function deleteSheetAt(i){
   closeSheetCtxMenu();
@@ -5465,6 +5525,14 @@ function fxKeyCapture(e){
     return;
   }
   if (e.ctrlKey && !e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); e.stopPropagation(); sheetCmd('fillDown'); return; }
+  /* CMC-KEYS: Excel-grade navigation — Tab/Shift+Tab move sideways instead of
+     throwing focus out of the grid, Esc clears the active range, Home/End and
+     Ctrl+Home jump like Excel, F9 forces a recalculation. */
+  if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); moveSelection(0, e.shiftKey ? -1 : 1); return; }
+  if (e.key === 'Escape' && fxRange) { e.preventDefault(); e.stopPropagation(); fxRange = null; fxPaintSelection(); return; }
+  if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); if (e.ctrlKey || e.metaKey) moveSelection(-selectedCell.row, -selectedCell.col); else moveSelection(0, -selectedCell.col); return; }
+  if (e.key === 'End') { const u = sheetUsedRange(sh); e.preventDefault(); e.stopPropagation(); moveSelection(Math.max(0, u.maxR - 1 - selectedCell.row), Math.max(0, u.maxC - 1 - selectedCell.col)); return; }
+  if (e.key === 'F9') { e.preventDefault(); e.stopPropagation(); sheetRecalc(); statusFlash('Recalculated'); return; }
 }
 /* ── clipboard: rich internal clip + external TSV ── */
 function fxClipCopy(e){
@@ -5664,8 +5732,8 @@ function fxShiftMerges(kind, at, sh){
     const m = sh.merges[k]; const p = k.split(','); let r1 = +p[0], c1 = +p[1], rows = m.rows, cols = m.cols, drop = false;
     if (kind === 'rowIns') { if (r1 >= at) r1++; else if (at <= r1 + rows - 1) rows++; }
     else if (kind === 'colIns') { if (c1 >= at) c1++; else if (at <= c1 + cols - 1) cols++; }
-    else if (kind === 'rowDel') { if (r1 === at) drop = true; else if (r1 > at) r1--; else if (at <= r1 + rows - 1) rows--; }
-    else if (kind === 'colDel') { if (c1 === at) drop = true; else if (c1 > at) c1--; else if (at <= c1 + cols - 1) cols--; }
+    else if (kind === 'rowDel') { if (r1 === at) { rows--; if (rows < 1 || (rows === 1 && cols === 1)) drop = true; } else if (r1 > at) r1--; else if (at <= r1 + rows - 1) rows--; }
+    else if (kind === 'colDel') { if (c1 === at) { cols--; if (rows < 1 || (rows === 1 && cols === 1)) drop = true; } else if (c1 > at) c1--; else if (at <= c1 + cols - 1) cols--; }
     if (!drop && rows >= 1 && cols >= 1 && !(rows === 1 && cols === 1)) out[r1 + ',' + c1] = { rows: rows, cols: cols };
   }
   sh.merges = out;
@@ -5685,6 +5753,7 @@ function sheetCmd(cmd, val){
     return out;
   }
   const styleRange = () => {
+    sheetSnapshotPush('style'); // CMC-UNDO-STYLE: formatting is undoable, like Excel
     const rng = fxSelRange();
     fxIterRange(rng, (r, c) => {
       const cell = fxEnsureCell(r, c);
@@ -5696,12 +5765,12 @@ function sheetCmd(cmd, val){
   };
   if (cmd === 'addSheet') { let n = sheets.length + 1; const used = new Set(sheets.map(s => s.name)); while (used.has('Sheet' + n)) n++; sheets.push({ name: 'Sheet' + n, rows: 30, cols: 12, cells: {} }); currentSheet = sheets.length - 1; fxRange = null; renderSheet(); renderSheetTabs(); }
   else if (cmd === 'dupSheet') { const src = sheets[currentSheet]; const clone = JSON.parse(JSON.stringify(src)); let n = 2; const base = src.name.replace(/ \(\d+\)$/, ''); while (sheets.some(s => s.name === base + ' (' + n + ')')) n++; clone.name = base + ' (' + n + ')'; sheets.splice(currentSheet + 1, 0, clone); currentSheet++; fxRange = null; renderSheet(); renderSheetTabs(); statusFlash('Duplicated "' + src.name + '"'); }
-  else if (cmd === 'insertRowAbove') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (r >= selectedCell.row) newCells[(r + 1) + ',' + c] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.rows++; fxShiftMerges('rowIns', selectedCell.row, sh); rowHeights = shiftSizeMap(rowHeights, selectedCell.row, 1); if (freezeRows >= selectedCell.row) freezeRows++; fxRange = null; renderSheet(); }
-  else if (cmd === 'insertColLeft') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (c >= selectedCell.col) newCells[r + ',' + (c + 1)] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.cols++; fxShiftMerges('colIns', selectedCell.col, sh); colWidths = shiftSizeMap(colWidths, selectedCell.col, 1); if (freezeCols >= selectedCell.col) freezeCols++; fxRange = null; renderSheet(); }
-  else if (cmd === 'insertRowBelow') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (r > selectedCell.row) newCells[(r + 1) + ',' + c] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.rows++; fxShiftMerges('rowIns', selectedCell.row + 1, sh); rowHeights = shiftSizeMap(rowHeights, selectedCell.row + 1, 1); if (freezeRows > selectedCell.row) freezeRows++; fxRange = null; renderSheet(); }
-  else if (cmd === 'insertColRight') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (c > selectedCell.col) newCells[r + ',' + (c + 1)] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.cols++; fxShiftMerges('colIns', selectedCell.col + 1, sh); colWidths = shiftSizeMap(colWidths, selectedCell.col + 1, 1); if (freezeCols > selectedCell.col) freezeCols++; fxRange = null; renderSheet(); }
-  else if (cmd === 'deleteRow') { if (sh.rows <= 1) return; const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (r === selectedCell.row) return; newCells[(r > selectedCell.row ? r - 1 : r) + ',' + c] = sh.cells[k]; }); sh.cells = newCells; sh.rows--; fxShiftMerges('rowDel', selectedCell.row, sh); rowHeights = shiftSizeMap(rowHeights, selectedCell.row, -1, selectedCell.row); if (freezeRows > selectedCell.row) freezeRows--; else if (freezeRows === selectedCell.row) freezeRows = 0; fxRange = null; renderSheet(); }
-  else if (cmd === 'deleteCol') { if (sh.cols <= 1) return; const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (c === selectedCell.col) return; newCells[r + ',' + (c > selectedCell.col ? c - 1 : c)] = sh.cells[k]; }); sh.cells = newCells; sh.cols--; fxShiftMerges('colDel', selectedCell.col, sh); colWidths = shiftSizeMap(colWidths, selectedCell.col, -1, selectedCell.col); if (freezeCols > selectedCell.col) freezeCols--; else if (freezeCols === selectedCell.col) freezeCols = 0; fxRange = null; renderSheet(); }
+  else if (cmd === 'insertRowAbove') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (r >= selectedCell.row) newCells[(r + 1) + ',' + c] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.rows++; fxShiftMerges('rowIns', selectedCell.row, sh); rowHeights = shiftSizeMap(rowHeights, selectedCell.row, 1); if (freezeRows >= selectedCell.row) freezeRows++; fxAdjustFormulaRefs(currentSheet, 'rowIns', selectedCell.row); fxRange = null; renderSheet(); }
+  else if (cmd === 'insertColLeft') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (c >= selectedCell.col) newCells[r + ',' + (c + 1)] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.cols++; fxShiftMerges('colIns', selectedCell.col, sh); colWidths = shiftSizeMap(colWidths, selectedCell.col, 1); if (freezeCols >= selectedCell.col) freezeCols++; fxAdjustFormulaRefs(currentSheet, 'colIns', selectedCell.col); fxRange = null; renderSheet(); }
+  else if (cmd === 'insertRowBelow') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (r > selectedCell.row) newCells[(r + 1) + ',' + c] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.rows++; fxShiftMerges('rowIns', selectedCell.row + 1, sh); rowHeights = shiftSizeMap(rowHeights, selectedCell.row + 1, 1); if (freezeRows > selectedCell.row) freezeRows++; fxAdjustFormulaRefs(currentSheet, 'rowIns', selectedCell.row + 1); fxRange = null; renderSheet(); }
+  else if (cmd === 'insertColRight') { const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (c > selectedCell.col) newCells[r + ',' + (c + 1)] = sh.cells[k]; else newCells[k] = sh.cells[k]; }); sh.cells = newCells; sh.cols++; fxShiftMerges('colIns', selectedCell.col + 1, sh); colWidths = shiftSizeMap(colWidths, selectedCell.col + 1, 1); if (freezeCols > selectedCell.col) freezeCols++; fxAdjustFormulaRefs(currentSheet, 'colIns', selectedCell.col + 1); fxRange = null; renderSheet(); }
+  else if (cmd === 'deleteRow') { if (sh.rows <= 1) return; const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (r === selectedCell.row) return; newCells[(r > selectedCell.row ? r - 1 : r) + ',' + c] = sh.cells[k]; }); sh.cells = newCells; sh.rows--; fxShiftMerges('rowDel', selectedCell.row, sh); rowHeights = shiftSizeMap(rowHeights, selectedCell.row, -1, selectedCell.row); if (freezeRows > selectedCell.row) freezeRows--; else if (freezeRows === selectedCell.row) freezeRows = 0; fxAdjustFormulaRefs(currentSheet, 'rowDel', selectedCell.row); selectedCell = { row: Math.min(selectedCell.row, sh.rows - 1), col: Math.min(selectedCell.col, sh.cols - 1) }; fxRange = null; renderSheet(); }
+  else if (cmd === 'deleteCol') { if (sh.cols <= 1) return; const newCells = {}; Object.keys(sh.cells).forEach(k => { const [r, c] = k.split(',').map(Number); if (c === selectedCell.col) return; newCells[r + ',' + (c > selectedCell.col ? c - 1 : c)] = sh.cells[k]; }); sh.cells = newCells; sh.cols--; fxShiftMerges('colDel', selectedCell.col, sh); colWidths = shiftSizeMap(colWidths, selectedCell.col, -1, selectedCell.col); if (freezeCols > selectedCell.col) freezeCols--; else if (freezeCols === selectedCell.col) freezeCols = 0; fxAdjustFormulaRefs(currentSheet, 'colDel', selectedCell.col); selectedCell = { row: Math.min(selectedCell.row, sh.rows - 1), col: Math.min(selectedCell.col, sh.cols - 1) }; fxRange = null; renderSheet(); }
   else if (cmd === 'mergeCells') { const rng = fxSelRange(); if (fxRangeSize(rng) <= 1) { statusFlash('Select two or more cells, then Merge'); return; } sheetSnapshotPush(); sh.merges = sh.merges || {}; fxRemoveMergesIn(rng); sh.merges[rng.r1 + ',' + rng.c1] = { rows: rng.r2 - rng.r1 + 1, cols: rng.c2 - rng.c1 + 1 }; fxIterRange(rng, (r, c) => { if (r === rng.r1 && c === rng.c1) return; delete sh.cells[cellKey(r, c)]; }); fxRange = { ...rng }; renderSheet(); scheduleAutoSave(); statusFlash('Merged ' + colName(rng.c1) + (rng.r1 + 1) + ':' + colName(rng.c2) + (rng.r2 + 1)); }
   else if (cmd === 'unmergeCells') { const rng = fxSelRange(); const removed = fxRemoveMergesIn(rng); if (!removed) { statusFlash('The selection has no merged cells'); return; } renderSheet(); scheduleAutoSave(); statusFlash('Unmerged ' + removed + ' merged cell' + (removed > 1 ? 's' : '')); }
   else if (cmd === 'borderOutside') { const rng = fxSelRange(); fxIterRange(rng, (r, c) => { const cell = fxEnsureCell(r, c); cell.style.edges = { t: r === rng.r1 ? 1 : 0, r: c === rng.c2 ? 1 : 0, b: r === rng.r2 ? 1 : 0, l: c === rng.c1 ? 1 : 0 }; if (!cell.style.edges.t && !cell.style.edges.r && !cell.style.edges.b && !cell.style.edges.l) delete cell.style.edges; delete cell.style.border; }); renderSheet(); scheduleAutoSave(); }
@@ -5898,6 +5967,7 @@ function fxImportCsvFile(file){
       sheetSnapshotPush();
       const sh = sheets[currentSheet];
       sh.cells = {};
+      sh.merges = {}; /* stale merges from the replaced contents would corrupt the grid */
       sh.rows = Math.max(30, rows.length);
       sh.cols = Math.max(12, Math.max(...rows.map(r => r.length)));
       rows.forEach((cols, r) => cols.forEach((val, c) => {
@@ -5925,6 +5995,107 @@ function fxSheetExportXls(){
   statusFlash('.xls exported — ' + (sheet.name || 'Sheet1'));
 }
 /* ═══ end layer 2 ═══ */
+
+/* ═══════════════ CMC-OFFICE-GRADE · layer 2.5: reference integrity ═══════════════
+   Excel rewrites formula references when the structure of a workbook changes.
+   This layer adds the missing half of insert/delete row & column (the legacy
+   code only shifted cell VALUES, so =A5*2 silently kept reading the old A5 —
+   now pointing at empty space — after a row insert) and of sheet renames
+   (cross-sheet refs like Sheet2!A1 used to break into #REF!). */
+function fxQuoteSheetName(n){ return /[\s'!]/.test(n) ? "'" + String(n).replace(/'/g, "''") + "'" : String(n); }
+function fxRebuildTokens(tokens, refFn){
+  let out = '', i = 0;
+  for (; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.t === 'ref') {
+      // Range pair (ref ':' ref): give the callback both endpoints so a
+      // deleted endpoint can kill the whole range like Excel does.
+      if (tokens[i + 1] && tokens[i + 1].t === 'op' && tokens[i + 1].v === ':' && tokens[i + 2] && tokens[i + 2].t === 'ref') {
+        const tok2 = tokens[i + 2];
+        out += refFn(tok, tok2);
+        i += 2;
+        continue;
+      }
+      out += refFn(tok, null);
+    } else if (tok.t === 'str') out += '"' + tok.v.replace(/"/g, '""') + '"';
+    else if (tok.t === 'num') out += String(tok.v);
+    else if (tok.t === 'bool') out += tok.v ? 'TRUE' : 'FALSE';
+    else if (tok.t === 'err') out += tok.v;
+    else if (tok.t === 'func') out += tok.v;
+    else if (tok.t === 'op') out += tok.v;
+    // 'eof' ends the rebuild
+  }
+  return out;
+}
+function fxRefToString(tok){
+  return (tok.sheet != null ? fxQuoteSheetName(tok.sheet) + '!' : '') + (tok.absC ? '$' : '') + tok.col + (tok.absR ? '$' : '') + tok.row;
+}
+/* kind: 'rowIns' | 'rowDel' | 'colIns' | 'colDel', at: 0-based index.
+   Rewrites formulas on EVERY sheet — same-sheet refs plus cross-sheet refs
+   that point at the changed sheet — honoring $-absolute parts and turning
+   refs to a deleted row/column into #REF!. */
+function fxAdjustFormulaRefs(changedSheetIdx, kind, at){
+  const changedName = sheets[changedSheetIdx] ? sheets[changedSheetIdx].name : null;
+  const rowMode = kind === 'rowIns' || kind === 'rowDel';
+  sheets.forEach((sh, si) => {
+    Object.keys(sh.cells).forEach(k => {
+      const cell = sh.cells[k];
+      if (!cell || typeof cell.v !== 'string' || !cell.v.startsWith('=')) return;
+      const tk = fxTokenize(cell.v.slice(1));
+      if (tk.err || !tk.tokens) return;
+      let changed = false, killed = false;
+      const targetsChangedSheet = tok => (tok.sheet == null && si === changedSheetIdx) ||
+        (tok.sheet != null && changedName != null && String(tok.sheet).toLowerCase() === String(changedName).toLowerCase());
+      const out = fxRebuildTokens(tk.tokens, (tok, tok2) => {
+        const parts = tok2 ? [tok, tok2] : [tok];
+        const done = parts.map(p => {
+          if (!targetsChangedSheet(p)) return fxRefToString(p);
+          let c0 = colIndex(p.col), r0 = parseInt(p.row, 10) - 1;
+          if (rowMode) {
+            if (kind === 'rowIns') { if (r0 >= at) { r0++; changed = true; } }
+            else if (r0 === at) { killed = true; return '#REF!'; }
+            else if (r0 > at) { r0--; changed = true; }
+          } else {
+            if (kind === 'colIns') { if (c0 >= at) { c0++; changed = true; } }
+            else if (c0 === at) { killed = true; return '#REF!'; }
+            else if (c0 > at) { c0--; changed = true; }
+          }
+          if (c0 < 0 || r0 < 0) { killed = true; return '#REF!'; }
+          if (fxRefToString(p) !== ((p.sheet != null ? fxQuoteSheetName(p.sheet) + '!' : '') + (p.absC ? '$' : '') + colName(c0) + (p.absR ? '$' : '') + (r0 + 1))) changed = true;
+          return (p.sheet != null ? fxQuoteSheetName(p.sheet) + '!' : '') + (p.absC ? '$' : '') + colName(c0) + (p.absR ? '$' : '') + (r0 + 1);
+        });
+        if (tok2) return done[0] + ':' + done[1];
+        return done[0];
+      });
+      if ((changed || killed) && out !== cell.v) cell.v = '=' + out;
+    });
+  });
+}
+/* Sheet renames must rewrite cross-sheet references (Excel behavior) —
+   otherwise =Sheet2!A1 turns into #REF! the moment Sheet2 gets a new name. */
+function fxRewriteSheetRefsInWorkbook(oldName, newName){
+  const oldL = String(oldName).toLowerCase();
+  sheets.forEach(sh => {
+    Object.keys(sh.cells).forEach(k => {
+      const cell = sh.cells[k];
+      if (!cell || typeof cell.v !== 'string' || !cell.v.startsWith('=')) return;
+      const tk = fxTokenize(cell.v.slice(1));
+      if (tk.err || !tk.tokens) return;
+      let changed = false;
+      const out = fxRebuildTokens(tk.tokens, tok => {
+        if (tok.sheet == null || String(tok.sheet).toLowerCase() !== oldL) return fxRefToString(tok);
+        changed = true;
+        return fxQuoteSheetName(newName) + '!' + (tok.absC ? '$' : '') + tok.col + (tok.absR ? '$' : '') + tok.row;
+      });
+      if (changed) cell.v = '=' + out;
+    });
+  });
+}
+/* Opening another project / importing a workbook must forget the undo history
+   of the PREVIOUS document, or Ctrl+Z resurrects the old workbook over the
+   newly opened one. */
+function resetSheetUndoStacks(){ sheetCellUndo = []; sheetCellRedo = []; lastStyleSnapAt = 0; }
+/* ═══ end layer 2.5 ═══ */
 
 /* ═══════════════ CMC-OFFICE-GRADE · layer 3: Word-grade Docs + wiring ═══════════════
    Docs: paragraph style gallery, Word-accurate pt sizes, line spacing, image
@@ -7036,6 +7207,7 @@ function initFromUrl(){
       docLayer.contentEditable = meta.mode === 'collect' ? 'true' : 'false';
     } else {
       sheets = Array.isArray(data.sheets) && data.sheets.length ? data.sheets : [{ name: 'Sheet1', rows: 30, cols: 12, cells: {} }];
+      resetSheetUndoStacks(); /* shared worksheet link opened — stale local undo must not clobber it */
       currentSheet = data.currentSheet || 0;
       colWidths = data.colWidths || {}; rowHeights = data.rowHeights || {};
       freezeRows = data.freezeRows || 0; freezeCols = data.freezeCols || 0;
@@ -7481,6 +7653,7 @@ function exitPreview(){
     docLayer.contentEditable = shareMode === 'collect' ? 'true' : 'false';
   } else {
     sheets = b.sheets; currentSheet = b.currentSheet;
+    resetSheetUndoStacks(); /* remote snapshot invalidates local undo history */
     colWidths = b.colWidths; rowHeights = b.rowHeights; freezeRows = b.freezeRows; freezeCols = b.freezeCols;
     renderSheet(); renderSheetTabs();
   }
@@ -7504,6 +7677,8 @@ const SHEET_TOOL_CATALOG = {
   bold:           { label:'Bold', glyph:'B', group:'style', toolbar:true, menu:false },
   italic:         { label:'Italic', glyph:'I', group:'style', toolbar:true, menu:false },
   underline:      { label:'Underline', glyph:'U', group:'style', toolbar:true, menu:false },
+  fxSel:          { label:'Insert function', glyph:'ƒx', group:'style', toolbar:true, menu:false },
+  fmtSel:         { label:'Number format', glyph:'123', group:'style', toolbar:true, menu:false },
   alignLeft:      { label:'Align left', glyph:'≡←', group:'style', toolbar:true, menu:false },
   alignCenter:    { label:'Align center', glyph:'≡', group:'style', toolbar:true, menu:false },
   alignRight:     { label:'Align right', glyph:'≡→', group:'style', toolbar:true, menu:false },
@@ -7529,9 +7704,6 @@ const SHEET_TOOL_CATALOG = {
   addSheet:       { label:'Add sheet', glyph:'+Sheet', group:'cols', toolbar:true, menu:false, fn:function(){ sheetCmd('addSheet'); } },
   sep4:           { label:'Divider', glyph:'', group:'sep', toolbar:true, menu:false, isSep:true },
   freezeToggle:   { label:'Freeze panes', glyph:'⏸', group:'view', toolbar:true, menu:true, fn:function(){ sheetCmd('freezeToggle'); } },
-  recalc:         { label:'Recalculate', glyph:'↻', group:'view', toolbar:true, menu:false, fn:function(){ sheetRecalc(); } },
-  fxSel:          { label:'Insert function', glyph:'ƒx', group:'view', toolbar:true, menu:false },
-  fmtSel:         { label:'Number format', glyph:'123', group:'view', toolbar:true, menu:false },
   border:         { label:'Borders', glyph:'⊞', group:'view', toolbar:true, menu:false, fn:function(){ sheetCmd('border'); } },
   borderSel:      { label:'Border styles', glyph:'⊞', group:'view', toolbar:true, menu:false },
   sep5:           { label:'Divider', glyph:'', group:'sep', toolbar:true, menu:false, isSep:true },
@@ -7549,6 +7721,7 @@ const SHEET_TOOL_CATALOG = {
   exportCsv:      { label:'Export CSV', glyph:'⬇', group:'export', toolbar:true, menu:false, fn:function(){ fileSaveCsv(); } },
   exportXls:      { label:'Export .xls (Excel)', glyph:'X⬇', group:'export', toolbar:true, menu:false, fn:function(){ fxSheetExportXls(); } },
   importCsv:      { label:'Import CSV', glyph:'⬆', group:'export', toolbar:true, menu:false, fn:function(){ var el = document.getElementById('sheetCsvInput'); if (el) el.click(); } },
+  importXlsx:     { label:'Open .xlsx workbook', glyph:'⬆X', group:'export', toolbar:true, menu:false, fn:function(){ fileOpenSheetPick(); } },
   sep8:           { label:'Divider', glyph:'', group:'sep', toolbar:true, menu:false, isSep:true },
   inputCells:     { label:'Mark input cells', glyph:'✎', group:'share', toolbar:true, menu:false, fn:function(){ studioToggleInputCell(); } },
   share:          { label:'Share', glyph:'☁', group:'share', toolbar:true, menu:false, fn:function(){ studioShare(); } },
@@ -8381,6 +8554,7 @@ function applySnap(m, force){
   live.applying = true;
   try {
     sheets = m.sheets;
+    resetSheetUndoStacks(); /* host snapshot invalidates guest undo history */
     if (m.colWidths) colWidths = m.colWidths;
     if (m.rowHeights) rowHeights = m.rowHeights;
     if (typeof m.freezeRows === 'number') freezeRows = m.freezeRows;
@@ -9080,8 +9254,8 @@ async function fxOpenXlsxFile(file){
     var parsed = await fxXlsxToSheets(await file.arrayBuffer());
     var names = parsed.map(function(p){ return p.name; }).join(', ');
     if (!confirm('Open "' + file.name + '" — ' + parsed.length + ' sheet' + (parsed.length > 1 ? 's' : '') + ' (' + names + ')? This replaces the current workbook.')) return;
-    sheetSnapshotPush();
     var seen = {};
+    resetSheetUndoStacks(); /* CMC-UNDO: imported workbook = fresh undo history */
     sheets = parsed.map(function(p, idx){
       var nm = p.name || ('Sheet' + (idx + 1));
       if (seen[nm]) nm = nm.slice(0, 28) + '-' + (idx + 1);
