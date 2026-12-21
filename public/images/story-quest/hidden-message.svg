@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="360" viewBox="0 0 720 360" role="img" aria-labelledby="title desc">
+  <title id="title">Fictional glowing message in a temple corridor</title>
+  <desc id="desc">Original Cambodian-inspired vector artwork of a stone corridor, a glowing note, and lotus symbols. It is a fictional scene, not a specific monument.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#283e50"/><stop offset="1" stop-color="#101f31"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6d5b50"/><stop offset="1" stop-color="#172b35"/></linearGradient>
+    <radialGradient id="messageGlow"><stop stop-color="#fff0b0" stop-opacity=".9"/><stop offset=".4" stop-color="#f2c66d" stop-opacity=".35"/><stop offset="1" stop-color="#f2c66d" stop-opacity="0"/></radialGradient>
+    <filter id="softGlow"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="720" height="360" fill="url(#wall)"/>
+  <path d="M0 0h720v52H0zM0 0h58v360H0zm662 0h58v360h-58z" fill="#172b3b"/>
+  <g stroke="#476070" stroke-width="3" opacity=".55"><path d="M58 82h604M58 170h604M58 258h604M160 52v208M560 52v208"/><path d="M0 300 720 300 720 360H0z" fill="url(#floor)" stroke="none"/></g>
+  <path d="M58 300 270 210h180l212 90" fill="#263d49" opacity=".7"/>
+  <g fill="#d0a66e" opacity=".55"><path d="M85 105h55v12H85zM580 105h55v12h-55zM85 193h55v12H85zM580 193h55v12h-55z"/></g>
+  <ellipse cx="360" cy="170" rx="160" ry="140" fill="url(#messageGlow)"/>
+  <g transform="rotate(-7 360 170)">
+    <rect x="245" y="92" width="230" height="155" rx="10" fill="#0b1828" opacity=".45" transform="translate(8 10)"/>
+    <rect x="245" y="92" width="230" height="155" rx="10" fill="#e6c98e" stroke="#fff0b0" stroke-width="3"/>
+    <path d="M270 125h180M270 148h145M270 171h180M270 194h110" stroke="#8c6b4d" stroke-width="6" stroke-linecap="round" opacity=".65"/>
+    <path d="M405 202c-22-25-8-48 10-52 8 20 0 39-10 52zm2 0c25-23 23-43 9-52-16 17-17 36 9 52z" fill="#b47c4e"/>
+  </g>
+  <circle cx="360" cy="170" r="105" fill="none" stroke="#f2c66d" stroke-width="2" stroke-dasharray="4 12" opacity=".5" filter="url(#softGlow)"/>
+  <g fill="#69d2c3"><circle cx="185" cy="90" r="3"/><circle cx="535" cy="235" r="3"/><circle cx="215" cy="265" r="2"/><circle cx="520" cy="75" r="2"/></g>
+  <g transform="translate(105 235)"><path d="M0 55V0h18v55" fill="#6e5548"/><path d="M9-10c-20-20-5-35 8-38 5 17 0 29-8 38zm2 0c18-18 15-32 5-37-12 13-13 25 5 37z" fill="#f2c66d" filter="url(#softGlow)"/></g>
+  <g transform="translate(595 235)"><path d="M0 55V0h18v55" fill="#6e5548"/><path d="M9-10c-20-20-5-35 8-38 5 17 0 29-8 38zm2 0c18-18 15-32 5-37-12 13-13 25 5 37z" fill="#f2c66d" filter="url(#softGlow)"/></g>
+</svg>
