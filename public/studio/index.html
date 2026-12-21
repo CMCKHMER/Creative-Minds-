@@ -1047,6 +1047,7 @@ body.sheet-live #importBtn, body.sheet-live #exportBtn{display:none}
       <button class="quick-btn" data-tool="exportPdf" onclick="fileSavePdf()" title="Print / Save as PDF">🖨 PDF</button>
       <button class="quick-btn" data-tool="exportCsv" onclick="fileSaveCsv()" title="Export current sheet as CSV">⬇CSV</button>
       <button class="quick-btn" data-tool="exportXls" onclick="fxSheetExportXls()" title="Export current sheet as .xls — opens in Microsoft Excel">X ⬇xls</button>
+      <button class="quick-btn" data-tool="exportXlsx" onclick="fxSheetExportXlsx()" title="Export the whole workbook as .xlsx (all sheets, formulas, merges)">X ⬇xlsx</button>
       <button class="quick-btn" data-tool="importCsv" onclick="sheetCsvInput.click()" title="Import a .csv file into the current sheet">⬆CSV</button>
       <button class="quick-btn" data-tool="importXlsx" onclick="fileOpenSheetPick()" title="Open a .xlsx (Microsoft Excel) workbook — all sheets become tabs">⬆XLSX</button>
       <div class="quick-sep" data-tool="sep7"></div>
@@ -4105,10 +4106,16 @@ document.addEventListener('mousedown', (e) => {
   const colH = e.target.closest('th.col-h');
   const rowH = e.target.closest('th.row-h');
   if (colH) {
+    /* CMC-RESIZE-EDGE: only the ~6px strip at the header's right edge starts a
+       width drag — a plain header click must stay a column selection. */
+    const rect = colH.getBoundingClientRect();
+    if (e.clientX < rect.right - 6) return;
     const ths = [...sheetGrid.querySelectorAll('th.col-h')];
     colResizeIdx = ths.indexOf(colH); resizeStartX = e.clientX; resizeStartW = colWidths[colResizeIdx] || 80;
     e.preventDefault();
   } else if (rowH) {
+    const rect = rowH.getBoundingClientRect();
+    if (e.clientY < rect.bottom - 6) return;
     const ths = [...sheetGrid.querySelectorAll('th.row-h')];
     rowResizeIdx = ths.indexOf(rowH); resizeStartY = e.clientY; resizeStartH = rowHeights[rowResizeIdx] || 24;
     e.preventDefault();
@@ -5479,6 +5486,7 @@ function fxGridMouseUp(){
 }
 function fxGridHeaderClick(e){
   if (currentMode() !== 'sheet' || fxEditing()) return;
+  if (e.target.closest('th.corner-h')) { e.preventDefault && e.preventDefault(); fxSelectAll(); return; } // corner box = Select All (Excel)
   const colH = e.target.closest('th.col-h');
   const rowH = e.target.closest('th.row-h');
   if (!colH && !rowH) return;
@@ -5527,7 +5535,8 @@ function fxKeyCapture(e){
   if (e.ctrlKey && !e.shiftKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); e.stopPropagation(); sheetCmd('fillDown'); return; }
   /* CMC-KEYS: Excel-grade navigation — Tab/Shift+Tab move sideways instead of
      throwing focus out of the grid, Esc clears the active range, Home/End and
-     Ctrl+Home jump like Excel, F9 forces a recalculation. */
+     Ctrl+Home jump like Excel, Ctrl+A selects the used range, F9 recalcs. */
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); e.stopPropagation(); fxSelectAll(); return; }
   if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); moveSelection(0, e.shiftKey ? -1 : 1); return; }
   if (e.key === 'Escape' && fxRange) { e.preventDefault(); e.stopPropagation(); fxRange = null; fxPaintSelection(); return; }
   if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); if (e.ctrlKey || e.metaKey) moveSelection(-selectedCell.row, -selectedCell.col); else moveSelection(0, -selectedCell.col); return; }
@@ -5688,6 +5697,22 @@ function fxFillDragEnd(){
           const step = line.length >= 2 ? line[1] - line[0] : 0;
           v = String(Math.round((line[0] + step * idx) * 1e10) / 1e10);
         }
+      } else if ((vertical && srcW === 1) || (!vertical && srcH === 1)) {
+        /* CMC-FILL-SERIES: dates (2026-01-15 → 01-16…), month/day names
+           (Jan → Feb, Mon → Tue) and text+number patterns (Item 1 → Item 2,
+           zero-padding preserved). Pure numbers handled above; 2-D sources
+           stay plain copies. */
+        const line = [];
+        const len = Math.max(srcH, srcW);
+        for (let k = 0; k < len; k++) {
+          const kv = sh.cells[cellKey(vertical ? src.r1 + k : sr, vertical ? sc : src.c1 + k)];
+          line.push(kv ? String(kv.v) : '');
+        }
+        if (line.some(x => x !== '')) {
+          const idx = vertical ? (r - src.r1) : (c - src.c1);
+          const nv = fxSeriesValue(line, idx);
+          if (nv !== null) v = nv;
+        }
       }
     } else if (typeof v === 'string' && v.startsWith('=')) {
       v = fxShiftFormula(v, r - sr, c - sc);
@@ -5810,7 +5835,7 @@ function fxSortSheet(dir){
   if (!rng || rng.r1 === rng.r2) {
     const { maxR, maxC } = sheetUsedRange(sh);
     if (maxR < 1) { statusFlash('Nothing to sort — only one used row'); return; }
-    rng = { r1: 0, r2: maxR - 1, c1: 0, c2: maxC - 1 };
+    rng = { r1: 0, r2: maxR - 1, c1: 0, c2: maxC - 1 }; /* sheetUsedRange returns counts (max+1) */
     if (rng.r2 - rng.r1 < 1) { statusFlash('Nothing to sort — only one used row'); return; }
   }
   if (fxMergesIntersect(rng)) { statusFlash('Unmerge the cells in this range before sorting'); return; }
@@ -5890,6 +5915,8 @@ function renderSheetTabs(){
     tab.oncontextmenu = (e) => {
       e.preventDefault();
       openSheetCtxMenu(e, [
+        { label: 'Move left', disabled: i === 0, fn: () => fxMoveSheet(i, -1) },
+        { label: 'Move right', disabled: i === sheets.length - 1, fn: () => fxMoveSheet(i, 1) },
         { label: 'Duplicate', fn: () => sheetCmd('dupSheet') },
         { label: 'Rename', fn: () => renameSheetAt(i) },
         { custom: buildTabColorGrid(i) },
@@ -6096,6 +6123,222 @@ function fxRewriteSheetRefsInWorkbook(oldName, newName){
    newly opened one. */
 function resetSheetUndoStacks(){ sheetCellUndo = []; sheetCellRedo = []; lastStyleSnapAt = 0; }
 /* ═══ end layer 2.5 ═══ */
+
+/* ═══════════════ CMC-OFFICE-GRADE · layer 4: fill series, autofit, select-all, .xlsx export ═══════════════ */
+
+/* ── Smart fill series: dates, month/day names, "Item 1" text patterns ──
+   vals = the source line's values (strings, length ≥ 1), idx = the ordinal
+   distance of the target cell from the start of the source. Returns the new
+   string, or null when no pattern applies (caller keeps plain copy). */
+const FX_MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const FX_DAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function fxParseDate(s){
+  const t = String(s).trim();
+  let m = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/.exec(t);
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  if (m) return new Date(Date.UTC(+m[3], +m[1] - 1, +m[2])); // m/d/yyyy (US order, like Excel's default)
+  return null;
+}
+function fxFormatDate(d, sep){
+  const p2 = n => String(n).padStart(2, '0');
+  return d.getUTCFullYear() + sep + p2(d.getUTCMonth() + 1) + sep + p2(d.getUTCDate());
+}
+function fxSeriesValue(vals, idx){
+  const first = String(vals[0] || '');
+  if (first === '') return null;
+  // 1. Date series — step from the gap between the first two dates, else +1 day
+  const d0 = fxParseDate(first);
+  if (d0 && vals.every(v => fxParseDate(v))) {
+    const d1 = fxParseDate(vals[1] || '');
+    const step = d1 ? Math.round((d1 - d0) / 86400000) : 1;
+    if (!step) return null; // two identical dates — Excel copies, doesn't march
+    const sep = first.includes('/') ? '/' : '-';
+    return fxFormatDate(new Date(d0.getTime() + step * idx * 86400000), sep);
+  }
+  // 2. Month / day names (Jan, January, Mon, Monday…)
+  const monthHit = FX_MONTHS.findIndex(mo => mo.startsWith(first.toLowerCase()) && first.toLowerCase().length >= 3);
+  if (monthHit >= 0 && vals.every(v => FX_MONTHS.some(mo => mo.startsWith(String(v).toLowerCase()) && String(v).toLowerCase().length >= 3))) {
+    const title = first[0] === first[0].toUpperCase();
+    const step = vals.length > 1 ? fxSeriesNameStep(vals, FX_MONTHS, 12) : 1;
+    if (!step) return null;
+    const name = FX_MONTHS[(monthHit + step * idx % 12 + 12 * 400) % 12];
+    return title ? name[0].toUpperCase() + name.slice(1, first.length) : name.slice(0, first.length);
+  }
+  const dayHit = FX_DAYS.findIndex(dy => dy.startsWith(first.toLowerCase()) && first.toLowerCase().length >= 3);
+  if (dayHit >= 0 && vals.every(v => FX_DAYS.some(dy => dy.startsWith(String(v).toLowerCase()) && String(v).toLowerCase().length >= 3))) {
+    const title = first[0] === first[0].toUpperCase();
+    const step = vals.length > 1 ? fxSeriesNameStep(vals, FX_DAYS, 7) : 1;
+    if (!step) return null;
+    const name = FX_DAYS[(dayHit + step * idx % 7 + 7 * 400) % 7];
+    return title ? name[0].toUpperCase() + name.slice(1, first.length) : name.slice(0, first.length);
+  }
+  // 3. Text + number ("Item 1" → Item 2, preserving zero padding)
+  const m0 = /^(.*?)(\d+)$/.exec(first);
+  if (m0 && !/^\d+$/.test(first)) { // pure numbers are handled by the numeric-linear path
+    const step = vals.length > 1 ? fxTextNumStep(vals) : 1;
+    if (!step) return null;
+    const n1 = parseInt((/^(.*?)(\d+)$/.exec(String(vals[1] || '')) || [])[2], 10);
+    const width = m0[2].length;
+    let nextNum;
+    if (vals.length > 1 && !isNaN(n1)) nextNum = parseInt(m0[2], 10) + step * idx;
+    else nextNum = parseInt(m0[2], 10) + step * idx;
+    return m0[1] + String(nextNum).padStart(width, '0');
+  }
+  return null;
+}
+function fxSeriesNameStep(vals, names, mod){
+  const a = names.findIndex(n => n.startsWith(String(vals[0]).toLowerCase()));
+  const b = names.findIndex(n => n.startsWith(String(vals[1]).toLowerCase()));
+  if (a < 0 || b < 0) return 1;
+  const step = ((b - a) % mod + mod) % mod;
+  return step || null; // same name twice → copy instead
+}
+function fxTextNumStep(vals){
+  const re = /^(.*?)(\d+)$/;
+  const a = re.exec(String(vals[0] || '')), b = re.exec(String(vals[1] || ''));
+  if (!a || !b || a[1] !== b[1]) return 1;
+  const step = parseInt(b[2], 10) - parseInt(a[2], 10);
+  return step || null;
+}
+/* ── Auto-fit: double-click a column header's right edge → widest content ── */
+let fxMeasureCtx = null;
+function fxAutofitCol(c){
+  const sh = sheets[currentSheet]; if (!sh) return;
+  if (!fxMeasureCtx) { const cv = document.createElement('canvas'); fxMeasureCtx = cv.getContext('2d'); }
+  fxMeasureCtx.font = '13px Arial, sans-serif';
+  let w = 0;
+  Object.keys(sh.cells).forEach(k => {
+    const p = k.split(','); if (+p[1] !== c) return;
+    const text = fxCellDisplay(sh.cells[k]);
+    if (text) w = Math.max(w, fxMeasureCtx.measureText(text).width);
+  });
+  const header = colName(c);
+  w = Math.max(w, fxMeasureCtx.measureText(header).width);
+  colWidths[c] = Math.round(Math.max(40, Math.min(320, w + 18)));
+  renderSheet(); scheduleAutoSave();
+  statusFlash('Auto-fit column ' + header + ' → ' + colWidths[c] + 'px');
+}
+/* ── Select all: Ctrl+A or double-click the corner box → used range ── */
+function fxSelectAll(){
+  const sh = sheets[currentSheet]; if (!sh) return;
+  const u = sheetUsedRange(sh);
+  const any = u.maxR > 0 || u.maxC > 0 || (sh.cells && Object.keys(sh.cells).length);
+  fxRange = any ? { r1: 0, c1: 0, r2: Math.min(sh.rows - 1, u.maxR - 1), c2: Math.min(sh.cols - 1, u.maxC - 1) }
+                : { r1: 0, c1: 0, r2: sh.rows - 1, c2: sh.cols - 1 };
+  fxAnchor = { row: 0, col: 0 }; fxShiftBase = { ...fxAnchor };
+  fxExtCorner = { row: fxRange.r2, col: fxRange.c2 };
+  selectedCell = { row: 0, col: 0 };
+  sheetFormula.value = getCell(0, 0).v || '';
+  fxPaintSelection();
+  statusFlash('Selected ' + colName(fxRange.c1) + '1:' + colName(fxRange.c2) + (fxRange.r2 + 1));
+}
+/* ── Move a sheet tab left / right (context menu on the tab) ── */
+function fxMoveSheet(i, dir){
+  const j = i + dir;
+  if (j < 0 || j >= sheets.length) return;
+  sheetSnapshotPush();
+  const [s] = sheets.splice(i, 1);
+  sheets.splice(j, 0, s);
+  if (currentSheet === i) currentSheet = j;
+  else if (currentSheet === j) currentSheet = i;
+  renderSheet(); renderSheetTabs(); scheduleAutoSave();
+  statusFlash('Moved "' + s.name + '" ' + (dir < 0 ? 'left' : 'right'));
+}
+/* ── .xlsx export: whole workbook, zero dependencies (stored-entry zip) ── */
+function fxCrc32(buf){
+  let table = fxCrc32.table;
+  if (!table) { table = fxCrc32.table = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); table[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = table[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function fxZipBuild(files){ // files: [{name, text}]
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const dosTime = 0, dosDate = ((2026 - 1980) << 9) | (1 << 5) | 1;
+  files.forEach(f => {
+    const nameB = enc.encode(f.name);
+    const data = enc.encode(f.text);
+    const crc = fxCrc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nameB, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, nameB.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+    ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + data.length;
+  });
+  let cdSize = 0;
+  central.forEach(p => cdSize += p.length);
+  const eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(4, 0, true); eo.setUint16(6, 0, true);
+  eo.setUint16(8, files.length, true); eo.setUint16(10, files.length, true);
+  eo.setUint32(12, cdSize, true); eo.setUint32(16, offset, true); eo.setUint16(20, 0, true);
+  return new Blob([...parts, ...central, new Uint8Array(eo.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function fxXmlEsc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function fxSheetExportXlsx(){
+  if (!sheets.length) return;
+  const name = (filename.textContent || 'untitled').replace(/\.project$/, '');
+  const files = [];
+  files.push({ name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>' });
+  files.push({ name: '_rels/.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' });
+  files.push({ name: 'xl/workbook.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => '<sheet name="' + fxXmlEsc(s.name || ('Sheet' + (i + 1))) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>' });
+  const rels = [];
+  for (let i = 0; i < sheets.length; i++) rels.push('<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>');
+  files.push({ name: 'xl/_rels/workbook.xml.rels', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels.join('') + '</Relationships>' });
+  sheets.forEach((sh, si) => {
+    const bounds = sheetUsedRange(sh);
+    let maxR = bounds.maxR, maxC = bounds.maxC;
+    (sh.merges || {}) && Object.keys(sh.merges || {}).forEach(k => { const p = k.split(','); maxR = Math.max(maxR, +p[0] + (sh.merges[k].rows || 1) - 1); maxC = Math.max(maxC, +p[1] + (sh.merges[k].cols || 1) - 1); });
+    const rowsXml = [];
+    for (let r = 0; r <= maxR; r++) {
+      const cellsXml = [];
+      for (let c = 0; c <= maxC; c++) {
+        const cell = sh.cells[r + ',' + c];
+        if (!cell || cell.v === '' || cell.v == null) continue;
+        const ref = colName(c) + (r + 1);
+        const v = cell.v;
+        if (typeof v === 'string' && v.startsWith('=')) {
+          const disp = fxCellDisplay(cell);
+          const num = parseFloat(String(disp).replace(/[$,%\s,]/g, ''));
+          const cached = (!isNaN(num) && isFinite(num) && String(disp).trim() !== '' && !String(disp).startsWith('#')) ? '<v>' + num + '</v>' : '';
+          cellsXml.push('<c r="' + ref + '"><f>' + fxXmlEsc(v.slice(1)) + '</f>' + cached + '</c>');
+        } else if (typeof v === 'number' || (/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v).trim()) && String(v).trim() !== '')) {
+          cellsXml.push('<c r="' + ref + '"><v>' + Number(v) + '</v></c>');
+        } else {
+          cellsXml.push('<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + fxXmlEsc(v) + '</t></is></c>');
+        }
+      }
+      if (cellsXml.length) rowsXml.push('<row r="' + (r + 1) + '">' + cellsXml.join('') + '</row>');
+    }
+    const merges = Object.keys(sh.merges || {}).map(k => { const p = k.split(','); return '<mergeCell ref="' + colName(+p[1]) + (+p[0] + 1) + ':' + colName(+p[1] + sh.merges[k].cols - 1) + (+p[0] + sh.merges[k].rows) + '"/>'; });
+    files.push({ name: 'xl/worksheets/sheet' + (si + 1) + '.xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rowsXml.join('') + '</sheetData>' + (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.join('') + '</mergeCells>' : '') + '</worksheet>' });
+  });
+  downloadBlob(fxZipBuild(files), name + '.xlsx');
+  statusFlash('.xlsx exported — ' + sheets.length + ' sheet' + (sheets.length > 1 ? 's' : ''));
+}
+/* ═══ end layer 4 ═══ */
+
+/* ── layer 4 wiring: autofit dblclick on column headers ── */
+sheetGrid.addEventListener('dblclick', (e) => {
+  const colH = e.target.closest && e.target.closest('th.col-h');
+  if (!colH || currentMode() !== 'sheet') return;
+  const idx = [...sheetGrid.querySelectorAll('th.col-h')].indexOf(colH);
+  if (idx < 0) return;
+  const rect = colH.getBoundingClientRect();
+  if (e.clientX >= rect.right - 8) { e.preventDefault(); e.stopPropagation(); fxAutofitCol(idx); } // only the right edge, not a full-header double-click
+});
 
 /* ═══════════════ CMC-OFFICE-GRADE · layer 3: Word-grade Docs + wiring ═══════════════
    Docs: paragraph style gallery, Word-accurate pt sizes, line spacing, image
@@ -7722,6 +7965,7 @@ const SHEET_TOOL_CATALOG = {
   exportXls:      { label:'Export .xls (Excel)', glyph:'X⬇', group:'export', toolbar:true, menu:false, fn:function(){ fxSheetExportXls(); } },
   importCsv:      { label:'Import CSV', glyph:'⬆', group:'export', toolbar:true, menu:false, fn:function(){ var el = document.getElementById('sheetCsvInput'); if (el) el.click(); } },
   importXlsx:     { label:'Open .xlsx workbook', glyph:'⬆X', group:'export', toolbar:true, menu:false, fn:function(){ fileOpenSheetPick(); } },
+  exportXlsx:     { label:'Export .xlsx (Excel)', glyph:'X⬇', group:'export', toolbar:true, menu:false, fn:function(){ fxSheetExportXlsx(); } },
   sep8:           { label:'Divider', glyph:'', group:'sep', toolbar:true, menu:false, isSep:true },
   inputCells:     { label:'Mark input cells', glyph:'✎', group:'share', toolbar:true, menu:false, fn:function(){ studioToggleInputCell(); } },
   share:          { label:'Share', glyph:'☁', group:'share', toolbar:true, menu:false, fn:function(){ studioShare(); } },
