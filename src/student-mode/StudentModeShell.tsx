@@ -6,11 +6,11 @@
  */
 
 /*
- * Student Mode shell — the simplified, distraction-free interface.
+ * Simple Mode shell — the simplified, distraction-free interface.
  *
  * It renders the site's EXISTING lazy page components inside a calm frame:
  * no 3D navigation sphere, no ticker, no particles, no floating panels — the
- * decorative layer is simply not mounted while Student Mode is on, which is
+ * decorative layer is simply not mounted while Simple Mode is on, which is
  * also the biggest performance win on classroom devices. All access gates of
  * the embedded components keep working (role checks, member gating, teacher
  * keys), because the very same components render here as everywhere else.
@@ -339,7 +339,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
     );
   }
 
-  /* ── Student Mode dashboard / page view ─────────────────────────────── */
+  /* ── Simple Mode dashboard / page view ─────────────────────────────── */
   const assignmentsCard = CARD_BY_GROUP.assignments;
   const assignmentsEnabled = activeConfig.tools.assignments;
 
@@ -410,7 +410,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
               type="button"
               className={`cmc-student-navitem${settingsOpen ? ' cmc-student-navitem--active' : ''}`}
               aria-current={settingsOpen ? 'page' : undefined}
-              title="Student Mode settings — teachers only"
+              title="Simple Mode settings — teachers only"
               onClick={() => { closeDrawer(); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
             >
               <Settings aria-hidden="true" />
@@ -418,7 +418,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             </button>
           )}
         </nav>
-        <p className="cmc-student-sidebar-foot">Student Mode — a quiet place to learn.</p>
+        <p className="cmc-student-sidebar-foot">Simple Mode — a quiet place to learn.</p>
       </aside>
       {drawer && (
         <button
@@ -454,10 +454,10 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             type="button"
             className="cmc-student-brand"
             onClick={openDashboard}
-            aria-label="Student dashboard"
+            aria-label="Simple Mode dashboard"
           >
             <span className="cmc-student-brand-logo"><SpinLogo size={30} /></span>
-            CMC Student
+            CMC Simple
           </button>
           <span className="cmc-student-topbar-spacer" />
           {openRouteId && (
@@ -487,8 +487,8 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             <button
               type="button"
               className="cmc-student-iconbtn cmc-student-topbar-settings"
-              aria-label="Student Mode settings"
-              title="Student Mode settings — teachers only"
+              aria-label="Simple Mode settings"
+              title="Simple Mode settings — teachers only"
               aria-expanded={settingsOpen}
               onClick={() => { setDrawer(false); setSettingsOpen(true); if (openRouteId) openPage('home'); }}
             >
@@ -506,7 +506,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
             <div className="cmc-student-notice" role="status">
               <Lock aria-hidden="true" />
               <span>
-                That section is not part of Student Mode. Choose one of the cards below —
+                That section is not part of Simple Mode. Choose one of the cards below —
                 everything in the full website is still there in Standard Mode.
               </span>
             </div>
@@ -514,7 +514,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
 
           {settingsOpen && isTeacher && !openRouteId ? (
             /* ── Settings view (teachers only) — relocated from the dashboard ── */
-            <section className="cmc-student-settings" aria-label="Student Mode settings">
+            <section className="cmc-student-settings" aria-label="Simple Mode settings">
               <div className="cmc-student-settings-head">
                 <button type="button" className="cmc-student-btn" onClick={() => setSettingsOpen(false)}>
                   <ArrowLeft aria-hidden="true" />
@@ -524,7 +524,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                   <p className="cmc-student-eyebrow">Teachers only · verified staff</p>
                   <h1 className="cmc-student-page-title">Settings</h1>
                   <p className="cmc-student-page-sub">
-                    Control what students see in Student Mode on this device. Access to the
+                    Control what students see in Simple Mode on this device. Access to the
                     underlying pages still follows each student&rsquo;s own account.
                   </p>
                 </div>
@@ -554,7 +554,7 @@ export function StudentModeShell({ route, renderRoute, openPage }: StudentModeSh
                     <span className="cmc-student-welcome-avatar" aria-hidden="true">{initialsOf(session?.displayName, session?.email)}</span>
                   )}
                   <div className="cmc-student-welcome-text">
-                    <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Student Mode'}</h1>
+                    <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Simple Mode'}</h1>
                     <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
                     {todayLabel() && <span className="cmc-student-welcome-date">{todayLabel()}</span>}
                   </div>
@@ -926,10 +926,10 @@ function StudentModeTeacherPanel() {
   const destinations = studentSpaDestinations();
 
   return (
-    <section className="cmc-student-teacher" aria-label="Student Mode teacher settings">
-      <h2><ShieldCheck aria-hidden="true" />Student Mode settings</h2>
+    <section className="cmc-student-teacher" aria-label="Simple Mode teacher settings">
+      <h2><ShieldCheck aria-hidden="true" />Simple Mode settings</h2>
       <p>
-        Choose what students see in Student Mode on this device. Access to the full pages
+        Choose what students see in Simple Mode on this device. Access to the full pages
         still follows each student&rsquo;s account — this never unlocks teacher-only areas.
       </p>
       {(Object.keys(teacherConfig.tools) as StudentToolGroup[]).map((group) => (

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Student Mode shell — rendering tests for the distraction-free interface.
+// Simple Mode shell — rendering tests for the distraction-free interface.
 //
 // The shell is mounted inside the real StudentModeProvider + ProgressProvider
 // with the real auth (localStorage-backed). Sessions are simulated with the
@@ -78,16 +78,16 @@ describe('student dashboard', () => {
       expect(container.querySelector(`[aria-label="${title}"]`), title).toBeTruthy();
     }
     // Guests see the welcome hero, not a personal greeting.
-    expect(container.textContent).toContain('Welcome to Student Mode');
+    expect(container.textContent).toContain('Welcome to Simple Mode');
     // No teacher controls for guests.
-    expect(container.textContent).not.toContain('Student Mode settings');
+    expect(container.textContent).not.toContain('Simple Mode settings');
   });
 
-  it('auto-selects Student Mode for a verified student account', () => {
+  it('auto-selects Simple Mode for a verified student account', () => {
     seedSession('student');
     const { container } = mountShell('home');
     expect(container.textContent).toContain('Welcome back, Sok');
-    expect(container.textContent).not.toContain('Student Mode settings');
+    expect(container.textContent).not.toContain('Simple Mode settings');
     expect(container.querySelector('[aria-label="My Lessons"]')).toBeTruthy();
   });
 
@@ -154,7 +154,7 @@ describe('page view and blocked routes', () => {
   it('shows a notice instead of the page for non-student routes', () => {
     writeModePreference('student');
     const { container, renderRoute } = mountShell('users-admin');
-    expect(container.textContent).toContain('not part of Student Mode');
+    expect(container.textContent).toContain('not part of Simple Mode');
     expect(renderRoute).not.toHaveBeenCalled();
   });
 
@@ -222,11 +222,11 @@ describe('teacher configuration panel', () => {
     writeModePreference('student');
     const { container } = mountShell('home');
     // The settings panel is relocated to the Settings view: not on the dashboard.
-    expect(container.textContent).not.toContain('Student Mode settings');
-    const settingsBtn = container.querySelector('[aria-label="Student Mode settings"]');
+    expect(container.textContent).not.toContain('Simple Mode settings');
+    const settingsBtn = container.querySelector('[aria-label="Simple Mode settings"]');
     expect(settingsBtn, 'settings entry for verified teachers').toBeTruthy();
     fireEvent.click(settingsBtn!);
-    expect(container.textContent).toContain('Student Mode settings');
+    expect(container.textContent).toContain('Simple Mode settings');
     const switches = Array.from(container.querySelectorAll('[role="switch"]'));
     expect(switches.length).toBe(5);
     expect(switches.every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true);
@@ -245,10 +245,10 @@ describe('teacher configuration panel', () => {
   it('stays hidden for students and guests', () => {
     writeModePreference('student');
     const guest = mountShell('home');
-    expect(guest.container.textContent).not.toContain('Student Mode settings');
+    expect(guest.container.textContent).not.toContain('Simple Mode settings');
     cleanup();
     seedSession('student');
     const student = mountShell('home');
-    expect(student.container.textContent).not.toContain('Student Mode settings');
+    expect(student.container.textContent).not.toContain('Simple Mode settings');
   });
 });

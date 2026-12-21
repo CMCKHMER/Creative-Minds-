@@ -115,7 +115,7 @@ const TeacherToolsPage = lazy(() => retryImport(() => import('./components/Teach
 const CommandPalette = lazy(() => retryImport(() => import('./components/CommandPalette')).then(m => ({ default: m.CommandPalette })));
 const FirebaseDashboard = lazy(() => retryImport(() => import('./components/FirebaseDashboard')).then(m => ({ default: memo(m.FirebaseDashboard) })));
 const AdminUsersPanel = lazy(() => retryImport(() => import('./components/AdminUsersPanel')).then(m => ({ default: memo(m.AdminUsersPanel) })));
-// Student Mode shell — lazy: visitors of the standard site never download it.
+// Simple Mode shell — lazy: visitors of the standard site never download it.
 const StudentModeShell = lazy(() => retryImport(() => import('./student-mode/StudentModeShell')).then(m => ({ default: m.StudentModeShell })));
 
 const HOME_TITLE = typeof document !== 'undefined' ? document.title : '';
@@ -142,7 +142,7 @@ const LEARNING_SURFACE_ROUTES = new Set<string>([
 export function App() {
   return (
     <ProgressProvider>
-      {/* Student Mode sits above the shell but below progress, so the
+      {/* Simple Mode sits above the shell but below progress, so the
           dashboard can read the same XP / streak record. Mode switching
           never unmounts this provider — progress and auth survive it. */}
       <StudentModeProvider>
@@ -190,7 +190,7 @@ function AppBody() {
   // sees the misleading "Secure membership is not configured" gate even
   // though they're fully authenticated.
   const firebaseAuth = useFirebaseAuth();
-  // Student Mode — the simplified alternative interface. The provider reads
+  // Simple Mode — the simplified alternative interface. The provider reads
   // the same session/role system as everything else; when it is active the
   // shell below renders the student dashboard instead of the standard chrome.
   const studentMode = useStudentMode();
@@ -723,7 +723,7 @@ function AppBody() {
     </div>
   );
 
-  // ── Student Mode ────────────────────────────────────────────────
+  // ── Simple Mode ────────────────────────────────────────────────
   // The distraction-free alternative interface. While it is on, this shell
   // replaces the standard chrome (no sphere, no ticker, no floating
   // panels) but keeps every existing page component, its access gates and
@@ -808,7 +808,7 @@ function AppBody() {
   // LazyMount keeps what it gave the long page: a per-section error
   // boundary, a placeholder of about the right height while the chunk
   // downloads, and the section's anchor id.
-  // A `function` declaration (not an arrow const) so the Student Mode branch
+  // A `function` declaration (not an arrow const) so the Simple Mode branch
   // above can reference it — function declarations hoist to the top of the
   // component scope, arrows do not.
   function sectionBody(id: string): ReactNode {
