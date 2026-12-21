@@ -216,6 +216,7 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
 
 </style>
   <link rel="stylesheet" href="assets/css/cmc-utilities.css">
+  <link rel="stylesheet" href="./writecraft-academy.css">
 </head>
 <body>
 <script>CMC_GATE.guard('account', 'Sign up free to play WriteQuest.');</script>
@@ -232,11 +233,14 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
 <div id="particles" aria-hidden="true"></div>
 
 <!-- Header -->
-<header>
-  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+<header class="academy-header">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between academy-header-inner">
     <div class="flex items-center gap-3">
       <button id="backBtn" class="btn btn-ghost btn-sm hidden" onclick="goHome()" aria-label="Go back"><i class="fas fa-arrow-left"></i></button>
-      <span class="logo-text">WriteCraft</span>
+      <div>
+        <span class="logo-text">WriteCraft</span>
+        <span class="logo-caption">Writing Academy</span>
+      </div>
     </div>
     <div class="flex items-center gap-3">
       <span class="stat-badge stat-score"><i class="fas fa-coins"></i> <span id="scoreDisplay">0</span></span>
@@ -246,49 +250,218 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
 </header>
 
 <!-- Main -->
-<main class="max-w-5xl mx-auto px-4 py-8">
+<main class="max-w-5xl mx-auto px-4 py-8 academy-main">
 
   <!-- HOME -->
-  <div id="view-home" class="view active">
-    <div class="text-center mb-12">
-      <h1 class="text-4xl md:text-5xl font-black mb-4" style="line-height:1.15">Master the Art<br>of <span style="color:var(--accent-l)">Writing</span></h1>
-      <p class="text-lg max-w-xl mx-auto" style="color:var(--muted)">Improve your sentence structure, paragraph organization, and creative expression through interactive challenges.</p>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl mx-auto">
-      <div class="act-card c1" onclick="startActivity('sentence')" role="button" tabindex="0" aria-label="Sentence Builder">
-        <div class="act-icon"><i class="fas fa-font"></i></div>
-        <h3 class="text-lg font-bold mb-2">Sentence Builder</h3>
-        <p style="color:var(--muted);font-size:0.9rem;line-height:1.6" class="mb-4">Arrange scrambled words into well-structured sentences. Progress from simple to complex constructions.</p>
-        <div class="flex items-center justify-between">
-          <div class="diff-dots"><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot filled"></div></div>
-          <span class="text-sm font-semibold" style="color:var(--accent)"><i class="fas fa-play mr-1"></i>Start</span>
+  <div id="view-home" class="view active academy-home">
+    <section class="academy-hero" aria-labelledby="academyTitle">
+      <span class="hero-letter hero-letter-a" aria-hidden="true">A</span>
+      <span class="hero-letter hero-letter-b" aria-hidden="true">?</span>
+      <span class="hero-letter hero-letter-c" aria-hidden="true">✎</span>
+      <div class="academy-kicker">Creative Minds Writing Academy</div>
+      <h1 id="academyTitle" class="academy-title">WRITECRAFT</h1>
+      <p class="academy-subtitle">Master the Art of <span>Writing</span></p>
+      <div class="gold-underline" aria-hidden="true"></div>
+      <p class="academy-description">Improve your sentence structure, paragraph organization, and creative expression through interactive challenges.</p>
+      <div class="hero-chips" aria-label="Academy features">
+        <span>Learn by doing</span><span>Guided challenges</span><span>Creative freedom</span>
+      </div>
+    </section>
+
+    <div class="grid game-grid" aria-label="Choose your writing challenge">
+      <div class="act-card c1 game-panel" onclick="startActivity('sentence')" role="group" tabindex="0" aria-label="Sentence Builder — Golden Writing Workshop panel">
+        <div class="game-visual">
+          <svg class="mode-art" viewBox="0 0 360 280" role="img" aria-label="Floating letters, sentence blocks, and a golden quill on parchment">
+            <defs>
+              <linearGradient id="sentence-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2b2530"/><stop offset="1" stop-color="#111d2c"/></linearGradient>
+              <linearGradient id="sentence-paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0c9"/><stop offset="1" stop-color="#d9b976"/></linearGradient>
+              <radialGradient id="sentence-light"><stop stop-color="#ffd77a" stop-opacity=".42"/><stop offset="1" stop-color="#ffd77a" stop-opacity="0"/></radialGradient>
+              <filter id="sentence-glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="360" height="280" rx="18" fill="url(#sentence-bg)"/>
+            <circle cx="275" cy="48" r="115" fill="url(#sentence-light)"/>
+            <path d="M0 220 Q90 180 180 220 T360 205 V280 H0Z" fill="#0b1524" opacity=".65"/>
+            <g class="art-page" transform="rotate(-7 178 137)">
+              <rect x="67" y="43" width="220" height="178" rx="13" fill="#000" opacity=".22" transform="translate(5 8)"/>
+              <rect x="67" y="43" width="220" height="178" rx="13" fill="url(#sentence-paper)"/>
+              <rect x="79" y="55" width="196" height="154" rx="8" fill="none" stroke="#9d753c" stroke-opacity=".35"/>
+              <path d="M94 82 H260 M94 187 H235" stroke="#a37b41" stroke-opacity=".32" stroke-width="2"/>
+              <path d="M92 73 H130" stroke="#c18c36" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="art-float">
+              <rect x="91" y="105" width="54" height="30" rx="8" fill="#f8dfa0"/>
+              <text x="118" y="126" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" fill="#5d3d1c">The</text>
+              <rect x="151" y="105" width="48" height="30" rx="8" fill="#fff0c9"/>
+              <text x="175" y="126" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" fill="#5d3d1c">cat</text>
+              <rect x="205" y="105" width="48" height="30" rx="8" fill="#fff0c9"/>
+              <text x="229" y="126" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="700" fill="#5d3d1c">sat</text>
+            </g>
+            <g class="art-float"><g class="art-word" filter="url(#sentence-glow)">
+              <circle cx="55" cy="68" r="20" fill="#e7b34e" fill-opacity=".18" stroke="#ffd77a" stroke-opacity=".65"/>
+              <text x="55" y="76" text-anchor="middle" font-family="Georgia,serif" font-size="23" fill="#ffd77a">A</text>
+              <circle cx="303" cy="92" r="17" fill="#e7b34e" fill-opacity=".14" stroke="#ffd77a" stroke-opacity=".55"/>
+              <text x="303" y="99" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#ffd77a">B</text>
+            </g></g>
+            <g class="art-quill">
+              <path d="M274 206 Q264 135 315 60 Q323 112 274 206Z" fill="#f7d785"/>
+              <path d="M274 206 Q291 151 315 60" fill="none" stroke="#8f5c24" stroke-width="3" stroke-linecap="round"/>
+              <path d="M286 151 L306 112 M280 169 L300 139" stroke="#b47b31" stroke-width="2"/>
+              <path d="M273 205 L267 218" stroke="#ffd77a" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <path d="M237 218 H283 L277 244 H243Z" fill="#17283a" stroke="#e7b34e" stroke-opacity=".65"/>
+            <ellipse cx="260" cy="218" rx="23" ry="6" fill="#e7b34e" fill-opacity=".35"/>
+            <g fill="#ffd77a"><circle class="art-spark" cx="42" cy="152" r="2"/><circle class="art-spark" cx="318" cy="176" r="2"/><circle class="art-spark" cx="52" cy="213" r="1.5"/><circle class="art-spark" cx="292" cy="30" r="1.5"/></g>
+          </svg>
+          <span class="visual-caption">Golden writing workshop</span>
+        </div>
+        <div class="game-panel-body">
+          <div class="game-mode-label">Golden Writing Workshop</div>
+          <h3>Sentence Builder</h3>
+          <p>Arrange scrambled words into well-structured sentences. Progress from simple to complex constructions.</p>
+          <div class="game-meta">
+            <div class="difficulty-meter"><span>Difficulty</span><div class="diff-dots" aria-label="Difficulty 4 out of 4"><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot filled"></div></div></div>
+            <div><div class="mode-progress-copy"><span>Progress</span><strong id="modeProgress-sentence">Puzzle 1 of 12</strong></div><div class="mini-track" aria-hidden="true"><i id="modeProgressBar-sentence" style="width:8.333%"></i></div></div>
+          </div>
+          <div class="game-panel-footer"><span class="game-level">Levels 1–4 · 12 puzzles</span><button type="button" class="game-start" onclick="event.stopPropagation();startActivity('sentence')" aria-label="Start Sentence Builder">Start <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
         </div>
       </div>
-      <div class="act-card c2" onclick="startActivity('paragraph')" role="button" tabindex="0" aria-label="Paragraph Puzzle">
-        <div class="act-icon"><i class="fas fa-paragraph"></i></div>
-        <h3 class="text-lg font-bold mb-2">Paragraph Puzzle</h3>
-        <p style="color:var(--muted);font-size:0.9rem;line-height:1.6" class="mb-4">Put jumbled sentences in the right order to form coherent paragraphs. Learn logical flow and organization.</p>
-        <div class="flex items-center justify-between">
-          <div class="diff-dots"><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot"></div></div>
-          <span class="text-sm font-semibold" style="color:var(--success)"><i class="fas fa-play mr-1"></i>Start</span>
+
+      <div class="act-card c2 game-panel" onclick="startActivity('paragraph')" role="group" tabindex="0" aria-label="Paragraph Puzzle — The Story Architect panel">
+        <div class="game-visual">
+          <svg class="mode-art" viewBox="0 0 360 280" role="img" aria-label="Floating pages, connected paragraph blocks, and an open storybook">
+            <defs>
+              <linearGradient id="paragraph-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102d2d"/><stop offset="1" stop-color="#0b1b29"/></linearGradient>
+              <linearGradient id="paragraph-page" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7f5df"/><stop offset="1" stop-color="#9bc9a9"/></linearGradient>
+              <radialGradient id="paragraph-light"><stop stop-color="#8aefc7" stop-opacity=".28"/><stop offset="1" stop-color="#8aefc7" stop-opacity="0"/></radialGradient>
+              <filter id="paragraph-glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="360" height="280" rx="18" fill="url(#paragraph-bg)"/>
+            <circle cx="74" cy="62" r="120" fill="url(#paragraph-light)"/>
+            <path d="M32 212 Q180 172 328 212 V280 H32Z" fill="#081722" opacity=".65"/>
+            <g class="art-page" transform="rotate(8 265 82)">
+              <rect x="230" y="30" width="90" height="105" rx="8" fill="url(#paragraph-page)" opacity=".85"/>
+              <path d="M244 50 H304 M244 63 H296 M244 76 H306 M244 89 H286 M244 102 H300" stroke="#4f8d70" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+            </g>
+            <g class="art-float">
+              <rect x="40" y="50" width="76" height="30" rx="7" fill="#b8e7c9"/>
+              <path d="M51 61 H103 M51 70 H91" stroke="#4c8c6c" stroke-width="3" stroke-linecap="round"/>
+              <rect x="124" y="50" width="76" height="30" rx="7" fill="#d8f1d8"/>
+              <path d="M135 61 H187 M135 70 H177" stroke="#4c8c6c" stroke-width="3" stroke-linecap="round"/>
+              <path d="M116 65 H124" stroke="#8aefc7" stroke-width="3" filter="url(#paragraph-glow)"/>
+            </g>
+            <path d="M60 145 C115 115 160 178 218 139 S290 115 326 142" fill="none" stroke="#8aefc7" stroke-width="2" stroke-dasharray="5 7" opacity=".65" class="art-word"/>
+            <g class="art-page">
+              <path d="M60 210 Q112 181 176 207 V250 Q112 224 60 250Z" fill="#d8f1d8"/>
+              <path d="M176 207 Q238 181 300 210 V250 Q238 224 176 250Z" fill="#b8e7c9"/>
+              <path d="M176 207 V250" stroke="#5b9b79" stroke-width="3"/>
+              <path d="M78 217 Q116 202 158 216 M78 228 Q116 213 158 227 M194 216 Q234 202 278 217 M194 227 Q234 213 278 228" fill="none" stroke="#5b9b79" stroke-width="2" opacity=".55"/>
+            </g>
+            <g fill="#8aefc7" filter="url(#paragraph-glow)"><path class="art-spark" d="M203 30 l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/><path class="art-spark" d="M40 137 l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><circle class="art-spark" cx="310" cy="177" r="2.5"/></g>
+            <path d="M213 137 h18 v-12 h12 v12 h18 v18 h-12 v12 h-12 v-12 h-18Z" fill="none" stroke="#8aefc7" stroke-width="2" opacity=".55"/>
+          </svg>
+          <span class="visual-caption">The story architect</span>
+        </div>
+        <div class="game-panel-body">
+          <div class="game-mode-label">The Story Architect</div>
+          <h3>Paragraph Puzzle</h3>
+          <p>Put jumbled sentences in the right order to form coherent paragraphs. Learn logical flow and organization.</p>
+          <div class="game-meta">
+            <div class="difficulty-meter"><span>Difficulty</span><div class="diff-dots" aria-label="Difficulty 3 out of 4"><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot"></div></div></div>
+            <div><div class="mode-progress-copy"><span>Progress</span><strong id="modeProgress-paragraph">Puzzle 1 of 8</strong></div><div class="mini-track" aria-hidden="true"><i id="modeProgressBar-paragraph" style="width:12.5%"></i></div></div>
+          </div>
+          <div class="game-panel-footer"><span class="game-level">Levels 1–4 · 8 puzzles</span><button type="button" class="game-start" onclick="event.stopPropagation();startActivity('paragraph')" aria-label="Start Paragraph Puzzle">Start <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
         </div>
       </div>
-      <div class="act-card c3" onclick="startActivity('studio')" role="button" tabindex="0" aria-label="Creative Studio">
-        <div class="act-icon"><i class="fas fa-pen-fancy"></i></div>
-        <h3 class="text-lg font-bold mb-2">Creative Studio</h3>
-        <p style="color:var(--muted);font-size:0.9rem;line-height:1.6" class="mb-4">Write with guided prompts and structured templates. Get real-time feedback on your writing quality.</p>
-        <div class="flex items-center justify-between">
-          <div class="diff-dots"><div class="diff-dot filled"></div><div class="diff-dot"></div><div class="diff-dot"></div><div class="diff-dot"></div></div>
-          <span class="text-sm font-semibold" style="color:var(--info)"><i class="fas fa-play mr-1"></i>Start</span>
+
+      <div class="act-card c3 game-panel" onclick="startActivity('studio')" role="group" tabindex="0" aria-label="Creative Studio — The Imagination Room panel">
+        <div class="game-visual">
+          <svg class="mode-art" viewBox="0 0 360 280" role="img" aria-label="A magical writing desk, glowing manuscript, and floating creative ideas">
+            <defs>
+              <linearGradient id="studio-bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#182c50"/><stop offset="1" stop-color="#0a1728"/></linearGradient>
+              <linearGradient id="studio-paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eef4ff"/><stop offset="1" stop-color="#a9c8f4"/></linearGradient>
+              <radialGradient id="studio-light"><stop stop-color="#b4ceff" stop-opacity=".38"/><stop offset="1" stop-color="#75a7ff" stop-opacity="0"/></radialGradient>
+              <filter id="studio-glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="360" height="280" rx="18" fill="url(#studio-bg)"/>
+            <circle cx="276" cy="60" r="125" fill="url(#studio-light)"/>
+            <rect x="244" y="28" width="70" height="92" rx="35" fill="#0a1830" stroke="#75a7ff" stroke-opacity=".35"/>
+            <circle cx="282" cy="58" r="18" fill="#dce9ff" opacity=".85" filter="url(#studio-glow)"/>
+            <circle cx="289" cy="52" r="18" fill="#14294a"/>
+            <g fill="#b4ceff"><circle class="art-spark" cx="265" cy="40" r="1.5"/><circle class="art-spark" cx="298" cy="83" r="2"/><circle class="art-spark" cx="259" cy="92" r="1"/></g>
+            <path d="M0 205 H360 V280 H0Z" fill="#101e33"/>
+            <path d="M0 205 H360" stroke="#75a7ff" stroke-opacity=".35" stroke-width="3"/>
+            <g class="art-page">
+              <path d="M80 137 Q137 117 183 139 V211 Q137 189 80 211Z" fill="url(#studio-paper)" filter="url(#studio-glow)"/>
+              <path d="M183 139 Q229 117 280 137 V211 Q229 189 183 211Z" fill="url(#studio-paper)"/>
+              <path d="M183 139 V211" stroke="#6e96c9" stroke-width="2"/>
+              <path d="M96 148 Q137 135 169 148 M96 160 Q137 147 169 160 M96 172 Q137 159 169 172 M197 148 Q232 135 265 148 M197 160 Q232 147 265 160 M197 172 Q232 159 265 172" fill="none" stroke="#6e96c9" stroke-width="2" opacity=".65"/>
+            </g>
+            <g class="art-quill"><path d="M270 178 Q254 112 302 80 Q317 119 270 178Z" fill="#b4ceff"/><path d="M270 178 Q283 135 302 80" fill="none" stroke="#6e96c9" stroke-width="2"/><path d="M270 178 L265 190" stroke="#dce9ff" stroke-width="3" stroke-linecap="round"/></g>
+            <g class="art-float" filter="url(#studio-glow)">
+              <path d="M60 92 c0-15 20-15 20 0 0 8-5 10-5 17 h-10 c0-7-5-9-5-17Z" fill="#75a7ff" fill-opacity=".3" stroke="#b4ceff" stroke-width="2"/>
+              <path d="M63 113 h14 M65 118 h10" stroke="#b4ceff" stroke-width="2" stroke-linecap="round"/>
+              <path d="M70 44 v-10 M48 55 l-7-7 M92 55 l7-7 M70 34 v-8" stroke="#b4ceff" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g fill="#b4ceff" filter="url(#studio-glow)"><circle class="art-spark" cx="42" cy="164" r="2"/><circle class="art-spark" cx="318" cy="158" r="2"/><circle class="art-spark" cx="219" cy="60" r="1.5"/><circle class="art-spark" cx="40" cy="121" r="1.5"/></g>
+            <path d="M35 230 H325" stroke="#75a7ff" stroke-opacity=".18"/>
+          </svg>
+          <span class="visual-caption">The imagination room</span>
+        </div>
+        <div class="game-panel-body">
+          <div class="game-mode-label">The Imagination Room</div>
+          <h3>Creative Studio</h3>
+          <p>Write with guided prompts and structured templates. Get real-time feedback on your writing quality.</p>
+          <div class="game-meta">
+            <div class="difficulty-meter"><span>Difficulty</span><div class="diff-dots" aria-label="Difficulty 1 out of 4"><div class="diff-dot filled"></div><div class="diff-dot"></div><div class="diff-dot"></div><div class="diff-dot"></div></div></div>
+            <div><div class="mode-progress-copy"><span>Progress</span><strong id="modeProgress-studio">Prompt 1 of 5</strong></div><div class="mini-track" aria-hidden="true"><i id="modeProgressBar-studio" style="width:20%"></i></div></div>
+          </div>
+          <div class="game-panel-footer"><span class="game-level">4 categories · Guided templates</span><button type="button" class="game-start" onclick="event.stopPropagation();startActivity('studio')" aria-label="Start Creative Studio">Start <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
         </div>
       </div>
-      <div class="act-card c4" onclick="startActivity('wordpower')" role="button" tabindex="0" aria-label="Word Power">
-        <div class="act-icon"><i class="fas fa-bolt"></i></div>
-        <h3 class="text-lg font-bold mb-2">Word Power</h3>
-        <p style="color:var(--muted);font-size:0.9rem;line-height:1.6" class="mb-4">Replace weak, generic words with vivid, powerful alternatives. Strengthen your vocabulary and expression.</p>
-        <div class="flex items-center justify-between">
-          <div class="diff-dots"><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot"></div><div class="diff-dot"></div></div>
-          <span class="text-sm font-semibold" style="color:var(--error)"><i class="fas fa-play mr-1"></i>Start</span>
+
+      <div class="act-card c4 game-panel" onclick="startActivity('wordpower')" role="group" tabindex="0" aria-label="Word Power — The Vocabulary Forge panel">
+        <div class="game-visual">
+          <svg class="mode-art" viewBox="0 0 360 280" role="img" aria-label="Glowing vocabulary symbols, word transformations, and floating letter particles">
+            <defs>
+              <linearGradient id="word-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38232c"/><stop offset="1" stop-color="#111a29"/></linearGradient>
+              <radialGradient id="word-light"><stop stop-color="#ff9b8f" stop-opacity=".32"/><stop offset="1" stop-color="#c75450" stop-opacity="0"/></radialGradient>
+              <filter id="word-glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="360" height="280" rx="18" fill="url(#word-bg)"/>
+            <circle cx="180" cy="135" r="150" fill="url(#word-light)"/>
+            <path d="M0 224 Q180 184 360 224 V280 H0Z" fill="#0b1422" opacity=".7"/>
+            <g class="art-word" filter="url(#word-glow)">
+              <rect x="40" y="70" width="112" height="60" rx="14" fill="#c75450" fill-opacity=".16" stroke="#ff9b8f" stroke-opacity=".65"/>
+              <text x="96" y="112" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="#ffc0b5">good</text>
+              <path class="art-flow" d="M164 100 H204 M194 90 L204 100 194 110" fill="none" stroke="#ff9b8f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="214" y="70" width="106" height="60" rx="14" fill="#c75450" fill-opacity=".16" stroke="#ff9b8f" stroke-opacity=".65"/>
+              <text x="267" y="112" text-anchor="middle" font-family="Georgia,serif" font-size="25" fill="#ffc0b5">vivid</text>
+            </g>
+            <g class="art-float" filter="url(#word-glow)">
+              <circle cx="66" cy="40" r="23" fill="#c75450" fill-opacity=".18" stroke="#ff9b8f" stroke-opacity=".55"/>
+              <text x="66" y="49" text-anchor="middle" font-family="Georgia,serif" font-size="29" fill="#ffc0b5">a</text>
+              <circle cx="296" cy="40" r="19" fill="#c75450" fill-opacity=".18" stroke="#ff9b8f" stroke-opacity=".55"/>
+              <text x="296" y="48" text-anchor="middle" font-family="Georgia,serif" font-size="25" fill="#ffc0b5">?</text>
+            </g>
+            <g class="art-word" font-family="Georgia,serif" text-anchor="middle">
+              <text x="105" y="192" font-size="24" fill="#ff9b8f" opacity=".65">word</text>
+              <text x="180" y="218" font-size="30" fill="#ffc0b5">power</text>
+              <text x="265" y="192" font-size="24" fill="#ff9b8f" opacity=".65">meaning</text>
+            </g>
+            <g fill="#ffc0b5" filter="url(#word-glow)"><text class="art-spark" x="40" y="174" font-size="18">W</text><text class="art-spark" x="303" y="169" font-size="18">V</text><circle class="art-spark" cx="180" cy="40" r="2"/><circle class="art-spark" cx="218" cy="180" r="2"/><circle class="art-spark" cx="143" cy="60" r="1.5"/></g>
+            <path d="M60 239 H300" stroke="#ff9b8f" stroke-opacity=".25" stroke-width="2"/>
+          </svg>
+          <span class="visual-caption">The vocabulary forge</span>
+        </div>
+        <div class="game-panel-body">
+          <div class="game-mode-label">The Vocabulary Forge</div>
+          <h3>Word Power</h3>
+          <p>Replace weak, generic words with vivid, powerful alternatives. Strengthen your vocabulary and expression.</p>
+          <div class="game-meta">
+            <div class="difficulty-meter"><span>Difficulty</span><div class="diff-dots" aria-label="Difficulty 2 out of 4"><div class="diff-dot filled"></div><div class="diff-dot filled"></div><div class="diff-dot"></div><div class="diff-dot"></div></div></div>
+            <div><div class="mode-progress-copy"><span>Progress</span><strong id="modeProgress-wordpower">Challenge 1 of 10</strong></div><div class="mini-track" aria-hidden="true"><i id="modeProgressBar-wordpower" style="width:10%"></i></div></div>
+          </div>
+          <div class="game-panel-footer"><span class="game-level">10 challenges · Vocabulary</span><button type="button" class="game-start" onclick="event.stopPropagation();startActivity('wordpower')" aria-label="Start Word Power">Start <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
         </div>
       </div>
     </div>
@@ -507,6 +680,28 @@ function updateScoreDisplay() {
   document.getElementById('streakDisplay').textContent = state.streak;
 }
 
+/* Menu progress is a visual readout of the existing session indices.
+   It does not persist progress or alter scoring and puzzle behavior. */
+function updateAcademyProgress() {
+  const modes = [
+    { key:'sentence', index:state.sent.idx, total:sentencePuzzles.length, label:'Puzzle' },
+    { key:'paragraph', index:state.para.idx, total:paragraphPuzzles.length, label:'Puzzle' },
+    { key:'wordpower', index:state.wp.idx, total:wordPowerChallenges.length, label:'Challenge' }
+  ];
+  modes.forEach(mode => {
+    const label = document.getElementById('modeProgress-' + mode.key);
+    const bar = document.getElementById('modeProgressBar-' + mode.key);
+    if(label) label.textContent = `${mode.label} ${mode.index + 1} of ${mode.total}`;
+    if(bar) bar.style.width = `${Math.min(100, ((mode.index + 1) / mode.total) * 100)}%`;
+  });
+  const studioTotal = writingPrompts[state.studio.cat].length;
+  const studioIndex = state.studio.promptIdx % studioTotal;
+  const studioLabel = document.getElementById('modeProgress-studio');
+  const studioBar = document.getElementById('modeProgressBar-studio');
+  if(studioLabel) studioLabel.textContent = `Prompt ${studioIndex + 1} of ${studioTotal}`;
+  if(studioBar) studioBar.style.width = `${((studioIndex + 1) / studioTotal) * 100}%`;
+}
+
 /* ===== NAVIGATION ===== */
 function showView(name) {
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -527,6 +722,7 @@ function startActivity(type) {
 
 /* ===== SENTENCE BUILDER ===== */
 function renderSentence() {
+  updateAcademyProgress();
   const p = sentencePuzzles[state.sent.idx];
   const total = sentencePuzzles.length;
   document.getElementById('sentProgress').textContent = `Puzzle ${state.sent.idx+1} of ${total} — Level ${p.level}`;
@@ -644,6 +840,7 @@ function nextSentence() {
 
 /* ===== PARAGRAPH PUZZLE ===== */
 function renderParagraph() {
+  updateAcademyProgress();
   const p = paragraphPuzzles[state.para.idx];
   const total = paragraphPuzzles.length;
   document.getElementById('paraProgress').textContent = `Puzzle ${state.para.idx+1} of ${total} — Level ${p.level}`;
@@ -769,6 +966,7 @@ function nextParagraph() {
 
 /* ===== WORD POWER ===== */
 function renderWordPower() {
+  updateAcademyProgress();
   const ch = wordPowerChallenges[state.wp.idx];
   const total = wordPowerChallenges.length;
   document.getElementById('wpProgress').textContent = `Challenge ${state.wp.idx+1} of ${total}`;
@@ -870,6 +1068,7 @@ function nextWordPower() {
 
 /* ===== CREATIVE STUDIO ===== */
 function renderStudio() {
+  updateAcademyProgress();
   const cat = state.studio.cat;
   const prompts = writingPrompts[cat];
   const prompt = prompts[state.studio.promptIdx % prompts.length];
@@ -1168,15 +1367,19 @@ function wqToggleMute() {
   wqMuted = !wqMuted;
   try { localStorage.setItem('wq_mute', wqMuted ? '1' : '0'); } catch(e) {}
   var btn = document.getElementById('wqMuteBtn');
-  if (btn) btn.innerHTML = wqMuted ? '<i class="fas fa-volume-xmark"></i>' : '<i class="fas fa-volume-high"></i>';
+  if (btn) {
+    btn.textContent = wqMuted ? '×' : '♪';
+    btn.setAttribute('aria-label', wqMuted ? 'Unmute sounds' : 'Mute sounds');
+  }
   if (!wqMuted) wqSndClick();
 }
 
 function wqAddMuteButton() {
   var btn = document.createElement('button');
   btn.id = 'wqMuteBtn'; btn.className = 'wq-mute-btn';
-  btn.innerHTML = wqMuted ? '<i class="fas fa-volume-xmark"></i>' : '<i class="fas fa-volume-high"></i>';
+  btn.textContent = wqMuted ? '×' : '♪';
   btn.title = wqMuted ? 'Unmute sounds' : 'Mute sounds';
+  btn.setAttribute('aria-label', btn.title);
   btn.onclick = wqToggleMute;
   document.body.appendChild(btn);
 }
@@ -1203,10 +1406,13 @@ function createParticles() {
 function init() {
   createParticles();
   updateScoreDisplay();
+  updateAcademyProgress();
 
   // Keyboard support for activity cards
   document.querySelectorAll('.act-card').forEach(card => {
     card.addEventListener('keydown', e => {
+      // Let the native Start button handle its own keyboard activation.
+      if(e.target !== card) return;
       if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
     });
   });
@@ -1224,7 +1430,7 @@ document.addEventListener('DOMContentLoaded', function() { init(); wqAddMuteButt
 #cmc-share-fab-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);z-index:99995;background:#0d1930;color:#e2e8f0;border:1px solid rgba(56,189,248,.4);border-radius:999px;padding:9px 18px;font:600 13px 'Inter',system-ui,sans-serif;opacity:0;pointer-events:none;transition:.25s;max-width:92vw}
 #cmc-share-fab-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 @media print{#cmc-share-fab,#cmc-share-fab-panel,#cmc-share-fab-toast{display:none!important}}</style>
-<button id="cmc-share-fab" aria-label="Share this game with your class" aria-haspopup="true">📣</button>
+<button id="cmc-share-fab" aria-label="Share this game with your class" aria-haspopup="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"></circle><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="19" r="2.5"></circle><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"></path></svg></button>
 <div id="cmc-share-fab-panel" role="menu" aria-label="Share options">
   <div style="font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#67e8f9;padding:4px 8px 2px">Share with class</div>
   <button type="button" data-c="native">📱 Share…</button>
