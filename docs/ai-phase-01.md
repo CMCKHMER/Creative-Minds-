@@ -76,7 +76,7 @@ practice_attempts/{uid}/attempts/{attemptId}
 
 ## 4. The optional AI layer (Firebase AI Logic)
 
-Two features use a model, both **on demand only**:
+The original TOEFL layer has two features, both **on demand only**:
 
 | Feature | Where | What it adds |
 |---|---|---|
@@ -86,6 +86,11 @@ Two features use a model, both **on demand only**:
 Guards on both: one tap = one call, **10 per browser per day**, essay trimmed to
 2400 chars, audio capped at 5 MB, prompt forbids a new band ("Do not give a band
 or a score"), and neither button renders until App Check is configured.
+
+WriteCraft adds two more on-demand calls in §7: a writing second opinion and an
+uploaded-image description. They use the same App Check key, Firebase project,
+and shared daily cap. Neither call runs automatically, and the on-device tools
+remain available when either call is unavailable.
 
 ### Do I need to set anything up in Firebase? — yes, three things
 
@@ -236,3 +241,35 @@ same name). A teacher correcting themselves overwrites only their own review
   read-out is the next small piece.
 - The band is only as good as its rubric: it measures craft that can be counted,
   and a teacher remains the authority.
+
+## 7. WriteCraft Writing Studio
+
+`public/writequest.html` now has a separate **Writing Studio** with four tools:
+
+| Tool | What works without AI | Optional AI call |
+|---|---|---|
+| AI Writing Coach | Private word/sentence counts, strengths, and up to three next steps; never a TOEFL band | `askAboutWriting` in `public/assets/js/cmc-ai-logic.js` |
+| Grammar Detective | Conservative capitalization, agreement, article, spelling, repetition, spacing, and punctuation checks with exact replacements | None |
+| Picture-to-Story | Three original scenes, manual image preview and notes, and a structured story plan | `describePicture` for an uploaded image, only after a tap |
+| Writing Portfolio | Explicit save, read/edit/delete, per-student device storage, and JSON export | None |
+
+The pure engine is `public/assets/js/cmc-writecraft-engine.js`; the page controller
+is `public/assets/js/cmc-writecraft-page.js`. The original four game modes and
+Story Quest use the same page but do not call this controller's AI functions.
+
+Portfolio entries are capped at 60 pieces and 12,000 characters each. With a
+`cmc-student-uid`, they are stored under
+`cmc-writecraft-portfolio-v1:<encoded uid>` in `localStorage`. Without a usable
+UID, or when storage is blocked, the UI says **session only** and keeps entries
+only in memory for the visit. Uploaded images are previewed with an object URL
+and are not saved in the portfolio; only the student's notes and story are saved.
+JSON export happens only when the student chooses it.
+
+AI writing is trimmed to 2,400 characters, images to 5 MB, and both calls share
+the existing 10-use browser daily limit. Student text and image data leave the
+device only after the corresponding explicit AI button is pressed. Model output
+is labelled as a second opinion and can contain mistakes; it never replaces the
+student's draft or assigns a score.
+
+Regression coverage is in `src/tests/writeCraftTools.test.ts`, with the existing
+AI guards in `src/tests/aiLogic.test.ts`.

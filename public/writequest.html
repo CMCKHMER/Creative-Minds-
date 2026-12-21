@@ -218,7 +218,9 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
   <link rel="stylesheet" href="assets/css/cmc-utilities.css">
   <link rel="stylesheet" href="./writecraft-academy.css">
   <link rel="stylesheet" href="./writecraft-story-quest.css">
+  <link rel="stylesheet" href="./writecraft-tools.css">
   <script src="./writecraft-story-quest.js" defer></script>
+  <script type="module" src="./assets/js/cmc-writecraft-page.js"></script>
 </head>
 <body>
 <script>CMC_GATE.guard('account', 'Sign up free to play WriteQuest.');</script>
@@ -468,6 +470,47 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
       </div>
     </div>
 
+    <section class="wc-tools-launch" aria-labelledby="wc-tools-title">
+      <div class="wc-tools-heading">
+        <div>
+          <span class="wc-eyebrow">The Writing Studio</span>
+          <h2 id="wc-tools-title">Four ways to improve your writing</h2>
+          <p>Get a private first read, find common errors, turn a picture into a story, and keep your best drafts together.</p>
+        </div>
+        <span class="wc-portfolio-count" id="wc-portfolio-count">0 saved pieces</span>
+      </div>
+      <div class="wc-tool-grid">
+        <button type="button" class="wc-tool-card wc-tool-coach" data-wc-open="coach">
+          <span class="wc-tool-number">01</span>
+          <span class="wc-tool-icon" aria-hidden="true">✎</span>
+          <strong>AI Writing Coach</strong>
+          <span>Get specific feedback on your ideas, rhythm, and next step.</span>
+          <span class="wc-tool-link">Open the coach <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="wc-tool-card wc-tool-grammar" data-wc-open="grammar">
+          <span class="wc-tool-number">02</span>
+          <span class="wc-tool-icon" aria-hidden="true">✓</span>
+          <strong>Grammar Detective</strong>
+          <span>Find common grammar, spelling, and punctuation fixes.</span>
+          <span class="wc-tool-link">Inspect my writing <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="wc-tool-card wc-tool-picture" data-wc-open="picture">
+          <span class="wc-tool-number">03</span>
+          <span class="wc-tool-icon" aria-hidden="true">▧</span>
+          <strong>Picture-to-Story</strong>
+          <span>Use an original scene or your own image to plan a story.</span>
+          <span class="wc-tool-link">Choose a picture <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="wc-tool-card wc-tool-portfolio" data-wc-open="portfolio">
+          <span class="wc-tool-number">04</span>
+          <span class="wc-tool-icon" aria-hidden="true">▤</span>
+          <strong>Writing Portfolio</strong>
+          <span>Save, revisit, and export the writing you are proud of.</span>
+          <span class="wc-tool-link">Open my portfolio <span aria-hidden="true">→</span></span>
+        </button>
+      </div>
+    </section>
+
     <section class="story-quest-launch" aria-labelledby="story-quest-launch-title">
       <div class="story-quest-launch-art" aria-hidden="true">
         <svg viewBox="0 0 240 180" role="img">
@@ -645,6 +688,130 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
         </div>
       </section>
     </div>
+  </div>
+
+  <!-- AI WRITING COACH -->
+  <div id="view-coach" class="view wc-view" aria-labelledby="wc-coach-title">
+    <div class="wc-view-header">
+      <button type="button" class="wc-button wc-button-quiet" data-wc-home><span aria-hidden="true">←</span> Academy</button>
+      <div class="wc-view-title"><span class="wc-eyebrow">Writing Studio · 01</span><h2 id="wc-coach-title">AI Writing Coach</h2></div>
+      <span class="wc-mode-badge">Private first read</span>
+    </div>
+    <div class="wc-workspace">
+      <section class="wc-panel wc-editor-panel" aria-label="Writing coach editor">
+        <div class="wc-panel-heading"><h3>Your draft</h3><span id="coachDraftState">New draft</span></div>
+        <label class="wc-field" for="coachTitle"><span>Title</span><input id="coachTitle" type="text" maxlength="120" placeholder="Give your piece a name" autocomplete="off"></label>
+        <label class="wc-field" for="coachText"><span>Your writing</span><textarea id="coachText" maxlength="12000" placeholder="Start with what you see, what happens, and how the character feels…"></textarea></label>
+        <div class="wc-editor-meta"><span id="coachLiveStats">0 words · 0 sentences</span><span>Your text stays here until you ask for AI help</span></div>
+        <div class="wc-actions">
+          <button type="button" class="wc-button wc-button-primary" id="coachAnalyse">Read my writing</button>
+          <button type="button" class="wc-button wc-button-quiet" data-wc-open="grammar" data-wc-carry="coach">Grammar Detective</button>
+          <button type="button" class="wc-button wc-button-quiet" id="coachSave">Save to portfolio</button>
+        </div>
+      </section>
+      <aside class="wc-panel wc-feedback-panel" aria-label="Writing feedback">
+        <span class="wc-eyebrow">Coach's first read</span>
+        <h3>A useful next step, not a grade</h3>
+        <p class="wc-muted">This on-device read never assigns a TOEFL band. It stays available even when AI is off.</p>
+        <div id="coachFeedback" class="wc-feedback" aria-live="polite"><p>Write a few sentences, then choose “Read my writing”.</p></div>
+        <div class="wc-ai-box">
+          <div class="wc-ai-heading"><h4>Optional AI second opinion</h4><span id="coachAiBadge" class="wc-status-badge">Checking…</span></div>
+          <p id="coachAiStatus" class="wc-muted">Looking for the site's existing AI configuration…</p>
+          <button type="button" class="wc-button wc-button-ai" id="coachAiButton" hidden>Ask the AI coach</button>
+          <div id="coachAiResult" class="wc-ai-result" aria-live="polite" hidden></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- GRAMMAR DETECTIVE -->
+  <div id="view-grammar" class="view wc-view" aria-labelledby="wc-grammar-title">
+    <div class="wc-view-header">
+      <button type="button" class="wc-button wc-button-quiet" data-wc-home><span aria-hidden="true">←</span> Academy</button>
+      <div class="wc-view-title"><span class="wc-eyebrow">Writing Studio · 02</span><h2 id="wc-grammar-title">Grammar Detective</h2></div>
+      <span class="wc-mode-badge">Common-rule checks</span>
+    </div>
+    <div class="wc-workspace">
+      <section class="wc-panel wc-editor-panel" aria-label="Grammar editor">
+        <div class="wc-panel-heading"><h3>Inspect your writing</h3><span>Your original text is never overwritten until you apply a fix</span></div>
+        <label class="wc-field" for="grammarTitle"><span>Title</span><input id="grammarTitle" type="text" maxlength="120" placeholder="Give your piece a name" autocomplete="off"></label>
+        <label class="wc-field" for="grammarText"><span>Your writing</span><textarea id="grammarText" maxlength="12000" placeholder="Paste or write the sentences you want to check…"></textarea></label>
+        <div class="wc-editor-meta"><span id="grammarLiveStats">0 words · 0 sentences</span><span>Conservative checks — a teacher can still disagree</span></div>
+        <div class="wc-actions">
+          <button type="button" class="wc-button wc-button-primary" id="grammarCheck">Find grammar issues</button>
+          <button type="button" class="wc-button wc-button-quiet" id="grammarApplyAll" hidden>Apply all suggested fixes</button>
+          <button type="button" class="wc-button wc-button-quiet" id="grammarSave">Save to portfolio</button>
+        </div>
+      </section>
+      <aside class="wc-panel wc-feedback-panel" aria-label="Grammar findings">
+        <span class="wc-eyebrow">Detective notes</span>
+        <h3>What should change?</h3>
+        <p class="wc-muted">Each suggestion quotes the exact text and explains the rule. Uncertain meaning is left alone.</p>
+        <div id="grammarSummary" class="wc-feedback" aria-live="polite"><p>Choose “Find grammar issues” to inspect this draft.</p></div>
+        <div id="grammarIssues" class="wc-issue-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- PICTURE TO STORY -->
+  <div id="view-picture" class="view wc-view" aria-labelledby="wc-picture-title">
+    <div class="wc-view-header">
+      <button type="button" class="wc-button wc-button-quiet" data-wc-home><span aria-hidden="true">←</span> Academy</button>
+      <div class="wc-view-title"><span class="wc-eyebrow">Writing Studio · 03</span><h2 id="wc-picture-title">Picture-to-Story</h2></div>
+      <span class="wc-mode-badge">Look · plan · write</span>
+    </div>
+    <div class="wc-picture-layout">
+      <section class="wc-panel wc-picture-picker" aria-label="Choose a picture">
+        <div class="wc-panel-heading"><h3>Choose your scene</h3><span>Original illustrations</span></div>
+        <div class="wc-scene-grid">
+          <button type="button" class="wc-scene-button is-selected" data-wc-scene="market" aria-pressed="true"><img src="./images/writecraft/market.svg" alt="A fictional lantern-lit market at dusk" width="360" height="220"><span>Lantern Market</span></button>
+          <button type="button" class="wc-scene-button" data-wc-scene="garden" aria-pressed="false"><img src="./images/writecraft/garden.svg" alt="A fictional garden with a small pond and flowers" width="360" height="220"><span>Quiet Garden</span></button>
+          <button type="button" class="wc-scene-button" data-wc-scene="rain" aria-pressed="false"><img src="./images/writecraft/rain.svg" alt="A fictional rain shower over a riverside town" width="360" height="220"><span>Riverside Rain</span></button>
+        </div>
+        <label class="wc-upload" for="pictureFile"><span><strong>Use your own image</strong><small>JPG, PNG or WebP · up to 5 MB · preview stays on this device</small></span><span class="wc-button wc-button-quiet">Choose image</span><input id="pictureFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <div class="wc-picture-preview"><img id="pictureImage" alt="Selected picture preview" hidden><p id="picturePreviewText">Lantern Market is selected. You can also describe any image yourself.</p></div>
+        <p id="pictureFileStatus" class="wc-muted" role="status"></p>
+      </section>
+      <section class="wc-panel wc-picture-writing" aria-label="Picture story planner">
+        <div class="wc-panel-heading"><h3>Build your story</h3><span id="pictureWordTarget">35–80 words</span></div>
+        <label class="wc-field" for="pictureTitle"><span>Story title</span><input id="pictureTitle" type="text" maxlength="120" placeholder="The lantern at the market" autocomplete="off"></label>
+        <p id="picturePrompt" class="wc-picture-prompt"></p>
+        <label class="wc-field" for="pictureNotes"><span>What do you notice? <small>Optional — describe it yourself if AI is off</small></span><textarea id="pictureNotes" maxlength="2000" placeholder="Name the people, objects, colours, sounds, or movement you notice…"></textarea></label>
+        <div class="wc-ai-box wc-picture-ai">
+          <div class="wc-ai-heading"><h4>Optional image description</h4><span id="pictureAiBadge" class="wc-status-badge">Checking…</span></div>
+          <p id="pictureAiStatus" class="wc-muted">AI description is not required to write a story.</p>
+          <button type="button" class="wc-button wc-button-ai" id="pictureAiButton" hidden>Describe my uploaded image</button>
+          <div id="pictureAiResult" class="wc-ai-result" aria-live="polite" hidden></div>
+        </div>
+        <ol id="pictureGuide" class="wc-story-guide"></ol>
+        <label class="wc-field" for="pictureText"><span>Your story</span><textarea id="pictureText" maxlength="12000" placeholder="Use the picture as your starting point…"></textarea></label>
+        <div class="wc-editor-meta"><span id="pictureLiveStats">0 words · 0 sentences</span><span>Upload is not saved to your portfolio</span></div>
+        <div class="wc-actions">
+          <button type="button" class="wc-button wc-button-quiet" data-wc-open="coach" data-wc-carry="picture">Coach this story</button>
+          <button type="button" class="wc-button wc-button-quiet" data-wc-open="grammar" data-wc-carry="picture">Grammar Detective</button>
+          <button type="button" class="wc-button wc-button-primary" id="pictureSave">Save story</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- WRITING PORTFOLIO -->
+  <div id="view-portfolio" class="view wc-view" aria-labelledby="wc-portfolio-title">
+    <div class="wc-view-header">
+      <button type="button" class="wc-button wc-button-quiet" data-wc-home><span aria-hidden="true">←</span> Academy</button>
+      <div class="wc-view-title"><span class="wc-eyebrow">Writing Studio · 04</span><h2 id="wc-portfolio-title">Writing Portfolio</h2></div>
+      <span class="wc-mode-badge">Your saved drafts</span>
+    </div>
+    <section class="wc-panel wc-portfolio-panel" aria-label="Saved writing">
+      <div class="wc-portfolio-toolbar">
+        <div><span class="wc-eyebrow">Your collection</span><h3>Pieces you chose to keep</h3></div>
+        <button type="button" class="wc-button wc-button-quiet" id="portfolioExport">Export portfolio JSON</button>
+      </div>
+      <div id="portfolioStats" class="wc-portfolio-stats"></div>
+      <p id="portfolioSaveStatus" class="wc-muted" role="status">Loading your portfolio…</p>
+      <p class="wc-muted">Nothing is saved automatically. Choose “Save to portfolio” when you want to keep a draft.</p>
+      <div id="portfolioList" class="wc-portfolio-list"></div>
+    </section>
   </div>
 
 </main>
