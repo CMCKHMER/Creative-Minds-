@@ -4,10 +4,13 @@ import {
   countWords,
   detectGrammar,
   normalisePortfolioEntry,
+  normaliseWeeklySubmission,
   parsePortfolio,
   pictureStoryGuide,
   portfolioSummary,
   splitSentences,
+  weeklySubmissionFileName,
+  weeklySubmissionText,
   WRITECRAFT_MAX_ENTRIES,
   WRITECRAFT_MAX_TEXT,
 } from './cmc-writecraft-engine.js';
@@ -37,7 +40,7 @@ const SCENES = {
 };
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const CATEGORY_LABEL = { coach: 'Coach draft', grammar: 'Grammar draft', picture: 'Picture story' };
+const CATEGORY_LABEL = { coach: 'Coach draft', grammar: 'Grammar draft', picture: 'Picture story', weekly: 'Weekly writing' };
 const state = {
   drafts: {
     coach: { title: '', text: '', entryId: '' },
@@ -61,6 +64,9 @@ const state = {
   aiBusy: false,
   aiRemaining: 10,
   idCounter: 0,
+  weekly: {
+    name: '', schoolId: '', date: '', writing: '', entryId: '', uid: '',
+  },
 };
 
 function byId(id) { return document.getElementById(id); }
@@ -307,6 +313,27 @@ function studentUid() {
   try { return String(window.localStorage.getItem('cmc-student-uid') || '').trim(); }
   catch { state.storageMode = 'session'; return ''; }
 }
+function weeklyNameFromSession() {
+  try {
+    return String((window.CMC_NG && window.CMC_NG.get && window.CMC_NG.get())
+      || window.localStorage.getItem('cmc-student-name') || '').trim().slice(0, 120);
+  } catch { return ''; }
+}
+function resetWeeklyForStudent(uid) {
+  state.weekly.name = weeklyNameFromSession();
+  state.weekly.schoolId = '';
+  state.weekly.date = localDateValue();
+  state.weekly.writing = '';
+  state.weekly.entryId = '';
+  state.weekly.uid = uid;
+  syncWeeklyFields();
+  setWeeklyStatus('Weekly form ready for this student.');
+}
+function handlePortfolioAuthChange() {
+  const uid = studentUid();
+  if (state.weekly.uid !== uid) resetWeeklyForStudent(uid);
+  loadPortfolio(true);
+}
 function loadPortfolio(force = false) {
   const uid = studentUid();
   const nextKey = uid ? `cmc-writecraft-portfolio-v1:${encodeURIComponent(uid)}` : '';
@@ -385,7 +412,7 @@ function renderPortfolio() {
   if (!state.portfolio.length) {
     const empty = make('div', 'wc-portfolio-empty');
     empty.appendChild(make('strong', '', 'Your portfolio is ready for its first draft'));
-    empty.appendChild(document.createTextNode('Save from the coach, Grammar Detective, or Picture-to-Story. Nothing is saved automatically.'));
+    empty.appendChild(document.createTextNode('Save from the coach, Grammar Detective, Picture-to-Story, or the weekly form above. Nothing is saved automatically.'));
     list.appendChild(empty);
     return;
   }
@@ -394,7 +421,10 @@ function renderPortfolio() {
     const head = make('div', 'wc-portfolio-entry-head');
     const copy = make('div');
     copy.appendChild(make('h4', '', entry.title));
-    copy.appendChild(make('p', 'wc-portfolio-entry-meta', `${countWords(entry.text)} words · updated ${formatDate(entry.updatedAt)}`));
+    const meta = entry.category === 'weekly'
+      ? `${countWords(entry.text)} words · ${entry.studentName || 'Student'} · School ID ${entry.schoolId || 'not provided'} · ${entry.writingDate || 'date unavailable'} · saved locally`
+      : `${countWords(entry.text)} words · updated ${formatDate(entry.updatedAt)}`;
+    copy.appendChild(make('p', 'wc-portfolio-entry-meta', meta));
     head.appendChild(copy);
     head.appendChild(make('span', 'wc-portfolio-category', CATEGORY_LABEL[entry.category] || entry.category));
     article.appendChild(head);
@@ -409,16 +439,20 @@ function renderPortfolio() {
       full.hidden = !full.hidden;
       read.textContent = full.hidden ? 'Read full piece' : 'Hide full piece';
     });
-    const edit = make('button', 'wc-button wc-button-quiet', 'Open in editor');
+    const edit = make('button', 'wc-button wc-button-quiet', entry.category === 'weekly' ? 'Edit weekly entry' : 'Open in editor');
     edit.type = 'button';
     edit.addEventListener('click', () => openPortfolioEntry(entry));
-    const coach = make('button', 'wc-button wc-button-quiet', 'Use in coach');
-    coach.type = 'button';
-    coach.addEventListener('click', () => openEntryInCoach(entry));
+    actions.append(read, edit);
+    if (entry.category !== 'weekly') {
+      const coach = make('button', 'wc-button wc-button-quiet', 'Use in coach');
+      coach.type = 'button';
+      coach.addEventListener('click', () => openEntryInCoach(entry));
+      actions.append(coach);
+    }
     const remove = make('button', 'wc-button wc-button-quiet wc-danger', 'Delete');
     remove.type = 'button';
     remove.addEventListener('click', () => deletePortfolioEntry(entry.id));
-    actions.append(read, edit, coach, remove);
+    actions.append(remove);
     article.appendChild(actions);
     list.appendChild(article);
   });
@@ -473,6 +507,10 @@ function saveDraft(tool) {
 }
 function openPortfolioEntry(entry) {
   state.grammarIssues = [];
+  if (entry.category === 'weekly') {
+    openWeeklyEntry(entry);
+    return;
+  }
   const draft = draftFor(entry.category);
   draft.title = entry.title;
   draft.text = entry.text;
@@ -495,6 +533,10 @@ function openPortfolioEntry(entry) {
   openTool(entry.category);
 }
 function openEntryInCoach(entry) {
+  if (entry.category === 'weekly') {
+    openWeeklyEntry(entry);
+    return;
+  }
   const draft = draftFor('coach');
   draft.title = entry.title;
   draft.text = entry.text;
@@ -509,6 +551,7 @@ function deletePortfolioEntry(id) {
   if (!entry || !window.confirm(`Delete “${entry.title}” from your portfolio?`)) return;
   state.portfolio = state.portfolio.filter((item) => item.id !== id);
   Object.values(state.drafts).forEach((draft) => { if (draft.entryId === id) draft.entryId = ''; });
+  if (state.weekly.entryId === id) state.weekly.entryId = '';
   persistPortfolio();
   notify('Piece deleted from this portfolio.', 'success');
 }
@@ -524,6 +567,166 @@ function exportPortfolio() {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   notify('Portfolio downloaded as JSON.', 'success');
+}
+
+function localDateValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function syncWeeklyFields() {
+  const fields = {
+    weeklyName: state.weekly.name,
+    weeklySchoolId: state.weekly.schoolId,
+    weeklyDate: state.weekly.date,
+    weeklyText: state.weekly.writing,
+  };
+  Object.entries(fields).forEach(([id, value]) => {
+    const field = byId(id);
+    if (field && field.value !== value) field.value = value;
+  });
+  const words = countWords(state.weekly.writing);
+  setText('weeklyStats', `${words} word${words === 1 ? '' : 's'}`);
+}
+
+function setWeeklyStatus(message, type = '') {
+  const status = byId('weeklyStatus');
+  if (!status) return;
+  status.textContent = message;
+  status.classList.toggle('is-error', type === 'error');
+  status.classList.toggle('is-success', type === 'success');
+}
+
+function weeklyValuesFromFields() {
+  return {
+    name: byId('weeklyName') ? byId('weeklyName').value : state.weekly.name,
+    schoolId: byId('weeklySchoolId') ? byId('weeklySchoolId').value : state.weekly.schoolId,
+    date: byId('weeklyDate') ? byId('weeklyDate').value : state.weekly.date,
+    writing: byId('weeklyText') ? byId('weeklyText').value : state.weekly.writing,
+  };
+}
+
+function markWeeklyChanged() {
+  setWeeklyStatus('Unsaved weekly changes.');
+}
+
+function updateWeeklyFromFields() {
+  const next = weeklyValuesFromFields();
+  const changed = Object.keys(next).some((key) => state.weekly[key] !== next[key]);
+  Object.assign(state.weekly, next);
+  if (changed) markWeeklyChanged();
+  syncWeeklyFields();
+  return normaliseWeeklySubmission(next);
+}
+
+function weeklyErrorMessage(errors) {
+  const messages = {
+    name: 'Enter your name.',
+    'name-too-long': 'Keep your name under 120 characters.',
+    schoolId: 'Enter your school ID.',
+    'schoolId-too-long': 'Keep your school ID under 100 characters.',
+    date: 'Choose a valid date.',
+    writing: 'Type your weekly writing.',
+    'writing-too-long': 'Keep the weekly writing under 12,000 characters.',
+  };
+  return errors.map((error) => messages[error]).filter(Boolean).join(' ') || 'Complete all four fields.';
+}
+
+function saveWeeklyEntry() {
+  const result = updateWeeklyFromFields();
+  if (!result.ok) {
+    setWeeklyStatus(weeklyErrorMessage(result.errors), 'error');
+    return null;
+  }
+  const weekly = state.weekly;
+  const existing = weekly.entryId ? state.portfolio.find((entry) => entry.id === weekly.entryId) : null;
+  if (!existing && state.portfolio.length >= WRITECRAFT_MAX_ENTRIES) {
+    setWeeklyStatus(`Your portfolio is full (${WRITECRAFT_MAX_ENTRIES} pieces). Delete one before saving another.`, 'error');
+    return null;
+  }
+  const now = new Date().toISOString();
+  const entry = normalisePortfolioEntry({
+    id: existing ? existing.id : makeId(),
+    title: `Weekly writing — ${result.value.date}`,
+    text: result.value.writing,
+    category: 'weekly',
+    studentName: result.value.name,
+    schoolId: result.value.schoolId,
+    writingDate: result.value.date,
+    createdAt: existing ? existing.createdAt : now,
+    updatedAt: now,
+  });
+  if (!entry) {
+    setWeeklyStatus('This weekly entry could not be saved. Check the fields and try again.', 'error');
+    return null;
+  }
+  if (existing) state.portfolio = state.portfolio.map((item) => item.id === existing.id ? entry : item);
+  else state.portfolio.unshift(entry);
+  state.portfolio = state.portfolio.slice(0, WRITECRAFT_MAX_ENTRIES);
+  weekly.entryId = entry.id;
+  persistPortfolio();
+  return { entry, input: result.value };
+}
+
+function downloadWeeklyText() {
+  const result = updateWeeklyFromFields();
+  if (!result.ok) {
+    setWeeklyStatus(weeklyErrorMessage(result.errors), 'error');
+    return;
+  }
+  const text = weeklySubmissionText(result.value);
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = weeklySubmissionFileName(result.value, state.weekly.entryId || 'draft');
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setWeeklyStatus('Plain-text file downloaded. Give it to your teacher; no Drive upload was attempted.', 'success');
+}
+
+function openWeeklyEntry(entry) {
+  state.weekly.name = entry.studentName || '';
+  state.weekly.schoolId = entry.schoolId || '';
+  state.weekly.date = entry.writingDate || '';
+  state.weekly.writing = entry.text;
+  state.weekly.entryId = entry.id;
+  syncWeeklyFields();
+  setWeeklyStatus('Editing this weekly portfolio entry. Save locally or download the plain text; Drive submission is not enabled.');
+  openTool('portfolio');
+}
+
+function bindWeeklyForm() {
+  const form = byId('weeklyForm');
+  if (!form) return;
+  ['weeklyName', 'weeklySchoolId', 'weeklyDate', 'weeklyText'].forEach((id) => {
+    const field = byId(id);
+    if (!field) return;
+    field.addEventListener('input', updateWeeklyFromFields);
+    field.addEventListener('change', updateWeeklyFromFields);
+  });
+  const text = byId('weeklyText');
+  const blockPaste = (event) => {
+    event.preventDefault();
+    setWeeklyStatus('Paste is blocked here. Type your weekly writing yourself.', 'error');
+  };
+  if (text) {
+    text.addEventListener('paste', blockPaste);
+    text.addEventListener('beforeinput', (event) => {
+      if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') blockPaste(event);
+    });
+    text.addEventListener('drop', blockPaste);
+  }
+  // The weekly form is local-only: Enter must not trigger a network submission.
+  form.addEventListener('submit', (event) => event.preventDefault());
+  byId('weeklySave').addEventListener('click', () => {
+    if (saveWeeklyEntry()) setWeeklyStatus('Saved to your portfolio only. Nothing was uploaded.', 'success');
+  });
+  byId('weeklyDownload').addEventListener('click', downloadWeeklyText);
 }
 
 function carryDraft(source, target) {
@@ -750,6 +953,11 @@ function init() {
   byId('coachAiButton').addEventListener('click', askCoach);
   byId('pictureAiButton').addEventListener('click', describePicture);
   byId('portfolioExport').addEventListener('click', exportPortfolio);
+  state.weekly.uid = studentUid();
+  state.weekly.date = localDateValue();
+  state.weekly.name = weeklyNameFromSession();
+  bindWeeklyForm();
+  syncWeeklyFields();
   loadPortfolio();
   selectScene('market', false);
   state.drafts.picture.notes = SCENES.market.notes;
@@ -758,9 +966,9 @@ function init() {
   renderPictureGuide();
   renderPicturePreview();
   updateAiUi();
-  document.addEventListener('cmc-auth-changed', () => loadPortfolio(true));
+  document.addEventListener('cmc-auth-changed', handlePortfolioAuthChange);
   window.addEventListener('storage', (event) => {
-    if (event.key === 'cmc-student-uid' || (state.storageKey && event.key === state.storageKey)) loadPortfolio(true);
+    if (event.key === 'cmc-student-uid' || (state.storageKey && event.key === state.storageKey)) handlePortfolioAuthChange();
   });
 }
 

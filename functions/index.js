@@ -45,9 +45,60 @@ const {
   buildHomeworkExports,
   parseHomeworkRow,
 } = require('./lib/homeworkExport.cjs');
+const {
+  normaliseWeeklySubmission,
+  getDriveAccessToken,
+  uploadWeeklyToDrive,
+} = require('./lib/writeCraftSubmission.cjs');
 
 initializeApp();
 const db = getFirestore();
+
+// Student-owned weekly writing is uploaded only after a verified CMC token.
+// Drive credentials come from Cloud Functions Application Default Credentials;
+// the folder is shared with the function's service account during setup.
+exports.submitWriteCraftWeekly = onRequest(
+  { region: 'us-central1', cors: true, maxInstances: 10 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'method-not-allowed' });
+      return;
+    }
+    const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
+    if (!match) {
+      res.status(401).json({ ok: false, error: 'unauthenticated' });
+      return;
+    }
+    try {
+      await getAuth().verifyIdToken(match[1], true);
+    } catch {
+      res.status(401).json({ ok: false, error: 'unauthenticated' });
+      return;
+    }
+
+    const validation = normaliseWeeklySubmission(req.body);
+    const rawSubmissionId = String(req.body?.submissionId || '').trim();
+    const submissionId = rawSubmissionId.slice(0, 100);
+    if (!validation.ok || !submissionId || rawSubmissionId.length > 100) {
+      res.status(400).json({ ok: false, error: 'invalid-submission', fields: validation.errors });
+      return;
+    }
+
+    try {
+      const accessToken = await getDriveAccessToken();
+      const file = await uploadWeeklyToDrive({ input: req.body, submissionId, accessToken });
+      res.status(200).json({ ok: true, file });
+    } catch (error) {
+      // Do not log student text or return Google response bodies to the browser.
+      console.warn('[writecraft-weekly] Drive upload failed:', error?.code || error?.status || 'unknown');
+      res.status(503).json({
+        ok: false,
+        error: 'drive-unavailable',
+        message: 'The writing is saved on this device, but Drive is unavailable. Download the plain text and give it to your teacher.',
+      });
+    }
+  },
+);
 
 const WEEK_LIMIT = 1000; // same cap as the client's week-window query
 
