@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v155';  // v155: Test Security notice now also shows in teacher preview (cmc-shared.js module 6) — purge so clients fetch the updated shared script (biweek pages also bumped to ?v=3).
+const CACHE_VERSION = 'cmc-v156';  // v156: Screenshot-attempt detection + integrity recording (cmc-shared.js module 6) — purge so clients fetch the updated shared script (biweek pages bumped to ?v=4).
+// v155: Test Security notice now also shows in teacher preview (cmc-shared.js module 6) — purge so clients fetch the updated shared script (biweek pages also bumped to ?v=3).
 // v154: Refresh the installed app after the Google popup auth fix.
 // v153: Purge stale offline caches after static content cleanup.
 // v151: Teacher Command Center navigation guard.

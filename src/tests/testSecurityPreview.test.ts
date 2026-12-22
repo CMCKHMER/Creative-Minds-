@@ -48,15 +48,15 @@ describe('Test Security notice in teacher preview', () => {
   });
 
   it('ships the updated shared script instead of a stale cache copy', () => {
-    expect(serviceWorker).toContain("const CACHE_VERSION = 'cmc-v155'");
+    expect(serviceWorker).toContain("const CACHE_VERSION = 'cmc-v156'");
     const withShared = biweekHtml.filter((file) =>
       readFileSync(file, 'utf8').includes('cmc-shared.js'),
     );
     expect(withShared.length).toBeGreaterThan(0);
     for (const file of withShared) {
       const html = readFileSync(file, 'utf8');
-      expect(html, file).not.toContain('cmc-shared.js?v=2');
-      expect(html, file).toContain('cmc-shared.js?v=3');
+      expect(html, file).not.toContain('cmc-shared.js?v=3');
+      expect(html, file).toContain('cmc-shared.js?v=4');
     }
   });
 
