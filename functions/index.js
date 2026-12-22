@@ -47,15 +47,64 @@ const {
   parseHomeworkRow,
 } = require('./lib/homeworkExport.cjs');
 const {
+  DEFAULT_DRIVE_FOLDER_ID,
   normaliseWeeklySubmission,
   hasVerifiedStudentEmail,
   getDriveAccessToken,
   uploadWeeklyToDrive,
 } = require('./lib/writeCraftSubmission.cjs');
+const {
+  normaliseEmail,
+  isQualifiedInviteOwner,
+  hashInviteToken,
+  newInviteToken,
+  findAllowedInvite,
+} = require('./lib/writeCraftInvite.cjs');
 
 initializeApp();
 const db = getFirestore();
 const googleDriveOAuth = defineSecret('GOOGLE_DRIVE_OAUTH');
+const WRITE_CRAFT_INVITE_COLLECTION = 'writecraft_invites';
+
+async function verifiedWriteCraftCaller(req) {
+  const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
+  if (!match) return { status: 401, error: 'unauthenticated' };
+  let decoded;
+  try {
+    decoded = await getAuth().verifyIdToken(match[1], true);
+  } catch {
+    return { status: 401, error: 'unauthenticated' };
+  }
+  if (!hasVerifiedStudentEmail(decoded)) {
+    return { status: 403, error: 'email-verification-required' };
+  }
+  return { decoded };
+}
+
+function sendWriteCraftCallerError(res, result) {
+  res.status(result.status).json({ ok: false, error: result.error });
+}
+
+async function allowedWriteCraftInvite(token, caller) {
+  return findAllowedInvite({
+    token,
+    caller,
+    loadInvite: async (hash) => {
+      const snapshot = await db.collection(WRITE_CRAFT_INVITE_COLLECTION).doc(hash).get();
+      return snapshot.exists ? snapshot.data() : null;
+    },
+  });
+}
+
+function writeCraftInviteError(res, error, fallbackStatus = 503) {
+  if (error?.code === 'invite-invalid') {
+    res.status(403).json({ ok: false, error: 'invite-invalid' });
+    return;
+  }
+  // Never log the raw invite token, student writing, or Google response bodies.
+  console.warn('[writecraft-invite] request failed:', error?.code || 'unknown');
+  res.status(fallbackStatus).json({ ok: false, error: 'invite-unavailable' });
+}
 
 // Student-owned weekly writing is uploaded only after a verified CMC token.
 // The teacher-owned OAuth secret is used when configured; ADC remains available
@@ -67,24 +116,14 @@ exports.submitWriteCraftWeekly = onRequest(
       res.status(405).json({ ok: false, error: 'method-not-allowed' });
       return;
     }
-    const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
-    if (!match) {
-      res.status(401).json({ ok: false, error: 'unauthenticated' });
+    const auth = await verifiedWriteCraftCaller(req);
+    if (!auth.decoded) {
+      sendWriteCraftCallerError(res, auth);
       return;
     }
-    let decoded;
-    try {
-      decoded = await getAuth().verifyIdToken(match[1], true);
-    } catch {
-      res.status(401).json({ ok: false, error: 'unauthenticated' });
-      return;
-    }
+    const decoded = auth.decoded;
     // Never trust a browser-written verification flag. Accept the standard
     // Firebase claim or the same server-minted legacy claim as CMC_GATE.
-    if (!hasVerifiedStudentEmail(decoded)) {
-      res.status(403).json({ ok: false, error: 'email-verification-required' });
-      return;
-    }
 
     const validation = normaliseWeeklySubmission(req.body);
     const rawSubmissionId = String(req.body?.submissionId || '').trim();
@@ -94,9 +133,26 @@ exports.submitWriteCraftWeekly = onRequest(
       return;
     }
 
+    const inviteToken = String(req.body?.inviteToken || '').trim();
+    if (!inviteToken) {
+      res.status(403).json({ ok: false, error: 'invite-required' });
+      return;
+    }
+    let invite;
+    try {
+      invite = await allowedWriteCraftInvite(inviteToken, decoded);
+    } catch (error) {
+      writeCraftInviteError(res, error, 503);
+      return;
+    }
+    if (!invite) {
+      res.status(403).json({ ok: false, error: 'invite-required' });
+      return;
+    }
+
     try {
       const accessToken = await getDriveAccessToken();
-      const file = await uploadWeeklyToDrive({ input: req.body, submissionId, accessToken });
+      const file = await uploadWeeklyToDrive({ input: validation.value, submissionId, accessToken });
       res.status(200).json({ ok: true, file });
     } catch (error) {
       // Do not log student text or return Google response bodies to the browser.
@@ -107,6 +163,83 @@ exports.submitWriteCraftWeekly = onRequest(
         message: 'The writing is saved on this device, but Drive is unavailable. Download the plain text and give it to your teacher.',
       });
     }
+  },
+);
+
+// Qualified teachers/admins create a unique link for one student CMC email.
+// The raw token is returned only to that authorized caller; Firestore stores
+// only its hash, and the default-deny rules keep the collection private.
+exports.createWriteCraftInvite = onRequest(
+  { region: 'us-central1', cors: true, maxInstances: 5 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'method-not-allowed' });
+      return;
+    }
+    const auth = await verifiedWriteCraftCaller(req);
+    if (!auth.decoded) {
+      sendWriteCraftCallerError(res, auth);
+      return;
+    }
+    const caller = auth.decoded;
+    if (!isQualifiedInviteOwner(caller)) {
+      res.status(403).json({ ok: false, error: 'permission-denied' });
+      return;
+    }
+    const studentEmail = normaliseEmail(req.body?.studentEmail);
+    if (!studentEmail) {
+      res.status(400).json({ ok: false, error: 'invalid-student-email' });
+      return;
+    }
+    try {
+      const inviteToken = newInviteToken();
+      const record = {
+        ownerUid: String(caller.uid || '').trim(),
+        ownerEmail: normaliseEmail(caller.email),
+        studentEmail,
+        folderId: DEFAULT_DRIVE_FOLDER_ID,
+        active: true,
+        createdAt: FieldValue.serverTimestamp(),
+      };
+      await db.collection(WRITE_CRAFT_INVITE_COLLECTION).doc(hashInviteToken(inviteToken)).set(record);
+      res.status(201).json({ ok: true, inviteToken });
+    } catch (error) {
+      console.warn('[writecraft-invite] create failed:', error?.code || 'unknown');
+      res.status(503).json({ ok: false, error: 'invite-create-failed' });
+    }
+  },
+);
+
+// The browser uses this only to decide whether to reveal the upload control.
+// Submission performs the same check again, so hiding the button is not the
+// security boundary. A valid link is bound to the caller's verified email.
+exports.writeCraftInviteAccess = onRequest(
+  { region: 'us-central1', cors: true, maxInstances: 10 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'method-not-allowed' });
+      return;
+    }
+    const auth = await verifiedWriteCraftCaller(req);
+    if (!auth.decoded) {
+      sendWriteCraftCallerError(res, auth);
+      return;
+    }
+    const caller = auth.decoded;
+    const canCreateInvite = isQualifiedInviteOwner(caller);
+    const inviteToken = String(req.body?.inviteToken || '').trim();
+    let canUpload = false;
+    if (inviteToken) {
+      try {
+        canUpload = Boolean(await allowedWriteCraftInvite(inviteToken, caller));
+      } catch (error) {
+        if (error?.code !== 'invite-invalid') {
+          writeCraftInviteError(res, error, 503);
+          return;
+        }
+      }
+    }
+    res.status(200).json({ ok: true, canCreateInvite, canUpload });
   },
 );
 

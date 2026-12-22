@@ -211,6 +211,21 @@ describe('student-owned weekly portfolio submissions', () => {
     expect(controller).toContain("byId('weeklyDownload').addEventListener('click', downloadWeeklyText)");
     expect(controller).not.toContain('protectWritingField(');
   });
+
+  it('keeps Drive upload hidden until a qualified, email-bound invite is validated', () => {
+    expect(page).toMatch(/id="weeklySubmit"[^>]*\bhidden\b/);
+    expect(page).toMatch(/id="weeklyInvitePanel"[^>]*\bhidden\b/);
+    for (const id of ['weeklyInvitePanel', 'weeklyInviteStudentEmail', 'weeklyInviteCreate', 'weeklyInviteLink', 'weeklyInviteCopy', 'weeklyDriveAccess']) {
+      expect(page).toContain(`id="${id}"`);
+    }
+    expect(controller).toContain('writeCraftInviteAccess');
+    expect(controller).toContain('createWriteCraftInvite');
+    expect(controller).toContain('submit.hidden = !state.weeklyInviteAllowed');
+    expect(controller).toContain('if (!state.weeklyInviteAllowed || !state.weeklyInviteToken)');
+    expect(controller).toContain('inviteToken: state.weeklyInviteToken');
+    expect(controller).toContain('studentEmail');
+    expect(controller).not.toContain('RyMam1976@gmail.com');
+  });
 });
 
 describe('WriteCraft page wiring', () => {

@@ -41,6 +41,9 @@ const SCENES = {
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const WRITECRAFT_SUBMISSION_URL = 'https://us-central1-creative-minds-cambodia.cloudfunctions.net/submitWriteCraftWeekly';
+const WRITECRAFT_INVITE_ACCESS_URL = 'https://us-central1-creative-minds-cambodia.cloudfunctions.net/writeCraftInviteAccess';
+const WRITECRAFT_INVITE_CREATE_URL = 'https://us-central1-creative-minds-cambodia.cloudfunctions.net/createWriteCraftInvite';
+const WRITECRAFT_INVITE_STORAGE_KEY = 'cmc-writecraft-invite-token';
 const CATEGORY_LABEL = { coach: 'Coach draft', grammar: 'Grammar draft', picture: 'Picture story', weekly: 'Weekly writing' };
 const state = {
   drafts: {
@@ -69,6 +72,10 @@ const state = {
     name: '', schoolId: '', date: '', writing: '', entryId: '', uid: '',
   },
   weeklySubmitting: false,
+  weeklyInviteToken: '',
+  weeklyInviteAllowed: false,
+  weeklyCanCreateInvite: false,
+  weeklyInviteBusy: false,
   writingPasteProtected: false,
 };
 
@@ -336,6 +343,7 @@ function handlePortfolioAuthChange() {
   const uid = studentUid();
   if (state.weekly.uid !== uid) resetWeeklyForStudent(uid);
   loadPortfolio(true);
+  void refreshWeeklyInviteAccess();
 }
 function loadPortfolio(force = false) {
   const uid = studentUid();
@@ -713,6 +721,122 @@ function usableWeeklySession(session) {
   return Boolean(session && session.signedIn && session.token && session.uid && !session.isExpired);
 }
 
+function inviteTokenFromUrl() {
+  try {
+    return String(new URLSearchParams(window.location.search).get('writecraftInvite') || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function storedInviteToken() {
+  try { return String(window.sessionStorage.getItem(WRITECRAFT_INVITE_STORAGE_KEY) || '').trim(); }
+  catch { return ''; }
+}
+
+function rememberInviteToken(token) {
+  if (!token) return;
+  try { window.sessionStorage.setItem(WRITECRAFT_INVITE_STORAGE_KEY, token); } catch { /* session-only fallback */ }
+}
+
+function updateWeeklyInviteUi() {
+  const submit = byId('weeklySubmit');
+  if (submit) submit.hidden = !state.weeklyInviteAllowed;
+  const panel = byId('weeklyInvitePanel');
+  if (panel) panel.hidden = !state.weeklyCanCreateInvite;
+  const access = byId('weeklyDriveAccess');
+  if (access) {
+    access.hidden = state.weeklyInviteAllowed;
+    if (!state.weeklyInviteAllowed) {
+      access.textContent = state.weeklyInviteToken
+        ? 'This invite link is not valid for your CMC email. Ask your teacher for a new link.'
+        : 'Drive upload is available only through a valid teacher/admin invite link.';
+    }
+  }
+}
+
+async function refreshWeeklyInviteAccessRequest() {
+  const requestedToken = state.weeklyInviteToken;
+  const token = await weeklyIdToken();
+  if (!token) {
+    if (requestedToken === state.weeklyInviteToken) {
+      state.weeklyInviteAllowed = false;
+      state.weeklyCanCreateInvite = false;
+      updateWeeklyInviteUi();
+    }
+    return;
+  }
+  try {
+    const response = await window.fetch(WRITECRAFT_INVITE_ACCESS_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestedToken ? { inviteToken: requestedToken } : {}),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload || payload.ok !== true) throw new Error('invite-access-failed');
+    if (requestedToken !== state.weeklyInviteToken) return;
+    state.weeklyCanCreateInvite = payload.canCreateInvite === true;
+    state.weeklyInviteAllowed = Boolean(requestedToken && payload.canUpload === true);
+  } catch {
+    if (requestedToken === state.weeklyInviteToken) {
+      // Fail closed: a network or validation failure never reveals upload.
+      state.weeklyInviteAllowed = false;
+      state.weeklyCanCreateInvite = false;
+    }
+  } finally {
+    if (requestedToken === state.weeklyInviteToken) updateWeeklyInviteUi();
+  }
+}
+
+let weeklyInviteRefreshPromise = null;
+let weeklyInviteRefreshQueued = false;
+
+function refreshWeeklyInviteAccess() {
+  if (weeklyInviteRefreshPromise) {
+    weeklyInviteRefreshQueued = true;
+    return weeklyInviteRefreshPromise;
+  }
+  weeklyInviteRefreshPromise = (async () => {
+    try {
+      await refreshWeeklyInviteAccessRequest();
+    } catch {
+      state.weeklyInviteAllowed = false;
+      state.weeklyCanCreateInvite = false;
+      updateWeeklyInviteUi();
+    }
+  })().finally(() => {
+    weeklyInviteRefreshPromise = null;
+    if (weeklyInviteRefreshQueued) {
+      weeklyInviteRefreshQueued = false;
+      void refreshWeeklyInviteAccess();
+    }
+  });
+  return weeklyInviteRefreshPromise;
+}
+
+function initialiseWeeklyInvite() {
+  const fromUrl = inviteTokenFromUrl();
+  state.weeklyInviteToken = fromUrl || storedInviteToken() || '';
+  if (fromUrl) rememberInviteToken(fromUrl);
+  updateWeeklyInviteUi();
+  const refresh = refreshWeeklyInviteAccess();
+  if (fromUrl) {
+    // Remove the bearer-like token from the address bar only after validation.
+    void refresh.finally(() => {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('writecraftInvite');
+        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      } catch { /* the token remains in session storage */ }
+    });
+  } else {
+    void refresh;
+  }
+}
+
 function refreshWeeklySession() {
   return new Promise((resolve) => {
     const gate = window.CMC_GATE;
@@ -751,6 +875,7 @@ function setWeeklySubmissionBusy(busy) {
   }
   const form = byId('weeklyForm');
   if (form) form.setAttribute('aria-busy', String(busy));
+  if (!busy) updateWeeklyInviteUi();
 }
 
 async function postWeeklySubmission(token, input, submissionId) {
@@ -760,7 +885,7 @@ async function postWeeklySubmission(token, input, submissionId) {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ ...input, submissionId }),
+    body: JSON.stringify({ ...input, submissionId, inviteToken: state.weeklyInviteToken }),
   });
   let payload = null;
   try { payload = await response.json(); } catch { payload = null; }
@@ -789,6 +914,11 @@ function showWeeklyDriveSuccess(file) {
 
 async function submitWeeklyEntry() {
   if (state.weeklySubmitting) return;
+  if (!state.weeklyInviteAllowed || !state.weeklyInviteToken) {
+    updateWeeklyInviteUi();
+    setWeeklyStatus('Drive upload requires a valid teacher/admin invite link. You can still save locally or download plain text.', 'error');
+    return;
+  }
   // Save first so an expired session or a Drive outage never discards the
   // student's work. The explicit download button remains a separate fallback.
   const saved = saveWeeklyEntry();
@@ -799,7 +929,7 @@ async function submitWeeklyEntry() {
   try {
     let token = await weeklyIdToken();
     if (!token) {
-      setWeeklyStatus('Saved to your portfolio. Sign in with a verified CMC account to submit to Drive; you can still download the plain text.', 'error');
+      setWeeklyStatus('Saved to your portfolio. Sign in with the CMC email used for your invite to submit to Drive; you can still download the plain text.', 'error');
       return;
     }
     setWeeklyStatus('Submitting your weekly writing to Google Drive…');
@@ -815,10 +945,85 @@ async function submitWeeklyEntry() {
       file = await postWeeklySubmission(refreshed.token, input, entry.id);
     }
     showWeeklyDriveSuccess(file);
-  } catch {
-    setWeeklyStatus('Saved to your portfolio, but Drive submission failed. Download the plain text and give it to your teacher.', 'error');
+  } catch (error) {
+    if (error && error.status === 403) {
+      state.weeklyInviteAllowed = false;
+      updateWeeklyInviteUi();
+      setWeeklyStatus('This invite link is not valid for your CMC email. Save locally or download plain text instead.', 'error');
+    } else {
+      setWeeklyStatus('Saved to your portfolio, but Drive submission failed. Download the plain text and give it to your teacher.', 'error');
+    }
   } finally {
     setWeeklySubmissionBusy(false);
+  }
+}
+
+async function createWeeklyInvite() {
+  if (state.weeklyInviteBusy || !state.weeklyCanCreateInvite) return;
+  const emailField = byId('weeklyInviteStudentEmail');
+  const studentEmail = String((emailField && emailField.value) || '').trim();
+  if (!/^[^\s@]+@[^\s@]+$/.test(studentEmail)) {
+    setWeeklyStatus('Enter the student’s CMC email before creating an invite link.', 'error');
+    return;
+  }
+  state.weeklyInviteBusy = true;
+  const button = byId('weeklyInviteCreate');
+  if (button) button.disabled = true;
+  setWeeklyStatus('Creating a unique student invite link…');
+  try {
+    const token = await weeklyIdToken();
+    if (!token) {
+      setWeeklyStatus('Sign in with the qualified teacher/admin CMC account to create an invite link.', 'error');
+      return;
+    }
+    const response = await window.fetch(WRITECRAFT_INVITE_CREATE_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ studentEmail }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload || payload.ok !== true || typeof payload.inviteToken !== 'string') {
+      throw new Error('invite-create-failed');
+    }
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('writecraftInvite', payload.inviteToken);
+    const link = byId('weeklyInviteLink');
+    if (link) {
+      link.value = url.href;
+      link.hidden = false;
+    }
+    const copy = byId('weeklyInviteCopy');
+    if (copy) copy.hidden = false;
+    setWeeklyStatus('Unique invite link created. Share it only with the student’s CMC account.', 'success');
+  } catch {
+    setWeeklyStatus('The invite link could not be created. Check your teacher/admin sign-in and try again.', 'error');
+  } finally {
+    state.weeklyInviteBusy = false;
+    if (button) button.disabled = false;
+  }
+}
+
+async function copyWeeklyInviteLink() {
+  const field = byId('weeklyInviteLink');
+  if (!field || !field.value) return;
+  try {
+    if (window.navigator.clipboard && typeof window.navigator.clipboard.writeText === 'function') {
+      await window.navigator.clipboard.writeText(field.value);
+    } else {
+      field.focus();
+      field.select();
+      document.execCommand('copy');
+    }
+    setWeeklyStatus('Invite link copied. Share it only with the invited student.', 'success');
+  } catch {
+    field.focus();
+    field.select();
+    setWeeklyStatus('Select and copy the invite link manually.', 'error');
   }
 }
 
@@ -847,6 +1052,10 @@ function bindWeeklyForm() {
     if (saveWeeklyEntry()) setWeeklyStatus('Saved to your portfolio only. Nothing was uploaded.', 'success');
   });
   byId('weeklyDownload').addEventListener('click', downloadWeeklyText);
+  const createInvite = byId('weeklyInviteCreate');
+  if (createInvite) createInvite.addEventListener('click', createWeeklyInvite);
+  const copyInvite = byId('weeklyInviteCopy');
+  if (copyInvite) copyInvite.addEventListener('click', copyWeeklyInviteLink);
 }
 
 function carryDraft(source, target) {
@@ -1108,6 +1317,7 @@ function init() {
   state.weekly.name = weeklyNameFromSession();
   bindWeeklyForm();
   syncWeeklyFields();
+  initialiseWeeklyInvite();
   loadPortfolio();
   selectScene('market', false);
   state.drafts.picture.notes = SCENES.market.notes;
