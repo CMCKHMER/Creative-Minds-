@@ -37,6 +37,7 @@ const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onRequest } = require('firebase-functions/v2/https');
+const { defineSecret } = require('firebase-functions/params');
 const { isEligibleLegacyAccount } = require('./lib/legacyAccountAccess.cjs');
 const { rewardForVerifiedCompletion, validWalletBalance } = require('./lib/starDust.cjs');
 const { computeTickerStats, weekStartMs } = require('./lib/aggregate.cjs');
@@ -47,18 +48,20 @@ const {
 } = require('./lib/homeworkExport.cjs');
 const {
   normaliseWeeklySubmission,
+  hasVerifiedStudentEmail,
   getDriveAccessToken,
   uploadWeeklyToDrive,
 } = require('./lib/writeCraftSubmission.cjs');
 
 initializeApp();
 const db = getFirestore();
+const googleDriveOAuth = defineSecret('GOOGLE_DRIVE_OAUTH');
 
 // Student-owned weekly writing is uploaded only after a verified CMC token.
-// Drive credentials come from Cloud Functions Application Default Credentials;
-// the folder is shared with the function's service account during setup.
+// The teacher-owned OAuth secret is used when configured; ADC remains available
+// for a shared-drive deployment. A My Drive folder link alone grants no access.
 exports.submitWriteCraftWeekly = onRequest(
-  { region: 'us-central1', cors: true, maxInstances: 10 },
+  { region: 'us-central1', cors: true, maxInstances: 10, secrets: [googleDriveOAuth] },
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ ok: false, error: 'method-not-allowed' });
@@ -69,10 +72,17 @@ exports.submitWriteCraftWeekly = onRequest(
       res.status(401).json({ ok: false, error: 'unauthenticated' });
       return;
     }
+    let decoded;
     try {
-      await getAuth().verifyIdToken(match[1], true);
+      decoded = await getAuth().verifyIdToken(match[1], true);
     } catch {
       res.status(401).json({ ok: false, error: 'unauthenticated' });
+      return;
+    }
+    // Never trust a browser-written verification flag. Accept the standard
+    // Firebase claim or the same server-minted legacy claim as CMC_GATE.
+    if (!hasVerifiedStudentEmail(decoded)) {
+      res.status(403).json({ ok: false, error: 'email-verification-required' });
       return;
     }
 

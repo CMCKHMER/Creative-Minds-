@@ -735,7 +735,7 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
       <section class="wc-panel wc-editor-panel" aria-label="Grammar editor">
         <div class="wc-panel-heading"><h3>Inspect your writing</h3><span>Your original text is never overwritten until you apply a fix</span></div>
         <label class="wc-field" for="grammarTitle"><span>Title</span><input id="grammarTitle" type="text" maxlength="120" placeholder="Give your piece a name" autocomplete="off"></label>
-        <label class="wc-field" for="grammarText"><span>Your writing</span><textarea id="grammarText" maxlength="12000" placeholder="Paste or write the sentences you want to check…"></textarea></label>
+        <label class="wc-field" for="grammarText"><span>Your writing</span><textarea id="grammarText" maxlength="12000" placeholder="Type the sentences you want to check…"></textarea></label>
         <div class="wc-editor-meta"><span id="grammarLiveStats">0 words · 0 sentences</span><span>Conservative checks — a teacher can still disagree</span></div>
         <div class="wc-actions">
           <button type="button" class="wc-button wc-button-primary" id="grammarCheck">Find grammar issues</button>
@@ -807,7 +807,7 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
         <div><span class="wc-eyebrow">Weekly writing</span><h3 id="weekly-title">Create your own portfolio entry</h3></div>
         <span>Type your own writing</span>
       </div>
-      <p class="wc-muted">Enter your name, school ID and date, then type this week’s writing. Paste is blocked in the writing box. Save the entry locally or download a plain-text record for your teacher; Drive submission is not enabled in this version.</p>
+      <p class="wc-muted">Enter your name, school ID and date, then type this week’s writing. Paste and drop are blocked in WriteCraft writing fields. Save locally or download a plain-text record for your teacher, or choose <strong>Submit to Drive</strong> to send it with your verified CMC account. If Drive is unavailable, your local copy and download remain available.</p>
       <form id="weeklyForm" novalidate>
         <div class="wc-weekly-meta">
           <label class="wc-field" for="weeklyName"><span>Your name</span><input id="weeklyName" name="name" type="text" maxlength="120" autocomplete="name" required></label>
@@ -815,10 +815,11 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
           <label class="wc-field" for="weeklyDate"><span>Date</span><input id="weeklyDate" name="date" type="date" required></label>
         </div>
         <label class="wc-field wc-weekly-writing-field" for="weeklyText"><span>Weekly writing <small>Paste is blocked — type your own text</small></span><textarea id="weeklyText" name="writing" maxlength="12000" placeholder="Type this week’s writing here…" required></textarea></label>
-        <div class="wc-editor-meta"><span id="weeklyStats">0 words</span><span>Nothing is saved or sent automatically</span></div>
-        <p id="weeklyStatus" class="wc-muted" role="status" aria-live="polite">Complete all four fields, then choose what you want to do.</p>
+        <div class="wc-editor-meta"><span id="weeklyStats">0 words</span><span>Nothing is sent until you choose Submit to Drive</span></div>
+        <p id="weeklyStatus" class="wc-muted" role="status" aria-live="polite">Complete all four fields, then save, download, or submit to Drive.</p>
         <div class="wc-actions wc-weekly-actions">
-          <button type="button" class="wc-button wc-button-primary" id="weeklySave">Save to portfolio only</button>
+          <button type="submit" class="wc-button wc-button-primary" id="weeklySubmit">Submit to Drive</button>
+          <button type="button" class="wc-button wc-button-quiet" id="weeklySave">Save to portfolio only</button>
           <button type="button" class="wc-button wc-button-quiet" id="weeklyDownload">Download plain text</button>
         </div>
       </form>
