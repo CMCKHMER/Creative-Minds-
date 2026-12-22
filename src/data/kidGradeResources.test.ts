@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KID_GRADE_RESOURCES } from './kidGradeResources';
 
@@ -10,6 +10,22 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid11?.materials[0]).toMatchObject({ id: 'kid-11-rfc3-syllabus', kind: 'Course syllabus' });
     expect(kidGradeHubSource).toContain('data-kid-syllabus-card={isSyllabus ?');
     expect(kidGradeHubSource).toContain('bg-[#2b101d] hover:border-rose-200/55 hover:bg-[#351323]');
+  });
+
+  it('highlights the syllabus on the Kid 12 card with a light-blue surface', () => {
+    const kid12 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 12);
+    expect(kid12?.materials[0]).toMatchObject({
+      id: 'kid-12-rfc3-syllabus',
+      kind: 'Course syllabus',
+      title: 'Reading Future Create 3B · Course Syllabus',
+      href: './rfc3/kid12-reading-future-create-3b-syllabus.pdf',
+    });
+    // The syllabus sits first on the card, ahead of the Unit 9 homework.
+    expect(kid12?.materials[1]?.id).toBe('kid-12-homework-u9-hw1');
+    expect(kidGradeHubSource).toContain("const isKid12Syllabus = isSyllabus && resource.grade === 12;");
+    expect(kidGradeHubSource).toContain('border-sky-300/70 bg-sky-100 hover:border-sky-200 hover:bg-sky-50');
+    // The supplied PDF actually ships on the site.
+    expect(existsSync('public/rfc3/kid12-reading-future-create-3b-syllabus.pdf')).toBe(true);
   });
 
   it('has one clearly identified space for every grade from 5 through 12', () => {
@@ -198,7 +214,7 @@ describe('Kid Program grade resource pathway', () => {
     const related = kid12?.materials.find((material) => material.id === 'kid-12-homework-u9-hw1');
     const practice = kid12?.materials.find((material) => material.id === 'kid-12-homework-u9-hw2');
     expect(kid12?.status).toBe('available');
-    expect(kid12?.materials).toHaveLength(6);
+    expect(kid12?.materials).toHaveLength(7); // syllabus + six homework sheets
     expect(smart).toMatchObject({ href: './rfc2/unit9-smart-glasses-hw.html', drillSlug: 'unit9-smart-glasses-hw.html', shareDoc: 'hw-kid6-u9-hw1', hideUntilShared: true });
     expect(related).toMatchObject({ href: './rfc3/unit9-related-homework.html', drillSlug: 'unit9-related-homework.html', shareDoc: 'hw-kid12-u9-hw1', hideUntilShared: true });
     expect(practice).toMatchObject({ href: './rfc3/unit9-reading-vocab-practice.html', drillSlug: 'unit9-reading-vocab-practice.html', shareDoc: 'hw-kid12-u9-hw2', hideUntilShared: true });

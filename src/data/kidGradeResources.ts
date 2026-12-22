@@ -467,11 +467,20 @@ const kid11Resources: KidGradeMaterial[] = [
   },
 ];
 
-// Kid 12 — Unit 9 related sheets and the four supplied Unit 9–11 KID12 PDFs.
-// Each PDF is a separate standalone assignment with its own share gate and
-// drill slug. The teacher master answer keys are included in the HTML pages
-// behind the verified-teacher preview gate, just like the Kid 11 homework.
+// Kid 12 — Reading Future Create 3B syllabus (Units 9–16, supplied PDF in
+// public/rfc3/, shown first on the card just like Kid 11's syllabus), then
+// the Unit 9 related sheets and the four supplied Unit 9–11 KID12 PDFs.
+// Each homework PDF is a separate standalone assignment with its own share
+// gate and drill slug. The teacher master answer keys are included in the
+// HTML pages behind the verified-teacher preview gate, just like Kid 11.
 const kid12Resources: KidGradeMaterial[] = [
+  {
+    id: 'kid-12-rfc3-syllabus',
+    title: 'Reading Future Create 3B · Course Syllabus',
+    kind: 'Course syllabus',
+    description: 'Eight-page course plan for Units 9–16 with clickable Drive folders for writing, listening, reading, speaking, grammar, and mock-test resources.',
+    href: './rfc3/kid12-reading-future-create-3b-syllabus.pdf',
+  },
   {
     id: 'kid-12-homework-u9-hw1',
     title: 'Unit 9 Related Homework — Cloze, Morphology & Sentences',
