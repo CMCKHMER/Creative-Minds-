@@ -460,14 +460,26 @@
    *   - PUBLIC invite pages (?invite= links, CMC_INVITE_OK): the notice is
    *     shown over the student-invite.js entry card automatically and the
    *     proctor arms the moment student-invite.js lifts its form lock
-   *     (Start pressed) — zero changes needed in student-invite.js. Teacher
-   *     preview pages and signed-out visitors (sign-up card) are untouched.
+   *     (Start pressed) — zero changes needed in student-invite.js. Signed-out
+   *     visitors (sign-up card) are untouched.
+   *   - TEACHER PREVIEW (private preview renders + verified teachers on
+   *     public sealed pages): the same notice is shown labelled as a
+   *     preview, with NO proctoring armed, so teachers know students must
+   *     agree to it — and can warn their class — before testing.
    *
    * Violations tracked: window_switch (tab hidden / blur / window.open),
-   * fullscreen_exit, screenshot (PrintScreen, Win+Shift+S, Cmd+Shift+3/4/5,
-   * Ctrl+P), copy_paste (copy/cut/paste/selection/drag + shortcuts),
+   * fullscreen_exit, screenshot (PrintScreen keydown+keyup, Win+Shift+S,
+   * Cmd+Shift+3–6 incl. the Ctrl clipboard variants, Ctrl+P / beforeprint),
+   * copy_paste (copy/cut/paste/selection/drag + shortcuts),
    * right_click (context menu). Counts live on CMC_TEST_SECURITY.integrity
-   * and .strikes.
+   * and .strikes, and are merged into the submission's integrity map (see
+   * §7b) so the teacher sees them after the test.
+   *
+   * Honest limit: no web page can BLOCK an OS/device screenshot or an
+   * external recording (phone camera, another app, a second screen) — the
+   * browser never sees those gestures. What is possible is exactly this:
+   * detect the keyboard-driven ones, strike/terminate, and record the
+   * attempt. True lockdown needs a managed exam browser/device.
    *
    * Soft limits: static GitHub Pages deploy, so enforcement is client-side —
    * same trade-off as student-invite.js / teacher-gate.js.
@@ -478,6 +490,7 @@
     var API = {
       gate: function (onAgree) { showNotice(onAgree); },
       showNotice: showNotice,
+      showPreviewNotice: function () { showNotice(null, { preview: true }); },
       arm: arm,
       complete: complete,
       terminate: terminate,
@@ -500,6 +513,8 @@
     var onTerminateCb = null;
     var pendingRelease = null;  // held engine response (private-engine gate)
     var holdQueued = false;
+    var noticePreview = false;  // teacher preview: notice is informational, never arms
+    var previewChipEl = null;   // reopen chip left behind in teacher preview
 
     /* ── helpers (mirror student-invite.js) ─────────────────────────── */
     function isFs() {
@@ -558,9 +573,18 @@
     };
 
     /* ── 1. Test Security Notice panel ──────────────────────────────── */
-    function showNotice(onAgree) {
-      if (noticeShown) { if (typeof onAgree === 'function') { try { onAgree(); } catch (e) {} } return; }
+    function showNotice(onAgree, opts) {
+      if (opts && opts.preview) noticePreview = true;
+      if (document.getElementById('cmc-sec-notice')) {
+        if (!noticePreview && typeof onAgree === 'function') { try { onAgree(); } catch (e) {} }
+        return;
+      }
+      if (noticeShown && !noticePreview) {
+        if (typeof onAgree === 'function') { try { onAgree(); } catch (e) {} }
+        return;
+      }
       noticeShown = true;
+      hidePreviewChip();
       ensureStyles();
       var p = palette();
       var wrap = document.createElement('div');
@@ -580,6 +604,9 @@
           '<h1 class="cmc-sec-title" style="margin:16px 0 0;font-family:Syne,Plus Jakarta Sans,sans-serif;font-size:32px;font-weight:800;' +
           'letter-spacing:-0.02em;color:' + p.title + ';text-shadow:0 1px 12px rgba(15,23,42,.18)">Test Security Notice</h1>' +
           '<p style="margin:8px 0 0;font-size:13px;color:' + p.muted + '">Please read carefully before proceeding</p>' +
+          (noticePreview
+            ? '<p style="margin:14px auto 0;max-width:520px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);font-size:12.5px;font-weight:700;line-height:1.55;color:#fbbf24"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> Teacher preview — this is the exact notice students see and must agree to before their test. Nothing is armed while you preview.</p>'
+            : '') +
           '<div style="margin-top:22px;text-align:left;padding:22px;border-radius:18px;background:' + p.cardBg + ';' +
           'border:1px solid ' + p.border + ';box-shadow:0 30px 80px -42px rgba(2,6,23,.55)">' +
             '<h2 style="margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;color:' + p.text + '">' +
@@ -599,13 +626,17 @@
           '<button id="cmc-sec-agree" type="button" style="margin-top:22px;display:inline-flex;align-items:center;gap:9px;padding:14px 30px;border:0;' +
           'border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#38bdf8,#6366f1);color:#fff;font-size:14px;font-weight:800;' +
           "font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 16px 40px -14px rgba(56,189,248,.7);transition:transform .15s,filter .15s\">" +
-          '<i class="fas fa-check-circle" aria-hidden="true"></i>&nbsp;I Understand &amp; Agree</button>' +
-          '<p style="margin:12px 0 0;font-size:11px;color:' + p.muted + '">By clicking above, you agree to follow all test security protocols</p>' +
+          '<i class="fas ' + (noticePreview ? 'fa-eye' : 'fa-check-circle') + '" aria-hidden="true"></i>&nbsp;' + (noticePreview ? 'Close preview' : 'I Understand &amp; Agree') + '</button>' +
+          '<p style="margin:12px 0 0;font-size:11px;color:' + p.muted + '">' + (noticePreview ? 'Students agree to these rules in full-screen before their test starts; 3 violations terminate it.' : 'By clicking above, you agree to follow all test security protocols') + '</p>' +
         '</div>';
       document.body.appendChild(wrap);
       document.getElementById('cmc-sec-agree').addEventListener('click', function () {
         wrap.remove();
-        if (pendingRelease) {
+        if (noticePreview) {
+          // Teacher preview: informational only — never arm the proctor,
+          // never enter full-screen. Leave a chip to reopen the notice.
+          showPreviewChip();
+        } else if (pendingRelease) {
           // Private engine: the test starts the moment the held response is
           // released — arm here, inside the click gesture, so full-screen is
           // granted, then let the engine render + start its timer.
@@ -618,6 +649,26 @@
         }
         if (typeof onAgree === 'function') { try { onAgree(); } catch (e) {} }
       });
+    }
+
+    function hidePreviewChip() {
+      if (previewChipEl) { try { previewChipEl.remove(); } catch (e) {} previewChipEl = null; }
+    }
+
+    /** Small reopen affordance left behind in teacher preview only, so a
+     *  teacher can show the notice to the class again before a real run. */
+    function showPreviewChip() {
+      if (previewChipEl) return;
+      previewChipEl = document.createElement('button');
+      previewChipEl.id = 'cmc-sec-preview-chip';
+      previewChipEl.type = 'button';
+      previewChipEl.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:100004;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid rgba(245,158,11,.55);cursor:pointer;background:rgba(2,6,23,.92);color:#fbbf24;font-family:\'Plus Jakarta Sans\',\'Segoe UI\',sans-serif;font-size:12px;font-weight:800;box-shadow:0 14px 34px -12px rgba(0,0,0,.7)';
+      previewChipEl.innerHTML = '<i class="fas fa-shield-halved" aria-hidden="true"></i> Test Security Notice';
+      previewChipEl.addEventListener('click', function () {
+        hidePreviewChip();
+        showNotice(null, { preview: true });
+      });
+      document.body.appendChild(previewChipEl);
     }
 
     /* ── 1b. Invite-page auto-integration (public tests, ?invite=) ───── */
@@ -648,6 +699,36 @@
           clearInterval(poll);
           if (document.getElementById('ci-start')) showNotice(null);
           // no #ci-start → "Already submitted" card: nothing to gate
+        }
+      }, 250);
+    })();
+
+    /* ── 1c. Teacher-preview auto-integration ──────────────────────── */
+    // Teachers previewing a test see the same notice students get, labelled
+    // as a preview (proctoring never arms), so they know students must agree
+    // to it — fullscreen lock, rule set, 3-strike termination — and can warn
+    // their class before the real run. Detection mirrors the engines' own
+    // preview conditions:
+    //   - private inline/shell pages: the "Teacher preview" banner the
+    //     preview renderers insert into #test-header;
+    //   - public sealed pages: teacher-gate's CMC_VERIFIED_TEACHER (students
+    //     reach tests through private assignments, so a verified teacher on
+    //     these pages is previewing; invite-mode pages are excluded).
+    function teacherPreviewDetected() {
+      try {
+        var header = document.getElementById('test-header');
+        if (header && /Teacher preview/i.test(header.textContent || '')) return true;
+      } catch (e) {}
+      return window.CMC_VERIFIED_TEACHER === true && !window.CMC_INVITE_OK;
+    }
+    (function teacherPreviewGate() {
+      var tries = 0;
+      var poll = setInterval(function () {
+        tries++;
+        if (tries > 80 || noticeShown || armed) { clearInterval(poll); return; }
+        if (teacherPreviewDetected()) {
+          clearInterval(poll);
+          showNotice(null, { preview: true });
         }
       }, 250);
     })();
@@ -933,7 +1014,7 @@
           } catch (er) {}
           return;
         }
-        if (e.metaKey && e.shiftKey && (k === 's' || k === '3' || k === '4' || k === '5')) {
+        if (e.metaKey && e.shiftKey && (k === 's' || k === '3' || k === '4' || k === '5' || k === '6')) {
           strike('screenshot');
           e.preventDefault();
           return;
@@ -944,6 +1025,27 @@
           return;
         }
         if (k === 'f12') { e.preventDefault(); }
+      }, true);
+
+      // PrintScreen on KEYUP too: some platforms/fullscreen paths deliver
+      // that key reliably only on release. strike() dedupes the
+      // keydown+keyup pair (1.2s window) into a single warning.
+      window.addEventListener('keyup', function (e) {
+        if (!running()) return;
+        if (e.key === 'PrintScreen') {
+          strike('screenshot');
+          try { // best-effort: blank the clipboard the PrintScreen key filled
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(' ');
+          } catch (er) {}
+        }
+      }, true);
+
+      // Printing via the browser menu / OS shortcut reaches the page only
+      // as beforeprint (Ctrl+P itself is caught on keydown above and
+      // deduped). A screenshot taken by saving the print dialog is still a
+      // screenshot attempt, so it counts the same way.
+      window.addEventListener('beforeprint', function () {
+        if (running()) strike('screenshot');
       }, true);
 
       // No floating/popup windows while the test runs.
@@ -980,13 +1082,56 @@
     // is agreed to (then the questions render and the timer starts with the
     // proctor already armed). Only 404 (no attempt yet) is held: an OK
     // response means "already submitted" and must not be gated.
+    /* ── 7b. Merge Test Security counters into the submission ───────── */
+    // The engines' own integrity map only carries fsExits/blurs, so the
+    // teacher never saw copies/screenshots/context menus or the strike
+    // total. On the POST that stores the attempt, merge this module's
+    // counters in (max() per key, so neither side's count is ever lowered)
+    // — centrally here, so no engine edits are needed in the 61 private
+    // pages. Best-effort by design: anything unparsable passes through
+    // untouched, and a failed merge must never break a real submission.
+    //
+    // STRICT SHELL EXCEPTION: the three Week-5 shell tests run under
+    // firestore.rules `privateSubmissionDataOk`, which allows ONLY
+    // fsExits/blurs inside integrity (`keys().hasOnly`). Sending extra keys
+    // there would make the rules REJECT the submission, so on shell pages
+    // (CMC_PRIVATE_SHELL) only those two keys are merged — students there
+    // still get the live strike overlays/termination during the test.
+    function withSecurityIntegrity(input, init, url, method) {
+      if (!armed || method !== 'POST') return init;
+      if (!init || typeof init.body !== 'string' || !init.body) return init;
+      if (url.indexOf('/documents/test_submissions') === -1
+        && url.indexOf('/documents/invite_attempts') === -1) return init;
+      var parsed;
+      try { parsed = JSON.parse(init.body); } catch (e) { return init; }
+      var fields = parsed && parsed.fields;
+      var integrity = fields && fields.integrity
+        && fields.integrity.mapValue && fields.integrity.mapValue.fields;
+      if (!integrity || typeof integrity !== 'object') return init;
+      var strictShell = !!window.CMC_PRIVATE_SHELL;
+      function mergeInt(key, value) {
+        var existing = parseInt((integrity[key] && integrity[key].integerValue) || '0', 10) || 0;
+        return { integerValue: String(Math.max(existing, value || 0)) };
+      }
+      Object.keys(API.integrity).forEach(function (key) {
+        if (strictShell && key !== 'fsExits' && key !== 'blurs') return;
+        integrity[key] = mergeInt(key, API.integrity[key]);
+      });
+      if (!strictShell) integrity.securityStrikes = mergeInt('securityStrikes', API.strikes);
+      var next = {};
+      Object.keys(init).forEach(function (k) { next[k] = init[k]; });
+      next.body = JSON.stringify(parsed);
+      return next;
+    }
+
     try {
       var origFetch = window.fetch;
       if (typeof origFetch === 'function') {
         window.fetch = function (input, init) {
           var url = typeof input === 'string' ? input : (input && input.url) || '';
           var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-          var promise = origFetch.apply(this, arguments);
+          try { init = withSecurityIntegrity(input, init, url, method); } catch (e) { /* pass through untouched */ }
+          var promise = origFetch.call(this, input, init);
           var isPrivatePage = !!(window.CMC_PRIVATE_TEST || window.CMC_PRIVATE_SHELL);
           if (!isPrivatePage || holdQueued) return promise;
           if (method !== 'GET' || url.indexOf('/documents/test_submissions/') === -1) return promise;
