@@ -1,10 +1,12 @@
 name: Deploy Firebase functions
 
 # Manual or automatic deploy of the Cloud Functions codebase to the
-# creative-minds-cambodia project. Requires a FIREBASE_TOKEN repository
-# secret (create one locally with `firebase login:ci`, then add it under
-# Settings -> Secrets and variables -> Actions). The token is only ever
-# read from the secret store by the runner -- never commit it.
+# creative-minds-cambodia project. Requires ONE repository secret
+# (Settings -> Secrets and variables -> Actions): either FIREBASE_TOKEN
+# (a token from `firebase login:ci`) or FIREBASE_SERVICE_ACCOUNT (the
+# full contents of a service-account JSON key file). The credential is
+# only ever read from the secret store by the runner -- never commit it,
+# and never paste it into chat/PRs/issues.
 
 on:
   workflow_dispatch:
@@ -26,13 +28,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Require FIREBASE_TOKEN secret
+      - name: Require Firebase credential secret
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
-          if [ -z "$FIREBASE_TOKEN" ]; then
-            echo "::error::FIREBASE_TOKEN secret is not configured. Run 'firebase login:ci' locally, then add the printed token as the FIREBASE_TOKEN repository secret (Settings -> Secrets and variables -> Actions)."
+          if [ -z "$FIREBASE_TOKEN" ] && [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::No Firebase credential secret configured. Add ONE repository secret (Settings -> Secrets and variables -> Actions): either FIREBASE_TOKEN (the token printed by 'firebase login:ci') or FIREBASE_SERVICE_ACCOUNT (the full contents of your service-account JSON key file)."
             exit 1
+          fi
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Using FIREBASE_SERVICE_ACCOUNT JSON credential."
+          else
+            echo "Using FIREBASE_TOKEN credential."
           fi
 
       - uses: actions/checkout@v4
@@ -53,4 +61,11 @@ jobs:
       - name: Deploy functions to Firebase
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-        run: npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+            chmod 600 "$RUNNER_TEMP/firebase-sa.json"
+            export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          fi
+          npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia
