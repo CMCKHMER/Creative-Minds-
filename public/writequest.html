@@ -807,7 +807,7 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
         <div><span class="wc-eyebrow">Weekly writing</span><h3 id="weekly-title">Create your own portfolio entry</h3></div>
         <span>Type your own writing</span>
       </div>
-      <p class="wc-muted">Enter your name, school ID and date, then type this week’s writing. Paste and drop are blocked in WriteCraft writing fields. Save locally or download a plain-text record for your teacher, or choose <strong>Submit to Drive</strong> to send it with your verified CMC account. If Drive is unavailable, your local copy and download remain available.</p>
+      <p class="wc-muted">Enter your name, school ID and date, then type this week’s writing. Paste and drop are blocked in WriteCraft writing fields. Save locally or download a plain-text record for your teacher. <strong>Submit to Drive</strong> is visible only after a qualified teacher/admin shares a unique invite link bound to your CMC email.</p>
       <form id="weeklyForm" novalidate>
         <div class="wc-weekly-meta">
           <label class="wc-field" for="weeklyName"><span>Your name</span><input id="weeklyName" name="name" type="text" maxlength="120" autocomplete="name" required></label>
@@ -816,13 +816,22 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
         </div>
         <label class="wc-field wc-weekly-writing-field" for="weeklyText"><span>Weekly writing <small>Paste is blocked — type your own text</small></span><textarea id="weeklyText" name="writing" maxlength="12000" placeholder="Type this week’s writing here…" required></textarea></label>
         <div class="wc-editor-meta"><span id="weeklyStats">0 words</span><span>Nothing is sent until you choose Submit to Drive</span></div>
-        <p id="weeklyStatus" class="wc-muted" role="status" aria-live="polite">Complete all four fields, then save, download, or submit to Drive.</p>
+        <p id="weeklyStatus" class="wc-muted" role="status" aria-live="polite">Complete all four fields, then save or download. Drive upload requires a valid invite link.</p>
         <div class="wc-actions wc-weekly-actions">
-          <button type="submit" class="wc-button wc-button-primary" id="weeklySubmit">Submit to Drive</button>
+          <button type="submit" class="wc-button wc-button-primary" id="weeklySubmit" hidden>Submit to Drive</button>
           <button type="button" class="wc-button wc-button-quiet" id="weeklySave">Save to portfolio only</button>
           <button type="button" class="wc-button wc-button-quiet" id="weeklyDownload">Download plain text</button>
         </div>
       </form>
+      <div id="weeklyInvitePanel" class="wc-weekly-invite-panel" hidden>
+        <label class="wc-field" for="weeklyInviteStudentEmail"><span>Student CMC email</span><input id="weeklyInviteStudentEmail" type="email" maxlength="254" autocomplete="off" placeholder="student@example.com"></label>
+        <div class="wc-actions">
+          <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteCreate">Create unique invite link</button>
+        </div>
+        <label class="wc-field" for="weeklyInviteLink"><span>Unique student invite link</span><input id="weeklyInviteLink" type="text" readonly placeholder="Your invite link will appear here"></label>
+        <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteCopy" hidden>Copy invite link</button>
+      </div>
+      <p id="weeklyDriveAccess" class="wc-muted">Drive upload is available only through a valid teacher/admin invite link.</p>
     </section>
     <section class="wc-panel wc-portfolio-panel" aria-label="Saved writing">
       <div class="wc-portfolio-toolbar">
