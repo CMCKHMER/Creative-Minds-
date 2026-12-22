@@ -7,6 +7,10 @@ const MAX_NAME = 120;
 const MAX_SCHOOL_ID = 100;
 const MAX_WRITING = 12000;
 const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+// Keep the per-file scope. The deployed Application Default Credentials and
+// scope must be authorized for this exact destination; service-account sharing
+// alone is not a verified upload setup for this My Drive folder.
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 function validWritingDate(value) {
   const date = String(value || '').trim();
@@ -77,12 +81,46 @@ function submissionError(code, message, status = 400) {
   return error;
 }
 
-/** Use the function's Application Default Credentials; no token is stored in source. */
-async function getDriveAccessToken() {
+/** Match the site's server-minted email verification policy. */
+function hasVerifiedStudentEmail(claims) {
+  if (!claims || typeof claims !== 'object') return false;
+  return claims.email_verified === true
+    || (claims.legacy_email_verified === true && claims.legacy_email_revoked !== true);
+}
+
+/** Parse the teacher-owned OAuth secret without ever exposing its contents. */
+function parseDriveOAuth(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+  let parsed;
+  try { parsed = JSON.parse(value); } catch {
+    throw submissionError('drive-not-configured', 'Drive OAuth configuration is invalid.', 503);
+  }
+  const source = parsed && (parsed.web || parsed.installed)
+    ? (parsed.web || parsed.installed)
+    : parsed;
+  const clientId = String(source?.client_id || source?.clientId || '').trim();
+  const clientSecret = String(source?.client_secret || source?.clientSecret || '').trim();
+  const refreshToken = String(source?.refresh_token || source?.refreshToken || '').trim();
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw submissionError('drive-not-configured', 'Drive OAuth configuration is incomplete.', 503);
+  }
+  return { clientId, clientSecret, refreshToken };
+}
+
+/** Use teacher-owned OAuth when configured, otherwise function ADC. */
+async function getDriveAccessToken({ oauthJson = process.env.GOOGLE_DRIVE_OAUTH, authLibrary } = {}) {
   // Lazy loading keeps the pure validation helpers usable without Google SDKs.
-  const { GoogleAuth } = require('google-auth-library');
-  const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/drive.file'] });
-  const client = await auth.getClient();
+  const { GoogleAuth, OAuth2Client } = authLibrary || require('google-auth-library');
+  const oauth = parseDriveOAuth(oauthJson);
+  let client;
+  if (oauth) {
+    client = new OAuth2Client(oauth.clientId, oauth.clientSecret);
+    client.setCredentials({ refresh_token: oauth.refreshToken });
+  } else {
+    const auth = new GoogleAuth({ scopes: [DRIVE_SCOPE] });
+    client = await auth.getClient();
+  }
   const result = await client.getAccessToken();
   const token = typeof result === 'string' ? result : result && result.token;
   if (!token) throw submissionError('drive-not-configured', 'Drive credentials are not configured.', 503);
@@ -107,7 +145,7 @@ async function uploadWeeklyToDrive({ input, submissionId, folderId = DEFAULT_DRI
     Buffer.from(text, 'utf8'),
     Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8'),
   ]);
-  const response = await fetchImpl(`${DRIVE_UPLOAD}?uploadType=multipart&fields=id,name,mimeType,webViewLink`, {
+  const response = await fetchImpl(`${DRIVE_UPLOAD}?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,webViewLink,parents`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -126,14 +164,18 @@ async function uploadWeeklyToDrive({ input, submissionId, folderId = DEFAULT_DRI
     name: String(data.name || name),
     mimeType: String(data.mimeType || 'text/plain; charset=UTF-8'),
     webViewLink: String(data.webViewLink || ''),
+    parents: Array.isArray(data.parents) ? data.parents.map(String) : [],
   };
 }
 
 module.exports = {
   DEFAULT_DRIVE_FOLDER_ID,
+  DRIVE_SCOPE,
   normaliseWeeklySubmission,
   weeklySubmissionText,
   weeklySubmissionFileName,
+  hasVerifiedStudentEmail,
+  parseDriveOAuth,
   getDriveAccessToken,
   uploadWeeklyToDrive,
 };
