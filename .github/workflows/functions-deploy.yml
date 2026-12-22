@@ -58,6 +58,38 @@ jobs:
       - name: Run functions unit tests
         run: node --test functions/lib/*.test.cjs
 
+      - name: Validate credential format (prints no secret values)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os
+          sa = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "")
+          tok = os.environ.get("FIREBASE_TOKEN", "")
+          def note(m):
+              print(f"::notice::{m}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+                  f.write(m + "\n\n")
+          if sa.strip():
+              note(f"Credential source: FIREBASE_SERVICE_ACCOUNT ({len(sa)} chars)")
+              try:
+                  d = json.loads(sa)
+              except Exception as e:
+                  note(f"JSON parse FAILED: {e}")
+                  raise SystemExit(0)
+              note(f"JSON parses OK. type={d.get('type')!r}")
+              note(f"project_id={d.get('project_id')!r} (expected 'creative-minds-cambodia')")
+              pk = d.get("private_key") or ""
+              note(f"private_key present={bool(pk)} starts_with_BEGIN={pk.startswith('-----BEGIN')} length={len(pk)}")
+              note(f"client_email present={bool(d.get('client_email'))}")
+              note(f"private_key_id present={bool(d.get('private_key_id'))}")
+          elif tok.strip():
+              note(f"Credential source: FIREBASE_TOKEN ({len(tok)} chars, newlines={tok.count(chr(10))})")
+          else:
+              note("No credential secret present")
+          PYEOF
+
       - name: Deploy functions to Firebase
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
@@ -68,4 +100,10 @@ jobs:
             chmod 600 "$RUNNER_TEMP/firebase-sa.json"
             export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
           fi
-          npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia
+          set +e
+          npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia --debug > "$RUNNER_TEMP/deploy.log" 2>&1
+          code=$?
+          echo "firebase deploy exit code: $code"
+          grep -iE "error|permission|denied|invalid|failed|unauthenticated|unauthorized" "$RUNNER_TEMP/deploy.log" | grep -viE "private_key|BEGIN" | head -25 | sed -E 's/Bearer [A-Za-z0-9._-]+/Bearer [redacted]/g' | while IFS= read -r line; do echo "::error::$line"; done
+          tail -40 "$RUNNER_TEMP/deploy.log"
+          exit $code
