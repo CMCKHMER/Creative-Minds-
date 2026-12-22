@@ -468,10 +468,18 @@
    *     agree to it — and can warn their class — before testing.
    *
    * Violations tracked: window_switch (tab hidden / blur / window.open),
-   * fullscreen_exit, screenshot (PrintScreen, Win+Shift+S, Cmd+Shift+3/4/5,
-   * Ctrl+P), copy_paste (copy/cut/paste/selection/drag + shortcuts),
+   * fullscreen_exit, screenshot (PrintScreen keydown+keyup, Win+Shift+S,
+   * Cmd+Shift+3–6 incl. the Ctrl clipboard variants, Ctrl+P / beforeprint),
+   * copy_paste (copy/cut/paste/selection/drag + shortcuts),
    * right_click (context menu). Counts live on CMC_TEST_SECURITY.integrity
-   * and .strikes.
+   * and .strikes, and are merged into the submission's integrity map (see
+   * §7b) so the teacher sees them after the test.
+   *
+   * Honest limit: no web page can BLOCK an OS/device screenshot or an
+   * external recording (phone camera, another app, a second screen) — the
+   * browser never sees those gestures. What is possible is exactly this:
+   * detect the keyboard-driven ones, strike/terminate, and record the
+   * attempt. True lockdown needs a managed exam browser/device.
    *
    * Soft limits: static GitHub Pages deploy, so enforcement is client-side —
    * same trade-off as student-invite.js / teacher-gate.js.
@@ -1006,7 +1014,7 @@
           } catch (er) {}
           return;
         }
-        if (e.metaKey && e.shiftKey && (k === 's' || k === '3' || k === '4' || k === '5')) {
+        if (e.metaKey && e.shiftKey && (k === 's' || k === '3' || k === '4' || k === '5' || k === '6')) {
           strike('screenshot');
           e.preventDefault();
           return;
@@ -1017,6 +1025,27 @@
           return;
         }
         if (k === 'f12') { e.preventDefault(); }
+      }, true);
+
+      // PrintScreen on KEYUP too: some platforms/fullscreen paths deliver
+      // that key reliably only on release. strike() dedupes the
+      // keydown+keyup pair (1.2s window) into a single warning.
+      window.addEventListener('keyup', function (e) {
+        if (!running()) return;
+        if (e.key === 'PrintScreen') {
+          strike('screenshot');
+          try { // best-effort: blank the clipboard the PrintScreen key filled
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(' ');
+          } catch (er) {}
+        }
+      }, true);
+
+      // Printing via the browser menu / OS shortcut reaches the page only
+      // as beforeprint (Ctrl+P itself is caught on keydown above and
+      // deduped). A screenshot taken by saving the print dialog is still a
+      // screenshot attempt, so it counts the same way.
+      window.addEventListener('beforeprint', function () {
+        if (running()) strike('screenshot');
       }, true);
 
       // No floating/popup windows while the test runs.
@@ -1053,13 +1082,56 @@
     // is agreed to (then the questions render and the timer starts with the
     // proctor already armed). Only 404 (no attempt yet) is held: an OK
     // response means "already submitted" and must not be gated.
+    /* ── 7b. Merge Test Security counters into the submission ───────── */
+    // The engines' own integrity map only carries fsExits/blurs, so the
+    // teacher never saw copies/screenshots/context menus or the strike
+    // total. On the POST that stores the attempt, merge this module's
+    // counters in (max() per key, so neither side's count is ever lowered)
+    // — centrally here, so no engine edits are needed in the 61 private
+    // pages. Best-effort by design: anything unparsable passes through
+    // untouched, and a failed merge must never break a real submission.
+    //
+    // STRICT SHELL EXCEPTION: the three Week-5 shell tests run under
+    // firestore.rules `privateSubmissionDataOk`, which allows ONLY
+    // fsExits/blurs inside integrity (`keys().hasOnly`). Sending extra keys
+    // there would make the rules REJECT the submission, so on shell pages
+    // (CMC_PRIVATE_SHELL) only those two keys are merged — students there
+    // still get the live strike overlays/termination during the test.
+    function withSecurityIntegrity(input, init, url, method) {
+      if (!armed || method !== 'POST') return init;
+      if (!init || typeof init.body !== 'string' || !init.body) return init;
+      if (url.indexOf('/documents/test_submissions') === -1
+        && url.indexOf('/documents/invite_attempts') === -1) return init;
+      var parsed;
+      try { parsed = JSON.parse(init.body); } catch (e) { return init; }
+      var fields = parsed && parsed.fields;
+      var integrity = fields && fields.integrity
+        && fields.integrity.mapValue && fields.integrity.mapValue.fields;
+      if (!integrity || typeof integrity !== 'object') return init;
+      var strictShell = !!window.CMC_PRIVATE_SHELL;
+      function mergeInt(key, value) {
+        var existing = parseInt((integrity[key] && integrity[key].integerValue) || '0', 10) || 0;
+        return { integerValue: String(Math.max(existing, value || 0)) };
+      }
+      Object.keys(API.integrity).forEach(function (key) {
+        if (strictShell && key !== 'fsExits' && key !== 'blurs') return;
+        integrity[key] = mergeInt(key, API.integrity[key]);
+      });
+      if (!strictShell) integrity.securityStrikes = mergeInt('securityStrikes', API.strikes);
+      var next = {};
+      Object.keys(init).forEach(function (k) { next[k] = init[k]; });
+      next.body = JSON.stringify(parsed);
+      return next;
+    }
+
     try {
       var origFetch = window.fetch;
       if (typeof origFetch === 'function') {
         window.fetch = function (input, init) {
           var url = typeof input === 'string' ? input : (input && input.url) || '';
           var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-          var promise = origFetch.apply(this, arguments);
+          try { init = withSecurityIntegrity(input, init, url, method); } catch (e) { /* pass through untouched */ }
+          var promise = origFetch.call(this, input, init);
           var isPrivatePage = !!(window.CMC_PRIVATE_TEST || window.CMC_PRIVATE_SHELL);
           if (!isPrivatePage || holdQueued) return promise;
           if (method !== 'GET' || url.indexOf('/documents/test_submissions/') === -1) return promise;

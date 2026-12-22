@@ -190,6 +190,40 @@ export interface SubmissionDoc {
   submittedAt: string;
 }
 
+export interface IntegrityFlagSummary { total: number; label: string }
+
+/** Human summary of a submission's integrity counters. The Test Security
+ *  module in cmc-shared.js merges screenshots/copies/contextMenus and the
+ *  securityStrikes total into the same integrity map the engines already
+ *  used for fsExits/blurs. Prefer the recorded strike total when present
+ *  (it is deduped across event kinds); otherwise sum the known counters.
+ *  Unknown keys are ignored so older submissions (fsExits/blurs only) keep
+ *  their historical flag count. */
+export function integrityFlagSummary(
+  integrity: Record<string, unknown> | null | undefined,
+): IntegrityFlagSummary {
+  const bag = integrity ?? {};
+  const num = (key: string): number => {
+    const value = bag[key];
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  };
+  const parts: string[] = [];
+  const add = (count: number, label: string) => {
+    if (count > 0) parts.push(`${count} ${label}${count === 1 ? '' : 's'}`);
+  };
+  add(num('screenshots'), 'screenshot attempt');
+  add(num('copies'), 'copy/paste attempt');
+  add(num('contextMenus'), 'right-click attempt');
+  add(num('blurs'), 'window switch');
+  add(num('fsExits'), 'fullscreen exit');
+  const strikes = num('securityStrikes');
+  const counted = num('screenshots') + num('copies') + num('contextMenus') + num('blurs') + num('fsExits');
+  return {
+    total: strikes > 0 ? strikes : counted,
+    label: parts.length > 0 ? parts.join(' · ') : 'No violations recorded',
+  };
+}
+
 export interface ScoreDoc {
   id: string;
   assignmentId: string;
