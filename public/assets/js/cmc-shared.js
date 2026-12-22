@@ -460,8 +460,12 @@
    *   - PUBLIC invite pages (?invite= links, CMC_INVITE_OK): the notice is
    *     shown over the student-invite.js entry card automatically and the
    *     proctor arms the moment student-invite.js lifts its form lock
-   *     (Start pressed) — zero changes needed in student-invite.js. Teacher
-   *     preview pages and signed-out visitors (sign-up card) are untouched.
+   *     (Start pressed) — zero changes needed in student-invite.js. Signed-out
+   *     visitors (sign-up card) are untouched.
+   *   - TEACHER PREVIEW (private preview renders + verified teachers on
+   *     public sealed pages): the same notice is shown labelled as a
+   *     preview, with NO proctoring armed, so teachers know students must
+   *     agree to it — and can warn their class — before testing.
    *
    * Violations tracked: window_switch (tab hidden / blur / window.open),
    * fullscreen_exit, screenshot (PrintScreen, Win+Shift+S, Cmd+Shift+3/4/5,
@@ -478,6 +482,7 @@
     var API = {
       gate: function (onAgree) { showNotice(onAgree); },
       showNotice: showNotice,
+      showPreviewNotice: function () { showNotice(null, { preview: true }); },
       arm: arm,
       complete: complete,
       terminate: terminate,
@@ -500,6 +505,8 @@
     var onTerminateCb = null;
     var pendingRelease = null;  // held engine response (private-engine gate)
     var holdQueued = false;
+    var noticePreview = false;  // teacher preview: notice is informational, never arms
+    var previewChipEl = null;   // reopen chip left behind in teacher preview
 
     /* ── helpers (mirror student-invite.js) ─────────────────────────── */
     function isFs() {
@@ -558,9 +565,18 @@
     };
 
     /* ── 1. Test Security Notice panel ──────────────────────────────── */
-    function showNotice(onAgree) {
-      if (noticeShown) { if (typeof onAgree === 'function') { try { onAgree(); } catch (e) {} } return; }
+    function showNotice(onAgree, opts) {
+      if (opts && opts.preview) noticePreview = true;
+      if (document.getElementById('cmc-sec-notice')) {
+        if (!noticePreview && typeof onAgree === 'function') { try { onAgree(); } catch (e) {} }
+        return;
+      }
+      if (noticeShown && !noticePreview) {
+        if (typeof onAgree === 'function') { try { onAgree(); } catch (e) {} }
+        return;
+      }
       noticeShown = true;
+      hidePreviewChip();
       ensureStyles();
       var p = palette();
       var wrap = document.createElement('div');
@@ -580,6 +596,9 @@
           '<h1 class="cmc-sec-title" style="margin:16px 0 0;font-family:Syne,Plus Jakarta Sans,sans-serif;font-size:32px;font-weight:800;' +
           'letter-spacing:-0.02em;color:' + p.title + ';text-shadow:0 1px 12px rgba(15,23,42,.18)">Test Security Notice</h1>' +
           '<p style="margin:8px 0 0;font-size:13px;color:' + p.muted + '">Please read carefully before proceeding</p>' +
+          (noticePreview
+            ? '<p style="margin:14px auto 0;max-width:520px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);font-size:12.5px;font-weight:700;line-height:1.55;color:#fbbf24"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> Teacher preview — this is the exact notice students see and must agree to before their test. Nothing is armed while you preview.</p>'
+            : '') +
           '<div style="margin-top:22px;text-align:left;padding:22px;border-radius:18px;background:' + p.cardBg + ';' +
           'border:1px solid ' + p.border + ';box-shadow:0 30px 80px -42px rgba(2,6,23,.55)">' +
             '<h2 style="margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;color:' + p.text + '">' +
@@ -599,13 +618,17 @@
           '<button id="cmc-sec-agree" type="button" style="margin-top:22px;display:inline-flex;align-items:center;gap:9px;padding:14px 30px;border:0;' +
           'border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#38bdf8,#6366f1);color:#fff;font-size:14px;font-weight:800;' +
           "font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 16px 40px -14px rgba(56,189,248,.7);transition:transform .15s,filter .15s\">" +
-          '<i class="fas fa-check-circle" aria-hidden="true"></i>&nbsp;I Understand &amp; Agree</button>' +
-          '<p style="margin:12px 0 0;font-size:11px;color:' + p.muted + '">By clicking above, you agree to follow all test security protocols</p>' +
+          '<i class="fas ' + (noticePreview ? 'fa-eye' : 'fa-check-circle') + '" aria-hidden="true"></i>&nbsp;' + (noticePreview ? 'Close preview' : 'I Understand &amp; Agree') + '</button>' +
+          '<p style="margin:12px 0 0;font-size:11px;color:' + p.muted + '">' + (noticePreview ? 'Students agree to these rules in full-screen before their test starts; 3 violations terminate it.' : 'By clicking above, you agree to follow all test security protocols') + '</p>' +
         '</div>';
       document.body.appendChild(wrap);
       document.getElementById('cmc-sec-agree').addEventListener('click', function () {
         wrap.remove();
-        if (pendingRelease) {
+        if (noticePreview) {
+          // Teacher preview: informational only — never arm the proctor,
+          // never enter full-screen. Leave a chip to reopen the notice.
+          showPreviewChip();
+        } else if (pendingRelease) {
           // Private engine: the test starts the moment the held response is
           // released — arm here, inside the click gesture, so full-screen is
           // granted, then let the engine render + start its timer.
@@ -618,6 +641,26 @@
         }
         if (typeof onAgree === 'function') { try { onAgree(); } catch (e) {} }
       });
+    }
+
+    function hidePreviewChip() {
+      if (previewChipEl) { try { previewChipEl.remove(); } catch (e) {} previewChipEl = null; }
+    }
+
+    /** Small reopen affordance left behind in teacher preview only, so a
+     *  teacher can show the notice to the class again before a real run. */
+    function showPreviewChip() {
+      if (previewChipEl) return;
+      previewChipEl = document.createElement('button');
+      previewChipEl.id = 'cmc-sec-preview-chip';
+      previewChipEl.type = 'button';
+      previewChipEl.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:100004;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid rgba(245,158,11,.55);cursor:pointer;background:rgba(2,6,23,.92);color:#fbbf24;font-family:\'Plus Jakarta Sans\',\'Segoe UI\',sans-serif;font-size:12px;font-weight:800;box-shadow:0 14px 34px -12px rgba(0,0,0,.7)';
+      previewChipEl.innerHTML = '<i class="fas fa-shield-halved" aria-hidden="true"></i> Test Security Notice';
+      previewChipEl.addEventListener('click', function () {
+        hidePreviewChip();
+        showNotice(null, { preview: true });
+      });
+      document.body.appendChild(previewChipEl);
     }
 
     /* ── 1b. Invite-page auto-integration (public tests, ?invite=) ───── */
@@ -648,6 +691,36 @@
           clearInterval(poll);
           if (document.getElementById('ci-start')) showNotice(null);
           // no #ci-start → "Already submitted" card: nothing to gate
+        }
+      }, 250);
+    })();
+
+    /* ── 1c. Teacher-preview auto-integration ──────────────────────── */
+    // Teachers previewing a test see the same notice students get, labelled
+    // as a preview (proctoring never arms), so they know students must agree
+    // to it — fullscreen lock, rule set, 3-strike termination — and can warn
+    // their class before the real run. Detection mirrors the engines' own
+    // preview conditions:
+    //   - private inline/shell pages: the "Teacher preview" banner the
+    //     preview renderers insert into #test-header;
+    //   - public sealed pages: teacher-gate's CMC_VERIFIED_TEACHER (students
+    //     reach tests through private assignments, so a verified teacher on
+    //     these pages is previewing; invite-mode pages are excluded).
+    function teacherPreviewDetected() {
+      try {
+        var header = document.getElementById('test-header');
+        if (header && /Teacher preview/i.test(header.textContent || '')) return true;
+      } catch (e) {}
+      return window.CMC_VERIFIED_TEACHER === true && !window.CMC_INVITE_OK;
+    }
+    (function teacherPreviewGate() {
+      var tries = 0;
+      var poll = setInterval(function () {
+        tries++;
+        if (tries > 80 || noticeShown || armed) { clearInterval(poll); return; }
+        if (teacherPreviewDetected()) {
+          clearInterval(poll);
+          showNotice(null, { preview: true });
         }
       }, 250);
     })();
