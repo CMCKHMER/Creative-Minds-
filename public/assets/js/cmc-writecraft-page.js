@@ -40,6 +40,7 @@ const SCENES = {
 };
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const WRITECRAFT_SUBMISSION_URL = 'https://us-central1-creative-minds-cambodia.cloudfunctions.net/submitWriteCraftWeekly';
 const CATEGORY_LABEL = { coach: 'Coach draft', grammar: 'Grammar draft', picture: 'Picture story', weekly: 'Weekly writing' };
 const state = {
   drafts: {
@@ -67,6 +68,8 @@ const state = {
   weekly: {
     name: '', schoolId: '', date: '', writing: '', entryId: '', uid: '',
   },
+  weeklySubmitting: false,
+  writingPasteProtected: false,
 };
 
 function byId(id) { return document.getElementById(id); }
@@ -180,7 +183,7 @@ function runGrammarCheck() {
   if (summary) {
     clear(summary);
     if (!draft.text.trim()) {
-      summary.appendChild(make('p', '', 'Write or paste some text, then choose “Find grammar issues”.'));
+      summary.appendChild(make('p', '', 'Write some text, then choose “Find grammar issues”.'));
     } else if (!result.issues.length) {
       summary.appendChild(make('p', 'wc-clean', 'No common-rule issues found. Your meaning is unchanged; a teacher can still review the style.'));
     } else {
@@ -696,8 +699,127 @@ function openWeeklyEntry(entry) {
   state.weekly.writing = entry.text;
   state.weekly.entryId = entry.id;
   syncWeeklyFields();
-  setWeeklyStatus('Editing this weekly portfolio entry. Save locally or download the plain text; Drive submission is not enabled.');
+  setWeeklyStatus('Editing this weekly portfolio entry. Save locally, download the plain text, or submit it to Drive.');
   openTool('portfolio');
+}
+
+function weeklyGateSession() {
+  const gate = window.CMC_GATE;
+  if (!gate || typeof gate.session !== 'function') return null;
+  try { return gate.session(); } catch { return null; }
+}
+
+function usableWeeklySession(session) {
+  return Boolean(session && session.signedIn && session.token && session.uid && !session.isExpired);
+}
+
+function refreshWeeklySession() {
+  return new Promise((resolve) => {
+    const gate = window.CMC_GATE;
+    if (!gate || typeof gate.refreshSession !== 'function') {
+      resolve(null);
+      return;
+    }
+    try {
+      gate.refreshSession((ok) => {
+        const session = weeklyGateSession();
+        resolve(ok && usableWeeklySession(session) ? session : null);
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function weeklyIdToken() {
+  let session = weeklyGateSession();
+  if (usableWeeklySession(session)) return session.token;
+  // Refreshing also picks up a newly minted legacy verification claim.
+  if (session && session.token && (session.isExpired || !session.signedIn)) {
+    session = await refreshWeeklySession();
+    if (session) return session.token;
+  }
+  return '';
+}
+
+function setWeeklySubmissionBusy(busy) {
+  state.weeklySubmitting = busy;
+  const button = byId('weeklySubmit');
+  if (button) {
+    button.disabled = busy;
+    button.textContent = busy ? 'Submitting to Drive…' : 'Submit to Drive';
+  }
+  const form = byId('weeklyForm');
+  if (form) form.setAttribute('aria-busy', String(busy));
+}
+
+async function postWeeklySubmission(token, input, submissionId) {
+  const response = await window.fetch(WRITECRAFT_SUBMISSION_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ...input, submissionId }),
+  });
+  let payload = null;
+  try { payload = await response.json(); } catch { payload = null; }
+  if (!response.ok || !payload || payload.ok !== true || !payload.file || !payload.file.id) {
+    const error = new Error('Drive submission failed');
+    error.status = response.status;
+    throw error;
+  }
+  return payload.file;
+}
+
+function showWeeklyDriveSuccess(file) {
+  setWeeklyStatus('Submitted to Drive — your writing is in Google Drive. Your local portfolio copy is still saved.', 'success');
+  const status = byId('weeklyStatus');
+  if (!status || !file.webViewLink) return;
+  let destination;
+  try { destination = new URL(file.webViewLink); } catch { return; }
+  if (destination.protocol !== 'https:') return;
+  const link = make('a', '', 'Open submitted file');
+  link.href = destination.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  status.appendChild(document.createTextNode(' '));
+  status.appendChild(link);
+}
+
+async function submitWeeklyEntry() {
+  if (state.weeklySubmitting) return;
+  // Save first so an expired session or a Drive outage never discards the
+  // student's work. The explicit download button remains a separate fallback.
+  const saved = saveWeeklyEntry();
+  if (!saved) return;
+  const { entry, input } = saved;
+  setWeeklySubmissionBusy(true);
+  setWeeklyStatus('Saved locally. Checking your CMC sign-in…');
+  try {
+    let token = await weeklyIdToken();
+    if (!token) {
+      setWeeklyStatus('Saved to your portfolio. Sign in with a verified CMC account to submit to Drive; you can still download the plain text.', 'error');
+      return;
+    }
+    setWeeklyStatus('Submitting your weekly writing to Google Drive…');
+    let file;
+    try {
+      file = await postWeeklySubmission(token, input, entry.id);
+    } catch (error) {
+      // A 401 is known to have been rejected before Drive upload. Refresh once
+      // and retry only that case; never blindly repeat a possibly accepted POST.
+      if (error.status !== 401) throw error;
+      const refreshed = await refreshWeeklySession();
+      if (!refreshed) throw error;
+      file = await postWeeklySubmission(refreshed.token, input, entry.id);
+    }
+    showWeeklyDriveSuccess(file);
+  } catch {
+    setWeeklyStatus('Saved to your portfolio, but Drive submission failed. Download the plain text and give it to your teacher.', 'error');
+  } finally {
+    setWeeklySubmissionBusy(false);
+  }
 }
 
 function bindWeeklyForm() {
@@ -709,20 +831,18 @@ function bindWeeklyForm() {
     field.addEventListener('input', updateWeeklyFromFields);
     field.addEventListener('change', updateWeeklyFromFields);
   });
-  const text = byId('weeklyText');
-  const blockPaste = (event) => {
+  // Enter and the explicit button share one guarded submission path. The
+  // button is type=submit for accessibility; preventDefault avoids a duplicate
+  // request when its click handler runs first.
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
-    setWeeklyStatus('Paste is blocked here. Type your weekly writing yourself.', 'error');
-  };
-  if (text) {
-    text.addEventListener('paste', blockPaste);
-    text.addEventListener('beforeinput', (event) => {
-      if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') blockPaste(event);
-    });
-    text.addEventListener('drop', blockPaste);
-  }
-  // The weekly form is local-only: Enter must not trigger a network submission.
-  form.addEventListener('submit', (event) => event.preventDefault());
+    submitWeeklyEntry();
+  });
+  const submit = byId('weeklySubmit');
+  if (submit) submit.addEventListener('click', (event) => {
+    event.preventDefault();
+    submitWeeklyEntry();
+  });
   byId('weeklySave').addEventListener('click', () => {
     if (saveWeeklyEntry()) setWeeklyStatus('Saved to your portfolio only. Nothing was uploaded.', 'success');
   });
@@ -895,6 +1015,35 @@ async function describePicture() {
   }
 }
 
+const WRITING_FIELD_SELECTOR = [
+  '#coachText', '#grammarText', '#pictureNotes', '#pictureText', '#weeklyText',
+  '#templateSections textarea',
+].join(', ');
+
+function blockWritingPaste(event) {
+  const field = event.target;
+  if (!field || typeof field.matches !== 'function' || !field.matches(WRITING_FIELD_SELECTOR)) return;
+  event.preventDefault();
+  if (field.id === 'weeklyText') {
+    setWeeklyStatus('Paste is blocked here. Type your weekly writing yourself.', 'error');
+  } else {
+    notify('Paste is blocked here. Type your writing yourself.', 'error');
+  }
+}
+
+function protectWritingFields() {
+  if (state.writingPasteProtected) return;
+  state.writingPasteProtected = true;
+  // Delegation also covers Creative Studio textareas rendered after init.
+  document.addEventListener('paste', blockWritingPaste, true);
+  document.addEventListener('beforeinput', (event) => {
+    if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+      blockWritingPaste(event);
+    }
+  }, true);
+  document.addEventListener('drop', blockWritingPaste, true);
+}
+
 function bindField(tool, titleId, textId, notesId) {
   const title = byId(titleId);
   const text = byId(textId);
@@ -926,6 +1075,7 @@ function bindField(tool, titleId, textId, notesId) {
 
 function init() {
   if (!byId('view-coach') || !byId('view-grammar') || !byId('view-picture') || !byId('view-portfolio')) return;
+  protectWritingFields();
   document.querySelectorAll('[data-wc-open]').forEach((button) => {
     button.addEventListener('click', () => {
       const target = button.dataset.wcOpen;

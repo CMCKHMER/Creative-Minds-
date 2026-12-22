@@ -175,7 +175,7 @@ describe('student-owned weekly portfolio submissions', () => {
     expect(weeklySubmissionFileName(valid, 'entry-1')).toBe('writecraft-weekly-2026-12-18-AII-12-entry-1.txt');
   });
 
-  it('restores weekly student metadata without adding Drive status', () => {
+  it('restores weekly student metadata without adding client-written Drive status', () => {
     const entries = parsePortfolio(JSON.stringify({ entries: [{
       id: 'weekly-1', title: 'Weekly writing', text: valid.writing, category: 'weekly',
       studentName: valid.name, schoolId: valid.schoolId, writingDate: valid.date,
@@ -190,18 +190,26 @@ describe('student-owned weekly portfolio submissions', () => {
     expect(entries[0]).not.toHaveProperty('driveFileId');
   });
 
-  it('wires local-only weekly actions and blocks paste only in its writing box', () => {
-    for (const id of ['weeklyForm', 'weeklyName', 'weeklySchoolId', 'weeklyDate', 'weeklyText', 'weeklySave', 'weeklyDownload']) {
+  it('wires authenticated Drive submission with local fallbacks and all-writing paste blocking', () => {
+    for (const id of ['weeklyForm', 'weeklyName', 'weeklySchoolId', 'weeklyDate', 'weeklyText', 'weeklySubmit', 'weeklySave', 'weeklyDownload', 'coachText', 'grammarText', 'pictureNotes', 'pictureText']) {
       expect(page).toContain(`id="${id}"`);
     }
-    expect(page).not.toContain('id="weeklySubmit"');
-    expect(page).toContain('Drive submission is not enabled');
-    expect(page).toContain('Paste is blocked');
-    expect(controller).toContain("text.addEventListener('paste', blockPaste)");
+    expect(page).toContain('Submit to Drive');
+    expect(page).not.toContain('Drive submission is not enabled');
+    expect(page).toContain('Paste and drop are blocked in WriteCraft writing fields');
+    expect(page).not.toContain('Paste or write');
+    expect(controller).toContain("document.addEventListener('paste', blockWritingPaste, true)");
+    expect(controller).toContain('#templateSections textarea');
+    expect(controller).toContain('protectWritingFields();');
     expect(controller).toContain("event.inputType === 'insertFromPaste'");
-    expect(controller).toContain("form.addEventListener('submit', (event) => event.preventDefault())");
-    expect(controller).not.toContain('submitWriteCraftWeekly');
-    expect(controller).not.toContain("coachText').addEventListener('paste'");
+    expect(controller).toContain("event.inputType === 'insertFromDrop'");
+    expect(controller).toContain('submitWriteCraftWeekly');
+    expect(controller).toContain('CMC_GATE');
+    expect(controller).toContain('refreshSession');
+    expect(controller).toContain('Authorization: `Bearer ${token}`');
+    expect(controller).toContain("byId('weeklySave').addEventListener('click'");
+    expect(controller).toContain("byId('weeklyDownload').addEventListener('click', downloadWeeklyText)");
+    expect(controller).not.toContain('protectWritingField(');
   });
 });
 
