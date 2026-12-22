@@ -6,6 +6,8 @@ export const WRITECRAFT_PORTFOLIO_VERSION = 1;
 export const WRITECRAFT_MAX_ENTRIES = 60;
 export const WRITECRAFT_MAX_TEXT = 12000;
 export const WRITECRAFT_MIN_STORY_WORDS = 35;
+export const WRITECRAFT_WEEKLY_MAX_NAME = 120;
+export const WRITECRAFT_WEEKLY_MAX_SCHOOL_ID = 100;
 
 const CONNECTIVES = [
   'because', 'although', 'however', 'therefore', 'for example', 'for instance',
@@ -278,15 +280,79 @@ export function applyGrammarFixes(text, issues) {
   return corrected;
 }
 
+function validWritingDate(value) {
+  const date = String(value || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+/** Validate the student-owned weekly form without silently accepting bad data. */
+export function normaliseWeeklySubmission(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  const name = String(source.name || '').trim();
+  const schoolId = String(source.schoolId || '').trim();
+  const writingDate = String(source.date || source.writingDate || '').trim();
+  const writing = String(source.writing || source.text || '').trim();
+  const errors = [];
+  if (!name) errors.push('name');
+  if (name.length > WRITECRAFT_WEEKLY_MAX_NAME) errors.push('name-too-long');
+  if (!schoolId) errors.push('schoolId');
+  if (schoolId.length > WRITECRAFT_WEEKLY_MAX_SCHOOL_ID) errors.push('schoolId-too-long');
+  if (!validWritingDate(writingDate)) errors.push('date');
+  if (!writing) errors.push('writing');
+  if (writing.length > WRITECRAFT_MAX_TEXT) errors.push('writing-too-long');
+  return {
+    ok: errors.length === 0,
+    errors,
+    value: {
+      name: name.slice(0, WRITECRAFT_WEEKLY_MAX_NAME),
+      schoolId: schoolId.slice(0, WRITECRAFT_WEEKLY_MAX_SCHOOL_ID),
+      date: writingDate.slice(0, 10),
+      writing: writing.slice(0, WRITECRAFT_MAX_TEXT),
+    },
+  };
+}
+
+/** The teacher record is deliberately plain text, not HTML or a formatted document. */
+export function weeklySubmissionText(input) {
+  const result = normaliseWeeklySubmission(input);
+  if (!result.ok) return '';
+  const { name, schoolId, date, writing } = result.value;
+  return [
+    'WriteCraft Weekly Writing Submission',
+    `Name: ${name}`,
+    `School ID: ${schoolId}`,
+    `Date: ${date}`,
+    '',
+    'Weekly writing:',
+    writing,
+  ].join('\n');
+}
+
+function filePart(value) {
+  return String(value || '').normalize('NFKD')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'student';
+}
+
+export function weeklySubmissionFileName(input, submissionId = '') {
+  const result = normaliseWeeklySubmission(input);
+  if (!result.ok) return 'writecraft-weekly.txt';
+  const id = filePart(submissionId).slice(0, 80);
+  return `writecraft-weekly-${result.value.date}-${filePart(result.value.schoolId)}-${id}.txt`;
+}
+
 export function normalisePortfolioEntry(input, index = 0) {
   if (!input || typeof input !== 'object') return null;
   const text = String(input.text || '').trim().slice(0, WRITECRAFT_MAX_TEXT);
   const title = String(input.title || 'Untitled writing').trim().slice(0, 120) || 'Untitled writing';
-  const category = ['coach', 'grammar', 'picture'].includes(input.category) ? input.category : 'coach';
+  const category = ['coach', 'grammar', 'picture', 'weekly'].includes(input.category) ? input.category : 'coach';
   const createdAt = typeof input.createdAt === 'string' && !Number.isNaN(Date.parse(input.createdAt))
     ? new Date(input.createdAt).toISOString() : new Date(0).toISOString();
   const id = String(input.id || `restored-${index}-${createdAt}`).slice(0, 100);
-  return {
+  const entry = {
     id,
     title,
     text,
@@ -297,6 +363,12 @@ export function normalisePortfolioEntry(input, index = 0) {
     updatedAt: typeof input.updatedAt === 'string' && !Number.isNaN(Date.parse(input.updatedAt))
       ? new Date(input.updatedAt).toISOString() : createdAt,
   };
+  if (category === 'weekly') {
+    entry.studentName = String(input.studentName || '').trim().slice(0, WRITECRAFT_WEEKLY_MAX_NAME);
+    entry.schoolId = String(input.schoolId || '').trim().slice(0, WRITECRAFT_WEEKLY_MAX_SCHOOL_ID);
+    entry.writingDate = validWritingDate(input.writingDate) ? input.writingDate : '';
+  }
+  return entry;
 }
 
 export function parsePortfolio(raw) {

@@ -802,6 +802,27 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
       <div class="wc-view-title"><span class="wc-eyebrow">Writing Studio · 04</span><h2 id="wc-portfolio-title">Writing Portfolio</h2></div>
       <span class="wc-mode-badge">Your saved drafts</span>
     </div>
+    <section class="wc-panel wc-weekly-panel" aria-labelledby="weekly-title">
+      <div class="wc-panel-heading">
+        <div><span class="wc-eyebrow">Weekly writing</span><h3 id="weekly-title">Create your own portfolio entry</h3></div>
+        <span>Type your own writing</span>
+      </div>
+      <p class="wc-muted">Enter your name, school ID and date, then type this week’s writing. Paste is blocked in the writing box. Save the entry locally or download a plain-text record for your teacher; Drive submission is not enabled in this version.</p>
+      <form id="weeklyForm" novalidate>
+        <div class="wc-weekly-meta">
+          <label class="wc-field" for="weeklyName"><span>Your name</span><input id="weeklyName" name="name" type="text" maxlength="120" autocomplete="name" required></label>
+          <label class="wc-field" for="weeklySchoolId"><span>School ID</span><input id="weeklySchoolId" name="schoolId" type="text" maxlength="100" autocomplete="off" required></label>
+          <label class="wc-field" for="weeklyDate"><span>Date</span><input id="weeklyDate" name="date" type="date" required></label>
+        </div>
+        <label class="wc-field wc-weekly-writing-field" for="weeklyText"><span>Weekly writing <small>Paste is blocked — type your own text</small></span><textarea id="weeklyText" name="writing" maxlength="12000" placeholder="Type this week’s writing here…" required></textarea></label>
+        <div class="wc-editor-meta"><span id="weeklyStats">0 words</span><span>Nothing is saved or sent automatically</span></div>
+        <p id="weeklyStatus" class="wc-muted" role="status" aria-live="polite">Complete all four fields, then choose what you want to do.</p>
+        <div class="wc-actions wc-weekly-actions">
+          <button type="button" class="wc-button wc-button-primary" id="weeklySave">Save to portfolio only</button>
+          <button type="button" class="wc-button wc-button-quiet" id="weeklyDownload">Download plain text</button>
+        </div>
+      </form>
+    </section>
     <section class="wc-panel wc-portfolio-panel" aria-label="Saved writing">
       <div class="wc-portfolio-toolbar">
         <div><span class="wc-eyebrow">Your collection</span><h3>Pieces you chose to keep</h3></div>

@@ -140,6 +140,16 @@
 .wc-picture-writing .wc-field textarea { min-height: 135px; }
 .wc-picture-ai { margin-top: 0; }
 
+/* Student-owned weekly portfolio entries */
+.wc-weekly-panel { margin-bottom: 20px; }
+.wc-weekly-panel form { display: grid; gap: 15px; }
+.wc-weekly-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.wc-weekly-writing-field textarea { min-height: 220px; }
+.wc-weekly-actions { align-items: flex-start; }
+#weeklyStatus.is-error { color: #ffc0b5; }
+#weeklyStatus.is-success { color: #b8ead9; }
+.wc-portfolio-entry-meta strong { color: var(--wc-ink); font-weight: 700; }
+
 /* Portfolio */
 .wc-portfolio-panel { padding: 24px; }
 .wc-portfolio-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
@@ -167,6 +177,7 @@
   .wc-tool-card { min-height: 185px; }
   .wc-workspace, .wc-picture-layout { grid-template-columns: 1fr; }
   .wc-feedback-panel { min-height: 0; }
+  .wc-weekly-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .wc-field > span { display: block; }
@@ -181,6 +192,8 @@
   .wc-view-title { grid-column: 2; text-align: left; }
   .wc-view-header > .wc-mode-badge { grid-column: 1 / -1; justify-self: start; }
   .wc-panel { padding: 16px; border-radius: 14px; }
+  .wc-weekly-meta { grid-template-columns: 1fr; }
+  .wc-weekly-actions { display: grid; grid-template-columns: 1fr; }
   .wc-panel-heading { display: block; }
   .wc-panel-heading > span { display: block; margin-top: 5px; text-align: left; }
   .wc-editor-meta { display: grid; gap: 4px; }

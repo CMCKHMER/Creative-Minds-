@@ -9,10 +9,13 @@ import {
   applyGrammarFixes,
   countWords,
   detectGrammar,
+  normaliseWeeklySubmission,
   parsePortfolio,
   pictureStoryGuide,
   portfolioSummary,
   splitSentences,
+  weeklySubmissionFileName,
+  weeklySubmissionText,
   WRITECRAFT_MAX_ENTRIES,
 } from '../../public/assets/js/cmc-writecraft-engine.js';
 import {
@@ -28,6 +31,7 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const page = readFileSync(join(root, 'public', 'writequest.html'), 'utf8');
+const controller = readFileSync(join(root, 'public', 'assets', 'js', 'cmc-writecraft-page.js'), 'utf8');
 
 function corrections(text: string) {
   const result = detectGrammar(text);
@@ -139,6 +143,65 @@ describe('Writing Portfolio data safeguards', () => {
     expect(guide.opening).toContain('Lanterns glow');
     expect(guide.target).toContain('35–80');
     expect(guide.middle).toMatch(/action or problem/);
+  });
+});
+
+describe('student-owned weekly portfolio submissions', () => {
+  const valid = {
+    name: 'Maya',
+    schoolId: 'AII-12',
+    date: '2026-12-18',
+    writing: 'The lanterns glowed above the market. I walked home safely.',
+  };
+
+  it('requires name, school ID, a real date, and typed writing', () => {
+    expect(normaliseWeeklySubmission(valid).ok).toBe(true);
+    expect(normaliseWeeklySubmission({ ...valid, name: '' }).errors).toContain('name');
+    expect(normaliseWeeklySubmission({ ...valid, schoolId: '' }).errors).toContain('schoolId');
+    expect(normaliseWeeklySubmission({ ...valid, date: '2026-02-30' }).errors).toContain('date');
+    expect(normaliseWeeklySubmission({ ...valid, writing: '' }).errors).toContain('writing');
+  });
+
+  it('builds a simple plain-text teacher record and a safe file name', () => {
+    expect(weeklySubmissionText(valid)).toBe([
+      'WriteCraft Weekly Writing Submission',
+      'Name: Maya',
+      'School ID: AII-12',
+      'Date: 2026-12-18',
+      '',
+      'Weekly writing:',
+      valid.writing,
+    ].join('\n'));
+    expect(weeklySubmissionFileName(valid, 'entry-1')).toBe('writecraft-weekly-2026-12-18-AII-12-entry-1.txt');
+  });
+
+  it('restores weekly student metadata without adding Drive status', () => {
+    const entries = parsePortfolio(JSON.stringify({ entries: [{
+      id: 'weekly-1', title: 'Weekly writing', text: valid.writing, category: 'weekly',
+      studentName: valid.name, schoolId: valid.schoolId, writingDate: valid.date,
+      submissionStatus: 'submitted', driveFileId: 'drive-file-1',
+    }] }));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      category: 'weekly', studentName: 'Maya', schoolId: 'AII-12',
+      writingDate: '2026-12-18',
+    });
+    expect(entries[0]).not.toHaveProperty('submissionStatus');
+    expect(entries[0]).not.toHaveProperty('driveFileId');
+  });
+
+  it('wires local-only weekly actions and blocks paste only in its writing box', () => {
+    for (const id of ['weeklyForm', 'weeklyName', 'weeklySchoolId', 'weeklyDate', 'weeklyText', 'weeklySave', 'weeklyDownload']) {
+      expect(page).toContain(`id="${id}"`);
+    }
+    expect(page).not.toContain('id="weeklySubmit"');
+    expect(page).toContain('Drive submission is not enabled');
+    expect(page).toContain('Paste is blocked');
+    expect(controller).toContain("text.addEventListener('paste', blockPaste)");
+    expect(controller).toContain("event.inputType === 'insertFromPaste'");
+    expect(controller).toContain("form.addEventListener('submit', (event) => event.preventDefault())");
+    expect(controller).not.toContain('submitWriteCraftWeekly');
+    expect(controller).not.toContain("coachText').addEventListener('paste'");
   });
 });
 
