@@ -31,7 +31,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList, Copy, Cpu, Download, ExternalLink, KeyRound, Lock, RefreshCw, ShieldCheck, Shuffle } from 'lucide-react';
 import {
-  ensureTeacherRegistration, getAnswerSealCode, getRestAuthUid, listInviteAttempts, putAnswerSealCode,
+  ensureTeacherRegistration, getAnswerSealCode, getRestAuthUid, integrityFlagSummary, listInviteAttempts, putAnswerSealCode,
   registerInviteCode, RestError,
 } from '../lib/testDb';
 import type { InviteAttemptDoc } from '../lib/testDb';
@@ -156,7 +156,7 @@ interface AttemptDoc {
   submittedAt: string;
   answers: string;
   inviteMode: boolean;
-  integrity: { blurs?: number; fsExits?: number };
+  integrity: { blurs?: number; fsExits?: number; copies?: number; screenshots?: number; contextMenus?: number; securityStrikes?: number };
   /** Sealed attempt: the stored score is a placeholder; grade `sheet`. */
   sealed: boolean;
   sheet: string;
@@ -470,7 +470,7 @@ export const BiWeeklyTestsPanel: React.FC<{
     const lines = [
       ['Student', 'Student ID', 'Teacher code', 'Score %', 'Correct', 'Total', 'Duration s', 'Flags', 'Submitted', 'Note', 'Answers'].join(','),
       ...graded.map((d) => {
-        const flags = (d.integrity?.blurs ?? 0) + (d.integrity?.fsExits ?? 0);
+        const flags = integrityFlagSummary(d.integrity).total;
         return [d.studentName, d.studentCode, d.inviteCode, d.ungraded ? 'not scored' : d.scorePct, d.correctCount, d.totalCount, d.durationSeconds, flags, d.submittedAt, noteOf(d), d.answers]
           .map(cell).join(',');
       }),
@@ -733,7 +733,7 @@ export const BiWeeklyTestsPanel: React.FC<{
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {graded.map((d) => {
-                    const flags = (d.integrity?.blurs ?? 0) + (d.integrity?.fsExits ?? 0);
+                    const flags = integrityFlagSummary(d.integrity);
                     return (
                       <tr key={d.id} className="hover:bg-white/5">
                         <td className="px-4 py-2.5 text-xs font-medium text-slate-200">{d.studentName || '—'}</td>
@@ -753,7 +753,7 @@ export const BiWeeklyTestsPanel: React.FC<{
                           )}
                         </td>
                         <td className="px-4 py-2.5 text-center text-[10px]">
-                          {flags > 0 ? <span className="text-rose-300">⚠ {flags}</span> : <span className="text-emerald-300">✓</span>}
+                          {flags.total > 0 ? <span className="text-rose-300" title={flags.label}>⚠ {flags.total}</span> : <span className="text-emerald-300" title={flags.label}>✓</span>}
                         </td>
                         <td className="hidden max-w-[260px] truncate px-4 py-2.5 text-[10.5px] text-slate-400 md:table-cell" title={d.answers}>
                           {d.answers || '—'}

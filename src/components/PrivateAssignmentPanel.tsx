@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardList, Copy, Download, ExternalLink, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  createAssignment, deleteAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
+  createAssignment, deleteAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, integrityFlagSummary, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
   RestError,
   type AssignmentDoc, type ScoreDoc, type SubmissionDoc,
 } from '../lib/testDb';
@@ -360,15 +360,22 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
       const text = csvSafeText(typeof value === 'number' ? value : String(value ?? ''));
       return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     };
-    const lines = [['Student', 'Score %', 'Correct', 'Total', 'Submitted', 'Answers'].join(',')];
+    const lines = [['Student', 'Score %', 'Correct', 'Total', 'Submitted', 'Integrity flags', 'Answers'].join(',')];
     Object.values(rows).forEach(({ submission, score }) => {
-      lines.push([submission.studentName, score?.scorePct ?? 'pending', score?.correctCount ?? '', score?.totalCount ?? key?.questions.length ?? '', submission.submittedAt, JSON.stringify(submission.answers)].map(cell).join(','));
+      lines.push([submission.studentName, score?.scorePct ?? 'pending', score?.correctCount ?? '', score?.totalCount ?? key?.questions.length ?? '', submission.submittedAt, integrityFlagSummary(submission.integrity).label, JSON.stringify(submission.answers)].map(cell).join(','));
     });
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `private-${selected}.csv`; anchor.click(); URL.revokeObjectURL(url);
   };
 
   const rowList = Object.values(rows).sort((a, b) => String(b.submission.submittedAt).localeCompare(String(a.submission.submittedAt)));
+
+  const flagsCell = (submission: SubmissionDoc) => {
+    const flags = integrityFlagSummary(submission.integrity);
+    return flags.total > 0
+      ? <span className="text-rose-300" title={flags.label}>⚠ {flags.total}</span>
+      : <span className="text-emerald-300" title={flags.label}>✓</span>;
+  };
   const missed = useMemo(() => {
     if (!key) return [];
     const graded: Record<string, GradeResult> = {};
@@ -488,7 +495,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
               </div>
             </div> : <p className="border-b border-white/10 p-4 text-[11px] text-amber-200">This assignment has no private student link — its test is not privately deliverable. Keep earlier results readable; do not share old invite links.</p>}
             {missed.length > 0 && <p className="border-b border-white/10 px-4 py-2 text-[11px] text-amber-200">Re-teach: {missed.map((item) => `Q${item.qnum} (${Math.round(item.rate * 100)}%)`).join(' · ')}</p>}
-            {rowList.length === 0 ? <p className="p-8 text-center text-xs text-slate-500">No submissions yet. Student answers and scores are visible only to the assigning teacher.</p> : <div className="overflow-x-auto"><table className="w-full text-xs"><thead className="bg-slate-900/50 text-[10px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">Student</th><th className="px-3 py-2 text-center">Score</th><th className="px-3 py-2 text-right">Submitted</th></tr></thead><tbody>{rowList.map(({ submission, score }) => <tr key={submission.id} className="border-t border-white/5"><td className="px-3 py-2 text-slate-200">{submission.studentName}</td><td className="px-3 py-2 text-center">{score ? <span className="font-bold text-cyan-200">{score.scorePct}% <span className="font-normal text-slate-500">({score.correctCount}/{score.totalCount})</span></span> : <span className="text-slate-500">Pending grade</span>}</td><td className="px-3 py-2 text-right text-slate-500">{new Date(submission.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
+            {rowList.length === 0 ? <p className="p-8 text-center text-xs text-slate-500">No submissions yet. Student answers and scores are visible only to the assigning teacher.</p> : <div className="overflow-x-auto"><table className="w-full text-xs"><thead className="bg-slate-900/50 text-[10px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">Student</th><th className="px-3 py-2 text-center">Score</th><th className="px-3 py-2 text-center">Flags</th><th className="px-3 py-2 text-right">Submitted</th></tr></thead><tbody>{rowList.map(({ submission, score }) => <tr key={submission.id} className="border-t border-white/5"><td className="px-3 py-2 text-slate-200">{submission.studentName}</td><td className="px-3 py-2 text-center">{score ? <span className="font-bold text-cyan-200">{score.scorePct}% <span className="font-normal text-slate-500">({score.correctCount}/{score.totalCount})</span></span> : <span className="text-slate-500">Pending grade</span>}</td><td className="px-3 py-2 text-center text-[10px]">{flagsCell(submission)}</td><td className="px-3 py-2 text-right text-slate-500">{new Date(submission.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
           </>}
         </div>
       </div>
