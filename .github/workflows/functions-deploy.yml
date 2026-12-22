@@ -1,0 +1,56 @@
+name: Deploy Firebase functions
+
+# Manual or automatic deploy of the Cloud Functions codebase to the
+# creative-minds-cambodia project. Requires a FIREBASE_TOKEN repository
+# secret (create one locally with `firebase login:ci`, then add it under
+# Settings -> Secrets and variables -> Actions). The token is only ever
+# read from the secret store by the runner -- never commit it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'functions/**'
+      - '.github/workflows/functions-deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: functions-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Require FIREBASE_TOKEN secret
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "::error::FIREBASE_TOKEN secret is not configured. Run 'firebase login:ci' locally, then add the printed token as the FIREBASE_TOKEN repository secret (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Run functions unit tests
+        run: node --test functions/lib/*.test.cjs
+
+      - name: Deploy functions to Firebase
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia
