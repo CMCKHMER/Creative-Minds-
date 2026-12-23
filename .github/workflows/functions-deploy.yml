@@ -91,6 +91,37 @@ jobs:
               note("No credential secret present")
           PYEOF
 
+      - name: Check Secret Manager access (diagnostic, prints no secret values)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        working-directory: functions
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          chmod 600 "$RUNNER_TEMP/firebase-sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" node <<'NODEEOF'
+          (async () => {
+            const { GoogleAuth } = require('google-auth-library');
+            const auth = new GoogleAuth({ keyFile: process.env.GOOGLE_APPLICATION_CREDENTIALS, scopes: ['https://www.googleapis.com/auth/cloud-platform'] });
+            const client = await auth.getClient();
+            const project = 'creative-minds-cambodia';
+            const secret = 'GOOGLE_DRIVE_OAUTH';
+            async function call(method, url, body) {
+              try {
+                const res = await client.request({ method, url, data: body });
+                return { status: res.status, data: res.data };
+              } catch (e) {
+                return { status: (e.response && e.response.status) || 'unknown', message: String((e.message || e)).slice(0, 300) };
+              }
+            }
+            const test = await call('POST', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}:testIamPermissions`, { permissions: ['secretmanager.secrets.get', 'secretmanager.versions.access'] });
+            console.log(`::notice::testIamPermissions status=${test.status} granted=${JSON.stringify((test.data && test.data.permissions) || test.message || null)}`);
+            const get = await call('GET', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}`);
+            console.log(`::notice::secrets.get status=${get.status} state=${(get.data && get.data.state) || get.message || ''}`);
+            const ver = await call('GET', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}/versions/latest:access`);
+            console.log(`::notice::versions.latest:access status=${ver.status} ${ver.message ? 'error=' + ver.message : '(payload not printed)'}`);
+          })().catch(e => { console.log(`::error::diagnostic failed: ${String(e.message || e).slice(0, 300)}`); });
+          NODEEOF
+
       - name: Deploy functions to Firebase
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
