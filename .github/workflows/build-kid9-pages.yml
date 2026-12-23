@@ -1,0 +1,49 @@
+# Builds the Kid 9 (Reading Future Create 1) worksheet pages whenever the
+# transcribed data or the generator changes: runs scripts/build_kid9_create1.py
+# and commits public/rfc-create1/*.html to main — the same pre-built,
+# self-contained pages every other kid card ships with. The generated commit
+# carries [skip ci] so the run does not loop.
+name: Build Kid 9 pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'public/rfc-create1/data/**'
+      - 'scripts/build_kid9_create1.py'
+      - '.github/workflows/build-kid9-pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: kid9-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate the Kid 9 pages
+        run: python3 scripts/build_kid9_create1.py
+
+      - name: Commit generated pages
+        run: |
+          git config user.name "creative-minds-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/rfc-create1
+          if git diff --staged --quiet; then
+            echo "No generated changes to commit."
+          else
+            git commit -m "Generate Kid 9 Reading Future Create 1 worksheet pages [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
