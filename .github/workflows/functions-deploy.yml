@@ -133,7 +133,7 @@ jobs:
             export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
           fi
           set +e
-          npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia > "$RUNNER_TEMP/deploy.log" 2>&1
+          npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia --force > "$RUNNER_TEMP/deploy.log" 2>&1
           code=$?
           echo "firebase deploy exit code: $code"
           tail -40 "$RUNNER_TEMP/deploy.log"
