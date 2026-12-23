@@ -113,12 +113,14 @@ jobs:
                 return { status: (e.response && e.response.status) || 'unknown', message: String((e.message || e)).slice(0, 300) };
               }
             }
-            const test = await call('POST', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}:testIamPermissions`, { permissions: ['secretmanager.secrets.get', 'secretmanager.versions.access'] });
+            const test = await call('POST', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}:testIamPermissions`, { permissions: ['secretmanager.secrets.get', 'secretmanager.versions.access', 'secretmanager.secrets.setIamPolicy'] });
             console.log(`::notice::testIamPermissions status=${test.status} granted=${JSON.stringify((test.data && test.data.permissions) || test.message || null)}`);
             const get = await call('GET', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}`);
             console.log(`::notice::secrets.get status=${get.status} state=${(get.data && get.data.state) || get.message || ''}`);
             const ver = await call('GET', `https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${secret}/versions/latest:access`);
             console.log(`::notice::versions.latest:access status=${ver.status} ${ver.message ? 'error=' + ver.message : '(payload not printed)'}`);
+            const iam = await call('POST', `https://cloudresourcemanager.googleapis.com/v1/projects/${project}:testIamPermissions`, { permissions: ['resourcemanager.projects.setIamPolicy'] });
+            console.log(`::notice::project setIamPolicy status=${iam.status} granted=${JSON.stringify((iam.data && iam.data.permissions) || iam.message || null)}`);
           })().catch(e => { console.log(`::error::diagnostic failed: ${String(e.message || e).slice(0, 300)}`); });
           NODEEOF
 
