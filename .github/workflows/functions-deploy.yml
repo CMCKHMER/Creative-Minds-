@@ -83,6 +83,7 @@ jobs:
               pk = d.get("private_key") or ""
               note(f"private_key present={bool(pk)} starts_with_BEGIN={pk.startswith('-----BEGIN')} length={len(pk)}")
               note(f"client_email present={bool(d.get('client_email'))}")
+              note(f"client_email={d.get('client_email')!r}")
               note(f"private_key_id present={bool(d.get('private_key_id'))}")
           elif tok.strip():
               note(f"Credential source: FIREBASE_TOKEN ({len(tok)} chars, newlines={tok.count(chr(10))})")
