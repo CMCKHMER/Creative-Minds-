@@ -104,6 +104,6 @@ jobs:
           npx --yes firebase-tools@latest deploy --only functions --project creative-minds-cambodia --debug > "$RUNNER_TEMP/deploy.log" 2>&1
           code=$?
           echo "firebase deploy exit code: $code"
-          grep -viE "\[apiv2\]" "$RUNNER_TEMP/deploy.log" | grep -iE "error|failed|denied|invalid|not found|permission" | grep -viE "private_key|BEGIN|checking project" | tail -25 | sed -E 's/Bearer [A-Za-z0-9._-]+/Bearer [redacted]/g' | while IFS= read -r line; do echo "::error::$line"; done
+          grep -iE "error|permission|denied|invalid|failed|unauthenticated|unauthorized" "$RUNNER_TEMP/deploy.log" | grep -viE "private_key|BEGIN" | head -25 | sed -E 's/Bearer [A-Za-z0-9._-]+/Bearer [redacted]/g' | while IFS= read -r line; do echo "::error::$line"; done
           tail -40 "$RUNNER_TEMP/deploy.log"
           exit $code
