@@ -212,6 +212,11 @@ try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(isE(s)){var h=fr(s)
   .sheet-grid td.cell{padding:0; background:#fff; vertical-align:middle}
   .sheet-grid td.cell input{width:100%; height:100%; border:none; padding:0 6px; font:inherit; outline:none; background:transparent}
   .sheet-grid td.cell.selected{outline:2px solid #4cc9f0; outline-offset:-2px; background:#eafaff}
+  /* Slack absorber: the table stretches to 100% width; every real column has a
+     fixed width, so without this invisible trailing column the browser dumps
+     ALL leftover space into the row-number header (it was the only auto-width
+     column) — the "giant first box" bug. */
+  .sheet-grid th.filler-h,.sheet-grid td.filler-c{border:none!important;background:transparent!important;min-width:0!important;width:auto;position:static;cursor:default}
   .sheet-tabs{display:flex; align-items:center; gap:0; background:#e8e8e8; border-top:1px solid #c0c0c0; min-height:32px}
   .sheet-tab{padding:5px 14px; background:#f5f5f5; border-right:1px solid #c0c0c0; border-top:2px solid transparent; cursor:pointer; font-size:12px; font-weight:600; color:#555}
   .sheet-tab.active{background:#fff; color:#111; border-top-color:#4cc9f0}
@@ -2486,11 +2491,12 @@ function renderSheet(){
   const sheet = sheets[currentSheet]; if (!sheet) return;
   if (!sheetGrid) return;
   let lastCellClick = null; // double-click detector state (reset each render)
-  const html = ['<thead><tr><th class="corner-h"></th>'];
+  const html = ['<thead><tr><th class="corner-h" style="width:48px;min-width:48px"></th>'];
   for (let c = 0; c < sheet.cols; c++) { const w = colWidths[c] || 80; html.push(`<th class="col-h" style="min-width:${w}px;width:${w}px">${colName(c)}</th>`); }
+  html.push('<th class="filler-h"></th>');
   html.push('</tr></thead><tbody>');
   for (let r = 0; r < sheet.rows; r++) {
-    const rh = rowHeights[r] || 24; html.push(`<tr style="height:${rh}px"><th class="row-h" style="min-height:${rh}px;height:${rh}px">${r+1}</th>`);
+    const rh = rowHeights[r] || 24; html.push(`<tr style="height:${rh}px"><th class="row-h" style="width:48px;min-width:48px;min-height:${rh}px;height:${rh}px">${r+1}</th>`);
     for (let c = 0; c < sheet.cols; c++) {
       const cell = getCell(r, c); const v = cell.v || '';
       let display = v;
@@ -2502,6 +2508,7 @@ function renderSheet(){
       const customStyle = cell.style ? `${cell.style.bold?'font-weight:bold;':''}${cell.style.italic?'font-style:italic;':''}${cell.style.underline?'text-decoration:underline;':''}${cell.style.color?('color:'+cell.style.color+';'):''}${cell.style.align?('text-align:'+cell.style.align+';'):''}${cell.style.bg?('background:'+cell.style.bg+';'):''}` : '';
       html.push(`<td class="cell${isSel?' selected':''}" data-r="${r}" data-c="${c}" style="min-width:${cw}px;height:${cellRh}px;${customStyle}"><span class="cell-display">${escapeHtml(display)}</span></td>`);
     }
+    html.push('<td class="filler-c"></td>');
     html.push('</tr>');
   }
   html.push('</tbody>');
@@ -5145,8 +5152,9 @@ function fxCellDisplay(cell){
 function fxRenderSheet(){
   const sheet = sheets[currentSheet]; if (!sheet) return;
   if (!sheetGrid) return;
-  const html = ['<thead><tr><th class="corner-h"></th>'];
+  const html = ['<thead><tr><th class="corner-h" style="width:48px;min-width:48px"></th>'];
   for (let c = 0; c < sheet.cols; c++) { const w = colWidths[c] || 80; html.push(`<th class="col-h" style="min-width:${w}px;width:${w}px">${colName(c)}</th>`); }
+  html.push('<th class="filler-h"></th>');
   html.push('</tr></thead><tbody>');
   const selR = fxSelRange();
   /* CMC-MERGE: expand the merges map once for O(1) per-cell lookups */
@@ -5158,7 +5166,7 @@ function fxRenderSheet(){
   }
   for (let r = 0; r < sheet.rows; r++) {
     const rh = rowHeights[r] || 24;
-    html.push(`<tr style="height:${rh}px"><th class="row-h" style="min-height:${rh}px;height:${rh}px">${r + 1}</th>`);
+    html.push(`<tr style="height:${rh}px"><th class="row-h" style="width:48px;min-width:48px;min-height:${rh}px;height:${rh}px">${r + 1}</th>`);
     for (let c = 0; c < sheet.cols; c++) {
       const mg = mergeMap[r + ',' + c];
       if (mg && !(r === mg.r1 && c === mg.c1)) continue; /* covered by a merge — render nothing */
@@ -5175,6 +5183,7 @@ function fxRenderSheet(){
       const spanAttr = (mg && mg.rows > 1 ? ' rowspan="' + mg.rows + '"' : '') + (mg && mg.cols > 1 ? ' colspan="' + mg.cols + '"' : '');
       html.push(`<td class="${cls}" data-r="${r}" data-c="${c}"${spanAttr} style="min-width:${cw}px;height:${rh}px;${customStyle}"><span class="cell-display">${escapeHtml(display)}</span></td>`);
     }
+    html.push('<td class="filler-c"></td>');
     html.push('</tr>');
   }
   html.push('</tbody>');
