@@ -63,16 +63,30 @@ function newInviteToken() {
   return crypto.randomBytes(32).toString('base64url');
 }
 
+function normaliseInviteMode(value) {
+  return String(value || '').trim().toLowerCase() === 'class' ? 'class' : 'student';
+}
+
 /**
- * A link is bound to one student CMC email. This prevents a forwarded link
- * from authorizing a different account and keeps random visitors locked out.
+ * A student link is bound to one student CMC email. This prevents a forwarded
+ * link from authorizing a different account and keeps random visitors locked out.
+ *
+ * A class link is instead bound to its qualified teacher owner (ownerUid /
+ * ownerEmail checked above): the secret token in the URL authorizes any
+ * verified CMC caller to submit into that teacher's folder — and nobody
+ * else: without the link there is no upload path. Callers must have passed verified-email
+ * authentication upstream (verifiedWriteCraftCaller); this helper only
+ * decides the link/caller match.
  */
 function inviteRecordAllowsCaller(invite, caller, overrides = {}) {
   if (!invite || invite.active !== true) return false;
   if (invite.folderId !== DEFAULT_DRIVE_FOLDER_ID) return false;
   if (!isQualifiedInviteOwner({ uid: invite.ownerUid, email: invite.ownerEmail }, overrides)) return false;
-  const invitedEmail = normaliseEmail(invite.studentEmail);
   const callerEmail = normaliseEmail(caller && caller.email);
+  if (normaliseInviteMode(invite.mode) === 'class') {
+    return Boolean(callerEmail);
+  }
+  const invitedEmail = normaliseEmail(invite.studentEmail);
   return Boolean(invitedEmail && callerEmail && invitedEmail === callerEmail);
 }
 
@@ -91,6 +105,7 @@ module.exports = {
   normaliseInviteToken,
   hashInviteToken,
   newInviteToken,
+  normaliseInviteMode,
   inviteRecordAllowsCaller,
   findAllowedInvite,
 };

@@ -824,12 +824,19 @@ header { position:sticky; top:0; z-index:50; background:rgba(19,17,16,0.85); bac
         </div>
       </form>
       <div id="weeklyInvitePanel" class="wc-weekly-invite-panel" hidden>
-        <label class="wc-field" for="weeklyInviteStudentEmail"><span>Student CMC email</span><input id="weeklyInviteStudentEmail" type="email" maxlength="254" autocomplete="off" placeholder="student@example.com"></label>
+        <label class="wc-field" for="weeklyInviteStudentEmail"><span>Student CMC emails — one per line for a whole class</span><textarea id="weeklyInviteStudentEmail" rows="5" maxlength="10000" autocomplete="off" spellcheck="false" placeholder="student1@example.com&#10;student2@example.com&#10;student3@example.com"></textarea></label>
         <div class="wc-actions">
-          <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteCreate">Create unique invite link</button>
+          <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteCreate">Create invite links</button>
         </div>
-        <label class="wc-field" for="weeklyInviteLink"><span>Unique student invite link</span><input id="weeklyInviteLink" type="text" readonly placeholder="Your invite link will appear here"></label>
-        <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteCopy" hidden>Copy invite link</button>
+        <div id="weeklyInviteLinks" class="wc-weekly-invite-links" hidden></div>
+        <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteCopyAll" hidden>Copy all invite links</button>
+        <p class="wc-muted">Each link above is unique and bound to one student’s CMC email. Share each link only with that student.</p>
+        <div class="wc-actions">
+          <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteClassCreate">Create my class link (one link for all students)</button>
+        </div>
+        <label class="wc-field" for="weeklyInviteClassLink" id="weeklyInviteClassLinkWrap" hidden><span>My class link — linked to my teacher account</span><input id="weeklyInviteClassLink" type="text" readonly placeholder="Your class link will appear here"></label>
+        <button type="button" class="wc-button wc-button-quiet" id="weeklyInviteClassCopy" hidden>Copy class link</button>
+        <p class="wc-muted">Class link: share it with your whole class. Only students signed in to CMC who open this link can save writing to your Drive folder — without this link, Drive upload stays locked. Anyone who gets the link can use it, so share it only with your class.</p>
       </div>
       <p id="weeklyDriveAccess" class="wc-muted">Drive upload is available only through a valid teacher/admin invite link.</p>
     </section>

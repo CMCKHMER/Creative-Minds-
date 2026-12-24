@@ -214,3 +214,23 @@
 @media (prefers-reduced-motion: reduce) {
   .wc-tool-card, .wc-button { transition: none; }
 }
+
+/* Bulk weekly-invite results (teacher whole-class paste) */
+.wc-weekly-invite-links {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.wc-weekly-invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.wc-weekly-invite-row > span {
+  font-weight: 600;
+}
+.wc-weekly-invite-row > input {
+  flex: 1 1 260px;
+  min-width: 0;
+}

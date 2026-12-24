@@ -84,8 +84,14 @@ prevent browser reads or writes of that collection.
 Two companion functions support the flow:
 
 - `createWriteCraftInvite` — POST-only and restricted to the site-admin UID or
-  the configured Drive-owner email (optionally `WRITE_CRAFT_ADMIN_EMAIL`).
-  It requires the student's CMC email and returns a unique invite token.
+  the configured Drive-owner email (optionally `WRITE_CRAFT_ADMIN_EMAIL`). By
+  default it requires the student's CMC email and returns a unique
+  email-bound invite token. With `{ "mode": "class" }` it instead returns one
+  class-link token whose Firestore record is bound to the creating teacher
+  (`ownerUid`/`ownerEmail`); any verified CMC student who opens that link may
+  submit into that teacher's folder, and there is no upload path without a
+  valid link. Anyone who obtains a class link can use it, so share it only
+  with the class.
 - `writeCraftInviteAccess` — verifies the caller and reports only whether the
   browser may create an invite or use the supplied invite for Drive upload.
 
@@ -112,8 +118,14 @@ the function. To activate teacher-owned OAuth:
 4. Deploy the submission and invite functions with that secret. Set
    `WRITE_CRAFT_DRIVE_OWNER_EMAIL` if the Drive owner differs from the current
    default; the site-admin UID is already configured in the server code.
-5. As the site admin or Drive owner, create an invite for each student's CMC
-   email and share that unique link only with that student. The student signs
+5. As the site admin or Drive owner, create invites from the weekly panel —
+   either paste one student CMC email per line (a whole class list) and the
+   panel generates each student's unique email-bound link in one run, with
+   per-student Copy buttons and a Copy-all list (share each only with that
+   student), or click **Create my class link** for a single link tied to your
+   teacher account that any signed-in CMC student in your class can use
+   (share it only with your class — anyone who gets the link can submit).
+   The student signs
    in to CMC with the same email and opens the link to enable **Submit to
    Drive**. Then perform a real authenticated student upload and folder
    read-back.

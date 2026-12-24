@@ -10,6 +10,7 @@ const {
   normaliseInviteToken,
   hashInviteToken,
   newInviteToken,
+  normaliseInviteMode,
   inviteRecordAllowsCaller,
   findAllowedInvite,
 } = require('./writeCraftInvite.cjs');
@@ -66,6 +67,29 @@ test('an invite authorizes only its active owner, folder, and invited student em
   assert.equal(inviteRecordAllowsCaller({ ...invite, folderId: 'another-folder' }, caller, config), false);
   assert.equal(inviteRecordAllowsCaller({ ...invite, ownerUid: 'random', ownerEmail: 'random@example.com' }, caller, config), false);
   assert.equal(inviteRecordAllowsCaller({ ...invite, studentEmail: '' }, caller, config), false);
+});
+
+test('invite modes default to per-student and accept only an explicit class mode', () => {
+  assert.equal(normaliseInviteMode('class'), 'class');
+  assert.equal(normaliseInviteMode(' CLASS '), 'class');
+  assert.equal(normaliseInviteMode('student'), 'student');
+  assert.equal(normaliseInviteMode(''), 'student');
+  assert.equal(normaliseInviteMode(undefined), 'student');
+  assert.equal(normaliseInviteMode('anything-else'), 'student');
+});
+
+test('a class link is bound to its teacher owner and serves any verified CMC caller', () => {
+  const classInvite = { ...invite, mode: 'class', studentEmail: '' };
+  // Any signed-in student email may use the teacher's class link...
+  assert.equal(inviteRecordAllowsCaller(classInvite, caller, config), true);
+  assert.equal(inviteRecordAllowsCaller(classInvite, { ...caller, email: 'anyone@example.com' }, config), true);
+  // ...but the link still fails closed without an owner/folder/active record.
+  assert.equal(inviteRecordAllowsCaller({ ...classInvite, active: false }, caller, config), false);
+  assert.equal(inviteRecordAllowsCaller({ ...classInvite, folderId: 'another-folder' }, caller, config), false);
+  assert.equal(inviteRecordAllowsCaller({ ...classInvite, ownerUid: 'random', ownerEmail: 'random@example.com' }, caller, config), false);
+  assert.equal(inviteRecordAllowsCaller(classInvite, { ...caller, email: '' }, config), false);
+  // Legacy student records (no mode) keep the strict email binding.
+  assert.equal(inviteRecordAllowsCaller({ ...classInvite, mode: undefined }, { ...caller, email: 'anyone@example.com' }, config), false);
 });
 
 test('invite lookup receives only the token hash and fails closed', async () => {

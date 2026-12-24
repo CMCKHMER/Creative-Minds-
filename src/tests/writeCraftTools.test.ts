@@ -215,7 +215,7 @@ describe('student-owned weekly portfolio submissions', () => {
   it('keeps Drive upload hidden until a qualified, email-bound invite is validated', () => {
     expect(page).toMatch(/id="weeklySubmit"[^>]*\bhidden\b/);
     expect(page).toMatch(/id="weeklyInvitePanel"[^>]*\bhidden\b/);
-    for (const id of ['weeklyInvitePanel', 'weeklyInviteStudentEmail', 'weeklyInviteCreate', 'weeklyInviteLink', 'weeklyInviteCopy', 'weeklyDriveAccess']) {
+    for (const id of ['weeklyInvitePanel', 'weeklyInviteStudentEmail', 'weeklyInviteCreate', 'weeklyInviteLinks', 'weeklyInviteCopyAll', 'weeklyInviteClassCreate', 'weeklyInviteClassLinkWrap', 'weeklyInviteClassLink', 'weeklyInviteClassCopy', 'weeklyDriveAccess']) {
       expect(page).toContain(`id="${id}"`);
     }
     expect(controller).toContain('writeCraftInviteAccess');
@@ -224,6 +224,18 @@ describe('student-owned weekly portfolio submissions', () => {
     expect(controller).toContain('if (!state.weeklyInviteAllowed || !state.weeklyInviteToken)');
     expect(controller).toContain('inviteToken: state.weeklyInviteToken');
     expect(controller).toContain('studentEmail');
+    // Whole-class bulk invites: paste a list, get one unique link per student.
+    expect(page).toContain('one per line for a whole class');
+    expect(page).toContain('Copy all invite links');
+    expect(controller).toContain('split(/[\\n,;]+/)');
+    expect(controller).toContain('new Set(rawEmails.filter');
+    expect(controller).toContain('weeklyCreatedInvites');
+    // Teacher-linked class link: one link for the whole class, owner-bound.
+    expect(page).toContain('Create my class link (one link for all students)');
+    expect(page).toContain('linked to my teacher account');
+    expect(controller).toContain('createWeeklyClassLink');
+    expect(controller).toContain("body: JSON.stringify({ mode: 'class' })");
+    expect(controller).toContain("byId('weeklyInviteClassCreate')");
     expect(controller).not.toContain('RyMam1976@gmail.com');
   });
 });
