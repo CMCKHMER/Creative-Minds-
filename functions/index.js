@@ -58,6 +58,7 @@ const {
   isQualifiedInviteOwner,
   hashInviteToken,
   newInviteToken,
+  normaliseInviteMode,
   findAllowedInvite,
 } = require('./lib/writeCraftInvite.cjs');
 
@@ -166,9 +167,13 @@ exports.submitWriteCraftWeekly = onRequest(
   },
 );
 
-// Qualified teachers/admins create a unique link for one student CMC email.
-// The raw token is returned only to that authorized caller; Firestore stores
-// only its hash, and the default-deny rules keep the collection private.
+// Qualified teachers/admins create either a unique link for one student CMC
+// email (mode 'student', the default) or one class link tied to their own
+// teacher account (mode 'class'): any verified CMC student who opens that
+// link may save writing into this teacher's Drive folder, and no other path
+// to upload exists. The raw token is returned only to that authorized caller;
+// Firestore stores only its hash, and the default-deny rules keep the
+// collection private.
 exports.createWriteCraftInvite = onRequest(
   { region: 'us-central1', cors: true, maxInstances: 5 },
   async (req, res) => {
@@ -186,8 +191,9 @@ exports.createWriteCraftInvite = onRequest(
       res.status(403).json({ ok: false, error: 'permission-denied' });
       return;
     }
-    const studentEmail = normaliseEmail(req.body?.studentEmail);
-    if (!studentEmail) {
+    const mode = normaliseInviteMode(req.body?.mode);
+    const studentEmail = mode === 'class' ? '' : normaliseEmail(req.body?.studentEmail);
+    if (mode !== 'class' && !studentEmail) {
       res.status(400).json({ ok: false, error: 'invalid-student-email' });
       return;
     }
@@ -196,13 +202,14 @@ exports.createWriteCraftInvite = onRequest(
       const record = {
         ownerUid: String(caller.uid || '').trim(),
         ownerEmail: normaliseEmail(caller.email),
+        mode,
         studentEmail,
         folderId: DEFAULT_DRIVE_FOLDER_ID,
         active: true,
         createdAt: FieldValue.serverTimestamp(),
       };
       await db.collection(WRITE_CRAFT_INVITE_COLLECTION).doc(hashInviteToken(inviteToken)).set(record);
-      res.status(201).json({ ok: true, inviteToken });
+      res.status(201).json({ ok: true, inviteToken, mode });
     } catch (error) {
       console.warn('[writecraft-invite] create failed:', error?.code || 'unknown');
       res.status(503).json({ ok: false, error: 'invite-create-failed' });
@@ -212,7 +219,8 @@ exports.createWriteCraftInvite = onRequest(
 
 // The browser uses this only to decide whether to reveal the upload control.
 // Submission performs the same check again, so hiding the button is not the
-// security boundary. A valid link is bound to the caller's verified email.
+// security boundary. A student link is bound to the caller's verified email;
+// a class link is bound to its teacher owner and serves any verified caller.
 exports.writeCraftInviteAccess = onRequest(
   { region: 'us-central1', cors: true, maxInstances: 10 },
   async (req, res) => {

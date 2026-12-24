@@ -961,19 +961,145 @@ async function submitWeeklyEntry() {
 async function createWeeklyInvite() {
   if (state.weeklyInviteBusy || !state.weeklyCanCreateInvite) return;
   const emailField = byId('weeklyInviteStudentEmail');
-  const studentEmail = String((emailField && emailField.value) || '').trim();
-  if (!/^[^\s@]+@[^\s@]+$/.test(studentEmail)) {
-    setWeeklyStatus('Enter the student’s CMC email before creating an invite link.', 'error');
+  // Whole-class paste: one email per line (commas/semicolons also accepted),
+  // trimmed, lowercased, de-duplicated. Each student still gets their own
+  // unique email-bound invite link — bulk creation only saves the teacher
+  // from repeating the single-student flow per child.
+  const rawEmails = String((emailField && emailField.value) || '')
+    .split(/[\n,;]+/)
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  const validEmails = [...new Set(rawEmails.filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
+  const skippedCount = rawEmails.length - validEmails.length;
+  if (validEmails.length === 0) {
+    setWeeklyStatus('Enter at least one student CMC email (one per line for a whole class) before creating invite links.', 'error');
     return;
   }
   state.weeklyInviteBusy = true;
   const button = byId('weeklyInviteCreate');
   if (button) button.disabled = true;
-  setWeeklyStatus('Creating a unique student invite link…');
+  const list = byId('weeklyInviteLinks');
+  if (list) {
+    list.innerHTML = '';
+    list.hidden = true;
+  }
+  const copyAll = byId('weeklyInviteCopyAll');
+  if (copyAll) copyAll.hidden = true;
+  state.weeklyCreatedInvites = [];
+  const created = [];
+  const failed = [];
   try {
     const token = await weeklyIdToken();
     if (!token) {
-      setWeeklyStatus('Sign in with the qualified teacher/admin CMC account to create an invite link.', 'error');
+      setWeeklyStatus('Sign in with the qualified teacher/admin CMC account to create invite links.', 'error');
+      return;
+    }
+    for (let i = 0; i < validEmails.length; i += 1) {
+      const studentEmail = validEmails[i];
+      setWeeklyStatus(`Creating invite links… (${i + 1}/${validEmails.length})`);
+      try {
+        const response = await window.fetch(WRITECRAFT_INVITE_CREATE_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ studentEmail }),
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload || payload.ok !== true || typeof payload.inviteToken !== 'string') {
+          throw new Error('invite-create-failed');
+        }
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.hash = '';
+        url.searchParams.set('writecraftInvite', payload.inviteToken);
+        created.push({ email: studentEmail, link: url.href });
+      } catch {
+        failed.push(studentEmail);
+      }
+    }
+    if (list && created.length > 0) {
+      created.forEach(({ email, link }) => {
+        const row = document.createElement('div');
+        row.className = 'wc-weekly-invite-row';
+        const label = document.createElement('span');
+        label.textContent = email;
+        const field = document.createElement('input');
+        field.type = 'text';
+        field.readOnly = true;
+        field.value = link;
+        field.setAttribute('aria-label', `Invite link for ${email}`);
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'wc-button wc-button-quiet';
+        copy.textContent = 'Copy';
+        copy.addEventListener('click', async () => {
+          try {
+            await window.navigator.clipboard.writeText(link);
+            setWeeklyStatus(`Invite link for ${email} copied. Share it only with that student.`, 'success');
+          } catch {
+            field.focus();
+            field.select();
+            setWeeklyStatus('Select and copy the invite link manually.', 'error');
+          }
+        });
+        row.append(label, field, copy);
+        list.appendChild(row);
+      });
+      list.hidden = false;
+    }
+    if (copyAll) copyAll.hidden = created.length === 0;
+    state.weeklyCreatedInvites = created;
+    const notes = [];
+    if (failed.length) notes.push(`Failed: ${failed.join(', ')}`);
+    if (skippedCount > 0) notes.push(`Skipped ${skippedCount} invalid/duplicate line(s)`);
+    setWeeklyStatus(
+      created.length
+        ? `${created.length} invite link${created.length === 1 ? '' : 's'} created.${notes.length ? ` ${notes.join('. ')}.` : ''} Share each link only with its student.`
+        : 'No invite links could be created. Check your teacher/admin sign-in and try again.',
+      created.length ? 'success' : 'error',
+    );
+  } catch {
+    setWeeklyStatus('The invite links could not be created. Check your teacher/admin sign-in and try again.', 'error');
+  } finally {
+    state.weeklyInviteBusy = false;
+    if (button) button.disabled = false;
+  }
+}
+
+async function copyWeeklyInviteLink() {
+  const created = state.weeklyCreatedInvites || [];
+  if (!created.length) return;
+  const text = created.map(({ email, link }) => `${email}\t${link}`).join('\n');
+  try {
+    if (window.navigator.clipboard && typeof window.navigator.clipboard.writeText === 'function') {
+      await window.navigator.clipboard.writeText(text);
+    } else {
+      const list = byId('weeklyInviteLinks');
+      const first = list && list.querySelector('input');
+      if (first) {
+        first.focus();
+        first.select();
+      }
+      document.execCommand('copy');
+    }
+    setWeeklyStatus('All invite links copied (email + link per line). Share each link only with its student.', 'success');
+  } catch {
+    setWeeklyStatus('Select and copy the invite links manually from the list above.', 'error');
+  }
+}
+
+async function createWeeklyClassLink() {
+  if (state.weeklyInviteBusy || !state.weeklyCanCreateInvite) return;
+  state.weeklyInviteBusy = true;
+  const button = byId('weeklyInviteClassCreate');
+  if (button) button.disabled = true;
+  setWeeklyStatus('Creating your class link…');
+  try {
+    const token = await weeklyIdToken();
+    if (!token) {
+      setWeeklyStatus('Sign in with the qualified teacher/admin CMC account to create your class link.', 'error');
       return;
     }
     const response = await window.fetch(WRITECRAFT_INVITE_CREATE_URL, {
@@ -982,34 +1108,36 @@ async function createWeeklyInvite() {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ studentEmail }),
+      // One link tied to this teacher's account: the server stores the
+      // creating teacher as the link owner, and only holders of this link
+      // (signed in to CMC) may save writing into that teacher's folder.
+      body: JSON.stringify({ mode: 'class' }),
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok || !payload || payload.ok !== true || typeof payload.inviteToken !== 'string') {
-      throw new Error('invite-create-failed');
+      throw new Error('class-link-create-failed');
     }
     const url = new URL(window.location.href);
     url.search = '';
     url.hash = '';
     url.searchParams.set('writecraftInvite', payload.inviteToken);
-    const link = byId('weeklyInviteLink');
-    if (link) {
-      link.value = url.href;
-      link.hidden = false;
-    }
-    const copy = byId('weeklyInviteCopy');
+    const field = byId('weeklyInviteClassLink');
+    if (field) field.value = url.href;
+    const wrap = byId('weeklyInviteClassLinkWrap');
+    if (wrap) wrap.hidden = false;
+    const copy = byId('weeklyInviteClassCopy');
     if (copy) copy.hidden = false;
-    setWeeklyStatus('Unique invite link created. Share it only with the student’s CMC account.', 'success');
+    setWeeklyStatus('Your class link is ready. Share it with your class — students must be signed in to CMC, and only this link lets them save to your Drive folder.', 'success');
   } catch {
-    setWeeklyStatus('The invite link could not be created. Check your teacher/admin sign-in and try again.', 'error');
+    setWeeklyStatus('Your class link could not be created. Check your teacher/admin sign-in and try again.', 'error');
   } finally {
     state.weeklyInviteBusy = false;
     if (button) button.disabled = false;
   }
 }
 
-async function copyWeeklyInviteLink() {
-  const field = byId('weeklyInviteLink');
+async function copyWeeklyClassLink() {
+  const field = byId('weeklyInviteClassLink');
   if (!field || !field.value) return;
   try {
     if (window.navigator.clipboard && typeof window.navigator.clipboard.writeText === 'function') {
@@ -1019,11 +1147,11 @@ async function copyWeeklyInviteLink() {
       field.select();
       document.execCommand('copy');
     }
-    setWeeklyStatus('Invite link copied. Share it only with the invited student.', 'success');
+    setWeeklyStatus('Class link copied. Share it only with your class.', 'success');
   } catch {
     field.focus();
     field.select();
-    setWeeklyStatus('Select and copy the invite link manually.', 'error');
+    setWeeklyStatus('Select and copy the class link manually.', 'error');
   }
 }
 
@@ -1054,8 +1182,12 @@ function bindWeeklyForm() {
   byId('weeklyDownload').addEventListener('click', downloadWeeklyText);
   const createInvite = byId('weeklyInviteCreate');
   if (createInvite) createInvite.addEventListener('click', createWeeklyInvite);
-  const copyInvite = byId('weeklyInviteCopy');
+  const copyInvite = byId('weeklyInviteCopyAll');
   if (copyInvite) copyInvite.addEventListener('click', copyWeeklyInviteLink);
+  const createClassLink = byId('weeklyInviteClassCreate');
+  if (createClassLink) createClassLink.addEventListener('click', createWeeklyClassLink);
+  const copyClassLink = byId('weeklyInviteClassCopy');
+  if (copyClassLink) copyClassLink.addEventListener('click', copyWeeklyClassLink);
 }
 
 function carryDraft(source, target) {
