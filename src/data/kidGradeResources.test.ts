@@ -204,7 +204,7 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid11SecureU16?.description.toLowerCase()).toContain('teacher-only');
     expect(kid11SecureU16?.description.toLowerCase()).toContain('violation report');
     expect(kid11SecureU16?.description.toLowerCase()).toContain('leaderboard');
-    expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 11, 12].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
+    expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 9, 11, 12].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
   });
 
   it('keeps the Unit 9 Kid 6 and Kid 12 assignments independently share-gated', () => {
