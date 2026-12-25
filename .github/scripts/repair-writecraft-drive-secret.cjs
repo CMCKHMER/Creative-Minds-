@@ -176,15 +176,18 @@ async function main() {
     const tokenResponse = await client.getAccessToken();
     const bearer = typeof tokenResponse === 'string' ? tokenResponse : tokenResponse && (tokenResponse.token || tokenResponse.access_token);
     if (!bearer) throw new Error('no access token returned by ADC client');
-    const res = await fetch(`${secretBase()}/versions:add`, {
+    // Correct REST shape (per firebase-tools' own Secret Manager client):
+    // POST .../secrets/{name}:addVersion with { payload: { data: <base64> } }.
+    const res = await fetch(`${secretBase()}:addVersion`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${bearer}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        data: Buffer.from(combined, 'utf8').toString('base64'),
-        dataEncoding: 'BASE64',
+        payload: {
+          data: Buffer.from(combined, 'utf8').toString('base64'),
+        },
       }),
     });
     const text = await res.text();
