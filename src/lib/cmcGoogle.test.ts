@@ -164,6 +164,14 @@ describe('CMC Google client', () => {
     expect(JSON.parse(String(calls[1].init.body))).toEqual({ assignedGrade: 8, draftGrade: 8 });
   });
 
+  it('lists coursework for a course', async () => {
+    nextResponse = { ok: true, status: 200, body: { courseWork: [{ id: 'w1', title: 'Essay' }] } };
+    const CMCG = load();
+    const work = await CMCG.classroom.listCourseWork({ courseId: 'c1' });
+    expect(calls[0].url).toBe('https://classroom.googleapis.com/v1/courses/c1/courseWork?pageSize=100');
+    expect(work).toEqual([{ id: 'w1', title: 'Essay' }]);
+  });
+
   it('injects the client script only when an id is configured', () => {
     loadGoogleClient(undefined);
     expect(document.querySelector('script[data-cmc-google]')).toBeNull();

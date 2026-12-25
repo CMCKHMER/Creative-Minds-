@@ -31,9 +31,11 @@ export interface GoogleCourse {
 export interface GoogleCourseWork {
   id: string;
   title?: string;
+  description?: string;
   state?: string;
   maxPoints?: number;
   alternateLink?: string;
+  dueDate?: { year: number; month: number; day: number };
 }
 
 export interface GoogleSubmission {
@@ -60,7 +62,7 @@ export interface CmcGoogleClient {
   readonly scopes: Record<'drive' | 'courses' | 'coursework' | 'courseworkRead' | 'announcements', string>;
 
   /** Ask the teacher for Google access. Call from a click handler. */
-  connect(opts?: { force?: boolean; scopes?: string[]; prompt?: string }): Promise<GoogleAccountToken>;
+  connect(opts?: { force?: boolean; scopes?: string[]; prompt?: string; hint?: string }): Promise<GoogleAccountToken>;
   disconnect(): Promise<void>;
   /** Disconnect *and* withdraw the grant at Google. */
   revoke(): Promise<void>;
@@ -83,6 +85,7 @@ export interface CmcGoogleClient {
 
   readonly classroom: {
     listCourses(): Promise<GoogleCourse[]>;
+    listCourseWork(opts: { courseId: string }): Promise<GoogleCourseWork[]>;
     postAssignment(opts: {
       courseId: string;
       title: string;
