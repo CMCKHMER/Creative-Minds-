@@ -10,14 +10,14 @@ Both open the same chat panel: the sphere button dispatches the
 The orb sits **bottom-right, by itself** at 116px from the bottom
 (clearing the Quick Links dock and ticker). The sphere's CMC AI Core
 voice panel and zoom/reset rail were moved out of that corner: they
-now live bottom-left as World-button-sized circles stacked directly
-above the World Explorer launch button (68px at left 24px / bottom
-140px; voice circle bottom 218px, zoom rail bottom 296px — see
-`cmc-galaxy.css` and the embedded `.bottom` rule in
-`hologram-navigation.html`). The collapsed voice panel is a 68px
-circle showing only a mic glyph (its "Show/Hide voice" text remains
-in the accessibility tree); expanding it restores the full panel
-growing upward from the same anchor.
+now live bottom-left as World-button-sized buttons stacked directly
+above the World Explorer launch button (on the home route it is
+docked in the ticker row: left 20px, bottom 64px, 52×44 — see
+`home-command-phase1.css`; voice button bottom 118px, zoom rail
+bottom 172px). The collapsed voice panel is a 52×44 button showing
+only a mic glyph (its "Show/Hide voice" text remains in the
+accessibility tree); expanding it restores the full panel growing
+upward from the same anchor.
 
 ## Two backends, one seam (`src/lib/pageAssistant.ts`)
 
