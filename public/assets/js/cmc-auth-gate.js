@@ -488,7 +488,7 @@
     try { document.documentElement.removeAttribute('data-cmc-gate'); } catch (e) { /* noop */ }
   }
 
-  // ── Download / print blocker ─────────────────────────────────────────
+  // ── Download / print blocker ──────────────────────────────────────────
   // Guests cannot download anything. Signed-in accounts may (student copies);
   // teacher-only keys are inside the page's own gates.
   function blockDownload(event) {
@@ -603,6 +603,15 @@
       s.src = new URL('cmc-editor-fonts.js?v=1', src).href;
       s.async = true;
       (document.body || document.documentElement).appendChild(s);
+      /* CMC-CODE-LANDSCAPE: the Studio Code editor opens in a wide landscape
+         layout, like Excel's takeover — see cmc-editor-landscape.js. Same
+         Studio-only condition, tightened to pages that have a code editor. */
+      if (document.querySelector('#codeLayer')) {
+        var sLand = document.createElement('script');
+        sLand.src = new URL('cmc-editor-landscape.js?v=1', src).href;
+        sLand.async = true;
+        (document.body || document.documentElement).appendChild(sLand);
+      }
     } catch (e) { /* never block the host page */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cmcFontsBoot);
