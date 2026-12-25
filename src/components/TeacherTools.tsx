@@ -661,7 +661,7 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
               {[
                 { icon: Layers, label: 'Layers + 16 blend modes', color: 'violet' },
                 { icon: FileImage, label: 'PNG · JPG · SVG · PDF', color: 'cyan' },
-                { icon: Palette, label: '14 fonts + letter spacing', color: 'amber' },
+                { icon: Palette, label: '100 fonts + letter spacing', color: 'amber' },
                 { label: 'Word + Excel modes', color: 'emerald' },
                 { label: 'Photo filters + grain', color: 'rose' },
                 { label: 'Background removal', color: 'sky' },
