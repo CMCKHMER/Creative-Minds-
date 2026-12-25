@@ -14,9 +14,15 @@ import {
  * Floating "Ask Nova" assistant — mounted once at the app root, so the orb
  * follows every page. The main-page sphere carries its own Ask AI button
  * (IntelligenceOverlay) that opens this same panel by dispatching
- * OPEN_ASSISTANT_EVENT; see src/lib/pageAssistant.ts for the model path
- * (Firebase AI Logic / Gemini, shared with the AI writing coach) and the
- * daily cap. The conversation is never persisted.
+ * OPEN_ASSISTANT_EVENT; see src/lib/pageAssistant.ts for the model paths
+ * (direct Gemini key when configured, else Firebase AI Logic shared with
+ * the AI writing coach) and the daily cap. Conversations are never saved.
+ *
+ * Placement is deliberate: the orb lives bottom-LEFT, above the spotlight
+ * dock (whose top edge sits ~102px from the bottom). The bottom-right is
+ * already stacked — the sphere's voice panel starts 132px from the bottom
+ * inside the iframe, the Quick Links dock sits above the ticker — so a
+ * right-side orb overlapped the CMC Core voice button on the home page.
  */
 
 const WELCOME: AssistantMessage = {
@@ -33,22 +39,29 @@ const QUICK_PROMPTS = [
 ] as const;
 
 function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
-  switch (result.reason) {
-    case 'quota':
-      return `That’s today’s AI question limit (${ASSISTANT_DAILY_LIMIT} per day). It resets at midnight — everything else on Creative Minds still works.`;
-    case 'unavailable':
-      return 'The AI assistant is not switched on yet. An adult needs to enable Firebase AI Logic and App Check (see docs/ai-assistant.md). Meanwhile, try the sphere pathways or Quick Links.';
-    case 'empty':
-      return 'Type a question and I’ll do my best to answer.';
-    default:
-      return 'I couldn’t answer just now — please try again in a moment.';
+  if (result.reason === 'quota') {
+    // A 429 from the model means the *project* free quota is spent, which
+    // is different from this browser's gentle daily cap.
+    return /429|prepay|credits? (are |is )?depleted|billing/i.test(result.detail ?? '')
+      ? 'Nova is out of AI quota today (the free tier resets daily). Everything else on Creative Minds still works — please try again tomorrow.'
+      : `That’s today’s AI question limit (${ASSISTANT_DAILY_LIMIT} per day). It resets at midnight — everything else on Creative Minds still works.`;
   }
+  if (result.reason === 'unavailable') {
+    if (result.backend === 'direct') {
+      return 'Nova’s Gemini API key isn’t working. Check the VITE_GEMINI_API_KEY variable in GitHub (Settings → Secrets and variables → Actions → Variables), then redeploy the site.';
+    }
+    return result.status === 'app-check'
+      ? 'Nova is not switched on yet: App Check is missing. An adult needs to add the reCAPTCHA Enterprise site key in Firestore site_config/ai — see docs/ai-assistant.md.'
+      : 'Nova is not switched on yet: Firebase AI Logic is not enabled. An adult needs Build → AI Logic → Gemini Developer API in the Firebase console — see docs/ai-assistant.md.';
+  }
+  if (result.reason === 'empty') return 'Type a question and I’ll do my best to answer.';
+  return 'I couldn’t answer just now — please try again in a moment.';
 }
 
 const orbCls =
-  'fixed right-4 sm:right-6 z-[60] grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_14px_36px_-12px_rgba(34,211,238,.65)] ring-1 ring-white/25 bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_34%,#0ea5e9_62%,#0369a1_100%)] transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200';
+  'fixed left-4 sm:left-6 z-[60] grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_14px_36px_-12px_rgba(34,211,238,.65)] ring-1 ring-white/25 bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_34%,#0ea5e9_62%,#0369a1_100%)] transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200';
 const panelCls =
-  'fixed right-4 sm:right-6 z-[70] flex max-h-[min(68vh,560px)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950/95 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
+  'fixed left-4 sm:left-6 z-[70] flex max-h-[min(62vh,540px)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950/95 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
 
 export function PageAssistant() {
   const [open, setOpen] = useState(false);
@@ -116,7 +129,7 @@ export function PageAssistant() {
     <>
       <button
         type="button"
-        className={`${orbCls} bottom-[calc(7.25rem+env(safe-area-inset-bottom))] sm:bottom-36`}
+        className={`${orbCls} bottom-[calc(7.75rem+env(safe-area-inset-bottom))]`}
         aria-label={open ? 'Close Nova, the AI assistant' : 'Open Nova, the AI assistant'}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -133,7 +146,7 @@ export function PageAssistant() {
           role="dialog"
           aria-modal="false"
           aria-label="Nova, the Creative Minds AI assistant"
-          className={`${panelCls} bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-[13rem]`}
+          className={`${panelCls} bottom-[calc(11.75rem+env(safe-area-inset-bottom))]`}
         >
           <div className="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.04] px-4 py-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_38%,#0284c7_100%)] text-white shadow-[0_8px_20px_-8px_rgba(34,211,238,.8)]">

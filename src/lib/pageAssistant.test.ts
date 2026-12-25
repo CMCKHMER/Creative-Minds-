@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ASSISTANT_DAILY_LIMIT,
   askAssistant,
+  assistantBackend,
   assistantPrompt,
+  createDirectGeminiGenerator,
   openAssistant,
   OPEN_ASSISTANT_EVENT,
   remainingAssistantUses,
@@ -19,6 +21,11 @@ function seedUsage(count: number) {
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('assistantPrompt', () => {
@@ -76,12 +83,12 @@ describe('askAssistant', () => {
     expect(generator).not.toHaveBeenCalled();
   });
 
-  it('maps a not-enabled backend to unavailable (the honest setup state)', async () => {
+  it('maps a not-enabled backend to unavailable with its status and backend', async () => {
     const generator = vi.fn(async () => {
       throw new Error('403 permission denied: service not enabled for this project');
     });
     const result = await askAssistant([{ role: 'user', content: 'hi' }], { generator });
-    expect(result).toMatchObject({ ok: false, reason: 'unavailable' });
+    expect(result).toMatchObject({ ok: false, reason: 'unavailable', status: 'not-enabled', backend: 'firebase' });
   });
 
   it('maps a 429 to quota', async () => {
@@ -90,6 +97,64 @@ describe('askAssistant', () => {
     });
     const result = await askAssistant([{ role: 'user', content: 'hi' }], { generator });
     expect(result).toMatchObject({ ok: false, reason: 'quota' });
+  });
+});
+
+describe('direct Gemini backend', () => {
+  it('posts the prompt with the key header and joins the reply parts', async () => {
+    let seenUrl = '';
+    let seenInit: RequestInit | undefined;
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      seenUrl = String(url);
+      seenInit = init;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'Hello ' }, { text: 'world' }] } }] }),
+        text: async () => '',
+      } as Response;
+    }) as unknown as typeof fetch;
+
+    const generate = createDirectGeminiGenerator('test-key', fetchImpl);
+    await expect(generate('the prompt')).resolves.toBe('Hello world');
+    expect(seenUrl).toContain('generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+    const headers = (seenInit?.headers ?? {}) as Record<string, string>;
+    expect(headers['x-goog-api-key']).toBe('test-key');
+    expect(String(seenInit?.body)).toContain('the prompt');
+  });
+
+  it('throws with the HTTP status when Gemini refuses', async () => {
+    const fetchImpl = (async () =>
+      ({
+        ok: false,
+        status: 400,
+        json: async () => ({}),
+        text: async () => 'API key not valid',
+      }) as Response) as unknown as typeof fetch;
+    const generate = createDirectGeminiGenerator('bad-key', fetchImpl);
+    await expect(generate('hi')).rejects.toThrowError(/Gemini API 400/);
+  });
+
+  it('askAssistant routes to direct when a key is supplied and labels failures', async () => {
+    const fetchMock = vi.fn(async () =>
+      ({
+        ok: false,
+        status: 403,
+        json: async () => ({}),
+        text: async () => 'API key not valid. Please pass a valid API key.',
+      }) as Response,
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await askAssistant([{ role: 'user', content: 'hi' }], { directKey: 'bad-key' });
+    expect(result).toMatchObject({ ok: false, reason: 'unavailable', backend: 'direct', status: 'not-enabled' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('assistantBackend follows the build-time key', () => {
+    vi.stubEnv('VITE_GEMINI_API_KEY', '');
+    expect(assistantBackend()).toBe('firebase');
+    vi.stubEnv('VITE_GEMINI_API_KEY', 'some-key');
+    expect(assistantBackend()).toBe('direct');
   });
 });
 

@@ -1,16 +1,21 @@
-// Page assistant — the site-wide "Ask Nova" chat, powered by the same
-// Gemini pipeline as the AI writing coach (src/lib/aiCoach.ts):
-// Firebase AI Logic (Gemini Developer API backend) behind App Check, lazily
-// imported only when a question is actually sent. No API key lives in the
-// client, and nothing is asked automatically.
+// Page assistant — the site-wide "Ask Nova" chat. Two backends, one seam:
 //
-// Guard rails (mirroring the coach):
+//   direct    VITE_GEMINI_API_KEY set at build time → calls the Gemini API
+//             REST endpoint from the browser with the key in a header.
+//             One GitHub repo variable switches this on; no Firebase
+//             console work. Restrict the key (AI Studio: HTTP referrers
+//             cmckhmer.github.io + Generativelanguage API only) — see
+//             docs/ai-assistant.md.
+//   firebase  otherwise → the AI writing coach's pipeline
+//             (src/lib/aiCoach.ts): Firebase AI Logic behind App Check,
+//             SDK lazy-imported only when a question is sent.
+//
+// Guard rails (both backends):
 //   · opt-in: a model call happens only when the visitor sends a message;
 //   · capped: ASSISTANT_DAILY_LIMIT questions per browser per day;
 //   · short:  history and each message are trimmed before they are sent;
-//   · honest: when AI Logic / App Check is not enabled, the caller gets
-//     { ok:false, reason:'unavailable' } and the UI explains the one
-//     console step that fixes it instead of failing silently;
+//   · honest: failures carry the coach's classifyAiFailure status so the
+//     panel can name the exact missing setup step;
 //   · private: the conversation lives in page state only — this module
 //     stores nothing except the daily counter.
 //
@@ -18,7 +23,13 @@
 // window; the main-page sphere overlay does the same via openAssistant(),
 // so both entry points open one shared panel.
 
-import { classifyAiFailure, defaultGenerator, ensureAppCheck } from './aiCoach';
+import {
+  AI_COACH_MODEL,
+  classifyAiFailure,
+  defaultGenerator,
+  ensureAppCheck,
+  type AiStatus,
+} from './aiCoach';
 
 export type AssistantRole = 'user' | 'assistant';
 
@@ -27,9 +38,19 @@ export interface AssistantMessage {
   content: string;
 }
 
+export type AssistantBackend = 'direct' | 'firebase';
+
 export type AssistantResult =
   | { ok: true; text: string }
-  | { ok: false; reason: 'empty' | 'quota' | 'unavailable' | 'failed'; detail?: string };
+  | {
+      ok: false;
+      reason: 'empty' | 'quota' | 'unavailable' | 'failed';
+      detail?: string;
+      /** Coach classification of the failure (firebase backend). */
+      status?: AiStatus;
+      /** Which backend was attempted, so the UI can name the right fix. */
+      backend?: AssistantBackend;
+    };
 
 export const ASSISTANT_DAILY_LIMIT = 20;
 export const ASSISTANT_MAX_MESSAGE_CHARS = 1200;
@@ -44,6 +65,51 @@ export function openAssistant(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(OPEN_ASSISTANT_EVENT));
   }
+}
+
+function directApiKey(): string {
+  return ((import.meta.env.VITE_GEMINI_API_KEY as string | undefined) || '').trim();
+}
+
+/** Which backend a send would use right now (direct key wins when set). */
+export function assistantBackend(): AssistantBackend {
+  return directApiKey() ? 'direct' : 'firebase';
+}
+
+/**
+ * Direct Gemini REST generator. The key travels in the `x-goog-api-key`
+ * header (never in the URL). Throws with the HTTP status in the message so
+ * classifyAiFailure can still map 403/429 sensibly.
+ */
+export function createDirectGeminiGenerator(
+  apiKey: string,
+  fetchImpl: typeof fetch = (input, init) => fetch(input, init),
+): (prompt: string) => Promise<string> {
+  return async (prompt: string) => {
+    const res = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models/${AI_COACH_MODEL}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.7, maxOutputTokens: 512 },
+        }),
+      },
+    );
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      throw new Error(`Gemini API ${res.status}: ${detail.slice(0, 160)}`);
+    }
+    const data = (await res.json().catch(() => null)) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
+    } | null;
+    const parts = data?.candidates?.[0]?.content?.parts ?? [];
+    return parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('');
+  };
 }
 
 interface Usage {
@@ -116,13 +182,16 @@ export function assistantPrompt(messages: AssistantMessage[], context?: string):
  * Ask the assistant one question (with conversation history).
  *
  * @param messages transcript ending with the visitor's latest message
- * @param deps.generator injected for tests (defaults to Firebase AI Logic)
+ * @param deps.generator injected for tests (defaults to the env backend)
+ * @param deps.directKey force the direct backend with this key (tests;
+ *                       pass '' to force the firebase backend)
  * @param deps.context  optional current-page label included in the prompt
  */
 export async function askAssistant(
   messages: AssistantMessage[],
   deps: {
     generator?: (prompt: string) => Promise<string>;
+    directKey?: string;
     now?: number;
     context?: string;
   } = {},
@@ -137,8 +206,10 @@ export async function askAssistant(
   const usage = typeof localStorage === 'undefined' ? { day: today(now), count: 0 } : readUsage(now);
   if (usage.count >= ASSISTANT_DAILY_LIMIT) return { ok: false, reason: 'quota' };
 
-  const generate = deps.generator ?? defaultGenerator();
-  if (!deps.generator) {
+  const key = (deps.directKey ?? directApiKey()).trim();
+  const backend: AssistantBackend = key ? 'direct' : 'firebase';
+  const generate = deps.generator ?? (key ? createDirectGeminiGenerator(key) : defaultGenerator());
+  if (!deps.generator && !key) {
     // Best effort: initialise App Check once (the coach shares the same
     // one-time initialiser). A missing key must not crash the chat — the
     // generation below will fail and be classified as 'unavailable'.
@@ -151,7 +222,7 @@ export async function askAssistant(
 
   try {
     const text = (await generate(assistantPrompt(history, deps.context))).trim();
-    if (!text) return { ok: false, reason: 'failed', detail: 'empty-response' };
+    if (!text) return { ok: false, reason: 'failed', detail: 'empty-response', backend };
     if (typeof localStorage !== 'undefined') writeUsage({ day: usage.day, count: usage.count + 1 });
     return { ok: true, text: text.slice(0, REPLY_LIMIT) };
   } catch (error) {
@@ -163,6 +234,6 @@ export async function askAssistant(
         : status === 'app-check' || status === 'not-enabled'
           ? ('unavailable' as const)
           : ('failed' as const);
-    return { ok: false, reason, detail: detail.slice(0, 200) };
+    return { ok: false, reason, detail: detail.slice(0, 200), status, backend };
   }
 }

@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v160';  // v160: Nova page assistant (floating orb everywhere + Ask AI on the sphere) on the existing Firebase AI Logic Gemini coach pipeline — purge so clients fetch the updated bundle.
+const CACHE_VERSION = 'cmc-v161';  // v161: Nova orb moves bottom-left (was overlapping the sphere Core voice panel at bottom-right) and gains a direct Gemini key path (VITE_GEMINI_API_KEY) — purge so clients fetch the updated bundle.
+// v160: Nova page assistant (floating orb everywhere + Ask AI on the sphere) on the existing Firebase AI Logic Gemini coach pipeline — purge so clients fetch the updated bundle.
 // v159: Classroom connect now forces the account picker when a school email hint is set (personal account was silently reused) — purge so clients fetch the updated scripts.
 // v158: Teacher Tools gains a Google Classroom panel (connect, post assignments, push grades) on the cmc-google client — purge so clients fetch the updated scripts.
 // v157: WriteCraft teacher panel gains whole-class bulk invite links plus a teacher-linked class link — purge so clients fetch the updated page script.
