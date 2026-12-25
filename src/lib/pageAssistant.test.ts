@@ -14,8 +14,13 @@ import {
 
 const USAGE_KEY = 'cmc-page-assistant-usage';
 
-function seedUsage(count: number) {
-  const day = new Date().toISOString().slice(0, 10);
+function localDayOf(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+function seedUsage(count: number, day: string = localDayOf(new Date())) {
   window.localStorage.setItem(USAGE_KEY, JSON.stringify({ day, count }));
 }
 
@@ -62,6 +67,17 @@ describe('askAssistant', () => {
     expect(result).toEqual({ ok: true, text: 'Brain Lounge has your Grade 5 games.' });
     expect(captured).toContain('Where are Grade 5 games?');
     expect(generator).toHaveBeenCalledTimes(1);
+    expect(remainingAssistantUses()).toBe(ASSISTANT_DAILY_LIMIT - 1);
+  });
+
+  it('a fully spent limit from yesterday (local day) does not block today', async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    seedUsage(ASSISTANT_DAILY_LIMIT, localDayOf(yesterday));
+    expect(remainingAssistantUses()).toBe(ASSISTANT_DAILY_LIMIT);
+    const generator = vi.fn(async () => 'fresh day answer');
+    const result = await askAssistant([{ role: 'user', content: 'new day question' }], { generator });
+    expect(result).toEqual({ ok: true, text: 'fresh day answer' });
     expect(remainingAssistantUses()).toBe(ASSISTANT_DAILY_LIMIT - 1);
   });
 
