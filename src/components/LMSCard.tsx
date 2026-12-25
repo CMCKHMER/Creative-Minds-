@@ -120,7 +120,7 @@ export function LMSCard({ onOpenAuth }: { onOpenAuth: () => void }) {
                     </div>
                     <div className="rounded-lg border border-white/8 bg-slate-950/40 p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Fonts</p>
-                      <p className="mt-1 text-2xl font-bold text-white">14</p>
+                      <p className="mt-1 text-2xl font-bold text-white">100</p>
                     </div>
                     <div className="rounded-lg border border-white/8 bg-slate-950/40 p-3">
                       <p className="text-[10px] text-slate-500 uppercase tracking-wider">Runs in</p>
