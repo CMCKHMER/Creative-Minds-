@@ -467,6 +467,64 @@ const kid11Resources: KidGradeMaterial[] = [
   },
 ];
 
+// Kid 9 — Reading Future Create 1 worksheets, transcribed from the teacher's
+// "K9_Reading Future Create 1" Drive folder. Same pattern as the other kid
+// cards: self-contained HTML worksheets served from public/rfc-create1/ with
+// the back-to-CMC button, teacher-gated answer keys, share menu, print/PDF,
+// and the drill_attempts score pipeline. The dictation sheet plays the book's
+// own Drive audio tracks (Track 03 … Track 33, one per unit) with the device
+// voice as a fallback; the syllabus row opens the publisher's PDF from Drive.
+const kid9Resources: KidGradeMaterial[] = [
+  {
+    id: 'kid-9-rfc1-syllabus',
+    title: 'Reading Future Create 1 · Course Syllabus',
+    kind: 'Course syllabus',
+    description: 'Eight-week course plan (2 classes per week) from the publisher PDF: units, book pages, skills, target words and homework for every week. Opens the shared Drive file.',
+    href: 'https://drive.google.com/file/d/15SOGHcx9NbPU1Ep3IgKU_UABZO42ZC7n/view',
+  },
+  {
+    id: 'kid-9-rfc1-word-list',
+    title: 'Reading Future Create 1 · Word List',
+    kind: 'Vocabulary list',
+    description: 'Interactive vocabulary reference for all 16 units — parts of speech, definitions and sample sentences. Select a unit and review on screen or print.',
+    href: './rfc-create1/word-list.html',
+    units: 16,
+  },
+  {
+    id: 'kid-9-rfc1-dictation',
+    title: 'Reading Future Create 1 · Dictation Sheet',
+    kind: 'Dictation worksheet',
+    description: 'Play the unit audio track and fill all 20 blanks. Spelling-tolerant, multi-word aware, auto-scored, with a teacher key and print/PDF. 16 units.',
+    href: './rfc-create1/dictation.html',
+    units: 16,
+  },
+  {
+    id: 'kid-9-rfc1-unscramble',
+    title: 'Reading Future Create 1 · Unscramble Sheet',
+    kind: 'Unscramble sheet',
+    description: 'Rebuild scrambled sentences A–D from word chunks and place each one in the correct gap ①–④ of the passage. Auto-graded with instant feedback. 16 units.',
+    href: './rfc-create1/unscramble.html',
+    units: 16,
+  },
+  {
+    id: 'kid-9-rfc1-unit-test',
+    title: 'Reading Future Create 1 · Unit Test',
+    kind: 'Review test',
+    description: 'Full unit tests across 16 units: Section A word bank (two words not used), Section B match or unscramble, Section C reading comprehension. Auto-graded against the publisher answer key.',
+    href: './rfc-create1/unit-test.html',
+    units: 16,
+  },
+  {
+    id: 'kid-9-rfc1-review-tests',
+    title: 'Reading Future Create 1 · Review Tests 1–4',
+    kind: 'Review test',
+    description: 'Four interactive review tests across Units 1–16: vocabulary word bank, multiple choice, cloze gaps, sentence unscramble and written responses with model answers. Auto-graded.',
+    href: './rfc-create1/review-tests.html',
+    units: 4,
+  },
+];
+
+
 // Kid 12 — Reading Future Create 3B syllabus (Units 9–16, supplied PDF in
 // public/rfc3/, shown first on the card just like Kid 11's syllabus), then
 // the Unit 9 related sheets and the four supplied Unit 9–11 KID12 PDFs.
@@ -556,7 +614,7 @@ const kidGradeResources = ([
   { grade: 6, status: 'available', materials: kid6Resources },
   { grade: 7, status: 'available', materials: kid7Resources },
   { grade: 8, status: 'available', materials: kid8Resources },
-  plannedGrade(9),
+  { grade: 9, status: 'available', materials: kid9Resources },
   plannedGrade(10),
   { grade: 11, status: 'available', materials: kid11Resources },
   { grade: 12, status: 'available', materials: kid12Resources },

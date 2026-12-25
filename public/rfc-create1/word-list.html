@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<script src="../assets/js/cmc-auth-gate.js"></script>
+    <!-- English-only site: block browser auto-translate -->
+    <meta name="google" content="notranslate" />
+<script>/* Pre-paint theme restore — synced with the main site "cmc-theme" toggle. */
+try{var _cmT=localStorage.getItem('cmc-theme')||localStorage.getItem('cm-theme')||'dark';
+if(_cmT==='light'){document.documentElement.setAttribute('data-cm-pre','light');
+document.documentElement.style.colorScheme='light';
+var _cmS=document.createElement('style');
+_cmS.textContent='html[data-cm-pre="light"] body:not(.light){background:#cbd5e1!important;color:#0f172a!important}';
+document.head.appendChild(_cmS);
+document.addEventListener('DOMContentLoaded',function(){document.documentElement.removeAttribute('data-cm-pre');});}}catch(e){}
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading Future Create 1 — Word List</title>
+<link rel="stylesheet" href="../assets/css/cmc-iridescent.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap');
+:root{--bg:#05070f;--surface-2:#0d1526;--border:rgba(148,163,184,.14);--cyan:#22d3ee;--cyan-lt:#67e8f9;--violet:#8b5cf6;--violet-lt:#c4b5fd;--text:#e2e8f0;--muted:#8fa3b8;color-scheme:dark}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);background-image:radial-gradient(1100px 520px at 85% -10%,rgba(139,92,246,.16),transparent 60%),radial-gradient(900px 480px at 8% -5%,rgba(34,211,238,.12),transparent 60%);min-height:100vh;padding:32px 16px;color:var(--text);transition:background .3s,color .3s}
+.bg-grid{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}
+.container{position:relative;z-index:1;max-width:1000px;margin:0 auto;background:rgba(9,13,24,.82);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.65);transition:background .3s,border-color .3s}
+.topbar{display:flex;justify-content:flex-start;gap:12px;align-items:center;padding:13px 28px;background:linear-gradient(90deg,rgba(124,58,237,.28),rgba(34,211,238,.14));border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan-lt)}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.live-pill{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--violet-lt);background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.4);border-radius:999px;padding:5px 12px;margin-left:auto}
+.live-pill .pulse{width:7px;height:7px;border-radius:50%;background:var(--violet);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+#themeToggle{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;cursor:pointer;font-family:'Inter',sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.35);color:inherit;transition:all .25s}
+#themeToggle:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.hero{padding:44px 44px 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan-lt);margin-bottom:16px}
+.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.hero h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(28px,4.6vw,42px);line-height:1.08;text-transform:uppercase;color:#f8fafc}
+.hero h1 .grad{background:linear-gradient(90deg,var(--cyan-lt),var(--violet-lt));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin-top:14px;max-width:700px;color:var(--muted);font-size:14.5px;line-height:1.7}
+.info{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:16px;padding:22px 44px;background:rgba(13,19,35,.65);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.form-group label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.form-group input,.form-group select{width:100%;padding:12px 14px;font-size:14px;font-family:inherit;color:var(--text);background:#0a101f;border:1px solid rgba(148,163,184,.2);border-radius:10px;transition:border-color .25s,box-shadow .25s}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.content{padding:32px 44px 44px}
+.unit-head{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.unit-head .bar{width:4px;height:30px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--violet));box-shadow:0 0 14px rgba(34,211,238,.5)}
+.unit-title{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:#f1f5f9}
+.unit-qr{margin-left:auto;width:84px;height:84px;flex-shrink:0;border-radius:10px;border:1px solid var(--border);background:#fff;padding:6px;object-fit:contain}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.stat{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;text-align:center}
+.stat b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px;color:var(--cyan-lt)}
+.stat span{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.word-card{background:linear-gradient(180deg,rgba(17,24,39,.9),rgba(13,19,35,.9));border:1px solid var(--border);border-left:3px solid var(--cyan);border-radius:12px;padding:18px 20px;margin-bottom:14px;transition:transform .25s,border-color .25s,box-shadow .25s}
+.word-card:hover{transform:translateY(-2px);border-color:rgba(34,211,238,.45);box-shadow:0 12px 34px rgba(34,211,238,.09)}
+.word-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px}
+.word-text{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:var(--cyan-lt)}
+.pos{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:4px 11px;white-space:nowrap}
+.pos-n{background:rgba(34,211,238,.12);color:var(--cyan-lt);border:1px solid rgba(34,211,238,.35)}
+.pos-v{background:rgba(139,92,246,.14);color:var(--violet-lt);border:1px solid rgba(139,92,246,.4)}
+.pos-adj{background:rgba(244,114,182,.12);color:#f9a8d4;border:1px solid rgba(244,114,182,.35)}
+.pos-adv{background:rgba(251,191,36,.12);color:#fcd34d;border:1px solid rgba(251,191,36,.35)}
+.pos-prep{background:rgba(52,211,153,.12);color:#6ee7b7;border:1px solid rgba(52,211,153,.35)}
+.pos-conj{background:rgba(96,165,250,.12);color:#93c5fd;border:1px solid rgba(96,165,250,.35)}
+.pos-phr{background:rgba(251,146,60,.12);color:#fdba74;border:1px solid rgba(251,146,60,.35)}
+.pos-pron{background:rgba(45,212,191,.12);color:#5eead4;border:1px solid rgba(45,212,191,.35)}
+.pos-det{background:rgba(163,230,53,.12);color:#bef264;border:1px solid rgba(163,230,53,.35)}
+.word-definition{color:#cbd5e1;font-size:14px;line-height:1.6;margin-bottom:10px}
+.word-sentence{color:#7c8ba1;font-size:13px;font-style:italic;padding-left:13px;border-left:2px solid rgba(139,92,246,.5)}
+.action-row{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{flex:1;padding:13px;border:none;border-radius:10px;cursor:pointer;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;transition:filter .25s,transform .25s;min-width:140px}
+.btn-share{color:var(--cyan-lt);background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.4)}
+.btn-print{color:var(--violet-lt);background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.45)}
+.btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.share-panel{display:none;margin:22px 44px 0;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.share-panel.open{display:block}
+.share-panel h4{font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.share-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:10px;cursor:pointer;background:rgba(10,16,31,.7);border:1px solid rgba(148,163,184,.2);color:var(--text);font-size:11.5px;font-weight:600}
+.share-item .ico{font-size:18px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:50;background:rgba(13,19,35,.95);border:1px solid rgba(34,211,238,.5);color:var(--cyan-lt);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:all .3s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.placeholder{text-align:center;padding:70px 24px;border:1px dashed rgba(148,163,184,.28);border-radius:16px}
+.placeholder .glyph{font-family:'Space Grotesk',sans-serif;font-size:44px;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.placeholder p{margin-top:14px;color:var(--muted);font-size:15px}
+.footer{padding:16px 28px;border-top:1px solid var(--border);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5b6b80;display:flex;justify-content:space-between}
+
+/* ── Light Theme Overrides ── */
+body.light{--bg:#cbd5e1;--surface-2:#e2e8f0;--border:#dbe3ec;--cyan:#0891b2;--cyan-lt:#0e7490;--violet:#7c3aed;--violet-lt:#6d28d9;--text:#0f172a;--muted:#52657d;background:#e2e8f0;background-image:radial-gradient(1100px 520px at 85% -10%,rgba(124,58,237,.10),transparent 60%),radial-gradient(900px 480px at 8% -5%,rgba(8,145,178,.10),transparent 60%)}
+body.light .bg-grid{background-image:linear-gradient(rgba(15,23,42,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.05) 1px,transparent 1px)}
+body.light .container{background:rgba(226,232,240,.92);border-color:#dbe3ec;box-shadow:0 30px 90px rgba(15,23,42,.12)}
+body.light .topbar{background:linear-gradient(90deg,rgba(124,58,237,.10),rgba(8,145,178,.10));border-bottom-color:#dbe3ec}
+body.light .brand{color:#0e7490}
+body.light .brand .dot{background:#0891b2;box-shadow:0 0 10px rgba(8,145,178,.6)}
+body.light .live-pill{color:#6d28d9;background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.35)}
+body.light .live-pill .pulse{background:#7c3aed}
+body.light #themeToggle{background:#fff;border-color:#c3cfdd;color:#0e7490}
+body.light .eyebrow{color:#0e7490}
+body.light .hero h1{color:#0f172a}
+body.light .hero h1 .grad{background:linear-gradient(90deg,#0891b2,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.light .hero p{color:#52657d}
+body.light .info{background:#e2e8f0;border-color:#dbe3ec}
+body.light .form-group label{color:#52657d}
+body.light .form-group input,body.light .form-group select{background:#fff;border-color:#c3cfdd;color:#0f172a}
+body.light .unit-title{color:#0f172a}
+body.light .stat{background:#fff;border-color:#dbe3ec}
+body.light .stat b{color:#0e7490}
+body.light .stat span{color:#52657d}
+body.light .word-card{background:#fff;border-color:#dbe3ec}
+body.light .word-text{color:#0e7490}
+body.light .word-definition{color:#334155}
+body.light .word-sentence{color:#64748b}
+body.light .btn-share{color:#0e7490;background:rgba(8,145,178,.08);border-color:rgba(8,145,178,.4)}
+body.light .btn-print{color:#6d28d9;background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.4)}
+body.light .share-item{background:#e2e8f0;border-color:#c3cfdd;color:#334155}
+body.light .share-panel h4{color:#52657d}
+body.light .toast{background:#fff;border-color:#0891b2;color:#0e7490}
+body.light .placeholder{border-color:#c3cfdd}
+body.light .placeholder p{color:#52657d}
+body.light .footer{border-top-color:#dbe3ec;color:#52657d}
+body.light .pos-n{background:rgba(8,145,178,.1);color:#0e7490;border-color:rgba(8,145,178,.4)}
+body.light .pos-v{background:rgba(124,58,237,.1);color:#6d28d9;border-color:rgba(124,58,237,.4)}
+body.light .pos-adj{background:rgba(219,39,119,.08);color:#be185d;border-color:rgba(219,39,119,.35)}
+body.light .pos-adv{background:rgba(217,119,0,.08);color:#b45309;border-color:rgba(217,119,0,.35)}
+body.light .pos-prep{background:rgba(5,150,105,.08);color:#047857;border-color:rgba(5,150,105,.35)}
+body.light .pos-conj{background:rgba(37,99,235,.08);color:#1d4ed8;border-color:rgba(37,99,235,.35)}
+body.light .pos-phr{background:rgba(234,88,12,.08);color:#c2410c;border-color:rgba(234,88,12,.35)}
+body.light .pos-pron{background:rgba(13,148,136,.08);color:#0f766e;border-color:rgba(13,148,136,.35)}
+body.light .pos-det{background:rgba(101,163,13,.08);color:#4d7c0f;border-color:rgba(101,163,13,.35)}
+
+@media (max-width:768px){.info{grid-template-columns:1fr}.hero,.info,.content{padding-left:22px;padding-right:22px}.action-row{flex-direction:column}.share-panel{margin-left:22px;margin-right:22px}.unit-qr{width:64px;height:64px}}
+@media (max-width:640px){.share-grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:1fr}}
+/* Aii Language Center sponsor banner ( Kid 5-12 worksheets, screen + print ) */
+.aii-banner{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 28px;background:linear-gradient(90deg,rgba(34,211,238,.07),rgba(139,92,246,.10),rgba(34,211,238,.07));border-bottom:1px solid rgba(148,163,184,.16)}
+.aii-banner img{height:42px;width:auto;max-width:82%;object-fit:contain;background:#fff;border:1px solid rgba(148,163,184,.25);border-radius:9px;padding:6px 18px;box-shadow:0 2px 14px rgba(0,0,0,.22)}
+@media print{.aii-banner{padding:2px 0 8px;background:none!important;border-bottom:1px solid #ddd;box-shadow:none}.aii-banner img{height:54px;box-shadow:none;border-color:#ddd}}
+
+@media print{body{background:#fff;padding:0}.bg-grid,.topbar,.action-row,.footer,.share-panel,.toast,#themeToggle{display:none!important}.container{box-shadow:none;border:none;background:#fff}*{color:#111!important;background:transparent!important;border-color:#ccc!important;text-shadow:none!important}.word-card{break-inside:avoid}.word-text{color:#0e7490!important}.word-sentence{color:#555!important}.unit-qr{width:72px;height:72px;border:1px solid #ccc;background:#fff!important}}
+@page{margin:12mm}
+</style>
+<!-- CMC Simple Print (auto-generated; see scripts/print-simple/) -->
+<style id="cmcPrintSimpleCss">
+/* ============================================================
+   CMC Simple Print — paper stylesheet, shared by every Creative
+   Minds live worksheet. On screen the sheet node is hidden; when
+   the page prints / saves as PDF, ONLY #cmcPrintSheet renders —
+   plain black on white, no dark theme, buttons, banners or QR.
+   Injected per worksheet by scripts/print-simple/inject.py.
+   ============================================================ */
+#cmcPrintSheet{display:none}
+@media print{
+  /* The whole live page makes way for the generated sheet. Doubled ID
+     selectors out-rank page CSS like `html.hw-pending body>*:not(#hwGate)`
+     (which carries an ID inside :not) without needing !important wars. */
+  #cmcPrintSheet#cmcPrintSheet{display:block!important}
+  body>*:not(#cmcPrintSheet){display:none!important}
+  /* Overlay-style gates (e.g. the account gate hides page content with
+     visibility:hidden) must not blank the printed sheet. */
+  #cmcPrintSheet#cmcPrintSheet,#cmcPrintSheet#cmcPrintSheet *{visibility:visible!important}
+  html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important}
+  /* The worksheets set color-scheme:dark on <html> for the dark UI; that
+     paints the whole print canvas (margins included) dark in Chromium.
+     Force the light scheme for paper. */
+  html{color-scheme:light!important}
+  @page{size:A4;margin:13mm 12mm 15mm}
+  #cmcPrintSheet{
+    color:#000!important;background:#fff!important;
+    font-family:Arial,'Helvetica Neue',Helvetica,sans-serif!important;
+    font-size:11.5pt!important;line-height:1.5!important;
+  }
+  #cmcPrintSheet *{
+    color:#000!important;background:transparent!important;
+    box-shadow:none!important;text-shadow:none!important;
+    border-radius:0!important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .cps-wrap{width:100%}
+
+  /* Header block */
+  .cps-banner{text-align:center;margin:0 0 2.5mm}
+  .cps-banner img{height:12mm;max-width:60%}
+  .cps-doctitle{text-align:center;font-size:15.5pt;font-weight:800;margin:0 0 1mm;letter-spacing:.2pt}
+  .cps-sub{display:flex;justify-content:space-between;font-size:9pt;margin:0 0 2.5mm;border-bottom:.8pt solid #000;padding-bottom:1.5mm}
+  .cps-idrow{display:flex;gap:5mm;margin:2.5mm 0 3.5mm;font-size:11pt;font-weight:700}
+  .cps-idrow .f{flex:1 1 0;white-space:nowrap}
+  .cps-idrow .v{display:inline-block;min-width:26mm;border-bottom:.8pt solid #000;min-height:5mm;font-weight:400;padding:0 2mm}
+
+  /* One unit per section; whole packs put each unit on its own page. */
+  .cps-unit+.cps-unit{page-break-before:always}
+  .cps-utitle{font-size:13.5pt;font-weight:800;border-bottom:1.3pt solid #000;padding-bottom:1.5mm;margin:0 0 2mm}
+  .cps-track{font-size:10pt;margin:0 0 1.5mm}
+  .cps-instr{font-size:10pt;font-style:italic;margin:0 0 3mm}
+  .cps-sec{font-size:12pt;font-weight:800;margin:4mm 0 2mm;border-bottom:.8pt solid #000;padding-bottom:1mm}
+  .cps-note{font-size:9pt;font-style:italic;font-weight:400}
+  .cps-bank{border:.9pt solid #000;padding:2mm 3mm;margin:0 0 3mm;font-size:11pt;font-weight:700;text-align:center}
+
+  /* Questions */
+  .cps-item{margin:0 0 3mm;font-size:11.5pt;break-inside:avoid}
+  .cps-item .n{font-weight:800;margin-right:1mm}
+  .o{margin:0 0 1.2mm 8mm;font-size:11pt;break-inside:avoid}
+  .cps-blank{display:inline-block;min-width:32mm;border-bottom:.8pt solid #000;height:4.8mm;margin:0 1mm}
+  .cps-box{display:inline-block;min-width:11mm;border:.9pt solid #000;height:5.6mm;vertical-align:middle;margin:0 1mm}
+  .cps-gap{white-space:nowrap}
+  .cps-gap .gn{font-size:8.5pt;font-weight:800}
+  .cps-gap .ln{display:inline-block;min-width:24mm;border-bottom:.8pt solid #000;height:4.8mm;margin:0 1mm}
+  .cps-gap .ln.long{min-width:42mm}
+  .cps-gap .ln.short{min-width:12mm}
+  .cps-lines{margin:1mm 0 2mm}
+  .cps-lines .wl{border-bottom:.8pt solid #000;height:8.5mm}
+  .cps-tf{letter-spacing:2pt}
+  .cps-legend{font-size:10pt;margin:0 0 2.5mm;border:.6pt solid #000;padding:2mm 3mm}
+  .cps-legend div{margin:0 0 .6mm 4mm}
+
+  /* Passages — left-aligned: justify cannot stretch lines that contain
+     nowrap blanks, and the overfull lines would clip at the page edge. */
+  .cps-pass{font-size:12pt;line-height:2.45;text-align:left;margin:0 0 3mm}
+  .cps-read{font-size:11pt;line-height:1.65;margin:1.5mm 0 2.5mm;text-align:left}
+  .cps-chips{font-weight:700}
+
+  /* Tables (word list / matching) */
+  .cps-table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:0 0 2mm}
+  .cps-table th,.cps-table td{border:.6pt solid #000;padding:1.3mm 1.8mm;vertical-align:top;text-align:left}
+  .cps-table th{background:#e9e9e9;font-size:9.5pt;text-transform:uppercase;letter-spacing:.4pt}
+  .cps-table thead{display:table-header-group}
+  .cps-table tr{break-inside:avoid}
+  .cps-table td.c,.c{text-align:center}
+  .cps-match{width:100%;border-collapse:collapse;font-size:11pt;margin:0 0 2.5mm}
+  .cps-match td{border:.6pt solid #000;padding:2mm 2.4mm;vertical-align:middle}
+  .cps-match td:last-child{width:46%}
+
+  /* Score + footer */
+  .cps-score{margin-top:2mm;font-size:11pt;font-weight:700}
+  .cps-score .v{display:inline-block;min-width:24mm;border-bottom:.8pt solid #000}
+  .cps-foot{margin-top:6mm;border-top:.6pt solid #000;padding-top:1.5mm;font-size:8.5pt;text-align:center}
+}
+
+</style>
+</head>
+<body>
+<script>CMC_GATE.guard('account', 'Sign up free to open this worksheet.');</script>
+<div class="bg-grid"></div>
+<div class="container">
+  <!-- Aii Language Center sponsor banner (screen + print) -->
+  <div class="aii-banner"><img src="../images/aii-language-center-logo-print.png" alt="Aii Language Center · A Mengly J. Quach Education School" title="Aii Language Center — A Mengly J. Quach Education School"></div>
+  <div class="topbar"><div class="brand"><span class="dot"></span>Creative Minds · Worksuite</div><div class="live-pill"><span class="pulse"></span>Live Word List</div></div>
+  <section class="hero">
+    <span class="eyebrow">Reading Future · Create 1 · Word List</span>
+    <h1>Every unit. Every word.<br><span class="grad">One live worksheet.</span></h1>
+    <p>Interactive vocabulary reference for Reading Future Create 1. Enter your name and date, select a unit, and review all target words with part of speech, definitions, and sample sentences — on screen or in print.</p>
+  </section>
+  <section class="info">
+    <div class="form-group"><label for="studentName">Student Name</label><input type="text" id="studentName" placeholder="Enter your name"></div>
+    <div class="form-group"><label for="dateField">Date</label><input type="date" id="dateField"></div>
+    <div class="form-group"><label for="unitSelect">Unit Selector</label><select id="unitSelect" onchange="loadUnit()"><option value="">— Choose a unit —</option></select></div>
+  </section>
+  <section class="content" id="content">
+    <div class="placeholder"><div class="glyph">❖</div><p>Select a unit above to load its vocabulary set.</p></div>
+  </section>
+  <div class="share-panel" id="sharePanel">
+    <h4>Share this worksheet</h4>
+    <div class="share-grid">
+      <button class="share-item" onclick="copyLink()"><span class="ico">🔗</span>Copy Link</button>
+      <button class="share-item" onclick="shareEmail()"><span class="ico">✉️</span>Email</button>
+      <button class="share-item" onclick="shareWhatsApp()"><span class="ico">💬</span>WhatsApp</button>
+      <button class="share-item" onclick="shareX()"><span class="ico">📣</span>Post on X</button>
+    </div>
+  </div>
+  <div class="footer"><span>Reading Future Create 1 · Word List</span><span>Interactive Edition · v1</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── Unit QR code (top-right corner of every unit) ── */
+const QR_BASE64 = "";
+const QR_IMAGE = QR_BASE64 || "qr.png";
+function qrFallback(unit){
+  return `https://api.qrserver.com/v1/create-qr-code/?size=168x168&bgcolor=FFFFFF&color=05070f&data=${encodeURIComponent('Reading Future Create 1 — ' + unit)}`;
+}
+
+const WORDS = {
+  "Unit 1. Robot Helpers":[{"w":"person","p":"n.","d":"a human being","s":"There is a person at the door."},{"w":"variety","p":"n.","d":"many different types","s":"There is a large variety of fruit available at the supermarket."},{"w":"daily","p":"adv.","d":"happening every day","s":"The newspaper comes out daily, so it always reports the latest news."},{"w":"provide","p":"v.","d":"to give or supply something that someone needs","s":"My father provided me with a great education."},{"w":"especially","p":"adv.","d":"more than other things or people, or more than usual","s":"Dinner with my family was especially good tonight."},{"w":"teach","p":"v.","d":"to help someone learn about something or how to do something","s":"My mom and dad teach mathematics at the high school."},{"w":"overcome","p":"v.","d":"to be successful during a hard time","s":"He overcame his shyness and gave a beautiful speech."},{"w":"advance","p":"n.","d":"a new discovery or invention","s":"This study will help scientific advances"},{"w":"children","p":"n.","d":"a young girl or boy","s":"Joy can't walk to school alone. She's a child."},{"w":"guide","p":"v.","d":"to show or help","s":"He gently guided her back to her chair."},{"w":"challenge","p":"n.","d":"something difficult","s":"He faces the hardest challenge."},{"w":"product","p":"n.","d":"something that is made or grown to be sold","s":"The company makes computer products that it sells online."},{"w":"speech","p":"n.","d":"the act of talking","s":"I have to give a speech to my class at my graduation."},{"w":"future","p":"n.","d":"a time that has not happened yet","s":"I think that cars will fly in the future."},{"w":"important","p":"adj.","d":"necessary or very useful","s":"His email is important so I want you to read it."}],
+  "Unit 2. Confidence Through Volunteering":[{"w":"stranger","p":"n.","d":"someone you do not know","s":"Kids should not talk to strangers."},{"w":"crisis","p":"n.","d":"a very difficult time","s":"Many European countries had a financial crisis after the war."},{"w":"volunteering","p":"v.","d":"to offer to do something without being asked to do it","s":"Rob volunteered to look after the kids."},{"w":"nice","p":"adj.","d":"acting in a pleasant and enjoyable way","s":"My brother is nice because he shares his games."},{"w":"satisfied","p":"adj.","d":"happy with; content","s":"Are you satisfied with the new arrangement?"},{"w":"afterward","p":"adv.","d":"at a later time, after something else has happened","s":"I did my homework and went swimming afterwards."},{"w":"extra","p":"adj.","d":"additional; more","s":"Our teacher gave us extra homework because we were being noisy in class."},{"w":"feel","p":"v.","d":"to be emotional about something","s":"I feel happy whenever I visit the beach."},{"w":"rewarding","p":"adj.","d":"worthwhile; valuable","s":"I have a rewarding experience."},{"w":"confidence","p":"n.","d":"a feeling of being sure or certain of something","s":"I have confidence that my teacher will help me learn math."},{"w":"library","p":"n.","d":"a place where there are many books to borrow","s":"I borrow books from the library at school."},{"w":"organize","p":"v.","d":"to put into order","s":"I organized all of the socks in my drawer by color."},{"w":"elderly","p":"adj.","d":"old and past middle age","s":"My elderly aunt needs help getting to the grocery store."},{"w":"self-esteem","p":"n.","d":"belief and confidence in your own ability and value","s":"She suffers from low self-esteem"},{"w":"wonderful","p":"adj.","d":"very good; fantastic","s":"I had a wonderful time with my family."}],
+  "Unit 3. A National Hero":[{"w":"cancer","p":"n.","d":"a disease caused by tumors","s":"People who smoke increase their risk of lung cancer."},{"w":"national","p":"adj.","d":"related to the whole country","s":"Public health is a national issue that affects the whole country."},{"w":"grow up","p":"v.","d":"to become older or an adult","s":"She grew up in Madrid."},{"w":"decide","p":"v.","d":"to choose something after thinking about it","s":"She takes a long time to decide what to eat."},{"w":"artificial","p":"adj.","d":"being made by a person and not found in nature","s":"I have artificial plants in my office because they don’t die."},{"w":"knee","p":"n.","d":"the part of the leg that bends at the middle","s":"Bend your knees to jump high."},{"w":"let","p":"verb","d":"to allow or permit","s":"My mom and dad let me watch TV after I do my homework."},{"w":"Although","p":"conj.","d":"despite the fact that","s":"Although Tom is athletic, he does not like playing sports."},{"w":"research","p":"n.","d":"careful study to find and report new knowledge","s":"She does research into language development."},{"w":"in memory of","p":"phr.","d":"make or done to honor someone who has died","s":"He founded the charity in memory of his late wife"},{"w":"million","p":"n.","d":"the number 1,000,000","s":"He was very rich because he had 10 million dollars."},{"w":"quit","p":"v.","d":"to stop doing something","s":"My sister quit her job, so she stays home."},{"w":"cut off","p":"v.","d":"to stop providing something such as electricity or water","s":"If we don’t pay the bill, the gas will be cut off."},{"w":"So far","p":"adv.","d":"until now","s":"What do you think of the show so far?"},{"w":"hospital","p":"n.","d":"a place where sick people get help","s":"My brother is at the hospital because his leg is broken."}],
+  "Unit 4. The Boy Who Grew His Hair":[{"w":"generous","p":"adj.","d":"willing to give or share","s":"He was generous to pay for everyone's dinner last night."},{"w":"always","p":"adv.","d":"at all times","s":"I always eat breakfast."},{"w":"healthy","p":"adj.","d":"not sick or injured","s":"I exercise to be healthy."},{"w":"rare","p":"adj.","d":"not common or usual","s":"It’s very rare to see these birds in winter."},{"w":"donate","p":"v.","d":"to give money or goods to someone that need help","s":"Four hundred new computers were donated to the college."},{"w":"criticism","p":"n.","d":"talking about the problems, faults, and weaknesses of a person or thing","s":"The politician’s views have attracted a lot of criticism from the public."},{"w":"below","p":"prep.","d":"under something","s":"The basement is below the kitchen."},{"w":"haircut","p":"n.","d":"the way you look after someone cuts your hair","s":"I really need a haircut."},{"w":"medicine","p":"n.","d":"a substance that is used to treat illness of injury","s":"My mom gave me cough medicine for my cold."},{"w":"help","p":"v.","d":"to do work with someone","s":"I help my mother make dinner."},{"w":"battle","p":"n.","d":"a fight against a bad situation","s":"There were many battles in the American Civil War."},{"w":"painful","p":"adj.","d":"hurting or feeling uncomfortable","s":"Getting my tooth taken out at the dentist was very painful."},{"w":"disease","p":"n.","d":"a type of long-lasting sickness","s":"My grandmother has a lung disease because she smokes."},{"w":"brave","p":"adj.","d":"showing no fear","s":"The firefighter was brave and saved the child from the fire."},{"w":"optimistic","p":"adj.","d":"believing that good things will happen in the future","s":"We’re optimistic about our chances of success."}],
+  "Unit 5. How to Be a Writer":[{"w":"publish","p":"v.","d":"to produce and sell a book, magazine, or newspaper","s":"The magazine will publish a story about fashion."},{"w":"improve","p":"v.","d":"to make something better","s":"Dan improved his grads by studying every night."},{"w":"hobby","p":"n.","d":"a special activity that someone does for fun","s":"My hobby is painting pictures."},{"w":"succeed","p":"v.","d":"to do what you are trying to do","s":"He succeeds the project by working hard."},{"w":"freedom","p":"n.","d":"the condition of being able or allowed to do what you want to do","s":"I have the freedom to do what I want."},{"w":"daily","p":"adv.","d":"happening every day","s":"The newspaper comes out daily, so it always reports the latest news."},{"w":"advertiser","p":"n.","d":"a company or person that advertises a product or service","s":"Every time a user clicks on the advertiser's link"},{"w":"passion","p":"n.","d":"something a person feels very strongly about","s":"She always had a passion for cooking."},{"w":"interest","p":"n.","d":"the feeling of wanting to know more about something","s":"I have always had an interest in science."},{"w":"original","p":"adj.","d":"existing since the beginning, or being the earliest form of something","s":"Do you still have the original document?"},{"w":"attract","p":"v.","d":"to cause someone to have a liking for or interest in something","s":"People are attracted to the country's beautiful beaches."},{"w":"notice","p":"v.","d":"to become aware of","s":"I just noticed that you had a haircut."},{"w":"opportunity","p":"n.","d":"a good chance or situation","s":"Teaching summer school is a great opportunity."},{"w":"travel","p":"n.","d":"the activity of travelling","s":"I travel every summer vacation."},{"w":"explore","p":"v.","d":"to look at closely","s":"I would like to explore other countries."}],
+  "Unit 6. The Time Machine":[{"w":"science fiction","p":"n.","d":"books, films, or cartoons especially about space travel or other planets","s":"There are many science fictions about events that take place in the future"},{"w":"machine","p":"n.","d":"a thing that has parts and uses power to work","s":"Cars are the best machines ever made."},{"w":"creative","p":"adj.","d":"having an ability to make new things or think of new ideas","s":"She is a very creative person and works as an artist."},{"w":"insist","p":"v.","d":"to say very firmly that something is true","s":"She insisted on paying for dinner because it was my birthday."},{"w":"peaceful","p":"adj.","d":"without violence","s":"I found a peaceful spot in the park where there was no noise or people."},{"w":"paradise","p":"n.","d":"a perfect place or situation","s":"The area is a birdwatcher’s paradise."},{"w":"discover","p":"v.","d":"to find or get information about something for the first time","s":"I discovered a great new restaurant before it became popular."},{"w":"friendly","p":"adj.","d":"being nice to others","s":"You must be friendly if you want friends."},{"w":"underground","p":"adj.","d":"located or occurring below the surface of the Earth","s":"Paul parked in an underground parking lot."},{"w":"adventure","p":"n.","d":"an exciting and sometimes dangerous experience","s":"I went on an adventure in Peru last summer."},{"w":"scary","p":"adj.","d":"making people feel afraid","s":"I don't like watching horror movies because they are scary."},{"w":"quite","p":"adv.","d":"a little of a lot but not completely","s":"I'm not quite ready for dinner, but I will be in five minutes."},{"w":"build","p":"v.","d":"to make something","s":"I build houses with my blocks."},{"w":"entertain","p":"v.","d":"to keep someone interested and help them enjoy themselves","s":"Actors entertain people during a musical."},{"w":"begin","p":"v.","d":"to start doing something","s":"Class begins at 9 o’clock."}],
+  "Unit 7. The Two Faces of Dr. Jekyll":[{"w":"good","p":"adj.","d":"being convenient or suitable for a purpose","s":"Is this a good time to talk? Are you free right now?"},{"w":"suddenly","p":"adv.","d":"quickly and unexpectedly","s":"I suddenly recognized who she was."},{"w":"dangerous","p":"adj.","d":"being unsafe or risky","s":"Walking alone at night is dangerous."},{"w":"evil","p":"adj.","d":"very cruel, bad, or harmful","s":"The evil character killed the princess."},{"w":"hard- working","p":"adj.","d":"always doing a lot of work","s":"She is hard-working student."},{"w":"invent","p":"v.","d":"to create a new type of thing","s":"Every year people invent new words that go in the dictionary."},{"w":"research","p":"n.","d":"careful study to find and report new knowledge","s":"She does research into language development."},{"w":"troublesome","p":"adj.","d":"causing a lot of problems, especially over a long period of time","s":"This is a small but troublesome work."},{"w":"laboratory","p":"n.","d":"a room used for scientific work","s":"The scientists study in the laboratory."},{"w":"change","p":"v.","d":"to make something different","s":"I am changing the time of the party from 1pm to 2pm."},{"w":"violent","p":"adj.","d":"involving the use of physical force to cause damage","s":"The violent girl stabbed her friend with a pencil."},{"w":"obviously","p":"adv.","d":"in a way that is easy to understand or see","s":"Obviously, we want to start as soon as possible."},{"w":"novel","p":"n.","d":"a long-written story about real or imaginary characters and events","s":"He is writing a science-fiction novel about life on other planets."},{"w":"language","p":"n.","d":"the words people put together to talk to each other","s":"I speak 2 different languages: Japanese and English."},{"w":"personality","p":"n.","d":"the way you are as a person","s":"My personality is quiet and shy."}],
+  "Unit 8. The Real Robin Hood?":[{"w":"real","p":"adj.","d":"existing in fact; not imagined","s":"A horse is real, but a unicorn is not."},{"w":"hero","p":"n.","d":"a person who is admired for great of brave acts","s":"He is a hero for fighting for his country during the war."},{"w":"rich","p":"adj.","d":"having a lot of money","s":"Rich people can buy a lot of things like cars and houses."},{"w":"fight","p":"v.","d":"to use physical force to try to hurt someone","s":"My brothers are fighting over who gets to eat the last cookie."},{"w":"enemy","p":"n.","d":"a person you do not like or who is against you","s":"The girl's enemy pushed her into a wall."},{"w":"name","p":"v.","d":"to give someone or something a name","s":"We named our son Edward."},{"w":"hide","p":"v.","d":"to put something of someone in a place where cannot be seen or found","s":"I hide my computer under my bed so my brother doesn't use it."},{"w":"robber","p":"n.","d":"a criminal who steals money or things","s":"A robber is someone who steals money or property"},{"w":"join","p":"v.","d":"to become a member of a group","s":"I am joining a gym so I can work out there."},{"w":"before","p":"prep.","d":"earlier","s":"I wash my hands before dinner."},{"w":"match","p":"v.","d":"to be the same as something else","s":"You have to match each capital city to its country."},{"w":"marry","p":"v.","d":"to become the husband or wife of someone","s":"My wife and I got married 10 years ago."},{"w":"difference","p":"n.","d":"a way in which people of things are not the same","s":"I can taste the difference between salt and sugar."},{"w":"in contrast","p":"adv.","d":"the situation in front and behind is not same and similar.","s":"In contrast, Korean students learn it up to nine."},{"w":"legend","p":"n.","d":"an old story or set of stories","s":"Legend has it that the lake was formed by the tears of a god."}],
+  "Unit 9. Living Longer":[{"w":"average","p":"n.","d":"calculated by adding amounts together and dividing by the number of amounts","s":"The student always got average test scores in school."},{"w":"natural","p":"adj.","d":"bring real and made from nature","s":"The natural yogurt didn't have any added sugar."},{"w":"worldwide","p":"adj.","d":"everywhere in the world","s":"Ten million copies have been sold worldwide."},{"w":"often","p":"adv.","d":"many times; frequently","s":"My mom often tells me to be careful when walking home alone."},{"w":"lifespan","p":"n.","d":"the length of time for which a person, animal, or thing exists","s":"Worms have a lifespan of a few months."},{"w":"century","p":"n.","d":"a period of 100 years","s":"My grandfather is 98, so he is almost a century old."},{"w":"survive","p":"v.","d":"to remain alive","s":"It is difficult to survive without water."},{"w":"rise","p":"v.","d":"to increase","s":"Prices rose by ten percent."},{"w":"mean","p":"v.","d":"to carry an idea or information","s":"I do not know what any words in Spanish mean."},{"w":"forever","p":"adv.","d":"for all time","s":"Some people want to live forever but it is impossible to do."},{"w":"half","p":"n.","d":"the number 1/2","s":"One-half of 1 is 1/2."},{"w":"history","p":"n.","d":"the study of things that happened in the past","s":"We learned about Independence Day in history class."},{"w":"close","p":"v.","d":"near in position, time, or condition","s":"Jane closed the window."},{"w":"maximum","p":"adj.","d":"the largest possible number of amount","s":"I got the maximum score on my math test."},{"w":"go up","p":"v.","d":"to become higher in level","s":"House prices keep going up."}],
+  "Unit 10. People with Super Taste":[{"w":"study","p":"n.","d":"a research project; a long experiment","s":"For years, studies have shown the link between smoking and cancer."},{"w":"scientist","p":"n.","d":"a person who studies things by doing careful tests","s":"I want to be a scientist that studies sharks when I grow up."},{"w":"tongue","p":"n.","d":"the soft, movable part in the mouth","s":"I burned my tongue when I took a sip of hot tea."},{"w":"square","p":"n.","d":"the area of a square with sides that are a centimeter/meter/mile, etc. long","s":"A square has four sides that are all the same size."},{"w":"taste","p":"n.","d":"the flavor of a particular food in your mouth","s":"It ‘s got a very strong taste."},{"w":"flavor","p":"n.","d":"the tastes of particular type of food or drink","s":"What is your favorite flavor of ice cream?"},{"w":"bump","p":"n.","d":"to hurt part of your body by hitting it against something hard","s":"I bumped my head on the door."},{"w":"sensitive","p":"adj.","d":"affected by or able to notice small changes","s":"Joan is very sensitive and cries easily."},{"w":"bitter","p":"adj.","d":"having a strong, unpleasant taste","s":"The coffee tastes bitter to me."},{"w":"certain","p":"adj.","d":"completely sure","s":"I am certain the baseball game starts at 6 p.m."},{"w":"notice","p":"v.","d":"to see, hear or understand something for the first time","s":"I just noticed he is missing."},{"w":"chemical","p":"n.","d":"a substance that is sometimes made by a chemical process","s":"It's dangerous to drink chemicals."},{"w":"tiny","p":"adj.","d":"very small","s":"The baby bird was tiny when it was first born."},{"w":"grapefruit","p":"n.","d":"a large, yellow-orange fruit with a slightly strong taste","s":"Lemon and grapefruit is a common citrus fruit."},{"w":"divide","p":"v.","d":"to separate something into two or more parts","s":"I will divide the cookie into three pieces."}],
+  "Unit 11. Children’s Heights":[{"w":"birth","p":"n.","d":"coming into life or being born","s":"I watched the birth of a baby elephant."},{"w":"photo","p":"n.","d":"a picture taken with a camera","s":"I like to take photos with my camera."},{"w":"growth","p":"n.","d":"an increase in size","s":"He had a growth spurt last year and is now 5'10."},{"w":"during","p":"prep.","d":"happening at a time","s":"I eat during lunch."},{"w":"considering","p":"prep.","d":"used for saying that you have a particular opinion about something, because of a particular fact about it","s":"Considering the weather, we got here really quickly."},{"w":"regular","p":"adj.","d":"generally or normally","s":"The regular girl was not very tall or very short."},{"w":"between","p":"prep.","d":"in the middle of two things","s":"I am sitting between my mom and my dad."},{"w":"typically","p":"adv.","d":"not changing; even","s":"Schools in the area typically start at 8.30."},{"w":"stage","p":"n.","d":"a step that is only one part of the whole","s":"The stage is higher than the seats so that everyone can see the actors."},{"w":"last","p":"v.","d":"to continue in time","s":"How long will the meeting last?"},{"w":"reach","p":"v.","d":"to come to a place after travelling","s":"After eight hours in the car, we finally reached Chicago."},{"w":"height","p":"n.","d":"the measurement of how tall a person or thing is","s":"She is the same height as her mother."},{"w":"contrast","p":"v.","d":"a great difference between two or more things","s":"The black dress contrasted with the white shoes."},{"w":"period","p":"n.","d":"a small dot at the end of sentences","s":"What period do you take Math class?"},{"w":"fast","p":"adj.","d":"doing something quickly, not slow","s":"My dog runs fast."}],
+  "Unit 12. Your Powerful Lungs":[{"w":"lung","p":"n.","d":"a part of your body that helps you breath","s":"We have two lungs, but many people can still breathe with one."},{"w":"responsible for","p":"phr.","d":"to be the person whose job is to deal with something or someone","s":"The city council is responsible for keeping the streets clean."},{"w":"think","p":"v.","d":"to have an opinion","s":"What do you think about this movie?"},{"w":"equal","p":"adj.","d":"the same in number, amount, or quality","s":"I cut the cake into eight equal pieces so we all get the same amount."},{"w":"however","p":"adv.","d":"going to happen anyway","s":"I am busy today; however, I can go tomorrow."},{"w":"upper","p":"adj.","d":"above something else","s":"The kite was in the upper air"},{"w":"giant","p":"adj.","d":"very great in size","s":"I ate three giant pieces of pizza and am now very full."},{"w":"circulate","p":"v,","d":"to move around","s":"Hot water circulates through the pipes."},{"w":"air","p":"n.","d":"the mixture of gases that surrounds the Earth and that we breathe","s":"I cannot see the air that I breathe."},{"w":"chest","p":"n.","d":"the part of the body below the neck and above the stomach","s":"I can feel my heart beating in my chest."},{"w":"fill","p":"v.","d":"to make something full","s":"I fill my bottle with water."},{"w":"whistle","p":"n.","d":"to make a high sound by blowing air through your lips","s":"My coach blew her whistle to end practice."},{"w":"powerful","p":"adj.","d":"strong; having a great effect","s":"The president is the most powerful person in the country."},{"w":"keep","p":"v.","d":"to make someone or something stay in a particular state","s":"He keeps his car very clean."},{"w":"alive","p":"adj.","d":"not dead","s":"Do you know if she is still alive after all these years?"}],
+  "Unit 13. Big Data and Math":[{"w":"include","p":"v.","d":"to have as a part of something larger or more general","s":"Jane asked to be included on the guest list to the party."},{"w":"business","p":"n.","d":"a company that buys, sells, or makes things","s":"My parents own a business that sells beds."},{"w":"gather","p":"v.","d":"to collect; to bring together","s":"I gathered the papers all over my desk."},{"w":"expert","p":"n.","d":"someone with a lot of skill in for knowledge about something","s":"Amy is a computer expert since she studied for 10 years."},{"w":"talk","p":"v.","d":"to speak about something","s":"I talk to my friends at school."},{"w":"statistics","p":"n.","d":"the subject that involves collecting and studying numbers to show information","s":"The statistics study is very difficult."},{"w":"most","p":"adv.","d":"almost all","s":"Most kids like to play games."},{"w":"trend","p":"n.","d":"a general development or change in a situation","s":"Smartphones are a popular trend around the world."},{"w":"improve","p":"v.","d":"to make something better","s":"If Dan improves his grades, he will get into a good university."},{"w":"helpful","p":"adj.","d":"useful","s":"My sister is very helpful. She helps mom clean the house."},{"w":"education","p":"n.","d":"the process of teaching and learning","s":"She learned a lot during her high school education."},{"w":"career","p":"n.","d":"a job or profession that someone does for a long time","s":"I chose a career in medicine so now I work as a doctor."},{"w":"average","p":"n.","d":"calculated by adding amounts together and dividing by the number of amounts","s":"The student always got average test scores in school."},{"w":"technique","p":"n.","d":"a particular of special way of doing something","s":"It’s a new technique."},{"w":"discover","p":"v.","d":"to find or get information about something for the first time","s":"I discovered a great new restaurant downtown."}],
+  "Unit 14. The Origin of Measurement":[{"w":"unit","p":"n.","d":"one piece that is part of a bigger thing; a standard measure used to show amounts","s":"Centimeter is a unit of measure."},{"w":"length","p":"n.","d":"how long something is from one end to the other","s":"The room is over eight meters in length."},{"w":"originally","p":"adv.","d":"at the beginning","s":"I originally planned to stay for a week, but ended up staying for a month."},{"w":"visit","p":"v.","d":"to go to a place for a short time","s":"We visited New York to see the museums."},{"w":"thumb","p":"n.","d":"the short, thick finger that is apart from the other four","s":"I cut my thumb while chopping food, but missed my other fingers."},{"w":"confusion","p":"n.","d":"a state in which people do not understand what is happing or what to do","s":"The new system has caused a lot of confusion."},{"w":"define","p":"v.","d":"to say what something means","s":"Can you define the meaning?"},{"w":"road","p":"n.","d":"a hard surface that cars travel on","s":"The roads are very busy."},{"w":"result","p":"n.","d":"the outcome of something","s":"Three scientists got the same results."},{"w":"basic","p":"adj.","d":"serving as the base or stating point","s":"The basic part of a car is the engine."},{"w":"distance","p":"n.","d":"the amount of space between two places","s":"What is the distance from your house to the park?"},{"w":"equator","p":"n.","d":"an imaginary line around the middle of the Earth between the North and South Poles","s":"The county is positioned above the terrestrial equator"},{"w":"require","p":"v.","d":"to need something","s":"Humans require food for living."},{"w":"accept","p":"v.","d":"to approve or agree to something","s":"Will you accept this ring?"},{"w":"officially","p":"adv.","d":"according to what is approved by the government or someone in power","s":"The new hospital was officially opened yesterday."}],
+  "Unit 15. Balance in Nature":[{"w":"symmetry","p":"n.","d":"the quality of having parts of either side that match each other","s":"The design of the house had a pleasing symmetry."},{"w":"shape","p":"n.","d":"the outline of something","s":"My birthday cake has a round shape."},{"w":"pattern","p":"n.","d":"a design that is repeated","s":"I like the pattern of circles and squares on that wallpaper."},{"w":"honeycomb","p":"n.","d":"a wax structure containing many small holes, made by bees to store their honey","s":"A honeycomb is a wax structure consisting of rows of six-sided spaces"},{"w":"example","p":"n.","d":"a thing that shows what something is like","s":"Brown is an example of a color."},{"w":"hexagon","p":"n.","d":"a flat shape with six straight sides","s":"A hexagon is a shape that has six straight sides."},{"w":"divide","p":"v.","d":"to separate something into two or more parts","s":"I will divide the cookie into 3 pieces."},{"w":"equal","p":"adj.","d":"the same in number, amount, or quality","s":"I cut the cake into eight equal pieces so we all get the same amount."},{"w":"fit","p":"v.","d":"to be of the right shape and size","s":"The suit fits me perfectly."},{"w":"space","p":"n.","d":"an empty area that is free to be used","s":"There wasn’t enough space for everyone."},{"w":"waste","p":"v.","d":"to use too much without thinking","s":"Don't waste paper towels when you dry your hands."},{"w":"object","p":"n.","d":"a thing or an item","s":"He saw many objects that people dropped into the ocean."},{"w":"store","p":"v.","d":"to keep for later use","s":"He stored his junks in the attic."},{"w":"feather","p":"n.","d":"one of the soft pieces that covers a bird’s body","s":"Peacock feathers are very colorful and beautiful."},{"w":"attractive","p":"adj.","d":"beautiful or nice to look at","s":"The handsome actor is very attractive."}],
+  "Unit 16. Probability":[{"w":"event","p":"n.","d":"something that happens that usually involves many people","s":"Big events are things like parties, festivals, and weddings."},{"w":"certain","p":"adj.","d":"completely sure","s":"I am certain the baseball game starts at 6 p.m."},{"w":"predict","p":"v.","d":"to say that something will or might happen in the future","s":"Things often change so we cannot predict future events."},{"w":"useful","p":"adj.","d":"using or doing something helpful","s":"The tools are useful for fixing."},{"w":"probability","p":"n.","d":"the level of chance that something may happen","s":"What is the probability of winning?"},{"w":"imagine","p":"v.","d":"to make a picture in your mind","s":"Imagine what the people look like as I read the story."},{"w":"express","p":"v.","d":"to communicate a thought or idea","s":"I hope this gift expresses how much I care about you."},{"w":"outcome","p":"n.","d":"the final result of an activity or process","s":"We are waiting to hear the final outcome"},{"w":"lightning","p":"n.","d":"flashes of light in the sky","s":"I heard the thunder and saw the lightning."},{"w":"expert","p":"n.","d":"someone with a lot of skill in for knowledge about something","s":"He is an expert in this field since he studied for 5 years."},{"w":"lifetime","p":"n.","d":"the period of times that someone is alive","s":"She saw such huge changes in her lifetime."},{"w":"population","p":"n.","d":"the number of people or animals in an area","s":"The world's population is over 7 billion people."},{"w":"report","p":"v.","d":"to describe what is happening","s":"The journalist reported the details of the crime."},{"w":"lottery","p":"n.","d":"a game in which many tickets are sold and a few of the tickets are chosen by chance to win prizes","s":"A lottery is a type of gambling game."},{"w":"drop","p":"v.","d":"to fall in amount","s":"The stock dropped by 10%."}]
+};
+
+const unitSelect=document.getElementById('unitSelect');
+Object.keys(WORDS).forEach(u=>{const o=document.createElement('option');o.value=u;o.textContent=u;unitSelect.appendChild(o);});
+document.getElementById('dateField').valueAsDate=new Date();
+
+function posClass(p){
+  const k=p.replace('.','').trim();
+  return {n:'pos-n',v:'pos-v',adj:'pos-adj',adv:'pos-adv',prep:'pos-prep',conj:'pos-conj',phr:'pos-phr',pron:'pos-pron',det:'pos-det'}[k]||'pos-n';
+}
+
+function loadUnit(){
+  const unit=unitSelect.value,content=document.getElementById('content');
+  document.getElementById('sharePanel').classList.remove('open');
+  if(!unit){content.innerHTML=`<div class="placeholder"><div class="glyph">❖</div><p>Select a unit above to load its vocabulary set.</p></div>`;return;}
+  const words=WORDS[unit];
+  const num=unit.match(/\d+/)[0];
+  content.innerHTML=`
+    <div class="unit-head"><span class="bar"></span><h2 class="unit-title">${unit}</h2><img class="unit-qr" src="${QR_IMAGE}" alt="Unit QR code" onerror="this.onerror=null;this.src=qrFallback('${unit}')"></div>
+    <div class="stats">
+      <div class="stat"><b>${words.length}</b><span>Words</span></div>
+      <div class="stat"><b>${new Set(words.map(w=>w.p)).size}</b><span>Word Types</span></div>
+      <div class="stat"><b>${num}</b><span>Unit No.</span></div>
+    </div>
+    ${words.map((it,i)=>`
+      <div class="word-card">
+        <div class="word-header">
+          <span class="word-text">${String(i+1).padStart(2,'0')} · ${it.w}</span>
+          <span class="pos ${posClass(it.p)}">${it.p}</span>
+        </div>
+        <div class="word-definition">${it.d}</div>
+        <div class="word-sentence">"${it.s}"</div>
+      </div>`).join('')}
+    <div class="action-row">
+      <button class="btn btn-share" onclick="shareWorksheet()">⤴ Share</button>
+      <button class="btn btn-print" onclick="printPDF()">⎙ Print / Save PDF</button>
+    </div>`;
+}
+
+/* ── Share & Print ── */
+function shareText(){
+  const name=document.getElementById('studentName').value.trim();
+  return `Reading Future Create 1 — Word List (${unitSelect.value||'all units'})${name?' · '+name:''}`;
+}
+function shareWorksheet(){
+  if(navigator.share){navigator.share({title:'Reading Future Create 1 — Word List',text:shareText(),url:location.href}).catch(function(e){if(!e||e.name!=='AbortError'){document.getElementById('sharePanel').classList.add('open');}});return;}
+  document.getElementById('sharePanel').classList.toggle('open');
+}
+function copyLink(){
+  const url=location.href;
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>showToast('Link copied to clipboard'));}
+  else{const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();showToast('Link copied to clipboard');}
+}
+function shareEmail(){location.href=`mailto:?subject=${encodeURIComponent('Reading Future Create 1 — Word List')}&body=${encodeURIComponent(shareText()+'\n'+location.href)}`;}
+function shareWhatsApp(){window.open(`https://wa.me/?text=${encodeURIComponent(shareText()+' '+location.href)}`,'_blank');}
+function shareX(){window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText())}&url=${encodeURIComponent(location.href)}`,'_blank');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400);}
+function printPDF(){document.getElementById('sharePanel').classList.remove('open');showToast('In the dialog, choose “Save as PDF” as destination');setTimeout(()=>window.print(),400);}
+window.addEventListener('beforeprint',()=>document.getElementById('sharePanel').classList.remove('open'));
+
+/* ── Light / Dark Theme Toggle ── */
+(function(){
+  const btn=document.createElement('button');
+  btn.id='themeToggle';btn.type='button';
+  btn.setAttribute('aria-label','Toggle light / dark theme');
+  const bar=document.querySelector('.topbar');
+  (bar||document.body).appendChild(btn);
+  function apply(theme){
+    document.body.classList.toggle('light',theme==='light');
+    document.documentElement.style.colorScheme=theme;
+    btn.innerHTML=theme==='light'?'🌙 Dark':'️ Light';
+    try{localStorage.setItem('cm-theme',theme);localStorage.setItem('cmc-theme',theme);}catch(e){}
+  }
+  let saved='dark';
+  try{saved=localStorage.getItem('cmc-theme')||localStorage.getItem('cm-theme')||'dark';}catch(e){}
+  apply(saved);
+  try{window.addEventListener('storage',function(e){if(e.key==='cmc-theme'&&(e.newValue==='light'||e.newValue==='dark'))apply(e.newValue);});}catch(e){}
+  btn.onclick=()=>apply(document.body.classList.contains('light')?'dark':'light');
+})();
+</script>
+<style id="cmc-back-guard">
+  @media (max-width: 700px) {
+    body { padding-top: 72px !important; }
+  }
+</style>
+<a id="cmc-back-btn" href="https://cmckhmer.github.io/Creative-Minds-/" target="_self" rel="noopener noreferrer" style="position:fixed; top:16px; right:16px; z-index:99995; display:flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; background:rgba(15,23,42,0.9); backdrop-filter:blur(8px); border:1px solid rgba(34,211,238,0.3); color:#67e8f9; font-family:'Plus Jakarta Sans','Inter',sans-serif; font-size:13px; font-weight:600; text-decoration:none; transition:all 0.2s ease; box-shadow:0 4px 20px rgba(0,0,0,0.3);" onmouseover="this.style.borderColor='rgba(34,211,238,0.6)';this.style.background='rgba(34,211,238,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='rgba(34,211,238,0.3)';this.style.background='rgba(15,23,42,0.9)';this.style.transform=''" aria-label="Back to CMC home">
+    <span style="font-size:13px; line-height:1;">&#8592;</span> Back to CMC
+</a>
+<!-- CMC Simple Print (auto-generated; see scripts/print-simple/) -->
+<script id="cmcPrintSimpleJs">
+window.CMC_PRINT_CONFIG={family:'wordlist',data:'WORDS',sel:'unitSelect',book:'Reading Future Create 1',sheetTitle:'Word List'};
+/* ============================================================
+   CMC Simple Print — engine shared by every Creative Minds live
+   worksheet (Kid 6 / 7 / 11 sheets + online homework pages).
+
+   WHAT IT DOES
+   The interactive page keeps its live look on screen. The moment
+   the page is printed or saved as PDF — the on-page
+   "Print / Save PDF" button, Ctrl/Cmd+P, or the browser menu —
+   the `beforeprint` event builds a plain, paper-friendly version
+   of the current unit (or the whole pack when no unit is
+   selected) into a hidden `#cmcPrintSheet` node, and the print
+   CSS shows ONLY that node: no dark theme, no buttons, no
+   banners or QR codes — just title, name/date line, questions
+   and writing lines. `afterprint` removes the sheet again.
+
+   The builder for each worksheet family is chosen by
+   window.CMC_PRINT_CONFIG.family, injected per file:
+     dictation  — UNITS { track, text [n] blanks, ans }
+     wordlist   — WORDS/wordData { unit: [{w|word, p|pos, d|def, s|sent}] }
+     unscramble — UNITS { passage [1-4], options A–D scrambled, answers }
+     unittest1  — Reading Future Create 1 unit tests (T array)
+     unittest2  — Reading Future Connect 2 unit tests (UNITS object)
+     reviewtest — Create 3 review tests (TESTS object)
+     homework   — Kid 11 online homework pages (static DOM)
+   ============================================================ */
+(function () {
+  'use strict';
+  if (window.__cmcPrintSimpleLoaded) return;
+  window.__cmcPrintSimpleLoaded = true;
+
+  var CFG = window.CMC_PRINT_CONFIG || {};
+
+  /* ---------- small helpers ---------- */
+  /* Emoji & symbol ranges stripped from printed text (they turn into
+     empty boxes on paper). Circled digits ①–④ (U+2460+) are KEPT —
+     the unscramble/reading passages use them as gap markers. */
+  var EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}]/gu;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* Plain text for the sheet: escaped + emoji-free. */
+  function txt(s) { return esc(String(s == null ? '' : s).replace(EMOJI_RE, '')); }
+
+  /* Data objects are declared with top-level `const` in each worksheet,
+     so they are NOT on `window`. Indirect eval resolves them through the
+     shared global lexical scope (works for const/let/var alike). */
+  function gvar(name) {
+    if (!name) return null;
+    try { return (0, eval)('(' + name + ')'); } catch (e) { return null; }
+  }
+
+  function selectedKey() {
+    if (!CFG.sel) return '';
+    var s = document.getElementById(CFG.sel);
+    return s ? String(s.value || '') : '';
+  }
+  function entries(data) {
+    return Object.keys(data).map(function (k) { return [k, data[k]]; });
+  }
+  function today() {
+    try { return new Date().toLocaleDateString('en-GB'); } catch (e) { return ''; }
+  }
+
+  /* ---------- sheet building blocks ---------- */
+  function banner() {
+    var b = document.querySelector('.aii-banner img');
+    return b ? '<div class="cps-banner"><img src="' + esc(b.getAttribute('src')) + '"></div>' : '';
+  }
+  function idRow(scoreLabel) {
+    var f =
+      '<div class="f"><b>Name:</b><span class="v"></span></div>' +
+      '<div class="f"><b>Date:</b><span class="v"></span></div>' +
+      '<div class="f"><b>Class:</b><span class="v"></span></div>';
+    if (scoreLabel) f += '<div class="f"><b>' + txt(scoreLabel) + ':</b><span class="v"></span></div>';
+    return '<div class="cps-idrow">' + f + '</div>';
+  }
+  function docHead() {
+    return banner() +
+      '<div class="cps-doctitle">' + txt(CFG.sheetTitle || 'Worksheet') + '</div>' +
+      '<div class="cps-sub"><span>Creative Minds Network' + (CFG.book ? ' · ' + txt(CFG.book) : '') + '</span>' +
+      '<span>Print edition · ' + today() + '</span></div>';
+  }
+  function unitHead(label, sub, instr) {
+    return '<div class="cps-utitle">' + txt(label) + '</div>' +
+      (sub ? '<div class="cps-track">' + txt(sub) + '</div>' : '') +
+      (instr ? '<div class="cps-instr">' + txt(instr) + '</div>' : '');
+  }
+  function foot() {
+    return '<div class="cps-foot">' + txt(CFG.book || '') + ' · ' + txt(CFG.sheetTitle || '') +
+      ' — printed from Creative Minds Network</div>';
+  }
+  function sheet(inner) { return '<div class="cps-wrap">' + inner + '</div>'; }
+
+  /* One-line notice sheet (guests, locked homework). */
+  function noticeSheet(msg) {
+    return sheet(docHead() +
+      '<div class="cps-utitle">' + txt(CFG.sheetTitle || 'Worksheet') + '</div>' +
+      '<div class="cps-read">' + txt(msg) + '</div>' + foot());
+  }
+  function mount(html) {
+    var sh = document.getElementById('cmcPrintSheet');
+    if (!sh) {
+      sh = document.createElement('div');
+      sh.id = 'cmcPrintSheet';
+      document.body.appendChild(sh);
+    }
+    sh.innerHTML = html;
+    return true;
+  }
+
+  function gapSpan(n, cls) {
+    return '<span class="cps-gap"><span class="gn">(' + n + ')</span>' +
+      '<span class="ln' + (cls ? ' ' + cls : '') + '"></span></span>';
+  }
+  /* Escape text, then turn its [1] [2] … markers into numbered blanks.
+     `longAt(i)` returns truthy when blank i should print extra wide. */
+  function passageGaps(text, longAt, blankHtml) {
+    return txt(text).replace(/\[(\d+)\]/g, function (m, n) {
+      var i = parseInt(n, 10);
+      return blankHtml(n, longAt && longAt(i));
+    });
+  }
+  function wl(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += '<div class="wl"></div>';
+    return '<div class="cps-lines">' + s + '</div>';
+  }
+  function mcItem(m) {
+    var h = '<div class="cps-item">' + txt(m.q) + ' <span class="cps-box"></span></div>';
+    (m.o || []).forEach(function (o, k) {
+      h += '<div class="o">' + String.fromCharCode(97 + k) + '. ' + txt(o) + '</div>';
+    });
+    return h;
+  }
+  /* Review-test gap sentences: [g1] [g2] … become blanks with their own
+     word choices printed in small type right after the blank. */
+  function gapInPassage(T) {
+    return function (m, tag) {
+      var i = parseInt(tag.slice(1), 10) - 1;
+      var gg = (T.gaps || [])[i];
+      return '<span class="cps-blank"></span>' +
+        (gg ? ' <span class="cps-note">(' + (gg.o || []).map(txt).join(' / ') + ')</span>' : '');
+    };
+  }
+  /* Fill-in sentence: "___" (3+ underscores) becomes a blank. */
+  function fillBlank(t) {
+    var parts = String(t).split(/_{3,}/);
+    if (parts.length === 1) return txt(t) + ' <span class="cps-blank"></span>';
+    var h = txt(parts[0]) + '<span class="cps-blank"></span>';
+    for (var i = 1; i < parts.length; i++) h += (parts[i] ? txt(parts[i]) : '') + (i < parts.length - 1 ? '<span class="cps-blank"></span>' : '');
+    return h;
+  }
+  /* Serialized inline HTML whitelist: text + b/strong/i/em/br only;
+     highlighted vocab (.hl) becomes bold. Used by the homework DOM builder. */
+  function inlineHTML(node) {
+    var clone = node.cloneNode(true);
+    clone.querySelectorAll('select,input,textarea,button,small,.fb').forEach(function (x) { x.remove(); });
+    clone.querySelectorAll('span.hl').forEach(function (s) {
+      var b = document.createElement('b');
+      while (s.firstChild) b.appendChild(s.firstChild);
+      s.replaceWith(b);
+    });
+    function walk(n) {
+      var out = '';
+      n.childNodes.forEach(function (c) {
+        if (c.nodeType === 3) { out += esc(c.nodeValue); }
+        else if (c.nodeType === 1) {
+          if (c.tagName === 'BR') { out += '<br>'; return; }
+          var inner = walk(c);
+          if (c.tagName === 'B' || c.tagName === 'STRONG') out += '<b>' + inner + '</b>';
+          else if (c.tagName === 'I' || c.tagName === 'EM') out += '<i>' + inner + '</i>';
+          else out += inner;
+        }
+      });
+      return out;
+    }
+    return walk(clone).replace(EMOJI_RE, '');
+  }
+  function secHead(sec) {
+    var head = sec.querySelector('.task-head');
+    if (!head) return '';
+    var n = head.querySelector('.tnum'), t = head.querySelector('h2'), p = head.querySelector('.pts');
+    return '<div class="cps-sec">' + (n ? txt(n.textContent) + ' ' : '') + txt(t ? t.textContent : '') +
+      (p ? ' <span class="cps-note">(' + txt(p.textContent) + ')</span>' : '') + '</div>';
+  }
+
+  /* ============ FAMILY BUILDERS ============ */
+
+  /* Dictation — UNITS { track, text, ans } (Kid 6 / 7 / 11). */
+  function bDictation() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var u = en[1];
+      var blanks = (String(u.text).match(/\[\d+\]/g) || []).length;
+      var longAt = function (n) {
+        var a = (u.ans && u.ans[n - 1]) || '';
+        return String(a).charAt(0) === '*';
+      };
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], 'Audio track: ' + txt(u.track || '—') + ' · ' + blanks + ' blanks',
+          'Listen to the audio track and write the missing word on each numbered blank. Spelling counts.') +
+        '<div class="cps-pass">' + passageGaps(u.text, longAt, function (n, long) {
+          return gapSpan(n, long ? 'long' : '');
+        }) + '</div>' +
+        '<div class="cps-score">Score: <span class="v"></span> / ' + blanks + '</div>' +
+        '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Word list — WORDS / wordData { unit: [{w|word, p|pos, d|def, s|sent}] }. */
+  function bWordlist() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var words = en[1] || [];
+      var rows = words.map(function (it, i) {
+        return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + txt(it.w || it.word) + '</b></td>' +
+          '<td class="c">' + txt(it.p || it.pos) + '</td><td>' + txt(it.d || it.def) + '</td>' +
+          '<td>' + txt(it.s || it.sent) + '</td></tr>';
+      }).join('');
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], words.length + ' words',
+          'Study list — cover the Meaning and Example columns to quiz yourself.') +
+        '<table class="cps-table"><thead><tr><th>#</th><th>Word</th><th>Type</th><th>Meaning</th><th>Example</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unscramble — UNITS { passage, options A–D { scrambled }, answers }. */
+  function bUnscramble() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var CIRCLED = { 1: '\u2460', 2: '\u2461', 3: '\u2462', 4: '\u2463' };
+    var out = docHead() + idRow('Score  __ / 8');
+    list.forEach(function (en) {
+      var u = en[1], p1 = '';
+      ['A', 'B', 'C', 'D'].forEach(function (L) {
+        var o = u.options && u.options[L];
+        if (!o) return;
+        p1 += '<div class="cps-item"><span class="n">' + L + '.</span>' +
+          '<span class="cps-chips">[ ' + (o.scrambled || []).map(txt).join('  /  ') + ' ]</span>' +
+          wl(2) + '</div>';
+      });
+      var p2 = passageGaps(u.passage, null, function (n) {
+        return '<span class="cps-gap"><span class="gn">' + (CIRCLED[n] || n) + '</span>' +
+          '<span class="ln short"></span></span>';
+      });
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], null,
+          'Rebuild each sentence in the correct order and write it on the lines. Then write the letter (A–D) of each finished sentence in its matching gap in the passage.') +
+        '<div class="cps-sec">Part 1 · Rebuild the sentences</div>' + p1 +
+        '<div class="cps-sec">Part 2 · The passage — write A, B, C or D in each gap</div>' +
+        '<div class="cps-read">' + p2 + '</div></div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unit test, Reading Future Create 1 (rfc1) — T array of
+     { t, ab[], a[[sentence, key]], bt: 'm'|'s', b, p, cq[[q,a,b,c,key]] }. */
+  function bUnitTest1() {
+    var T = gvar(CFG.data); if (!T) return '';
+    var key = selectedKey();
+    var list = (key !== '' && T[key]) ? [[T[key].t, T[key]]] : T.map(function (u) { return [u.t, u]; });
+    if (!list.length) return '';
+    var out = docHead() + idRow('Score  __ / 15');
+    list.forEach(function (en) {
+      var u = en[1], h = '';
+      h += '<div class="cps-sec">A · Fill in the blank <span class="cps-note">(two words are not used)</span></div>';
+      h += '<div class="cps-bank">' + (u.ab || []).map(txt).join(' · ') + '</div>';
+      (u.a || []).forEach(function (q, j) {
+        var parts = String(q[0]).split('___');
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + txt(parts[0]) +
+          '<span class="cps-blank"></span>' + (parts[1] ? txt(parts[1]) : '') + '</div>';
+      });
+      if (u.bt === 'm') {
+        h += '<div class="cps-sec">B · Match the sentences — write the letter</div>';
+        var sh = [2, 3, 4, 0, 1];
+        h += '<table class="cps-match">';
+        (u.b || []).forEach(function (pr, j) {
+          h += '<tr><td><b>' + (j + 1) + '.</b> ' + txt(pr[0]) + ' <span class="cps-box"></span></td>' +
+            '<td><b>' + String.fromCharCode(65 + j) + '.</b> ' + txt(u.b[sh[j]][1]) + '</td></tr>';
+        });
+        h += '</table>';
+      } else {
+        h += '<div class="cps-sec">B · Unscramble the sentences</div>';
+        (u.b || []).forEach(function (it, j) {
+          h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' +
+            '<span class="cps-chips">[ ' + (it[0] || []).map(txt).join('  /  ') + ' ]</span>' + wl(2) + '</div>';
+        });
+      }
+      h += '<div class="cps-sec">C · Reading comprehension — circle the best answer</div>';
+      h += '<div class="cps-read">' + txt(u.p) + '</div>';
+      (u.cq || []).forEach(function (q, j) {
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + txt(q[0]) + ' <span class="cps-box"></span></div>';
+        ['a', 'b', 'c'].forEach(function (L, k) { h += '<div class="o">' + L + '. ' + txt(q[k + 1]) + '</div>'; });
+      });
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks and in the boxes.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unit test, Reading Future Connect 2 (rfc2) — UNITS object of
+     { A[{s,a}], B{mode:'match',pairs}|{mode:'unscramble',chunks}, P, C[{q,o,a}] }. */
+  function bUnitTest2() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow('Score  __ / 15');
+    list.forEach(function (en) {
+      var u = en[1], h = '';
+      var bank = (u.A || []).map(function (x) { return x.a; });
+      h += '<div class="cps-sec">A · Fill in the blank — words from the box</div>';
+      h += '<div class="cps-bank">' + bank.map(txt).join(' · ') + '</div>';
+      (u.A || []).forEach(function (it, j) {
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + fillBlank(it.s) + '</div>';
+      });
+      if (u.B && u.B.mode === 'match') {
+        h += '<div class="cps-sec">B · Match the sentences — write the letter</div>';
+        var rights = (u.B.pairs || []).map(function (p) { return p.r; });
+        var shuf = rights.slice(2).concat(rights.slice(0, 2));
+        h += '<table class="cps-match">';
+        (u.B.pairs || []).forEach(function (p, i) {
+          h += '<tr><td><b>' + (i + 1) + '.</b> ' + txt(p.l) + ' <span class="cps-box"></span></td>' +
+            '<td><b>' + String.fromCharCode(65 + i) + '.</b> ' + txt(shuf[i]) + '</td></tr>';
+        });
+        h += '</table>';
+      } else if (u.B) {
+        h += '<div class="cps-sec">B · Unscramble the sentences</div>';
+        (u.B.chunks || []).forEach(function (ch, j) {
+          h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' +
+            '<span class="cps-chips">[ ' + ch.map(txt).join('  /  ') + ' ]</span>' + wl(2) + '</div>';
+        });
+      }
+      h += '<div class="cps-sec">C · Reading comprehension — circle the best answer</div>';
+      h += '<div class="cps-read">' + txt(u.P) + '</div>';
+      (u.C || []).forEach(function (q) { h += mcItem(q); });
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks and in the boxes.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Review tests (rfc3) — TESTS { bank, fills, mcB, p1, mcC, p2, gaps,
+     pD1, pD2, written, unsc }. Fields render defensively (missing = skipped). */
+  function bReviewTest() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var T = en[1], h = '';
+      if (T.bank) {
+        h += '<div class="cps-sec">Part 1 · Vocabulary</div>';
+        h += '<div class="cps-bank">' + T.bank.map(txt).join(' · ') + '</div>';
+        (T.fills || []).forEach(function (f) { h += '<div class="cps-item">' + fillBlank(f.t) + '</div>'; });
+      }
+      if (T.mcB && T.mcB.length) {
+        h += '<div class="cps-sec">Part 2 · Multiple choice — circle the best answer</div>';
+        T.mcB.forEach(function (m) { h += mcItem(m); });
+      }
+      if (T.p1) {
+        h += '<div class="cps-read">' + txt(T.p1) + '</div>';
+        (T.mcC || []).forEach(function (m) { h += mcItem(m); });
+      }
+      if (T.p2) {
+        h += '<div class="cps-read">' + txt(T.p2).replace(/\[(g\d+)\]/g, gapInPassage(T)) + '</div>';
+      }
+      if (T.pD1 || T.pD2 || T.written || T.unsc) {
+        h += '<div class="cps-sec">Part 3 · Written answers</div>';
+        if (T.pD1) h += '<div class="cps-read">' + txt(T.pD1) + '</div>';
+        if (T.pD2) h += '<div class="cps-read">' + txt(T.pD2) + '</div>';
+        (T.written || []).forEach(function (w) {
+          h += '<div class="cps-item"><span class="n">' + txt(w.n) + '.</span>' + txt(w.q) + '</div>' + wl(2);
+        });
+        if (T.unsc) {
+          h += '<div class="cps-item"><span class="n">' + txt(T.unsc.n) + '.</span> Rebuild the sentence: ' +
+            '<span class="cps-chips">[ ' + (T.unsc.scrambled || []).map(txt).join('  /  ') + ' ]</span></div>' + wl(2);
+        }
+      }
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks, in the boxes, or on the lines.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Kid 11 online homework pages — static DOM, one <main.assignment> per
+     homework (tabs 01/02/03); the ACTIVE one prints as the paper version. */
+  function bHomework() {
+    var main = document.querySelector('main.assignment:not([hidden])');
+    if (!main) return '';
+    /* Homework locked or still resolving (share state not in yet)? Print
+       the notice, not the paper — unshared homework must not leak to
+       students on paper either. */
+    var rootCls = document.documentElement.classList;
+    var gate = document.getElementById('hwGate');
+    if (rootCls.contains('hw-pending') || (gate && window.getComputedStyle(gate).display !== 'none')) {
+      return noticeSheet('This homework is not open yet. Ask your teacher to share it from the Kid 11 card on the CMC homepage, then print again.');
+    }
+    var hero = main.querySelector('.hero');
+    var kick = hero ? hero.querySelector('.kicker') : null;
+    var h1 = hero ? hero.querySelector('h1') : null;
+    var brief = hero ? hero.querySelector('.brief') : null;
+    var meta = hero ? hero.querySelectorAll('.meta input') : [];
+    var nameV = meta[0] ? String(meta[0].value || '') : '';
+    var dateV = meta[1] ? String(meta[1].value || '') : '';
+    var out = docHead() +
+      '<div class="cps-utitle">' + txt(CFG.sheetTitle || 'Online homework') +
+      (kick ? ' — ' + txt(kick.textContent) : '') + '</div>';
+    if (h1) out += '<div class="cps-track"><b>' + txt(h1.textContent) + '</b>' +
+      (brief ? '<br>' + txt(brief.textContent) : '') + '</div>';
+    out += '<div class="cps-idrow">' +
+      '<div class="f"><b>Name:</b><span class="v">' + esc(nameV) + '</span></div>' +
+      '<div class="f"><b>Date:</b><span class="v">' + esc(dateV) + '</span></div>' +
+      '<div class="f"><b>Score:</b><span class="v"></span></div></div>';
+
+    var pas = main.querySelector('details.passage');
+    if (pas) {
+      var sum = pas.querySelector('summary');
+      out += '<div class="cps-sec">' + (sum ? txt(sum.textContent) : 'Reading passage') + '</div>';
+      pas.querySelectorAll('p').forEach(function (p) { out += '<div class="cps-read">' + inlineHTML(p) + '</div>'; });
+    }
+
+    main.querySelectorAll('section.task').forEach(function (sec) {
+      if (sec.classList.contains('results')) return;
+      if (sec.classList.contains('write-task')) {
+        out += secHead(sec);
+        var hint = sec.querySelector('p.hint');
+        if (hint) out += '<div class="cps-instr">' + txt(hint.textContent) + '</div>';
+        sec.querySelectorAll('.client').forEach(function (c) {
+          out += '<div class="cps-read">' + inlineHTML(c) + '</div>';
+        });
+        out += wl(6);
+        return;
+      }
+      out += secHead(sec);
+      var hint2 = sec.querySelector('p.hint');
+      if (hint2) out += '<div class="cps-instr">' + txt(hint2.textContent) + '</div>';
+      var bank = sec.querySelector('.bank');
+      if (bank) {
+        var words = [];
+        bank.querySelectorAll('span').forEach(function (s) { words.push(s.textContent); });
+        out += '<div class="cps-bank">' + words.map(txt).join(' · ') + '</div>';
+      }
+      /* Matching legend: when every select in the section offers the SAME
+         option list (word meanings, suffix matching), print that list once
+         as a lettered legend and give each item a small answer box. */
+      var sels = Array.prototype.slice.call(sec.querySelectorAll('.g-item select'));
+      var same = false;
+      if (sels.length) {
+        var sig = Array.prototype.map.call(sels[0].options, function (o) {
+          return (o.getAttribute('value') || '') + '|' + o.textContent;
+        }).join('\u0001');
+        same = sels.every(function (s) {
+          return Array.prototype.map.call(s.options, function (o) {
+            return (o.getAttribute('value') || '') + '|' + o.textContent;
+          }).join('\u0001') === sig;
+        });
+        if (same) {
+          out += '<div class="cps-legend">';
+          sels[0].querySelectorAll('option').forEach(function (o) {
+            var v = o.getAttribute('value') || '';
+            if (!v) return;
+            out += '<div><b>' + txt(v) + '.</b> ' + txt(o.textContent.replace(/^[a-z]\.\s*/, '')) + '</div>';
+          });
+          out += '</div>';
+        }
+      }
+      sec.querySelectorAll('.g-item').forEach(function (g) {
+        var q = g.matches('.q') ? g.querySelector('p') : null;
+        if (q) {
+          out += '<div class="cps-item">' + inlineHTML(q) + ' <span class="cps-box"></span></div>';
+          var opts = Array.prototype.slice.call(g.querySelectorAll('.opts .opt'));
+          if (opts.length === 2 && /true/i.test(opts[0].textContent) && /false/i.test(opts[1].textContent)) {
+            out += '<div class="o cps-tf">( circle one )&nbsp;&nbsp; T&nbsp; /&nbsp; F</div>';
+          } else {
+            opts.forEach(function (o, i) {
+              out += '<div class="o">' + String.fromCharCode(97 + i) + '. ' + txt(o.textContent) + '</div>';
+            });
+          }
+          return;
+        }
+        var lab = g.querySelector('label');
+        if (!lab) return;
+        if (g.querySelector('select')) {
+          out += '<div class="cps-item">' + inlineHTML(lab) + ' <span class="cps-box"></span></div>';
+        } else if (g.querySelector('input[type="text"]')) {
+          out += '<div class="cps-item">' + inlineHTML(lab) + ' <span class="cps-blank"></span></div>';
+        }
+      });
+    });
+    return sheet(out + foot());
+  }
+
+  var BUILDERS = {
+    dictation: bDictation,
+    wordlist: bWordlist,
+    unscramble: bUnscramble,
+    unittest1: bUnitTest1,
+    unittest2: bUnitTest2,
+    reviewtest: bReviewTest,
+    homework: bHomework
+  };
+
+  function build() {
+    try {
+      var f = BUILDERS[CFG.family];
+      if (!f) return false;
+      /* Owner policy (cmc-auth-gate.js): guests cannot print or download.
+         While the account-gate overlay is up, print a one-line notice
+         instead of the paper — the button and Ctrl/Cmd+P are already
+         blocked for guests, this covers the browser-menu path too. */
+      if (document.documentElement.getAttribute('data-cmc-gate')) {
+        return mount(noticeSheet('Printing needs a free CMC account — sign up or sign in, then print this worksheet or save it as PDF.'));
+      }
+      var html = f();
+      if (!html) return false;
+      return mount(html);
+    } catch (e) {
+      if (window.console && console.warn) console.warn('CMC simple print failed:', e);
+      return false;
+    }
+  }
+
+  /* Any print path — on-page button, Ctrl/Cmd+P, browser menu — gets the
+     simple sheet. afterprint removes it so the live page is untouched. */
+  window.addEventListener('beforeprint', build);
+  window.addEventListener('afterprint', function () {
+    var sh = document.getElementById('cmcPrintSheet');
+    if (sh && sh.parentNode) sh.parentNode.removeChild(sh);
+  });
+
+  /* Manual access for debugging / preview: window.CMCPrintSimple.build() */
+  window.CMCPrintSimple = { build: build };
+})();
+
+</script>
+</body>
+</html>
+

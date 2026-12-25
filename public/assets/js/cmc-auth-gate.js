@@ -588,3 +588,23 @@
     ADMIN_UIDS: ADMIN_UIDS
   };
 })(typeof window !== 'undefined' ? window : this);
+
+/* ══ CMC-EDITOR-FONTS loader ══════════════════════════════════════════
+   The Studio editors (public/studio/) share a 100-font catalog served from
+   assets/js/cmc-editor-fonts.js. Inject it only on pages that have an editor
+   toolbar, after the page's own scripts have run. */
+(function () {
+  'use strict';
+  var src = document.currentScript && document.currentScript.src;
+  function cmcFontsBoot() {
+    try {
+      if (!src || !document.querySelector('.quick-bar, #fontFam, #quickSet-sheet')) return;
+      var s = document.createElement('script');
+      s.src = new URL('cmc-editor-fonts.js?v=1', src).href;
+      s.async = true;
+      (document.body || document.documentElement).appendChild(s);
+    } catch (e) { /* never block the host page */ }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cmcFontsBoot);
+  else cmcFontsBoot();
+})();
