@@ -58,4 +58,20 @@ describe('PageAssistant', () => {
     expect(sent[sent.length - 1]).toEqual({ role: 'user', content: 'Where are Grade 5 games?' });
     expect(await screen.findByText('Brain Lounge has your Grade 5 games.')).toBeTruthy();
   });
+
+  it('names the exact fix when the direct backend is unavailable', async () => {
+    hoisted.ask.mockResolvedValue({
+      ok: false,
+      reason: 'unavailable',
+      backend: 'direct',
+      status: 'not-enabled',
+      detail: 'Gemini API 403: API key not valid',
+    });
+    const user = userEvent.setup();
+    render(<PageAssistant />);
+    await user.click(screen.getByRole('button', { name: /open nova/i }));
+    await user.type(screen.getByLabelText(/ask the ai assistant/i), 'hello?');
+    await user.click(screen.getByRole('button', { name: /send message/i }));
+    expect(await screen.findByText(/Gemini API key isn.t working/)).toBeTruthy();
+  });
 });

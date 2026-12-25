@@ -7,51 +7,66 @@ Both open the same chat panel: the sphere button dispatches the
 `cmc:open-assistant` window event (`openAssistant()` in
 `src/lib/pageAssistant.ts`), which the panel listens for.
 
-## Model path — no API key in the page
+The orb sits **bottom-left, above the spotlight dock**. The bottom-right
+is already stacked on the home page — the sphere iframe's Core voice
+panel starts 132px from the bottom (`cmc-galaxy.css`) and the Quick
+Links dock sits above the ticker — so a right-side orb overlapped the
+CMC Core voice button.
 
-The assistant reuses the pipeline the AI writing coach already ships
-(`src/lib/aiCoach.ts`):
+## Two backends, one seam (`src/lib/pageAssistant.ts`)
 
-- **Firebase AI Logic** with the **Gemini Developer API** backend
-  (default model `gemini-2.5-flash`, overridable with
-  `VITE_AI_COACH_MODEL` at build time);
-- **App Check** (reCAPTCHA Enterprise site key read from Firestore
-  `site_config/ai` field `appCheckKey`, or `VITE_FIREBASE_APPCHECK_KEY`);
-- the SDK is lazy-imported only when a visitor actually sends a message,
-  so idle pages cost nothing.
+### Option B — direct Gemini key (quickest switch-on)
 
-Guard rails (in `pageAssistant.ts`): kid-safe system prompt (plain
-English CEFR A2–B1, ~120-word answers, site page names, never invents
-scores or asks for personal details), 20 questions per browser per day,
-history trimmed to the last 12 messages / 1200 chars each, and the
-conversation is **never persisted** — it lives in page state only. Model
-failures are classified with the coach's `classifyAiFailure`: quota shows
-the daily-limit note; app-check / not-enabled shows the honest
-"not switched on yet" note instead of an error.
+1. Create a key at <https://aistudio.google.com/apikey>
+   ("Create API key" — free tier, no billing needed).
+2. **Restrict the key** (Google Cloud → APIs & Services → Credentials →
+   the key): *API restrictions* = **Generative Language API** only;
+   *Application restrictions* = **HTTP referrers**, add
+   `https://cmckhmer.github.io/*` (and `http://localhost:5173/*` for dev).
+   The key is visible in the page bundle by design of this path — the
+   referrer restriction is what stops other sites spending it.
+3. GitHub repo → *Settings → Secrets and variables → Actions →
+   Variables* → add `VITE_GEMINI_API_KEY` with the key.
+4. Re-run the **Build & Deploy to GitHub Pages** workflow (it already
+   passes the variable to the build).
 
-## Switching it on (owner, one time, Firebase console)
+When the variable is set, Nova calls
+`generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`
+with the key in the `x-goog-api-key` header. Model overridable via
+`VITE_AI_COACH_MODEL`.
 
-Same two steps the AI Coach needs — if Coach already works, Nova works:
+### Option A — Firebase AI Logic (no key in the page)
 
-1. **Build → AI Logic → Get started** → choose the **Gemini Developer
-   API** backend (not Vertex) → enable it for the web app.
+The pipeline the AI writing coach already ships (`src/lib/aiCoach.ts`):
+Firebase AI Logic with the **Gemini Developer API** backend, App Check
+(reCAPTCHA Enterprise site key from Firestore `site_config/ai` →
+`appCheckKey`), SDK lazy-imported only when a message is sent. If the
+coach already answers students, Nova already works this way.
+
+Owner steps (Firebase console, `creative-minds-cambodia`):
+
+1. **Build → AI Logic → Get started** → **Gemini Developer API** backend
+   → enable for the web app.
 2. **Build → App Check → Apps** → register the web app with
-   **reCAPTCHA Enterprise**, copy the site key, paste it into Firestore →
-   `site_config/ai` → field `appCheckKey` (no rebuild needed).
+   **reCAPTCHA Enterprise**, paste the site key into Firestore →
+   `site_config/ai` → `appCheckKey` (no rebuild needed).
 
-Then open any page, tap the orb (bottom-right, above Quick Links), and
-ask something. The AI Coach card's "Test connection" probe
-(`probeAICoach`) verifies the same backend from the browser.
+The direct key wins when both are configured. Either way, failures are
+classified (`classifyAiFailure` from the coach) and the panel names the
+exact missing step: project-quota 429s say so, App Check vs AI Logic vs
+key problems each get their own sentence.
 
-## Notes & limits
+## Guard rails & limits
 
-- Usage is capped per browser (`localStorage`), so the cap is a courtesy
-  limit, not abuse-proofing. App Check is the real gate: only requests
-  carrying a valid token from this web app reach the model.
+- Kid-safe system prompt: plain English (CEFR A2–B1), ~120-word answers,
+  site page names, never invents scores/grades/dates, never asks for
+  personal details.
+- **20 questions per browser per day** (localStorage counter) — a
+  courtesy cap, not abuse-proofing. App Check (Option A) or key
+  restrictions + free-tier quotas (Option B) are the real gates.
+- Conversations are **never persisted** by the site; the only context
+  sent is the current page hash/path. Prompts are processed by Google
+  under the respective API terms.
 - If abuse or bills ever appear, the upgrade path is a thin proxy in
-  `functions/` holding the Gemini key server-side, with the panel calling
-  it via `VITE_ASSISTANT_ENDPOINT`. The lib's generator seam
-  (`askAssistant` deps) was designed for exactly that swap.
-- The chat never sees student records, emails or scores — the only
-  context sent is the current page hash/path. Prompts are processed by
-  Google under Firebase AI Logic's terms.
+  `functions/` holding the key server-side — `askAssistant`'s generator
+  seam was designed for exactly that swap.
