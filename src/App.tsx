@@ -39,6 +39,7 @@ import { supabase } from './lib/supabase';
 import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { hasActiveAccount, hasVerifiedTeacherAccess, isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
+import { PageAssistant } from './components/PageAssistant';
 import { GalaxyTransit } from './components/GalaxyTransit';
 import { useGalaxyTransit } from './hooks/useGalaxyTransit';
 import Phase1NexusHome from './components/Phase1NexusHome';
@@ -1172,6 +1173,10 @@ function AppBody() {
           <BookshelfComingSoonModal kind={bookshelfShelf} onClose={() => setBookshelfShelf(null)} />
         </Suspense>
       </ErrorBoundary>
+
+      {/* Nova AI assistant — floating orb + chat panel on every page; the
+          sphere overlay's Ask AI button opens the same panel by event. */}
+      <PageAssistant />
 
       {/* Quick actions stay available over selected sections, but the initial
           view remains clear so the sphere is the sole focal element. */}
