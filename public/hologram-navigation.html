@@ -8,7 +8,7 @@
 <title>Creative Minds Network — Holographic Section Sphere</title>
 <link rel="stylesheet" href="./assets/css/cmc-system.css">
 <link rel="stylesheet" href="./assets/css/cmc-nexus-fonts.css">
-<link rel="stylesheet" href="./assets/css/cmc-galaxy.css?v=166">
+<link rel="stylesheet" href="./assets/css/cmc-galaxy.css?v=167">
 <script>
   // The iframe and its host share the theme preference; standalone retains the
   // dark default. Light mode swaps the nearby worlds to a polished material.
@@ -2828,6 +2828,10 @@ window.addEventListener('storage', function (event) {
 });
 window.addEventListener('message', function (event) {
   if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
+  if (event.data?.type === 'cmc-galaxy-scroll') {
+    document.documentElement.dataset.scrolledPast = event.data.pastHero ? 'true' : 'false';
+    return;
+  }
   if (event.data?.type === 'cmc-galaxy-header') {
     if (Number.isFinite(event.data.clearance)) {
       headerClearance = Math.max(0, Math.min(innerHeight, event.data.clearance));

@@ -48,7 +48,7 @@ describe('Test Security notice in teacher preview', () => {
   });
 
   it('ships the updated shared script instead of a stale cache copy', () => {
-    expect(serviceWorker).toContain("const CACHE_VERSION = 'cmc-v166'");
+    expect(serviceWorker).toContain("const CACHE_VERSION = 'cmc-v167'");
     const withShared = biweekHtml.filter((file) =>
       readFileSync(file, 'utf8').includes('cmc-shared.js'),
     );
