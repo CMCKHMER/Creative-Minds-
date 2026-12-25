@@ -7,11 +7,13 @@ Both open the same chat panel: the sphere button dispatches the
 `cmc:open-assistant` window event (`openAssistant()` in
 `src/lib/pageAssistant.ts`), which the panel listens for.
 
-The orb sits **bottom-left, above the spotlight dock**. The bottom-right
-is already stacked on the home page — the sphere iframe's Core voice
-panel starts 132px from the bottom (`cmc-galaxy.css`) and the Quick
-Links dock sits above the ticker — so a right-side orb overlapped the
-CMC Core voice button.
+The orb sits **bottom-left, ~18px above the spotlight dock**, and the
+panel's height is capped (`100dvh - 556px`, max 520px) so its top always
+stays below the home page's mission card. The bottom-right is already
+stacked on the home page — the sphere iframe's Core voice panel starts
+132px from the bottom (`cmc-galaxy.css`) and the Quick Links dock sits
+above the ticker — so a right-side orb overlapped the CMC Core voice
+button.
 
 ## Two backends, one seam (`src/lib/pageAssistant.ts`)
 
