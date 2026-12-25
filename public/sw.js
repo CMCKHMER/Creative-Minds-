@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v164';  // v164: sphere CMC AI Core + zoom become World-sized circles stacked above the World button (bottom-left); Nova orb/panel take bottom-right alone — purge so clients fetch the updated sphere + bundle.
+const CACHE_VERSION = 'cmc-v165';  // v165: cache-bust cmc-galaxy.css (?v=165) — stale-while-revalidate served the pre-stack stylesheet on first load after v164; also fixes a second mobile rule still anchoring the voice panel at 132px — purge so clients fetch the updated sphere assets.
+// v164: sphere CMC AI Core + zoom become World-sized circles stacked above the World button (bottom-left); Nova orb/panel take bottom-right alone — purge so clients fetch the updated sphere + bundle.
 // v163: Nova orb/panel move to bottom-center (left column still grazed the mission card; right column holds the voice panel) and the panel background goes fully opaque — purge so clients fetch the updated bundle.
 // v162: Nova orb raised clear of the spotlight dock and panel height capped below the home mission card (screenshot-reported overlaps) — purge so clients fetch the updated bundle.
 // v161: Nova orb moves bottom-left (was overlapping the sphere Core voice panel at bottom-right) and gains a direct Gemini key path (VITE_GEMINI_API_KEY) — purge so clients fetch the updated bundle.
