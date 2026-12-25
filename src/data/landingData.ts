@@ -1,1 +1,1 @@
-__LANDING__
+__LANDINGDATA__
