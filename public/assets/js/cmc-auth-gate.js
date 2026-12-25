@@ -488,7 +488,7 @@
     try { document.documentElement.removeAttribute('data-cmc-gate'); } catch (e) { /* noop */ }
   }
 
-  // ── Download / print blocker ──────────────────────────────────────────
+  // ── Download / print blocker ─────────────────────────────────────────
   // Guests cannot download anything. Signed-in accounts may (student copies);
   // teacher-only keys are inside the page's own gates.
   function blockDownload(event) {
