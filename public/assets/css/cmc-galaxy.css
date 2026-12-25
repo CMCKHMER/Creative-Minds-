@@ -666,6 +666,16 @@ html.light.embedded #core-voice-panel[data-mobile-collapsed='true'] #core-voice-
    button the same 52x44 box as the home World button. */
 html.embedded .zoom-controls { border-radius:14px; padding:5px; }
 html.embedded .zoom-label { display:none; }
+/* Past-hero state (parent posts cmc-galaxy-scroll): the sphere is a fixed
+   backdrop, so fade its controls out once the hero has scrolled away,
+   matching the World button and hero cards that scroll with the page. */
+html.embedded[data-scrolled-past="true"] #core-voice-panel,
+html.embedded[data-scrolled-past="true"] .bottom {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.embedded #core-voice-panel,
+html.embedded .bottom { transition: opacity .25s ease; }
 html.embedded .zoom-step { width:52px; height:44px; border-radius:12px; font-size:22px; }
 html.embedded .bottom .reset { width:52px; height:44px; min-width:52px; min-height:44px; padding:0; border-radius:12px; display:grid; place-items:center; border:1px solid rgba(0,229,255,.3); background:linear-gradient(145deg,rgba(0,229,255,.08),rgba(61,139,255,.16)); }
 html.embedded .bottom .reset span { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

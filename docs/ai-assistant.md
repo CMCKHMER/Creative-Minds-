@@ -14,7 +14,8 @@ now live bottom-left as World-button-sized buttons stacked directly
 above the World Explorer launch button (on the home route it is
 docked in the ticker row: left 20px, bottom 64px, 52×44 — see
 `home-command-phase1.css`; voice button bottom 118px, zoom rail
-bottom 172px). The collapsed voice panel is a 52×44 button showing
+bottom 172px; the mic/zoom buttons fade out once the hero is
+scrolled past). The collapsed voice panel is a 52×44 button showing
 only a mic glyph (its "Show/Hide voice" text remains in the
 accessibility tree); expanding it restores the full panel growing
 upward from the same anchor.

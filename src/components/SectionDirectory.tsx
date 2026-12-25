@@ -208,19 +208,32 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
     const app = sphereFrame.current?.closest('.cmc-app');
     if (!app) return;
     const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(syncHeaderClearance) : null;
+    let scrollPastFrame = 0;
+    const syncScrollPast = () => {
+      if (scrollPastFrame) return;
+      scrollPastFrame = window.requestAnimationFrame(() => {
+        scrollPastFrame = 0;
+        const pastHero = window.scrollY > Math.max(240, window.innerHeight * 0.5);
+        sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-galaxy-scroll', pastHero }, window.location.origin);
+      });
+    };
     const observeHeader = () => {
       sizes?.disconnect();
       app.querySelectorAll('header.cmc-nav, .cmc-topbar').forEach((el) => sizes?.observe(el));
       syncHeaderClearance();
+      syncScrollPast();
     };
     const changes = new MutationObserver(observeHeader);
     changes.observe(app, { childList: true });
     observeHeader();
     window.addEventListener('scroll', syncHeaderClearance, { passive: true });
+    window.addEventListener('scroll', syncScrollPast, { passive: true });
     window.addEventListener('resize', syncHeaderClearance);
     return () => {
       sizes?.disconnect(); changes.disconnect();
+      if (scrollPastFrame) window.cancelAnimationFrame(scrollPastFrame);
       window.removeEventListener('scroll', syncHeaderClearance);
+      window.removeEventListener('scroll', syncScrollPast);
       window.removeEventListener('resize', syncHeaderClearance);
     };
   }, [immersive, syncHeaderClearance]);

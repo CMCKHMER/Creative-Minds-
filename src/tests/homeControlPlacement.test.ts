@@ -79,9 +79,12 @@ describe('home control placement', () => {
     // No rule may anchor the panel at the old bottom-right-era positions,
     // and the stylesheet is version-queried so the SW cache cannot serve it stale.
     expect(galaxy).not.toContain('bottom:calc(132px');
+    expect(galaxy).toContain('html.embedded[data-scrolled-past="true"] #core-voice-panel');
+    expect(galaxy).toContain('html.embedded[data-scrolled-past="true"] .bottom');
+    expect(sphere).toContain('cmc-galaxy-scroll');
     expect(galaxy).not.toContain('bottom:calc(218px');
     expect(sphere).not.toContain('bottom:calc(296px');
-    expect(sphere).toContain('./assets/css/cmc-galaxy.css?v=166');
+    expect(sphere).toContain('./assets/css/cmc-galaxy.css?v=167');
     for (const id of ['core-talk-open', 'core-voice-toggle', 'core-voice-mode']) expect(sphere).toContain(`id="${id}"`);
   });
 });
