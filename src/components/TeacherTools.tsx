@@ -5,6 +5,7 @@ import { trackDiceRoll, trackWheelSpin } from '../lib/analytics';
 import { Reveal } from './Reveal';
 import { RoleGate } from './RoleGate';
 import { ClassTimer } from './ClassTimer';
+import { GoogleClassroomPanel } from './GoogleClassroomPanel';
 
 /* =========================================================================
    3D DICE ROLLER — compact UI
@@ -631,6 +632,11 @@ export function TeacherToolsPage({ onBackHome, onOpenAuth }: { onBackHome: () =>
             <WheelSpinPicker size={210} />
           </article>
         </div>
+
+        {/* GOOGLE CLASSROOM — connect, post assignments, push grades */}
+        <Reveal className="mt-6">
+          <GoogleClassroomPanel />
+        </Reveal>
 
         {/* Creative Minds Studio — full creative editor (same tab) */}
         <Reveal className="mt-6">

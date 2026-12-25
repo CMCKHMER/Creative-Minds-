@@ -148,6 +148,40 @@ Suggested first homes for the buttons:
 | Assignment preview / `ResourceLibrary` | “Post as Classroom assignment” | `classroom.postAssignment` |
 | Brain Lounge game pages | “Share to class” (already there) | `shareToClassroom` |
 
+## Built-in teacher panel (Teacher Tools → Google Classroom)
+
+The Teacher Tools page (`#teacher-tools`, teacher-gated) ships a ready-made
+panel built on this module — no extra wiring:
+
+- **Share to Classroom** — always available, opens Google's own share dialog
+  for the current page. Works before any setup.
+- **Connect Google Classroom** — appears only when `VITE_GOOGLE_CLIENT_ID`
+  was set at build time. The teacher picks their school Google account in
+  Google's picker (the optional email box pre-selects it via the GIS
+  `hint`), then the panel lists their active classes.
+- **Post to Classroom** — assignment (title, description, link, due date,
+  max points), announcement, or material, published to the chosen class.
+- **Submissions & grades** — load an assignment's submissions, type a grade
+  per student, push it back (`studentSubmissions.patch`), and optionally
+  save the submissions list as a Google Sheet in Drive (`drive.file`).
+
+The token lives only in the tab (~1 hour). Nothing is stored server-side,
+and students never see the panel. Without the client id the panel degrades
+to the share button plus a setup note — it never errors.
+
+To switch Levels 1/2 on for the deployed site:
+
+1. Reuse the existing **WriteCraft Drive teacher** OAuth client (same Google
+   Cloud project as Firebase), or create a new Web client per the runbook.
+2. On that client, add **Authorised JavaScript origins**:
+   `https://cmckhmer.github.io` (and `http://localhost:5173` for local dev).
+3. On the OAuth consent screen, add the four scopes from step 3 above.
+   While the app is in **Testing**, add the teacher's school account as a
+   test user; publish when ready (External apps need Google's review).
+4. In GitHub: *Settings → Secrets and variables → Actions → Variables* →
+   add `VITE_GOOGLE_CLIENT_ID` with the client id, then re-run the Pages
+   deploy (the workflow already passes it to the build).
+
 ## Design for grade passback
 
 The browser token lasts ~1 hour, so **push grades from the browser only while

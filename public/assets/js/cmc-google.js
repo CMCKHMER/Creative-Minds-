@@ -178,7 +178,9 @@
             },
           });
         }
-        tokenClient.requestAccessToken({ prompt: opts.prompt || '' });
+        var accessOpts = { prompt: opts.prompt || '' };
+        if (opts.hint) accessOpts.hint = opts.hint;
+        tokenClient.requestAccessToken(accessOpts);
       });
     });
   }
@@ -294,6 +296,13 @@
       .then(function (data) { return (data && data.courses) || []; });
   }
 
+  function listCourseWork(opts) {
+    opts = opts || {};
+    if (!opts.courseId) return Promise.reject(CMCGError('bad-request', 'A courseId is required.'));
+    return api(CLASSROOM + '/courses/' + encodeURIComponent(opts.courseId) + '/courseWork?pageSize=100')
+      .then(function (data) { return (data && data.courseWork) || []; });
+  }
+
   function dueDateParts(dateLike) {
     if (!dateLike) return null;
     var d = dateLike instanceof Date ? dateLike : new Date(dateLike + 'T00:00:00Z');
@@ -405,6 +414,7 @@
     },
     classroom: {
       listCourses: listCourses,
+      listCourseWork: listCourseWork,
       postAssignment: postAssignment,
       postAnnouncement: postAnnouncement,
       postMaterial: postMaterial,

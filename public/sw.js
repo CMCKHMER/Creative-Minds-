@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v157';  // v157: WriteCraft teacher panel gains whole-class bulk invite links plus a teacher-linked class link — purge so clients fetch the updated page script.
+const CACHE_VERSION = 'cmc-v158';  // v158: Teacher Tools gains a Google Classroom panel (connect, post assignments, push grades) on the cmc-google client — purge so clients fetch the updated scripts.
+// v157: WriteCraft teacher panel gains whole-class bulk invite links plus a teacher-linked class link — purge so clients fetch the updated page script.
 // v156: Screenshot-attempt detection + integrity recording (cmc-shared.js module 6) — purge so clients fetch the updated shared script (biweek pages bumped to ?v=4).
 // v155: Test Security notice now also shows in teacher preview (cmc-shared.js module 6) — purge so clients fetch the updated shared script (biweek pages also bumped to ?v=3).
 // v154: Refresh the installed app after the Google popup auth fix.
