@@ -20,7 +20,7 @@ import {
  *
  * Placement is deliberate: bottom-RIGHT, by itself. The sphere's CMC
  * AI Core voice panel and zoom/reset rail now live bottom-left as
- * World-button-sized circles stacked above the World Explorer launch
+ * World-button-sized buttons stacked above the World Explorer launch
  * button (cmc-galaxy.css), so the right corner holds only this orb —
  * raised 116px from the bottom to clear the Quick Links dock (top edge
  * ~104px) and the ticker on inner pages. The panel background is fully
