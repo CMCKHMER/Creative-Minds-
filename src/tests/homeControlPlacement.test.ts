@@ -76,6 +76,10 @@ describe('home control placement', () => {
     // Collapsed voice panel is a World-sized circle; zoom steps match it.
     expect(galaxy).toContain('width:68px; height:68px');
     expect(galaxy).toContain('html.embedded .zoom-step { width:58px; height:58px; border-radius:50%;');
+    // No rule may anchor the panel at the old bottom-right-era 132px, and
+    // the stylesheet is version-queried so the SW cache cannot serve it stale.
+    expect(galaxy).not.toContain('bottom:calc(132px');
+    expect(sphere).toContain('./assets/css/cmc-galaxy.css?v=165');
     for (const id of ['core-talk-open', 'core-voice-toggle', 'core-voice-mode']) expect(sphere).toContain(`id="${id}"`);
   });
 });
