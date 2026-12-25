@@ -171,15 +171,41 @@ async function main() {
     refresh_token: found.refreshToken,
   });
   try {
-    const res = await client.request({
+    // Plain fetch (not gaxios): gaxios redacts its error message whenever
+    // the request carried secret data, hiding the API's real reason.
+    const tokenResponse = await client.getAccessToken();
+    const bearer = typeof tokenResponse === 'string' ? tokenResponse : tokenResponse && (tokenResponse.token || tokenResponse.access_token);
+    if (!bearer) throw new Error('no access token returned by ADC client');
+    const res = await fetch(`${secretBase()}/versions:add`, {
       method: 'POST',
-      url: `${secretBase()}/versions:add`,
-      data: {
+      headers: {
+        Authorization: `Bearer ${bearer}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
         data: Buffer.from(combined, 'utf8').toString('base64'),
         dataEncoding: 'BASE64',
-      },
+      }),
     });
-    const versionName = String((res.data && res.data.name) || '');
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = {};
+    }
+    if (!res.ok) {
+      const apiError = data.error || {};
+      note(
+        '3-write-new-version',
+        `FAILED status=${res.status} code=${sanitise(apiError.code || '')} grpc=${sanitise(apiError.status || '')} ` +
+          `message=${sanitise(apiError.message || text)}`,
+        true,
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const versionName = String(data.name || '');
     const version = versionName.split('/versions/')[1] || 'unknown';
     note(
       '3-write-new-version',
@@ -187,13 +213,7 @@ async function main() {
         `combinedFrom=refresh@v${found.refreshVersion}+secret@v${found.clientVersion}`,
     );
   } catch (error) {
-    const apiError = (error.response && error.response.data && error.response.data.error) || {};
-    note(
-      '3-write-new-version',
-      `FAILED status=${(error.response && error.response.status) || 'unknown'} code=${sanitise(apiError.code || '')} ` +
-        `message=${sanitise(apiError.message || '')} hint=versions.add needs Secret Manager Admin on ${OAUTH_SECRET} for the deploy service account`,
-      true,
-    );
+    note('3-write-new-version', `FAILED ${sanitise(error.message)}`, true);
     process.exitCode = 1;
     return;
   }
