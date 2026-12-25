@@ -17,7 +17,8 @@
  * Deploying an update: bump CACHE_VERSION, old caches are purged on activate.
  */
 
-const CACHE_VERSION = 'cmc-v163';  // v163: Nova orb/panel move to bottom-center (left column still grazed the mission card; right column holds the voice panel) and the panel background goes fully opaque — purge so clients fetch the updated bundle.
+const CACHE_VERSION = 'cmc-v164';  // v164: sphere CMC AI Core + zoom become World-sized circles stacked above the World button (bottom-left); Nova orb/panel take bottom-right alone — purge so clients fetch the updated sphere + bundle.
+// v163: Nova orb/panel move to bottom-center (left column still grazed the mission card; right column holds the voice panel) and the panel background goes fully opaque — purge so clients fetch the updated bundle.
 // v162: Nova orb raised clear of the spotlight dock and panel height capped below the home mission card (screenshot-reported overlaps) — purge so clients fetch the updated bundle.
 // v161: Nova orb moves bottom-left (was overlapping the sphere Core voice panel at bottom-right) and gains a direct Gemini key path (VITE_GEMINI_API_KEY) — purge so clients fetch the updated bundle.
 // v160: Nova page assistant (floating orb everywhere + Ask AI on the sphere) on the existing Firebase AI Logic Gemini coach pipeline — purge so clients fetch the updated bundle.

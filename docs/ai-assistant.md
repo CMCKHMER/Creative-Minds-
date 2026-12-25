@@ -7,16 +7,17 @@ Both open the same chat panel: the sphere button dispatches the
 `cmc:open-assistant` window event (`openAssistant()` in
 `src/lib/pageAssistant.ts`), which the panel listens for.
 
-The orb sits **bottom-center** — the one strip no other chrome uses.
-Bottom-right is stacked on the home page (the sphere iframe's Core
-voice panel starts 132px from the bottom, `cmc-galaxy.css`; the Quick
-Links dock above the ticker) and bottom-left carries the spotlight
-dock with the home mission card above it; both earlier placements
-(right, then left) overlapped one of those. Center-bottom only clears
-the ticker (~40px) and the sphere's center prompt (bottom 26px): the
-orb rests at 60px on desktop and lifts to 140px on phones, above the
-parked spotlight dock. The panel is fully opaque and height-capped
-(`100dvh - 292px`, max 560px) so it never reaches the header.
+The orb sits **bottom-right, by itself** at 116px from the bottom
+(clearing the Quick Links dock and ticker). The sphere's CMC AI Core
+voice panel and zoom/reset rail were moved out of that corner: they
+now live bottom-left as World-button-sized circles stacked directly
+above the World Explorer launch button (68px at left 24px / bottom
+140px; voice circle bottom 218px, zoom rail bottom 296px — see
+`cmc-galaxy.css` and the embedded `.bottom` rule in
+`hologram-navigation.html`). The collapsed voice panel is a 68px
+circle showing only a mic glyph (its "Show/Hide voice" text remains
+in the accessibility tree); expanding it restores the full panel
+growing upward from the same anchor.
 
 ## Two backends, one seam (`src/lib/pageAssistant.ts`)
 

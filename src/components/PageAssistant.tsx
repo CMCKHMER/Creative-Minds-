@@ -18,14 +18,12 @@ import {
  * (direct Gemini key when configured, else Firebase AI Logic shared with
  * the AI writing coach) and the daily cap. Conversations are never saved.
  *
- * Placement is deliberate: the orb sits bottom-CENTER, in the one strip
- * no other chrome uses. Bottom-right is stacked on the home page (the
- * sphere iframe's Core voice panel starts 132px from the bottom, the
- * Quick Links dock above the ticker) and bottom-left carries the
- * spotlight dock with the home mission card above it — both earlier
- * placements overlapped one of them. Center-bottom only clears the
- * ticker and the sphere's center prompt; on phones the orb lifts above
- * the parked spotlight dock instead. The panel background is fully
+ * Placement is deliberate: bottom-RIGHT, by itself. The sphere's CMC
+ * AI Core voice panel and zoom/reset rail now live bottom-left as
+ * World-button-sized circles stacked above the World Explorer launch
+ * button (cmc-galaxy.css), so the right corner holds only this orb —
+ * raised 116px from the bottom to clear the Quick Links dock (top edge
+ * ~104px) and the ticker on inner pages. The panel background is fully
  * opaque so sphere text never ghosts through it.
  */
 
@@ -63,9 +61,9 @@ function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
 }
 
 const orbCls =
-  'fixed left-1/2 -translate-x-1/2 z-[60] grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_14px_36px_-12px_rgba(34,211,238,.65)] ring-1 ring-white/25 bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_34%,#0ea5e9_62%,#0369a1_100%)] transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200';
+  'fixed right-4 sm:right-6 z-[60] grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_14px_36px_-12px_rgba(34,211,238,.65)] ring-1 ring-white/25 bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_34%,#0ea5e9_62%,#0369a1_100%)] transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200';
 const panelCls =
-  'fixed left-1/2 -translate-x-1/2 z-[70] flex max-h-[min(560px,max(300px,calc(100dvh_-_292px)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
+  'fixed right-4 sm:right-6 z-[70] flex max-h-[min(560px,max(300px,calc(100dvh_-_264px)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
 
 export function PageAssistant() {
   const [open, setOpen] = useState(false);
@@ -133,7 +131,7 @@ export function PageAssistant() {
     <>
       <button
         type="button"
-        className={`${orbCls} bottom-[calc(8.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(3.75rem+env(safe-area-inset-bottom))]`}
+        className={`${orbCls} bottom-[calc(7.25rem+env(safe-area-inset-bottom))]`}
         aria-label={open ? 'Close Nova, the AI assistant' : 'Open Nova, the AI assistant'}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -150,7 +148,7 @@ export function PageAssistant() {
           role="dialog"
           aria-modal="false"
           aria-label="Nova, the Creative Minds AI assistant"
-          className={`${panelCls} bottom-[calc(12.75rem+env(safe-area-inset-bottom))] sm:bottom-[calc(7.75rem+env(safe-area-inset-bottom))]`}
+          className={`${panelCls} bottom-[calc(11.75rem+env(safe-area-inset-bottom))]`}
         >
           <div className="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.04] px-4 py-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_38%,#0284c7_100%)] text-white shadow-[0_8px_20px_-8px_rgba(34,211,238,.8)]">
