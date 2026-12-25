@@ -160,7 +160,13 @@ async function main() {
         `combinedFrom=refresh@v${found.refreshVersion}+secret@v${found.clientVersion}`,
     );
   } catch (error) {
-    note('3-write-new-version', `FAILED status=${(error.response && error.response.status) || 'unknown'} message=${sanitise(error.message)}`, true);
+    const apiError = (error.response && error.response.data && error.response.data.error) || {};
+    note(
+      '3-write-new-version',
+      `FAILED status=${(error.response && error.response.status) || 'unknown'} code=${sanitise(apiError.code || '')} ` +
+        `message=${sanitise(apiError.message || '')} hint=versions.add needs Secret Manager Admin on ${OAUTH_SECRET} for the deploy service account`,
+      true,
+    );
     process.exitCode = 1;
     return;
   }
