@@ -91,6 +91,21 @@ function errorMessage(error: unknown): string {
   return error instanceof RestError ? error.message : error instanceof Error ? error.message : 'Could not complete the private assignment request.';
 }
 
+/** A 403 on create is usually NOT a sign-in problem (the assignment list
+ *  loading already proves verified-teacher + uid match); it is the rules'
+ *  class-ownership lookup: test_assignments create re-reads classes/{classId}
+ *  and requires its teacherUid to equal the signed-in Firebase uid. Name
+ *  that check — and the redeploy escape hatch if every class fails — instead
+ *  of surfacing Firestore's raw "Missing or insufficient permissions." */
+function createErrorMessage(error: unknown, cls?: FirebaseClass): string {
+  const raw = errorMessage(error);
+  if (error instanceof RestError && error.status === 403) {
+    const classLabel = cls?.name || cls?.id || 'the selected class';
+    return `Firestore refused this assignment for class “${classLabel}”. Your account can read your assignment list, so sign-in is fine — this is the class-ownership check: the class record in Firestore must be stamped with your signed-in Firebase teacher account. Use a class created while signed in with that account. If every class fails this way, redeploy the latest rules (firebase deploy --only firestore:rules) and try again. (Firestore said: ${raw})`;
+  }
+  return raw;
+}
+
 /**
  * Private assignment delivery for tests whose question files must never be
  * deployed as public HTML. The answer key is uploaded separately to the
@@ -271,7 +286,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
       if (keyWritten && !assignmentCreated) {
         try { await deletePrivateTestKey(assignmentId); } catch { /* rules permit deletion only while the key is orphaned */ }
       }
-      setStatus({ tone: 'err', text: errorMessage(error) });
+      setStatus({ tone: 'err', text: createErrorMessage(error, cls) });
     } finally {
       setBusy(false);
     }
