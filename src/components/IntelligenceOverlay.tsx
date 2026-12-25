@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, ArrowUpRight, BookOpen, ClipboardCheck, GraduationCap, Layers3 } from 'lucide-react';
+import { Activity, ArrowUpRight, BookOpen, ClipboardCheck, GraduationCap, Layers3, Sparkles } from 'lucide-react';
 import { PAGE_GROUPS, SITE_PAGES } from '../lib/sitePages';
+import { openAssistant } from '../lib/pageAssistant';
 
 const pathways = [
   { id: 'teacher-tools', label: 'Teacher studio', layer: 'teacher', Icon: GraduationCap },
@@ -212,6 +213,16 @@ export function IntelligenceOverlay() {
         <span className="nexus-glow-text"><strong>{SITE_PAGES.length}</strong> linked destinations</span>
         <i aria-hidden="true" />
         <span className="nexus-glow-text"><strong>{PAGE_GROUPS.length}</strong> pathways</span>
+        {/* Sphere entry point for the floating Nova assistant (app root);
+            opens the same chat panel via the cmc:open-assistant event. */}
+        <button
+          type="button"
+          onClick={() => openAssistant()}
+          aria-label="Ask Nova, the AI assistant"
+          className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full border border-cyan-300/40 bg-cyan-300/10 px-2.5 py-1 text-[10px] font-bold tracking-wide transition hover:bg-cyan-300/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 [font:inherit]"
+        >
+          <Sparkles className="h-3 w-3" aria-hidden="true" /> Ask AI
+        </button>
       </div>
 
       <div className="cmc-intelligence-prompt" aria-hidden="true">

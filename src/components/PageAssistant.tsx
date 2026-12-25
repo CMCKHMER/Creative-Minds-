@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, Send, Sparkles, X } from 'lucide-react';
+import {
+  askAssistant,
+  ASSISTANT_DAILY_LIMIT,
+  ASSISTANT_MAX_MESSAGE_CHARS,
+  OPEN_ASSISTANT_EVENT,
+  remainingAssistantUses,
+  type AssistantMessage,
+  type AssistantResult,
+} from '../lib/pageAssistant';
+
+/**
+ * Floating "Ask Nova" assistant — mounted once at the app root, so the orb
+ * follows every page. The main-page sphere carries its own Ask AI button
+ * (IntelligenceOverlay) that opens this same panel by dispatching
+ * OPEN_ASSISTANT_EVENT; see src/lib/pageAssistant.ts for the model path
+ * (Firebase AI Logic / Gemini, shared with the AI writing coach) and the
+ * daily cap. The conversation is never persisted.
+ */
+
+const WELCOME: AssistantMessage = {
+  role: 'assistant',
+  content:
+    'Hi! I’m Nova, the Creative Minds assistant. Ask me where to find a game or lesson, or for help with your schoolwork.',
+};
+
+const QUICK_PROMPTS = [
+  'Find a game for Grade 5',
+  'How does WriteCraft work?',
+  'Help me practise English',
+  'What is on the sphere home page?',
+] as const;
+
+function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
+  switch (result.reason) {
+    case 'quota':
+      return `That’s today’s AI question limit (${ASSISTANT_DAILY_LIMIT} per day). It resets at midnight — everything else on Creative Minds still works.`;
+    case 'unavailable':
+      return 'The AI assistant is not switched on yet. An adult needs to enable Firebase AI Logic and App Check (see docs/ai-assistant.md). Meanwhile, try the sphere pathways or Quick Links.';
+    case 'empty':
+      return 'Type a question and I’ll do my best to answer.';
+    default:
+      return 'I couldn’t answer just now — please try again in a moment.';
+  }
+}
+
+const orbCls =
+  'fixed right-4 sm:right-6 z-[60] grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_14px_36px_-12px_rgba(34,211,238,.65)] ring-1 ring-white/25 bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_34%,#0ea5e9_62%,#0369a1_100%)] transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200';
+const panelCls =
+  'fixed right-4 sm:right-6 z-[70] flex max-h-[min(68vh,560px)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950/95 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
+
+export function PageAssistant() {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<AssistantMessage[]>([WELCOME]);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [remaining, setRemaining] = useState<number>(() => remainingAssistantUses());
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  // The sphere's Ask AI button (and anything else) opens the panel by event.
+  useEffect(() => {
+    const openPanel = () => {
+      setOpen(true);
+      setRemaining(remainingAssistantUses());
+    };
+    window.addEventListener(OPEN_ASSISTANT_EVENT, openPanel);
+    return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, openPanel);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => inputRef.current?.focus(), 60);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages, busy, open]);
+
+  const send = async (raw: string) => {
+    const content = raw.trim().slice(0, ASSISTANT_MAX_MESSAGE_CHARS);
+    if (!content || busy) return;
+    const next: AssistantMessage[] = [...messages, { role: 'user', content }];
+    setMessages(next);
+    setInput('');
+    setBusy(true);
+    try {
+      const result = await askAssistant(next, {
+        context: window.location.hash ? window.location.hash.slice(1) : window.location.pathname,
+      });
+      setMessages([
+        ...next,
+        {
+          role: 'assistant',
+          content: result.ok ? result.text : noticeFor(result),
+        },
+      ]);
+    } finally {
+      setBusy(false);
+      setRemaining(remainingAssistantUses());
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${orbCls} bottom-[calc(7.25rem+env(safe-area-inset-bottom))] sm:bottom-36`}
+        aria-label={open ? 'Close Nova, the AI assistant' : 'Open Nova, the AI assistant'}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen((value) => !value);
+          if (!open) setRemaining(remainingAssistantUses());
+        }}
+      >
+        {open ? <X className="h-6 w-6" aria-hidden="true" /> : <Sparkles className="h-6 w-6" aria-hidden="true" />}
+      </button>
+
+      {open && (
+        <section
+          role="dialog"
+          aria-modal="false"
+          aria-label="Nova, the Creative Minds AI assistant"
+          className={`${panelCls} bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-[13rem]`}
+        >
+          <div className="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.04] px-4 py-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_38%,#0284c7_100%)] text-white shadow-[0_8px_20px_-8px_rgba(34,211,238,.8)]">
+              <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-[var(--font-display)] text-sm font-bold tracking-tight text-white">
+                Nova · AI Assistant
+              </h2>
+              <p className="truncate text-[10px] text-slate-400">
+                Gemini-powered help for Creative Minds · {remaining} question{remaining === 1 ? '' : 's'} left today
+              </p>
+            </div>
+            <button
+              type="button"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10"
+              aria-label="Close AI assistant"
+              onClick={() => setOpen(false)}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div ref={logRef} role="log" aria-live="polite" aria-label="Conversation with Nova" className="min-h-40 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+            {messages.map((message, index) => (
+              <div
+                key={`${index}-${message.role}`}
+                className={
+                  message.role === 'user'
+                    ? 'ml-auto w-fit max-w-[86%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-emerald-200/25 bg-emerald-300/15 px-3.5 py-2 text-sm leading-relaxed text-emerald-50'
+                    : 'mr-auto w-fit max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] px-3.5 py-2 text-sm leading-relaxed text-slate-100'
+                }
+              >
+                {message.content}
+              </div>
+            ))}
+            {busy && (
+              <p aria-live="polite" className="flex items-center gap-1.5 text-xs text-cyan-200">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Nova is thinking…
+              </p>
+            )}
+          </div>
+
+          {messages.length <= 1 && (
+            <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+              {QUICK_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void send(prompt)}
+                  className="rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form
+            className="flex items-center gap-2 border-t border-white/10 bg-white/[0.03] px-3 py-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send(input);
+            }}
+          >
+            <label className="sr-only" htmlFor="cmc-assistant-input">Ask the AI assistant</label>
+            <input
+              id="cmc-assistant-input"
+              ref={inputRef}
+              type="text"
+              autoComplete="off"
+              maxLength={ASSISTANT_MAX_MESSAGE_CHARS}
+              className="min-w-0 flex-1 rounded-full border border-white/10 bg-slate-900/80 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-300/50 focus:outline-none disabled:opacity-50"
+              placeholder="Ask Nova anything…"
+              value={input}
+              disabled={busy}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <button
+              type="submit"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 shadow-[0_8px_20px_-8px_rgba(34,211,238,.8)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+              aria-label="Send message"
+              disabled={busy || input.trim() === ''}
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}
