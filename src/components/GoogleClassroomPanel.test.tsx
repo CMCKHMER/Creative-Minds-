@@ -81,7 +81,11 @@ describe('GoogleClassroomPanel (configured)', () => {
     await user.type(screen.getByLabelText(/school google account/i), 'teacher@school.edu.kh');
     await user.click(connectButton);
 
-    await waitFor(() => expect(client.connect).toHaveBeenCalledWith({ hint: 'teacher@school.edu.kh' }));
+    await waitFor(() =>
+      expect(client.connect).toHaveBeenCalledWith({ force: true, hint: 'teacher@school.edu.kh' }),
+    );
+    // The school email is remembered so the picker targets it next visit.
+    expect(window.localStorage.getItem('cmc-google-account-hint')).toBe('teacher@school.edu.kh');
     expect(await screen.findByRole('option', { name: /grade 7a/i })).toBeTruthy();
 
     await user.type(screen.getByLabelText(/^title$/i), 'Brain Lounge · Word Creator');

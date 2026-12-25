@@ -164,6 +164,30 @@ describe('CMC Google client', () => {
     expect(JSON.parse(String(calls[1].init.body))).toEqual({ assignedGrade: 8, draftGrade: 8 });
   });
 
+  it('connects with a hint via select_account so the school account can be picked', async () => {
+    let requested: unknown = null;
+    (window as any).google = {
+      accounts: {
+        oauth2: {
+          initTokenClient(cfg: any) {
+            return {
+              requestAccessToken(opts: unknown) {
+                requested = opts;
+                cfg.callback({ access_token: 'fake-token', expires_in: 3600 });
+              },
+            };
+          },
+          revoke() {},
+        },
+      },
+    };
+    const CMCG = load();
+    await CMCG.connect({ hint: 'teacher@aii.edu.kh' });
+    // Without select_account Google silently reuses the browser's default
+    // (usually personal) account and the wrong classes load.
+    expect(requested).toEqual({ prompt: 'select_account', hint: 'teacher@aii.edu.kh' });
+  });
+
   it('lists coursework for a course', async () => {
     nextResponse = { ok: true, status: 200, body: { courseWork: [{ id: 'w1', title: 'Essay' }] } };
     const CMCG = load();

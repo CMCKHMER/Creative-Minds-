@@ -44,11 +44,22 @@ function csvCell(value: string | number | boolean | undefined): string {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+const ACCOUNT_HINT_KEY = 'cmc-google-account-hint';
+
 export function GoogleClassroomPanel() {
   const [ready, setReady] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [connected, setConnected] = useState(false);
-  const [accountHint, setAccountHint] = useState('');
+  // Remembered across visits so the teacher does not have to retype the
+  // school email every session (typing it forces Google's account picker
+  // to that account instead of defaulting to a personal Gmail).
+  const [accountHint, setAccountHint] = useState(() => {
+    try {
+      return window.localStorage.getItem(ACCOUNT_HINT_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -138,14 +149,33 @@ export function GoogleClassroomPanel() {
     }
   }, []);
 
+  const rememberHint = (value: string) => {
+    try {
+      window.localStorage.setItem(ACCOUNT_HINT_KEY, value);
+    } catch {
+      /* storage unavailable (private mode) — the hint just will not persist */
+    }
+  };
+
   const sharePage = () => {
+    const hint = accountHint.trim();
+    if (hint) rememberHint(hint);
     const client = googleClient();
     if (client) {
       client.shareToClassroom(url || window.location.href, title || 'Creative Minds');
-      return;
+    } else {
+      const href = `https://classroom.google.com/share?url=${encodeURIComponent(url || window.location.href)}&title=${encodeURIComponent(title || 'Creative Minds')}`;
+      window.open(href, '_blank', 'noopener,width=880,height=720');
     }
-    const href = `https://classroom.google.com/share?url=${encodeURIComponent(url || window.location.href)}&title=${encodeURIComponent(title || 'Creative Minds')}`;
-    window.open(href, '_blank', 'noopener,width=880,height=720');
+    // Google's share window always opens under the browser's current
+    // account — there is no parameter to force an email — so say how to
+    // switch right where the teacher will look for the result.
+    setError(null);
+    setStatus(
+      hint
+        ? `Share window opened. If it shows your personal classes, click the profile avatar (top-right) in that window and switch to ${hint}, then choose the class.`
+        : 'Share window opened. If it shows the wrong account’s classes, click the profile avatar (top-right) in that window and switch to your school account.',
+    );
   };
 
   const handleConnect = () =>
@@ -153,14 +183,32 @@ export function GoogleClassroomPanel() {
       const client = googleClient();
       if (!client) throw new Error('Google client not loaded.');
       const hint = accountHint.trim();
-      await client.connect(hint ? { hint } : undefined);
+      if (hint) rememberHint(hint);
+      // force: an explicit Connect click must show Google's account picker
+      // (pre-selecting the hint) instead of silently reusing a token
+      // granted to the browser's default — often personal — account.
+      await client.connect({ force: true, ...(hint ? { hint } : {}) });
       setConnected(true);
       coursesLoadedFor.current = 'manual';
       const list = await loadCourses(client);
       setStatus(
         list.length > 0
-          ? `Connected. Found ${list.length} active class${list.length === 1 ? '' : 'es'}.`
-          : 'Connected, but this Google account teaches no active Classroom classes.',
+          ? `Connected. Found ${list.length} active class${list.length === 1 ? '' : 'es'}. If these look like your personal classes, Disconnect, type your school email, then Connect again and pick the school account.`
+          : 'Connected, but this Google account teaches no active Classroom classes. If you expected school classes, Disconnect, type your school email, then Connect again and pick the school account.',
+      );
+    });
+
+  const handleRefreshClasses = () =>
+    run('refresh', async () => {
+      const client = googleClient();
+      if (!client) throw new Error('Google client not loaded.');
+      await client.connect();
+      coursesLoadedFor.current = 'manual';
+      const list = await loadCourses(client);
+      setStatus(
+        list.length > 0
+          ? `Found ${list.length} active class${list.length === 1 ? '' : 'es'}.`
+          : 'No active classes on this account. To switch accounts, Disconnect first, then Connect with your school email.',
       );
     });
 
@@ -345,7 +393,7 @@ export function GoogleClassroomPanel() {
               type="email"
               autoComplete="off"
               className="min-w-52 flex-1 rounded-full border border-white/10 bg-slate-950/60 px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-300/50 focus:outline-none"
-              placeholder="School Google account (optional) — e.g. you@school.edu.kh"
+              placeholder="School Google account (optional) — e.g. name@aii.edu.kh"
               value={accountHint}
               onChange={(e) => setAccountHint(e.target.value)}
             />
@@ -397,8 +445,8 @@ export function GoogleClassroomPanel() {
                   </option>
                 ))}
               </select>
-              <button type="button" className={btnQuiet} onClick={() => void handleConnect()} disabled={busy !== null}>
-                {busy === 'connect' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              <button type="button" className={btnQuiet} onClick={() => void handleRefreshClasses()} disabled={busy !== null}>
+                {busy === 'refresh' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 Refresh classes
               </button>
             </div>
