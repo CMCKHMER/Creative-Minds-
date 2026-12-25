@@ -139,7 +139,7 @@ export const QUICK_LINKS: QuickLinkItem[] = [
     title: 'Creative Minds Studio — Photo / Doc / Excel Editor',
     category: 'Classroom Tools',
     badge: 'New',
-    description: 'A full browser-based creative editor: layers with 16 blend modes, page size presets, image warping, background removal, Word + Excel modes, 14 popular fonts, photo filters, and PDF export. No login, no server — auto-saves locally every 30s.',
+    description: 'A full browser-based creative editor: layers with 16 blend modes, page size presets, image warping, background removal, Word + Excel modes, 100 popular fonts, photo filters, and PDF export. No login, no server — auto-saves locally every 30s.',
     iconName: 'Sparkles',
     path: './studio/'
   },
