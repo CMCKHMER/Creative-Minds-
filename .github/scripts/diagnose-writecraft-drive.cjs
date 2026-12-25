@@ -78,7 +78,23 @@ async function main() {
   try {
     parsed = JSON.parse(secretRaw.trim());
   } catch {
-    note('2-secret-shape', 'FAILED stored secret is not valid JSON', true);
+    // Classify by prefix/shape only (never print the stored value) so the
+    // owner can recognise what was pasted: a lone token instead of JSON.
+    const trimmed = secretRaw.trim();
+    const kind = trimmed.startsWith('1//')
+      ? 'refresh-token-only'
+      : trimmed.startsWith('ya29.')
+        ? 'access-token-only'
+        : trimmed.startsWith('GOCSPX-')
+          ? 'client-secret-only'
+          : trimmed.startsWith('{')
+            ? 'json-like-but-invalid'
+            : 'other-text';
+    note(
+      '2-secret-shape',
+      `FAILED stored secret is not valid JSON kind=${kind} lines=${trimmed.split('\n').length} hasAtSign=${trimmed.includes('@')} bytes=${Buffer.byteLength(secretRaw)}`,
+      true,
+    );
     process.exitCode = 1;
     return;
   }
