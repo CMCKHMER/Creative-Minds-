@@ -118,7 +118,14 @@ interface Usage {
 }
 
 function today(now: number): string {
-  return new Date(now).toISOString().slice(0, 10);
+  // Local calendar day, NOT UTC: the panel promises the limit "resets at
+  // midnight", which to visitors means their local midnight. The old
+  // toISOString() slice used the UTC date, so in Cambodia (UTC+7) yesterday's
+  // count unexpectedly survived until 7 AM local time.
+  const d = new Date(now);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
 function readUsage(now = Date.now()): Usage {
