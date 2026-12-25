@@ -137,6 +137,33 @@ async function main() {
     return;
   }
 
+  // Stage 3a: report which permissions the caller actually holds on the
+  // secret (testIamPermissions grants list only; no values involved).
+  try {
+    const res = await client.request({
+      method: 'POST',
+      url: `https://secretmanager.googleapis.com/v1/projects/${PROJECT}/secrets/${OAUTH_SECRET}:testIamPermissions`,
+      data: {
+        permissions: [
+          'secretmanager.versions.add',
+          'secretmanager.secrets.setIamPolicy',
+          'secretmanager.versions.access',
+          'secretmanager.secrets.get',
+        ],
+      },
+    });
+    const granted = (res.data && res.data.permissions) || [];
+    note(
+      '3a-iam-preflight',
+      `status=${res.status} versionsAdd=${granted.includes('secretmanager.versions.add')} ` +
+        `setIamPolicy=${granted.includes('secretmanager.secrets.setIamPolicy')} ` +
+        `versionsAccess=${granted.includes('secretmanager.versions.access')} secretsGet=${granted.includes('secretmanager.secrets.get')}`,
+    );
+  } catch (error) {
+    const apiError = (error.response && error.response.data && error.response.data.error) || {};
+    note('3a-iam-preflight', `FAILED status=${(error.response && error.response.status) || 'unknown'} code=${sanitise(apiError.code || '')} message=${sanitise(apiError.message || '')}`, true);
+  }
+
   // Stage 3: write the combined flat JSON as the newest version.
   const combined = JSON.stringify({
     client_id: CLIENT_ID,
