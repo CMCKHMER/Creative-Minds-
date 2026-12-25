@@ -201,7 +201,94 @@
     });
   }
 
+  /* ══ SELECTION KEEPER — the "highlight text, pick a font in the header,
+     nothing changed" fix ═══════════════════════════════════════════════
+     Picking an option in a header <select> (or the native color picker)
+     steals focus from the document, and the browser collapses the
+     highlighted range to a caret — so docCmd()'s execCommand('fontName')
+     ran on a bare caret and the highlighted text kept its old font.
+     Fix: snapshot the range the instant a Docs-toolbar control grabs the
+     pointer (capture phase, BEFORE the browser moves focus), then slide
+     it back into the selection right before the command runs. Every Docs
+     formatting control routes through docCmd / docFontSizePt /
+     docLineSpacing, so wrapping those three page functions covers the
+     font pickers, sizes, spacing, colors, paragraph style and the
+     B/I/U/S buttons (whose clicks lose the range on Firefox too). */
+  var docSaved = null;
+
+  function docLayerEl() {
+    return document.getElementById('docLayer');
+  }
+
+  function docCaptureSel() {
+    try {
+      var layer = docLayerEl();
+      if (!layer) return;
+      var sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      var r = sel.getRangeAt(0);
+      if (!layer.contains(r.startContainer)) return;
+      docSaved = { range: r.cloneRange() };
+    } catch (e) { /* keep any previous snapshot */ }
+  }
+
+  function docRestoreSel() {
+    if (!docSaved) return false;
+    var s = docSaved;
+    docSaved = null;
+    try {
+      var layer = docLayerEl();
+      if (!layer || !layer.isConnected) return false;
+      layer.focus();
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(s.range);
+      if (!sel.rangeCount || !layer.contains(sel.getRangeAt(0).startContainer)) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /** Wrap a page function (e.g. docCmd) so the saved highlight is
+      restored into the DOM selection before it runs. */
+  function docWrapPageFn(name) {
+    try {
+      var fn = global[name];
+      if (typeof fn !== 'function' || fn.__cmcSelKeep) return;
+      var wrapped = function () {
+        try { docRestoreSel(); } catch (e) { /* fall through to the page fn */ }
+        return fn.apply(this, arguments);
+      };
+      wrapped.__cmcSelKeep = 1;
+      global[name] = wrapped;
+    } catch (e) { /* never break the host page */ }
+  }
+
+  function wireSelectionKeeper() {
+    var inDocBar = function (t) {
+      return !!(t && t.closest && t.closest('#quickSet-doc'));
+    };
+    /* pointerdown fires before the browser moves focus to the control and
+       collapses the range — the only reliable moment to snapshot it. */
+    document.addEventListener('pointerdown', function (e) {
+      if (inDocBar(e.target)) docCaptureSel();
+    }, true);
+    document.addEventListener('mousedown', function (e) {
+      if (inDocBar(e.target)) docCaptureSel();
+    }, true);
+    /* Keyboard users: Tab into the toolbar also keeps whatever range is
+       live at that moment. */
+    document.addEventListener('focusin', function (e) {
+      if (inDocBar(e.target)) docCaptureSel();
+    }, true);
+    docWrapPageFn('docCmd');
+    docWrapPageFn('docFontSizePt');
+    docWrapPageFn('docLineSpacing');
+  }
+
   function wire() {
+    /* 0 ── keep the highlighted text while header controls are used */
+    try { wireSelectionKeeper(); } catch (e) { /* isolate */ }
+
     /* 1 ── Docs: whole-document font */
     var docFont = document.getElementById('docFont');
     if (docFont) {
