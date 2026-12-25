@@ -594,14 +594,15 @@ html.light[data-core-presence='LOCKED'] :is(#core-presence-circuit,#core-dialogu
 html.light[data-core-presence='WARNING'] #core-dialogue-tether path { stroke:#916038; }
 
 #core-voice-panel { --core-ink:#f3f8ff; --core-copy:#cae0f5; --core-accent:#93ddff; --core-edge:#6797bd; --core-face:#0b1728; position:absolute; z-index:12; right:12px; bottom:12px; max-width:min(310px,calc(100vw - 24px)); padding:6px 9px; color:var(--core-ink); background:var(--core-face); border:1px solid var(--core-edge); border-radius:10px; box-shadow:0 4px 18px #0005; pointer-events:auto; }
-/* In the embedded home scene the ticker occupies the bottom edge and the
-   Sphere's zoom/reset rail sits above it. Keep voice controls above both. */
-html.embedded #core-voice-panel { right:max(12px, env(safe-area-inset-right)); bottom:calc(132px + env(safe-area-inset-bottom)); max-height:max(80px, min(240px, calc(100dvh - 132px - env(safe-area-inset-bottom, 0px) - (max(200px, 28vh) + 300px)))); overflow-y:auto; }
+/* Embedded home stack (bottom-left, above the World Explorer launch button
+   at left 24px / bottom 140px / 68px tall): voice panel bottom 218px,
+   zoom rail bottom 296px. Bottom-right is left clear for the Nova orb. */
+html.embedded #core-voice-panel { left:max(24px, env(safe-area-inset-left)); right:auto; bottom:calc(218px + env(safe-area-inset-bottom)); max-height:max(120px, min(240px, calc(100dvh - 330px - env(safe-area-inset-bottom, 0px)))); overflow-y:auto; }
 @media (max-width:620px) {
-  html.embedded #core-voice-panel { width:min(290px, calc(100vw - 24px)); bottom:calc(132px + env(safe-area-inset-bottom)); max-height:max(80px, min(240px, calc(100dvh - 132px - env(safe-area-inset-bottom, 0px) - (max(170px, 26vh) + 256px)))); }
+  html.embedded #core-voice-panel { width:min(290px, calc(100vw - 24px)); bottom:calc(218px + env(safe-area-inset-bottom)); max-height:max(120px, min(240px, calc(100dvh - 330px - env(safe-area-inset-bottom, 0px)))); }
 }
 @media (max-height:700px) {
-  html.embedded #core-voice-panel { max-height:max(80px, min(240px, calc(100dvh - 132px - env(safe-area-inset-bottom, 0px) - (max(150px, 25vh) + 238px)))); }
+  html.embedded #core-voice-panel { max-height:max(120px, min(240px, calc(100dvh - 330px - env(safe-area-inset-bottom, 0px)))); }
 }
 #core-voice-panel[hidden], #core-voice-caption[hidden] { display:none; }
 html.light #core-voice-panel { --core-ink:#162d49; --core-copy:#2c4663; --core-accent:#245d84; --core-edge:#91adcb; --core-face:#f6faff; }
@@ -650,6 +651,23 @@ html #core-voice-panel[data-mobile-collapsed='true'] { width:auto; max-width:cal
 #core-voice-panel[data-mobile-collapsed='true'] .core-voice-controls { display:none; }
 /* Keep live captions available to assistive technology when collapsed. */
 #core-voice-panel[data-mobile-collapsed='true'] :is(#core-voice-caption,#core-voice-status) { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+/* Embedded home: collapsed voice panel = a World-button-sized circle
+   (68px, matching the World Explorer launch button) stacked directly
+   above it; the disclosure's text stays in the accessibility tree. */
+html.embedded #core-voice-panel[data-mobile-collapsed='true']:not([hidden]) { width:68px; height:68px; max-width:68px; padding:5px; clip-path:none; border-radius:50%; display:grid; place-items:center; }
+html.embedded #core-voice-panel[data-mobile-collapsed='true'] .core-voice-frame { display:none; }
+html.embedded #core-voice-panel[data-mobile-collapsed='true'] .core-voice-head { margin:0; padding:0; border:0; font-size:0; }
+html.embedded #core-voice-panel[data-mobile-collapsed='true'] .core-voice-head > span { display:none; }
+html.embedded #core-voice-panel[data-mobile-collapsed='true'] #core-voice-disclosure { width:58px; height:58px; min-height:58px; padding:0; border-radius:50%; display:grid; place-items:center; font-size:0; }
+html.embedded #core-voice-panel[data-mobile-collapsed='true'] #core-voice-disclosure::before { content:''; width:24px; height:24px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dffcff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' y1='19' x2='12' y2='22'/%3E%3C/svg%3E") center/contain no-repeat; }
+html.light.embedded #core-voice-panel[data-mobile-collapsed='true'] #core-voice-disclosure::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b3b52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' y1='19' x2='12' y2='22'/%3E%3C/svg%3E"); }
+/* Embedded home: zoom/reset rail stacked above the voice circle, every
+   button the same 58px circle as the World button's inner disk. */
+html.embedded .zoom-controls { border-radius:999px; padding:6px; }
+html.embedded .zoom-label { display:none; }
+html.embedded .zoom-step { width:58px; height:58px; border-radius:50%; font-size:24px; }
+html.embedded .bottom .reset { width:58px; height:58px; min-width:58px; min-height:58px; padding:0; border-radius:50%; display:grid; place-items:center; }
+html.embedded .bottom .reset span { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media (max-width:620px) {
   html.embedded { --galaxy-controls-top:max(80px, 10vh, calc(var(--galaxy-header-clearance, 0px) + 12px)); }
   html.embedded .galaxy-flight { gap:6px; }

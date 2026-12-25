@@ -66,10 +66,16 @@ describe('home control placement', () => {
     expect(spotlight).toContain('overflow-wrap: anywhere;');
     expect(readFileSync('src/components/mobile-home.css', 'utf8')).toContain('width:min(320px, calc(100vw - 110px))');
   });
-  it('keeps embedded voice controls above the ticker and zoom rail', () => {
-    expect(sphere).toContain('bottom:calc(72px + env(safe-area-inset-bottom))');
+  it('stacks embedded voice and zoom controls above the World button on the left', () => {
+    // Stack, bottom-up: World launch (left 24px, 140px up, 68px tall, in
+    // parent React) → collapsed voice circle (bottom 218px) → zoom/reset
+    // rail (bottom 296px). Bottom-right is left clear for the Nova orb.
+    expect(sphere).toContain('bottom:calc(296px + env(safe-area-inset-bottom))');
     expect(galaxy).toContain('html.embedded #core-voice-panel');
-    expect(galaxy).toContain('bottom:calc(132px + env(safe-area-inset-bottom))');
+    expect(galaxy).toContain('bottom:calc(218px + env(safe-area-inset-bottom))');
+    // Collapsed voice panel is a World-sized circle; zoom steps match it.
+    expect(galaxy).toContain('width:68px; height:68px');
+    expect(galaxy).toContain('html.embedded .zoom-step { width:58px; height:58px; border-radius:50%;');
     for (const id of ['core-talk-open', 'core-voice-toggle', 'core-voice-mode']) expect(sphere).toContain(`id="${id}"`);
   });
 });
