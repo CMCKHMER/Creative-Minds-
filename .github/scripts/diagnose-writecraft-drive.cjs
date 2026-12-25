@@ -172,14 +172,15 @@ async function main() {
     );
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      note('4-folder-read', `FAILED status=${res.status} ${googleError(data)} hint=requested folder may not be visible to this drive.file app`, true);
-      process.exitCode = 1;
+      // Expected for a pre-existing folder under the per-file drive.file
+      // scope: metadata reads can 404 while multipart upload into the same
+      // folder still succeeds (stage 5 is the authoritative check).
+      note('4-folder-read', `status=${res.status} ${googleError(data)} hint=folder metadata hidden from drive.file app; stage 5 upload decides`);
     } else {
       note('4-folder-read', `status=${res.status} name=${sanitise(data.name || '')} mimeType=${sanitise(data.mimeType || '')} ownedByMe=${data.ownedByMe} trashed=${data.trashed}`);
     }
   } catch (error) {
-    note('4-folder-read', `FAILED ${sanitise(error.message)}`, true);
-    process.exitCode = 1;
+    note('4-folder-read', `FAILED ${sanitise(error.message)} hint=stage 5 upload decides`, true);
   }
 
   // Stage 5: tiny multipart upload into the folder, then trash the test file.
