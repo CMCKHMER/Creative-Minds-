@@ -182,6 +182,25 @@ To switch Levels 1/2 on for the deployed site:
    add `VITE_GOOGLE_CLIENT_ID` with the client id, then re-run the Pages
    deploy (the workflow already passes it to the build).
 
+### Wrong account's classes load (personal instead of school)
+
+Google always uses the account signed in / chosen in the browser — there is
+no way for a web page to silently force your school account:
+
+- **Connect (panel):** type your school email in the panel's account box
+  first. That makes Google show its account picker with that account
+  pre-selected (`select_account` + `hint`), instead of silently reusing the
+  browser's default (usually personal) account. If personal classes already
+  loaded, click **Disconnect**, then Connect again and pick the school
+  account. The email is remembered on that browser for next time.
+- **Share to Classroom:** the share window (`classroom.google.com/share`)
+  opens under the browser's *current* account and accepts no account
+  parameter. If your personal classes appear, click the profile avatar
+  (top-right) **inside that window** and switch to the school account, then
+  pick the class. The permanent fix is browser-level: add the school
+  account to the browser (and ideally sign the personal account out of that
+  browser profile, or use a separate Chrome profile for school).
+
 ## Design for grade passback
 
 The browser token lasts ~1 hour, so **push grades from the browser only while

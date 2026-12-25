@@ -178,7 +178,12 @@
             },
           });
         }
-        var accessOpts = { prompt: opts.prompt || '' };
+        // A hint means "this specific account" (e.g. the teacher's school
+        // account while their personal Gmail is also signed in). Without
+        // select_account, GIS silently reuses the browser's default
+        // account — usually the personal one — and the wrong classes load.
+        var prompt = opts.prompt || (opts.hint ? 'select_account' : '');
+        var accessOpts = { prompt: prompt };
         if (opts.hint) accessOpts.hint = opts.hint;
         tokenClient.requestAccessToken(accessOpts);
       });
