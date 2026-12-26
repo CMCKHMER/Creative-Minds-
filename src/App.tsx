@@ -1080,7 +1080,6 @@ function AppBody() {
         onOpenQuickLinks={() => setQuickDrawerOpen(true)}
         onOpenSearch={openCore}
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
-        onOpenStudentDemo={() => setStudentDemoModalOpen(true)}
       />
       {!page && !isTeacherCommandCenter && <SpotlightCarousel onNavigate={flyToPage} />}
       {!page && !isTeacherCommandCenter && (
