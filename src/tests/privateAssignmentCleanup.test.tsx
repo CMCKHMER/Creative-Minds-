@@ -24,6 +24,7 @@ vi.mock('../lib/testDb', () => {
     createAssignment: vi.fn(),
     deleteAssignment: vi.fn(),
     deletePrivateTestKey: vi.fn(),
+    getAnswerSealCode: vi.fn(),
     getPrivateTestKey: vi.fn(),
     getRestAuthUid: vi.fn(),
     getTestKey: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock('../lib/testDb', () => {
     listScores: vi.fn(),
     listSubmissions: vi.fn(),
     putPrivateTestKey: vi.fn(),
+    putTestKey: vi.fn(),
     putScore: vi.fn(),
     RestError: MockRestError,
   };

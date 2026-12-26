@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardList, Copy, Download, ExternalLink, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ClipboardList, Copy, Download, ExternalLink, KeyRound, Link2, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  createAssignment, deleteAssignment, deletePrivateTestKey, getPrivateTestKey, getTestKey, integrityFlagSummary, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore,
+  createAssignment, deleteAssignment, deletePrivateTestKey, getAnswerSealCode, getPrivateTestKey, getTestKey, integrityFlagSummary, listAssignments, listScores, listSubmissions, putPrivateTestKey, putScore, putTestKey,
   RestError,
   type AssignmentDoc, type ScoreDoc, type SubmissionDoc,
 } from '../lib/testDb';
@@ -19,6 +19,9 @@ import {
   validateStoredPrivateTestKey,
 } from '../lib/privateTestDelivery';
 import { csvSafeText } from '../lib/csvSafe';
+import { openSeal } from '../lib/answerSeal';
+import { loadSealFiles } from '../lib/sealFiles';
+import { buildTestKeyFromSeal, parsePrivateTestPayload } from '../lib/sealTestKey';
 import { findLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
 import { loadTestCounts, type TestCounts } from '../lib/testCounts';
 import { PLANNER_DRILL_SLUGS, PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
@@ -362,6 +365,42 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     } finally { setBusy(false); }
   };
 
+  // Legacy keys historically arrived as files only the repo owner had
+  // (../private-test-keys/*.key.json). A signed-in teacher can instead open
+  // the sealed practice test right here — the seal code is already in
+  // Firestore for verified teachers — and install test_keys/{testId}.
+  const installKey = async () => {
+    if (!selectedAssignment || !restUid || isPrivateAssignmentSlug(assignmentSlug(selectedAssignment))) return;
+    setBusy(true);
+    try {
+      const slug = assignmentSlug(selectedAssignment);
+      const found = await getAnswerSealCode();
+      if (!found?.code) throw new Error('The answer-seal code is not installed yet. It is installed once by the site owner in the Bi-Weekly Tests panel; after that, keys install from here with one click.');
+      const { pub, bundle } = await loadSealFiles();
+      const seal = bundle.seals[slug];
+      if (!seal) throw new Error(`No sealed answer key exists for “${slug}” yet.`);
+      const pagePath = `${window.location.pathname.replace(/index\.html$/, '')}biweek-planner/tests/private/${encodeURIComponent(slug)}.html`;
+      const pageRes = await fetch(pagePath, { cache: 'no-cache' });
+      if (!pageRes.ok) throw new Error(`Could not load the private test page (HTTP ${pageRes.status}).`);
+      const payload = parsePrivateTestPayload(await pageRes.text());
+      if (payload.testId && payload.testId !== selectedAssignment.testId) throw new Error('That private page belongs to a different test than this assignment.');
+      const sealPayload = await openSeal(pub, found.code, slug, seal);
+      const key = buildTestKeyFromSeal({
+        testId: selectedAssignment.testId,
+        title: selectedAssignment.title || payload.meta?.title || slug,
+        payload,
+        seal: sealPayload,
+      });
+      await putTestKey(key, restUid);
+      setKey(key);
+      setStatus({ tone: 'ok', text: `Answer key installed for “${key.title}” (${key.questions.length} questions). Press Grade now to score the submissions.` });
+    } catch (error) {
+      setStatus({ tone: 'err', text: errorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const copyLink = async () => {
     if (!selectedUrl) return;
     try {
@@ -498,6 +537,9 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
               <div><h4 className="text-sm font-bold text-white">{selectedAssignment.title}</h4><p className="mt-1 text-[10px] text-slate-500">{selectedAssignment.className} · {rowList.length} submitted {lastSync ? `· synced ${lastSync.toLocaleTimeString()}` : ''}</p></div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void loadResults()} className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-slate-200"><RefreshCw className="mr-1 inline h-3 w-3" />Refresh</button>
+                {!key && !isPrivateAssignmentSlug(assignmentSlug(selectedAssignment)) && (
+                  <button type="button" onClick={() => void installKey()} disabled={busy} className="rounded-md border border-amber-400/40 px-2 py-1 text-[10px] text-amber-200 disabled:opacity-40"><KeyRound className="mr-1 inline h-3 w-3" />Install answer key</button>
+                )}
                 <button type="button" onClick={() => void gradeNow()} disabled={busy || !key} className="rounded-md border border-violet-400/30 px-2 py-1 text-[10px] text-violet-200 disabled:opacity-40">Grade now</button>
                 <button type="button" onClick={exportCsv} disabled={!rowList.length} className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40"><Download className="mr-1 inline h-3 w-3" />CSV</button>
               </div>
