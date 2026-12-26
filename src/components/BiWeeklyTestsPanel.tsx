@@ -29,7 +29,7 @@
 // recorded before the change still carry their own score and show as-is.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ClipboardList, Copy, Cpu, Download, ExternalLink, KeyRound, Lock, RefreshCw, ShieldCheck, Shuffle } from 'lucide-react';
+import { ClipboardList, Copy, Download, ExternalLink, KeyRound, Lock, RefreshCw, ShieldCheck, Shuffle } from 'lucide-react';
 import {
   ensureTeacherRegistration, getAnswerSealCode, getRestAuthUid, integrityFlagSummary, listInviteAttempts, putAnswerSealCode,
   registerInviteCode, RestError,
@@ -40,6 +40,7 @@ import type { AnswerKeyMap } from '../lib/answerSeal';
 import { isAdminUid } from '../lib/firebaseAuth';
 import { csvSafeText } from '../lib/csvSafe';
 import { loadSealFiles } from '../lib/sealFiles';
+import { ResultDot, submissionLight } from '../lib/resultLights';
 import { PrivateAssignmentPanel } from './PrivateAssignmentPanel';
 import { countLine, loadTestCounts, testSlug, versionNote } from '../lib/testCounts';
 import type { TestCounts } from '../lib/testCounts';
@@ -516,6 +517,12 @@ export const BiWeeklyTestsPanel: React.FC<{
           <div>
             <h3 className="font-[var(--font-display)] text-lg font-bold text-white"><ShieldCheck className="mr-2 inline h-5 w-5 text-violet-300" />Student results — private to you &amp; the CMC admin</h3>
             <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Private-assignment submissions and invite-link results in one place. Other teachers cannot see these.</p>
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-slate-400">
+              <span className="flex items-center gap-1.5"><ResultDot state="none" />No submissions</span>
+              <span className="flex items-center gap-1.5"><ResultDot state="pending" />Finished — not graded</span>
+              <span className="flex items-center gap-1.5"><ResultDot state="passed" />Passed</span>
+              <span className="flex items-center gap-1.5"><ResultDot state="failed" />Failed</span>
+            </div>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setHubTab('private')} aria-pressed={hubTab === 'private'} className={`rounded-md border px-3 py-1.5 text-[11px] font-bold ${hubTab === 'private' ? 'border-violet-400/60 bg-violet-400/20 text-violet-100' : 'border-white/10 text-slate-300'}`}>Private assignments</button>
@@ -534,18 +541,10 @@ export const BiWeeklyTestsPanel: React.FC<{
         initialResultsOpen={initialResultsOpen}
       />
       </div>
-      {/* data-hud-panel pulls this panel into the bi-weekly HUD skin (glass +
-          circuit texture + corner brackets, see command-center.css) while keeping
-          it FREE of cmcdc classes — the command-center verifier requires the
-          data-keep-dark sub-panels to carry zero command-center classes. */}
-      <div data-keep-dark data-hud-panel="bw-tests" data-live-drill={requestedSlug || undefined} className={`mt-8 rounded-2xl border p-5 sm:p-6${hubTab === 'invite' ? '' : ' hidden'}`}>
-      {/* HUD tech strip — module code + dotted leader + ONLINE readout */}
-      <div className="hudp-strip" aria-hidden="true">
-        <Cpu className="hudp-ic" aria-hidden="true" />
-        <span>MDL-T03</span>
-        <i className="hudp-lead" />
-        <b>ONLINE</b>
-      </div>
+      {/* Plain panel — owner removed the circuit/HUD skin here (no
+          data-hud-panel). data-keep-dark retained for the dark sub-panel
+          reading rules; colours are explicit below. */}
+      <div data-keep-dark data-live-drill={requestedSlug || undefined} className={`mt-8 rounded-2xl border border-cyan-200/20 bg-slate-950/50 p-5 sm:p-6${hubTab === 'invite' ? '' : ' hidden'}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-200/25 bg-cyan-200/10 text-cyan-100"><ClipboardList className="h-5 w-5" /></span>
@@ -756,7 +755,7 @@ export const BiWeeklyTestsPanel: React.FC<{
                     const flags = integrityFlagSummary(d.integrity);
                     return (
                       <tr key={d.id} className="hover:bg-white/5">
-                        <td className="px-4 py-2.5 text-xs font-medium text-slate-200">{d.studentName || '—'}</td>
+                        <td className="px-4 py-2.5 text-xs font-medium text-slate-200"><ResultDot state={d.ungraded ? 'pending' : submissionLight({ scorePct: d.scorePct ?? 0 })} /> {d.studentName || '—'}</td>
                         <td className="px-4 py-2.5 text-xs text-slate-400">{d.studentCode || '—'}</td>
                         <td className="px-4 py-2.5 text-center">
                           {d.ungraded ? (
