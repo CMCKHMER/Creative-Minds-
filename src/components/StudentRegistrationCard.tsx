@@ -39,12 +39,12 @@ export function StudentRegistrationCard({ uid, email, displayName }: { uid: stri
   };
 
   if (state === 'loading') {
-    return <div className="cmcdc-panel mb-4 rounded-xl p-4 text-xs text-slate-400" data-testid="student-registration">Checking your registration…</div>;
+    return <div className="mb-4 rounded-xl border border-white/10 bg-slate-950/50 p-4 text-xs text-slate-400" data-testid="student-registration">Checking your registration…</div>;
   }
 
   if (state === 'registered' && mine) {
     return (
-      <div className="cmcdc-panel mb-4 rounded-xl p-4" data-testid="student-registration" data-state="registered">
+      <div className="mb-4 rounded-xl border border-white/10 bg-slate-950/50 p-4" data-testid="student-registration" data-state="registered">
         <p className="text-xs text-slate-300">
           ✓ Registered as <span className="font-bold text-white">{mine.studentName || 'a student'}</span>
           {mine.schoolId && <> · ID <span className="font-bold text-white">{mine.schoolId}</span></>}
@@ -59,7 +59,7 @@ export function StudentRegistrationCard({ uid, email, displayName }: { uid: stri
 
   const inputCls = 'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none';
   return (
-    <form onSubmit={submit} className="cmcdc-panel mb-4 rounded-xl p-4" data-testid="student-registration" data-state="form">
+    <form onSubmit={submit} className="mb-4 rounded-xl border border-white/10 bg-slate-950/50 p-4" data-testid="student-registration" data-state="form">
       <p className="text-xs font-semibold text-white">Register with your school ID</p>
       <p className="mt-1 text-[11px] text-slate-500">
         Type your school ID and your full name as they are on your class list. You will be placed in your own class.
