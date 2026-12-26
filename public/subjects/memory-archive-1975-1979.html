@@ -93,6 +93,8 @@ body.kma button{font-family:inherit}
 .kma .nav button{background:none;border:0;color:var(--warm-gray);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;padding:10px 12px;cursor:pointer;border-radius:var(--radius);min-height:40px}
 .kma .nav button:hover{color:var(--paper);background:rgba(233,225,207,.06)}
 .kma .nav button.on{color:var(--white);border-bottom:2px solid var(--red)}
+.kma .nav a{color:var(--warm-gray);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;padding:10px 12px;text-decoration:none;display:inline-flex;align-items:center;border-radius:var(--radius);min-height:40px}
+.kma .nav a:hover{color:var(--paper);background:rgba(233,225,207,.06)}
 .kma .tools{display:flex;gap:6px;align-items:center;margin-left:auto}
 .kma .tool{background:none;border:1px solid var(--line);color:var(--warm-gray);font-size:.72rem;letter-spacing:.1em;padding:7px 11px;border-radius:var(--radius);cursor:pointer;min-height:36px}
 .kma .tool:hover{color:var(--paper);border-color:var(--line-strong)}
@@ -409,6 +411,7 @@ window.addEventListener("error", function(){
     <nav class="nav" id="mainNav" aria-label="Archive sections">
       <button data-go="#/archive" data-en="Archive" data-kh="បណ្ណាសារ">Archive</button>
       <button data-go="#/timeline" data-en="Timeline" data-kh="លំដាប់ពេលវេលា">Timeline</button>
+      <a href="khmer-time-archive.html#modern" data-en="Time Archive" data-kh="បណ្ណាសារពេលវេលា" title="Open the Khmer Time Archive timeline">Time Archive</a>
       <button data-go="#/map" data-en="Map" data-kh="ផែនទី">Map</button>
       <button data-go="#/documents" data-en="Documents" data-kh="ឯកសារ">Documents</button>
       <button data-go="#/people" data-en="People" data-kh="មនុស្ស">People</button>
