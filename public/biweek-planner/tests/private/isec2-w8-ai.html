@@ -290,7 +290,7 @@ function rest(path,opts,cb){
       .catch(function(){cb({status:0,error:'Network unreachable'})});
   });
 }
-function fsFields(v){ return v&&v.fields?v.fields:{} }
+function fsFields(v){ if(!v) return {}; if(v.fields) return v.fields; return v; }
 function dec(f){ if(!f)return ''; if('stringValue' in f)return f.stringValue; if('integerValue' in f)return Number(f.integerValue); if('timestampValue' in f)return f.timestampValue; if('booleanValue' in f)return f.booleanValue; return ''; }
 function field(f){ return fsFields(f) }
 
@@ -528,7 +528,7 @@ function boot(){
       gate('<h3 class="font-display text-lg font-bold text-white mb-2">Assignment not found</h3><p class="text-sm text-slate-300">The assignment code in this link is: <code class="text-cyan-300">'+(assignmentId||'(missing)')+'</code></p><p class="text-sm text-slate-300 mt-2">Two usual causes: the link got cut off when it was shared, or you have not joined the class yet with its CMC-XXXXXX code on the homepage. Join the class, then reopen the exact link your teacher shared.</p>');
       return;
     }
-    var f=fsFields(res.body.fields);
+    var f=fsFields(res.body);
     assignment={
       classId:dec(f.classId),testId:dec(f.testId),title:dec(f.title),
       className:dec(f.className)||dec(f.classId),
