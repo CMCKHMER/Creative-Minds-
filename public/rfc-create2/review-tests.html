@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<script src="../assets/js/cmc-auth-gate.js"></script>
+<script>/* CMC_NG_NO_EMAIL_AS_NAME: an email is never a display name — Gmail sign-ins showed
+   addresses on the completion ticker. Heals cmc-student-name in place
+   ("mam.ry@aii.edu.kh" -> "Mam Ry") and guards every read; real names are
+   never touched. Same rule as assets/js/cmc-shared.js and src/lib/studentName.ts */
+(function(){function isE(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim())}
+function fr(e){var l=String(e||'').split('@')[0].trim();if(!l)return'';var w=l.split(/[._+\-]+/).map(function(x){return x.trim()}).filter(Boolean);if(!w.length)return l.slice(0,40);return w.map(function(x){return (x.charAt(0).toUpperCase()+x.slice(1)).slice(0,40)}).join(' ').trim().slice(0,40)}
+window.CMC_NG={get:function(){try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(!s)return'';if(!isE(s))return s;var h=fr(s);if(h){localStorage.setItem('cmc-student-name',h);return h}localStorage.removeItem('cmc-student-name');return''}catch(e){return''}}};
+try{var s=localStorage.getItem('cmc-student-'+'name')||'';if(isE(s)){var h=fr(s);if(h){localStorage.setItem('cmc-student-name',h)}else{localStorage.removeItem('cmc-student-name')}}}catch(e){}})();
+</script>
+
+    <!-- English-only site: block browser auto-translate -->
+    <meta name="google" content="notranslate" />
+<script>/* Pre-paint theme restore — synced with the main site "cmc-theme" toggle. */
+try{var _cmT=localStorage.getItem('cmc-theme')||localStorage.getItem('cm-theme')||'dark';
+if(_cmT==='light'){document.documentElement.setAttribute('data-cm-pre','light');
+document.documentElement.style.colorScheme='light';
+var _cmS=document.createElement('style');
+_cmS.textContent='html[data-cm-pre="light"] body:not(.light){background:#cbd5e1!important;color:#0f172a!important}';
+document.head.appendChild(_cmS);
+document.addEventListener('DOMContentLoaded',function(){document.documentElement.removeAttribute('data-cm-pre');});}}catch(e){}
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading Future Create 2 — Review Tests</title>
+<link rel="stylesheet" href="../assets/css/cmc-iridescent.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap');
+:root{
+  --bg:#05070f; --surface-2:#0d1526; --border:rgba(148,163,184,.14);
+  --cyan:#22d3ee; --cyan-lt:#67e8f9; --violet:#8b5cf6; --violet-lt:#c4b5fd;
+  --text:#e2e8f0; --muted:#8fa3b8; --success:#34d399; --error:#f87171;
+  color-scheme: dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);
+  background-image:radial-gradient(1100px 520px at 85% -10%, rgba(139,92,246,.16), transparent 60%),
+                   radial-gradient(900px 480px at 8% -5%, rgba(34,211,238,.12), transparent 60%);
+  min-height:100vh;padding:32px 16px;color:var(--text)}
+.bg-grid{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}
+.container{position:relative;z-index:1;max-width:1000px;margin:0 auto;background:rgba(9,13,24,.82);
+  backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:13px 28px;
+  background:linear-gradient(90deg,rgba(124,58,237,.28),rgba(34,211,238,.14));border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan-lt)}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+.live-pill{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--violet-lt);background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.4);border-radius:999px;padding:5px 12px}
+.live-pill .pulse{width:7px;height:7px;border-radius:50%;background:var(--violet);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.hero{padding:44px 44px 28px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan-lt);margin-bottom:16px}
+.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.hero h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(28px,4.6vw,42px);line-height:1.08;text-transform:uppercase;color:#f8fafc}
+.hero h1 .grad{background:linear-gradient(90deg,var(--cyan-lt),var(--violet-lt));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin-top:14px;max-width:720px;color:var(--muted);font-size:14.5px;line-height:1.7}
+.info{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:16px;padding:22px 44px;background:rgba(13,19,35,.65);
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.form-group label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.form-group input,.form-group select{width:100%;padding:12px 14px;font-size:14px;font-family:inherit;color:var(--text);
+  background:#0a101f;border:1px solid rgba(148,163,184,.2);border-radius:10px;transition:border-color .25s,box-shadow .25s}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.content{padding:32px 44px 44px}
+.unit-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.unit-head .bar{width:4px;height:30px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--violet));box-shadow:0 0 14px rgba(34,211,238,.5)}
+.unit-title{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:#f1f5f9}
+.section-head{font-family:'Space Grotesk',sans-serif;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--violet-lt);margin:26px 0 12px}
+.passage-card{background:linear-gradient(180deg,rgba(17,24,39,.9),rgba(13,19,35,.9));border:1px solid var(--border);
+  border-radius:12px;padding:22px 24px;margin-bottom:16px;font-size:14.5px;line-height:2;color:#cbd5e1}
+.bank-display{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.bank-word{font-size:12.5px;font-weight:600;color:var(--cyan-lt);background:rgba(34,211,238,.08);
+  border:1px dashed rgba(34,211,238,.5);border-radius:999px;padding:5px 14px}
+.fill{font-size:14.5px;line-height:2.1;color:#cbd5e1;margin-bottom:6px}
+.fill select,.gap-slot select{background:#0a101f;color:var(--cyan-lt);border:1px dashed rgba(34,211,238,.45);border-radius:6px;
+  padding:3px 6px;font-family:inherit;font-size:13px;cursor:pointer;margin:0 3px}
+.fill select.correct,.gap-slot select.correct{border:1px solid var(--success);background:rgba(52,211,153,.12);color:var(--success)}
+.fill select.incorrect,.gap-slot select.incorrect{border:1px solid var(--error);background:rgba(248,113,113,.12);color:var(--error)}
+.mc{background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--violet);border-radius:10px;padding:14px 18px;margin-bottom:12px}
+.mc.correct{border-left-color:var(--success)} .mc.incorrect{border-left-color:var(--error)}
+.q{font-size:14.5px;color:#e2e8f0;margin-bottom:10px;line-height:1.6}
+.opts{display:flex;flex-direction:column;gap:7px}
+.opt{text-align:left;font-family:inherit;font-size:13.5px;color:var(--muted);background:rgba(10,16,31,.7);
+  border:1px solid rgba(148,163,184,.2);border-radius:8px;padding:9px 13px;cursor:pointer;transition:all .2s}
+.opt:hover{border-color:var(--cyan);color:var(--text)}
+.opt.sel{border-color:var(--cyan);color:var(--cyan-lt);background:rgba(34,211,238,.1)}
+.mc.correct .opt.sel{border-color:var(--success);color:var(--success);background:rgba(52,211,153,.1)}
+.mc.incorrect .opt.sel{border-color:var(--error);color:var(--error);background:rgba(248,113,113,.1)}
+.written{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:12px}
+.ans-input{width:100%;margin-top:4px;padding:10px 13px;font-size:13.5px;font-family:inherit;color:var(--text);
+  background:#0a101f;border:1px solid rgba(148,163,184,.2);border-radius:8px}
+.ans-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.model{margin-top:10px;font-size:13px;color:var(--success);background:rgba(52,211,153,.08);
+  border:1px solid rgba(52,211,153,.35);border-radius:8px;padding:9px 13px;line-height:1.6}
+.option-card{background:var(--surface-2);border:1px solid var(--border);border-left:3px solid var(--violet);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.option-card.solved{border-left-color:var(--success);box-shadow:0 0 0 1px rgba(52,211,153,.35) inset}
+.option-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.option-status{margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.option-card.solved .option-status{color:var(--success)}
+.build-line{min-height:44px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(10,16,31,.7);
+  border:1px dashed rgba(148,163,184,.25);border-radius:8px;padding:8px;margin-bottom:10px}
+.build-line .hint{font-size:11.5px;color:#5b6b80}
+.bank{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
+.chip{font-size:13px;padding:6px 10px;border-radius:6px;cursor:pointer;user-select:none;line-height:1.3;transition:transform .15s,filter .15s}
+.chip:hover{transform:translateY(-1px);filter:brightness(1.2)}
+.bank .chip{background:rgba(34,211,238,.08);border:1px dashed rgba(34,211,238,.5);color:var(--cyan-lt)}
+.build-line .chip{background:rgba(139,92,246,.16);border:1px solid rgba(139,92,246,.55);color:var(--violet-lt)}
+.option-card.solved .build-line .chip{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.55);color:var(--success)}
+.action-row{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{flex:1;padding:13px;border:none;border-radius:10px;cursor:pointer;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;transition:filter .25s,transform .25s;min-width:140px}
+.btn-check{color:#041018;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+.btn-model{color:var(--success);background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4)}
+.btn-share{color:var(--cyan-lt);background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.4)}
+.btn-print{color:var(--violet-lt);background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.45)}
+.btn-reset{color:var(--muted);background:rgba(148,163,184,.1);border:1px solid var(--border)}
+.btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.score-display{text-align:center;margin-top:16px;font-family:'Space Grotesk',sans-serif;font-size:17px;color:var(--cyan-lt);display:none}
+.share-panel{display:none;margin:22px 44px 0;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.share-panel.open{display:block}
+.share-panel h4{font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.share-item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border-radius:10px;cursor:pointer;
+  background:rgba(10,16,31,.7);border:1px solid rgba(148,163,184,.2);color:var(--text);font-size:11.5px;font-weight:600}
+.share-item .ico{font-size:18px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:50;background:rgba(13,19,35,.95);
+  border:1px solid rgba(34,211,238,.5);color:var(--cyan-lt);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:all .3s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.placeholder{text-align:center;padding:70px 24px;border:1px dashed rgba(148,163,184,.28);border-radius:16px}
+.placeholder .glyph{font-family:'Space Grotesk',sans-serif;font-size:44px;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.placeholder p{margin-top:14px;color:var(--muted);font-size:15px}
+.footer{padding:16px 28px;border-top:1px solid var(--border);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#5b6b80;display:flex;justify-content:space-between}
+@media (max-width:768px){.info{grid-template-columns:1fr}.hero,.info,.content{padding-left:22px;padding-right:22px}.action-row{flex-direction:column}.share-panel{margin-left:22px;margin-right:22px}}
+@media (max-width:640px){.share-grid{grid-template-columns:repeat(2,1fr)}}
+/* Aii Language Center sponsor banner ( Kid 5-12 worksheets, screen + print ) */
+.aii-banner{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 28px;background:linear-gradient(90deg,rgba(34,211,238,.07),rgba(139,92,246,.10),rgba(34,211,238,.07));border-bottom:1px solid rgba(148,163,184,.16)}
+.aii-banner img{height:42px;width:auto;max-width:82%;object-fit:contain;background:#fff;border:1px solid rgba(148,163,184,.25);border-radius:9px;padding:6px 18px;box-shadow:0 2px 14px rgba(0,0,0,.22)}
+@media print{.aii-banner{padding:2px 0 8px;background:none!important;border-bottom:1px solid #ddd;box-shadow:none}.aii-banner img{height:54px;box-shadow:none;border-color:#ddd}}
+
+@media print{
+  body{background:#fff;padding:0}
+  .bg-grid,.topbar,.action-row,.score-display,.footer,.share-panel,.toast{display:none!important}
+  .container{box-shadow:none;border:none;background:#fff}
+  *{color:#111!important;background:transparent!important;border-color:#ccc!important;text-shadow:none!important}
+  .passage-card,.mc,.written,.option-card{break-inside:avoid}
+  .chip{padding:2px 6px!important;font-size:12px!important;border:1px solid #999!important}
+  .model{border:1px solid #999!important}
+}
+@page{margin:12mm}
+/* ── Light Theme Overrides ── */
+body.light{--bg:#cbd5e1;--surface-2:#e2e8f0;--border:#dbe3ec;--cyan:#0891b2;--cyan-lt:#0e7490;--violet:#7c3aed;--violet-lt:#6d28d9;--text:#0f172a;--muted:#52657d;--success:#059669;--error:#dc2626;background:#cbd5e1;background-image:radial-gradient(1100px 520px at 85% -10%,rgba(124,58,237,.10),transparent 60%),radial-gradient(900px 480px at 8% -5%,rgba(8,145,178,.10),transparent 60%)}
+body.light .bg-grid{background-image:linear-gradient(rgba(15,23,42,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.05) 1px,transparent 1px)}
+body.light .container{background:rgba(226,232,240,.92);border-color:#dbe3ec;box-shadow:0 30px 90px rgba(15,23,42,.12)}
+body.light .topbar{background:linear-gradient(90deg,rgba(124,58,237,.10),rgba(8,145,178,.10));border-bottom-color:#dbe3ec}
+body.light .brand{color:#0e7490}
+body.light .brand .dot{background:#0891b2;box-shadow:0 0 10px rgba(8,145,178,.6)}
+body.light .live-pill{color:#6d28d9;background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.35)}
+body.light .live-pill .pulse{background:#7c3aed}
+body.light .eyebrow{color:#0e7490}
+body.light .hero h1{color:#0f172a}
+body.light .hero h1 .grad{background:linear-gradient(90deg,#0891b2,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.light .hero p{color:#52657d}
+body.light .info{background:#e2e8f0;border-color:#dbe3ec}
+body.light .form-group label{color:#52657d}
+body.light .form-group input,body.light .form-group select{background:#fff;border-color:#c3cfdd;color:#0f172a}
+body.light .unit-title{color:#0f172a}
+body.light .section-head{color:#6d28d9}
+body.light .passage-card,body.light .option-card,body.light .word-card,body.light .share-panel{background:#fff;border-color:#dbe3ec}
+body.light .passage-card,body.light .word-definition,body.light .fill{color:#0f172a}
+body.light .word-text{color:#0e7490!important}
+body.light .word-sentence{color:#555!important}
+body.light .word-card{border-left-color:#0891b2}
+body.light .stat{background:#fff;border-color:#dbe3ec}
+body.light .stat b{color:#0891b2}
+body.light .fill select{color:#0e7490;background:#e2e8f0;border-color:rgba(8,145,178,.5)}
+body.light .bank .chip{background:rgba(8,145,178,.06);border-color:rgba(8,145,178,.5);color:#0e7490}
+body.light .build-line .chip{background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.45);color:#6d28d9}
+body.light .build-line{background:#e2e8f0;border-color:#c3cfdd}
+body.light .build-line .hint{color:#8fa3b8}
+body.light .bank-word{background:rgba(8,145,178,.06);border-color:rgba(8,145,178,.5);color:#0e7490}
+body.light .btn-reset{color:#52657d;background:#f1f5f9;border-color:#c3cfdd}
+body.light .btn-share{color:#0e7490;background:rgba(8,145,178,.08);border-color:rgba(8,145,178,.4)}
+body.light .btn-print{color:#6d28d9;background:rgba(124,58,237,.08);border-color:rgba(124,58,237,.4)}
+body.light .btn-key{color:#047857;background:rgba(5,150,105,.08);border-color:rgba(5,150,105,.4)}
+body.light .btn-check{color:#041018}
+body.light .share-item{background:#e2e8f0;border-color:#c3cfdd;color:#334155}
+body.light .share-panel h4{color:#52657d}
+body.light .toast{background:#fff;border-color:#0891b2;color:#0e7490}
+body.light .placeholder{border-color:#c3cfdd}
+body.light .placeholder p{color:#52657d}
+body.light .footer{border-top-color:#dbe3ec;color:#52657d}
+body.light .mc{background:#fff;border-color:#dbe3ec}
+body.light .opt{background:#e2e8f0;border-color:#c3cfdd;color:#52657d}
+body.light .opt:hover{color:#0f172a;border-color:#0891b2}
+body.light .opt.sel{background:rgba(8,145,178,.08);border-color:#0891b2;color:#0e7490}
+body.light .pos{border-color:#c3cfdd}
+body.light .score-display{color:#0e7490}
+</style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- CMC Simple Print (auto-generated; see scripts/print-simple/) -->
+<style id="cmcPrintSimpleCss">
+/* ============================================================
+   CMC Simple Print — paper stylesheet, shared by every Creative
+   Minds live worksheet. On screen the sheet node is hidden; when
+   the page prints / saves as PDF, ONLY #cmcPrintSheet renders —
+   plain black on white, no dark theme, buttons, banners or QR.
+   Injected per worksheet by scripts/print-simple/inject.py.
+   ============================================================ */
+#cmcPrintSheet{display:none}
+@media print{
+  /* The whole live page makes way for the generated sheet. Doubled ID
+     selectors out-rank page CSS like `html.hw-pending body>*:not(#hwGate)`
+     (which carries an ID inside :not) without needing !important wars. */
+  #cmcPrintSheet#cmcPrintSheet{display:block!important}
+  body>*:not(#cmcPrintSheet){display:none!important}
+  /* Overlay-style gates (e.g. the account gate hides page content with
+     visibility:hidden) must not blank the printed sheet. */
+  #cmcPrintSheet#cmcPrintSheet,#cmcPrintSheet#cmcPrintSheet *{visibility:visible!important}
+  html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important}
+  /* The worksheets set color-scheme:dark on <html> for the dark UI; that
+     paints the whole print canvas (margins included) dark in Chromium.
+     Force the light scheme for paper. */
+  html{color-scheme:light!important}
+  @page{size:A4;margin:13mm 12mm 15mm}
+  #cmcPrintSheet{
+    color:#000!important;background:#fff!important;
+    font-family:Arial,'Helvetica Neue',Helvetica,sans-serif!important;
+    font-size:11.5pt!important;line-height:1.5!important;
+  }
+  #cmcPrintSheet *{
+    color:#000!important;background:transparent!important;
+    box-shadow:none!important;text-shadow:none!important;
+    border-radius:0!important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .cps-wrap{width:100%}
+
+  /* Header block */
+  .cps-banner{text-align:center;margin:0 0 2.5mm}
+  .cps-banner img{height:12mm;max-width:60%}
+  .cps-doctitle{text-align:center;font-size:15.5pt;font-weight:800;margin:0 0 1mm;letter-spacing:.2pt}
+  .cps-sub{display:flex;justify-content:space-between;font-size:9pt;margin:0 0 2.5mm;border-bottom:.8pt solid #000;padding-bottom:1.5mm}
+  .cps-idrow{display:flex;gap:5mm;margin:2.5mm 0 3.5mm;font-size:11pt;font-weight:700}
+  .cps-idrow .f{flex:1 1 0;white-space:nowrap}
+  .cps-idrow .v{display:inline-block;min-width:26mm;border-bottom:.8pt solid #000;min-height:5mm;font-weight:400;padding:0 2mm}
+
+  /* One unit per section; whole packs put each unit on its own page. */
+  .cps-unit+.cps-unit{page-break-before:always}
+  .cps-utitle{font-size:13.5pt;font-weight:800;border-bottom:1.3pt solid #000;padding-bottom:1.5mm;margin:0 0 2mm}
+  .cps-track{font-size:10pt;margin:0 0 1.5mm}
+  .cps-instr{font-size:10pt;font-style:italic;margin:0 0 3mm}
+  .cps-sec{font-size:12pt;font-weight:800;margin:4mm 0 2mm;border-bottom:.8pt solid #000;padding-bottom:1mm}
+  .cps-note{font-size:9pt;font-style:italic;font-weight:400}
+  .cps-bank{border:.9pt solid #000;padding:2mm 3mm;margin:0 0 3mm;font-size:11pt;font-weight:700;text-align:center}
+
+  /* Questions */
+  .cps-item{margin:0 0 3mm;font-size:11.5pt;break-inside:avoid}
+  .cps-item .n{font-weight:800;margin-right:1mm}
+  .o{margin:0 0 1.2mm 8mm;font-size:11pt;break-inside:avoid}
+  .cps-blank{display:inline-block;min-width:32mm;border-bottom:.8pt solid #000;height:4.8mm;margin:0 1mm}
+  .cps-box{display:inline-block;min-width:11mm;border:.9pt solid #000;height:5.6mm;vertical-align:middle;margin:0 1mm}
+  .cps-gap{white-space:nowrap}
+  .cps-gap .gn{font-size:8.5pt;font-weight:800}
+  .cps-gap .ln{display:inline-block;min-width:24mm;border-bottom:.8pt solid #000;height:4.8mm;margin:0 1mm}
+  .cps-gap .ln.long{min-width:42mm}
+  .cps-gap .ln.short{min-width:12mm}
+  .cps-lines{margin:1mm 0 2mm}
+  .cps-lines .wl{border-bottom:.8pt solid #000;height:8.5mm}
+  .cps-tf{letter-spacing:2pt}
+  .cps-legend{font-size:10pt;margin:0 0 2.5mm;border:.6pt solid #000;padding:2mm 3mm}
+  .cps-legend div{margin:0 0 .6mm 4mm}
+
+  /* Passages — left-aligned: justify cannot stretch lines that contain
+     nowrap blanks, and the overfull lines would clip at the page edge. */
+  .cps-pass{font-size:12pt;line-height:2.45;text-align:left;margin:0 0 3mm}
+  .cps-read{font-size:11pt;line-height:1.65;margin:1.5mm 0 2.5mm;text-align:left}
+  .cps-chips{font-weight:700}
+
+  /* Tables (word list / matching) */
+  .cps-table{width:100%;border-collapse:collapse;font-size:9.5pt;margin:0 0 2mm}
+  .cps-table th,.cps-table td{border:.6pt solid #000;padding:1.3mm 1.8mm;vertical-align:top;text-align:left}
+  .cps-table th{background:#e9e9e9;font-size:9.5pt;text-transform:uppercase;letter-spacing:.4pt}
+  .cps-table thead{display:table-header-group}
+  .cps-table tr{break-inside:avoid}
+  .cps-table td.c,.c{text-align:center}
+  .cps-match{width:100%;border-collapse:collapse;font-size:11pt;margin:0 0 2.5mm}
+  .cps-match td{border:.6pt solid #000;padding:2mm 2.4mm;vertical-align:middle}
+  .cps-match td:last-child{width:46%}
+
+  /* Score + footer */
+  .cps-score{margin-top:2mm;font-size:11pt;font-weight:700}
+  .cps-score .v{display:inline-block;min-width:24mm;border-bottom:.8pt solid #000}
+  .cps-foot{margin-top:6mm;border-top:.6pt solid #000;padding-top:1.5mm;font-size:8.5pt;text-align:center}
+}
+
+</style>
+</head>
+<body>
+<script>CMC_GATE.guard('account', 'Sign up free to open this worksheet.');</script>
+<a id="cmc-back-btn" href="https://cmckhmer.github.io/Creative-Minds-/" target="_self" rel="noopener noreferrer" style="position:fixed; top:16px; right:16px; z-index:99995; display:flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; background:rgba(15,23,42,0.9); backdrop-filter:blur(8px); border:1px solid rgba(34,211,238,0.3); color:#67e8f9; font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:600; text-decoration:none; transition:all 0.2s ease; box-shadow:0 4px 20px rgba(0,0,0,0.3);" onmouseover="this.style.borderColor='rgba(34,211,238,0.6)';this.style.background='rgba(34,211,238,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='rgba(34,211,238,0.3)';this.style.background='rgba(15,23,42,0.9)';this.style.transform=''" aria-label="Back to CMC home">
+    <i class="fas fa-arrow-left" style="font-size:12px;"></i> Back to CMC
+</a>
+<script id="cmc-role-gate">
+/* Teacher / student role gating — injected by scripts/gate_worksheet_keys.py */
+(function(){
+  /* Fail-closed: localStorage role is NEVER trusted (students could edit it).
+     Verified-teacher status is proven server-side by cmcVerifyTeacher(). */
+  window.CMC_IS_TEACHER = false;
+
+  /* ── Server-verified teacher check (spoof-proof) ──
+     The gate used to trust localStorage 'cmc-student-role'. Now teacher
+     status comes from Firestore's own security rules: a REST read of the
+     teachers-only assessment_classes collection succeeds (HTTP 200) ONLY
+     when the Bearer token is a REAL Firebase-issued ID token for an
+     email-verified account on the school domain (name@aii.edu.kh) — or the site-owner
+     admin UID. That mirrors isCmcTeacher() in firestore.rules, so a
+     spoofed localStorage token or a hand-crafted JWT is rejected with
+     401/403 and the keys stay locked. Expired tokens are silently
+     refreshed via the securetoken grant (same flow as cmc-shared.js). */
+  var CMC_FB_API_KEY = 'AIzaSyDNUq0ru99XKh08D887Xk63h36MPOlXWwc';
+  var CMC_TEACHER_BADGE_HTML = 'position:fixed;top:62px;right:16px;z-index:99994;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:600;background:rgba(52,211,153,0.12);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35);backdrop-filter:blur(8px);font-family:Inter,sans-serif;letter-spacing:0.02em;';
+  function cmcRefreshToken(cb){
+    try {
+      var rt = localStorage.getItem('cmc-student-refresh-token');
+      if (!rt) { cb(null); return; }
+      fetch('https://securetoken.googleapis.com/v1/token?key=' + CMC_FB_API_KEY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt)
+      }).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+        if (!d || !d.id_token) { cb(null); return; }
+        try {
+          localStorage.setItem('cmc-student-token', d.id_token);
+          localStorage.setItem('cmc-student-token-expires', String(Date.now() + ((Number(d.expires_in) || 3600) * 1000) - 60000));
+          if (d.refresh_token) localStorage.setItem('cmc-student-refresh-token', d.refresh_token);
+        } catch(e) {}
+        cb(d.id_token);
+      }).catch(function(){ cb(null); });
+    } catch(e) { cb(null); }
+  }
+  function cmcRulesSayTeacher(tok){
+    return fetch('https://firestore.googleapis.com/v1/projects/creative-minds-cambodia/databases/(default)/documents/assessment_classes?pageSize=1', {
+      headers: tok ? { 'Authorization': 'Bearer ' + tok } : {}
+    }).then(function(r){ return r.status === 200; }).catch(function(){ return false; });
+  }
+  window.cmcVerifyTeacher = function(){
+    try {
+      var tok = localStorage.getItem('cmc-student-token');
+      var first = tok ? cmcRulesSayTeacher(tok) : Promise.resolve(false);
+      return first.then(function(ok){
+        if (ok) return true;
+        // 401/expired or no token: refresh once via the bridged session,
+        // then re-ask the rules. Still failing -> locked (fail-closed).
+        return new Promise(function(res){
+          cmcRefreshToken(function(t){
+            if (!t) { res(false); return; }
+            cmcRulesSayTeacher(t).then(res);
+          });
+        });
+      });
+    } catch(e) { return Promise.resolve(false); }
+  };
+  window.cmcUnlockGateButtons = function(){
+    try {
+      document.querySelectorAll('[data-cmc-gated]').forEach(function(btn){
+        btn.style.opacity = '';
+        btn.style.cursor = '';
+        btn.removeAttribute('title');
+        var n = btn.nextElementSibling;
+        if (n && n.tagName === 'SPAN' && n.textContent.indexOf('Teachers only') >= 0) n.remove();
+      });
+    } catch(e) {}
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    window.cmcVerifyTeacher().then(function(ok){
+      if (!ok) return;
+      window.CMC_IS_TEACHER = true;
+      // Swap whatever role badge is on screen for the verified-teacher one.
+      document.querySelectorAll('div').forEach(function(el){
+        var st = el.getAttribute('style') || '';
+        if (st.indexOf('top:62px;right:16px') >= 0 && /Student mode|Teacher mode/.test(el.textContent || '')) {
+          el.textContent = '🎓 Teacher mode — keys visible';
+          el.style.cssText = CMC_TEACHER_BADGE_HTML;
+        }
+      });
+      window.cmcUnlockGateButtons();
+    });
+  });
+
+  function addBadge(text, color, bgColor, borderColor) {
+    var b = document.createElement('div');
+    b.textContent = text;
+    b.style.cssText = 'position:fixed;top:62px;right:16px;z-index:99994;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:600;background:'+bgColor+';color:'+color+';border:1px solid '+borderColor+';backdrop-filter:blur(8px);font-family:Inter,sans-serif;letter-spacing:0.02em;';
+    document.body.appendChild(b);
+    return b;
+  }
+
+  function dimGateButtons() {
+    var btns = document.querySelectorAll('[data-cmc-gated]');
+    btns.forEach(function(btn){
+      btn.style.opacity = '0.55';
+      btn.style.cursor = 'not-allowed';
+      btn.title = 'Teachers only — sign in with a school address (name@aii.edu.kh)';
+      var badge = document.createElement('span');
+      badge.textContent = '🔒 Teachers only';
+      badge.style.cssText = 'display:inline-block;margin-left:8px;font-size:10px;font-weight:600;color:#fbbf24;background:rgba(251,191,36,0.12);padding:2px 7px;border-radius:5px;border:1px solid rgba(251,191,36,0.35);vertical-align:middle';
+      // Append after the button
+      if (btn.parentNode) btn.parentNode.insertBefore(badge, btn.nextSibling);
+    });
+  }
+
+  window.cmcTeacherOnlyPrompt = function(btn) {
+    // Inline prompt — non-blocking, no alert()
+    var existing = document.getElementById('cmc-teacher-prompt');
+    if (existing) { existing.remove(); return; }
+    var p = document.createElement('div');
+    p.id = 'cmc-teacher-prompt';
+    p.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99996;max-width:420px;width:calc(100% - 32px);background:rgba(13,19,35,0.97);border:1px solid rgba(251,191,36,0.4);border-radius:14px;padding:24px;color:#f1f5f9;font-family:Inter,sans-serif;box-shadow:0 30px 90px rgba(0,0,0,0.65);backdrop-filter:blur(12px);';
+    p.innerHTML = '' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
+        '<span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:rgba(251,191,36,0.12);color:#fbbf24;font-size:16px">🔒</span>' +
+        '<strong style="font-size:14px;color:#fbbf24">Answer keys are reserved for teachers</strong>' +
+      '</div>' +
+      '<p style="font-size:12.5px;line-height:1.6;color:#cbd5e1;margin:0 0 12px">To reveal the key, sign in with a your school address — for example <code style=\"background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px\">name@aii.edu.kh</code>. Students can take worksheets and see their scores, but answer keys stay locked.</p>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+        '<a href=\"https://cmckhmer.github.io/Creative-Minds-/#toefl-mini-test\" style=\"display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#fbbf24,#fcd34d);color:#041018;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none\">Sign in as teacher →</a>' +
+        '<button onclick=\"this.parentElement.parentElement.remove()\" style=\"background:transparent;border:1px solid rgba(255,255,255,0.1);color:#94a3b8;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer\">Close</button>' +
+      '</div>';
+    document.body.appendChild(p);
+  };
+
+  document.addEventListener('DOMContentLoaded', function(){
+    if (false) { // fail-closed — cmcVerifyTeacher() flips this after server verification
+      addBadge('🎓 Teacher mode — keys visible', '#6ee7b7', 'rgba(52,211,153,0.12)', 'rgba(52,211,153,0.35)');
+    } else {
+      addBadge('Student mode — keys locked', '#67e8f9', 'rgba(34,211,238,0.10)', 'rgba(34,211,238,0.30)');
+      dimGateButtons();
+    }
+  });
+})();
+</script>
+
+
+<div class="bg-grid"></div>
+<div class="container">
+  <!-- Aii Language Center sponsor banner (screen + print) -->
+  <div class="aii-banner"><img src="../images/aii-language-center-logo-print.png" alt="Aii Language Center · A Mengly J. Quach Education School" title="Aii Language Center — A Mengly J. Quach Education School"></div>
+  <div class="topbar"><div class="brand"><span class="dot"></span>Creative Minds · Worksuite</div><div class="live-pill"><span class="pulse"></span>Live Review Test</div></div>
+  <section class="hero">
+    <span class="eyebrow">Reading Future · Create 2 · Review Tests 1–4</span>
+    <h1>Test yourself.<br><span class="grad">Check instantly.</span></h1>
+    <p>Full interactive review tests: vocabulary fill-ins with word banks, multiple choice, in-passage cloze gaps, an unscramble item, and written questions with model answers. Auto-graded where objective; written answers are self-checked against the models.</p>
+  </section>
+  <section class="info">
+    <div class="form-group"><label for="studentName">Student Name</label><input type="text" id="studentName" placeholder="Enter your name"></div>
+    <div class="form-group"><label for="dateField">Date</label><input type="date" id="dateField"></div>
+    <div class="form-group"><label for="testSelect">Test Selector</label><select id="testSelect" onchange="loadTest()"><option value="">— Choose a test —</option></select></div>
+  </section>
+  <section class="content" id="content">
+    <div class="placeholder"><div class="glyph">❖</div><p>Select a review test above to begin.</p></div>
+  </section>
+  <div class="share-panel" id="sharePanel">
+    <h4>Share this worksheet</h4>
+    <div class="share-grid">
+      <button class="share-item" onclick="copyLink()"><span class="ico">🔗</span>Copy Link</button>
+      <button class="share-item" onclick="shareEmail()"><span class="ico">✉️</span>Email</button>
+      <button class="share-item" onclick="shareWhatsApp()"><span class="ico">💬</span>WhatsApp</button>
+      <button class="share-item" onclick="shareX()"><span class="ico">📣</span>Post on X</button>
+    </div>
+  </div>
+  <div class="footer"><span>Reading Future Create 2 · Review Tests</span><span>Interactive Edition · v1</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TESTS = {"Review Test 1 (Units 1-4)": {"bank": ["drawing","climbed","ancient","holes","stole"],"fills": [{"t": "1. The bear ___ slowly up the mountain.","a": "climbed"},{"t": "2. Tom did a wonderful ___ of his mother.","a": "drawing"},{"t": "3. The robbers ___ some gold from the museum.","a": "stole"}],"mcB": [{"q": "4. The legend of King Arthur ___ over 1,000 years.","o": ["attempts","proves","goes back"],"a": 2},{"q": "5. There are many stories about the man, but nobody knows the ___.","o": ["achievement","truth","heritage"],"a": 1}],"p1": "Archaeologists study the history of humans by looking for old tools and bones that were left behind by people. ① Sometimes ancient heritage sites are hard to find. Today, archaeologists can use satellite images to find them. ② The images can show holes where the thieves have looked for valuable things to steal. Satellite images make finding and protecting ancient treasures much easier. ③","mcC": [{"q": "6. What is the passage mainly about?","o": ["Putting satellites into space","Finding treasure in Egypt","Using satellite images to find heritage sites"],"a": 2},{"q": "7. Which is NOT true about the passage?","o": ["Satellite images help thieves find treasure.","Ancient heritage sites can sometimes be hard to find.","Thieves try to steal valuable things from heritage sites."],"a": 0},{"q": "8. What is the best place for: “They can also use these images to find signs of thieves.”?","o": ["①","②","③"],"a": 1}],"p2": "In 1947, some boys were taking care of goats. One of the boys went to look for a missing goat. He thought the goat went inside a [g1]. Instead of the goat, he found very old [g2] that were stored in a cave. He thought there would be [g3], but he found something more valuable—the Dead Sea Scrolls. These scrolls are still being studied today and are very important for our knowledge of history.","gaps": [{"o": ["mystery","cave","minister"],"a": "cave"},{"o": ["sites","jars","ground"],"a": "jars"},{"o": ["treasure","winners","sites"],"a": "treasure"}],"mcD": [{"q": "9. What were the boys doing?","o": ["Hiding treasure","Caring for goats","Studying scrolls"],"a": 1},{"q": "10. Why are the Dead Sea Scrolls important?","o": ["Because they were stored in a valuable cave","Because it teaches events that happened in history","Because the shepherd boys sold them"],"a": 1},{"q": "11. What is the correct answer for each number? ① mystery / cave / minister ② sites / jars / ground ③ treasure / winners / sites","o": ["① a · ② b · ③ a","① b · ② b · ③ a","① b · ② a · ③ c"],"a": 1}],"pD1": "Puma Punku is a monument made of cut stones located in Bolivia. The very large stones fit perfectly together like a puzzle. Some have right angles and are as smooth as glass. They look like they were cut by modern machines or lasers. The monument shows a deep understanding of stone-cutting and geometry. ①","pD2": "Go is an ancient game that is truly unique. Go is the Japanese name for an ancient Chinese game called Weiqi. Some people believe this game might be up to 4,000 years old. Over time, the game spread to Korea. Then it reached Japan around 400 CE. However, Go became popular in Japan only in the 1600s when four Go schools were built. The students from these schools competed in national competitions.","written": [{"n": 12,"q": "What is Puma Punku made of?","m": "It is made of cut stones."},{"n": 14,"q": "What is another name for Go?","m": "Weiqi is another name for Go."},{"n": 15,"q": "When were the schools built in Japan?","m": "The schools were built in the 1600s."}],"unsc": {"n": 13,"scrambled": ["the stones","and moved","is still","were cut","It","unknown how"],"correct": ["It","is still","unknown how","the stones","were cut","and moved"]}},"Review Test 2 (Units 5-8)": {"bank": ["medicine","decrease","wide","level","nearby"],"fills": [{"t": "1. The ___ made me very sleepy.","a": "medicine"},{"t": "2. My parents want to move so that they are ___ my grandparents.","a": "nearby"},{"t": "3. The box is 50 centimeters ___.","a": "wide"}],"mcB": [{"q": "4. The river ___ from the mountain to the city.","o": ["flows","suggests","permits"],"a": 0},{"q": "5. The king of Bhutan ___ visitors from other nations to keep its traditional way of life.","o": ["worships","disappears","limits"],"a": 2}],"p1": "The Golden Temple is a world-famous temple in India. ① In fact, people consider it a “must-see.” ② The Golden Temple sits in the middle of a small lake in the city of Amritsar. This amazing temple is really golden. All of the walls of the Golden Temple are made of marble and covered in sheets of gold and copper. ③ Anyone is welcome as long as they show respect. Visitors can hear music and the sound of Sikhs worshiping. There are also jewels covering various parts of the temple.","mcC": [{"q": "6. What is the passage mainly about?","o": ["The Golden Temple is the oldest temple in India.","Many Sikhs go to the Golden Temple to worship.","The Golden Temple is an amazing place to visit."],"a": 2},{"q": "7. Which is NOT true about the passage?","o": ["The Golden Temple is made of marble.","The Golden Temple is near the ocean.","Tourists are welcome to visit."],"a": 1},{"q": "8. What is the best place for: “There are also jewels covering various parts of the temple.”?","o": ["①","②","③"],"a": 2}],"p2": "Scientists are worried that climate change can cause [g1] to disappear. As the Earth warms, ice sheets [g2], which causes sea [g3] to rise. In the Pacific Ocean, eight tiny islands have already disappeared. Climate change is now threatening many other tropical islands. When islands sink, people are forced to move to other, higher islands. Some nations are even buying land in different countries where their people can move.","gaps": [{"o": ["temples","waves","islands"],"a": "islands"},{"o": ["melt","threaten","depend on"],"a": "melt"},{"o": ["percent","levels","strengths"],"a": "levels"}],"mcD": [{"q": "9. Why are scientists worried about climate change?","o": ["Because ice sheets are increasing","Because ocean water is decreasing","Because islands are disappearing"],"a": 2},{"q": "10. What happens to the people who live on islands that disappear?","o": ["They sink beneath the water.","They have to move.","They threaten countries."],"a": 1},{"q": "11. What is the correct answer for each number? ① temples / waves / islands ② melt / threaten / depend on ③ percent / levels / strengths","o": ["① a · ② b · ③ b","① c · ② b · ③ c","① c · ② a · ③ b"],"a": 2}],"pD1": "Bhutan is located in the Himalayan Mountains. ① The king of Bhutan is very strict. For example, people who work for the country or in schools must wear special traditional clothing. Men wear a knee-length robe tied at the waist. Women wear an ankle-length dress. Also, until 1999, it was impossible to watch television or use the internet. Bhutan was one of the last countries in the world to get television. The king said television was important to help make Bhutan more modern.","pD2": "The Amazon rainforest has been called the “lungs of our planet.” This is because it makes more than 20 percent of the oxygen the Earth needs. The rainforest has the largest number of plants and animals in the world. In just three acres of rainforest, you can find over 750 kinds of trees and 1,500 kinds of plants. Twenty-five percent of all medicine is made from rainforest plants.","written": [{"n": 12,"q": "Why did the king decide to allow people to watch television?","m": "It would help make Bhutan more modern."},{"n": 14,"q": "Why is the rainforest called the “lungs of our planet?”","m": "It makes a lot of oxygen for the world."},{"n": 15,"q": "What can be made from the plants in the Amazon?","m": "Medicine can be made."}],"unsc": {"n": 13,"scrambled": ["located","Bhutan","Mountains","the Himalayan","in","is"],"correct": ["Bhutan","is","located","in","the Himalayan","Mountains"]}},"Review Test 3 (Units 9-12)": {"bank": ["clear","report","phrase","location","sunset"],"fills": [{"t": "1. “Raining cats and dogs” is a ___ that means it is raining a lot.","a": "phrase"},{"t": "2. We can see a red and orange ___ in the early evening.","a": "sunset"},{"t": "3. The sky is bright blue on a ___ day.","a": "clear"}],"mcB": [{"q": "4. All that remained of the big fire was a pile of ___.","o": ["region","ash","process"],"a": 1},{"q": "5. The bears looked for fish in the ___.","o": ["wheel","energy","stream"],"a": 2}],"p1": "① Light comes to Earth from the Sun. The blue color you see on a clear day is caused by blue light waves coming through the air. ② Particles absorb and reflect some light waves more than others. Blue light waves are shorter and smaller. During the day, when sunlight is more direct, blue waves are absorbed by particles. Then they are quickly reflected in all directions. ③ This prevents us from seeing other colors, making the sky look blue.","mcC": [{"q": "6. What is the passage mainly about?","o": ["Particles and light waves","Direct sunlight","The Sun and the Moon"],"a": 0},{"q": "7. Which is NOT true about the passage?","o": ["Blue light waves are short and small.","Light comes from the Earth to the Sun.","The sky looks blue on a clear day."],"a": 1},{"q": "8. What is the best place for: “The air is a mix of small gas particles and other, bigger particles like dust, ash, and salt from oceans.”?","o": ["①","②","③"],"a": 0}],"p2": "Imagine scientists want to create rain in a dry [g1]. First, they [g2] the place and time. Then, using airplanes, they shoot dry ice into the clouds. If successful, this causes raindrops to form and rain to fall. Cloud seeding does not always work. Sometimes there are no clouds, or the clouds are too thin. But when it succeeds, it is an exciting way for people to save money and lives by taking control of the weather. Now, scientists are working on ways to [g3] rain.","gaps": [{"o": ["region","storm","sunset"],"a": "region"},{"o": ["evaporate","put out","select"],"a": "select"},{"o": ["stay","prevent","spoil"],"a": "prevent"}],"mcD": [{"q": "9. What does dry ice do to clouds?","o": ["Moves the clouds away","Makes the raindrops smaller","Creates more rain"],"a": 2},{"q": "10. Why doesn’t cloud seeding always work?","o": ["There are too many clouds.","The clouds are too thin.","It is hard to control the weather."],"a": 1},{"q": "11. What is the correct answer for each number? ① region / storm / sunset ② evaporate / put out / select ③ stay / prevent / spoil","o": ["① a · ② c · ③ b","① b · ② a · ③ a","① c · ② b · ③ c"],"a": 0}],"pD1": "In the first part of the water cycle, the sun heats the water in the ocean. ① The water in the air eventually comes together to form very large clouds, and wind then moves the clouds over land. When clouds finally meet cold air, the water comes down in the form of rain or snow. Some of this rainwater will stay on the land, but most of the water goes down into rivers and streams. Finally, it goes back to the oceans, where the process begins again.","pD2": "Have you ever heard the saying “raining frogs”? The people of Odzaci, Serbia were surprised on a June afternoon in 2005. They were expecting a storm, but frogs fell instead of rain. Weather scientists say this kind of weather is not uncommon. This happens when a tornado sucks up the frogs from water and lets go of the frogs as it starts to lose energy. In fact, it has happened with other animals, too.","written": [{"n": 12,"q": "How is rain and snow made?","m": "Rain and snow are made when the clouds meet cold air."},{"n": 14,"q": "What happened in Odzaci in 2005?","m": "Frogs fell from the sky."},{"n": 15,"q": "According to weather scientists, how did the frogs go up into the sky?","m": "A tornado sucked the frogs up."}],"unsc": {"n": 13,"scrambled": ["evaporates into","the","the air","warm","Then","water"],"correct": ["Then","the","warm","water","evaporates into","the air"]}},"Review Test 4 (Units 13-16)": {"bank": ["task","nearly","range","international","gain"],"fills": [{"t": "1. English is becoming a(n) ___ language.","a": "international"},{"t": "2. Today, ___ seven thousand languages spoken in the world.","a": "nearly"},{"t": "3. My ___ is to help the students find their classrooms.","a": "task"}],"mcB": [{"q": "4. People want to learn a second language in order to ___ their goals.","o": ["achieve","loan","pronounce"],"a": 0},{"q": "5. English has no word for “kimchi”; ___, the English language uses “kimchi.”","o": ["recently","perhaps","therefore"],"a": 2}],"p1": "There are many words that are taken from one language and used in another. ① They are called loanwords. One example is “bonsai.” ② The word came directly from Japanese to English. It was borrowed because English has no other word for it. ③ Therefore, the meaning of the word is the same in Japanese and English.","mcC": [{"q": "6. What is the passage mainly talking about?","o": ["Different words that have the same meaning","New words that are created in English","Words that are borrowed from another language"],"a": 2},{"q": "7. Which is NOT true about the passage?","o": ["“Bonsai” is a word only in English.","“Bonsai” is a Japanese word."," “Bonsai” means the same thing in English and Japanese."],"a": 0},{"q": "8. What is the best place for: “This word is Japanese.”?","o": ["①","②","③"],"a": 1}],"p2": "When people of different cultures can communicate, it leads to better understanding and a greater [g1] of living together peacefully. However, trying to decide on a common language has caused many [g2]. A man named Dr. Zamenhof believed it would be best for everyone to learn a new language. He created a new language called Esperanto. Unfortunately, it achieved only limited success. Today, Dr. Zamenhof’s goal is being met through computers and [g3] language programs.","gaps": [{"o": ["trade","chance","ballet"],"a": "chance"},{"o": ["solutions","communication","arguments"],"a": "arguments"},{"o": ["silk","final","universal"],"a": "universal"}],"mcD": [{"q": "9. What was Dr. Zamenhof’s goal?","o": ["People to speak many languages","People to exist together peacefully","People to have more arguments"],"a": 1},{"q": "10. What happened to Esperanto?","o": ["It was not very popular.","Everyone studied it.","It disappeared."],"a": 0},{"q": "11. What is the correct answer for each number? ① trade / chance / ballet ② solutions / communication / arguments ③ silk / final / universal","o": ["① a · ② c · ③ c","① b · ② a · ③ b","① c · ② b · ③ a"],"a": 0}],"pD1": "Greek is not a major international language today. ① But it once was, and it left a lasting influence on European languages. A long time ago, Greek was essential for people traveling along the Silk Road. Traders moved from Asia and Africa through Greece, which was the gate into Europe. Traders brought their stories with them. As these stories became popular, words from them began appearing in local languages.","pD2": "Learning a second language can help make communication easier. Choosing which foreign language to learn depends on what you hope to gain. Chinese is a language spoken by many people in the world, but it can be difficult to learn. English is also sometimes hard to learn because spelling and grammar is confusing. Spanish has a simpler structure which could make it a good choice.","written": [{"n": 12,"q": "Why did people travel through Greece?","m": "Greece was the gate into Europe."},{"n": 14,"q": "What should you think about when choosing which language to learn?","m": "You should think about what you hope to gain."},{"n": 15,"q": "Why is English difficult to learn?","m": "It has confusing spelling and grammar."}],"unsc": {"n": 13,"scrambled": ["not","is","language today","a major","Greek","international"],"correct": ["Greek","is","not","a major","international","language today"]}}};
+
+const testSelect = document.getElementById('testSelect');
+Object.keys(TESTS).forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;testSelect.appendChild(o);});
+document.getElementById('dateField').valueAsDate = new Date();
+
+function mcHTML(item){
+  return `<div class="mc" data-a="${item.a}"><div class="q">${item.q}</div><div class="opts">`+
+    item.o.map((op,i)=>`<button type="button" class="opt" data-i="${i}" onclick="pickOpt(this)">${String.fromCharCode(97+i)}. ${op}</button>`).join('')+
+    `</div></div>`;
+}
+function loadTest(){
+  const key = testSelect.value, content = document.getElementById('content');
+  document.getElementById('sharePanel').classList.remove('open');
+  if(!key){content.innerHTML=`<div class="placeholder"><div class="glyph">❖</div><p>Select a review test above to begin.</p></div>`;return;}
+  const T = TESTS[key];
+
+  const fillsHtml = T.fills.map(f=>`<div class="fill">${f.t.replace('___',
+    `<select class="fill-sel" data-a="${f.a}"><option value="">—</option>${T.bank.map(w=>`<option>${w}</option>`).join('')}</select>`)}</div>`).join('');
+
+  let p2 = T.p2;
+  T.gaps.forEach((g,i)=>{ p2 = p2.replace(`[g${i+1}]`,
+    `<span class="gap-slot"><select data-a="${g.a}"><option value="">(${i+1})</option>${g.o.map(o=>`<option>${o}</option>`).join('')}</select></span>`); });
+
+  content.innerHTML = `
+    <div class="unit-head"><span class="bar"></span><h2 class="unit-title">${key}</h2></div>
+    <div class="section-head">Vocabulary · A — Fill in the blanks (2 extra words)</div>
+    <div class="bank-display">${T.bank.map(w=>`<span class="bank-word">${w}</span>`).join('')}</div>
+    ${fillsHtml}
+    <div class="section-head">Vocabulary · B — Choose the correct answer</div>
+    ${T.mcB.map(mcHTML).join('')}
+    <div class="section-head">Comprehension · C — Read and choose</div>
+    <div class="passage-card">${T.p1}</div>
+    ${T.mcC.map(mcHTML).join('')}
+    <div class="section-head">Comprehension · 11 — Choose the correct word in the passage</div>
+    <div class="passage-card">${p2}</div>
+    <div class="section-head">D — Read and answer</div>
+    <div class="passage-card">${T.pD1}</div>
+    <div class="passage-card">${T.pD2}</div>
+    <div class="written"><div class="q">${T.written[0].n}. ${T.written[0].q}</div><input class="ans-input" placeholder="Type your answer…"><div class="model" hidden>Model: ${T.written[0].m}</div></div>
+    <div class="option-card" id="unscCard">
+      <div class="option-top"><div class="q" style="margin:0">${T.unsc.n}. Unscramble sentence ① — click chunks in order</div><div class="option-status" id="unscStatus">Build the sentence</div></div>
+      <div class="build-line" id="unscBuild"><span class="hint">Click chunks below in the correct order →</span></div>
+      <div class="bank" id="unscBank"></div>
+      <div class="model" hidden>Model: ${T.unsc.m}</div>
+    </div>
+    <div class="written"><div class="q">${T.written[1].n}. ${T.written[1].q}</div><input class="ans-input" placeholder="Type your answer…"><div class="model" hidden>Model: ${T.written[1].m}</div></div>
+    <div class="written"><div class="q">${T.written[2].n}. ${T.written[2].q}</div><input class="ans-input" placeholder="Type your answer…"><div class="model" hidden>Model: ${T.written[2].m}</div></div>
+    <div class="action-row">
+      <button class="btn btn-check" onclick="checkAnswers()">Check Answers</button>
+      <button class="btn btn-model" data-cmc-gated="toggleModels" onclick="if(window.CMC_IS_TEACHER){toggleModels()}else{cmcTeacherOnlyPrompt(this)}">Show Model Answers</button>
+      <button class="btn btn-share" onclick="shareWorksheet()">⤴ Share</button>
+      <button class="btn btn-print" onclick="printPDF()">⎙ Print / Save PDF</button>
+      <button class="btn btn-reset" onclick="loadTest()">Reset</button>
+    </div>
+    <div class="score-display" id="scoreDisplay"></div>`;
+
+  const bank = document.getElementById('unscBank');
+  T.unsc.scrambled.forEach((text,idx)=>{
+    const chip=document.createElement('span');
+    chip.className='chip'; chip.textContent=text; chip.dataset.orig=idx;
+    chip.onclick=()=>moveChip(chip);
+    bank.appendChild(chip);
+  });
+}
+function pickOpt(btn){
+  const mc=btn.closest('.mc');
+  mc.querySelectorAll('.opt').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel'); mc.dataset.sel=btn.dataset.i;
+}
+function moveChip(chip){
+  const bank=document.getElementById('unscBank'), build=document.getElementById('unscBuild');
+  if(chip.parentElement===bank){ const h=build.querySelector('.hint'); if(h)h.remove(); build.appendChild(chip); }
+  else{ bank.appendChild(chip); [...bank.children].sort((a,b)=>a.dataset.orig-b.dataset.orig).forEach(c=>bank.appendChild(c));
+        if(!build.querySelector('.chip')) build.innerHTML=`<span class="hint">Click chunks below in the correct order →</span>`; }
+  validateUnsc();
+}
+function validateUnsc(){
+  const T=TESTS[testSelect.value];
+  const placed=[...document.querySelectorAll('#unscBuild .chip')].map(c=>c.textContent);
+  const solved=document.getElementById('unscBank').children.length===0 &&
+    placed.length===T.unsc.correct.length && placed.every((t,i)=>t===T.unsc.correct[i]);
+  document.getElementById('unscCard').classList.toggle('solved',solved);
+  document.getElementById('unscStatus').textContent=solved?"✓ Sentence complete":"Build the sentence";
+  return solved;
+}
+function checkAnswers(){
+  let score=0, total=0;
+  document.querySelectorAll('.fill-sel, .gap-slot select').forEach(sel=>{
+    total++; sel.classList.remove('correct','incorrect');
+    if(sel.value && sel.value===sel.dataset.a){sel.classList.add('correct');score++;}
+    else if(sel.value){sel.classList.add('incorrect');}
+  });
+  document.querySelectorAll('.mc').forEach(mc=>{
+    total++; mc.classList.remove('correct','incorrect');
+    if(mc.dataset.sel!==undefined){ if(mc.dataset.sel===mc.dataset.a){mc.classList.add('correct');score++;} else mc.classList.add('incorrect'); }
+  });
+  total++; if(validateUnsc()) score++;
+  const disp=document.getElementById('scoreDisplay');
+  disp.style.display='block';
+  disp.style.color = score===total ? 'var(--success)' : 'var(--cyan-lt)';
+  disp.innerHTML = score===total ? `✓ Perfect! ${score}/${total} objective items correct.`
+                                 : `Score: ${score}/${total} objective items — written answers: compare with model answers.`;
+  /* CMC-FIRESTORE-POST — submit the review-test score (non-blocking). */
+  try{var _st=localStorage.getItem('cmc-student-token');var _sn=(window.CMC_NG?window.CMC_NG.get():localStorage.getItem('cmc-student-name'))||'';var _suid=localStorage.getItem('cmc-student-uid')||'';if(_st&&_sn){var _fs='https://firestore.googleapis.com/v1/projects/creative-minds-cambodia/databases/(default)/documents/drill_attempts';fetch(_fs,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_st},body:JSON.stringify({fields:{drillSlug:{stringValue:window.location.pathname.split('/').pop()},drillTitle:{stringValue:document.title.split('—')[0].trim()+(testSelect.value?' · '+testSelect.value:'')},drillSource:{stringValue:'rfc-create2'},studentName:{stringValue:_sn},studentUid:{stringValue:_suid},classId:{nullValue:null},scorePct:{integerValue:String(Math.round(score/total*100))},correctCount:{integerValue:String(score)},totalCount:{integerValue:String(total)},submittedAt:{timestampValue:new Date().toISOString()}}})}).catch(function(e){})}}catch(e){}
+}
+function toggleModels(){
+  const models=document.querySelectorAll('.model');
+  const show=[...models].some(m=>m.hidden);
+  models.forEach(m=>m.hidden=!show);
+  showToast(show?'Model answers revealed':'Model answers hidden');
+}
+/* ── Share & Print ── */
+function shareText(){
+  const name=document.getElementById('studentName').value.trim();
+  return `Reading Future Create 2 — Review Test (${testSelect.value||'all'})${name?' · '+name:''}`;
+}
+function shareWorksheet(){
+  if(navigator.share){navigator.share({title:'Reading Future Create 2 — Review Tests',text:shareText(),url:location.href}).catch(function(e){if(!e||e.name!=='AbortError'){document.getElementById('sharePanel').classList.add('open');}});return;}
+  document.getElementById('sharePanel').classList.toggle('open');
+}
+function copyLink(){
+  const url=location.href;
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>showToast('Link copied to clipboard'));}
+  else{const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();showToast('Link copied to clipboard');}
+}
+function shareEmail(){location.href=`mailto:?subject=${encodeURIComponent('Reading Future Create 2 — Review Tests')}&body=${encodeURIComponent(shareText()+'\n'+location.href)}`;}
+function shareWhatsApp(){window.open(`https://wa.me/?text=${encodeURIComponent(shareText()+' '+location.href)}`,'_blank');}
+function shareX(){window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText())}&url=${encodeURIComponent(location.href)}`,'_blank');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400);}
+function printPDF(){document.getElementById('sharePanel').classList.remove('open');showToast('In the dialog, choose “Save as PDF” as destination');setTimeout(()=>window.print(),400);}
+window.addEventListener('beforeprint',()=>document.getElementById('sharePanel').classList.remove('open'));
+</script>
+<script>
+/* ── Light / Dark Theme Toggle ── */
+(function(){
+  const btn = document.createElement('button');
+  btn.id = 'themeToggle'; btn.type = 'button';
+  btn.setAttribute('aria-label', 'Toggle light / dark theme');
+  btn.style.cssText = 'display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;cursor:pointer;font-family:Inter,sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.35);color:inherit;transition:all .25s;margin-left:auto';
+  btn.onmouseover = function(){ this.style.filter='brightness(1.1)'; this.style.transform='translateY(-1px)'; };
+  btn.onmouseout = function(){ this.style.filter=''; this.style.transform=''; };
+  const bar = document.querySelector('.topbar');
+  if (bar) bar.appendChild(btn);
+  else document.body.appendChild(btn);
+  function apply(theme){
+    document.body.classList.toggle('light', theme === 'light');
+    document.documentElement.style.colorScheme = theme;
+    btn.innerHTML = theme === 'light' ? '\u{1F319} Dark' : '\u{2600}\u{FE0F} Light';
+    try{ localStorage.setItem('cm-theme', theme); localStorage.setItem('cmc-theme', theme); }catch(e){}
+  }
+  let saved = 'dark';
+  try{ saved = localStorage.getItem('cmc-theme') || localStorage.getItem('cm-theme') || 'dark'; }catch(e){}
+  apply(saved);
+  try{window.addEventListener('storage',function(e){if(e.key==='cmc-theme'&&(e.newValue==='light'||e.newValue==='dark'))apply(e.newValue);});}catch(e){}
+  btn.onclick = ()=> apply(document.body.classList.contains('light') ? 'dark' : 'light');
+})();
+</script>
+<script>
+
+// CMC-ANSWER-GATE — gate answer keys for teachers only
+(function(){
+  /* Fail-closed: localStorage role is NEVER trusted (students could edit it).
+     Verified-teacher status is proven server-side by cmcVerifyTeacher(). */
+  window.CMC_IS_TEACHER = false;
+  
+  function gateButton(fnName) {
+    var btns = document.querySelectorAll('[onclick*="' + fnName + '"]');
+    btns.forEach(function(btn) {
+      if (btn.getAttribute('data-cmc-gated')) return; // already gated
+      btn.setAttribute('data-cmc-gated', fnName);
+      var orig = btn.getAttribute('onclick');
+      btn.setAttribute('onclick', 'if(window.CMC_IS_TEACHER){' + fnName + '()}else{cmcTeacherOnlyPrompt(this)}');
+      if (!window.CMC_IS_TEACHER) {
+        btn.style.opacity = '0.55';
+        btn.style.cursor = 'not-allowed';
+        btn.title = 'Teachers only — sign in with a school address (name@aii.edu.kh)';
+      }
+    });
+  }
+  
+  window.cmcTeacherOnlyPrompt = function(btn) {
+    var existing = document.getElementById('cmc-teacher-prompt');
+    if (existing) { existing.remove(); return; }
+    var p = document.createElement('div');
+    p.id = 'cmc-teacher-prompt';
+    p.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99996;max-width:420px;width:calc(100% - 32px);background:rgba(13,19,35,0.97);border:1px solid rgba(251,191,36,0.4);border-radius:14px;padding:24px;color:#f1f5f9;font-family:Inter,sans-serif;box-shadow:0 30px 90px rgba(0,0,0,0.65);backdrop-filter:blur(12px);';
+    p.innerHTML = '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span style="font-size:16px">\u{1F512}</span><strong style="font-size:14px;color:#fbbf24">Answer keys are reserved for teachers</strong></div><p style="font-size:12.5px;line-height:1.6;color:#cbd5e1;margin:0 0 12px">To reveal the key, sign in with a your school address — for example <code style=\"background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px\">name@aii.edu.kh</code>.</p><div style="display:flex;gap:8px;justify-content:flex-end"><a href=\"https://cmckhmer.github.io/Creative-Minds-/\" style=\"display:inline-flex;align-items:center;gap:6px;background:linear-gradient(90deg,#fbbf24,#fcd34d);color:#041018;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none\">Sign in as teacher \u2192</a><button onclick=\"this.parentElement.parentElement.remove()\" style=\"background:transparent;border:1px solid rgba(255,255,255,0.1);color:#94a3b8;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer\">Close</button></div>';
+    document.body.appendChild(p);
+  };
+  
+  document.addEventListener('DOMContentLoaded', function() {
+    // Gate Show Key buttons
+    gateButton('showKey');
+    // Gate Show Model Answers buttons
+    gateButton('toggleModels');
+  });
+})();
+
+
+// CMC-ANSWER-HIDE — hide per-question correct/incorrect marks for students
+(function(){
+  /* Teachers keep full feedback — but only once cmcVerifyTeacher() has
+     upgraded the flag server-side; checked again at grading time. */
+  // Override the visual feedback: after checkAnswers runs, the page
+  // shows .correct / .incorrect classes on options + question cards.
+  // For students, we strip those classes so they only see the total score,
+  // not which specific answers were right/wrong.
+  var origCheck = window.checkAnswers;
+  if (typeof origCheck === 'function') {
+    window.checkAnswers = function() {
+      origCheck.apply(this, arguments);
+      if (window.CMC_IS_TEACHER) return; // verified teacher — keep per-question feedback
+      // Remove per-question visual feedback for students
+      setTimeout(function() {
+        document.querySelectorAll('.option.correct-opt, .option.wrong-opt, .dblane.correct, .dblane.incorrect, .gap-slot select.correct, .gap-slot select.incorrect, .mc.correct, .mc.incorrect, .fill select.correct, .fill select.incorrect, .question-card.correct-answer, .question-card.wrong-answer, .q-explanation.show').forEach(function(el) {
+          el.classList.remove('correct-opt', 'wrong-opt', 'correct', 'incorrect', 'correct-answer', 'wrong-answer', 'show');
+        });
+        // Also hide any explanation panels
+        document.querySelectorAll('.q-explanation').forEach(function(el) {
+          el.style.display = 'none';
+        });
+      }, 100);
+    };
+  }
+})();
+
+</script>
+<!-- CMC Simple Print (auto-generated; see scripts/print-simple/) -->
+<script id="cmcPrintSimpleJs">
+window.CMC_PRINT_CONFIG={family:'reviewtest',data:'TESTS',sel:'testSelect',book:'Reading Future Create 2',sheetTitle:'Review Tests'};
+/* ============================================================
+   CMC Simple Print — engine shared by every Creative Minds live
+   worksheet (Kid 6 / 7 / 11 sheets + online homework pages).
+
+   WHAT IT DOES
+   The interactive page keeps its live look on screen. The moment
+   the page is printed or saved as PDF — the on-page
+   "Print / Save PDF" button, Ctrl/Cmd+P, or the browser menu —
+   the `beforeprint` event builds a plain, paper-friendly version
+   of the current unit (or the whole pack when no unit is
+   selected) into a hidden `#cmcPrintSheet` node, and the print
+   CSS shows ONLY that node: no dark theme, no buttons, no
+   banners or QR codes — just title, name/date line, questions
+   and writing lines. `afterprint` removes the sheet again.
+
+   The builder for each worksheet family is chosen by
+   window.CMC_PRINT_CONFIG.family, injected per file:
+     dictation  — UNITS { track, text [n] blanks, ans }
+     wordlist   — WORDS/wordData { unit: [{w|word, p|pos, d|def, s|sent}] }
+     unscramble — UNITS { passage [1-4], options A–D scrambled, answers }
+     unittest1  — Reading Future Change 1 unit tests (T array)
+     unittest2  — Reading Future Connect 2 unit tests (UNITS object)
+     reviewtest — Create 2 review tests (TESTS object)
+     homework   — Kid 11 online homework pages (static DOM)
+   ============================================================ */
+(function () {
+  'use strict';
+  if (window.__cmcPrintSimpleLoaded) return;
+  window.__cmcPrintSimpleLoaded = true;
+
+  var CFG = window.CMC_PRINT_CONFIG || {};
+
+  /* ---------- small helpers ---------- */
+  /* Emoji & symbol ranges stripped from printed text (they turn into
+     empty boxes on paper). Circled digits ①–④ (U+2460+) are KEPT —
+     the unscramble/reading passages use them as gap markers. */
+  var EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE00}-\u{FE0F}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}]/gu;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* Plain text for the sheet: escaped + emoji-free. */
+  function txt(s) { return esc(String(s == null ? '' : s).replace(EMOJI_RE, '')); }
+
+  /* Data objects are declared with top-level `const` in each worksheet,
+     so they are NOT on `window`. Indirect eval resolves them through the
+     shared global lexical scope (works for const/let/var alike). */
+  function gvar(name) {
+    if (!name) return null;
+    try { return (0, eval)('(' + name + ')'); } catch (e) { return null; }
+  }
+
+  function selectedKey() {
+    if (!CFG.sel) return '';
+    var s = document.getElementById(CFG.sel);
+    return s ? String(s.value || '') : '';
+  }
+  function entries(data) {
+    return Object.keys(data).map(function (k) { return [k, data[k]]; });
+  }
+  function today() {
+    try { return new Date().toLocaleDateString('en-GB'); } catch (e) { return ''; }
+  }
+
+  /* ---------- sheet building blocks ---------- */
+  function banner() {
+    var b = document.querySelector('.aii-banner img');
+    return b ? '<div class="cps-banner"><img src="' + esc(b.getAttribute('src')) + '"></div>' : '';
+  }
+  function idRow(scoreLabel) {
+    var f =
+      '<div class="f"><b>Name:</b><span class="v"></span></div>' +
+      '<div class="f"><b>Date:</b><span class="v"></span></div>' +
+      '<div class="f"><b>Class:</b><span class="v"></span></div>';
+    if (scoreLabel) f += '<div class="f"><b>' + txt(scoreLabel) + ':</b><span class="v"></span></div>';
+    return '<div class="cps-idrow">' + f + '</div>';
+  }
+  function docHead() {
+    return banner() +
+      '<div class="cps-doctitle">' + txt(CFG.sheetTitle || 'Worksheet') + '</div>' +
+      '<div class="cps-sub"><span>Creative Minds Network' + (CFG.book ? ' · ' + txt(CFG.book) : '') + '</span>' +
+      '<span>Print edition · ' + today() + '</span></div>';
+  }
+  function unitHead(label, sub, instr) {
+    return '<div class="cps-utitle">' + txt(label) + '</div>' +
+      (sub ? '<div class="cps-track">' + txt(sub) + '</div>' : '') +
+      (instr ? '<div class="cps-instr">' + txt(instr) + '</div>' : '');
+  }
+  function foot() {
+    return '<div class="cps-foot">' + txt(CFG.book || '') + ' · ' + txt(CFG.sheetTitle || '') +
+      ' — printed from Creative Minds Network</div>';
+  }
+  function sheet(inner) { return '<div class="cps-wrap">' + inner + '</div>'; }
+
+  /* One-line notice sheet (guests, locked homework). */
+  function noticeSheet(msg) {
+    return sheet(docHead() +
+      '<div class="cps-utitle">' + txt(CFG.sheetTitle || 'Worksheet') + '</div>' +
+      '<div class="cps-read">' + txt(msg) + '</div>' + foot());
+  }
+  function mount(html) {
+    var sh = document.getElementById('cmcPrintSheet');
+    if (!sh) {
+      sh = document.createElement('div');
+      sh.id = 'cmcPrintSheet';
+      document.body.appendChild(sh);
+    }
+    sh.innerHTML = html;
+    return true;
+  }
+
+  function gapSpan(n, cls) {
+    return '<span class="cps-gap"><span class="gn">(' + n + ')</span>' +
+      '<span class="ln' + (cls ? ' ' + cls : '') + '"></span></span>';
+  }
+  /* Escape text, then turn its [1] [2] … markers into numbered blanks.
+     `longAt(i)` returns truthy when blank i should print extra wide. */
+  function passageGaps(text, longAt, blankHtml) {
+    return txt(text).replace(/\[(\d+)\]/g, function (m, n) {
+      var i = parseInt(n, 10);
+      return blankHtml(n, longAt && longAt(i));
+    });
+  }
+  function wl(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) s += '<div class="wl"></div>';
+    return '<div class="cps-lines">' + s + '</div>';
+  }
+  function mcItem(m) {
+    var h = '<div class="cps-item">' + txt(m.q) + ' <span class="cps-box"></span></div>';
+    (m.o || []).forEach(function (o, k) {
+      h += '<div class="o">' + String.fromCharCode(97 + k) + '. ' + txt(o) + '</div>';
+    });
+    return h;
+  }
+  /* Review-test gap sentences: [g1] [g2] … become blanks with their own
+     word choices printed in small type right after the blank. */
+  function gapInPassage(T) {
+    return function (m, tag) {
+      var i = parseInt(tag.slice(1), 10) - 1;
+      var gg = (T.gaps || [])[i];
+      return '<span class="cps-blank"></span>' +
+        (gg ? ' <span class="cps-note">(' + (gg.o || []).map(txt).join(' / ') + ')</span>' : '');
+    };
+  }
+  /* Fill-in sentence: "___" (3+ underscores) becomes a blank. */
+  function fillBlank(t) {
+    var parts = String(t).split(/_{3,}/);
+    if (parts.length === 1) return txt(t) + ' <span class="cps-blank"></span>';
+    var h = txt(parts[0]) + '<span class="cps-blank"></span>';
+    for (var i = 1; i < parts.length; i++) h += (parts[i] ? txt(parts[i]) : '') + (i < parts.length - 1 ? '<span class="cps-blank"></span>' : '');
+    return h;
+  }
+  /* Serialized inline HTML whitelist: text + b/strong/i/em/br only;
+     highlighted vocab (.hl) becomes bold. Used by the homework DOM builder. */
+  function inlineHTML(node) {
+    var clone = node.cloneNode(true);
+    clone.querySelectorAll('select,input,textarea,button,small,.fb').forEach(function (x) { x.remove(); });
+    clone.querySelectorAll('span.hl').forEach(function (s) {
+      var b = document.createElement('b');
+      while (s.firstChild) b.appendChild(s.firstChild);
+      s.replaceWith(b);
+    });
+    function walk(n) {
+      var out = '';
+      n.childNodes.forEach(function (c) {
+        if (c.nodeType === 3) { out += esc(c.nodeValue); }
+        else if (c.nodeType === 1) {
+          if (c.tagName === 'BR') { out += '<br>'; return; }
+          var inner = walk(c);
+          if (c.tagName === 'B' || c.tagName === 'STRONG') out += '<b>' + inner + '</b>';
+          else if (c.tagName === 'I' || c.tagName === 'EM') out += '<i>' + inner + '</i>';
+          else out += inner;
+        }
+      });
+      return out;
+    }
+    return walk(clone).replace(EMOJI_RE, '');
+  }
+  function secHead(sec) {
+    var head = sec.querySelector('.task-head');
+    if (!head) return '';
+    var n = head.querySelector('.tnum'), t = head.querySelector('h2'), p = head.querySelector('.pts');
+    return '<div class="cps-sec">' + (n ? txt(n.textContent) + ' ' : '') + txt(t ? t.textContent : '') +
+      (p ? ' <span class="cps-note">(' + txt(p.textContent) + ')</span>' : '') + '</div>';
+  }
+
+  /* ============ FAMILY BUILDERS ============ */
+
+  /* Dictation — UNITS { track, text, ans } (Kid 6 / 7 / 11). */
+  function bDictation() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var u = en[1];
+      var blanks = (String(u.text).match(/\[\d+\]/g) || []).length;
+      var longAt = function (n) {
+        var a = (u.ans && u.ans[n - 1]) || '';
+        return String(a).charAt(0) === '*';
+      };
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], 'Audio track: ' + txt(u.track || '—') + ' · ' + blanks + ' blanks',
+          'Listen to the audio track and write the missing word on each numbered blank. Spelling counts.') +
+        '<div class="cps-pass">' + passageGaps(u.text, longAt, function (n, long) {
+          return gapSpan(n, long ? 'long' : '');
+        }) + '</div>' +
+        '<div class="cps-score">Score: <span class="v"></span> / ' + blanks + '</div>' +
+        '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Word list — WORDS / wordData { unit: [{w|word, p|pos, d|def, s|sent}] }. */
+  function bWordlist() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var words = en[1] || [];
+      var rows = words.map(function (it, i) {
+        return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + txt(it.w || it.word) + '</b></td>' +
+          '<td class="c">' + txt(it.p || it.pos) + '</td><td>' + txt(it.d || it.def) + '</td>' +
+          '<td>' + txt(it.s || it.sent) + '</td></tr>';
+      }).join('');
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], words.length + ' words',
+          'Study list — cover the Meaning and Example columns to quiz yourself.') +
+        '<table class="cps-table"><thead><tr><th>#</th><th>Word</th><th>Type</th><th>Meaning</th><th>Example</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unscramble — UNITS { passage, options A–D { scrambled }, answers }. */
+  function bUnscramble() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var CIRCLED = { 1: '\u2460', 2: '\u2461', 3: '\u2462', 4: '\u2463' };
+    var out = docHead() + idRow('Score  __ / 8');
+    list.forEach(function (en) {
+      var u = en[1], p1 = '';
+      ['A', 'B', 'C', 'D'].forEach(function (L) {
+        var o = u.options && u.options[L];
+        if (!o) return;
+        p1 += '<div class="cps-item"><span class="n">' + L + '.</span>' +
+          '<span class="cps-chips">[ ' + (o.scrambled || []).map(txt).join('  /  ') + ' ]</span>' +
+          wl(2) + '</div>';
+      });
+      var p2 = passageGaps(u.passage, null, function (n) {
+        return '<span class="cps-gap"><span class="gn">' + (CIRCLED[n] || n) + '</span>' +
+          '<span class="ln short"></span></span>';
+      });
+      out += '<div class="cps-unit">' +
+        unitHead(en[0], null,
+          'Rebuild each sentence in the correct order and write it on the lines. Then write the letter (A–D) of each finished sentence in its matching gap in the passage.') +
+        '<div class="cps-sec">Part 1 · Rebuild the sentences</div>' + p1 +
+        '<div class="cps-sec">Part 2 · The passage — write A, B, C or D in each gap</div>' +
+        '<div class="cps-read">' + p2 + '</div></div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unit test, Reading Future Change 1 (rfc1) — T array of
+     { t, ab[], a[[sentence, key]], bt: 'm'|'s', b, p, cq[[q,a,b,c,key]] }. */
+  function bUnitTest1() {
+    var T = gvar(CFG.data); if (!T) return '';
+    var key = selectedKey();
+    var list = (key !== '' && T[key]) ? [[T[key].t, T[key]]] : T.map(function (u) { return [u.t, u]; });
+    if (!list.length) return '';
+    var out = docHead() + idRow('Score  __ / 15');
+    list.forEach(function (en) {
+      var u = en[1], h = '';
+      h += '<div class="cps-sec">A · Fill in the blank <span class="cps-note">(two words are not used)</span></div>';
+      h += '<div class="cps-bank">' + (u.ab || []).map(txt).join(' · ') + '</div>';
+      (u.a || []).forEach(function (q, j) {
+        var parts = String(q[0]).split('___');
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + txt(parts[0]) +
+          '<span class="cps-blank"></span>' + (parts[1] ? txt(parts[1]) : '') + '</div>';
+      });
+      if (u.bt === 'm') {
+        h += '<div class="cps-sec">B · Match the sentences — write the letter</div>';
+        var sh = [2, 3, 4, 0, 1];
+        h += '<table class="cps-match">';
+        (u.b || []).forEach(function (pr, j) {
+          h += '<tr><td><b>' + (j + 1) + '.</b> ' + txt(pr[0]) + ' <span class="cps-box"></span></td>' +
+            '<td><b>' + String.fromCharCode(65 + j) + '.</b> ' + txt(u.b[sh[j]][1]) + '</td></tr>';
+        });
+        h += '</table>';
+      } else {
+        h += '<div class="cps-sec">B · Unscramble the sentences</div>';
+        (u.b || []).forEach(function (it, j) {
+          h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' +
+            '<span class="cps-chips">[ ' + (it[0] || []).map(txt).join('  /  ') + ' ]</span>' + wl(2) + '</div>';
+        });
+      }
+      h += '<div class="cps-sec">C · Reading comprehension — circle the best answer</div>';
+      h += '<div class="cps-read">' + txt(u.p) + '</div>';
+      (u.cq || []).forEach(function (q, j) {
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + txt(q[0]) + ' <span class="cps-box"></span></div>';
+        ['a', 'b', 'c'].forEach(function (L, k) { h += '<div class="o">' + L + '. ' + txt(q[k + 1]) + '</div>'; });
+      });
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks and in the boxes.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Unit test, Reading Future Connect 2 (rfc2) — UNITS object of
+     { A[{s,a}], B{mode:'match',pairs}|{mode:'unscramble',chunks}, P, C[{q,o,a}] }. */
+  function bUnitTest2() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow('Score  __ / 15');
+    list.forEach(function (en) {
+      var u = en[1], h = '';
+      var bank = (u.A || []).map(function (x) { return x.a; });
+      h += '<div class="cps-sec">A · Fill in the blank — words from the box</div>';
+      h += '<div class="cps-bank">' + bank.map(txt).join(' · ') + '</div>';
+      (u.A || []).forEach(function (it, j) {
+        h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' + fillBlank(it.s) + '</div>';
+      });
+      if (u.B && u.B.mode === 'match') {
+        h += '<div class="cps-sec">B · Match the sentences — write the letter</div>';
+        var rights = (u.B.pairs || []).map(function (p) { return p.r; });
+        var shuf = rights.slice(2).concat(rights.slice(0, 2));
+        h += '<table class="cps-match">';
+        (u.B.pairs || []).forEach(function (p, i) {
+          h += '<tr><td><b>' + (i + 1) + '.</b> ' + txt(p.l) + ' <span class="cps-box"></span></td>' +
+            '<td><b>' + String.fromCharCode(65 + i) + '.</b> ' + txt(shuf[i]) + '</td></tr>';
+        });
+        h += '</table>';
+      } else if (u.B) {
+        h += '<div class="cps-sec">B · Unscramble the sentences</div>';
+        (u.B.chunks || []).forEach(function (ch, j) {
+          h += '<div class="cps-item"><span class="n">' + (j + 1) + '.</span>' +
+            '<span class="cps-chips">[ ' + ch.map(txt).join('  /  ') + ' ]</span>' + wl(2) + '</div>';
+        });
+      }
+      h += '<div class="cps-sec">C · Reading comprehension — circle the best answer</div>';
+      h += '<div class="cps-read">' + txt(u.P) + '</div>';
+      (u.C || []).forEach(function (q) { h += mcItem(q); });
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks and in the boxes.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Review tests (rfc-create2) — TESTS { bank, fills, mcB, p1, mcC, p2, gaps,
+     pD1, pD2, written, unsc }. Fields render defensively (missing = skipped). */
+  function bReviewTest() {
+    var data = gvar(CFG.data); if (!data) return '';
+    var key = selectedKey();
+    var list = key && data[key] ? [[key, data[key]]] : entries(data);
+    if (!list.length) return '';
+    var out = docHead() + idRow();
+    list.forEach(function (en) {
+      var T = en[1], h = '';
+      if (T.bank) {
+        h += '<div class="cps-sec">Part 1 · Vocabulary</div>';
+        h += '<div class="cps-bank">' + T.bank.map(txt).join(' · ') + '</div>';
+        (T.fills || []).forEach(function (f) { h += '<div class="cps-item">' + fillBlank(f.t) + '</div>'; });
+      }
+      if (T.mcB && T.mcB.length) {
+        h += '<div class="cps-sec">Part 2 · Multiple choice — circle the best answer</div>';
+        T.mcB.forEach(function (m) { h += mcItem(m); });
+      }
+      if (T.p1) {
+        h += '<div class="cps-read">' + txt(T.p1) + '</div>';
+        (T.mcC || []).forEach(function (m) { h += mcItem(m); });
+      }
+      if (T.p2) {
+        h += '<div class="cps-read">' + txt(T.p2).replace(/\[(g\d+)\]/g, gapInPassage(T)) + '</div>';
+      }
+      if (T.pD1 || T.pD2 || T.written || T.unsc) {
+        h += '<div class="cps-sec">Part 3 · Written answers</div>';
+        if (T.pD1) h += '<div class="cps-read">' + txt(T.pD1) + '</div>';
+        if (T.pD2) h += '<div class="cps-read">' + txt(T.pD2) + '</div>';
+        (T.written || []).forEach(function (w) {
+          h += '<div class="cps-item"><span class="n">' + txt(w.n) + '.</span>' + txt(w.q) + '</div>' + wl(2);
+        });
+        if (T.unsc) {
+          h += '<div class="cps-item"><span class="n">' + txt(T.unsc.n) + '.</span> Rebuild the sentence: ' +
+            '<span class="cps-chips">[ ' + (T.unsc.scrambled || []).map(txt).join('  /  ') + ' ]</span></div>' + wl(2);
+        }
+      }
+      out += '<div class="cps-unit">' + unitHead(en[0], null,
+        'Write your answers on the blanks, in the boxes, or on the lines.') + h + '</div>';
+    });
+    return sheet(out + foot());
+  }
+
+  /* Kid 11 online homework pages — static DOM, one <main.assignment> per
+     homework (tabs 01/02/03); the ACTIVE one prints as the paper version. */
+  function bHomework() {
+    var main = document.querySelector('main.assignment:not([hidden])');
+    if (!main) return '';
+    /* Homework locked or still resolving (share state not in yet)? Print
+       the notice, not the paper — unshared homework must not leak to
+       students on paper either. */
+    var rootCls = document.documentElement.classList;
+    var gate = document.getElementById('hwGate');
+    if (rootCls.contains('hw-pending') || (gate && window.getComputedStyle(gate).display !== 'none')) {
+      return noticeSheet('This homework is not open yet. Ask your teacher to share it from the Kid 11 card on the CMC homepage, then print again.');
+    }
+    var hero = main.querySelector('.hero');
+    var kick = hero ? hero.querySelector('.kicker') : null;
+    var h1 = hero ? hero.querySelector('h1') : null;
+    var brief = hero ? hero.querySelector('.brief') : null;
+    var meta = hero ? hero.querySelectorAll('.meta input') : [];
+    var nameV = meta[0] ? String(meta[0].value || '') : '';
+    var dateV = meta[1] ? String(meta[1].value || '') : '';
+    var out = docHead() +
+      '<div class="cps-utitle">' + txt(CFG.sheetTitle || 'Online homework') +
+      (kick ? ' — ' + txt(kick.textContent) : '') + '</div>';
+    if (h1) out += '<div class="cps-track"><b>' + txt(h1.textContent) + '</b>' +
+      (brief ? '<br>' + txt(brief.textContent) : '') + '</div>';
+    out += '<div class="cps-idrow">' +
+      '<div class="f"><b>Name:</b><span class="v">' + esc(nameV) + '</span></div>' +
+      '<div class="f"><b>Date:</b><span class="v">' + esc(dateV) + '</span></div>' +
+      '<div class="f"><b>Score:</b><span class="v"></span></div></div>';
+
+    var pas = main.querySelector('details.passage');
+    if (pas) {
+      var sum = pas.querySelector('summary');
+      out += '<div class="cps-sec">' + (sum ? txt(sum.textContent) : 'Reading passage') + '</div>';
+      pas.querySelectorAll('p').forEach(function (p) { out += '<div class="cps-read">' + inlineHTML(p) + '</div>'; });
+    }
+
+    main.querySelectorAll('section.task').forEach(function (sec) {
+      if (sec.classList.contains('results')) return;
+      if (sec.classList.contains('write-task')) {
+        out += secHead(sec);
+        var hint = sec.querySelector('p.hint');
+        if (hint) out += '<div class="cps-instr">' + txt(hint.textContent) + '</div>';
+        sec.querySelectorAll('.client').forEach(function (c) {
+          out += '<div class="cps-read">' + inlineHTML(c) + '</div>';
+        });
+        out += wl(6);
+        return;
+      }
+      out += secHead(sec);
+      var hint2 = sec.querySelector('p.hint');
+      if (hint2) out += '<div class="cps-instr">' + txt(hint2.textContent) + '</div>';
+      var bank = sec.querySelector('.bank');
+      if (bank) {
+        var words = [];
+        bank.querySelectorAll('span').forEach(function (s) { words.push(s.textContent); });
+        out += '<div class="cps-bank">' + words.map(txt).join(' · ') + '</div>';
+      }
+      /* Matching legend: when every select in the section offers the SAME
+         option list (word meanings, suffix matching), print that list once
+         as a lettered legend and give each item a small answer box. */
+      var sels = Array.prototype.slice.call(sec.querySelectorAll('.g-item select'));
+      var same = false;
+      if (sels.length) {
+        var sig = Array.prototype.map.call(sels[0].options, function (o) {
+          return (o.getAttribute('value') || '') + '|' + o.textContent;
+        }).join('\u0001');
+        same = sels.every(function (s) {
+          return Array.prototype.map.call(s.options, function (o) {
+            return (o.getAttribute('value') || '') + '|' + o.textContent;
+          }).join('\u0001') === sig;
+        });
+        if (same) {
+          out += '<div class="cps-legend">';
+          sels[0].querySelectorAll('option').forEach(function (o) {
+            var v = o.getAttribute('value') || '';
+            if (!v) return;
+            out += '<div><b>' + txt(v) + '.</b> ' + txt(o.textContent.replace(/^[a-z]\.\s*/, '')) + '</div>';
+          });
+          out += '</div>';
+        }
+      }
+      sec.querySelectorAll('.g-item').forEach(function (g) {
+        var q = g.matches('.q') ? g.querySelector('p') : null;
+        if (q) {
+          out += '<div class="cps-item">' + inlineHTML(q) + ' <span class="cps-box"></span></div>';
+          var opts = Array.prototype.slice.call(g.querySelectorAll('.opts .opt'));
+          if (opts.length === 2 && /true/i.test(opts[0].textContent) && /false/i.test(opts[1].textContent)) {
+            out += '<div class="o cps-tf">( circle one )&nbsp;&nbsp; T&nbsp; /&nbsp; F</div>';
+          } else {
+            opts.forEach(function (o, i) {
+              out += '<div class="o">' + String.fromCharCode(97 + i) + '. ' + txt(o.textContent) + '</div>';
+            });
+          }
+          return;
+        }
+        var lab = g.querySelector('label');
+        if (!lab) return;
+        if (g.querySelector('select')) {
+          out += '<div class="cps-item">' + inlineHTML(lab) + ' <span class="cps-box"></span></div>';
+        } else if (g.querySelector('input[type="text"]')) {
+          out += '<div class="cps-item">' + inlineHTML(lab) + ' <span class="cps-blank"></span></div>';
+        }
+      });
+    });
+    return sheet(out + foot());
+  }
+
+  var BUILDERS = {
+    dictation: bDictation,
+    wordlist: bWordlist,
+    unscramble: bUnscramble,
+    unittest1: bUnitTest1,
+    unittest2: bUnitTest2,
+    reviewtest: bReviewTest,
+    homework: bHomework
+  };
+
+  function build() {
+    try {
+      var f = BUILDERS[CFG.family];
+      if (!f) return false;
+      /* Owner policy (cmc-auth-gate.js): guests cannot print or download.
+         While the account-gate overlay is up, print a one-line notice
+         instead of the paper — the button and Ctrl/Cmd+P are already
+         blocked for guests, this covers the browser-menu path too. */
+      if (document.documentElement.getAttribute('data-cmc-gate')) {
+        return mount(noticeSheet('Printing needs a free CMC account — sign up or sign in, then print this worksheet or save it as PDF.'));
+      }
+      var html = f();
+      if (!html) return false;
+      return mount(html);
+    } catch (e) {
+      if (window.console && console.warn) console.warn('CMC simple print failed:', e);
+      return false;
+    }
+  }
+
+  /* Any print path — on-page button, Ctrl/Cmd+P, browser menu — gets the
+     simple sheet. afterprint removes it so the live page is untouched. */
+  window.addEventListener('beforeprint', build);
+  window.addEventListener('afterprint', function () {
+    var sh = document.getElementById('cmcPrintSheet');
+    if (sh && sh.parentNode) sh.parentNode.removeChild(sh);
+  });
+
+  /* Manual access for debugging / preview: window.CMCPrintSimple.build() */
+  window.CMCPrintSimple = { build: build };
+})();
+
+</script>
+</body>
+</html>
+

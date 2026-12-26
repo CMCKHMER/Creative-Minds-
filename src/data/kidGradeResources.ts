@@ -609,13 +609,67 @@ const kid12Resources: KidGradeMaterial[] = [
   },
 ];
 
+// Kid 10 — Reading Future Create 2 worksheets, served from public/rfc-create2/.
+// Same self-contained pattern as Kid 9 (rfc-create1): embedded data, inline
+// scripts only, back-to-CMC chrome, teacher-gated keys, share/print, and
+// drill_attempts submissions under the rfc-create2 source.
+const kid10Resources: KidGradeMaterial[] = [
+  {
+    id: 'kid-10-rfc2-syllabus',
+    title: 'Reading Future Create 2 · Course Syllabus',
+    kind: 'Course syllabus',
+    description: 'Publisher course syllabus PDF for Reading Future Create 2 (16 units). Opens the preserved PDF shipped with this site.',
+    href: './rfc-create2/kid10-reading-future-create-2-syllabus.pdf',
+  },
+  {
+    id: 'kid-10-rfc2-word-list',
+    title: 'Reading Future Create 2 · Word List',
+    kind: 'Vocabulary list',
+    description: 'Interactive vocabulary reference for all 16 units — parts of speech, definitions and sample sentences. Select a unit and review on screen or print.',
+    href: './rfc-create2/word-list.html',
+    units: 16,
+  },
+  {
+    id: 'kid-10-rfc2-dictation',
+    title: 'Reading Future Create 2 · Dictation Sheet',
+    kind: 'Dictation worksheet',
+    description: 'Play the unit audio track and fill all 20 blanks. Spelling-tolerant, multi-word aware, auto-scored, with a teacher key and print/PDF. 16 units.',
+    href: './rfc-create2/dictation.html',
+    units: 16,
+  },
+  {
+    id: 'kid-10-rfc2-unscramble',
+    title: 'Reading Future Create 2 · Unscramble Sheet',
+    kind: 'Unscramble sheet',
+    description: 'Rebuild scrambled sentences A–D from word chunks and place each one in the correct gap ①–④ of the passage. Auto-graded with instant feedback. 16 units.',
+    href: './rfc-create2/unscramble.html',
+    units: 16,
+  },
+  {
+    id: 'kid-10-rfc2-unit-test',
+    title: 'Reading Future Create 2 · Unit Test',
+    kind: 'Review test',
+    description: 'Full unit tests across 16 units: Section A word bank (two words not used), Section B match or unscramble, Section C reading comprehension. Auto-graded against the publisher answer key.',
+    href: './rfc-create2/unit-test.html',
+    units: 16,
+  },
+  {
+    id: 'kid-10-rfc2-review-tests',
+    title: 'Reading Future Create 2 · Review Tests 1–4',
+    kind: 'Review test',
+    description: 'Four interactive review tests across Units 1–16: vocabulary word bank, multiple choice, cloze gaps, sentence unscramble and written responses with model answers. Auto-graded.',
+    href: './rfc-create2/review-tests.html',
+    units: 4,
+  },
+];
+
 const kidGradeResources = ([
   plannedGrade(5),
   { grade: 6, status: 'available', materials: kid6Resources },
   { grade: 7, status: 'available', materials: kid7Resources },
   { grade: 8, status: 'available', materials: kid8Resources },
   { grade: 9, status: 'available', materials: kid9Resources },
-  plannedGrade(10),
+  { grade: 10, status: 'available', materials: kid10Resources },
   { grade: 11, status: 'available', materials: kid11Resources },
   { grade: 12, status: 'available', materials: kid12Resources },
 ].sort((a, b) => a.grade - b.grade)) as KidGradeResource[];
