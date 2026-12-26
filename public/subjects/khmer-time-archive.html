@@ -214,6 +214,12 @@
     .badge-legend { background: rgba(168, 85, 247, 0.16); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.45); }
     html[data-theme="light"] .badge-debated { color: #9a3e22; }
     html[data-theme="light"] .badge-legend { color: #6b21a8; }
+    /* Audit R1 (WCAG): badge-record cyan and badge-reconstruction gold rely on the
+       dark-palette accents; on the light cream page the gold measures 3.99:1 at the
+       9px label size. #945728 = 4.61:1 on #f4efe4 and on the gold chip composite;
+       #0e7490 = 4.67:1 locks in the passing cyan. Dark theme is unchanged. */
+    html[data-theme="light"] .badge-record { color: #0e7490; border-color: rgba(14, 116, 144, 0.45); }
+    html[data-theme="light"] .badge-reconstruction { color: #945728; border-color: rgba(148, 87, 40, 0.45); }
 
     /* Interactive ESL Vocabulary Terms */
     .vocab-term {
@@ -277,6 +283,22 @@
     }
     .mobile-era-nav::-webkit-scrollbar, nav[aria-label*="local timeline"]::-webkit-scrollbar { display: none; }
     .mobile-nav-btn { flex: 0 0 auto; padding-inline: 0.8rem !important; font-size: 10px !important; }
+    /* Audit R3 (responsive): the header's top row (home/archive links, brand, 3D map,
+       theme and guide controls) measured 520px of intrinsic width against a 390px
+       viewport, stretching the whole page horizontally. On phones the row scrolls in
+       its own lane — same pattern as .mobile-era-nav below — so the page itself stops
+       side-scrolling and every control stays reachable. */
+    @media (max-width: 767px) {
+      header.archive-glass > div:first-child {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        touch-action: pan-x;
+      }
+      header.archive-glass > div:first-child::-webkit-scrollbar { display: none; }
+      header.archive-glass > div:first-child > * { flex: 0 0 auto; }
+    }
     .spatial-date-bar, .spatial-site-chips {
       display: flex;
       flex-wrap: wrap;

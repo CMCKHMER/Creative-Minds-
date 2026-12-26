@@ -21,7 +21,11 @@
   --ink-0:#0e0c09; --ink-1:#16130f; --ink-2:#1e1a14; --ink-3:#2b251c;
   --line:rgba(233,225,207,.14); --line-strong:rgba(233,225,207,.3);
   --paper:#e9e1cf; --paper-dim:#c9bfa9;
-  --white:#f1ece2; --warm-gray:#9d9486; --mute:#7a7265;
+  --white:#f1ece2; --warm-gray:#9d9486;
+  /* --mute raised for WCAG AA: #7a7265 measured 4.11/3.90/3.65 on --ink-0/1/2 (fails
+     normal text at the .7-.85rem sizes it is used at). #8b8465 measures 5.20/4.93/4.61
+     and keeps the same warm-gray hue. Audit R2, computed against the live palette. */
+  --mute:#8b8465;
   --red:#8a2a22; --red-soft:#a8493d; --red-deep:#5c1d17;
   --bronze:#a9865a; --bronze-soft:#c3a377;
   --gold:#c9a15a; --green:#7c8f5a;
