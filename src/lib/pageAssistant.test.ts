@@ -6,6 +6,7 @@ import {
   assistantBackend,
   assistantPrompt,
   createDirectGeminiGenerator,
+  createFreeAiGenerator,
   openAssistant,
   OPEN_ASSISTANT_EVENT,
   remainingAssistantUses,
@@ -171,6 +172,64 @@ describe('direct Gemini backend', () => {
     expect(assistantBackend()).toBe('firebase');
     vi.stubEnv('VITE_GEMINI_API_KEY', 'some-key');
     expect(assistantBackend()).toBe('direct');
+  });
+});
+
+describe('free.ai backend', () => {
+  it('posts OpenAI-shaped chat with the Bearer key and reads choices[0]', async () => {
+    let seenUrl = '';
+    let seenInit: RequestInit | undefined;
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      seenUrl = String(url);
+      seenInit = init;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: 'Nova says hi' } }] }),
+        text: async () => '',
+      } as Response;
+    }) as unknown as typeof fetch;
+
+    const generate = createFreeAiGenerator('sk-free-test', fetchImpl);
+    await expect(generate('the prompt')).resolves.toBe('Nova says hi');
+    expect(seenUrl).toBe('https://api.free.ai/v1/chat/completions');
+    const headers = (seenInit?.headers ?? {}) as Record<string, string>;
+    expect(headers.Authorization).toBe('Bearer sk-free-test');
+    const body = JSON.parse(String(seenInit?.body)) as { model: string; messages: Array<{ content: string }> };
+    expect(body.model).toBe('auto');
+    expect(body.messages[0].content).toContain('the prompt');
+  });
+
+  it('retries once on a busy 503, then succeeds', async () => {
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      return (calls === 1
+        ? { ok: false, status: 503, json: async () => ({}), text: async () => 'busy' }
+        : { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'back' } }] }), text: async () => '' }) as Response;
+    }) as unknown as typeof fetch;
+    const generate = createFreeAiGenerator('sk-free-test', fetchImpl, { retryDelayMs: 1 });
+    await expect(generate('hi')).resolves.toBe('back');
+    expect(calls).toBe(2);
+  });
+
+  it('maps a 402 (token pool spent) to a quota failure', async () => {
+    const fetchMock = vi.fn(async () =>
+      ({ ok: false, status: 402, json: async () => ({}), text: async () => 'insufficient tokens' }) as Response,
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await askAssistant([{ role: 'user', content: 'hi' }], { freeAiKey: 'sk-free-test' });
+    expect(result).toMatchObject({ ok: false, reason: 'quota', backend: 'freeai', status: 'quota' });
+  });
+
+  it('assistantBackend prefers free.ai over the Gemini key', () => {
+    vi.stubEnv('VITE_GEMINI_API_KEY', 'gemini-key');
+    vi.stubEnv('VITE_FREE_AI_API_KEY', 'sk-free-test');
+    expect(assistantBackend()).toBe('freeai');
+    vi.stubEnv('VITE_FREE_AI_API_KEY', '');
+    expect(assistantBackend()).toBe('direct');
+    vi.stubEnv('VITE_GEMINI_API_KEY', '');
+    expect(assistantBackend()).toBe('firebase');
   });
 });
 

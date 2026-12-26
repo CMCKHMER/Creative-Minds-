@@ -85,6 +85,10 @@ jobs:
           # Optional: switches the Nova page assistant to the direct Gemini
           # API path (docs/ai-assistant.md). Unset → Firebase AI Logic path.
           VITE_GEMINI_API_KEY: ${{ vars.VITE_GEMINI_API_KEY }}
+          # Optional: switches Nova to the Free.ai OpenAI-compatible path
+          # (takes precedence over the Gemini key when set). Unset → Gemini.
+          VITE_FREE_AI_API_KEY: ${{ vars.VITE_FREE_AI_API_KEY }}
+          VITE_FREE_AI_MODEL: ${{ vars.VITE_FREE_AI_MODEL }}
       # One small preview page per announcement, so a post shared to Facebook,
       # Telegram or WhatsApp shows its own title and picture. Reads the public
       # announcements from the database; exits 0 when it cannot be reached.
