@@ -17,10 +17,10 @@
   <script src="../assets/data/cambodia-geo-pack.js"></script>
   <script src="./cambodia-spatial-map.js"></script>
 
-  <!-- Archive Typography: Cinzel (Display), Inter (Body), JetBrains Mono (Archive HUD), Noto Sans Khmer (Bilingual ESL) -->
+  <!-- Archive Typography: Cinzel (Display), Inter (Body), JetBrains Mono (Archive HUD), Noto Sans Khmer (Bilingual ESL — self-hosted, see @font-face below) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 
   <style>
     /* =========================================================================
@@ -75,6 +75,14 @@
     html[data-era="angkor"] { --era-glow-1: rgba(223, 179, 92, 0.19); --era-glow-2: rgba(34, 211, 238, 0.16); }
     html[data-era="middle"] { --era-glow-1: rgba(217, 168, 78, 0.17); --era-glow-2: rgba(56, 189, 248, 0.16); }
     html[data-era="modern"] { --era-glow-1: rgba(223, 179, 92, 0.16); --era-glow-2: rgba(34, 211, 238, 0.22); }
+
+    /* Self-hosted Khmer subset (audit: offline/sw.js parity with Google css2).
+       Google's css2 served this same variable file for 400/500/600, so one local
+       file covers all three declared weights; khmer unicode-range keeps Inter
+       handling latin. SIL OFL 1.1 — assets/fonts/noto-sans-khmer-OFL.txt. */
+    @font-face { font-family: 'Noto Sans Khmer'; src: url('../assets/fonts/noto-sans-khmer-khmer.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+    @font-face { font-family: 'Noto Sans Khmer'; src: url('../assets/fonts/noto-sans-khmer-khmer.woff2') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+    @font-face { font-family: 'Noto Sans Khmer'; src: url('../assets/fonts/noto-sans-khmer-khmer.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
 
     body {
       background-color: var(--bg-primary);

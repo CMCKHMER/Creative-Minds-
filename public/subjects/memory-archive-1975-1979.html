@@ -9,8 +9,15 @@
 <script src="../assets/js/cmc-auth-gate.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=Kantumruy+Pro:wght@300;400;600&family=Noto+Serif+Khmer:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Khmer fonts self-hosted (audit: offline parity) — SIL OFL 1.1, see assets/fonts/*-OFL.txt.
+     unicode-range keeps latin on Inter/Spectral exactly as with the Google css2 link. -->
 <style>
+@font-face { font-family: 'Kantumruy Pro'; src: url('../assets/fonts/kantumruy-pro-khmer-300.woff2') format('woff2'); font-style: normal; font-weight: 300; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Kantumruy Pro'; src: url('../assets/fonts/kantumruy-pro-khmer-400.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Kantumruy Pro'; src: url('../assets/fonts/kantumruy-pro-khmer-600.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Noto Serif Khmer'; src: url('../assets/fonts/noto-serif-khmer-khmer.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Noto Serif Khmer'; src: url('../assets/fonts/noto-serif-khmer-khmer.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; unicode-range: U+1780-17FF, U+19E0-19FF, U+200C-200D, U+25CC; }
 /* ============================================================
    MEMORY ARCHIVE — Cambodia 1975–1979
    Design system: archive + museum + memorial + research room.
@@ -95,7 +102,7 @@ body.kma button{font-family:inherit}
 .kma .nav button.on{color:var(--white);border-bottom:2px solid var(--red)}
 .kma .nav a{color:var(--warm-gray);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;padding:10px 12px;text-decoration:none;display:inline-flex;align-items:center;border-radius:var(--radius);min-height:40px}
 .kma .nav a:hover{color:var(--paper);background:rgba(233,225,207,.06)}
-.kma .tools{display:flex;gap:6px;align-items:center;margin-left:auto}
+.kma .tools{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}
 .kma .tool{background:none;border:1px solid var(--line);color:var(--warm-gray);font-size:.72rem;letter-spacing:.1em;padding:7px 11px;border-radius:var(--radius);cursor:pointer;min-height:36px}
 .kma .tool:hover{color:var(--paper);border-color:var(--line-strong)}
 
