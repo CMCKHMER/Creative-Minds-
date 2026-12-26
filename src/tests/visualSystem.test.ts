@@ -32,7 +32,7 @@ describe('shared CMC materials', () => {
     expect(get('--cmc-pill')).toBe('999px');
     expect(get('--cmc-circle')).toBe('50%');
     expect(['a', 'b', 'c', 'd'].map((slot) => get(`--iri-${slot}`)))
-      .toEqual(['#00E5FF', '#3AA8FF', '#8C5EFF', '#12F7D6']);
+      .toEqual(['#C4B5FD', '#A78BFA', '#8C5EFF', '#12F7D6']);
     for (const file of appSheets) {
       expect(read(`src/${file}.css`), file).not.toMatch(/^\s*--iri-[abcd]:/m);
     }

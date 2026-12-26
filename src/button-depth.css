@@ -8,3 +8,45 @@
 }
 /* No universal transform or transition: existing individual-translate,
    motion, position, focus, and disabled treatments remain untouched. */
+
+/* Pro purple — every filled button takes the hero purple gradient (colour
+   only; shapes stay as components define them). Ghost buttons without a
+   fill utility get a violet tint underneath, so component gradients
+   still paint on top. data-button-depth off opts out of both. */
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-gradient-to-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-cyan-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-sky-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-blue-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-indigo-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-violet-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-purple-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-fuchsia-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-pink-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-rose-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-red-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-orange-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-amber-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-yellow-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-lime-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-green-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-emerald-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-teal-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-slate-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-gray-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-zinc-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-neutral-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-stone-"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-white"],
+:is(button, input[type="button"], input[type="submit"], input[type="reset"]):not([data-button-depth="off"])[class*="bg-black"] {
+  background-image: linear-gradient(135deg, #a78bfa, #8b5cf6 55%, #7c3aed) !important;
+  background-color: #8b5cf6 !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+:is(button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]):not([class*="bg-"]):not(:disabled):not([data-button-depth="off"]) {
+  background-color: rgba(139, 92, 246, 0.14);
+  border-color: rgba(167, 139, 250, 0.45);
+}
+[class*="bg-clip-text"] {
+  background-image: linear-gradient(135deg, #a78bfa, #8b5cf6 55%, #7c3aed) !important;
+}
