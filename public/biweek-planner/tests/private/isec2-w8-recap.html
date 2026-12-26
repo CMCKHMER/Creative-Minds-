@@ -488,6 +488,7 @@ function trySubmit(auto){
     classId:{stringValue:assignment.classId},
     studentUid:{stringValue:uid},
     studentName:{stringValue:sname},
+    teacherUid:{stringValue:assignment.teacherUid},
     status:{stringValue:'submitted'},
     answers:(function(){var f={};Object.keys(answers).forEach(function(k){f[k]={stringValue:answers[k]}});return {mapValue:{fields:f}}})(),
     integrity:(function(){var f={};Object.keys(integrity).forEach(function(k){f[k]={integerValue:String(integrity[k])}});return {mapValue:{fields:f}}})(),
@@ -557,7 +558,7 @@ function boot(){
     }
     var f=fsFields(res.body);
     assignment={
-      classId:dec(f.classId),testId:dec(f.testId),title:dec(f.title),
+      classId:dec(f.classId),testId:dec(f.testId),title:dec(f.title),teacherUid:dec(f.teacherUid),
       className:dec(f.className)||dec(f.classId),
       opensAt:dec(f.opensAt),closesAt:dec(f.closesAt),
       durationMinutes:Number(dec(f.durationMinutes))||20
