@@ -1,5 +1,9 @@
-// Page assistant — the site-wide "Ask Nova" chat. Two backends, one seam:
+// Page assistant — the site-wide "Ask Nova" chat. Three backends, one seam:
 //
+//   freeai    VITE_FREE_AI_API_KEY set at build time → calls Free.ai's
+//             OpenAI-compatible endpoint from the browser with a Bearer
+//             key (model from VITE_FREE_AI_MODEL, default "auto"). Takes
+//             precedence over direct when set; unset → direct.
 //   direct    VITE_GEMINI_API_KEY set at build time → calls the Gemini API
 //             REST endpoint from the browser with the key in a header.
 //             One GitHub repo variable switches this on; no Firebase
@@ -38,7 +42,7 @@ export interface AssistantMessage {
   content: string;
 }
 
-export type AssistantBackend = 'direct' | 'firebase';
+export type AssistantBackend = 'freeai' | 'direct' | 'firebase';
 
 export type AssistantResult =
   | { ok: true; text: string }
@@ -71,9 +75,17 @@ function directApiKey(): string {
   return ((import.meta.env.VITE_GEMINI_API_KEY as string | undefined) || '').trim();
 }
 
-/** Which backend a send would use right now (direct key wins when set). */
+function freeAiApiKey(): string {
+  return ((import.meta.env.VITE_FREE_AI_API_KEY as string | undefined) || '').trim();
+}
+
+function freeAiModel(): string {
+  return ((import.meta.env.VITE_FREE_AI_MODEL as string | undefined) || '').trim() || 'auto';
+}
+
+/** Which backend a send would use right now (freeai wins, then direct). */
 export function assistantBackend(): AssistantBackend {
-  return directApiKey() ? 'direct' : 'firebase';
+  return freeAiApiKey() ? 'freeai' : directApiKey() ? 'direct' : 'firebase';
 }
 
 /**
@@ -109,6 +121,60 @@ export function createDirectGeminiGenerator(
     } | null;
     const parts = data?.candidates?.[0]?.content?.parts ?? [];
     return parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('');
+  };
+}
+
+/**
+ * Free.ai generator (OpenAI-compatible chat completions). The key travels
+ * in the Authorization header. Free.ai's self-hosted engines answer 503
+ * while busy (nothing is charged), so retry once after a short pause; a
+ * 402 (free pool / token balance spent) throws with the status in the
+ * message so classifyAiFailure maps it to quota. Model defaults to
+ * "auto" (VITE_FREE_AI_MODEL overrides at build time).
+ */
+export function createFreeAiGenerator(
+  apiKey: string,
+  fetchImpl: typeof fetch = (input, init) => fetch(input, init),
+  opts: { model?: string; retryDelayMs?: number } = {},
+): (prompt: string) => Promise<string> {
+  const model = (opts.model || '').trim() || 'auto';
+  const retryDelayMs = opts.retryDelayMs ?? 700;
+  return async (prompt: string) => {
+    const body = JSON.stringify({
+      model,
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.7,
+      max_tokens: 512,
+    });
+    for (let attempt = 0; ; attempt += 1) {
+      const res = await fetchImpl('https://api.free.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body,
+      });
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as {
+          choices?: Array<{ message?: { content?: unknown } }>;
+        } | null;
+        const content = data?.choices?.[0]?.message?.content;
+        if (typeof content === 'string') return content;
+        if (Array.isArray(content)) {
+          return content
+            .map((part) => (typeof (part as { text?: unknown })?.text === 'string' ? (part as { text: string }).text : ''))
+            .join('');
+        }
+        return '';
+      }
+      const detail = await res.text().catch(() => '');
+      if (res.status === 503 && attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        continue;
+      }
+      throw new Error(`Free.ai API ${res.status}: ${detail.slice(0, 160)}`);
+    }
   };
 }
 
@@ -199,6 +265,8 @@ export async function askAssistant(
   deps: {
     generator?: (prompt: string) => Promise<string>;
     directKey?: string;
+    /** Force the free.ai backend with this key (tests; '' disables it). */
+    freeAiKey?: string;
     now?: number;
     context?: string;
   } = {},
@@ -213,10 +281,13 @@ export async function askAssistant(
   const usage = typeof localStorage === 'undefined' ? { day: today(now), count: 0 } : readUsage(now);
   if (usage.count >= ASSISTANT_DAILY_LIMIT) return { ok: false, reason: 'quota' };
 
+  const freeKey = (deps.freeAiKey ?? freeAiApiKey()).trim();
   const key = (deps.directKey ?? directApiKey()).trim();
-  const backend: AssistantBackend = key ? 'direct' : 'firebase';
-  const generate = deps.generator ?? (key ? createDirectGeminiGenerator(key) : defaultGenerator());
-  if (!deps.generator && !key) {
+  const backend: AssistantBackend = freeKey ? 'freeai' : key ? 'direct' : 'firebase';
+  const generate = deps.generator ?? (freeKey
+    ? createFreeAiGenerator(freeKey, (input, init) => fetch(input, init), { model: freeAiModel() })
+    : key ? createDirectGeminiGenerator(key) : defaultGenerator());
+  if (!deps.generator && backend === 'firebase') {
     // Best effort: initialise App Check once (the coach shares the same
     // one-time initialiser). A missing key must not crash the chat — the
     // generation below will fail and be classified as 'unavailable'.

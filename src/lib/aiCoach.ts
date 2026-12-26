@@ -326,7 +326,7 @@ export function classifyAiFailure(detail: string): AiStatus {
   if (/app ?check|recaptcha|appcheck/.test(text)) return 'app-check';
   // Quota comes before permissions: a 429 is a working install, not a missing
   // console step, and "out of credits" must never look like "not enabled".
-  if (/\b429\b|quota|resource[_ ]?exhausted|rate.?limit|prepay|credits? (are |is )?depleted|billing|exceeded/.test(text)) {
+  if (/\b429\b|\b402\b|quota|resource[_ ]?exhausted|rate.?limit|prepay|credits? (are |is )?depleted|billing|exceeded/.test(text)) {
     return 'quota';
   }
   if (/not (been )?(enabled|configured|found|used)|has not been used|permission|api key|api_key|403|404|unauthor|disabled/.test(text)) {

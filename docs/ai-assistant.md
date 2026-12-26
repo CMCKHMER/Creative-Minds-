@@ -20,7 +20,7 @@ only a mic glyph (its "Show/Hide voice" text remains in the
 accessibility tree); expanding it restores the full panel growing
 upward from the same anchor.
 
-## Two backends, one seam (`src/lib/pageAssistant.ts`)
+## Three backends, one seam (`src/lib/pageAssistant.ts`)
 
 ### Option B — direct Gemini key (quickest switch-on)
 
@@ -41,6 +41,24 @@ When the variable is set, Nova calls
 `generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`
 with the key in the `x-goog-api-key` header. Model overridable via
 `VITE_AI_COACH_MODEL`.
+
+### Option B2 — Free.ai key (OpenAI-compatible, takes precedence)
+
+1. Create a free account at <https://free.ai> and generate an
+   `sk-free-…` key (Account → API). Free tier: 30K tokens/day,
+   1,000 requests/month.
+2. GitHub repo → *Settings → Secrets and variables → Actions →
+   Variables* → add `VITE_FREE_AI_API_KEY` with the key (optional
+   `VITE_FREE_AI_MODEL`, default `auto`).
+3. Re-run the **Build & Deploy to GitHub Pages** workflow.
+
+When set, Nova calls `https://api.free.ai/v1/chat/completions` with a
+Bearer key and takes precedence over the Gemini key above (delete the
+variable to fall back). A 402 (token pool spent) surfaces as Nova's
+out-of-quota notice; a busy 503 is retried once. Note the key ships in
+the page bundle like Option B — the plan caps are the spend ceiling —
+and browser CORS from the site origin must hold for this path to work;
+if it doesn't, use Option B or A instead.
 
 ### Option A — Firebase AI Logic (no key in the page)
 

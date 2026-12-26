@@ -141,6 +141,7 @@ describe('diagnostics — probeAICoach tells the owner which step is missing', (
     expect(classifyAiFailure(real)).toBe('quota');
     expect(classifyAiFailure('RESOURCE_EXHAUSTED: quota exceeded for model')).toBe('quota');
     expect(classifyAiFailure('429 Too Many Requests')).toBe('quota');
+    expect(classifyAiFailure('Free.ai API 402: insufficient tokens')).toBe('quota');
   });
 
   it('says the code is fine when the project is out of credits', async () => {

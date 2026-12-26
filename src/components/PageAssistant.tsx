@@ -42,6 +42,9 @@ const QUICK_PROMPTS = [
 
 function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
   if (result.reason === 'quota') {
+    if (result.backend === 'freeai') {
+      return 'Nova’s Free.ai token balance is spent or today’s free pool is used up. Everything else on Creative Minds still works — please try again later.';
+    }
     // A 429 from the model means the *project* free quota is spent, which
     // is different from this browser's gentle daily cap.
     return /429|prepay|credits? (are |is )?depleted|billing/i.test(result.detail ?? '')
@@ -49,6 +52,9 @@ function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
       : `That’s today’s AI question limit (${ASSISTANT_DAILY_LIMIT} per day). It resets at midnight — everything else on Creative Minds still works.`;
   }
   if (result.reason === 'unavailable') {
+    if (result.backend === 'freeai') {
+      return 'Nova’s Free.ai API key isn’t working. Check the VITE_FREE_AI_API_KEY variable in GitHub (Settings → Secrets and variables → Actions → Variables), then redeploy the site.';
+    }
     if (result.backend === 'direct') {
       return 'Nova’s Gemini API key isn’t working. Check the VITE_GEMINI_API_KEY variable in GitHub (Settings → Secrets and variables → Actions → Variables), then redeploy the site.';
     }
