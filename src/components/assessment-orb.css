@@ -1,0 +1,87 @@
+/* Round 3D "Daily Student Assessment" orb in the top bar (Navbar).
+   Links to #daily-assessment. Themed for the dark header and its
+   light-mode counterpart (html.light flips .cmc-nav to a light bar). */
+
+.cmc-assessment-orb {
+  display: none; /* ≥640px only (top bar has room); smaller screens keep the mobile-menu link */
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #fff;
+  text-decoration: none;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(145deg, #22d3ee 0%, #6366f1 48%, #a855f7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(15, 10, 60, 0.55),
+    0 6px 14px -4px rgba(56, 189, 248, 0.55),
+    0 2px 4px rgba(2, 6, 23, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.cmc-assessment-orb__icon {
+  width: 19px;
+  height: 19px;
+  filter: drop-shadow(0 1px 2px rgba(2, 6, 23, 0.5));
+}
+
+.cmc-assessment-orb:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.5),
+    inset 0 -3px 6px rgba(15, 10, 60, 0.55),
+    0 8px 18px -4px rgba(56, 189, 248, 0.65),
+    0 3px 6px rgba(2, 6, 23, 0.45);
+}
+
+.cmc-assessment-orb:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 5px rgba(15, 10, 60, 0.6),
+    0 2px 6px -2px rgba(56, 189, 248, 0.5),
+    0 1px 2px rgba(2, 6, 23, 0.5);
+}
+
+.cmc-assessment-orb:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .cmc-assessment-orb { display: inline-flex; }
+}
+
+/* Light header: deepen the gradient/edge shadows so the orb keeps its
+   spherical read against the pale bar. */
+html.light .cmc-assessment-orb {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 42%),
+    linear-gradient(145deg, #0ea5c6 0%, #4f46e5 48%, #9333ea 100%);
+  border-color: rgba(30, 41, 82, 0.35);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(30, 27, 75, 0.45),
+    0 6px 14px -4px rgba(79, 70, 229, 0.45),
+    0 2px 4px rgba(30, 41, 82, 0.25);
+}
+
+html.light .cmc-assessment-orb:hover {
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.6),
+    inset 0 -3px 6px rgba(30, 27, 75, 0.45),
+    0 8px 18px -4px rgba(79, 70, 229, 0.55),
+    0 3px 6px rgba(30, 41, 82, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-assessment-orb { transition: none; }
+  .cmc-assessment-orb:hover,
+  .cmc-assessment-orb:active { transform: none; }
+}
