@@ -22,6 +22,7 @@ import { csvSafeText } from '../lib/csvSafe';
 import { openSeal } from '../lib/answerSeal';
 import { loadSealFiles } from '../lib/sealFiles';
 import { buildTestKeyFromSeal, parsePrivateTestPayload } from '../lib/sealTestKey';
+import { assignmentLight, ResultDot, submissionLight, type ResultLightState } from '../lib/resultLights';
 import { findLiveAssignment, normalizeLiveDrill } from '../lib/liveResults';
 import { loadTestCounts, type TestCounts } from '../lib/testCounts';
 import { PLANNER_DRILL_SLUGS, PLANNER_WEEKS, plannerWeekLabel } from '../lib/plannerCatalog';
@@ -136,6 +137,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ tone: 'info' | 'ok' | 'err'; text: string }>({ tone: 'info', text: '' });
   const [rows, setRows] = useState<Record<string, RowState>>({});
+  const [assignmentLights, setAssignmentLights] = useState<Record<string, ResultLightState>>({});
   const [key, setKey] = useState<TestKey | null>(null);
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [counts, setCounts] = useState<TestCounts | null>(null);
@@ -219,6 +221,29 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
     setRows({}); setKey(null); setLastSync(null);
     if (selectedAssignment) void loadResults();
   }, [selectedAssignment, loadResults]);
+
+  // Status light per assignment (grey none / amber finished-ungraded /
+  // green graded-pass / red graded-fail). Best-effort: any failure leaves
+  // the grey 'none' light; the selected assignment's light is refined from
+  // its loaded rows at render time.
+  useEffect(() => {
+    if (!restUid || assignments.length === 0) { setAssignmentLights({}); return; }
+    let cancelled = false;
+    void Promise.all(assignments.map(async (assignment) => {
+      try {
+        const [subs, scores] = await Promise.all([
+          listSubmissions(assignment.id, restUid),
+          listScores(assignment.id, restUid),
+        ]);
+        const byId: Record<string, { scorePct: number }> = {};
+        for (const sc of scores ?? []) byId[sc.id] = sc;
+        return [assignment.id, assignmentLight((subs ?? []).map((x) => x.id), byId)] as const;
+      } catch {
+        return [assignment.id, 'none'] as const;
+      }
+    })).then((entries) => { if (!cancelled) setAssignmentLights(Object.fromEntries(entries)); });
+    return () => { cancelled = true; };
+  }, [assignments, restUid]);
 
   const createPrivateAssignment = async () => {
     const cls = ownedClasses.find((item) => item.id === classId);
@@ -513,7 +538,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
             {assignments.map((assignment) => (
               <div key={assignment.id} data-assignment-id={assignment.id} className={`rounded-lg border ${selectedId === assignment.id ? 'border-violet-400/60 bg-violet-400/10' : 'border-white/10 bg-slate-950/40'}`}>
                 <button type="button" onClick={() => { deepLink.current.pending = false; setSelectedId(assignment.id); }} className="w-full p-3 text-left">
-                  <span className="block text-xs font-bold text-white">{assignment.title}</span>
+                  <span className="flex items-center gap-2 text-xs font-bold text-white"><ResultDot state={assignmentLights[assignment.id] ?? 'none'} />{assignment.title}</span>
                   <span className="mt-1 block text-[10px] text-slate-500">{assignment.className} · {assignment.questionPayload ? `${assignment.questionCount ?? assignment.questionPayload.questions.length} questions` : 'questions from its private page'}</span>
                 </button>
                 <div className="flex justify-end border-t border-white/5 px-3 py-2">
@@ -534,7 +559,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
         <div className="min-w-0 rounded-xl border border-white/10 bg-slate-950/40">
           {!selectedAssignment ? <p className="p-8 text-center text-xs text-slate-500">Create or select an assignment to copy its private link and view results.</p> : <>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 p-4">
-              <div><h4 className="text-sm font-bold text-white">{selectedAssignment.title}</h4><p className="mt-1 text-[10px] text-slate-500">{selectedAssignment.className} · {rowList.length} submitted {lastSync ? `· synced ${lastSync.toLocaleTimeString()}` : ''}</p></div>
+              <div><h4 className="flex items-center gap-2 text-sm font-bold text-white"><ResultDot state={assignmentLight(rowList.map((row) => row.submission.id), Object.fromEntries(rowList.map((row) => [row.submission.id, row.score]))) } />{selectedAssignment.title}</h4><p className="mt-1 text-[10px] text-slate-500">{selectedAssignment.className} · {rowList.length} submitted {lastSync ? `· synced ${lastSync.toLocaleTimeString()}` : ''}</p></div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void loadResults()} className="rounded-md border border-white/10 px-2 py-1 text-[10px] text-slate-200"><RefreshCw className="mr-1 inline h-3 w-3" />Refresh</button>
                 {!key && !isPrivateAssignmentSlug(assignmentSlug(selectedAssignment)) && (
@@ -552,7 +577,7 @@ export function PrivateAssignmentPanel({ teacherUid, classes = [], initialSlug, 
               </div>
             </div> : <p className="border-b border-white/10 p-4 text-[11px] text-amber-200">This assignment has no private student link — its test is not privately deliverable. Keep earlier results readable; do not share old invite links.</p>}
             {missed.length > 0 && <p className="border-b border-white/10 px-4 py-2 text-[11px] text-amber-200">Re-teach: {missed.map((item) => `Q${item.qnum} (${Math.round(item.rate * 100)}%)`).join(' · ')}</p>}
-            {rowList.length === 0 ? <p className="p-8 text-center text-xs text-slate-500">No submissions yet. Student answers and scores are visible only to the assigning teacher and the CMC admin.</p> : <div className="overflow-x-auto"><table className="w-full text-xs"><thead className="bg-slate-900/50 text-[10px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">Student</th><th className="px-3 py-2 text-center">Score</th><th className="px-3 py-2 text-center">Flags</th><th className="px-3 py-2 text-right">Submitted</th></tr></thead><tbody>{rowList.map(({ submission, score }) => <tr key={submission.id} className="border-t border-white/5"><td className="px-3 py-2 text-slate-200">{submission.studentName}</td><td className="px-3 py-2 text-center">{score ? <span className="font-bold text-cyan-200">{score.scorePct}% <span className="font-normal text-slate-500">({score.correctCount}/{score.totalCount})</span></span> : <span className="text-slate-500">Pending grade</span>}</td><td className="px-3 py-2 text-center text-[10px]">{flagsCell(submission)}</td><td className="px-3 py-2 text-right text-slate-500">{new Date(submission.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
+            {rowList.length === 0 ? <p className="p-8 text-center text-xs text-slate-500">No submissions yet. Student answers and scores are visible only to the assigning teacher and the CMC admin.</p> : <div className="overflow-x-auto"><table className="w-full text-xs"><thead className="bg-slate-900/50 text-[10px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">Student</th><th className="px-3 py-2 text-center">Score</th><th className="px-3 py-2 text-center">Flags</th><th className="px-3 py-2 text-right">Submitted</th></tr></thead><tbody>{rowList.map(({ submission, score }) => <tr key={submission.id} className="border-t border-white/5"><td className="px-3 py-2 text-slate-200"><ResultDot state={submissionLight(score)} /> {submission.studentName}</td><td className="px-3 py-2 text-center">{score ? <span className="font-bold text-cyan-200">{score.scorePct}% <span className="font-normal text-slate-500">({score.correctCount}/{score.totalCount})</span></span> : <span className="text-slate-500">Pending grade</span>}</td><td className="px-3 py-2 text-center text-[10px]">{flagsCell(submission)}</td><td className="px-3 py-2 text-right text-slate-500">{new Date(submission.submittedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
           </>}
         </div>
       </div>
