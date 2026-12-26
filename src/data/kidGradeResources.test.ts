@@ -66,6 +66,27 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid8?.materials.map((material) => material.kind)).toEqual([
       'Vocabulary list', 'Dictation worksheet', 'Unscramble sheet', 'Review test',
     ]);
+    const kid10 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 10);
+    expect(kid10?.status).toBe('available');
+    // Kid 10 worksheets are served from this site's public/rfc-create2/
+    // directory, following the same pattern as Kid 9 (rfc-create1).
+    expect(kid10?.materials.map((material) => material.href)).toEqual([
+      './rfc-create2/kid10-reading-future-create-2-syllabus.pdf',
+      './rfc-create2/word-list.html',
+      './rfc-create2/dictation.html',
+      './rfc-create2/unscramble.html',
+      './rfc-create2/unit-test.html',
+      './rfc-create2/review-tests.html',
+    ]);
+    expect(kid10?.materials.map((material) => material.kind)).toEqual([
+      'Course syllabus', 'Vocabulary list', 'Dictation worksheet', 'Unscramble sheet', 'Review test', 'Review test',
+    ]);
+    expect(kid10?.materials.slice(1, 5).every((material) => material.units === 16)).toBe(true);
+    expect(kid10?.materials[5]?.units).toBe(4);
+    expect(existsSync('public/rfc-create2/kid10-reading-future-create-2-syllabus.pdf')).toBe(true);
+    for (const page of ['word-list.html', 'dictation.html', 'unscramble.html', 'unit-test.html', 'review-tests.html']) {
+      expect(existsSync(`public/rfc-create2/${page}`)).toBe(true);
+    }
     expect(kid11?.status).toBe('available');
     // Kid 11 worksheets are served from this site's public/rfc3/ directory
     // (absolute URLs so the links also work from the static HTML worksheets),
@@ -204,7 +225,7 @@ describe('Kid Program grade resource pathway', () => {
     expect(kid11SecureU16?.description.toLowerCase()).toContain('teacher-only');
     expect(kid11SecureU16?.description.toLowerCase()).toContain('violation report');
     expect(kid11SecureU16?.description.toLowerCase()).toContain('leaderboard');
-    expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 9, 11, 12].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
+    expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 9, 10, 11, 12].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
   });
 
   it('keeps the Unit 9 Kid 6 and Kid 12 assignments independently share-gated', () => {
