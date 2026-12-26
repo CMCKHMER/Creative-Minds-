@@ -37,6 +37,13 @@ describe('ProStarBadge', () => {
     expect(guest.container.firstChild).toBeNull();
   });
 
+  it('is mounted on both Navbar profile cards and the customize preview', () => {
+    const navbar = readFileSync(join(root, 'src', 'components', 'Navbar.tsx'), 'utf8');
+    expect(navbar.match(/<ProStarBadge uid=\{session\.localId\}/g)).toHaveLength(2);
+    const modal = readFileSync(join(root, 'src', 'components', 'ProfileCardModal.tsx'), 'utf8');
+    expect(modal).toContain('<ProStarBadge uid={uid} />');
+  });
+
   it('bling is CSS-only and respects reduced-motion', () => {
     expect(css).toContain('@keyframes cmc-pro-shine');
     expect(css).toContain('@keyframes cmc-pro-twinkle');

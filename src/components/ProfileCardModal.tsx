@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Loader2, Palette, X } from 'lucide-react';
 import { AvatarBadge } from './AvatarBadge';
+import { ProStarBadge } from './ProStarBadge';
 import { PROFILE_CARD_THEMES, PROFILE_CARD_PATTERNS, PROFILE_BIO_MAX, PROFILE_DISPLAY_NAME_MAX, profileCardVisuals, saveUserCustomization, type UserCustomization } from '../lib/userCustomization';
 import { getValidIdToken, sendEmailVerification } from '../lib/firebaseAuth';
 
@@ -79,6 +80,9 @@ export function ProfileCardModal({ uid, email, emailVerified, fallbackName, avat
               <p className="truncate text-sm font-bold text-white">{shownName}</p>
               <p className="text-[10px] font-semibold" style={{ color: previewVisuals.accent }}>Creative Minds member</p>
             </div>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <ProStarBadge uid={uid} />
           </div>
           <p className="mt-3 min-h-8 whitespace-pre-wrap break-words text-xs leading-relaxed text-white/80">{draft.bio || 'Your bio will appear here.'}</p>
         </div>
