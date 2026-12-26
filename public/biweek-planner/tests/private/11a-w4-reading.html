@@ -594,9 +594,42 @@ function boot(){
       });
       rvReview.addEventListener('click',function(){reviewModal.classList.remove('open');var fu=cards.find(function(c){return !responseValue(c)})||cards.find(function(c){return c.classList.contains('flagged')});if(fu)fu.scrollIntoView({behavior:'smooth',block:'center'});});
       rvSubmit.addEventListener('click',function(){reviewModal.classList.remove('open');trySubmit(false);});
-      startedAt=Date.now();
-      startTimer(assignment.durationMinutes);
-      try{if(window.CMC&&CMC.fs&&CMC.fs.supported()&&!CMC.fs.isActive())CMC.fs.enter();}catch(e){}
+      // ── Pre-test security gate ──
+      // Nothing starts (timer, fullscreen) until the student presses Start:
+      // fullscreen needs that user gesture (a programmatic request at page
+      // load is silently rejected), and the one-attempt / timer / integrity
+      // rules deserve a read first. Integrity (blur + fullscreen-exit
+      // counters) only counts from startedAt, which is set on Start.
+      var _startGate=document.createElement('div');
+      _startGate.id='cmc-start-gate';
+      _startGate.className='glass rounded-lg p-5 mb-4';
+      _startGate.style.borderLeft='3px solid #fbbf24';
+      _startGate.innerHTML='<h3 class="font-display text-lg font-bold text-white mb-2"><i class="fas fa-shield-halved" style="color:#fbbf24"></i> Before you start — please read</h3>'
+        +'<ul class="text-sm text-slate-300 space-y-1.5 list-disc pl-5 mb-4">'
+        +'<li>You have <b class="text-white">ONE attempt</b>. Submitting is final — your answers go straight to your teacher.</li>'
+        +'<li>Time limit: <b class="text-white">'+assignment.durationMinutes+' minutes</b>. When time runs out, the test submits automatically.</li>'
+        +'<li>Pressing Start turns on <b class="text-white">fullscreen</b>. Leaving fullscreen, or switching apps or tabs, is recorded and shown to your teacher.</li>'
+        +'<li>No score or correct answers are shown after you submit.</li></ul>'
+        +'<button type="button" id="cmc-start-btn" class="btn-primary btn"><i class="fas fa-play"></i> Start test</button>';
+      var _hdr=document.getElementById('test-header');
+      if(_hdr&&_hdr.parentNode){ if(_hdr.nextElementSibling)_hdr.parentNode.insertBefore(_startGate,_hdr.nextElementSibling); else _hdr.parentNode.appendChild(_startGate); }
+      var _form=document.getElementById('test-form');
+      var _qmap=document.getElementById('qmap');
+      var _tbar=document.querySelector('.sticky-timer-bar');
+      if(_form)_form.style.display='none';
+      if(_qmap)_qmap.style.display='none';
+      if(_tbar)_tbar.style.display='none';
+      document.getElementById('cmc-start-btn').addEventListener('click',function(){
+        if(startedAt)return;
+        try{if(window.CMC&&CMC.fs&&CMC.fs.supported()&&!CMC.fs.isActive())CMC.fs.enter();}catch(e){}
+        startedAt=Date.now();
+        startTimer(assignment.durationMinutes);
+        if(_form)_form.style.display='';
+        if(_qmap)_qmap.style.display='';
+        if(_tbar)_tbar.style.display='';
+        _startGate.style.display='none';
+        window.scrollTo(0,0);
+      });
     });
   });
 }
