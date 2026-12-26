@@ -1193,15 +1193,15 @@ function AppBody() {
       {page && <div className="cmc-dock fixed right-4 sm:right-6 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] sm:bottom-16 z-40 flex items-center gap-2">
         <button
           onClick={() => setQuickDrawerOpen(true)}
-          className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 text-xs font-semibold shadow-xl backdrop-blur-md transition hover:scale-105 active:scale-95"
+          className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[linear-gradient(135deg,#a78bfa,#8b5cf6_55%,#7c3aed)] hover:brightness-110 border border-white/25 text-white text-xs font-semibold shadow-xl transition hover:scale-105 active:scale-95"
         >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+          <Sparkles className="w-3.5 h-3.5 text-white" />
           <span>Quick Links</span>
         </button>
 
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="p-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white shadow-xl backdrop-blur-md transition hover:scale-105 active:scale-95"
+          className="p-2.5 rounded-full bg-[linear-gradient(135deg,#a78bfa,#8b5cf6_55%,#7c3aed)] hover:brightness-110 border border-white/25 text-white shadow-xl transition hover:scale-105 active:scale-95"
           aria-label="Scroll to top"
         >
           <ArrowUp className="w-4 h-4" />

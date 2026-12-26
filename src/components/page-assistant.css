@@ -1,0 +1,114 @@
+/* Nova assistant — theme-matched surfaces with Pro-purple buttons.
+   Dark is the base palette; `html.light` flips the panel surfaces to the
+   light theme. The purple button gradient is identical in both themes.
+   Loaded by PageAssistant.tsx; layout utilities stay in Tailwind, this
+   file owns only colour/surface so both themes share one JSX tree. */
+
+.cmc-nova-orb {
+  background: radial-gradient(circle at 32% 28%, #ddd6fe 0%, #a78bfa 34%, #8b5cf6 62%, #6d28d9 100%);
+  box-shadow: 0 14px 36px -12px rgba(139, 92, 246, 0.65);
+}
+
+.cmc-nova-panel {
+  --nova-surface: #0a0d1d;
+  --nova-head: rgba(255, 255, 255, 0.04);
+  --nova-border: rgba(167, 139, 250, 0.28);
+  --nova-ink: #f1f5f9;
+  --nova-dim: #9aa7bd;
+  --nova-ai-bg: rgba(33, 39, 66, 0.75);
+  --nova-ai-border: rgba(255, 255, 255, 0.09);
+  --nova-ai-ink: #e6eaf4;
+  --nova-user-bg: rgba(139, 92, 246, 0.18);
+  --nova-user-border: rgba(167, 139, 250, 0.38);
+  --nova-input-bg: #10142a;
+  --nova-input-border: rgba(148, 163, 184, 0.28);
+  --nova-input-ink: #f1f5f9;
+  background: var(--nova-surface);
+  border: 1px solid var(--nova-border);
+  color: var(--nova-ink);
+  box-shadow: 0 28px 70px -20px rgba(0, 0, 0, 0.8);
+}
+
+html.light .cmc-nova-panel {
+  --nova-surface: #ffffff;
+  --nova-head: #f5f3ff;
+  --nova-border: rgba(139, 92, 246, 0.35);
+  --nova-ink: #201b3d;
+  --nova-dim: #5b6478;
+  --nova-ai-bg: #f0effa;
+  --nova-ai-border: rgba(139, 92, 246, 0.18);
+  --nova-ai-ink: #2b2742;
+  --nova-user-bg: #ece7fd;
+  --nova-user-border: rgba(139, 92, 246, 0.45);
+  --nova-input-bg: #ffffff;
+  --nova-input-border: rgba(100, 116, 139, 0.4);
+  --nova-input-ink: #1e293b;
+  box-shadow: 0 24px 60px -18px rgba(76, 29, 149, 0.35);
+}
+
+.cmc-nova-head {
+  background: var(--nova-head);
+  border-bottom: 1px solid var(--nova-border);
+}
+.cmc-nova-title { color: var(--nova-ink); }
+.cmc-nova-sub { color: var(--nova-dim); }
+
+.cmc-nova-avatar {
+  background: radial-gradient(circle at 32% 28%, #ddd6fe 0%, #a78bfa 40%, #7c3aed 100%);
+}
+
+.cmc-nova-close {
+  border: 1px solid var(--nova-border);
+  color: var(--nova-dim);
+  background: transparent;
+}
+.cmc-nova-close:hover { color: var(--nova-ink); background: var(--nova-user-bg); }
+
+.cmc-nova-msg-ai {
+  background: var(--nova-ai-bg);
+  border: 1px solid var(--nova-ai-border);
+  color: var(--nova-ai-ink);
+}
+.cmc-nova-msg-user {
+  background: var(--nova-user-bg);
+  border: 1px solid var(--nova-user-border);
+  color: var(--nova-ink);
+}
+
+.cmc-nova-chip {
+  background: linear-gradient(135deg, #a78bfa, #8b5cf6 55%, #7c3aed);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.cmc-nova-chip:hover { filter: brightness(1.08); }
+
+.cmc-nova-form { border-top: 1px solid var(--nova-border); }
+
+.cmc-nova-input {
+  background: var(--nova-input-bg);
+  border: 1px solid var(--nova-input-border);
+  color: var(--nova-input-ink);
+}
+.cmc-nova-input::placeholder { color: var(--nova-dim); }
+.cmc-nova-input:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+}
+
+.cmc-nova-send {
+  background: linear-gradient(135deg, #a78bfa, #8b5cf6 55%, #7c3aed);
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(139, 92, 246, 0.8);
+}
+.cmc-nova-send:hover { filter: brightness(1.08); }
+
+.cmc-nova-thinking { color: #a78bfa; }
+html.light .cmc-nova-thinking { color: #7c3aed; }
+
+.cmc-nova-lock-icon {
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+html.light .cmc-nova-lock-icon { color: #b45309; }

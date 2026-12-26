@@ -219,7 +219,7 @@ export function IntelligenceOverlay() {
           type="button"
           onClick={() => openAssistant()}
           aria-label="Ask Nova, the AI assistant"
-          className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full border border-cyan-300/40 bg-cyan-300/10 px-2.5 py-1 text-[10px] font-bold tracking-wide transition hover:bg-cyan-300/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 [font:inherit]"
+          className="ml-1 inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-300/50 bg-[linear-gradient(135deg,#a78bfa,#8b5cf6_55%,#7c3aed)] px-2.5 py-1 text-[10px] font-bold tracking-wide text-white transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 [font:inherit]"
         >
           <Sparkles className="h-3 w-3" aria-hidden="true" /> Ask AI
         </button>

@@ -80,7 +80,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  border: 1px solid rgba(56,189,248,.22);
+  border: 1px solid rgba(167,139,250,.35);
   border-radius: 12px;
   color: #dbeafe;
   background: rgba(15,23,42,.82);
@@ -89,22 +89,22 @@
 }
 .cmc-phase1-primary {
   flex: 1;
-  border-color: rgba(34,211,238,.34);
-  color: #04131e;
-  background: linear-gradient(105deg,#67e8f9,#38bdf8 58%,#818cf8);
-  box-shadow: 0 0 18px rgba(6,182,212,.2);
+  border-color: rgba(167,139,250,.5);
+  color: #ffffff;
+  background: linear-gradient(105deg,#c4b5fd,#a78bfa 45%,#8b5cf6);
+  box-shadow: 0 0 18px rgba(139,92,246,.35);
   font-size: 11px;
   font-weight: 800;
 }
-.cmc-phase1-primary:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(6,182,212,.38); }
+.cmc-phase1-primary:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(139,92,246,.5); }
 .cmc-phase1-icon-button:hover,
 .cmc-phase1-enter:hover,
-.cmc-phase1-core-link:hover { color: #fff; border-color: rgba(103,232,249,.58); background: rgba(8,47,73,.78); }
+.cmc-phase1-core-link:hover { color: #fff; border-color: rgba(167,139,250,.65); background: rgba(76,29,149,.5); }
 .cmc-phase1-icon-button:focus-visible,
 .cmc-phase1-primary:focus-visible,
 .cmc-phase1-enter:focus-visible,
 .cmc-phase1-core-link:focus-visible,
-.cmc-phase1-node:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
+.cmc-phase1-node:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
 
 .cmc-phase1-telemetry .cmc-phase1-panel { padding: 13px; }
 .cmc-phase1-telemetry__stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(148,163,184,.16); }
@@ -197,7 +197,7 @@
 .cmc-phase1-node--2 { top: 50%; left: 50%; --node-x: calc(-50% - 226px); --node-y: calc(-50% - 10px); transform: translate(var(--node-x),var(--node-y)); }
 .cmc-phase1-node--3 { top: 50%; left: 50%; --node-x: calc(-50% + 226px); --node-y: calc(-50% - 10px); transform: translate(var(--node-x),var(--node-y)); }
 .cmc-phase1-node--4 { top: 50%; left: 50%; --node-x: -50%; --node-y: calc(-50% + 158px); transform: translate(var(--node-x),var(--node-y)); }
-.cmc-phase1-node__icon { flex: 0 0 auto; color: #67e8f9; }
+.cmc-phase1-node__icon { flex: 0 0 auto; color: #a78bfa; }
 .cmc-phase1-node--2 .cmc-phase1-node__icon { color: #c4b5fd; }
 .cmc-phase1-node--4 .cmc-phase1-node__icon { color: #a5b4fc; }
 .cmc-phase1-node__copy { display: flex; min-width: 0; align-items: center; gap: 7px; }
@@ -253,7 +253,7 @@
 .cmc-phase1-controls .cmc-phase1-icon-button { width: 40px; min-width: 40px; min-height: 40px; height: 40px; border: 0; background: transparent; }
 .cmc-phase1-controls > span:not(.cmc-phase1-controls__divider) { min-width: 38px; color: #b6c4d7; font-size: 10px; text-align: center; }
 .cmc-phase1-controls__divider { width: 1px; height: 24px; margin-inline: 2px; background: rgba(148,163,184,.2); }
-.cmc-phase1-core-link { padding: 0 11px; color: #a5f3fc; border: 0; background: transparent; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.cmc-phase1-core-link { padding: 0 11px; color: #c4b5fd; border: 0; background: transparent; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .cmc-phase1-home[data-inspector-open='true'] .cmc-phase1-controls { display: none; }
 
 /* The original, real Cambodia news launcher stays below telemetry rather than

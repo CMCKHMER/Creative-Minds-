@@ -10,6 +10,7 @@ import {
   type AssistantResult,
 } from '../lib/pageAssistant';
 import { AI_PRO_ONLY_NOTICE } from '../lib/entitlements';
+import './page-assistant.css';
 
 /**
  * Floating "Ask Nova" assistant — mounted once at the app root, so the orb
@@ -27,7 +28,9 @@ import { AI_PRO_ONLY_NOTICE } from '../lib/entitlements';
  * button (cmc-galaxy.css), so the right corner holds only this orb —
  * raised 116px from the bottom to clear the Quick Links dock (top edge
  * ~104px) and the ticker on inner pages. The panel background is fully
- * opaque so sphere text never ghosts through it.
+ * opaque so sphere text never ghosts through it. Surfaces follow the
+ * site theme (page-assistant.css, html.light flips them); buttons
+ * carry the Pro purple gradient in both themes.
  */
 
 const WELCOME: AssistantMessage = {
@@ -73,9 +76,9 @@ function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
 }
 
 const orbCls =
-  'fixed right-4 sm:right-6 z-[60] grid h-14 w-14 place-items-center rounded-full text-white shadow-[0_14px_36px_-12px_rgba(34,211,238,.65)] ring-1 ring-white/25 bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_34%,#0ea5e9_62%,#0369a1_100%)] transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200';
+  'cmc-nova-orb fixed right-4 sm:right-6 z-[85] grid h-14 w-14 place-items-center rounded-full text-white ring-1 ring-white/25 transition hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-300';
 const panelCls =
-  'fixed right-4 sm:right-6 z-[70] flex max-h-[min(560px,max(300px,calc(100dvh_-_264px)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
+  'cmc-nova-panel fixed right-4 sm:right-6 z-[90] flex max-h-[min(560px,max(300px,calc(100dvh_-_264px)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl';
 
 export function PageAssistant({
   aiEntitled,
@@ -177,15 +180,15 @@ export function PageAssistant({
           aria-label="Nova, the Creative Minds AI assistant"
           className={`${panelCls} bottom-[calc(11.75rem+env(safe-area-inset-bottom))]`}
         >
-          <div className="flex items-center gap-2.5 border-b border-white/10 bg-white/[0.04] px-4 py-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#67e8f9_0%,#22d3ee_38%,#0284c7_100%)] text-white shadow-[0_8px_20px_-8px_rgba(34,211,238,.8)]">
+          <div className="cmc-nova-head flex items-center gap-2.5 px-4 py-3">
+            <span className="cmc-nova-avatar grid h-9 w-9 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_20px_-8px_rgba(139,92,246,.8)]">
               <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="font-[var(--font-display)] text-sm font-bold tracking-tight text-white">
+              <h2 className="cmc-nova-title font-[var(--font-display)] text-sm font-bold tracking-tight">
                 Nova · AI Assistant
               </h2>
-              <p className="truncate text-[10px] text-slate-400">
+              <p className="cmc-nova-sub truncate text-[10px]">
                 {aiEntitled
                   ? `Gemini help · ${remaining} question${remaining === 1 ? '' : 's'} left today`
                   : signedIn
@@ -195,7 +198,7 @@ export function PageAssistant({
             </div>
             <button
               type="button"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10"
+              className="cmc-nova-close grid h-8 w-8 shrink-0 place-items-center rounded-full transition"
               aria-label="Close AI assistant"
               onClick={() => setOpen(false)}
             >
@@ -205,13 +208,13 @@ export function PageAssistant({
 
           {!aiEntitled ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
-              <span className="grid h-11 w-11 place-items-center rounded-full border border-amber-200/30 bg-amber-300/10 text-amber-200">
+              <span className="cmc-nova-lock-icon grid h-11 w-11 place-items-center rounded-full">
                 <Lock className="h-5 w-5" aria-hidden="true" />
               </span>
-              <p className="text-sm font-bold text-white">Nova is a Pro feature</p>
-              <p className="text-xs leading-relaxed text-slate-300">{AI_PRO_ONLY_NOTICE}</p>
+              <p className="cmc-nova-title text-sm font-bold">Nova is a Pro feature</p>
+              <p className="cmc-nova-sub text-xs leading-relaxed">{AI_PRO_ONLY_NOTICE}</p>
               {!signedIn && (
-                <p className="text-xs leading-relaxed text-slate-400">
+                <p className="cmc-nova-sub text-xs leading-relaxed">
                   Sign in with your Pro account to use Nova.
                 </p>
               )}
@@ -224,15 +227,15 @@ export function PageAssistant({
                 key={`${index}-${message.role}`}
                 className={
                   message.role === 'user'
-                    ? 'ml-auto w-fit max-w-[86%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-emerald-200/25 bg-emerald-300/15 px-3.5 py-2 text-sm leading-relaxed text-emerald-50'
-                    : 'mr-auto w-fit max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.06] px-3.5 py-2 text-sm leading-relaxed text-slate-100'
+                    ? 'cmc-nova-msg-user ml-auto w-fit max-w-[86%] whitespace-pre-wrap rounded-2xl rounded-br-md px-3.5 py-2 text-sm leading-relaxed'
+                    : 'cmc-nova-msg-ai mr-auto w-fit max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-md px-3.5 py-2 text-sm leading-relaxed'
                 }
               >
                 {message.content}
               </div>
             ))}
             {busy && (
-              <p aria-live="polite" className="flex items-center gap-1.5 text-xs text-cyan-200">
+              <p aria-live="polite" className="cmc-nova-thinking flex items-center gap-1.5 text-xs">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Nova is thinking…
               </p>
             )}
@@ -246,7 +249,7 @@ export function PageAssistant({
                   type="button"
                   disabled={busy}
                   onClick={() => void send(prompt)}
-                  className="rounded-full border border-white/12 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+                  className="cmc-nova-chip rounded-full px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-50"
                 >
                   {prompt}
                 </button>
@@ -255,7 +258,7 @@ export function PageAssistant({
           )}
 
           <form
-            className="flex items-center gap-2 border-t border-white/10 bg-white/[0.03] px-3 py-3"
+            className="cmc-nova-form flex items-center gap-2 px-3 py-3"
             onSubmit={(event) => {
               event.preventDefault();
               void send(input);
@@ -268,7 +271,7 @@ export function PageAssistant({
               type="text"
               autoComplete="off"
               maxLength={ASSISTANT_MAX_MESSAGE_CHARS}
-              className="min-w-0 flex-1 rounded-full border border-white/10 bg-slate-900/80 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-300/50 focus:outline-none disabled:opacity-50"
+              className="cmc-nova-input min-w-0 flex-1 rounded-full px-3.5 py-2 text-sm disabled:opacity-50"
               placeholder="Ask Nova anything…"
               value={input}
               disabled={busy}
@@ -276,7 +279,7 @@ export function PageAssistant({
             />
             <button
               type="submit"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 shadow-[0_8px_20px_-8px_rgba(34,211,238,.8)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+              className="cmc-nova-send grid h-9 w-9 shrink-0 place-items-center rounded-full transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
               aria-label="Send message"
               disabled={busy || input.trim() === ''}
             >
