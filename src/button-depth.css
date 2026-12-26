@@ -50,3 +50,18 @@
 [class*="bg-clip-text"] {
   background-image: linear-gradient(135deg, #a78bfa, #8b5cf6 55%, #7c3aed) !important;
 }
+
+/* Account pill (signed-in header pill) — its correct dark option: a deep
+   violet face with a white label. Without this, the holographic glass rule
+   (higher specificity, earlier import) leaves the pill as translucent
+   glass over the dark nav. The light option lives in light-mode-repair.css
+   (html.light), which out-ranks everything here. Colour only. */
+.cmc-app .cmc-nav button.cmc-account-pill {
+  background-image: linear-gradient(135deg, #8b5cf6, #7c3aed 55%, #6d28d9) !important;
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  border-color: rgba(167, 139, 250, 0.55) !important;
+}
+.cmc-app .cmc-nav button.cmc-account-pill > svg {
+  color: rgba(255, 255, 255, 0.75);
+}
