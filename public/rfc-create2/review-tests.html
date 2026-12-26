@@ -1265,6 +1265,45 @@ window.CMC_PRINT_CONFIG={family:'reviewtest',data:'TESTS',sel:'testSelect',book:
 })();
 
 </script>
+<script>
+/* CMC unit deep link (?unit=N / ?test=N): opens the shared unit worksheet
+   directly and keeps the URL in sync with the selector, so copied/shared
+   links land on the assigned unit instead of the unit-select page. */
+(function(){
+  var sel = document.getElementById('unitSelect') || document.getElementById('testSelect');
+  if(!sel) return;
+  var param = sel.id === 'testSelect' ? 'test' : 'unit';
+  function numOf(text){ var m = String(text || '').match(/\d+/); return m ? parseInt(m[0], 10) : null; }
+  function syncUrl(){
+    try{
+      var opt = sel.options[sel.selectedIndex];
+      var n = opt ? numOf(opt.value || opt.textContent) : null;
+      var url = new URL(window.location.href);
+      if(n) url.searchParams.set(param, String(n)); else url.searchParams.delete(param);
+      window.history.replaceState({}, '', url);
+    }catch(e){}
+  }
+  function apply(){
+    try{
+      var want = parseInt(new URL(window.location.href).searchParams.get(param), 10);
+      if(!want) return;
+      for(var i = 0; i < sel.options.length; i++){
+        var opt = sel.options[i];
+        if(numOf(opt.value || opt.textContent) === want){
+          if(sel.value !== opt.value){
+            sel.value = opt.value;
+            sel.dispatchEvent(new Event('change', {bubbles: true}));
+          }
+          break;
+        }
+      }
+    }catch(e){}
+  }
+  sel.addEventListener('change', syncUrl);
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', apply); }
+  else { apply(); }
+})();
+</script>
 </body>
 </html>
 

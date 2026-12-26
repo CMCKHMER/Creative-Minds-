@@ -228,6 +228,27 @@ describe('Kid Program grade resource pathway', () => {
     expect(KID_GRADE_RESOURCES.filter((grade) => ![6, 7, 8, 9, 10, 11, 12].includes(grade.grade)).every((grade) => grade.status === 'planned' && grade.materials.length === 0)).toBe(true);
   });
 
+  it('gives every multi-unit kid worksheet a direct per-unit link (?unit= / ?test=)', () => {
+    // Teachers share these links for assigned work: ?unit=N (or ?test=N on
+    // review pages) must open that worksheet directly, not the selector.
+    // Kid 8 (rfc-change3) already supports this in its own JS files; the
+    // other grades carry the shared CMC deep-link snippet.
+    const deepLinkPages = [
+      'public/rfc1/dictation.html', 'public/rfc1/unit-test.html', 'public/rfc1/unscramble.html', 'public/rfc1/word-list.html',
+      'public/rfc2/rfc2dic.html', 'public/rfc2/rfc2un.html', 'public/rfc2/rfc2unittest.html', 'public/rfc2/rfc2unitwords.html',
+      'public/rfc-create1/dictation.html', 'public/rfc-create1/review-tests.html', 'public/rfc-create1/unscramble.html', 'public/rfc-create1/unit-test.html', 'public/rfc-create1/word-list.html',
+      'public/rfc-create2/dictation.html', 'public/rfc-create2/review-tests.html', 'public/rfc-create2/unscramble.html', 'public/rfc-create2/unit-test.html', 'public/rfc-create2/word-list.html',
+      'public/rfc3/dictation.html', 'public/rfc3/review-tests.html', 'public/rfc3/unscramble.html', 'public/rfc3/word-list.html',
+    ];
+    for (const page of deepLinkPages) {
+      expect(readFileSync(page, 'utf8'), page).toContain('CMC unit deep link');
+    }
+    // Kid 8's shared engines read the same params on load.
+    expect(readFileSync('public/rfc-change3/live-worksheet.js', 'utf8')).toContain(".get('unit')");
+    expect(readFileSync('public/rfc-change3/word-list.js', 'utf8')).toContain(".get('unit')");
+    expect(readFileSync('public/rfc-change3/review-tests.js', 'utf8')).toContain(".get('test')");
+  });
+
   it('keeps the Unit 9 Kid 6 and Kid 12 assignments independently share-gated', () => {
     const kid6 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 6);
     const kid12 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 12);
