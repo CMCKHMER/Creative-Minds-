@@ -117,8 +117,8 @@ service cloud.firestore {
         && resource.data.teacherUid == request.auth.uid;
     }
     match /invite_attempts/{attemptId} {
-      allow read: if isVerifiedTeacher()
-        && resource.data.teacherUid == request.auth.uid;
+      allow read: if isCmcAdmin()
+        || (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid);
       allow create: if isVerifiedUser()
         && request.resource.data.teacherUid is string
         && request.resource.data.teacherUid.size() > 0
@@ -629,13 +629,15 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /test_assignments/{assignmentId} {
-      allow get: if (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid)
+      allow get: if isCmcAdmin()
+        || (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid)
         || (isVerifiedUser()
             && resource.data.classId is string
             && resource.data.opensAt <= request.time
             && resource.data.closesAt >= request.time
             && exists(/databases/$(database)/documents/classes/$(resource.data.classId)/enrollments/$(request.auth.uid)));
-      allow list: if isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid;
+      allow list: if isCmcAdmin()
+        || (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid);
       allow create: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
         && request.resource.data.testId is string
@@ -725,14 +727,16 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/classes/$(d.classId)/enrollments/$(request.auth.uid));
     }
     match /test_submissions/{docId} {
-      allow get: if (isVerifiedUser()
+      allow get: if isCmcAdmin()
+        || (isVerifiedUser()
             && 'studentUid' in resource.data && resource.data.studentUid == request.auth.uid)
         || (isVerifiedTeacher()
             && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid)
         || (isVerifiedTeacher()
             && !('teacherUid' in resource.data) && !privateTestIdOk(resource.data.testId));
-      allow list: if isVerifiedTeacher()
-        && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid;
+      allow list: if isCmcAdmin()
+        || (isVerifiedTeacher()
+            && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid);
       allow create: if isVerifiedUser()
         && !privateTestIdOk(request.resource.data.testId)
         && legacySubmissionCreateDataOk(docId, request.resource.data);
@@ -834,14 +838,15 @@ service cloud.firestore {
         && submission.data.studentName == d.studentName;
     }
     match /test_scores/{docId} {
-      allow get: if isVerifiedTeacher() && (
+      allow get: if isCmcAdmin() || (isVerifiedTeacher() && (
         (privateTestIdOk(resource.data.testId)
           && privateScoreReadOk(docId, resource.data))
         || (resource.data.testId is string && !privateTestIdOk(resource.data.testId)
             && (!('teacherUid' in resource.data) || resource.data.teacherUid == request.auth.uid))
-      );
-      allow list: if isVerifiedTeacher()
-        && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid;
+      ));
+      allow list: if isCmcAdmin()
+        || (isVerifiedTeacher()
+            && 'teacherUid' in resource.data && resource.data.teacherUid == request.auth.uid);
       allow create: if isVerifiedTeacher()
         && request.resource.data.teacherUid == request.auth.uid
         && request.resource.data.testId is string
