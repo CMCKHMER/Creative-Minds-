@@ -246,6 +246,7 @@ export const BiWeeklyTestsPanel: React.FC<{
     ? requestedEntry.slug
     : PLANNER_FILES[0];
   const [teacherCode, setTeacherCode] = useState('');
+  const [hubTab, setHubTab] = useState<'private' | 'invite'>('private');
   const [restUid, setRestUid] = useState('');
   const [formSlug, setFormSlug] = useState(initialFile);
   const [resultsOpen, setResultsOpen] = useState(
@@ -421,7 +422,7 @@ export const BiWeeklyTestsPanel: React.FC<{
     setLoading(true);
     try {
       if (!uid) {
-        if (alive.current) setResultsState({ tone: 'info', text: 'Sign in with your teacher account (top-right) to collect results — they are private to you.' });
+        if (alive.current) setResultsState({ tone: 'info', text: 'Sign in with your teacher account (top-right) to collect results — they are private to you and the CMC admin.' });
         return;
       }
       const docs = await fetchAttempts(file, uid);
@@ -505,6 +506,24 @@ export const BiWeeklyTestsPanel: React.FC<{
 
   return (
     <>
+      {/* Unified Student results hub: private assignments + invite-link
+          results in one section. Both sub-panels stay mounted (tab switch
+          only toggles visibility) so deep links, grading state and form
+          state survive switching. Results are private to the owning
+          teacher and the CMC admin (firestore.rules). */}
+      <div className="mt-8 rounded-2xl border border-violet-400/25 bg-slate-950/50 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-[var(--font-display)] text-lg font-bold text-white"><ShieldCheck className="mr-2 inline h-5 w-5 text-violet-300" />Student results — private to you &amp; the CMC admin</h3>
+            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-400">Private-assignment submissions and invite-link results in one place. Other teachers cannot see these.</p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setHubTab('private')} aria-pressed={hubTab === 'private'} className={`rounded-md border px-3 py-1.5 text-[11px] font-bold ${hubTab === 'private' ? 'border-violet-400/60 bg-violet-400/20 text-violet-100' : 'border-white/10 text-slate-300'}`}>Private assignments</button>
+            <button type="button" onClick={() => setHubTab('invite')} aria-pressed={hubTab === 'invite'} className={`rounded-md border px-3 py-1.5 text-[11px] font-bold ${hubTab === 'invite' ? 'border-cyan-400/60 bg-cyan-400/20 text-cyan-100' : 'border-white/10 text-slate-300'}`}>Invite links &amp; results</button>
+          </div>
+        </div>
+      </div>
+      <div className={hubTab === 'private' ? '' : 'hidden'}>
       <PrivateAssignmentPanel
         teacherUid={teacherUid}
         classes={classes}
@@ -514,11 +533,12 @@ export const BiWeeklyTestsPanel: React.FC<{
         initialAssignmentId={initialResultsOpen ? initialAssignmentId : undefined}
         initialResultsOpen={initialResultsOpen}
       />
+      </div>
       {/* data-hud-panel pulls this panel into the bi-weekly HUD skin (glass +
           circuit texture + corner brackets, see command-center.css) while keeping
           it FREE of cmcdc classes — the command-center verifier requires the
           data-keep-dark sub-panels to carry zero command-center classes. */}
-      <div data-keep-dark data-hud-panel="bw-tests" data-live-drill={requestedSlug || undefined} className="mt-8 rounded-2xl border p-5 sm:p-6">
+      <div data-keep-dark data-hud-panel="bw-tests" data-live-drill={requestedSlug || undefined} className={`mt-8 rounded-2xl border p-5 sm:p-6${hubTab === 'invite' ? '' : ' hidden'}`}>
       {/* HUD tech strip — module code + dotted leader + ONLINE readout */}
       <div className="hudp-strip" aria-hidden="true">
         <Cpu className="hudp-ic" aria-hidden="true" />
