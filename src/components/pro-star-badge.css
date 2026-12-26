@@ -1,0 +1,70 @@
+/* Pro badge — shiny gold 3D star with an animated bling. Colour only; the
+   pill shape matches the account badges it sits beside in the profile card.
+   Loaded by ProStarBadge.tsx. */
+
+.cmc-pro-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(146, 64, 14, 0.55);
+  background: linear-gradient(120deg, #f9d976 0%, #f0b429 38%, #ffeaa7 52%, #de911d 68%, #f6c453 100%);
+  color: #6b3a00;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(146, 64, 14, 0.35),
+    0 2px 8px rgba(240, 180, 41, 0.45);
+}
+
+/* Periodic shine sweep across the gold pill. */
+.cmc-pro-badge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: cmc-pro-shine 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes cmc-pro-shine {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+.cmc-pro-star {
+  display: inline-block;
+  filter: drop-shadow(0 1px 1px rgba(146, 64, 14, 0.5));
+  animation: cmc-pro-twinkle 1.6s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes cmc-pro-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.18) rotate(10deg); }
+}
+
+.cmc-pro-spark {
+  display: inline-block;
+  animation: cmc-pro-spark 1.6s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes cmc-pro-spark {
+  0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmc-pro-badge::after,
+  .cmc-pro-star,
+  .cmc-pro-spark { animation: none; }
+  .cmc-pro-badge::after { transform: translateX(120%); }
+}
