@@ -1,5 +1,4 @@
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import type { CSSProperties } from 'react';
 import { Activity, RefreshCw } from 'lucide-react';
 import { useMemberAuth } from '../hooks/useMemberAuth';
 import { useStudentAuth } from '../hooks/useStudentAuth';
@@ -379,20 +378,16 @@ export function FirebaseDashboard() {
         />
         <div className="cmc-rtdash-veil" />
       </div>
-      {/* HUD chrome — runway grid floor at the section foot + cockpit corner
-          brackets with dotted side rulers (same language as the bi-weekly
-          planner; both pointer-safe decorations) */}
-      <div aria-hidden="true" className="cmcdc-hudfloor" />
-      <div aria-hidden="true" className="cmcdc-hudframe"><i /><i /><i /><i /></div>
+      {/* Plain live panels — owner removed the circuit/HUD chrome here. */}
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
-        {/* Command-center console bar — ambient system status readouts */}
-        <div className="cmcdc-consolebar" aria-hidden="true">
-          <span className="cmcdc-consolebar-title">Teacher Command Center</span>
-          <span className="cmcdc-chip"><span className="cmcdc-led cmcdc-led--live" />Live feed</span>
-          <span className="cmcdc-chip">Source · drill_attempts</span>
-          <span className="cmcdc-chip">Firebase · online</span>
-          <span className="cmcdc-chip cmcdc-chip--clock">Sync {clock || '…'}</span>
+        {/* Status chips — plain, no HUD skin */}
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400" aria-hidden="true">
+          <span className="rounded-full border border-white/10 bg-slate-950/50 px-2.5 py-1">Teacher Command Center</span>
+          <span className="rounded-full border border-white/10 bg-slate-950/50 px-2.5 py-1">Live feed</span>
+          <span className="rounded-full border border-white/10 bg-slate-950/50 px-2.5 py-1">Source · drill_attempts</span>
+          <span className="rounded-full border border-white/10 bg-slate-950/50 px-2.5 py-1">Firebase · online</span>
+          <span className="rounded-full border border-white/10 bg-slate-950/50 px-2.5 py-1">Sync {clock || '…'}</span>
         </div>
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -405,7 +400,7 @@ export function FirebaseDashboard() {
           </div>
           <div className="flex gap-2 items-center">
             {isTeacher && (
-              <button onClick={() => setShowCreateClass(true)} className="cmcdc-cta rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:-translate-y-0.5">
+              <button onClick={() => setShowCreateClass(true)} className="rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:-translate-y-0.5">
                 + Create Class
               </button>
             )}
@@ -449,20 +444,20 @@ export function FirebaseDashboard() {
 
         {/* Stats row */}
         {isTeacher && (
-          <div className="cmcdc-stage mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#a5e8ff', '--ro-glow': 'rgba(56,189,248,.5)' } as CSSProperties}>
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
               <p className="font-[var(--font-display)] text-2xl font-bold text-cyan-300">{stats.total}</p>
               <p className="text-[10px] uppercase tracking-wider text-slate-500">Total Attempts</p>
             </div>
-            <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#d8b4fe', '--ro-glow': 'rgba(139,92,246,.45)' } as CSSProperties}>
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
               <p className="font-[var(--font-display)] text-2xl font-bold text-violet-300">{stats.avgScore}%</p>
               <p className="text-[10px] uppercase tracking-wider text-slate-500">Avg Score</p>
             </div>
-            <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#a7f3d0', '--ro-glow': 'rgba(52,211,153,.45)' } as CSSProperties}>
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
               <p className="font-[var(--font-display)] text-2xl font-bold text-emerald-300">{stats.uniqueStudents}</p>
               <p className="text-[10px] uppercase tracking-wider text-slate-500">Students</p>
             </div>
-            <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#fde68a', '--ro-glow': 'rgba(251,191,36,.45)' } as CSSProperties}>
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
               <p className="font-[var(--font-display)] text-2xl font-bold text-amber-300">{stats.recentCount}</p>
               <p className="text-[10px] uppercase tracking-wider text-slate-500">Last 24h</p>
             </div>
@@ -471,14 +466,12 @@ export function FirebaseDashboard() {
 
         {/* Teacher view: classes + attempts */}
         {isTeacher && (
-          <div className="cmcdc-stage grid gap-4 lg:grid-cols-[300px_1fr]">
+          <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
             {/* Class list — console roster panel */}
-            <div className="cmcdc-panel overflow-hidden">
-              <div className="cmcdc-panel-head">
-                <span className="cmcdc-panel-code">MDL-R01</span>
-                <span className="cmcdc-led" />Class Performance Planets
-                <i className="cmcdc-lead" aria-hidden="true" />
-                <span className="cmcdc-panel-tag">{classes.length} units</span>
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+                <h3 className="text-sm font-bold text-white">Class Performance Planets</h3>
+                <span className="rounded-full border border-white/10 bg-slate-950/50 px-2 py-0.5 text-[10px] font-semibold text-slate-400">{classes.length} units</span>
               </div>
               <div className="space-y-2 p-3">
               {classes.length === 0 && <p className="text-xs text-slate-600">No classes yet. Create one to get started.</p>}
@@ -530,12 +523,10 @@ export function FirebaseDashboard() {
 
             {/* Attempts feed — console frame (the table itself stays plain).
                 Class drills AND results of the teacher's share links. */}
-            <div className="cmcdc-panel overflow-hidden rounded-xl" data-attempt-feed>
-              <div className="cmcdc-panel-head">
-                <span className="cmcdc-panel-code">MDL-F02</span>
-                <span className="cmcdc-led cmcdc-led--live" />Attempt Feed · Live
-                <i className="cmcdc-lead" aria-hidden="true" />
-                <span className="cmcdc-panel-tag">{loading && feed.length === 0 ? 'syncing…' : `${feed.length} rows`}</span>
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/50" data-attempt-feed>
+              <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-4 py-3">
+                <h3 className="text-sm font-bold text-white">Attempt Feed · Live</h3>
+                <span className="rounded-full border border-white/10 bg-slate-950/50 px-2 py-0.5 text-[10px] font-semibold text-slate-400">{loading && feed.length === 0 ? 'syncing…' : `${feed.length} rows`}</span>
                 <button
                   type="button"
                   onClick={() => { void loadData(); void loadInvite(); }}
@@ -677,7 +668,7 @@ export function FirebaseDashboard() {
 
         {/* Student view: class join + own attempts */}
         {isStudent && (
-          <div className="cmcdc-panel mb-4 rounded-xl p-4">
+          <div className="mb-4 rounded-xl border border-white/10 bg-slate-950/50 p-4">
             {joinedClass ? (
               <p className="text-xs text-slate-300">
                 ✓ Joined <span className="font-bold text-white">{joinedClass.name}</span> — your drill scores now appear in your teacher's Live Class Results.
@@ -698,7 +689,7 @@ export function FirebaseDashboard() {
                   <button
                     onClick={handleJoinClass}
                     disabled={joining || !studentUid}
-                    className="cmcdc-cta rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:opacity-50"
+                    className="rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:-translate-y-0.5 disabled:opacity-50"
                   >
                     {joining ? 'Joining…' : 'Join class'}
                   </button>
@@ -709,11 +700,9 @@ export function FirebaseDashboard() {
           </div>
         )}
         {isStudent && (
-          <div className="cmcdc-panel overflow-hidden rounded-xl">
-            <div className="cmcdc-panel-head">
-              <span className="cmcdc-panel-code">MDL-H03</span>
-              <span className="cmcdc-led" />Your Drill History
-              <i className="cmcdc-lead" aria-hidden="true" />
+          <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+            <div className="border-b border-white/10 px-4 py-3">
+              <h3 className="text-sm font-bold text-white">Your Drill History</h3>
             </div>
             {studentAttempts.length === 0 ? (
               <div className="py-12 text-center text-sm text-slate-500">
@@ -768,7 +757,7 @@ export function FirebaseDashboard() {
         {!isTeacher && !isStudent && (
           <div className="space-y-4">
             <CommunityLive />
-            <div className="cmcdc-panel rounded-xl p-8 text-center">
+            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-8 text-center">
             <p className="text-sm font-semibold text-white">Sign in to see real-time results</p>
             <p className="mt-2 text-xs text-slate-500 max-w-md mx-auto">
               Teachers can create classes and see live student scores. Students can track their drill history and scores.
@@ -778,7 +767,7 @@ export function FirebaseDashboard() {
                 here. Defaults to sign-in (most common intent); users who need
                 to create an account can click the toggle inside the modal. */}
             <div className="mt-4">
-              <button onClick={() => { setStudentAuthMode('sign-in'); setShowStudentAuth(true); }} className="cmcdc-cta rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:-translate-y-0.5">
+              <button onClick={() => { setStudentAuthMode('sign-in'); setShowStudentAuth(true); }} className="rounded-lg bg-gradient-to-r from-cyan-400 to-violet-500 px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:-translate-y-0.5">
                 Sign in as student
               </button>
             </div>
@@ -903,26 +892,24 @@ function CommunityLive() {
 
   return (
     <div className="space-y-3">
-      <div className="cmcdc-stage grid grid-cols-3 gap-3">
-        <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#a5e8ff', '--ro-glow': 'rgba(56,189,248,.5)' } as CSSProperties}>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
           <p className="text-2xl font-bold text-cyan-300">{last24h}</p>
           <p className="text-[10px] uppercase tracking-wider text-slate-500">Drills · last 24h</p>
         </div>
-        <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#a7f3d0', '--ro-glow': 'rgba(52,211,153,.45)' } as CSSProperties}>
+        <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
           <p className="text-2xl font-bold text-emerald-300">{students}</p>
           <p className="text-[10px] uppercase tracking-wider text-slate-500">Students drilling</p>
         </div>
-        <div className="cmcdc-stat cmcdc-tilt rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center" style={{ '--ro': '#d8b4fe', '--ro-glow': 'rgba(139,92,246,.45)' } as CSSProperties}>
+        <div className="rounded-xl border border-white/10 bg-slate-950/50 p-4 text-center">
           <p className="text-2xl font-bold text-violet-300">{avg}%</p>
           <p className="text-[10px] uppercase tracking-wider text-slate-500">Avg score</p>
         </div>
       </div>
-      <div className="cmcdc-panel overflow-hidden rounded-xl">
-        <div className="cmcdc-panel-head">
-          <span className="cmcdc-panel-code">MDL-P01</span>
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-          Live from the drill floor — recent submissions
-          <i className="cmcdc-lead" aria-hidden="true" />
+          <h3 className="text-sm font-bold text-white">Live from the drill floor — recent submissions</h3>
         </div>
         {recent.length === 0 ? (
           <div className="py-10 text-center text-sm text-slate-500">
