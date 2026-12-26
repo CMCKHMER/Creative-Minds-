@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   Menu, X, Sparkles,
   ExternalLink, ArrowRight,
-  GraduationCap,
+  Compass, GraduationCap,
   BookOpen, ListChecks,
   User as UserIcon, LogOut, ChevronDown, ImagePlus, Search, Palette,
 } from 'lucide-react';
@@ -32,12 +32,14 @@ interface NavbarProps {
   /** Open the ⌘K command palette (the only route to search on a phone). */
   onOpenSearch: () => void;
   onOpenTeacherPass: () => void;
+  onOpenStudentDemo: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenQuickLinks,
   onOpenSearch,
-  onOpenTeacherPass
+  onOpenTeacherPass,
+  onOpenStudentDemo
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -247,6 +249,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Light/dark theme toggle — site-wide, choice persisted */}
               <ThemeToggle />
 
+              {/* View Student Demo Button */}
+              <button
+                onClick={onOpenStudentDemo}
+                className="hidden lg:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-750 border border-slate-700/80 transition active:scale-95"
+                title="View student experience demo"
+              >
+                <Compass className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+                <span className="hidden xl:inline">Demo</span>
+              </button>
+
               {/* Primary CTA — switches between "Join CMC" (signed out)
                   and a "Hi, [name] · Role" pill + dropdown (signed in).
                   The pill is in the same spot as the Join CMC button so
@@ -415,6 +427,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Quick Links Hub
+              </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenStudentDemo();
+                }}
+                className="flex items-center justify-center gap-2 p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-indigo-300"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                Student Demo
               </button>
             </div>
 
