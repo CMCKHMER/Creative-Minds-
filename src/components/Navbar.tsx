@@ -256,7 +256,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <div ref={userMenuRef} className="relative">
                   <button
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
-                    className="inline-flex items-center gap-2 min-h-0 !rounded-full !px-2 sm:!px-2.5 !py-1 !text-xs font-semibold transition active:scale-95 border border-cyan-300/30 bg-gradient-to-r from-cyan-300/10 to-emerald-300/10 text-cyan-100 hover:from-cyan-300/20 hover:to-emerald-300/20"
+                    className="cmc-account-pill inline-flex items-center gap-2 min-h-0 !rounded-full !px-2 sm:!px-2.5 !py-1 !text-xs font-semibold transition active:scale-95 border border-cyan-300/30 bg-gradient-to-r from-cyan-300/10 to-emerald-300/10 text-cyan-100 hover:from-cyan-300/20 hover:to-emerald-300/20"
                     aria-label={`Signed in as ${session.email}. Click to open user menu.`}
                     aria-expanded={userMenuOpen}
                   >

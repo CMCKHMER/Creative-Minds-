@@ -1,12 +1,18 @@
 /* Nova assistant — theme-matched surfaces with Pro-purple buttons.
    Dark is the base palette; `html.light` flips the panel surfaces to the
-   light theme. The purple button gradient is identical in both themes.
+   light theme. The purple gradient family is shared, but the orb stops
+   soften under html.light so it sits correctly on light surfaces.
    Loaded by PageAssistant.tsx; layout utilities stay in Tailwind, this
    file owns only colour/surface so both themes share one JSX tree. */
 
 .cmc-nova-orb {
   background: radial-gradient(circle at 32% 28%, #ddd6fe 0%, #a78bfa 34%, #8b5cf6 62%, #6d28d9 100%);
   box-shadow: 0 14px 36px -12px rgba(139, 92, 246, 0.65);
+}
+
+html.light .cmc-nova-orb {
+  background: radial-gradient(circle at 32% 28%, #f5f3ff 0%, #c4b5fd 34%, #a78bfa 62%, #8b5cf6 100%);
+  box-shadow: 0 14px 32px -12px rgba(139, 92, 246, 0.45);
 }
 
 .cmc-nova-panel {
