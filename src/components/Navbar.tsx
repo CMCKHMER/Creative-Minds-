@@ -15,6 +15,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { SpinLogo } from './SpinLogo';
 import { KnowledgeProfile } from './KnowledgeProfile';
 import { AvatarBadge } from './AvatarBadge';
+import { ProStarBadge } from './ProStarBadge';
 import { useAvatar } from '../hooks/useAvatar';
 import { useHomeHeaderClearance } from '../hooks/useHomeHeaderClearance';
 import { useUserCustomization } from '../hooks/useUserCustomization';
@@ -298,6 +299,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeTone}`}>
                             {accountTitle}
                           </span>
+                          <ProStarBadge uid={session.localId} isAdmin={session.isAdmin} />
                           {session.emailVerified && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
                               ✓ Verified
@@ -519,6 +521,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeTone}`}>
                         {accountTitle}
                       </span>
+                      <ProStarBadge uid={session.localId} isAdmin={session.isAdmin} />
                       {session.emailVerified && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
                           ✓ Verified
