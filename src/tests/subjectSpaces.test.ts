@@ -726,8 +726,9 @@ describe('Starship Bridge subject spaces', () => {
     expect(hubDoc.querySelector('script[src="./angkor-wat-3d-engine.js?v=1"]')).not.toBeNull();
     expect(hubHtml).toContain('createAngkorWatMonumentModel(');
     expect(hubHtml).not.toContain('buildLotusPrasat');
-    // Hub collection contains four core cards plus five standalone heritage experiences.
-    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(9);
+    // Hub collection contains four core cards plus six standalone heritage experiences
+    // (the sixth is the Memory Archive card linked from the hub).
+    expect(hubDoc.querySelectorAll('#subject-content article').length).toBe(10);
     expect(hubDoc.querySelector('#subject-content a[href="./preah-vihear-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./royal-palace-3d.html"]')).not.toBeNull();
     expect(hubDoc.querySelector('#subject-content a[href="./national-museum-3d.html"]')).not.toBeNull();
