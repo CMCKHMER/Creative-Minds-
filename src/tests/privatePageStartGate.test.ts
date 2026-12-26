@@ -50,3 +50,25 @@ describe('private page pre-start security gate', () => {
     }
   });
 });
+
+describe('fullscreen lock + integrity warnings', () => {
+  const OLD_BLUR = "window.addEventListener('blur',function(){ if(startedAt&&!submitted)integrity.blurs+=1; });";
+
+  it('template: lock overlay present, warnings recorded on the spot, exit on submit', () => {
+    for (const marker of ['cmc-fs-lock', 'noteIntegrity(', 'visibilitychange', 'beforeunload', 'contextmenu', 'CMC.fs.exit()']) {
+      expect(template, marker).toContain(marker);
+    }
+    expect(template).not.toContain(OLD_BLUR);
+  });
+
+  it('every legacy page: lock overlay + warnings present, old silent blur gone', () => {
+    const pages = legacyRuntimePages();
+    expect(pages.length).toBeGreaterThan(0);
+    for (const { name, html } of pages) {
+      expect(html, name).toContain('cmc-fs-lock');
+      expect(html, name).toContain('visibilitychange');
+      expect(html, name).toContain('beforeunload');
+      expect(html, name).not.toContain(OLD_BLUR);
+    }
+  });
+});

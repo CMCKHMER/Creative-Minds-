@@ -387,12 +387,48 @@ function startTimer(minutes){
 }
 
 // ── Integrity counters ─────────────────────────────────────────────
+// ── Integrity counters + fullscreen lock ──
+// From Start until a confirmed submit: leaving fullscreen shows a blocking
+// overlay that only clears when fullscreen is re-entered (the resume tap is
+// the user gesture fullscreen needs); blur / tab-switch events are counted
+// (debounced so one switch = one count) and warned about on the spot.
+var _lastIntegrityNote=0;
+function noteIntegrity(kind){
+  if(!startedAt||submitted)return;
+  var n=Date.now();
+  if(n-_lastIntegrityNote<1000)return;
+  _lastIntegrityNote=n;
+  if(kind==='fs')integrity.fsExits+=1; else integrity.blurs+=1;
+  try{ if(window.CMC&&CMC.toast)CMC.toast(kind==='fs'?'Leaving fullscreen is recorded and shown to your teacher.':'Leaving this window is recorded and shown to your teacher.'); }catch(e){}
+}
+var fsLockEl=null;
+function ensureFsLock(){
+  if(fsLockEl)return fsLockEl;
+  fsLockEl=document.createElement('div');
+  fsLockEl.id='cmc-fs-lock';
+  fsLockEl.style.cssText='position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.92);text-align:center;padding:24px;cursor:pointer';
+  fsLockEl.innerHTML='<p style="color:#f87171;font-weight:700;font-size:20px;margin:0 0 10px">Fullscreen is required during this test</p>'
+    +'<p style="color:#e2e8f0;font-size:15px;margin:0 0 18px">Leaving fullscreen is recorded and shown to your teacher.<br>Tap below to return to fullscreen and continue.</p>'
+    +'<button type="button" style="background:#0284c7;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-weight:700;font-size:15px;cursor:pointer">Return to fullscreen</button>';
+  fsLockEl.addEventListener('click',function(){
+    try{if(window.CMC&&CMC.fs&&CMC.fs.supported())CMC.fs.enter();}catch(e){}
+  });
+  document.body.appendChild(fsLockEl);
+  return fsLockEl;
+}
 document.addEventListener('fullscreenchange',function(){
   var now=!!document.fullscreenElement;
-  if(fsActive&&!now)integrity.fsExits+=1;
+  if(fsActive&&!now){
+    noteIntegrity('fs');
+    if(startedAt&&!submitted)ensureFsLock().style.display='flex';
+  }
   fsActive=now;
+  if(now&&fsLockEl)fsLockEl.style.display='none';
 });
-window.addEventListener('blur',function(){ if(startedAt&&!submitted)integrity.blurs+=1; });
+window.addEventListener('blur',function(){ noteIntegrity('blur'); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden)noteIntegrity('blur'); });
+window.addEventListener('beforeunload',function(e){ if(startedAt&&!submitted){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('contextmenu',function(e){ if(startedAt&&!submitted)e.preventDefault(); });
 
 // ── Submit ─────────────────────────────────────────────────────────
 function collectAnswers(){
@@ -407,6 +443,8 @@ function lockForm(){
   cards.forEach(function(c){c.querySelectorAll('input').forEach(function(i){i.disabled=true})});
   var b=$('#submit-btn');if(b){b.disabled=true;b.innerHTML='<i class="fas fa-check text-xs"></i> Submitted';}
   if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+  try{if(window.CMC&&CMC.fs&&CMC.fs.isActive())CMC.fs.exit();}catch(e){}
+  if(fsLockEl)fsLockEl.style.display='none';
 }
 // Best-effort: mirror the completion into the PUBLIC drill_attempts feed so
 // the homepage ticker, dashboard totals and community panel reflect assigned
@@ -438,8 +476,9 @@ function trySubmit(auto){
   var answered=Object.keys(collectAnswers()).length;
   if(!auto&&answered===0){result.textContent='Answer at least one question before submitting.';result.classList.remove('hidden');result.style.background='rgba(248,113,113,.1)';result.style.color='#f87171';return}
   if(!auto){
+    submitted=true; // pause integrity counting while the confirm dialog is up
     var ok=window.confirm('Submit '+answered+' of '+cards.length+' answers?\n\nYou have ONE attempt. Your answers go to your teacher — no score or correct answers are shown back.');
-    if(!ok)return;
+    if(!ok){submitted=false;return;}
   }
   submitted=true;
   var answers=collectAnswers();
