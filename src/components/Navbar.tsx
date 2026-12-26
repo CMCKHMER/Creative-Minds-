@@ -3,7 +3,7 @@ import {
   Menu, X, Sparkles,
   ExternalLink, ArrowRight,
   Compass, GraduationCap,
-  BookOpen,
+  BookOpen, ListChecks,
   User as UserIcon, LogOut, ChevronDown, ImagePlus, Search, Palette,
 } from 'lucide-react';
 import { requestStudentMode } from '../student-mode/studentMode';
@@ -20,6 +20,7 @@ import { useHomeHeaderClearance } from '../hooks/useHomeHeaderClearance';
 import { useUserCustomization } from '../hooks/useUserCustomization';
 import { profileCardVisuals } from '../lib/userCustomization';
 import './profile-card.css';
+import './assessment-orb.css';
 
 // Profile editing panels are opened rarely: keep them out of the first load.
 const ProfilePhotoModal = lazy(() => import('./ProfilePhotoModal').then((m) => ({ default: m.ProfilePhotoModal })));
@@ -222,6 +223,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Right Actions */}
             <div className="cmc-nav-actions flex shrink-0 items-center gap-1.5 sm:gap-3">
+              {/* Daily Student Assessment orb — round 3D shortcut to
+                  #daily-assessment (dark + light themed, assessment-orb.css) */}
+              <a
+                href="#daily-assessment"
+                className="cmc-assessment-orb"
+                aria-label="Daily student assessment"
+                title="Daily Student Assessment"
+              >
+                <ListChecks className="cmc-assessment-orb__icon" aria-hidden="true" />
+              </a>
+
               {/* Search — compact at all widths; the tooltip provides the shortcut. */}
               <button
                 type="button"
