@@ -36,5 +36,8 @@ html.light .cmc-universe-feed { --signal-ink:#1a3355; --signal-muted:#325b80; --
 .cmc-universe-feed__tray li a { display:block; border-top:1px solid var(--signal-border); padding:8px 0; font-size:.82rem; }
 .cmc-universe-feed__tray li small { display:block; }
 .cmc-universe-feed :is(a,button,summary):is(:hover,:focus-visible) { color:var(--signal-ink); background:color-mix(in srgb,var(--signal-muted) 14%,transparent); }
+/* Front-page ticker controls carry the hero purple (colour only). */
+.cmc-universe-feed button { background:linear-gradient(135deg,#a78bfa,#8b5cf6 55%,#7c3aed); color:#fff; }
+.cmc-universe-feed button:hover,.cmc-universe-feed button:focus-visible { background:linear-gradient(135deg,#a78bfa,#8b5cf6 55%,#7c3aed); color:#fff; filter:brightness(1.08); }
 
 @media(max-width:490px) { .cmc-universe-feed__long-label { display:none; } }
