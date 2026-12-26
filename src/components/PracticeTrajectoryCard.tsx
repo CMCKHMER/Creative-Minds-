@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { Lock, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { useSignedInSession } from '../hooks/useSignedInSession';
 import {
   diagnosePracticeStore,
@@ -18,6 +18,7 @@ import {
   remainingCoachUses,
   type AiProbe,
 } from '../lib/aiCoach';
+import { AI_PRO_ONLY_NOTICE, resolveAiEntitlement } from '../lib/entitlements';
 
 /**
  * PracticeTrajectoryCard — the visible half of AI Phase 01 on the home page.
@@ -156,6 +157,11 @@ export function PracticeTrajectoryCard() {
   // The console checklist is for the owner, not for a 12-year-old: only a
   // verified teacher/admin sees the status line and the setup steps.
   const isTeacherView = Boolean(session && (session.teacherVerified || session.role === 'teacher'));
+  // AI is a Pro feature — currently the site owner only (lib/entitlements.ts).
+  const aiAllowed = resolveAiEntitlement({
+    uid: session?.localId,
+    isAdmin: session?.isAdmin,
+  }).allowed;
   const sessionKey = session?.email || null;
 
   useEffect(() => {
@@ -205,6 +211,7 @@ export function PracticeTrajectoryCard() {
   }, [isTeacherView, state]);
 
   const onProbe = useCallback(async () => {
+    if (!aiAllowed) return;
     setProbing(true);
     try {
       // The real check: one tiny generation through Firebase AI Logic, then a
@@ -213,29 +220,41 @@ export function PracticeTrajectoryCard() {
     } finally {
       setProbing(false);
     }
-  }, []);
+  }, [aiAllowed]);
 
   const onAskCoach = useCallback(async () => {
     if (state.phase !== 'ready' || !state.lastEssay) return;
+    if (!aiAllowed) {
+      setCoach({
+        status: 'error',
+        note: `The AI coach is a Pro feature. ${AI_PRO_ONLY_NOTICE}`,
+      });
+      return;
+    }
     setCoach({ status: 'loading' });
-    const result = await askCoach({
-      essay: state.lastEssay,
-      band: state.writing.latest,
-      traits: state.lastWriting?.traits,
-    });
+    const result = await askCoach(
+      {
+        essay: state.lastEssay,
+        band: state.writing.latest,
+        traits: state.lastWriting?.traits,
+      },
+      { aiEntitled: aiAllowed },
+    );
     if (result.ok) {
       setCoach({ status: 'done', text: result.text });
       setRemaining(remainingCoachUses());
       return;
     }
     const note =
-      result.reason === 'quota'
+      result.reason === 'pro-only'
+        ? `The AI coach is a Pro feature. ${AI_PRO_ONLY_NOTICE}`
+        : result.reason === 'quota'
         ? 'The AI coach has reached its limit for now. Your rubric scores are unaffected — try again later.'
         : result.reason === 'no-essay'
           ? 'Write a little more first — the coach needs a full response to read.'
           : 'The AI coach is not switched on yet. Ask the site owner to enable Firebase AI Logic.';
     setCoach({ status: 'error', note });
-  }, [state]);
+  }, [state, aiAllowed]);
 
   return (
     <div className="cmc-ai-live" data-keep-dark="">
@@ -305,6 +324,13 @@ export function PracticeTrajectoryCard() {
           )}
 
           <div className="cmc-pt-coach" aria-live="polite">
+            {!aiAllowed ? (
+              <p className="cmc-pt-note">
+                <Lock size={12} aria-hidden="true" /> The AI coach is a Pro feature.{' '}
+                {AI_PRO_ONLY_NOTICE}
+              </p>
+            ) : (
+              <>
             {isTeacherView && (
             <div className="cmc-ai-status" data-state={probe ? probe.status : appCheckReady ? 'untested' : 'app-check'}>
               <span className="cmc-ai-status-dot" aria-hidden="true" />
@@ -378,6 +404,8 @@ export function PracticeTrajectoryCard() {
                 Submit a writing response and the AI coach can read it back to you here.
               </p>
             ))}
+              </>
+            )}
           </div>
         </>
       )}

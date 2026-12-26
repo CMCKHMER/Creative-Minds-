@@ -1,7 +1,7 @@
 // Types for public/assets/js/cmc-ai-logic.js — the lazy Firebase AI Logic
 // helper on the static TOEFL speaking page.
 declare module '*cmc-ai-logic.js' {
-  export type AiReason = 'not-configured' | 'no-audio' | 'no-image' | 'invalid-image' | 'no-essay' | 'too-large' | 'quota' | 'unavailable' | 'failed';
+  export type AiReason = 'not-configured' | 'pro-only' | 'no-audio' | 'no-image' | 'invalid-image' | 'no-essay' | 'too-large' | 'quota' | 'unavailable' | 'failed';
 
   export type AiResult =
     | { ok: true; text: string }
@@ -21,6 +21,8 @@ declare module '*cmc-ai-logic.js' {
   /** Test hook: forget the cached key. */
   export function resetAiConfigCache(): void;
   export function aiConfigured(): boolean;
+  /** Pro gate: true only for the owner account (see lib/entitlements.ts). */
+  export function aiEntitled(): boolean;
   export function remainingUses(now?: number): number;
   export function blobToBase64(blob: Blob): Promise<string>;
   export function speechPrompt(input: {
@@ -47,6 +49,7 @@ declare module '*cmc-ai-logic.js' {
 
   const api: {
     aiConfigured: typeof aiConfigured;
+    aiEntitled: typeof aiEntitled;
     resolveAppCheckKey: typeof resolveAppCheckKey;
     refreshAiConfig: typeof refreshAiConfig;
     askAboutRecording: typeof askAboutRecording;

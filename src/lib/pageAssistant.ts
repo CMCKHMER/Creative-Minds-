@@ -16,6 +16,9 @@
 //
 // Guard rails (both backends):
 //   · opt-in: a model call happens only when the visitor sends a message;
+//   · pro-only: AI is a Pro feature — currently the site owner only
+//     (see entitlements.ts); a locked caller gets 'pro-only' and no
+//     model call is made;
 //   · capped: ASSISTANT_DAILY_LIMIT questions per browser per day;
 //   · short:  history and each message are trimmed before they are sent;
 //   · honest: failures carry the coach's classifyAiFailure status so the
@@ -48,7 +51,7 @@ export type AssistantResult =
   | { ok: true; text: string }
   | {
       ok: false;
-      reason: 'empty' | 'quota' | 'unavailable' | 'failed';
+      reason: 'empty' | 'quota' | 'unavailable' | 'failed' | 'pro-only';
       detail?: string;
       /** Coach classification of the failure (firebase backend). */
       status?: AiStatus;
@@ -259,6 +262,8 @@ export function assistantPrompt(messages: AssistantMessage[], context?: string):
  * @param deps.directKey force the direct backend with this key (tests;
  *                       pass '' to force the firebase backend)
  * @param deps.context  optional current-page label included in the prompt
+ * @param deps.aiEntitled Pro gate — explicit false refuses as 'pro-only'
+ *                       before any backend call (see entitlements.ts)
  */
 export async function askAssistant(
   messages: AssistantMessage[],
@@ -267,6 +272,13 @@ export async function askAssistant(
     directKey?: string;
     /** Force the free.ai backend with this key (tests; '' disables it). */
     freeAiKey?: string;
+    /**
+     * Pro entitlement (see lib/entitlements.ts). Explicit false refuses
+     * the call as 'pro-only' before any backend or quota spend; undefined
+     * keeps the legacy always-allowed behaviour (tests, internal callers).
+     * The shipped UI always passes its resolved entitlement.
+     */
+    aiEntitled?: boolean;
     now?: number;
     context?: string;
   } = {},
@@ -277,13 +289,17 @@ export async function askAssistant(
   const last = history[history.length - 1];
   if (!last || last.role !== 'user') return { ok: false, reason: 'empty' };
 
-  const now = deps.now ?? Date.now();
-  const usage = typeof localStorage === 'undefined' ? { day: today(now), count: 0 } : readUsage(now);
-  if (usage.count >= ASSISTANT_DAILY_LIMIT) return { ok: false, reason: 'quota' };
-
   const freeKey = (deps.freeAiKey ?? freeAiApiKey()).trim();
   const key = (deps.directKey ?? directApiKey()).trim();
   const backend: AssistantBackend = freeKey ? 'freeai' : key ? 'direct' : 'firebase';
+
+  // Pro gate (entitlements.ts): a locked caller never reaches a backend
+  // and never spends the daily cap.
+  if (deps.aiEntitled === false) return { ok: false, reason: 'pro-only', backend };
+
+  const now = deps.now ?? Date.now();
+  const usage = typeof localStorage === 'undefined' ? { day: today(now), count: 0 } : readUsage(now);
+  if (usage.count >= ASSISTANT_DAILY_LIMIT) return { ok: false, reason: 'quota' };
   const generate = deps.generator ?? (freeKey
     ? createFreeAiGenerator(freeKey, (input, init) => fetch(input, init), { model: freeAiModel() })
     : key ? createDirectGeminiGenerator(key) : defaultGenerator());

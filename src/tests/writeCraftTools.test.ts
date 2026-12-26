@@ -40,6 +40,9 @@ function corrections(text: string) {
 
 beforeEach(() => {
   localStorage.clear();
+  // Entitled context: AI is Pro (owner) only now — the AI-layer tests
+  // below exercise the owner path (see lib/entitlements.ts).
+  localStorage.setItem('cmc-student-uid', '5iLvnjzmV8QY7WFZhyTq6PIgcI63');
   delete (window as unknown as { CMC_APPCHECK_KEY?: string }).CMC_APPCHECK_KEY;
   resetAiConfigCache();
   vi.unstubAllGlobals();

@@ -9,7 +9,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  session: null as { email: string; role?: string; teacherVerified?: boolean } | null,
+  session: null as {
+    email: string;
+    role?: string;
+    teacherVerified?: boolean;
+    localId?: string;
+    isAdmin?: boolean;
+  } | null,
   load: vi.fn(),
   appCheck: false,
   diag: vi.fn().mockResolvedValue({
@@ -144,7 +150,9 @@ describe('PracticeTrajectoryCard', () => {
       lastWriting: null,
       lastSpeaking: null,
     });
-    h.session = { email: 'owner@aii.edu.kh', role: 'teacher', teacherVerified: true };
+    // The setup checklist spends a probe generation, so it is owner-only
+    // now (AI is Pro) — a plain teacher no longer sees it.
+    h.session = { email: 'owner@aii.edu.kh', role: 'teacher', teacherVerified: true, localId: '5iLvnjzmV8QY7WFZhyTq6PIgcI63', isAdmin: true };
     const { unmount } = render(React.createElement(PracticeTrajectoryCard));
     await waitFor(() => expect(screen.getByText(/App Check key not set/i)).toBeTruthy());
     expect(screen.getByRole('button', { name: /Test connection/i })).toBeTruthy();
@@ -165,9 +173,9 @@ describe('PracticeTrajectoryCard', () => {
     expect(screen.queryByText(/App Check key not set/i)).toBeNull();
   });
 
-  it('offers the coach to a student once App Check is wired and an essay exists', async () => {
+  it('offers the coach to the owner (Pro) once App Check is wired and an essay exists', async () => {
     h.appCheck = true;
-    h.session = { email: 'kid@example.com', role: 'student' };
+    h.session = { email: 'owner@aii.edu.kh', role: 'teacher', teacherVerified: true, localId: '5iLvnjzmV8QY7WFZhyTq6PIgcI63', isAdmin: true };
     h.load.mockResolvedValue({
       attempts: [],
       writing: buildTs([{ band: 4, createdAt: 1 }]),
@@ -184,7 +192,7 @@ describe('PracticeTrajectoryCard', () => {
 
   it('runs the coach on a tap and shows the second opinion', async () => {
     h.appCheck = true;
-    h.session = { email: 'kid@example.com', role: 'student' };
+    h.session = { email: 'owner@aii.edu.kh', role: 'teacher', teacherVerified: true, localId: '5iLvnjzmV8QY7WFZhyTq6PIgcI63', isAdmin: true };
     h.load.mockResolvedValue({
       attempts: [],
       writing: buildTs([{ band: 4, createdAt: 1 }]),
@@ -204,6 +212,23 @@ describe('PracticeTrajectoryCard', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Ask the AI coach/i })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /Ask the AI coach/i }));
     await waitFor(() => expect(screen.getByText(/keep that direct opening/)).toBeTruthy());
+  });
+
+  it('locks the coach for a student — AI is Pro (owner) only for now', async () => {
+    h.appCheck = true;
+    h.session = { email: 'kid@example.com', role: 'student' };
+    h.load.mockResolvedValue({
+      attempts: [],
+      writing: buildTs([{ band: 4, createdAt: 1 }]),
+      speaking: buildTs([]),
+      lastEssay: 'Dear Maria, I am writing because I will travel to Phnom Penh next month for work.',
+      lastWriting: { id: 'w1', skill: 'writing', band: 4, traits: { task: 4 }, stats: {}, text: 'x', createdAt: 1 },
+      lastSpeaking: null,
+    });
+    render(React.createElement(PracticeTrajectoryCard));
+    await waitFor(() => expect(screen.getByText(/The AI coach is a Pro feature/)).toBeTruthy());
+    expect(screen.getByText(/limited to the site owner/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Ask the AI coach/i })).toBeNull();
   });
 });
 

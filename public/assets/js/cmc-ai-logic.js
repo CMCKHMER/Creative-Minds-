@@ -25,6 +25,12 @@
    The React app has its own typed twin (src/lib/aiCoach.ts) with the same
    prompts and the same guards; the essay prompt is not duplicated here because
    essays are scored in the app, not on this page.
+
+   PRO GATE (owner decision): AI is a Pro feature — currently the site
+   owner only. Every ask* entry point refuses with reason 'pro-only'
+   unless the signed-in uid (localStorage 'cmc-student-uid', the shared
+   site session) is in AI_OWNER_UIDS below. Keep that list in sync with
+   src/lib/entitlements.ts (ADMIN_UIDS in src/lib/userProfile.ts).
    ============================================================ */
 
 const SDK_VERSION = '13.0.0';
@@ -102,6 +108,21 @@ export function resetAiConfigCache() {
 /** True only when the owner has wired App Check — otherwise hide the button. */
 export function aiConfigured() {
   return inlineKey().length > 0;
+}
+
+// Pro accounts allowed to spend AI calls right now: the site owner
+// only, until paid plans launch (then also mirror PRO_AI_UIDS /
+// plan:'pro' from src/lib/entitlements.ts).
+const AI_OWNER_UIDS = ['5iLvnjzmV8QY7WFZhyTq6PIgcI63'];
+
+/** True only for the Pro account(s) allowed to use AI right now. */
+export function aiEntitled() {
+  try {
+    const uid = (localStorage.getItem('cmc-student-uid') || '').trim();
+    return uid !== '' && AI_OWNER_UIDS.includes(uid);
+  } catch {
+    return false;
+  }
 }
 
 function usageToday(now) {
@@ -202,10 +223,11 @@ function classify(detail) {
  * @param {{ blob: Blob, targetSeconds: number, band: number,
  *           stats?: Record<string, number> }} input
  * @returns {Promise<{ok: true, text: string} |
- *   {ok: false, reason: 'not-configured'|'no-audio'|'too-large'|'quota'|'unavailable'|'failed', detail?: string}>}
+ *   {ok: false, reason: 'not-configured'|'pro-only'|'no-audio'|'too-large'|'quota'|'unavailable'|'failed', detail?: string}>}
  */
 export async function askAboutRecording(input) {
   if (!(await resolveAppCheckKey())) return { ok: false, reason: 'not-configured' };
+  if (!aiEntitled()) return { ok: false, reason: 'pro-only' };
   if (!input || !input.blob || !input.blob.size) return { ok: false, reason: 'no-audio' };
   if (input.blob.size > MAX_BYTES) return { ok: false, reason: 'too-large' };
 
@@ -298,6 +320,7 @@ export async function askAboutWriting(input, deps = {}) {
   const essay = String(input && input.essay || '').trim();
   if (essay.length < 40) return { ok: false, reason: 'no-essay' };
   if (!(await resolveAppCheckKey())) return { ok: false, reason: 'not-configured' };
+  if (!aiEntitled()) return { ok: false, reason: 'pro-only' };
   const usage = usageToday(Date.now());
   if (usage.count >= DAILY_LIMIT) return { ok: false, reason: 'quota' };
   try {
@@ -318,6 +341,7 @@ export async function describePicture(input, deps = {}) {
   if (blob.size > MAX_BYTES) return { ok: false, reason: 'too-large' };
   if (blob.type && !blob.type.startsWith('image/')) return { ok: false, reason: 'invalid-image' };
   if (!(await resolveAppCheckKey())) return { ok: false, reason: 'not-configured' };
+  if (!aiEntitled()) return { ok: false, reason: 'pro-only' };
   const usage = usageToday(Date.now());
   if (usage.count >= DAILY_LIMIT) return { ok: false, reason: 'quota' };
   try {
@@ -343,6 +367,7 @@ export const AI_MAX_IMAGE_BYTES = MAX_BYTES;
 
 export default {
   aiConfigured,
+  aiEntitled,
   resolveAppCheckKey,
   refreshAiConfig,
   askAboutRecording,

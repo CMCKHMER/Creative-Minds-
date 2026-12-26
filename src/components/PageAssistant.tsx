@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Send, Sparkles, X } from 'lucide-react';
+import { Loader2, Lock, Send, Sparkles, X } from 'lucide-react';
 import {
   askAssistant,
   ASSISTANT_DAILY_LIMIT,
@@ -9,6 +9,7 @@ import {
   type AssistantMessage,
   type AssistantResult,
 } from '../lib/pageAssistant';
+import { AI_PRO_ONLY_NOTICE } from '../lib/entitlements';
 
 /**
  * Floating "Ask Nova" assistant — mounted once at the app root, so the orb
@@ -17,6 +18,8 @@ import {
  * OPEN_ASSISTANT_EVENT; see src/lib/pageAssistant.ts for the model paths
  * (direct Gemini key when configured, else Firebase AI Logic shared with
  * the AI writing coach) and the daily cap. Conversations are never saved.
+ * AI is a Pro feature (src/lib/entitlements.ts) — currently the site
+ * owner only; locked visitors see a lock notice instead of the chat.
  *
  * Placement is deliberate: bottom-RIGHT, by itself. The sphere's CMC
  * AI Core voice panel and zoom/reset rail now live bottom-left as
@@ -41,6 +44,9 @@ const QUICK_PROMPTS = [
 ] as const;
 
 function noticeFor(result: Exclude<AssistantResult, { ok: true }>): string {
+  if (result.reason === 'pro-only') {
+    return `Nova is a Pro feature. ${AI_PRO_ONLY_NOTICE}`;
+  }
   if (result.reason === 'quota') {
     if (result.backend === 'freeai') {
       return 'Nova’s Free.ai token balance is spent or today’s free pool is used up. Everything else on Creative Minds still works — please try again later.';
@@ -71,7 +77,15 @@ const orbCls =
 const panelCls =
   'fixed right-4 sm:right-6 z-[70] flex max-h-[min(560px,max(300px,calc(100dvh_-_264px)))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950 shadow-[0_28px_70px_-20px_rgba(0,0,0,.8)] backdrop-blur-md';
 
-export function PageAssistant() {
+export function PageAssistant({
+  aiEntitled,
+  signedIn = false,
+}: {
+  /** Pro gate (lib/entitlements.ts) — false shows the lock notice. */
+  aiEntitled: boolean;
+  /** Only changes the lock copy ('sign in' hint for visitors). */
+  signedIn?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([WELCOME]);
   const [input, setInput] = useState('');
@@ -111,7 +125,7 @@ export function PageAssistant() {
 
   const send = async (raw: string) => {
     const content = raw.trim().slice(0, ASSISTANT_MAX_MESSAGE_CHARS);
-    if (!content || busy) return;
+    if (!content || busy || !aiEntitled) return;
     const next: AssistantMessage[] = [...messages, { role: 'user', content }];
     setMessages(next);
     setInput('');
@@ -119,6 +133,7 @@ export function PageAssistant() {
     try {
       const result = await askAssistant(next, {
         context: window.location.hash ? window.location.hash.slice(1) : window.location.pathname,
+        aiEntitled,
       });
       setMessages([
         ...next,
@@ -146,7 +161,13 @@ export function PageAssistant() {
           if (!open) setRemaining(remainingAssistantUses());
         }}
       >
-        {open ? <X className="h-6 w-6" aria-hidden="true" /> : <Sparkles className="h-6 w-6" aria-hidden="true" />}
+        {open ? (
+          <X className="h-6 w-6" aria-hidden="true" />
+        ) : aiEntitled ? (
+          <Sparkles className="h-6 w-6" aria-hidden="true" />
+        ) : (
+          <Lock className="h-6 w-6" aria-hidden="true" />
+        )}
       </button>
 
       {open && (
@@ -165,7 +186,11 @@ export function PageAssistant() {
                 Nova · AI Assistant
               </h2>
               <p className="truncate text-[10px] text-slate-400">
-                Gemini help · {remaining} question{remaining === 1 ? '' : 's'} left today
+                {aiEntitled
+                  ? `Gemini help · ${remaining} question${remaining === 1 ? '' : 's'} left today`
+                  : signedIn
+                    ? 'Pro feature · owner account only for now'
+                    : 'Pro feature · sign in with a Pro account'}
               </p>
             </div>
             <button
@@ -178,6 +203,21 @@ export function PageAssistant() {
             </button>
           </div>
 
+          {!aiEntitled ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-full border border-amber-200/30 bg-amber-300/10 text-amber-200">
+                <Lock className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <p className="text-sm font-bold text-white">Nova is a Pro feature</p>
+              <p className="text-xs leading-relaxed text-slate-300">{AI_PRO_ONLY_NOTICE}</p>
+              {!signedIn && (
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Sign in with your Pro account to use Nova.
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
           <div ref={logRef} role="log" aria-live="polite" aria-label="Conversation with Nova" className="min-h-40 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
             {messages.map((message, index) => (
               <div
@@ -243,6 +283,8 @@ export function PageAssistant() {
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             </button>
           </form>
+            </>
+          )}
         </section>
       )}
     </>
