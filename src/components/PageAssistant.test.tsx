@@ -28,7 +28,7 @@ afterEach(() => {
 describe('PageAssistant', () => {
   it('shows a floating orb and opens the chat panel from it', async () => {
     const user = userEvent.setup();
-    render(<PageAssistant />);
+    render(<PageAssistant aiEntitled />);
 
     const orb = screen.getByRole('button', { name: /open nova/i });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -40,14 +40,14 @@ describe('PageAssistant', () => {
   });
 
   it('opens when the sphere Ask AI event fires', async () => {
-    render(<PageAssistant />);
+    render(<PageAssistant aiEntitled />);
     fireEvent(window, new Event('cmc:open-assistant'));
     expect(await screen.findByRole('dialog', { name: /nova/i })).toBeTruthy();
   });
 
   it('sends a typed question and shows the reply', async () => {
     const user = userEvent.setup();
-    render(<PageAssistant />);
+    render(<PageAssistant aiEntitled />);
     await user.click(screen.getByRole('button', { name: /open nova/i }));
 
     await user.type(screen.getByLabelText(/ask the ai assistant/i), 'Where are Grade 5 games?');
@@ -68,10 +68,20 @@ describe('PageAssistant', () => {
       detail: 'Gemini API 403: API key not valid',
     });
     const user = userEvent.setup();
-    render(<PageAssistant />);
+    render(<PageAssistant aiEntitled />);
     await user.click(screen.getByRole('button', { name: /open nova/i }));
     await user.type(screen.getByLabelText(/ask the ai assistant/i), 'hello?');
     await user.click(screen.getByRole('button', { name: /send message/i }));
     expect(await screen.findByText(/Gemini API key isn.t working/)).toBeTruthy();
+  });
+
+  it('shows the Pro lock instead of the chat when the account is not entitled', async () => {
+    const user = userEvent.setup();
+    render(<PageAssistant aiEntitled={false} />);
+    await user.click(screen.getByRole('button', { name: /open nova/i }));
+    expect(await screen.findByText('Nova is a Pro feature')).toBeTruthy();
+    expect(screen.getByText(/limited to the site owner/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/ask the ai assistant/i)).toBeNull();
+    expect(hoisted.ask).not.toHaveBeenCalled();
   });
 });

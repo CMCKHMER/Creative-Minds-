@@ -10,14 +10,17 @@ import { fileURLToPath } from 'node:url';
 import {
   AI_DAILY_LIMIT,
   aiConfigured,
+  aiEntitled,
   askAboutRecording,
+  askAboutWriting,
+  describePicture,
   refreshAiConfig,
   remainingUses,
   resetAiConfigCache,
   resolveAppCheckKey,
   speechPrompt,
 } from '../../public/assets/js/cmc-ai-logic.js';
-import { AI_SETUP_STEPS, classifyAiFailure, describeMissingAppCheckKey, probeAICoach, speechCoachPrompt } from '../lib/aiCoach';
+import { AI_SETUP_STEPS, askCoach, askSpeechCoach, classifyAiFailure, describeMissingAppCheckKey, probeAICoach, speechCoachPrompt } from '../lib/aiCoach';
 
 // App Check init is local, but keep the SDK out of the test: the probe's job here
 // is to decide, not to talk to Google.
@@ -41,6 +44,9 @@ function audioBlob(bytes = 4096): Blob {
 
 beforeEach(() => {
   localStorage.clear();
+  // Entitled context: the behaviour tests exercise the owner (Pro)
+  // path; the Pro gate itself has its own describe below.
+  localStorage.setItem('cmc-student-uid', '5iLvnjzmV8QY7WFZhyTq6PIgcI63');
   delete (window as unknown as { CMC_APPCHECK_KEY?: string }).CMC_APPCHECK_KEY;
   resetAiConfigCache();
   vi.unstubAllGlobals();
@@ -314,5 +320,63 @@ describe('teacher review wiring', () => {
     expect(rules).toContain('match /practice_reviews/{attemptId}');
     expect(rules).toContain('request.resource.data.reviewerUid == request.auth.uid');
     expect(rules).toContain('request.resource.data.comment.size() <= 600');
+  });
+});
+
+describe('Pro gate — AI is owner-only for now (entitlements)', () => {
+  const OWNER_UID = '5iLvnjzmV8QY7WFZhyTq6PIgcI63';
+  const STUDENT_UID = 'some-student-uid';
+
+  it('aiEntitled follows the shared session uid', () => {
+    localStorage.setItem('cmc-student-uid', OWNER_UID);
+    expect(aiEntitled()).toBe(true);
+    localStorage.setItem('cmc-student-uid', STUDENT_UID);
+    expect(aiEntitled()).toBe(false);
+    localStorage.removeItem('cmc-student-uid');
+    expect(aiEntitled()).toBe(false);
+  });
+
+  it('static askAboutRecording refuses a non-Pro account as pro-only', async () => {
+    (window as unknown as { CMC_APPCHECK_KEY?: string }).CMC_APPCHECK_KEY = 'k';
+    localStorage.setItem('cmc-student-uid', STUDENT_UID);
+    expect(await askAboutRecording({ blob: audioBlob(), targetSeconds: 45, band: 3 })).toMatchObject({
+      ok: false,
+      reason: 'pro-only',
+    });
+  });
+
+  it('static askAboutWriting never calls the model for a non-Pro account', async () => {
+    (window as unknown as { CMC_APPCHECK_KEY?: string }).CMC_APPCHECK_KEY = 'k';
+    localStorage.setItem('cmc-student-uid', STUDENT_UID);
+    const generate = vi.fn(async () => 'should not happen');
+    const result = await askAboutWriting({ essay: 'x'.repeat(80) }, { generate });
+    expect(result).toMatchObject({ ok: false, reason: 'pro-only' });
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('static describePicture refuses a non-Pro account as pro-only', async () => {
+    (window as unknown as { CMC_APPCHECK_KEY?: string }).CMC_APPCHECK_KEY = 'k';
+    localStorage.setItem('cmc-student-uid', STUDENT_UID);
+    const generate = vi.fn(async () => 'should not happen');
+    const result = await describePicture({ blob: new Blob(['img'], { type: 'image/png' }) }, { generate });
+    expect(result).toMatchObject({ ok: false, reason: 'pro-only' });
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('React askCoach refuses pro-only without calling the model', async () => {
+    const generator = vi.fn(async () => 'should not happen');
+    const result = await askCoach({ essay: 'x'.repeat(80), band: 3 }, { generator, aiEntitled: false });
+    expect(result).toMatchObject({ ok: false, reason: 'pro-only' });
+    expect(generator).not.toHaveBeenCalled();
+  });
+
+  it('React askSpeechCoach refuses pro-only without calling the model', async () => {
+    const generator = vi.fn(async () => 'should not happen');
+    const result = await askSpeechCoach(
+      { audioBase64: 'a'.repeat(128), mimeType: 'audio/webm', targetSeconds: 45, band: 3 },
+      { generator, aiEntitled: false },
+    );
+    expect(result).toMatchObject({ ok: false, reason: 'pro-only' });
+    expect(generator).not.toHaveBeenCalled();
   });
 });

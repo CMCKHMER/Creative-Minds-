@@ -90,6 +90,17 @@ describe('askAssistant', () => {
     expect(generator).not.toHaveBeenCalled();
   });
 
+  it('refuses a locked (non-Pro) caller as pro-only, without calling the model or spending quota', async () => {
+    const generator = vi.fn(async () => 'should not happen');
+    const result = await askAssistant([{ role: 'user', content: 'hi nova' }], {
+      generator,
+      aiEntitled: false,
+    });
+    expect(result).toMatchObject({ ok: false, reason: 'pro-only' });
+    expect(generator).not.toHaveBeenCalled();
+    expect(remainingAssistantUses()).toBe(ASSISTANT_DAILY_LIMIT);
+  });
+
   it('rejects empty conversations before any model call', async () => {
     const generator = vi.fn(async () => 'x');
     expect(await askAssistant([], { generator })).toMatchObject({ ok: false, reason: 'empty' });

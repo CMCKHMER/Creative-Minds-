@@ -20,6 +20,37 @@ only a mic glyph (its "Show/Hide voice" text remains in the
 accessibility tree); expanding it restores the full panel growing
 upward from the same anchor.
 
+## Who may use the AI — Pro gate (`src/lib/entitlements.ts`)
+
+AI is a Pro feature. For now Pro means **the site owner only** (the
+`ADMIN_UIDS` account); students, teachers and signed-out visitors see a
+lock notice. The gate lives in three layers, all resolving through
+`resolveAiEntitlement` (React) / `aiEntitled()` (static pages):
+
+- **Nova panel** (`PageAssistant.tsx`): locked visitors get a lock card
+  (no chat input); `askAssistant` also refuses `aiEntitled: false` as
+  `pro-only` before any backend call or quota spend.
+- **Writing/speaking coach** (`aiCoach.ts` + trend card): the same
+  `pro-only` refusal in `askCoach`/`askSpeechCoach`; the card shows the
+  lock notice and hides the probe/setup steps.
+- **Static pages** (`public/assets/js/cmc-ai-logic.js`): every `ask*`
+  entry refuses `pro-only` unless the shared session uid
+  (`cmc-student-uid` in localStorage) is the owner uid — mirrored in
+  `AI_OWNER_UIDS`, keep in sync with `ADMIN_UIDS`.
+
+**When paid plans launch:** append subscriber UIDs to `PRO_AI_UIDS` in
+`entitlements.ts` (and mirror them into `AI_OWNER_UIDS` in
+`cmc-ai-logic.js`), or set `plan: 'pro'` on their Firestore profile —
+the resolver already honours both, so unlocking paying users needs no
+UI changes.
+
+Honest limit: this gates the UI and the in-browser cores. The direct
+Free.ai/Gemini keys still ship in the bundle by design of those
+backends, so a determined visitor could extract a key and call the
+provider directly. The hard wall is a server-side proxy (Cloud
+Function holding the key and checking the caller's plan) — see the
+CORS fallback note under Option B2.
+
 ## Three backends, one seam (`src/lib/pageAssistant.ts`)
 
 ### Option B — direct Gemini key (quickest switch-on)

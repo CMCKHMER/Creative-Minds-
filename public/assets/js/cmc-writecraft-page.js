@@ -1235,6 +1235,7 @@ function aiErrorMessage(result) {
     case 'no-image': return 'Choose an image first, then ask for a description.';
     case 'invalid-image': return 'Choose a JPG, PNG, or WebP image.';
     case 'too-large': return 'That image is over 5 MB. Choose a smaller image.';
+    case 'pro-only': return 'AI is a Pro feature. For now it is limited to the site owner while paid plans are being set up — your draft is unchanged.';
     case 'quota': return 'The shared AI limit for today is used up. The on-device tools are still available.';
     case 'unavailable': return 'The AI service is not available right now. Your draft is unchanged; use the private coach instead.';
     default: return 'The AI could not read this just now. Your draft is unchanged; try the private coach instead.';

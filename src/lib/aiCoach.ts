@@ -9,6 +9,9 @@
 //
 // GUARD RAILS
 //   · opt-in: only runs when the student taps "Ask the AI coach";
+//   · pro-only: AI is a Pro feature — currently the site owner only
+//     (see entitlements.ts); locked callers get reason 'pro-only' and
+//     no model call is made;
 //   · capped: AI_COACH_DAILY_LIMIT calls per browser per day;
 //   · short: the essay is trimmed to AI_COACH_MAX_ESSAY characters;
 //   · honest: the model is told the deterministic band and told NOT to invent a
@@ -47,7 +50,7 @@ export interface CoachRequest {
 
 export type CoachResult =
   | { ok: true; text: string }
-  | { ok: false; reason: 'no-essay' | 'quota' | 'unavailable' | 'failed'; detail?: string };
+  | { ok: false; reason: 'no-essay' | 'quota' | 'unavailable' | 'failed' | 'pro-only'; detail?: string };
 
 interface Usage {
   day: string;
@@ -140,10 +143,17 @@ export function defaultGenerator(): (prompt: string) => Promise<string> {
  */
 export async function askCoach(
   request: CoachRequest,
-  deps: { generator?: (prompt: string) => Promise<string>; now?: number } = {},
+  deps: {
+    generator?: (prompt: string) => Promise<string>;
+    now?: number;
+    /** Pro gate (entitlements.ts): explicit false refuses as 'pro-only'. */
+    aiEntitled?: boolean;
+  } = {},
 ): Promise<CoachResult> {
   const essay = String(request.essay || '').trim();
   if (essay.length < 40) return { ok: false, reason: 'no-essay' };
+  // Pro gate (entitlements.ts) — locked callers never reach the model.
+  if (deps.aiEntitled === false) return { ok: false, reason: 'pro-only' };
 
   const now = deps.now ?? Date.now();
   const usage = typeof localStorage === 'undefined' ? { day: today(now), count: 0 } : readUsage(now);
@@ -425,7 +435,7 @@ export const AI_SPEECH_MAX_BYTES = 5 * 1024 * 1024;
 
 export type SpeechCoachResult =
   | { ok: true; text: string }
-  | { ok: false; reason: 'no-audio' | 'too-large' | 'quota' | 'unavailable' | 'failed'; detail?: string };
+  | { ok: false; reason: 'no-audio' | 'too-large' | 'quota' | 'unavailable' | 'failed' | 'pro-only'; detail?: string };
 
 /** Base64 for an inline audio part (chunked so big recordings do not blow the stack). */
 export function blobToBase64(blob: Blob): Promise<string> {
@@ -471,11 +481,18 @@ export function speechCoachPrompt(input: {
  */
 export async function askSpeechCoach(
   input: { audioBase64: string; mimeType: string; targetSeconds: number; band: number; stats?: Record<string, number> },
-  deps: { generator?: (prompt: string, audio: { base64: string; mimeType: string }) => Promise<string>; now?: number } = {},
+  deps: {
+    generator?: (prompt: string, audio: { base64: string; mimeType: string }) => Promise<string>;
+    now?: number;
+    /** Pro gate (entitlements.ts): explicit false refuses as 'pro-only'. */
+    aiEntitled?: boolean;
+  } = {},
 ): Promise<SpeechCoachResult> {
   const base64 = String(input.audioBase64 || '').trim();
   if (base64.length < 64) return { ok: false, reason: 'no-audio' };
   if (base64.length * 0.75 > AI_SPEECH_MAX_BYTES) return { ok: false, reason: 'too-large' };
+  // Pro gate (entitlements.ts) — locked callers never reach the model.
+  if (deps.aiEntitled === false) return { ok: false, reason: 'pro-only' };
 
   const now = deps.now ?? Date.now();
   const usage = typeof localStorage === 'undefined' ? { day: today(now), count: 0 } : readUsage(now);

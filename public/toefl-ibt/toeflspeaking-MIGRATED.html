@@ -1209,8 +1209,10 @@ html[data-theme="light"] #cmc-share-panel hr{border-top-color:rgba(0,0,0,.10)}
                 }
                 const reason = res ? res.reason : 'failed';
                 out.innerHTML = '<p class="cmc-rubric-muted">' +
-                    (reason === 'quota'
-                        ? 'You have used today’s AI reviews. They come back tomorrow.'
+                    (reason === 'pro-only'
+                        ? 'The AI coach is a Pro feature. For now it is limited to the site owner while paid plans are being set up.'
+                        : reason === 'quota'
+                            ? 'You have used today’s AI reviews. They come back tomorrow.'
                         : reason === 'too-large'
                             ? 'That recording is too long for the AI review (under 5 MB).'
                             : reason === 'not-configured'
