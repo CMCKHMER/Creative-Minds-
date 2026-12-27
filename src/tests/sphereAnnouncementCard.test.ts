@@ -87,4 +87,19 @@ describe('sphere announcement smart card (parent-page implementation)', () => {
     // Fetched headline title/body are content — never rewritten by language.
     expect(cardSrc).toContain('el.title.textContent = p.title.trim()');
   });
+
+  it('only appears on the home view, even though the sphere stays mounted behind pages', () => {
+    // The sphere frame never unmounts on route changes, so the card gates
+    // on the app's route stamp (.cmc-app[data-route]) instead of the frame
+    // rect alone — otherwise it floats over every page.
+    expect(cardSrc).toContain('function announceHomeActive()');
+    expect(cardSrc).toContain("document.querySelector('.cmc-app')");
+    expect(cardSrc).toContain("app.getAttribute('data-route')");
+    expect(cardSrc).toContain("return !route || route === 'home';");
+    // Placement, the watchdog sweep and the mutation observer all respect
+    // the gate (observer also watches data-route for instant reaction).
+    expect(cardSrc).toContain("if (!announceHomeActive() || !announceFrameRect()) { hideCard(); return; }");
+    expect(cardSrc).toContain("if (!announceHomeActive() || !announceFrameRect()) {\n        if (card && !card.classList.contains('cmc-announce-hidden')) hideCard();");
+    expect(cardSrc).toContain("'data-route'");
+  });
 });
