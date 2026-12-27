@@ -5144,7 +5144,37 @@ requestAnimationFrame(frame);
       }
     });
   }
-  init();
+  /* Embedded in the parent page, this iframe no longer draws the card
+     itself (the parent card sees the welcome panel and friends natively).
+     Instead it reports its own occupied rects — destination panel, voice
+     panel, controls — so the parent card can avoid them too. Standalone
+     (top-level) sphere keeps the full card. */
+  function initAnnounceReporter() {
+    var queued = false;
+    function sendAnnounceOccupied() {
+      try {
+        var own = [];
+        announceOccupiedOwn(own);
+        window.parent.postMessage(
+          { type: 'cmc-announce-occupied', rects: own.slice(1), w: window.innerWidth, h: window.innerHeight },
+          window.location.origin
+        );
+      } catch (e) { /* parent card still has its own overlay measurements */ }
+    }
+    function queueSend() {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(function () { queued = false; sendAnnounceOccupied(); });
+    }
+    window.addEventListener('resize', queueSend);
+    ['panel', 'core-voice-panel', 'galaxy-artifact'].forEach(function (id) {
+      var n = document.getElementById(id);
+      if (n && window.MutationObserver) new MutationObserver(queueSend).observe(n, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    });
+    queueSend();
+  }
+  if (window.parent !== window) initAnnounceReporter();
+  else init();
 })();
 </script>
 </body>
