@@ -22,7 +22,7 @@
   var ROTATE_MS = 6500, WATCH_MS = 900, REFRESH_MS = 300000;
   var PARENT_OVERLAY_SELS = '.cmc-welcome-terminal,.cmc-welcome-details,.cmc-news-earth-slot--sphere,.cmc-spotlight,.cmc-spotlight__panel,.cmc-nova-orb,.cmc-nova-panel,.cmc-universe-feed,#zoomInBtn,#zoomOutBtn,#resetBtn,#galaxy-route-controls,#core-voice-toggle,#core-talk-open';
 
-  var card = null, svg = null, line = null, dotCard = null, dotSphere = null;
+  var card = null, svg = null, line = null, pulseEls = [], dotCard = null, dotSphere = null;
   var el = {};
   var posts = [], idx = 0, lastTopId = '', paused = false, built = false;
   var lastFetch = 0, tetherOn = false;
@@ -220,8 +220,11 @@
   /* ---------- styles + DOM ---------- */
   var ANNOUNCE_CSS = [
     '#cmc-announce-tether{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85;overflow:visible}',
-    '.cmc-announce-tether-line{stroke-dasharray:5 5;animation:cmcAnnounceDash 1.1s linear infinite}',
-    '@keyframes cmcAnnounceDash{to{stroke-dashoffset:-20}}',
+    '.cmc-announce-tether-line{stroke-width:1.7;filter:drop-shadow(0 0 5px rgba(34,211,238,.4))}',
+    '.cmc-announce-tether-pulse{stroke:#c8f6ff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:4 96;stroke-dashoffset:104;filter:drop-shadow(0 0 6px rgba(34,211,238,.75));animation:cmcAnnounceTravel 3.8s linear infinite}',
+    '.cmc-announce-tether-pulse--lag{animation-delay:-1.9s}',
+    '@keyframes cmcAnnounceTravel{0%,10%{stroke-dashoffset:104;opacity:0}18%{opacity:.9}74%{stroke-dashoffset:0;opacity:.9}84%,100%{stroke-dashoffset:0;opacity:0}}',
+    '@media (prefers-reduced-motion: reduce){.cmc-announce-tether-pulse{animation:none;opacity:0}}',
     '.cmc-announce-tether-dot{fill:#67e8f9;filter:drop-shadow(0 0 4px rgba(103,232,249,.9))}',
     '.cmc-announce-card{position:fixed;z-index:86;width:302px;max-width:calc(100vw - 24px);left:16px;top:88px;padding:13px 15px 11px;border-radius:18px;border:1px solid rgba(0,229,255,.48);background:linear-gradient(145deg,rgba(5,16,34,.94),rgba(12,11,38,.91) 58%,rgba(5,24,39,.94));box-shadow:inset 0 0 24px rgba(0,229,255,.07),0 0 24px rgba(0,229,255,.18);color:#e6f6ff;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:left .55s cubic-bezier(.22,1,.36,1),top .55s cubic-bezier(.22,1,.36,1),opacity .3s ease,visibility .3s}',
     '.cmc-announce-card:hover{border-color:rgba(103,232,249,.8)}',
@@ -275,10 +278,13 @@
     svg.setAttribute('id', 'cmc-announce-tether');
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = '<defs><linearGradient id="cmc-announce-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".95"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".12"/></linearGradient></defs>' +
-      '<line class="cmc-announce-tether-line" stroke="url(#cmc-announce-grad)" stroke-width="1.5" stroke-dasharray="5 5"/>' +
+      '<line class="cmc-announce-tether-line" stroke="url(#cmc-announce-grad)" stroke-width="1.5"/>' +
+      '<line class="cmc-announce-tether-pulse" pathLength="100"/>' +
+      '<line class="cmc-announce-tether-pulse cmc-announce-tether-pulse--lag" pathLength="100"/>' +
       '<circle class="cmc-announce-tether-dot" r="3.5"/><circle class="cmc-announce-tether-dot" r="2.5"/>';
     document.body.appendChild(svg);
     line = svg.querySelector('line');
+    pulseEls = Array.prototype.slice.call(svg.querySelectorAll('.cmc-announce-tether-pulse'));
     var dots = svg.querySelectorAll('circle');
     dotSphere = dots[0]; dotCard = dots[1];
 
@@ -415,6 +421,10 @@
     var px = Math.max(r.left, Math.min(r.right, c.x)), py = Math.max(r.top, Math.min(r.bottom, c.y));
     line.setAttribute('x1', px); line.setAttribute('y1', py);
     line.setAttribute('x2', c.x); line.setAttribute('y2', c.y);
+    for (var i = 0; i < pulseEls.length; i++) {
+      pulseEls[i].setAttribute('x1', px); pulseEls[i].setAttribute('y1', py);
+      pulseEls[i].setAttribute('x2', c.x); pulseEls[i].setAttribute('y2', c.y);
+    }
     if (dotCard) { dotCard.setAttribute('cx', px); dotCard.setAttribute('cy', py); }
     if (dotSphere) { dotSphere.setAttribute('cx', c.x); dotSphere.setAttribute('cy', c.y); }
   }
