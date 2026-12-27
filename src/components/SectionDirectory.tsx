@@ -329,6 +329,10 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
         return;
       }
       if (message.type === 'cmc-atlas-open') { if (galaxyActive) onOpenAtlas?.(); return; }
+      // The privileged-sector orb opens its own notice inside the scene and
+      // asks the host to raise the member-gated panel. The gating itself ships
+      // with the sector's first content; this event is the single hook point.
+      if (message.type === 'cmc-holo-priv-sector') { if (galaxyActive) window.dispatchEvent(new CustomEvent('cmc-priv-sector-open')); return; }
       if (message.type === 'cmc-core-open') { if (galaxyActive) onOpenCore?.(); return; }
       if (message.type === 'cmc-galaxy-travel-cancel') { cancelFlight?.(); return; }
       if (message.type === 'cmc-galaxy-travel') {

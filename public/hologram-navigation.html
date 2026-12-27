@@ -417,6 +417,14 @@ html.embedded .panel {
   .destination-card,.destination-card *{scroll-behavior:auto;transition:none!important}
   .experience-link:hover,.destination-explore:hover{transform:none}
 }
+/* Privileged-sector card — gold companion of the destination card. The aside
+   only positions; the .destination-card inside paints its own opaque surface,
+   so nothing over the animated canvas gains a backdrop filter. */
+#privPanel{position:fixed;z-index:70;width:min(360px,86vw);right:22px;top:142px;display:none;padding:0;overflow:auto;max-width:calc(100vw - 24px);max-height:min(72dvh,560px)}
+#privPanel.show{display:block}
+@media(max-width:700px){
+  #privPanel{left:12px;right:12px;top:auto;bottom:calc(116px + env(safe-area-inset-bottom));width:auto;max-height:min(45dvh,390px);transform-origin:bottom center}
+}
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
 html.embedded .hud .read-br { display:none; }
@@ -911,6 +919,7 @@ if (!window.CMCCoreDialogue) {
   <div class="layer" id="labels"></div>
   <div class="tooltip glass" id="tooltip"></div>
   <aside class="panel glass" id="panel" role="region" aria-live="polite" aria-label="Selected sphere category"></aside>
+  <aside class="destination-card-panel" id="privPanel" role="region" aria-live="polite" aria-label="Privileged sector notice"></aside>
 
   <div class="bottom">
     <div class="hints glass" aria-hidden="true">
@@ -3370,6 +3379,83 @@ var nodes = SECTIONS.map(function (s, i) {
 });
 holo.nodes.forEach(function (hn, i) { hitList.push(hn.hit); hn.sats.forEach(function (s) { hitList.push(s.hit); }); });
 
+/* ==========================================================================
+   Privileged sector — the gated companion orb.
+   Echoes the main hologram's design language (wireframe cage, particle shell,
+   orbit ring, glow nucleus) in its own palette: a whitish-gold core light over
+   a dark body wrapped in a white-and-gold swirl. It sits further back in the
+   hero (up, left, deep) and acts as the button for the privileged sector.
+   Real member gating ships separately; for now the click opens the sector
+   notice here and tells the host app via 'cmc-holo-priv-sector'.
+   ========================================================================== */
+var PRIV_POS = { x: -1.05, y: 1.16, z: -2.6 };
+var PRIV_BODY = 0x05050c, PRIV_GOLD = 0xe9c377, PRIV_WHITE = 0xf4f0e6, PRIV_CORE = 0xfff3d2;
+var privMats = [];
+function privSwirlGeo(count, tint, speedMul) {
+  return pointsGeometry(count, function (i, a) {
+    var d = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize();
+    // Two soft latitude bands + radial jitter read as a swirl, not static fuzz.
+    var band = Math.pow(Math.abs(Math.sin(d.y * Math.PI * 1.5)), 2.4) * 0.028;
+    var r = 0.506 + Math.pow(rnd(), 1.5) * 0.04 + band;
+    a.pos[i * 3] = d.x * r; a.pos[i * 3 + 1] = d.y * r; a.pos[i * 3 + 2] = d.z * r;
+    writeColor(a.col, i, tint, 0.3 + rnd() * 0.7);
+    a.size[i] = 0.011 + rnd() * 0.021;
+    a.speed[i] = (0.10 + rnd() * 0.34) * speedMul;
+    a.phase[i] = rnd() * TAU;
+    a.tw[i] = 0.6 + rnd() * 2.0;
+  });
+}
+function buildPrivSphere(isRefl) {
+  var refl = isRefl ? 1 : 0;
+  var g = new THREE.Group();
+  // Dark body with NORMAL blending, like the black-hole horizon: additive could
+  // never darken the starfield behind the orb.
+  var body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 20),
+    new THREE.MeshBasicMaterial({ color: PRIV_BODY, transparent: true, opacity: 0.93, depthWrite: false, depthTest: false }));
+  body.renderOrder = 1; g.add(body);
+  var wire = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(0.5, 18, 12)), lineMaterial(refl, 0.13));
+  wire.renderOrder = 6; g.add(wire);
+  var swirlA = new THREE.Points(privSwirlGeo(MOBILE ? 420 : 760, new THREE.Color(PRIV_WHITE), 1), pointsMaterial(refl, 0.8));
+  var swirlB = new THREE.Points(privSwirlGeo(MOBILE ? 240 : 430, new THREE.Color(PRIV_GOLD), 1.7), pointsMaterial(refl, 1));
+  swirlA.renderOrder = 7; swirlB.renderOrder = 7; g.add(swirlA); g.add(swirlB);
+  privMats.push(swirlA.material, swirlB.material);
+  var ring = new THREE.Mesh(torusGeo(0.615, 0.005),
+    new THREE.MeshBasicMaterial({ color: PRIV_GOLD, transparent: true, opacity: refl ? 0.2 : 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  ring.rotation.x = 1.14; ring.rotation.y = 0.24; ring.renderOrder = 7; g.add(ring);
+  var nucleus = new THREE.Group(); g.add(nucleus);
+  var nucWire = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.085, 1)), lineMaterial(refl, 0.5));
+  nucWire.material.color = new THREE.Color(PRIV_GOLD); nucleus.add(nucWire);
+  var coreLight = new THREE.Sprite(spriteMat(texGlow, new THREE.Color(PRIV_CORE), refl)); coreLight.scale.setScalar(0.3); coreLight.renderOrder = 9; nucleus.add(coreLight);
+  var halo = new THREE.Sprite(spriteMat(texGlow, new THREE.Color(PRIV_GOLD), refl)); halo.scale.setScalar(0.62); halo.renderOrder = 8; nucleus.add(halo);
+  var hit = new THREE.Mesh(new THREE.SphereGeometry(0.64, 10, 8), matHit); hit.visible = false; hit.userData.privSector = true; g.add(hit);
+  g.position.set(PRIV_POS.x, PRIV_POS.y, PRIV_POS.z);
+  return { group: g, ring: ring, nucWire: nucWire, coreLight: coreLight, halo: halo, hit: hit, body: body };
+}
+var priv = buildPrivSphere(false); scene.add(priv.group);
+var privRefl = buildPrivSphere(true); reflRoot.add(privRefl.group);
+hitList.push(priv.hit);
+var privOpen = false, privHovered = false;
+function updatePrivSphere(dt) {
+  if (!REDUCED) {
+    priv.group.rotation.y += dt * 0.16;
+    priv.group.rotation.x = Math.sin(time * 0.22) * 0.045;
+    privRefl.group.rotation.y += dt * 0.16;
+    privRefl.group.rotation.x = priv.group.rotation.x;
+    priv.ring.rotation.y += dt * 0.1; privRefl.ring.rotation.y += dt * 0.1;
+    priv.group.position.y = PRIV_POS.y + Math.sin(time * 0.3) * 0.02;
+    privRefl.group.position.y = priv.group.position.y;
+    var pulse = 1 + Math.sin(time * 1.6) * 0.05 + (privHovered ? 0.16 : 0) + (privOpen ? 0.1 : 0);
+    priv.coreLight.scale.setScalar(0.3 * pulse); priv.halo.scale.setScalar(0.62 * pulse);
+    privRefl.coreLight.scale.copy(priv.coreLight.scale); privRefl.halo.scale.copy(priv.halo.scale);
+    priv.nucWire.rotation.set(time * 0.2, -time * 0.27, time * 0.12);
+    privRefl.nucWire.rotation.copy(priv.nucWire.rotation);
+  }
+  for (var i = 0; i < privMats.length; i++) {
+    privMats[i].uniforms.uTime.value = time;
+    if (typeof pointsScale === 'number') privMats[i].uniforms.uScale.value = pointsScale;
+  }
+}
+
 /* ------------------------------------------------------------- DOM: labels */
 nodes.forEach(function (d) {
   var sec = SECTIONS[d.i];
@@ -3496,6 +3582,7 @@ function renderPanel(i, transient) {
       (s.route ? '<button type="button" class="destination-explore" data-card-action="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>EXPLORE DESTINATION</button>' : '') +
     '</article>';
   panelEl.classList.remove('show'); void panelEl.offsetWidth; panelEl.classList.add('show');
+  closePrivCard(true);
   var previewImage = panelEl.querySelector('.destination-card-preview img');
   if (previewImage) previewImage.addEventListener('error', function () { this.remove(); }, { once: true });
   cardWidth = panelEl.offsetWidth; cardHeight = panelEl.offsetHeight; cardLeft = cardTop = -1;
@@ -3985,14 +4072,67 @@ $('zoomInBtn').addEventListener('click', function () { stepZoom(1); });
 $('zoomOutBtn').addEventListener('click', function () { stepZoom(-1); });
 canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); showToast('Graphics context lost — please reload to reconnect'); });
 
+/* ------------------------------------------------- privileged sector card */
+var privPanelEl = $('privPanel');
+function buildPrivCard() {
+  if (privPanelEl.dataset.built) return;
+  privPanelEl.dataset.built = 'true';
+  privPanelEl.innerHTML =
+    '<article class="destination-card" style="--card-accent:#e9c377">' +
+      '<header class="destination-card-head"><div class="p-icon">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6"/></svg></div>' +
+        '<div><h2 id="priv-card-title">PRIVILEGED SECTOR</h2><div class="p-tag">Authorized members only</div></div>' +
+        '<button class="panel-close" type="button" data-priv-action="close" aria-label="Close privileged sector notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
+      '<div class="destination-card-preview" aria-hidden="true"><span class="destination-particles"><i></i><i></i><i></i></span>' +
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 5.6l1.7 3.5 3.8.5-2.8 2.6.7 3.8-3.4-1.9-3.4 1.9.7-3.8-2.8-2.6 3.8-.5z"/></svg></div>' +
+      '<p class="destination-card-description">A private wing of the CMC network is taking shape behind this orb — new content reserved for privileged members. When access opens, it unlocks here first.</p>' +
+      '<section class="destination-experiences" aria-label="Sector status"><div class="destination-experiences-title"><span>Access status</span></div>' +
+        '<div class="destination-experiences-list"><span class="experience-link">In preparation</span><span class="experience-link">Members only</span></div></section>' +
+    '</article>';
+}
+function positionPrivCard() {
+  if (IS_NARROW) {
+    privPanelEl.style.left = '12px'; privPanelEl.style.right = '12px'; privPanelEl.style.top = 'auto';
+    privPanelEl.style.bottom = 'calc(116px + env(safe-area-inset-bottom))'; privPanelEl.style.width = 'auto';
+    privPanelEl.style.maxHeight = 'min(45dvh,390px)';
+    return;
+  }
+  privPanelEl.style.left = 'auto'; privPanelEl.style.bottom = 'auto';
+  privPanelEl.style.right = '22px'; privPanelEl.style.top = '142px';
+}
+function openPrivCard() {
+  buildPrivCard();
+  privOpen = true;
+  if (activeCardNode >= 0 || focus.node >= 0) unfocus();
+  privPanelEl.classList.add('show');
+  positionPrivCard();
+  var closeBtn = privPanelEl.querySelector('[data-priv-action="close"]');
+  if (closeBtn) closeBtn.focus({ preventScroll: true });
+  if (window.parent !== window) window.parent.postMessage({ type: 'cmc-holo-priv-sector' }, location.origin);
+  if (typeof notifyPanelState === 'function') notifyPanelState(true);
+}
+function closePrivCard(silent) {
+  if (!privOpen) return;
+  privOpen = false;
+  privPanelEl.classList.remove('show');
+  if (!silent && typeof notifyPanelState === 'function') notifyPanelState(false);
+}
+privPanelEl.addEventListener('click', function (e) {
+  if (e.target.closest('[data-priv-action="close"]')) closePrivCard();
+});
+
 function handleClick(e) {
   updateNdc(e); updateHover(true);
+  /* The privileged-sector orb is its own button: opening it never touches the
+     destination focus flow. */
+  if (privHovered) { openPrivCard(); return; }
   /* Selecting a node pins its information card; its Explore control keeps the
      existing CMC Core route confirmation and navigation flow. */
   if (hovered.node >= 0) { focusNode(hovered.node, hovered.sat); return; }
   if (focus.node >= 0) { unfocus(); return; }
 }
 document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && privOpen) { closePrivCard(); return; }
   if (e.key === 'Escape' && galaxyTransiting) {
     window.parent.postMessage({ type: 'cmc-galaxy-travel-cancel' }, location.origin); return;
   }
@@ -4032,6 +4172,7 @@ function updateHover(force) {
     raycaster.setFromCamera(mouse.ndc, camera);
     var hits = raycaster.intersectObjects(hitList, false);
     for (var k = 0; k < hits.length; k++) {
+      if (hits[k].object.userData.privSector) { privHovered = true; hn = -1; hs = -1; break; }
       var ni = hits[k].object.userData.nodeIndex;
       if (nodes[ni].facing < -0.2) continue;
       hn = ni; hs = hits[k].object.userData.satIndex; if (hs === undefined) hs = -1; break;
@@ -4051,7 +4192,7 @@ function updateHover(force) {
   } else if (activeCardNode >= 0 && !cardPinned) scheduleCardDismiss();
   if (hn !== hovered.node || hs !== hovered.sat || force) {
     hovered.node = hn; hovered.sat = hs;
-    canvas.classList.toggle('hover', hn >= 0);
+    canvas.classList.toggle('hover', hn >= 0 || privHovered);
   }
 }
 
@@ -4568,6 +4709,7 @@ function frame(now) {
   // A few pixels of lift; the reflection follows the same mirrored height.
   holo.group.position.y = holoRefl.group.position.y = REDUCED ? 0 : Math.sin(time * .28) * .018;
   holo.group.scale.setScalar(s); holoRefl.group.scale.setScalar(s);
+  updatePrivSphere(dt);
   scene.updateMatrixWorld();
   updateWorld(); updateHover(); updateShared(dt);
   applyHolo(holo, dt, hoverAmt); applyHolo(holoRefl, dt, hoverAmt); updateEnv(dt);
@@ -4692,6 +4834,7 @@ if (/[?&]diag=1/.test(location.search)) setTimeout(function () { DIAG.on(); DIAG
 
 /* --------------------------------------------------------------- start */
 window.__aether = { view: view, nodes: nodes, focus: focus, hovered: hovered, search: search, trail: trail, get time() { return time; }, get intro() { return introT; }, get anim() { return !!camAnim; },
+  priv: priv, privRefl: privRefl, privOpen: function () { return privOpen; },
   focusNode: focusNode, unfocus: unfocus, resetView: resetView, renderer: renderer, scene: scene, camera: camera, THREE: THREE, renderFrame: renderFrame, rtScene: rtScene, BEADS: BEADS, connState: connState, EDGES: EDGES, nodes_: nodes, rtType: rtType, matBright: matBright, matComposite: matComposite,
   parts: { fog: FOG_SPRITES.map(function (f) { return f.sp; }), halo: [halo, halo2], streak: [streak, streakV], shaft: [shaft, shaftGlow], pedestal: [pedestal], deck: DECK_OBJS, grid: [grid], nebula: [nebula, crownNebula.mesh], stars: [stars, nearStars], galaxies: galaxies.map(function (b) { return b.mesh; }), blackHoles: blackHoles.map(function (b) { return b.mesh; }), dust: [dust],
     refl: [reflRoot], nucleus: [holo.nucleus, holoRefl.nucleus], shell: [holo.shell, holoRefl.shell], comets: [holo.comets, holoRefl.comets], neural: [holo.neuralLines, holo.neuralPts, holo.signals, holoRefl.neuralLines, holoRefl.neuralPts, holoRefl.signals],
