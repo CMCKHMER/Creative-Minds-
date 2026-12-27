@@ -21,7 +21,7 @@ describe('living education network shell', () => {
     expect(appSource).toContain('{!page && !isTeacherCommandCenter && (');
     expect(appSource).toContain('<Phase1NexusHome');
     expect(appSource).not.toContain('<TeacherCommandCenter />');
-    expect(appSource).toContain('<NewsSidePanel onSeeAll={openNewsPage} />');
+    expect(appSource).not.toContain('<NewsSidePanel');
   });
 
   it('renders the accessible four-node cockpit with live destination totals and real app actions', () => {

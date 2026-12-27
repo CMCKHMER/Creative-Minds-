@@ -139,7 +139,7 @@ describe('App.tsx', () => {
     expect(appSrc.match(/<SectionDirectory immersive\b/g)).toHaveLength(2);
     expect(appSrc).toContain('cmc-world-panel cmc-world-panel--page');
     expect(appSrc).toContain('cmc-world-panel--standalone');
-    expect(appSrc).toContain('cmc-news-earth-slot--sphere');
+    expect(appSrc).not.toContain('cmc-news-earth-slot--sphere');
     expect(appSrc).not.toContain('<SphereCoreMap');
     expect(appSrc).not.toContain('<ProgressRail');
     expect(appSrc).not.toContain('<GrowCard');

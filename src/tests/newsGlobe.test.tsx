@@ -20,8 +20,8 @@ describe('home news planet launcher', () => {
     expect(markup).not.toContain('Khmer Times');
   });
 
-  it('floats in the hero corner, rotates slowly, and respects reduced-motion settings', () => {
-    expect(app).toContain('cmc-news-earth-slot--sphere');
+  it('stays in the theme sheet but is no longer mounted on home', () => {
+    expect(app).not.toContain('cmc-news-earth-slot--sphere');
     expect(theme).toContain('.cmc-news-earth-slot {');
     expect(theme).toContain('top: clamp(146px, 20vh, 190px);');
     expect(theme).toContain('animation: cmc-earth-map-drift 42s linear infinite;');

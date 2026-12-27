@@ -69,13 +69,15 @@
     var sheetY = Math.max(top, fr.bottom - 116 - h);
     function slot(x, y) { return { left: x, top: y, width: effW, height: h, right: x + effW, bottom: y + h }; }
     if (narrow) return [slot(fr.left + m, top), slot(fr.left + m, midY), slot(fr.left + m, sheetY), slot(fr.left + m, botY)];
+    /* Home corner first: top-right, where the removed news-earth launcher sat.
+       The chooser still falls back to any other vacant slot. */
     return [
-      slot(fr.left + m, top),
       slot(fr.right - effW - m, top),
-      slot(fr.left + m, midY),
+      slot(fr.left + m, top),
       slot(fr.right - effW - m, midY),
-      slot(fr.left + m, botY),
-      slot(fr.right - effW - m, botY)
+      slot(fr.left + m, midY),
+      slot(fr.right - effW - m, botY),
+      slot(fr.left + m, botY)
     ];
   }
   /* Paint-accurate occupancy: sample the slot with elementFromPoint.
@@ -244,6 +246,19 @@
     '.cmc-announce-prev:hover,.cmc-announce-next:hover{background:rgba(255,255,255,.14);color:#fff}',
     '.cmc-announce-count{font-size:10.5px;color:rgba(148,197,255,.8);min-width:26px;text-align:center}',
     '.cmc-announce-cta{flex:none;font-size:11.5px;font-weight:700;color:#67e8f9}',
+    'html.light .cmc-announce-card{background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(243,240,255,.94) 58%,rgba(255,255,255,.96));border-color:rgba(124,58,237,.35);color:#2e1065;box-shadow:inset 0 0 24px rgba(139,92,246,.07),0 12px 32px rgba(46,16,101,.16)}',
+    'html.light .cmc-announce-card:hover{border-color:rgba(124,58,237,.6)}',
+    'html.light .cmc-announce-card:focus-visible{outline-color:#7c3aed}',
+    'html.light .cmc-announce-eyebrow{color:#7c3aed}',
+    'html.light .cmc-announce-pin{color:#b45309;border-color:rgba(217,119,6,.5)}',
+    'html.light .cmc-announce-close,html.light .cmc-announce-prev,html.light .cmc-announce-next{border-color:rgba(124,58,237,.3);background:rgba(124,58,237,.06);color:#5b21b6}',
+    'html.light .cmc-announce-close:hover,html.light .cmc-announce-prev:hover,html.light .cmc-announce-next:hover{background:rgba(124,58,237,.13);color:#2e1065}',
+    'html.light .cmc-announce-thumb{border-color:rgba(124,58,237,.35)}',
+    'html.light .cmc-announce-title{color:#241b4d}',
+    'html.light .cmc-announce-excerpt{color:rgba(49,46,129,.82)}',
+    'html.light .cmc-announce-meta{color:rgba(91,33,182,.72)}',
+    'html.light .cmc-announce-count{color:rgba(91,33,182,.8)}',
+    'html.light .cmc-announce-cta{color:#7c3aed}',
     '@media (prefers-reduced-motion:reduce){.cmc-announce-card{transition:none}.cmc-announce-tether-line{animation:none}.cmc-announce-dot{animation:none}}'
   ].join('\n');
   function injectStyle() {

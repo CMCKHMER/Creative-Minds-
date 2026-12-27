@@ -16,7 +16,8 @@ describe('home navigation sphere', () => {
   it('keeps the sphere as the only home scene and presents selected routes as floating panels', () => {
     expect(appSrc.split('<AnnouncementBoard />').length - 1).toBe(1);
     expect(appSrc).toContain('<SectionDirectory immersive galaxyActive={!page');
-    expect(appSrc).toContain('cmc-news-earth-slot--sphere');
+    expect(appSrc).not.toContain('cmc-news-earth-slot--sphere');
+    expect(appSrc).not.toContain('<NewsSidePanel');
     expect(appSrc).not.toContain('<SphereCoreMap');
     expect(appSrc).not.toContain('<AiFutureShowcase />');
     expect(holoCss).toContain('cmc-world-panel-rise');
