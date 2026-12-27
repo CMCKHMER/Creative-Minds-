@@ -268,9 +268,289 @@ export const SITE_KM_DICTIONARY: Readonly<Record<string, string>> = {
   'Explore Creative Minds Network sections': 'រុករកផ្នែកនានានៃបណ្តាញ Creative Minds',
   'Holographic sphere navigation for Creative Minds Network': 'ការរុករកស្វ៊ែរហូឡូក្រាហ្វិកនៃបណ្តាញ Creative Minds',
   'This page': 'ទំព័រនេះ',
+  // Simple Mode shell (student-mode): dashboard, navigation, cards,
+  // progress, directory, access card, locked views and teacher panel.
+  // The Kid Program / GEP & ISEC *labels* stay verbatim (excluded
+  // sections); their hints are ordinary chrome and translate.
+  'Learning menu': 'ម៉ឺនុយសិក្សា',
+  'Student navigation': 'ការរុករកសិស្ស',
+  'Close navigation': 'បិទការរុករក',
+  'Open navigation': 'បើកការរុករក',
+  'Expand navigation': 'ពង្រីកការរុករក',
+  'Collapse navigation': 'បង្រួមការរុករក',
+  'Learning areas': 'តំបន់សិក្សា',
+  Home: 'ទំព័រដើម',
+  'All site pages': 'គ្រប់ទំព័រនៃគេហទំព័រ',
+  'My Progress': 'វឌ្ឍនភាពរបស់ខ្ញុំ',
+  'My progress': 'វឌ្ឍនភាពរបស់ខ្ញុំ',
+  Settings: 'ការកំណត់',
+  'Simple Mode — a quiet place to learn.': 'ទម្រង់សាមញ្ញ — កន្លែងស្ងប់ស្ងាត់សម្រាប់រៀន។',
+  'My Lessons': 'មេរៀនរបស់ខ្ញុំ',
+  Assignments: 'កិច្ចការ',
+  'My Assignments': 'កិច្ចការរបស់ខ្ញុំ',
+  'My assignments': 'កិច្ចការរបស់ខ្ញុំ',
+  'Learning Activities': 'សកម្មភាពសិក្សា',
+  'Science Laboratory': 'មន្ទីរពិសោធន៍វិទ្យាសាស្ត្រ',
+  'Reading Library': 'បណ្ណាល័យអាន',
+  'Reading Materials': 'សម្ភារៈអាន',
+  Dashboard: 'ផ្ទាំងគ្រប់គ្រង',
+  Focus: 'ផ្តោតអារម្មណ៍',
+  'Exit Focus Mode': 'ចាកចេញពីរបៀបផ្តោតអារម្មណ៍',
+  Back: 'ត្រឡប់ក្រោយ',
+  'Focus mode controls': 'ការគ្រប់គ្រងរបៀបផ្តោតអារម្មណ៍',
+  'Simple Mode dashboard': 'ផ្ទាំងគ្រប់គ្រងទម្រង់សាមញ្ញ',
+  'Star Atlas': 'ផែនទីផ្កាយ',
+  'Standard Mode': 'ទម្រង់ស្តង់ដារ',
+  'Simple Mode settings': 'ការកំណត់ទម្រង់សាមញ្ញ',
+  'Simple Mode settings — teachers only': 'ការកំណត់ទម្រង់សាមញ្ញ — សម្រាប់គ្រូតែប៉ុណ្ណោះ',
+  'Simple Mode teacher settings': 'ការកំណត់គ្រូទម្រង់សាមញ្ញ',
+  'Hide everything except this activity': 'លាក់អ្វីៗទាំងអស់ លើកលែងតែសកម្មភាពនេះ',
+  'Browse the regular-site Star Atlas': 'រកមើលផែនទីផ្កាយនៃគេហទំព័រធម្មតា',
+  'Back to the full website': 'ត្រឡប់ទៅគេហទំព័រពេញលេញ',
+  'Learning activity': 'សកម្មភាពសិក្សា',
+  'Use the Dashboard button above to switch activities.': 'ប្រើប៊ូតុងផ្ទាំងគ្រប់គ្រងខាងលើ ដើម្បីប្ដូរសកម្មភាព។',
+  'Welcome to Simple Mode': 'សូមស្វាគមន៍មកកាន់ទម្រង់សាមញ្ញ',
+  Welcome: 'សូមស្វាគមន៍',
+  'Everything you need for today’s learning — nothing you don’t.': 'អ្វីៗដែលអ្នកត្រូវការសម្រាប់ការសិក្សាថ្ងៃនេះ — គ្មានអ្វីលើសទៀតទេ។',
+  'Loading your activity…': 'កំពុងផ្ទុកសកម្មភាពរបស់អ្នក…',
+  'Loading…': 'កំពុងផ្ទុក…',
+  'Jump back in': 'បន្តពីកន្លែងដែលបានឈប់',
+  'Continue learning': 'បន្តការរៀន',
+  'Start learning': 'ចាប់ផ្តើមការរៀន',
+  'Start your learning journey': 'ចាប់ផ្តើមដំណើរសិក្សារបស់អ្នក',
+  'Start Learning': 'ចាប់ផ្តើមរៀន',
+  Start: 'ចាប់ផ្តើម',
+  Resume: 'បន្ត',
+  'Resume Learning': 'បន្តការរៀន',
+  'Learn again': 'រៀនម្តងទៀត',
+  'Completed — revisit anytime': 'បានបញ្ចប់ — ត្រឡប់មកមើលវិញនៅពេលណាក៏បាន',
+  'In progress — pick up where you left off': 'កំពុងរៀន — បន្តពីកន្លែងដែលបានឈប់',
+  Completed: 'បានបញ្ចប់',
+  'In progress': 'កំពុងធ្វើ',
+  'Not started': 'មិនទាន់ចាប់ផ្តើម',
+  'Recently opened': 'បានបើកថ្មីៗនេះ',
+  Upcoming: 'នឹងមកដល់',
+  Review: 'ពិនិត្យឡើងវិញ',
+  Open: 'បើក',
+  'Everything in one place': 'អ្វីៗគ្រប់យ៉ាងនៅកន្លែងតែមួយ',
+  'Learning resources': 'ធនធានសិក្សា',
+  'Your learning record': 'កំណត់ត្រាការសិក្សារបស់អ្នក',
+  Achievements: 'សមិទ្ធផល',
+  'XP earned': 'XP ដែលរកបាន',
+  'No achievements yet — finish an activity to earn your first badge.': 'មិនទាន់មានសមិទ្ធផលទេ — បញ្ចប់សកម្មភាពមួយ ដើម្បីទទួលបានសញ្ញាដំបូងរបស់អ្នក។',
+  'Progress appears here once you start learning.': 'វឌ្ឍនភាពនឹងបង្ហាញនៅទីនេះ នៅពេលអ្នកចាប់ផ្តើមរៀន។',
+  'Sign in to save your learning': 'ចូលគណនីដើម្បីរក្សាការសិក្សារបស់អ្នក',
+  'Sign in to keep your streak, scores and assignments together.': 'ចូលគណនីដើម្បីរក្សាខ្សែសង្វាក់ ពិន្ទុ និងកិច្ចការរបស់អ្នករួមគ្នា។',
+  'Sign in or create an account': 'ចូលគណនី ឬបង្កើតគណនី',
+  'Your teacher has turned assignments off for now.': 'គ្រូរបស់អ្នកបានបិទកិច្ចការជាបណ្ដោះអាសន្ន។',
+  'Your teacher has turned this off for now.': 'គ្រូរបស់អ្នកបានបិទវាជាបណ្ដោះអាសន្ន។',
+  '— your progress saves automatically.': '— វឌ្ឍនភាពរបស់អ្នកត្រូវបានរក្សាទុកដោយស្វ័យប្រវត្តិ។',
+  'areas explored': 'តំបន់ដែលបានរុករក',
+  Level: 'កម្រិត',
+  'just now': 'ទើបតែឥឡូវ',
+  yesterday: 'ម្សិលមិញ',
+  'a while ago': 'យូរមកហើយ',
+  'Teachers only · verified staff': 'សម្រាប់គ្រូតែប៉ុណ្ណោះ · បុគ្គលិកដែលបានផ្ទៀងផ្ទាត់',
+  'Control the dashboard shortcuts and Focus Mode assignments on this device. The full-site directory and every underlying page still follow each account’s role.': 'គ្រប់គ្រងផ្លូវកាត់ផ្ទាំងគ្រប់គ្រង និងកិច្ចការរបៀបផ្តោតអារម្មណ៍នៅលើឧបករណ៍នេះ។ ថតទំព័រទូទាំងគេហទំព័រ និងគ្រប់ទំព័រមូលដ្ឋាននៅតែធ្វើតាមតួនាទីនៃគណនីនីមួយៗ។',
+  'Regular site · your privileges': 'គេហទំព័រធម្មតា · សិទ្ធិរបស់អ្នក',
+  'No destinations are available for this account status.': 'គ្មានគោលដៅណាមួយសម្រាប់ស្ថានភាពគណនីនេះទេ។',
+  Public: 'សាធារណៈ',
+  Members: 'សមាជិក',
+  Teachers: 'គ្រូ',
+  Admin: 'អ្នកគ្រប់គ្រង',
+  'Your access': 'សិទ្ធិរបស់អ្នក',
+  'Account & privileges': 'គណនី និងសិទ្ធិ',
+  'Browse all site pages': 'រកមើលគ្រប់ទំព័រនៃគេហទំព័រ',
+  'Administrator access': 'សិទ្ធិអ្នកគ្រប់គ្រង',
+  'Full regular-site access, including admin-only areas.': 'សិទ្ធិពេញលេញលើគេហទំព័រធម្មតា រួមទាំងតំបន់អ្នកគ្រប់គ្រងតែប៉ុណ្ណោះ។',
+  'All student and teacher content': 'មាតិកាសិស្ស និងគ្រូទាំងអស់',
+  'Teacher tools and downloads': 'ឧបករណ៍គ្រូ និងការទាញយក',
+  'Admin user and teacher management': 'ការគ្រប់គ្រងអ្នកប្រើប្រាស់ និងគ្រូដោយអ្នកគ្រប់គ្រង',
+  'Verified Teacher': 'គ្រូដែលបានផ្ទៀងផ្ទាត់',
+  'Verified teacher access': 'សិទ្ធិគ្រូដែលបានផ្ទៀងផ្ទាត់',
+  'The same non-admin teacher privileges as Standard Mode.': 'សិទ្ធិគ្រូក្រៅពីអ្នកគ្រប់គ្រង ដូចគ្នានឹងទម្រង់ស្តង់ដារ។',
+  'All student and general-user content': 'មាតិកាសិស្ស និងអ្នកប្រើទូទៅទាំងអស់',
+  'Teacher tools, planner and class workspaces': 'ឧបករណ៍គ្រូ ផែនការ និងកន្លែងធ្វើការថ្នាក់រៀន',
+  'Teacher answer keys and downloads': 'កូនសោចម្លើយគ្រូ និងការទាញយក',
+  'Teacher · Pending': 'គ្រូ · កំពុងរង់ចាំការផ្ទៀងផ្ទាត់',
+  'Teacher verification pending': 'ការផ្ទៀងផ្ទាត់គ្រូកំពុងរង់ចាំ',
+  'Teacher accounts have no platform access until they are verified.': 'គណនីគ្រូមិនអាចប្រើវេទិកាបានទេ រហូតទាល់តែត្រូវបានផ្ទៀងផ្ទាត់។',
+  'Verification is required before using the platform': 'ត្រូវការការផ្ទៀងផ្ទាត់មុនពេលប្រើវេទិកា',
+  'Teacher · Revoked': 'គ្រូ · ត្រូវបានដកហូត',
+  'Teacher access revoked': 'សិទ្ធិគ្រូត្រូវបានដកហូត',
+  'Teacher privileges were revoked; the account keeps its remaining student/general-user access.': 'សិទ្ធិគ្រូត្រូវបានដកហូត; គណនីនៅតែរក្សាសិទ្ធិសិស្ស/អ្នកប្រើទូទៅដែលនៅសល់។',
+  'Student/general-user content remains available': 'មាតិកាសិស្ស/អ្នកប្រើទូទៅនៅតែមានឱ្យប្រើ',
+  'Teacher-only and admin areas remain locked': 'តំបន់គ្រូតែប៉ុណ្ណោះ និងតំបន់អ្នកគ្រប់គ្រងនៅតែចាក់សោ',
+  Unverified: 'មិនទាន់ផ្ទៀងផ្ទាត់',
+  'Email verification required': 'ត្រូវការការផ្ទៀងផ្ទាត់អ៊ីមែល',
+  'Verify your email before using account-restricted content.': 'ផ្ទៀងផ្ទាត់អ៊ីមែលរបស់អ្នកមុនពេលប្រើមាតិកាដែលត្រូវការគណនី។',
+  'Public guest sampling remains available': 'ការសាកល្បងភ្ញៀវសាធារណៈនៅតែមានឱ្យប្រើ',
+  'Account content and downloads require verification': 'មាតិកាគណនី និងការទាញយកត្រូវការការផ្ទៀងផ្ទាត់',
+  User: 'អ្នកប្រើ',
+  Student: 'សិស្ស',
+  'General user access': 'សិទ្ធិអ្នកប្រើទូទៅ',
+  'Student access': 'សិទ្ធិសិស្ស',
+  'General users have the same privileges as student accounts on the main site.': 'អ្នកប្រើទូទៅមានសិទ្ធិដូចគ្នានឹងគណនីសិស្សនៅលើគេហទំព័រចម្បង។',
+  'Student-accessible content and student-copy downloads are available.': 'មាតិកាសម្រាប់សិស្ស និងការទាញយកចម្លងសម្រាប់សិស្សមានឱ្យប្រើ។',
+  'Full games, practice tests and student worksheets': 'ហ្គេមពេញលេញ ការប្រឡងអនុវត្ត និងសន្លឹកកិច្ចការសិស្ស',
+  'Student-copy downloads': 'ការទាញយកចម្លងសម្រាប់សិស្ស',
+  Guest: 'ភ្ញៀវ',
+  'Guest sampling': 'ការសាកល្បងសម្រាប់ភ្ញៀវ',
+  'Guests can sample selected games and browse public pages; downloads require an account.': 'ភ្ញៀវអាចសាកល្បងហ្គេមដែលបានជ្រើសរើស និងរកមើលទំព័រសាធារណៈបាន; ការទាញយកត្រូវការគណនី។',
+  'Limited game samples and public content': 'គំរូហ្គេមមានកម្រិត និងមាតិកាសាធារណៈ',
+  'No downloads': 'មិនអាចទាញយកបាន',
+  'Sign in for full student access': 'ចូលគណនីដើម្បីទទួលបានសិទ្ធិសិស្សពេញលេញ',
+  'Page unavailable in Simple Mode': 'ទំព័រនេះមិនមាននៅក្នុងទម្រង់សាមញ្ញទេ',
+  'This destination is not available in the current interface. Return to Standard Mode or choose another page.': 'គោលដៅនេះមិនមាននៅក្នុងចំណុចប្រទាក់បច្ចុប្បន្នទេ។ ត្រូវត្រឡប់ទៅទម្រង់ស្តង់ដារ ឬជ្រើសរើសទំព័រផ្សេង។',
+  'Teacher accounts have no platform access until their email or admin approval is verified.': 'គណនីគ្រូមិនអាចប្រើវេទិកាបានទេ រហូតទាល់តែអ៊ីមែល ឬការអនុម័តដោយអ្នកគ្រប់គ្រងត្រូវបានផ្ទៀងផ្ទាត់។',
+  'Teacher access was revoked': 'សិទ្ធិគ្រូត្រូវបានដកហូត',
+  'Your teacher privileges were revoked. Student/general-user content and the existing account rules remain unchanged.': 'សិទ្ធិគ្រូរបស់អ្នកត្រូវបានដកហូត។ មាតិកាសិស្ស/អ្នកប្រើទូទៅ និងច្បាប់គណនីដែលមានស្រាប់នៅដដែល។',
+  'Admin access required': 'ត្រូវការសិទ្ធិអ្នកគ្រប់គ្រង',
+  'This area is restricted to site administrators. No admin content has been rendered for your account.': 'តំបន់នេះត្រូវបានកម្រិតសម្រាប់តែអ្នកគ្រប់គ្រងគេហទំព័រប៉ុណ្ណោះ។ គ្មានមាតិកាអ្នកគ្រប់គ្រងត្រូវបានបង្ហាញសម្រាប់គណនីរបស់អ្នកទេ។',
+  'Verified teacher access required': 'ត្រូវការសិទ្ធិគ្រូដែលបានផ្ទៀងផ្ទាត់',
+  'Your general-user account has the same privileges as a student account on the main site. Teacher-only areas stay locked.': 'គណនីអ្នកប្រើទូទៅរបស់អ្នកមានសិទ្ធិដូចគ្នានឹងគណនីសិស្សនៅលើគេហទំព័រចម្បង។ តំបន់គ្រូតែប៉ុណ្ណោះនៅតែចាក់សោ។',
+  'Your current account keeps student-accessible content and downloads; verified teacher areas stay locked.': 'គណនីបច្ចុប្បន្នរបស់អ្នកនៅតែរក្សាមាតិកាសម្រាប់សិស្ស និងការទាញយកបាន; តំបន់គ្រូដែលបានផ្ទៀងផ្ទាត់នៅតែចាក់សោ។',
+  'Sign in with a verified teacher account to open this teacher-only area.': 'ចូលគណនីដោយគណនីគ្រូដែលបានផ្ទៀងផ្ទាត់ ដើម្បីបើកតំបន់គ្រូតែប៉ុណ្ណោះនេះ។',
+  'Admin only': 'អ្នកគ្រប់គ្រងតែប៉ុណ្ណោះ',
+  'Teacher only': 'គ្រូតែប៉ុណ្ណោះ',
+  'View account / sign in': 'មើលគណនី / ចូលគណនី',
+  'Choose what students see in Simple Mode on this device. Access to the full pages still follows each student’s account — this never unlocks teacher-only areas.': 'ជ្រើសរើសអ្វីដែលសិស្សឃើញនៅក្នុងទម្រង់សាមញ្ញនៅលើឧបករណ៍នេះ។ ការចូលទៅទំព័រពេញលេញនៅតែធ្វើតាមគណនីរបស់សិស្សម្នាក់ៗ — វាមិនដែលដោះសោតំបន់គ្រូតែប៉ុណ្ណោះឡើយ។',
+  'Dashboard card students can open': 'កាតផ្ទាំងគ្រប់គ្រងដែលសិស្សអាចបើកបាន',
+  'Focus Mode for assigned activities': 'របៀបផ្តោតអារម្មណ៍សម្រាប់សកម្មភាពដែលបានកំណត់',
+  'Open these straight in Focus Mode — nothing else on screen': 'បើកទាំងនេះត្រង់ទៅក្នុងរបៀបផ្តោតអារម្មណ៍ — គ្មានអ្វីផ្សេងទៀតនៅលើអេក្រង់ទេ',
+  'Save settings': 'រក្សាទុកការកំណត់',
+  'Monitor in Standard Mode': 'តាមដាននៅក្នុងទម្រង់ស្តង់ដារ',
+  "Monitor results with the standard site's teacher dashboards": 'តាមដានលទ្ធផលជាមួយផ្ទាំងគ្រប់គ្រងគ្រូនៃគេហទំព័រធម្មតា',
+  'Saved. Students see the new selection right away.': 'បានរក្សាទុក។ សិស្សឃើញការជ្រើសរើសថ្មីភ្លាមៗ។',
+  'Grade pathways and class materials for your program.': 'ផ្លូវសិក្សាតាមថ្នាក់ និងសម្ភារៈថ្នាក់រៀនសម្រាប់កម្មវិធីរបស់អ្នក។',
+  'Assessments and homework shared with your class.': 'ការវាយតម្លៃ និងកិច្ចការផ្ទះដែលបានចែករំលែកជាមួយថ្នាក់របស់អ្នក។',
+  'Games that build vocabulary, grammar and memory.': 'ហ្គេមដែលពង្រឹងពាក្យ វេយ្យាករណ៍ និងការចងចាំ។',
+  'Experiments and interactive science exhibits.': 'ការពិសោធន៍ និងការតាំងបង្ហាញវិទ្យាសាស្ត្របែបអន្តរកម្ម។',
+  'The reading room, books and printable handouts.': 'បន្ទប់អាន សៀវភៅ និងសន្លឹកបោះពុម្ពសម្រាប់ចែកជូន។',
+  'Worksheets and homework by grade': 'សន្លឹកកិច្ចការ និងកិច្ចការផ្ទះតាមថ្នាក់',
+  'World Class book and ISEC drills': 'សៀវភៅ World Class និងលំហាត់ ISEC',
+  'Assessment packs with instant scoring': 'ឈុតវាយតម្លៃដែលដាក់ពិន្ទុភ្លាមៗ',
+  'The full 4-section practice exam': 'ការប្រឡងអនុវត្តពេញលេញ ៤ ផ្នែក',
+  'A short timed practice set': 'ឈុតអនុវត្តខ្លីដែលកំណត់ពេល',
+  'Eight short curriculum games': 'ហ្គេមកម្មវិធីសិក្សាខ្លីៗចំនួន ៨',
+  'Arcade games for logic and reflexes': 'ហ្គេមអាកាដសម្រាប់តក្កវិជ្ជា និងប្រតិកម្មរហ័ស',
+  'Science lab': 'មន្ទីរពិសោធន៍វិទ្យាសាស្ត្រ',
+  'Experiments and 3D studios': 'ការពិសោធន៍ និងស្ទូឌីយោ 3D',
+  'Virtual science laboratory': 'មន្ទីរពិសោធន៍វិទ្យាសាស្ត្រនិមិត្ត',
+  'Hands-on simulated lab': 'មន្ទីរពិសោធន៍ក្លែងធ្វើបែបជាក់ស្តែង',
+  'Books with interactive workbooks': 'សៀវភៅជាមួយសៀវភៅលំហាត់អន្តរកម្ម',
+  'Printable handouts and packs': 'សន្លឹកបោះពុម្ព និងឈុតសម្ភារៈ',
+  // Simple Mode progress: level titles, achievements and stat fragments
+  Visitor: 'អ្នកទស្សនា',
+  Explorer: 'អ្នករុករក',
+  Regular: 'អ្នកប្រើជាទៀងទាត់',
+  Teacher: 'គ្រូ',
+  Mentor: 'អ្នកណែនាំ',
+  'day streak': 'ថ្ងៃជាប់គ្នា',
+  '-day streak': ' ថ្ងៃជាប់គ្នា',
+  'activities completed': 'សកម្មភាពដែលបានបញ្ចប់',
+  '· top level reached': '· បានដល់កម្រិតខ្ពស់បំផុត',
+  'Show recent achievements only': 'បង្ហាញតែសមិទ្ធផលថ្មីៗ',
+  'First step': 'ជំហានដំបូង',
+  'Open your first page': 'បើកទំព័រដំបូងរបស់អ្នក',
+  'Open 5 different pages': 'បើកទំព័រផ្សេងៗគ្នាចំនួន ៥',
+  Cartographer: 'អ្នកគូផែនទី',
+  'Open 12 different pages': 'បើកទំព័រផ្សេងៗគ្នាចំនួន ១២',
+  'Warming up': 'កំពុងឡើងកំដៅ',
+  'Visit 3 days in a row': 'ចូលមើល ៣ ថ្ងៃជាប់គ្នា',
+  'Week strong': 'រឹងមាំពេញមួយសប្ដាហ៍',
+  'Visit 7 days in a row': 'ចូលមើល ៧ ថ្ងៃជាប់គ្នា',
+  'Getting real': 'ចូលដល់ខ្លឹមសារហើយ',
+  'Collect 100 Knowledge Energy': 'ប្រមូលថាមពលចំណេះដឹង ១០០',
+  'Beyond the Event Horizon': 'ហួសពីព្រំដែនហូរីហ្សុន',
+  'Cross all three black holes on the Event Horizon expedition': 'ឆ្លងរន្ធខ្មៅទាំងបីក្នុងបេសកកម្មព្រំដែនហូរីហ្សុន',
+  'Deep in it': 'ចូលជ្រៅហើយ',
+  'Collect 500 Knowledge Energy': 'ប្រមូលថាមពលចំណេះដឹង ៥០០',
 };
 
 const KM_MAP = new Map<string, string>(Object.entries(SITE_KM_DICTIONARY));
+
+/** Relative-time phrases built by Simple Mode's relativeTime() helper. */
+function kmRelativeTime(phrase: string): string | undefined {
+  const exact = KM_MAP.get(phrase);
+  if (exact !== undefined) return exact;
+  let m = /^(\d+) min ago$/.exec(phrase);
+  if (m) return `${m[1]} នាទីមុន`;
+  m = /^(\d+) h ago$/.exec(phrase);
+  if (m) return `${m[1]} ម៉ោងមុន`;
+  m = /^(\d+) days ago$/.exec(phrase);
+  if (m) return `${m[1]} ថ្ងៃមុន`;
+  return undefined;
+}
+
+type KmPattern = (normalized: string) => string | undefined;
+
+/**
+ * Anchored whole-string patterns for dynamic chrome whose fixed wording
+ * wraps an interpolated value (a first name, a count, a relative time).
+ * Exact dictionary hits always win; a pattern may decline by returning
+ * undefined, leaving the English untouched.
+ */
+const KM_PATTERNS: readonly KmPattern[] = [
+  (s) => {
+    const m = /^Welcome back(, .+)?$/.exec(s);
+    return m ? `សូមស្វាគមន៍ត្រឡប់មកវិញ${m[1] ?? ''}` : undefined;
+  },
+  (s) => {
+    const m = /^(\d+)-day streak$/.exec(s);
+    return m ? `${m[1]} ថ្ងៃជាប់គ្នា` : undefined;
+  },
+  (s) => {
+    const m = /^· Last opened (.+)$/.exec(s);
+    if (!m) return undefined;
+    const rel = kmRelativeTime(m[1]);
+    return rel ? `· បានបើកចុងក្រោយ ${rel}` : undefined;
+  },
+  (s) => {
+    const m = /^· (.+)$/.exec(s);
+    if (!m) return undefined;
+    const rel = kmRelativeTime(m[1]);
+    return rel ? `· ${rel}` : undefined;
+  },
+  (s) => {
+    const m = /^Continue learning: (.+)$/.exec(s);
+    return m ? `បន្តការរៀន៖ ${m[1]}` : undefined;
+  },
+  (s) => {
+    const m = /^Level (\d+) progress$/.exec(s);
+    return m ? `កម្រិត ${m[1]} វឌ្ឍនភាព` : undefined;
+  },
+  (s) => {
+    const m = /^(.+) — your teacher has turned this off for now$/.exec(s);
+    return m ? `${KM_MAP.get(m[1]) ?? m[1]} — គ្រូរបស់អ្នកបានបិទវាជាបណ្ដោះអាសន្ន` : undefined;
+  },
+  (s) => {
+    const m = /^(.+) available to students$/.exec(s);
+    return m ? `${KM_MAP.get(m[1]) ?? m[1]} មានសម្រាប់សិស្ស` : undefined;
+  },
+  (s) => {
+    const m = /^(.+) destinations$/.exec(s);
+    return m ? `${KM_MAP.get(m[1]) ?? m[1]} គោលដៅ` : undefined;
+  },
+  (s) => {
+    const m = /^· next level at (\d+) XP$/.exec(s);
+    return m ? `· កម្រិតបន្ទាប់នៅ ${m[1]} XP` : undefined;
+  },
+  (s) => {
+    const m = /^View all achievements \((\d+)\)$/.exec(s);
+    return m ? `មើលសមិទ្ធផលទាំងអស់ (${m[1]})` : undefined;
+  },
+];
+
+function translateNormalized(normalized: string): string | undefined {
+  const exact = KM_MAP.get(normalized);
+  if (exact !== undefined) return exact;
+  for (const pattern of KM_PATTERNS) {
+    const translated = pattern(normalized);
+    if (translated !== undefined) return translated;
+  }
+  return undefined;
+}
 const ATTR_NAMES = ['aria-label', 'title', 'placeholder'] as const;
 const SKIP_SELECTOR =
   'script, style, noscript, svg, template, [aria-hidden="true"], [contenteditable="true"], [data-en][data-kh], input, textarea, select';
@@ -300,7 +580,7 @@ function applyTextNode(node: Node, lang: SiteLang): void {
   const value = textNode.nodeValue ?? '';
   if (lang === 'km') {
     if (renderedText.get(textNode) === value) return;
-    const pair = KM_MAP.get(normalize(value));
+    const pair = translateNormalized(normalize(value));
     if (!pair) return;
     ownText.set(textNode, value);
     const translated = paddedReplacement(value, pair);
@@ -324,7 +604,7 @@ function applyAttribute(element: Element, attribute: string, lang: SiteLang): vo
   if (!rendered) { rendered = new Map(); renderedAttrs.set(element, rendered); }
   if (lang === 'km') {
     if (rendered.get(attribute) === value) return;
-    const pair = KM_MAP.get(normalize(value));
+    const pair = translateNormalized(normalize(value));
     if (!pair) return;
     saved.set(attribute, value);
     element.setAttribute(attribute, pair);

@@ -60,6 +60,8 @@ import {
   X,
 } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { LanguageToggle } from '../components/LanguageToggle';
+import { LANG_EXCLUDED_PAGES, useSiteLangState, type SiteLang } from '../lib/siteLanguage';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SpinLogo } from '../components/SpinLogo';
 import { requestAuth } from '../lib/authPrompt';
@@ -159,9 +161,9 @@ function initialsOf(displayName: string | undefined, email: string | undefined):
 }
 
 /** Today's date for the welcome header (real clock, locale of the site). */
-function todayLabel(): string {
+function todayLabel(lang: SiteLang): string {
   try {
-    return new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+    return new Intl.DateTimeFormat(lang === 'km' ? 'km-KH' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
   } catch {
     return '';
   }
@@ -215,6 +217,7 @@ function relativeTime(at: number): string {
 export function StudentModeShell({ route, renderRoute, openPage, memberTeacher = false, onOpenAtlas }: StudentModeShellProps) {
   const sm = useStudentMode();
   const progress = useProgress();
+  const [siteLang] = useSiteLangState();
   const [rail, setRail] = useState(false); // desktop: collapse the sidebar to icons
   const [drawer, setDrawer] = useState(false); // small screens: navigation drawer
   const [settingsOpen, setSettingsOpen] = useState(false); // teachers only: settings view
@@ -565,6 +568,9 @@ export function StudentModeShell({ route, renderRoute, openPage, memberTeacher =
               Star Atlas
             </button>
           )}
+          <span className="cmc-student-topbar-lang">
+            <LanguageToggle hidden={Boolean(openRouteId) && LANG_EXCLUDED_PAGES.has(openRouteId)} />
+          </span>
           <ThemeToggle />
           <button type="button" className="cmc-student-btn" onClick={exitToStandard} title="Back to the full website">
             Standard Mode
@@ -624,7 +630,7 @@ export function StudentModeShell({ route, renderRoute, openPage, memberTeacher =
                   <div className="cmc-student-welcome-text">
                     <h1>{isAuthed ? `Welcome back${greeting ? `, ${greeting}` : ''}` : 'Welcome to Simple Mode'}</h1>
                     <p>Everything you need for today&rsquo;s learning — nothing you don&rsquo;t.</p>
-                    {todayLabel() && <span className="cmc-student-welcome-date">{todayLabel()}</span>}
+                    {todayLabel(siteLang) && <span className="cmc-student-welcome-date">{todayLabel(siteLang)}</span>}
                   </div>
                 </div>
                 {progress && (
