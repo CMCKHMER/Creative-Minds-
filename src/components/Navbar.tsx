@@ -12,6 +12,8 @@ import { clearPersistedSession } from '../lib/firebaseAuth';
 import { sessionAccountTitle, sessionBadgeLabel } from '../lib/userProfile';
 import { requestAuth } from '../lib/authPrompt';
 import { ThemeToggle } from './ThemeToggle';
+import { LanguageToggle } from './LanguageToggle';
+import { LANG_EXCLUDED_PAGES } from '../lib/siteLanguage';
 import { SpinLogo } from './SpinLogo';
 import { KnowledgeProfile } from './KnowledgeProfile';
 import { AvatarBadge } from './AvatarBadge';
@@ -32,12 +34,15 @@ interface NavbarProps {
   /** Open the ⌘K command palette (the only route to search on a phone). */
   onOpenSearch: () => void;
   onOpenTeacherPass: () => void;
+  /** Current page id — hides the language toggle on excluded pages. */
+  pageId?: string | null;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenQuickLinks,
   onOpenSearch,
-  onOpenTeacherPass
+  onOpenTeacherPass,
+  pageId
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -244,6 +249,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
+              {/* Khmer language option — hidden on TOEFL bi-weekly,
+                  Kid and GEP/ISEC pages, which stay in English */}
+              <LanguageToggle hidden={!!pageId && LANG_EXCLUDED_PAGES.has(pageId)} />
+
               {/* Light/dark theme toggle — site-wide, choice persisted */}
               <ThemeToggle />
 
@@ -416,6 +425,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <ExternalLink className="w-3.5 h-3.5" />
                 Quick Links Hub
               </button>
+              <div className="flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 p-1.5">
+                <LanguageToggle hidden={!!pageId && LANG_EXCLUDED_PAGES.has(pageId)} />
+              </div>
             </div>
 
             <nav className="flex flex-col space-y-1 text-sm font-medium">
