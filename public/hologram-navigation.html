@@ -424,7 +424,7 @@ html.embedded .panel {
   /* Opaque surface, no backdrop-filter: a layer that samples the live canvas
      behind it forces a snapshot every frame (see sphereCanvasPaint.test.ts),
      so the bubble paints its own glass look instead of blurring the sphere. */
-  background:linear-gradient(165deg,rgba(13,13,23,.97),rgba(23,17,10,.95));
+  background:linear-gradient(165deg,rgba(10,10,20,.60),rgba(23,17,10,.52) 60%,rgba(8,8,16,.66)),url('./assets/images/privileged-dark-matter.jpg') center/cover no-repeat,linear-gradient(165deg,#0d0d17,#17110a);
   border:1px solid rgba(233,195,119,.5);
   box-shadow:0 14px 38px rgba(0,0,0,.55),inset 0 0 0 1px rgba(233,195,119,.1);
   color:#f4f0e6}
@@ -438,6 +438,12 @@ html.embedded .panel {
 #privBubble .pb-chips{display:flex;gap:6px;flex-wrap:wrap}
 #privBubble .pb-chips span{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid rgba(233,195,119,.35);color:#e9c377;background:rgba(233,195,119,.08)}
 #privBubble .panel-close{position:absolute;top:7px;right:7px;border-color:rgba(233,195,119,.3)}
+html.light #privBubble{background:linear-gradient(165deg,rgba(255,255,255,.84),rgba(255,251,240,.80) 60%,rgba(255,255,255,.87)),url('./assets/images/privileged-dark-matter.jpg') center/cover no-repeat,linear-gradient(165deg,#ffffff,#fff8ea);border-color:rgba(146,110,32,.55);box-shadow:0 14px 38px rgba(46,32,8,.28),inset 0 0 0 1px rgba(146,110,32,.14);color:#33260a}
+html.light #privBubble h2{color:#3a2a08}
+html.light #privBubble .pb-sub{color:rgba(58,42,8,.8)}
+html.light #privBubble .pb-icon{color:#926e20;background:rgba(233,195,119,.22);border-color:rgba(146,110,32,.45)}
+html.light #privBubble .pb-chips span{color:#926e20;background:rgba(233,195,119,.18);border-color:rgba(146,110,32,.45)}
+html.light #privBubble .panel-close{border-color:rgba(146,110,32,.4)}
 /* The beam ties the bubble back to the orb: a solid gold connection drawn on
    its own small 2D canvas (never samples the sphere canvas — same rule as the
    bubble's opaque surface, see sphereCanvasPaint.test.ts). */

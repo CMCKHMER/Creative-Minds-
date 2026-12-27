@@ -195,3 +195,11 @@ describe('main orb colour cycle', () => {
     expect(spherePage).toContain('applyOrbTheme(); updateEnv(dt)');
   });
 });
+
+describe('privileged sector bubble surface', () => {
+  it('paints the dark-matter artwork under a scrim, themed for dark and light', () => {
+    expect(spherePage).toContain("url('./assets/images/privileged-dark-matter.jpg')");
+    expect(spherePage).toContain('html.light #privBubble');
+    expect(rulesFor('#privBubble')).not.toContain('backdrop-filter');
+  });
+});
