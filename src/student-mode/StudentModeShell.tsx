@@ -569,7 +569,7 @@ export function StudentModeShell({ route, renderRoute, openPage, memberTeacher =
             </button>
           )}
           <span className="cmc-student-topbar-lang">
-            <LanguageToggle hidden={Boolean(openRouteId) && LANG_EXCLUDED_PAGES.has(openRouteId)} />
+            <LanguageToggle hidden={openRouteId !== null && LANG_EXCLUDED_PAGES.has(openRouteId)} />
           </span>
           <ThemeToggle />
           <button type="button" className="cmc-student-btn" onClick={exitToStandard} title="Back to the full website">
