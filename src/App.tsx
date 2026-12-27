@@ -1,4 +1,5 @@
 import { connectCoreKnowledge } from './lib/coreKnowledge';
+import { SiteLanguageController } from './components/SiteLanguageController';
 import type { CoreAccess, DecisionContext, SurveyBearing } from './lib/coreDecision';
 import { connectCoreMemory, coreMemory, importStandaloneMemory, memoryOwner } from './lib/coreMemory';
 import { reportUniverse, selectUniverseRoute, universeRoute } from './lib/universeInteractions';
@@ -1081,7 +1082,9 @@ function AppBody() {
         onOpenQuickLinks={() => setQuickDrawerOpen(true)}
         onOpenSearch={openCore}
         onOpenTeacherPass={() => openMemberAuth('sign-up')}
+        pageId={page?.id ?? null}
       />
+      <SiteLanguageController pageId={page?.id ?? null} />
       {!page && !isTeacherCommandCenter && <SpotlightCarousel onNavigate={flyToPage} />}
       {!page && !isTeacherCommandCenter && (
         <Phase1NexusHome
