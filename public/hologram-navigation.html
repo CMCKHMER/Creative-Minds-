@@ -444,6 +444,11 @@ html.light #privBubble .pb-sub{color:rgba(58,42,8,.8)}
 html.light #privBubble .pb-icon{color:#926e20;background:rgba(233,195,119,.22);border-color:rgba(146,110,32,.45)}
 html.light #privBubble .pb-chips span{color:#926e20;background:rgba(233,195,119,.18);border-color:rgba(146,110,32,.45)}
 html.light #privBubble .panel-close{border-color:rgba(146,110,32,.4)}
+/* The beam ties the bubble back to the orb: a solid gold connection drawn on
+   its own small 2D canvas (never samples the sphere canvas — same rule as the
+   bubble's opaque surface, see sphereCanvasPaint.test.ts). */
+#privBeam{position:fixed;z-index:69;display:none;pointer-events:none}
+#privBeam.show{display:block}
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
 html.embedded .hud .read-br { display:none; }
@@ -938,6 +943,7 @@ if (!window.CMCCoreDialogue) {
   <div class="layer" id="labels"></div>
   <div class="tooltip glass" id="tooltip"></div>
   <aside class="panel glass" id="panel" role="region" aria-live="polite" aria-label="Selected sphere category"></aside>
+  <canvas id="privBeam" aria-hidden="true"></canvas>
   <aside id="privBubble" role="dialog" aria-label="Privileged sector preview"></aside>
 
   <div class="bottom">
@@ -4200,21 +4206,94 @@ function measurePrivBubble() {
 }
 /* Keep the bubble beside the orb: project the orb each frame, place the
    popover just outside its hit radius, flip sides and clamp near the edges. */
+var privBeamEl = $('privBeam');
+var privBeamCtx = privBeamEl.getContext('2d');
+/* Tether gap between the orb's edge and the card's edge: the beam needs real
+   length for the traveling light to read as a connection. */
+var PRIV_BEAM_GAP = 64;
+function drawPrivBeam(sx, sy, r, left, top, w, h) {
+  /* Beam from the orb's edge to the nearest point on the bubble. */
+  var cx = Math.max(left, Math.min(sx, left + w));
+  var cy = Math.max(top, Math.min(sy, top + h));
+  var dx = cx - sx, dy = cy - sy, dist = Math.hypot(dx, dy) || 1;
+  if (dist < 14) { privBeamEl.style.visibility = 'hidden'; return; }
+  privBeamEl.style.visibility = '';
+  var ox = sx + dx / dist * (r + 2), oy = sy + dy / dist * (r + 2);
+  var pad = 18;
+  var minX = Math.min(ox, cx) - pad, minY = Math.min(oy, cy) - pad;
+  var bw = Math.abs(ox - cx) + pad * 2, bh = Math.abs(oy - cy) + pad * 2;
+  privBeamEl.style.left = Math.round(minX) + 'px';
+  privBeamEl.style.top = Math.round(minY) + 'px';
+  privBeamEl.style.width = Math.round(bw) + 'px';
+  privBeamEl.style.height = Math.round(bh) + 'px';
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (privBeamEl.width !== Math.round(bw * dpr) || privBeamEl.height !== Math.round(bh * dpr)) {
+    privBeamEl.width = Math.round(bw * dpr);
+    privBeamEl.height = Math.round(bh * dpr);
+  }
+  var ctx = privBeamCtx;
+  ctx.setTransform(dpr, 0, 0, dpr, -minX, -minY);
+  ctx.clearRect(minX, minY, bw, bh);
+  ctx.lineCap = 'round';
+  /* Soft halo under the core so the beam reads as light, not a hairline. */
+  ctx.strokeStyle = 'rgba(233,195,119,.15)';
+  ctx.lineWidth = 7;
+  ctx.shadowColor = 'rgba(233,195,119,.5)';
+  ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(cx, cy); ctx.stroke();
+  /* Solid core: brightens toward the card, the connection's direction. */
+  var core = ctx.createLinearGradient(ox, oy, cx, cy);
+  core.addColorStop(0, 'rgba(233,195,119,.30)');
+  core.addColorStop(.55, 'rgba(233,195,119,.85)');
+  core.addColorStop(1, 'rgba(255,243,210,.95)');
+  ctx.strokeStyle = core;
+  ctx.lineWidth = 2.4;
+  ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(cx, cy); ctx.stroke();
+  /* Endpoints: ring on the orb, spark where the beam meets the card. */
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(233,195,119,.9)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(ox, oy, 3.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffe9b8';
+  ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, Math.PI * 2); ctx.fill();
+  /* Traveling light: two comet pulses riding the beam toward the card. */
+  if (!REDUCED) {
+    var dxn = dx / dist, dyn = dy / dist;
+    for (var k = 0; k < 2; k++) {
+      var t = (time * 0.42 + k * 0.5) % 1;
+      var px = ox + dx * t, py = oy + dy * t;
+      var tail = Math.max(0, t - 0.08);
+      ctx.globalAlpha = .5 * (1 - Math.abs(0.5 - t) * 0.6);
+      ctx.strokeStyle = 'rgba(255,243,210,.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ox + dx * tail, oy + dy * tail); ctx.lineTo(px, py); ctx.stroke();
+      ctx.shadowColor = '#ffd98a';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = 'rgba(255,243,210,.95)';
+      ctx.beginPath(); ctx.arc(px, py, 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+    }
+  }
+}
 function anchorPrivBubble() {
   if (!privOpen) return;
   _privV.copy(priv.group.position).project(camera);
-  if (_privV.z > 1) { privBubbleEl.style.visibility = 'hidden'; return; }
+  if (_privV.z > 1) { privBubbleEl.style.visibility = 'hidden'; privBeamEl.style.visibility = 'hidden'; return; }
   privBubbleEl.style.visibility = '';
+  privBeamEl.style.visibility = '';
   var sx = (_privV.x * 0.5 + 0.5) * innerWidth, sy = (-_privV.y * 0.5 + 0.5) * innerHeight;
   _privV.set(priv.group.position.x + 0.64, priv.group.position.y, priv.group.position.z).project(camera);
   var r = Math.abs((_privV.x * 0.5 + 0.5) * innerWidth - sx);
   var w = privBubbleSize.w, h = privBubbleSize.h;
-  var left = sx + r + 12;
-  if (left + w > innerWidth - 10) left = sx - r - 12 - w;
+  var left = sx + r + 12 + PRIV_BEAM_GAP;
+  if (left + w > innerWidth - 10) left = sx - r - 12 - PRIV_BEAM_GAP - w;
   if (left < 10) left = Math.max(10, Math.min(sx - w / 2, innerWidth - w - 10));
   var top = Math.max(10, Math.min(sy - h / 2, innerHeight - h - 12));
   privBubbleEl.style.left = Math.round(left) + 'px';
   privBubbleEl.style.top = Math.round(top) + 'px';
+  drawPrivBeam(sx, sy, r, left, top, w, h);
 }
 function openPrivCard() {
   buildPrivBubble();
@@ -4222,6 +4301,8 @@ function openPrivCard() {
   if (activeCardNode >= 0 || focus.node >= 0) unfocus();
   privBubbleEl.classList.add('show');
   privBubbleEl.style.visibility = '';
+  privBeamEl.classList.add('show');
+  privBeamEl.style.visibility = '';
   measurePrivBubble();
   anchorPrivBubble();
   var closeBtn = privBubbleEl.querySelector('[data-priv-action="close"]');
@@ -4232,6 +4313,8 @@ function closePrivCard(silent) {
   if (!privOpen) return;
   privOpen = false;
   privBubbleEl.classList.remove('show');
+  privBeamEl.classList.remove('show');
+  privBeamCtx.clearRect(0, 0, privBeamEl.width, privBeamEl.height);
   if (!silent && typeof notifyPanelState === 'function') notifyPanelState(false);
 }
 privBubbleEl.addEventListener('click', function (e) {
