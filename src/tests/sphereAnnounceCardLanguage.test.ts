@@ -7,7 +7,7 @@ const cardSrc = readFileSync('public/assets/js/cmc-sphere-announce-card.js', 'ut
 
 /** Extract a Khmer chrome string straight from the card script. */
 function kmString(key: string): string {
-  const block = cardSrc.match(/km: \{([\s\S]*?)\n    \}/)?.[1] ?? '';
+  const block = cardSrc.match(/km: \{([\s\S]*?)\n {4}\}/)?.[1] ?? '';
   return block.match(new RegExp(`${key}: '([^']*)'`))?.[1] ?? '';
 }
 
