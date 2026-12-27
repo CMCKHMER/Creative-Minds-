@@ -733,6 +733,7 @@ function AppBody() {
   // same transparent floating panel as the regular section routes.
   const standaloneFrame = (content: ReactNode) => (
     <div className="cmc-app cmc-standalone-shell min-h-screen text-slate-100" data-route={route}>
+      <SiteLanguageController pageId={page?.id ?? null} />
       <SectionDirectory immersive galaxyActive={false} transiting={Boolean(flight)} onNexusDestinations={setNexusDestinations} onNexusContextChange={setNexusContext} registerNexusActionHandler={registerNexusActionHandler} />
       <GalaxyTransit flight={flight} />
       <div className="cmc-standalone-shell__content" role="group" aria-label={page?.title} data-galaxy-arrival tabIndex={-1}>
@@ -812,6 +813,7 @@ function AppBody() {
     // mounted here too. The shell intentionally does not duplicate them.
     return (
       <>
+        <SiteLanguageController pageId={page?.id ?? null} />
         <ErrorBoundary variant="page" label="student-mode-shell">
           <Suspense fallback={null}>
             <StudentModeShell

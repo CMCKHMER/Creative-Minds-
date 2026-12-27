@@ -161,6 +161,10 @@ const REQUIRED_KEYS: Record<string, string[]> = {
     'Loading your activity…',
     'Learning activity',
     'Use the Dashboard button above to switch activities.',
+    'News',
+    'Tests & practice',
+    'Programs & materials',
+    'The same destinations as Standard Mode, filtered by your account. Public and member pages keep their existing sign-in and download rules.',
   ],
 };
 

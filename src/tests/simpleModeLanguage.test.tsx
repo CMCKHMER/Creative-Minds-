@@ -112,6 +112,22 @@ describe('Simple Mode Khmer option', () => {
     expect(text).not.toContain('ម៉ឺនុយសិក្សា');
   });
 
+  it('mounts the language controller in the student and standalone app branches', () => {
+    // Regression: v189 put the toggle in Simple Mode but App only mounted
+    // SiteLanguageController in the standard branch — the toggle showed the
+    // stored choice yet the dictionary pass never ran over the shell.
+    const appSrc = readFileSync('src/App.tsx', 'utf8');
+    expect(appSrc.match(/<SiteLanguageController/g)).toHaveLength(3);
+    const studentBranch = appSrc.slice(
+      appSrc.indexOf('if (studentMode?.active)'),
+      appSrc.indexOf("if (route === 'games')"),
+    );
+    expect(studentBranch).toContain('<SiteLanguageController');
+    const frameStart = appSrc.indexOf('const standaloneFrame');
+    const frame = appSrc.slice(frameStart, appSrc.indexOf('if (studentMode?.active)', frameStart));
+    expect(frame).toContain('<SiteLanguageController');
+  });
+
   it('hides the topbar toggle while an excluded page is embedded', () => {
     const source = readFileSync('src/student-mode/StudentModeShell.tsx', 'utf8');
     expect(source).toContain("import { LanguageToggle } from '../components/LanguageToggle'");
