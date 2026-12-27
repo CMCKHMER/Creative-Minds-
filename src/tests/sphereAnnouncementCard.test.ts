@@ -40,6 +40,10 @@ describe('sphere announcement smart card (parent-page implementation)', () => {
     expect(cardSrc).toContain('.cmc-universe-feed');
     // Placement failures are isolated and can never strand the card hidden.
     expect(cardSrc).toContain('never strand the card hidden');
+    // Paint-accurate sampling catches overlays whatever their classes are.
+    expect(cardSrc).toContain('document.elementFromPoint');
+    expect(cardSrc).toContain('function announcePointBlocked');
+    expect(cardSrc).toContain('function announceSlotBlockCount');
     // Sphere-internal rects arrive by validated postMessage only.
     expect(cardSrc).toContain("d.type !== 'cmc-announce-occupied'");
     expect(cardSrc).toContain('e.origin !== window.location.origin');
