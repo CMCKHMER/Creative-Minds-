@@ -417,14 +417,24 @@ html.embedded .panel {
   .destination-card,.destination-card *{scroll-behavior:auto;transition:none!important}
   .experience-link:hover,.destination-explore:hover{transform:none}
 }
-/* Privileged-sector card — gold companion of the destination card. The aside
-   only positions; the .destination-card inside paints its own opaque surface,
-   so nothing over the animated canvas gains a backdrop filter. */
-#privPanel{position:fixed;z-index:70;width:min(360px,86vw);right:22px;top:142px;display:none;padding:0;overflow:auto;max-width:calc(100vw - 24px);max-height:min(72dvh,560px)}
-#privPanel.show{display:block}
-@media(max-width:700px){
-  #privPanel{left:12px;right:12px;top:auto;bottom:calc(116px + env(safe-area-inset-bottom));width:auto;max-height:min(45dvh,390px);transform-origin:bottom center}
-}
+/* Privileged-sector bubble — a small anchored popover, not a destination card.
+   It opens beside the orb, follows its projected position each frame, and
+   carries only a teaser: title, one line, status chips. */
+#privBubble{position:fixed;z-index:70;width:min(264px,92vw);display:none;padding:11px 13px 11px;border-radius:14px;
+  background:linear-gradient(165deg,rgba(12,12,22,.94),rgba(21,16,9,.9));
+  border:1px solid rgba(233,195,119,.5);
+  box-shadow:0 14px 38px rgba(0,0,0,.55),inset 0 0 0 1px rgba(233,195,119,.1);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#f4f0e6}
+#privBubble.show{display:block;animation:privPop .16s ease-out}
+@keyframes privPop{from{opacity:0;transform:translateY(5px) scale(.95)}to{opacity:1;transform:none}}
+#privBubble .pb-head{display:flex;align-items:center;gap:9px;padding-right:26px}
+#privBubble .pb-icon{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;color:#e9c377;background:rgba(233,195,119,.14);border:1px solid rgba(233,195,119,.42)}
+#privBubble .pb-icon svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#privBubble h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.14em;line-height:1.2;color:#f4f0e6}
+#privBubble .pb-sub{margin:8px 0 9px;font-size:11.5px;line-height:1.45;color:rgba(244,240,230,.72)}
+#privBubble .pb-chips{display:flex;gap:6px;flex-wrap:wrap}
+#privBubble .pb-chips span{font-size:9.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid rgba(233,195,119,.35);color:#e9c377;background:rgba(233,195,119,.08)}
+#privBubble .panel-close{position:absolute;top:7px;right:7px;border-color:rgba(233,195,119,.3)}
 html.embedded .reset { padding:9px 12px; }
 html.embedded .hud .read-tl,
 html.embedded .hud .read-br { display:none; }
@@ -919,7 +929,7 @@ if (!window.CMCCoreDialogue) {
   <div class="layer" id="labels"></div>
   <div class="tooltip glass" id="tooltip"></div>
   <aside class="panel glass" id="panel" role="region" aria-live="polite" aria-label="Selected sphere category"></aside>
-  <aside class="destination-card-panel" id="privPanel" role="region" aria-live="polite" aria-label="Privileged sector notice"></aside>
+  <aside id="privBubble" role="dialog" aria-label="Privileged sector preview"></aside>
 
   <div class="bottom">
     <div class="hints glass" aria-hidden="true">
@@ -1293,6 +1303,7 @@ var postState = { focusBlur: 0, flash: 0, glitch: 0, intro: 1, bloomStrength: 1 
 function resize() {
   var cssW = window.innerWidth, cssH = window.innerHeight;
   IS_NARROW = cssW < 700;
+  if (privOpen) measurePrivBubble();
   camera.fov = IS_NARROW ? 54 : 42;
   W = Math.max(1, Math.round(cssW * DPR)); H = Math.max(1, Math.round(cssH * DPR));
   renderer.setSize(W, H, false);
@@ -3385,8 +3396,10 @@ holo.nodes.forEach(function (hn, i) { hitList.push(hn.hit); hn.sats.forEach(func
    orbit ring, glow nucleus) in its own palette: a whitish-gold core light over
    a dark body wrapped in a white-and-gold swirl. It sits further back in the
    hero (up, left, deep) and acts as the button for the privileged sector.
-   Real member gating ships separately; for now the click opens the sector
-   notice here and tells the host app via 'cmc-holo-priv-sector'.
+   Real member gating ships separately; for now clicking the orb toggles a
+   small local preview bubble with limited info (kept beside the orb, follows
+   it while it bobs). The bubble stays local to the scene: no host modal, no
+   'cmc-holo-priv-sector' message — the host keeps its own entry points.
    ========================================================================== */
 /* Up-left in the hero's clear sky: measured against the projected node labels,
    the main sphere and the corner panels at 1920/1440/1280 widths — the old
@@ -4075,60 +4088,74 @@ $('zoomInBtn').addEventListener('click', function () { stepZoom(1); });
 $('zoomOutBtn').addEventListener('click', function () { stepZoom(-1); });
 canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); showToast('Graphics context lost — please reload to reconnect'); });
 
-/* ------------------------------------------------- privileged sector card */
-var privPanelEl = $('privPanel');
-function buildPrivCard() {
-  if (privPanelEl.dataset.built) return;
-  privPanelEl.dataset.built = 'true';
-  privPanelEl.innerHTML =
-    '<article class="destination-card" style="--card-accent:#e9c377">' +
-      '<header class="destination-card-head"><div class="p-icon">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6"/></svg></div>' +
-        '<div><h2 id="priv-card-title">PRIVILEGED SECTOR</h2><div class="p-tag">Authorized members only</div></div>' +
-        '<button class="panel-close" type="button" data-priv-action="close" aria-label="Close privileged sector notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>' +
-      '<div class="destination-card-preview" aria-hidden="true"><span class="destination-particles"><i></i><i></i><i></i></span>' +
-        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M12 5.6l1.7 3.5 3.8.5-2.8 2.6.7 3.8-3.4-1.9-3.4 1.9.7-3.8-2.8-2.6 3.8-.5z"/></svg></div>' +
-      '<p class="destination-card-description">A private wing of the CMC network is taking shape behind this orb — new content reserved for privileged members. When access opens, it unlocks here first.</p>' +
-      '<section class="destination-experiences" aria-label="Sector status"><div class="destination-experiences-title"><span>Access status</span></div>' +
-        '<div class="destination-experiences-list"><span class="experience-link">In preparation</span><span class="experience-link">Members only</span></div></section>' +
+/* ------------------------------------------------- privileged sector bubble */
+var privBubbleEl = $('privBubble');
+var _privV = new THREE.Vector3();
+var privBubbleSize = { w: 264, h: 118 };
+function buildPrivBubble() {
+  if (privBubbleEl.dataset.built) return;
+  privBubbleEl.dataset.built = 'true';
+  privBubbleEl.innerHTML =
+    '<article>' +
+      '<div class="pb-head"><span class="pb-icon">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6"/></svg></span>' +
+        '<h2>PRIVILEGED SECTOR</h2>' +
+        '<button class="panel-close" type="button" data-priv-action="close" aria-label="Close privileged sector preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<p class="pb-sub">Authorized members only — this wing is in preparation. New content unlocks here first.</p>' +
+      '<div class="pb-chips"><span>In preparation</span><span>Members only</span></div>' +
     '</article>';
 }
-function positionPrivCard() {
-  if (IS_NARROW) {
-    privPanelEl.style.left = '12px'; privPanelEl.style.right = '12px'; privPanelEl.style.top = 'auto';
-    privPanelEl.style.bottom = 'calc(116px + env(safe-area-inset-bottom))'; privPanelEl.style.width = 'auto';
-    privPanelEl.style.maxHeight = 'min(45dvh,390px)';
-    return;
-  }
-  privPanelEl.style.left = 'auto'; privPanelEl.style.bottom = 'auto';
-  privPanelEl.style.right = '22px'; privPanelEl.style.top = '142px';
+function measurePrivBubble() {
+  privBubbleSize.w = privBubbleEl.offsetWidth || privBubbleSize.w;
+  privBubbleSize.h = privBubbleEl.offsetHeight || privBubbleSize.h;
+}
+/* Keep the bubble beside the orb: project the orb each frame, place the
+   popover just outside its hit radius, flip sides and clamp near the edges. */
+function anchorPrivBubble() {
+  if (!privOpen) return;
+  _privV.copy(priv.group.position).project(camera);
+  if (_privV.z > 1) { privBubbleEl.style.visibility = 'hidden'; return; }
+  privBubbleEl.style.visibility = '';
+  var sx = (_privV.x * 0.5 + 0.5) * innerWidth, sy = (-_privV.y * 0.5 + 0.5) * innerHeight;
+  _privV.set(priv.group.position.x + 0.64, priv.group.position.y, priv.group.position.z).project(camera);
+  var r = Math.abs((_privV.x * 0.5 + 0.5) * innerWidth - sx);
+  var w = privBubbleSize.w, h = privBubbleSize.h;
+  var left = sx + r + 12;
+  if (left + w > innerWidth - 10) left = sx - r - 12 - w;
+  if (left < 10) left = Math.max(10, Math.min(sx - w / 2, innerWidth - w - 10));
+  var top = Math.max(10, Math.min(sy - h / 2, innerHeight - h - 12));
+  privBubbleEl.style.left = Math.round(left) + 'px';
+  privBubbleEl.style.top = Math.round(top) + 'px';
 }
 function openPrivCard() {
-  buildPrivCard();
+  buildPrivBubble();
   privOpen = true;
   if (activeCardNode >= 0 || focus.node >= 0) unfocus();
-  privPanelEl.classList.add('show');
-  positionPrivCard();
-  var closeBtn = privPanelEl.querySelector('[data-priv-action="close"]');
+  privBubbleEl.classList.add('show');
+  privBubbleEl.style.visibility = '';
+  measurePrivBubble();
+  anchorPrivBubble();
+  var closeBtn = privBubbleEl.querySelector('[data-priv-action="close"]');
   if (closeBtn) closeBtn.focus({ preventScroll: true });
-  if (window.parent !== window) window.parent.postMessage({ type: 'cmc-holo-priv-sector' }, location.origin);
   if (typeof notifyPanelState === 'function') notifyPanelState(true);
 }
 function closePrivCard(silent) {
   if (!privOpen) return;
   privOpen = false;
-  privPanelEl.classList.remove('show');
+  privBubbleEl.classList.remove('show');
   if (!silent && typeof notifyPanelState === 'function') notifyPanelState(false);
 }
-privPanelEl.addEventListener('click', function (e) {
+privBubbleEl.addEventListener('click', function (e) {
   if (e.target.closest('[data-priv-action="close"]')) closePrivCard();
 });
 
 function handleClick(e) {
   updateNdc(e); updateHover(true);
-  /* The privileged-sector orb is its own button: opening it never touches the
-     destination focus flow. */
-  if (privHovered) { openPrivCard(); return; }
+  /* The privileged-sector orb is its own button: clicking it toggles the
+     preview bubble and never touches the destination focus flow. */
+  if (privHovered) { if (privOpen) closePrivCard(); else openPrivCard(); return; }
+  /* Any other canvas click dismisses the bubble, then the regular flow runs. */
+  if (privOpen) closePrivCard();
   /* Selecting a node pins its information card; its Explore control keeps the
      existing CMC Core route confirmation and navigation flow. */
   if (hovered.node >= 0) { focusNode(hovered.node, hovered.sat); return; }
@@ -4168,6 +4195,9 @@ window.addEventListener('orientationchange', function () { setTimeout(resize, 25
 /* --------------------------------------------------------------- hover */
 function updateHover(force) {
   var hn = -1, hs = -1;
+  /* Recomputed from scratch each pass: a sticky privHovered here once made
+     every click anywhere on the canvas open the privileged bubble. */
+  privHovered = false;
   if (cardPointerInside && activeCardNode >= 0) hn = activeCardNode;
   else if (labelFocus >= 0) hn = labelFocus;
   else if (labelHover >= 0) hn = labelHover;
@@ -4714,7 +4744,8 @@ function frame(now) {
   holo.group.scale.setScalar(s); holoRefl.group.scale.setScalar(s);
   updatePrivSphere(dt);
   scene.updateMatrixWorld();
-  updateWorld(); updateHover(); updateShared(dt);
+  updateWorld(); updateHover();
+  anchorPrivBubble(); updateShared(dt);
   applyHolo(holo, dt, hoverAmt); applyHolo(holoRefl, dt, hoverAmt); updateEnv(dt);
   updateLabels(dt); updateUi(dt);
   renderFrame(time);
