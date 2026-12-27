@@ -19,7 +19,14 @@ describe('sphere announcement smart card', () => {
     expect(sphereSrc).toContain("route: 'announcements'");
     expect(sphereSrc).toContain("type: 'cmc-holo-navigate'");
     // Dismissal is remembered per newest post.
-    expect(sphereSrc).toContain('cmc-announce-dismissed');
+    // Dismissal is memory-only, so a hard refresh always brings the card back.
+    expect(sphereSrc).toContain('dismissedTopId');
+    expect(sphereSrc).not.toContain("sessionStorage.getItem('cmc-announce-dismissed')");
+    // Placement failures are isolated per source and can never strand the
+    // card hidden; the watchdog re-places a hidden card.
+    expect(sphereSrc).toContain('announceOccupiedOwn');
+    expect(sphereSrc).toContain('never strand the card hidden');
+    expect(sphereSrc).toContain('parent observation is best-effort');
   });
 
   it('relocates the card to vacant space when its slot becomes occupied', () => {
