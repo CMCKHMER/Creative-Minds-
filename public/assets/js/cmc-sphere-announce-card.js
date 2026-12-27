@@ -78,14 +78,43 @@
       slot(fr.right - effW - m, botY)
     ];
   }
-  function announceChooseSlot(w, h, occ) {
-    var slots = announceSlotRects(w, h), best = null, bestScore = Infinity;
-    for (var i = 0; i < slots.length; i++) {
-      var score = announceOverlapScore(slots[i], occ);
-      if (score === 0) return { slot: slots[i], score: 0 };
-      if (score < bestScore) { bestScore = score; best = slots[i]; }
+  /* Paint-accurate occupancy: sample the slot with elementFromPoint.
+     Whatever is topmost at those points (welcome panel, header, ticker,
+     any overlay — whatever its class names or visibility state) blocks
+     the slot. The frame element itself means "free" (sphere-internal
+     panels are covered separately by measured + reported rects). */
+  function announcePointBlocked(x, y) {
+    try {
+      var hit = document.elementFromPoint(x, y);
+      if (!hit) return true;
+      if (card && (hit === card || card.contains(hit))) return false;
+      if (svg && (hit === svg || svg.contains(hit))) return false;
+      return hit !== announceFrameEl();
+    } catch (e) { return false; }
+  }
+  function announceSlotBlockCount(slot) {
+    var prevPe = null;
+    if (card) { prevPe = card.style.pointerEvents || ''; card.style.pointerEvents = 'none'; }
+    var inset = 6;
+    var xs = [slot.left + inset, (slot.left + slot.right) / 2, slot.right - inset];
+    var ys = [slot.top + inset, (slot.top + slot.bottom) / 2, slot.bottom - inset];
+    var n = 0;
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
+      if (announcePointBlocked(xs[i], ys[j])) n++;
     }
-    return best ? { slot: best, score: bestScore } : null;
+    if (card) card.style.pointerEvents = prevPe;
+    return n;
+  }
+  function announceChooseSlot(w, h, occ) {
+    var slots = announceSlotRects(w, h), best = null, bestKey = Infinity;
+    for (var i = 0; i < slots.length; i++) {
+      var blocked = announceSlotBlockCount(slots[i]);
+      var score = announceOverlapScore(slots[i], occ);
+      if (blocked === 0 && score === 0) return { slot: slots[i], score: 0 };
+      var key = blocked * 1e9 + score;
+      if (key < bestKey) { bestKey = key; best = slots[i]; }
+    }
+    return best ? { slot: best, score: bestKey } : null;
   }
   function announceOccupiedOwn(out) {
     var nodes = document.querySelectorAll(PARENT_OVERLAY_SELS);
@@ -122,6 +151,8 @@
     overlapScore: announceOverlapScore,
     chooseSlot: announceChooseSlot,
     occupiedRects: announceOccupiedRects,
+    pointBlocked: announcePointBlocked,
+    slotBlocked: announceSlotBlockCount,
     place: placeAnnounceCard,
     state: function () {
       return {
@@ -357,7 +388,7 @@
     if (!card || card.classList.contains('cmc-announce-hidden')) return;
     var r = card.getBoundingClientRect();
     var out = r.left < -2 || r.top < -2 || r.right > window.innerWidth + 2 || r.bottom > window.innerHeight + 2;
-    if (out || announceOverlapScore(r, announceOccupiedRects()) > 0) placeAnnounceCard();
+    if (out || announceOverlapScore(r, announceOccupiedRects()) > 0 || announceSlotBlockCount(r) > 0) placeAnnounceCard();
   }
   function updateTether() {
     if (!card || !svg || !line) return;
