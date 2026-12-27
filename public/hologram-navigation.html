@@ -995,6 +995,277 @@ if (!window.CMCCoreDialogue) {
 
 </script>
 <script>
+/* sphere-language:start */
+/* Khmer language option for the sphere surface — mirrors the site toggle and
+   shares its 'cm-archive-language' key. The host page writes that key, which
+   fires a cross-document 'storage' event in this frame, so flipping
+   EN + ខ្មែរ in the header re-renders every sphere label live. Original
+   strings are snapshotted and restored when switching back to English.
+   The TOEFL bi-weekly planner, Kid and GEP/ISEC names are deliberately
+   absent, matching the host-page exclusions. */
+(function () {
+  'use strict';
+  var LANG_KEY = 'cm-archive-language';
+  var DICT = {
+    /* built-in welcome card */
+    'CREATIVE MINDS NETWORK · WELCOME': 'បណ្តាញ Creative Minds · សូមស្វាគមន៍',
+    'Welcome to': 'សូមស្វាគមន៍មកកាន់',
+    'Explore. Discover. Learn. Create.': 'រុករក។ ស្វែងរក។ រៀន។ បង្កើត។',
+    'An interactive educational platform where curiosity meets innovation. Explore science, Cambodian history, educational games, digital archives, and creative discoveries.':
+      'វេទិកាអប់រំអន្តរកម្ម ដែលការចង់ដឹងចង់ឃើញជួបនឹងការច្នៃប្រឌិត។ រុករកវិទ្យាសាស្ត្រ ប្រវត្តិសាស្ត្រកម្ពុជា ហ្គេមអប់រំ បណ្ណាល័យឌីជីថល និងការរកឃើញប្រកបដោយភាពច្នៃប្រឌិត។',
+    'Discover our mission': 'ស្វែងយល់ពីបេសកកម្មរបស់យើង',
+    'Our mission': 'បេសកកម្មរបស់យើង',
+    'We believe learning should inspire curiosity, creativity, critical thinking, and discovery.':
+      'យើងជឿថាការសិក្សាគួរតែបំផុសការចង់ដឹងចង់ឃើញ ភាពច្នៃប្រឌិត ការគិតប្រកបដោយការវិភាគ និងការរកឃើញ។',
+    'What you can explore': 'អ្វីដែលអ្នកអាចរុករក',
+    'Interactive educational experiences': 'បទពិសោធន៍អប់រំអន្តរកម្ម',
+    'Science laboratories and simulations': 'មន្ទីរពិសោធន៍វិទ្យាសាស្ត្រ និងការក្លែងធ្វើ',
+    'Cambodian history and heritage': 'ប្រវត្តិសាស្ត្រ និងបេតិកភណ្ឌកម្ពុជា',
+    'Educational games and activities': 'ហ្គេម និងសកម្មភាពអប់រំ',
+    'Digital archives and interactive books': 'បណ្ណាល័យឌីជីថល និងសៀវភៅអន្តរកម្ម',
+    'Research and learning resources': 'ធនធានស្រាវជ្រាវ និងសិក្សា',
+    'How to navigate': 'របៀបរុករក',
+    'Use the galaxy controls above to explore network destinations. Teachers can access classroom tools and resources; students can explore learning activities and assessments.':
+      'ប្រើការគ្រប់គ្រងកាឡាក់ស៊ីខាងលើ ដើម្បីរុករកគោលដៅបណ្តាញ។ គ្រូអាចចូលប្រើឧបករណ៍ និងធនធានថ្នាក់រៀន។ សិស្សអាចរុករកសកម្មភាពសិក្សា និងការវាយតម្លៃ។',
+    'Our vision': 'ចក្ខុវិស័យរបស់យើង',
+    'To build an engaging digital learning environment that encourages exploration, creativity, independent thinking, and lifelong learning.':
+      'ដើម្បីកសាងបរិយាកាសសិក្សាឌីជីថលដ៏ទាក់ទាញ ដែលលើកទឹកចិត្តដល់ការរុករក ភាពច្នៃប្រឌិត ការគិតឯករាជ្យ និងការសិក្សាពេញមួយជីវិត។',
+    'Start exploring': 'ចាប់ផ្តើមរុករក',
+    /* galaxy pill + flight log */
+    'Explore galaxy': 'រុករកកាឡាក់ស៊ី',
+    'Explore galaxy ↗': 'រុករកកាឡាក់ស៊ី ↗',
+    'Command sphere': 'ស្វ៊ែរបញ្ជា',
+    'Flight log': 'កំណត់ត្រាហោះហើរ',
+    'Knowledge Energy': 'ថាមពលចំណេះដឹង',
+    'Intelligence Score': 'ពិន្ទុបញ្ញា',
+    'Neural Rank': 'ចំណាត់ថ្នាក់ណឺរ៉ូន',
+    'Discovery Level': 'កម្រិតរកឃើញ',
+    Cadet: 'កាដែត',
+    Pathfinder: 'អ្នកត្រួសត្រាយ',
+    Navigator: 'អ្នករុករកផ្លូវ',
+    Scholar: 'អ្នកប្រាជ្ញ',
+    Architect: 'ស្ថាបត្យករ',
+    Luminary: 'អ្នកមានពន្លឺ',
+    'Earn energy from daily check-ins, new destinations and activity completions. This browser’s log does not grant account permissions.':
+      'រកថាមពលពីការចុះឈ្មោះប្រចាំថ្ងៃ គោលដៅថ្មី និងការបញ្ចប់សកម្មភាព។ កំណត់ត្រានៅលើកម្មវិធីរុករកនេះមិនផ្តល់សិទ្ធិគណនីទេ។',
+    'Event Horizon': 'ព្រំដែនហូរីហ្សុន',
+    'Archive open': 'បណ្ណាល័យបើក',
+    'The Uncharted Echoes': 'អេកូមិនទាន់រកឃើញ',
+    'Recovered in this browser. See the Flight log to review your collection.':
+      'បានរកឃើញនៅក្នុងកម្មវិធីរុករកនេះ។ មើលកំណត់ត្រាហោះហើរដើម្បីពិនិត្យការប្រមូលរបស់អ្នក។',
+    'Recovered rare collectibles': 'វត្ថុប្រមូលដ៏កម្រ',
+    'Decoded sites': 'ទីតាំងដែលបានឌិកូដ',
+    'Open Star Atlas': 'បើកអាត្លាសផ្កាយ',
+    Atlas: 'អាត្លាស',
+    /* destination labels + panel */
+    'News & Updates': 'ព័ត៌មាន និងការធ្វើបច្ចុប្បន្នភាព',
+    'Tests & Practice': 'ការធ្វើតេស្ត និងការអនុវត្ត',
+    'Programs & Materials': 'កម្មវិធី និងសម្ភារៈសិក្សា',
+    'Teacher Command Center': 'មជ្ឈមណ្ឌលបញ្ជាគ្រូ',
+    'About CMC': 'អំពី CMC',
+    Khmer: 'ខ្មែរ',
+    History: 'ប្រវត្តិសាស្ត្រ',
+    Archive: 'បណ្ណាល័យ',
+    'Announcements and headlines': 'សេចក្ដីជូនដំណឹង និងចំណងជើង',
+    'Assessments and study plans': 'ការវាយតម្លៃ និងផែនការសិក្សា',
+    'Learning pathways and resources': 'ផ្លូវសិក្សា និងធនធាន',
+    'The intelligence core behind every classroom': 'ស្នូលបញ្ញានៅពីក្រោយថ្នាក់រៀននីមួយៗ',
+    'Features, plans, and help': 'លក្ខណៈពិសេស ផែនការ និងជំនួយ',
+    'Five eras & 3D heritage explorers': 'យុគសម័យប្រាំ និងអ្នករុករកបេតិកភណ្ឌ 3D',
+    'The latest from Creative Minds Network and Cambodian education, connected as one clear route into the stories and updates that matter to your classroom.':
+      'ព័ត៌មានថ្មីៗពីបណ្តាញ Creative Minds និងការអប់រំកម្ពុជា ភ្ជាប់ជាផ្លូវតែមួយចូលទៅកាន់រឿងរ៉ាវ និងព័ត៌មានសំខាន់ៗសម្រាប់ថ្នាក់រៀនរបស់អ្នក។',
+    'Move from a full TOEFL iBT mock to daily records, Junior assessments, and a guided TOEFL ITP study plan. Every destination opens its real CMC page.':
+      'ផ្លាស់ពីការប្រឡងក្លែង TOEFL iBT ពេញលេញ ទៅកាន់កំណត់ត្រាប្រចាំថ្ងៃ ការវាយតម្លៃ Junior និងផែនការសិក្សា TOEFL ITP ដែលមានការណែនាំ។ គោលដៅនីមួយៗបើកទំព័រ CMC ពិតប្រាកដរបស់វា។',
+    'Explore age-based learning pathways, language programs, classroom-ready resources, books, games, and the Brain Lounge from a single connected sphere.':
+      'រុករកផ្លូវសិក្សាតាមវ័យ កម្មវិធីភាសា ធនធានសម្រាប់ថ្នាក់រៀន សៀវភៅ ហ្គេម និងលំហាត់ខួរក្បាល ពីស្វ៊ែរភ្ជាប់តែមួយ។',
+    'Connect directly to the CMC Teacher Command Center: the operating core for lesson creation, assessment, student intelligence, classroom planning, and connected teaching tools.':
+      'ភ្ជាប់ផ្ទាល់ទៅកាន់មជ្ឈមណ្ឌលបញ្ជាគ្រូ CMC៖ ស្នូលប្រតិបត្តិការសម្រាប់ការបង្កើតមេរៀន ការវាយតម្លៃ បញ្ញាសិស្ស ការរៀបចំផែនការថ្នាក់រៀន និងឧបករណ៍បង្រៀនដែលភ្ជាប់គ្នា។',
+    'Understand what is available, see how the platform works, compare plans, get answers, and start a teacher account. All About CMC pages are linked here.':
+      'ស្វែងយល់ពីអ្វីដែលមាន មើលពីរបៀបដំណើរការវេទិកា ប្រៀបធៀបផែនការ ទទួលបានចម្លើយ និងចាប់ផ្តើមគណនីគ្រូ។ ទំព័រអំពី CMC ទាំងអស់ភ្ជាប់នៅទីនេះ។',
+    'Journey from prehistoric Cambodia and the 3D Spatial Archive map through 3D Angkor Wat, Wat Phnom (1372), Independence Monument (1958), historical Phnom Penh, and the 3D Cambodian Flag showcase.':
+      'ធ្វើដំណើរពីកម្ពុជាខាងដើមរហូតតាមផែនទីបណ្ណាល័យលំហ 3D ប្រាសាទអង្គរវត្ត 3D វត្តភ្នំ (១៣៧២) វិមានឯករាជ្យ (១៩៥៨) ភ្នំពេញប្រវត្តិសាស្ត្រ និងការបង្ហាញទង់ជាតិកម្ពុជា 3D។',
+    Destinations: 'គោលដៅ',
+    Headlines: 'ចំណងជើង',
+    Updates: 'ការធ្វើបច្ចុប្បន្នភាព',
+    Skills: 'ជំនាញ',
+    Practice: 'ការអនុវត្ត',
+    'Kid grades': 'ថ្នាក់កុមារ',
+    'To explore': 'ដើម្បីរុករក',
+    'Connected systems': 'ប្រព័ន្ធដែលបានភ្ជាប់',
+    'Classroom core': 'ស្នូលថ្នាក់រៀន',
+    'CMC network': 'បណ្តាញ CMC',
+    Available: 'មាន',
+    Network: 'បណ្តាញ',
+    Explorers: 'អ្នករុករក',
+    Timeline: 'បន្ទាត់ពេលវេលា',
+    Daily: 'ប្រចាំថ្ងៃ',
+    Live: 'ផ្ទាល់',
+    Ready: 'រួចរាល់',
+    Always: 'ជានិច្ច',
+    Public: 'សាធារណៈ',
+    Online: 'អនឡាញ',
+    Open: 'បើក',
+    Announcements: 'សេចក្ដីជូនដំណឹង',
+    'Cambodia education news': 'ព័ត៌មានអប់រំនៅកម្ពុជា',
+    'TOEFL iBT full mock test': 'ការប្រឡង TOEFL iBT ពេញលេញ',
+    'TOEFL mini mock': 'ការប្រឡង TOEFL ខ្លី',
+    'TOEFL Junior assessments': 'ការវាយតម្លៃ TOEFL Junior',
+    'Daily assessment records': 'កំណត់ត្រាការវាយតម្លៃប្រចាំថ្ងៃ',
+    'Resource library': 'បណ្ណាល័យធនធាន',
+    'Reading room': 'បន្ទប់អានសៀវភៅ',
+    'Learning games': 'ហ្គេមសិក្សា',
+    'The Brain Lounge': 'លំហាត់ខួរក្បាល',
+    'Teacher tools': 'ឧបករណ៍គ្រូ',
+    'Creative Minds Studio': 'ស្ទូឌីយ៉ូ Creative Minds',
+    'Live class results': 'លទ្ធផលថ្នាក់រៀនផ្ទាល់',
+    'Try it live': 'សាកល្បងផ្ទាល់',
+    'Khmer History Hub': 'មជ្ឈមណ្ឌលប្រវត្តិសាស្ត្រខ្មែរ',
+    'Khmer Time Archive': 'បណ្ណាល័យពេលវេលាខ្មែរ',
+    'Wat Phnom 3D': 'វត្តភ្នំ 3D',
+    'Independence Monument 3D': 'វិមានឯករាជ្យ 3D',
+    'Phnom Penh 3D': 'ភ្នំពេញ 3D',
+    'Angkor Wat 3D': 'អង្គរវត្ត 3D',
+    'Cambodia 3D Map': 'ផែនទី 3D កម្ពុជា',
+    'Origins Data Lab': 'មន្ទីរពិសោធន៍ទិន្នន័យប្រភពដើម',
+    'Cambodia 3D Flag': 'ទង់ជាតិ 3D កម្ពុជា',
+    Features: 'លក្ខណៈពិសេស',
+    'A look inside': 'មើលនៅខាងក្នុង',
+    'What is live': 'អ្វីដែលបានដំណើរការ',
+    'Useful practice': 'ការអនុវត្តមានប្រយោជន៍',
+    'Time calculator': 'ម៉ាស៊ីនគណនាពេលវេលា',
+    Pricing: 'តម្លៃ',
+    'Questions & answers': 'សំណួរ និងចម្លើយ',
+    'Get a teacher account': 'បង្កើតគណនីគ្រូ',
+    'The Event Horizon': 'ព្រំដែនហូរីហ្សុន',
+    'Users & teachers': 'អ្នកប្រើប្រាស់ និងគ្រូបង្រៀន',
+    'Available experiences': 'បទពិសោធន៍ដែលមាន',
+    'No linked experiences are configured yet.': 'មិនទាន់មានបទពិសោធន៍ដែលបានភ្ជាប់នៅឡើយទេ។',
+    'EXPLORE DESTINATION': 'រុករកគោលដៅ',
+    'Explore the destinations available in this section.': 'រុករកគោលដៅដែលមាននៅក្នុងផ្នែកនេះ។',
+    Destination: 'គោលដៅ',
+    'Close destination details': 'បិទព័ត៌មានលម្អិតគោលដៅ',
+    'Selected sphere category': 'ប្រភេទស្វ៊ែរដែលបានជ្រើស',
+    /* voice panel chrome */
+    'VOICE LINK': 'តំណភ្ជាប់សំឡេង',
+    'Show voice': 'បង្ហាញសំឡេង',
+    'Hide window': 'លាក់ផ្ទាំង',
+    'Voice unavailable; captions remain visible.': 'សំឡេងមិនអាចប្រើបានទេ។ ចំណងពាក្យនៅតែបង្ហាញ។',
+    'Welcome to CMC Universe. Choose a destination to explore.': 'សូមស្វាគមន៍មកកាន់សកលលោក CMC។ ជ្រើសរើសគោលដៅដើម្បីរុករក។',
+    /* privileged bubble */
+    'PRIVILEGED SECTOR': 'វិស័យឯកសិទ្ធិ',
+    'Close privileged sector preview': 'បិទការមើលវិស័យឯកសិទ្ធិ',
+    'Authorized members only — this wing is in preparation. New content unlocks here first.':
+      'សម្រាប់សមាជិកដែលមានការអនុញ្ញាតប៉ុណ្ណោះ — ផ្នែកនេះកំពុងរៀបចំ។ មាតិកាថ្មីនឹងដោះសោនៅទីនេះមុនគេ។',
+    'In preparation': 'កំពុងរៀបចំ',
+    'Members only': 'សម្រាប់សមាជិកប៉ុណ្ណោះ',
+    /* standalone announcement card (same chrome as the parent-page card) */
+    'Latest announcements': 'សេចក្ដីជូនដំណឹងថ្មីៗ',
+    Pinned: 'បានភ្ជាប់',
+    'Open announcements →': 'បើកសេចក្ដីជូនដំណឹង →',
+    'New announcement': 'សេចក្ដីជូនដំណឹងថ្មី',
+    'Dismiss announcement card': 'បិទកាតសេចក្ដីជូនដំណឹង',
+    'Previous announcement': 'សេចក្ដីជូនដំណឹងមុន',
+    'Next announcement': 'សេចក្ដីជូនដំណឹងបន្ទាប់',
+    'Open the announcements area': 'បើកផ្នែកសេចក្ដីជូនដំណឹង'
+  };
+  /* Dynamic-count suffixes (counts change at runtime, so exact keys cannot
+     match): nl-sub counts, flight-log numbers, horizon status, energy chip. */
+  var TEXT_PATTERNS = [
+    [/ explorers · public$/, ' អ្នករុករក · សាធារណៈ'],
+    [/ modules · online$/, ' ម៉ូឌុល · អនឡាញ'],
+    [/^Event Horizon · (\d+) of 3 crossings$/, 'ព្រំដែនហូរីហ្សុន · $1 នៃ ៣ ការឆ្លងកាត់'],
+    [/^(\d+)\/3 crossings · Briefing$/, '$1/៣ ការឆ្លងកាត់ · ព័ត៌មានសង្ខេប'],
+    [/ explored$/, ' បានរុករក'],
+    [/ Energy$/, ' ថាមពល']
+  ];
+  var ATTR_PATTERNS = [
+    [/^Explore (.+)$/, 'រុករក $1'],
+    [/^Focus (.+)$/, 'ផ្តោតលើ $1'],
+    [/ destination details$/, ' ព័ត៌មានលម្អិតគោលដៅ']
+  ];
+  var ATTRS = ['aria-label', 'title', 'placeholder'];
+  var ownText = new WeakMap(), renderedText = new WeakMap();
+  var ownAttr = new WeakMap(), renderedAttr = new WeakMap();
+  function norm(v) { return v.replace(/\s+/g, ' ').trim(); }
+  function skip(node) {
+    var e = node.nodeType === 1 ? node : node.parentElement;
+    return !e || !!e.closest('script, style, svg, template, [data-en][data-kh]');
+  }
+  function padded(orig, rep) {
+    var m = orig.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return (m ? m[1] : '') + rep + (m ? m[3] : '');
+  }
+  function translateValue(src, patterns) {
+    var hit = DICT[norm(src)];
+    if (hit != null) return padded(src, hit);
+    for (var i = 0; i < patterns.length; i++) {
+      if (patterns[i][0].test(src)) return src.replace(patterns[i][0], patterns[i][1]);
+    }
+    return null;
+  }
+  function applyText(node, lang) {
+    if (node.nodeType !== 3 || skip(node)) return;
+    var value = node.nodeValue || '';
+    if (lang === 'km') {
+      if (renderedText.get(node) === value) return;
+      var out = translateValue(value, TEXT_PATTERNS);
+      if (out == null || out === value) return;
+      ownText.set(node, value);
+      node.nodeValue = out;
+      renderedText.set(node, out);
+      return;
+    }
+    if (renderedText.get(node) === value && ownText.has(node)) node.nodeValue = ownText.get(node);
+    renderedText.delete(node);
+  }
+  function applyAttr(el, attr, lang) {
+    if (skip(el) || !el.hasAttribute(attr)) return;
+    var value = el.getAttribute(attr) || '';
+    var own = ownAttr.get(el); if (!own) { own = {}; ownAttr.set(el, own); }
+    var rend = renderedAttr.get(el); if (!rend) { rend = {}; renderedAttr.set(el, rend); }
+    if (lang === 'km') {
+      if (rend[attr] === value) return;
+      var out = translateValue(value, ATTR_PATTERNS);
+      if (out == null || out === value) return;
+      own[attr] = value;
+      el.setAttribute(attr, out);
+      rend[attr] = out;
+      return;
+    }
+    if (rend[attr] === value && own[attr] != null) el.setAttribute(attr, own[attr]);
+    delete rend[attr];
+  }
+  function applyLanguage(lang) {
+    if (!document.body) return;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) applyText(walker.currentNode, lang);
+    var all = document.body.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      for (var j = 0; j < ATTRS.length; j++) applyAttr(all[i], ATTRS[j], lang);
+    }
+    document.documentElement.lang = lang;
+  }
+  function currentLang() {
+    try { return window.localStorage.getItem(LANG_KEY) === 'km' ? 'km' : 'en'; }
+    catch (e) { return 'en'; }
+  }
+  function rerender() { applyLanguage(currentLang()); }
+  applyLanguage(currentLang());
+  window.addEventListener('storage', function (e) {
+    if (e.key === LANG_KEY || e.key === null) rerender();
+  });
+  if (window.MutationObserver && document.body) {
+    var timer = null;
+    new MutationObserver(function () {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(rerender, 200);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rerender);
+})();
+/* sphere-language:end */
+</script>
+<script>
 /* ==========================================================================
    AETHER — Holographic Command Sphere
    Part 1: data, utilities, renderer, textures, post-processing pipeline
