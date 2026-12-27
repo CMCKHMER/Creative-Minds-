@@ -1254,6 +1254,13 @@ if (!window.CMCCoreDialogue) {
   window.addEventListener('storage', function (e) {
     if (e.key === LANG_KEY || e.key === null) rerender();
   });
+  /* Insurance: cross-document storage events are spec'd but not universal
+     in embedded frames, so also poll the shared key and re-render on change. */
+  var pollingLang = currentLang();
+  window.setInterval(function () {
+    var next = currentLang();
+    if (next !== pollingLang) { pollingLang = next; applyLanguage(next); }
+  }, 2000);
   if (window.MutationObserver && document.body) {
     var timer = null;
     new MutationObserver(function () {
