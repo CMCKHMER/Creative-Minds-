@@ -3343,6 +3343,86 @@ var holo = buildHolo(false); scene.add(holo.group);
 var reflRoot = new THREE.Group(); reflRoot.position.set(0, 2 * FLOOR_Y, 0); reflRoot.scale.set(1, -1, 1); scene.add(reflRoot);
 var holoRefl = buildHolo(true); reflRoot.add(holoRefl.group);
 [holoRefl.coreMat].forEach(function (m) { m.side = THREE.DoubleSide; });
+/* orb-color-cycle:start — main orb palette rotation. Every 6 seconds the
+   orb's palette rotates white/black -> green/teal -> orange/red. While a
+   destination smart-card selection, dialogue, artifact or routed world is
+   active the pattern clears back to the natural presence-light colours.
+   Reduced-motion keeps the orb natural. Colours that applyHolo recomputes
+   each frame are blended afterwards in applyOrbTheme (stateless, so the
+   cleared state is simply "no blend"); static colours lerp here. */
+var ORB_CYCLE_MS = 6000;
+var ORB_THEMES = [
+  { primary: new THREE.Color(0xf8fafc), secondary: new THREE.Color(0x101014), accent: new THREE.Color(0xd4d4d8) },
+  { primary: new THREE.Color(0x2fe37c), secondary: new THREE.Color(0x14b8a6), accent: new THREE.Color(0x5eead4) },
+  { primary: new THREE.Color(0xfb923c), secondary: new THREE.Color(0xef4444), accent: new THREE.Color(0xfed7aa) }
+];
+var orbThemeIdx = 0, orbCycleAccum = 0, orbBlend = 0, orbWasCleared = true;
+var ORB_SLOTS = [], ORB_MIX_SLOTS = [];
+function orbRegColor(color, role) {
+  if (!color || !color.clone) return;
+  ORB_SLOTS.push({ c: color, def: color.clone(), role: role });
+}
+function orbRegUniform(mat, name, role) {
+  if (mat && mat.uniforms && mat.uniforms[name]) orbRegColor(mat.uniforms[name].value, role);
+}
+function orbRegMats(hh) {
+  if (!hh) return;
+  orbRegUniform(hh.coreMat, 'uColorC', 'accent');
+  (hh.conns || []).forEach(function (c) { orbRegUniform(c.mat, 'uColorA', 'primary'); orbRegUniform(c.mat, 'uColorB', 'secondary'); });
+  if (hh.nucCore) orbRegColor(hh.nucCore.material.color, 'primary');
+  if (hh.nucWire) orbRegColor(hh.nucWire.material.color, 'primary');
+  if (hh.satLines) orbRegColor(hh.satLines.material.color, 'primary');
+  if (hh.comets) orbRegColor(hh.comets.material.color, 'primary');
+  [hh.beads, hh.neuralPts].forEach(function (pts) {
+    if (!pts || !pts.material) return;
+    orbRegUniform(pts.material, 'uTint', 'primary');
+    if (pts.material.uniforms && pts.material.uniforms.uTintMix) ORB_MIX_SLOTS.push(pts.material.uniforms.uTintMix);
+  });
+}
+function orbSelectionActive() {
+  return (activeCardNode >= 0 && panelEl.classList.contains('show')) || !!activeDialogue || !!openArtifact || !!selectedWorld;
+}
+function tickOrbColors(dtMs) {
+  var cleared = REDUCED || orbSelectionActive();
+  if (!cleared) {
+    if (orbWasCleared) orbCycleAccum = 0;
+    orbCycleAccum += dtMs;
+    if (orbCycleAccum >= ORB_CYCLE_MS) { orbCycleAccum = 0; orbThemeIdx = (orbThemeIdx + 1) % ORB_THEMES.length; }
+  } else orbCycleAccum = 0;
+  orbWasCleared = cleared;
+  var blendTarget = cleared ? 0 : 1;
+  orbBlend += (blendTarget - orbBlend) * (1 - Math.exp(-Math.min(dtMs, 100) / 300));
+  if (Math.abs(blendTarget - orbBlend) < 0.002) orbBlend = blendTarget;
+  var k = 1 - Math.exp(-Math.min(dtMs, 100) / 220);
+  var theme = ORB_THEMES[orbThemeIdx];
+  for (var i = 0; i < ORB_SLOTS.length; i++) { var s = ORB_SLOTS[i]; s.c.lerp(cleared ? s.def : theme[s.role], k); }
+  var mixTarget = cleared ? 0 : 0.85;
+  for (var j = 0; j < ORB_MIX_SLOTS.length; j++) { var u = ORB_MIX_SLOTS[j]; u.value += (mixTarget - u.value) * k; }
+}
+function applyOrbTheme() {
+  if (orbBlend <= 0.001) return;
+  var theme = ORB_THEMES[orbThemeIdx];
+  [holo, holoRefl].forEach(function (hh) {
+    if (!hh) return;
+    var cu = hh.coreMat.uniforms;
+    cu.uColorA.value.lerp(theme.primary, orbBlend);
+    cu.uColorB.value.lerp(theme.secondary, orbBlend);
+    hh.rings.forEach(function (r) { r.mat.uniforms.uColor.value.lerp(theme.primary, orbBlend); });
+    hh.emitters.forEach(function (band, i) { band.mat.uniforms.uColor.value.lerp(i ? theme.secondary : theme.primary, orbBlend); });
+    if (hh.nucGlow) hh.nucGlow.material.color.lerp(theme.secondary, orbBlend);
+    if (hh.nucGlow2) hh.nucGlow2.material.color.lerp(theme.primary, orbBlend);
+    if (hh.shell) hh.shell.material.uniforms.uTint.value.lerp(theme.secondary, orbBlend);
+    if (hh.signals) hh.signals.material.uniforms.uTint.value.lerp(theme.primary, orbBlend);
+    if (hh.neuralMat) hh.neuralMat.uniforms.uColor.value.lerp(theme.primary, orbBlend);
+    hh.polys.forEach(function (mesh) { mesh.material.color.lerp(theme.secondary, orbBlend); });
+  });
+}
+orbRegMats(holo); orbRegMats(holoRefl);
+if (halo) orbRegColor(halo.material.color, 'secondary');
+if (halo2) orbRegColor(halo2.material.color, 'primary');
+if (typeof streakMat !== 'undefined') orbRegColor(streakMat.color, 'primary');
+if (typeof streakV !== 'undefined' && streakV.material) orbRegColor(streakV.material.color, 'primary');
+/* orb-color-cycle:end */
 holoRefl.rings.forEach(function (r) { r.mat.side = THREE.DoubleSide; });
 holoRefl.conns.forEach(function (c) { c.mat.side = THREE.DoubleSide; });
 
@@ -4720,6 +4800,7 @@ var lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   var dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
+  tickOrbColors(dt * 1000);
   // Keep the departure frame behind the portal, without rendering two
   // animated scenes at once. The host resumes the sphere on arrival/cancel.
   if (document.hidden || galaxyTransiting || now < departurePendingUntil) return;
@@ -4749,7 +4830,7 @@ function frame(now) {
   scene.updateMatrixWorld();
   updateWorld(); updateHover();
   anchorPrivBubble(); updateShared(dt);
-  applyHolo(holo, dt, hoverAmt); applyHolo(holoRefl, dt, hoverAmt); updateEnv(dt);
+  applyHolo(holo, dt, hoverAmt); applyHolo(holoRefl, dt, hoverAmt); applyOrbTheme(); updateEnv(dt);
   updateLabels(dt); updateUi(dt);
   renderFrame(time);
 }

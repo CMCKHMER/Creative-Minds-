@@ -180,3 +180,18 @@ describe('sphere readability over the live canvas', () => {
     expect(spherePage).not.toContain("setTimeout(function () { bootEl.style.display = 'none'; }, 1100)");
   });
 });
+
+describe('main orb colour cycle', () => {
+  it('rotates white/black, green/teal and orange/red palettes every six seconds', () => {
+    expect(spherePage).toContain('ORB_CYCLE_MS = 6000');
+    expect(spherePage).toContain('0xf8fafc');
+    expect(spherePage).toContain('0x2fe37c');
+    expect(spherePage).toContain('0xfb923c');
+    expect(spherePage).toContain('tickOrbColors(dt * 1000)');
+  });
+
+  it('clears back to the natural colours while a selection is active', () => {
+    expect(spherePage).toContain('function orbSelectionActive()');
+    expect(spherePage).toContain('applyOrbTheme(); updateEnv(dt)');
+  });
+});
