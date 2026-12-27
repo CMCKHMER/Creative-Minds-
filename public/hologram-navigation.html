@@ -3388,7 +3388,10 @@ holo.nodes.forEach(function (hn, i) { hitList.push(hn.hit); hn.sats.forEach(func
    Real member gating ships separately; for now the click opens the sector
    notice here and tells the host app via 'cmc-holo-priv-sector'.
    ========================================================================== */
-var PRIV_POS = { x: -1.05, y: 1.16, z: -2.6 };
+/* Up-left in the hero's clear sky: measured against the projected node labels,
+   the main sphere and the corner panels at 1920/1440/1280 widths — the old
+   (-1.05, 1.16) spot grazed the KHMER HISTORY plate and flag chip. */
+var PRIV_POS = { x: -1.8, y: 2.0, z: -2.8 };
 var PRIV_BODY = 0x05050c, PRIV_GOLD = 0xe9c377, PRIV_WHITE = 0xf4f0e6, PRIV_CORE = 0xfff3d2;
 var privMats = [];
 function privSwirlGeo(count, tint, speedMul) {
