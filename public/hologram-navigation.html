@@ -421,10 +421,13 @@ html.embedded .panel {
    It opens beside the orb, follows its projected position each frame, and
    carries only a teaser: title, one line, status chips. */
 #privBubble{position:fixed;z-index:70;width:min(264px,92vw);display:none;padding:11px 13px 11px;border-radius:14px;
-  background:linear-gradient(165deg,rgba(12,12,22,.94),rgba(21,16,9,.9));
+  /* Opaque surface, no backdrop-filter: a layer that samples the live canvas
+     behind it forces a snapshot every frame (see sphereCanvasPaint.test.ts),
+     so the bubble paints its own glass look instead of blurring the sphere. */
+  background:linear-gradient(165deg,rgba(13,13,23,.97),rgba(23,17,10,.95));
   border:1px solid rgba(233,195,119,.5);
   box-shadow:0 14px 38px rgba(0,0,0,.55),inset 0 0 0 1px rgba(233,195,119,.1);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#f4f0e6}
+  color:#f4f0e6}
 #privBubble.show{display:block;animation:privPop .16s ease-out}
 @keyframes privPop{from{opacity:0;transform:translateY(5px) scale(.95)}to{opacity:1;transform:none}}
 #privBubble .pb-head{display:flex;align-items:center;gap:9px;padding-right:26px}
