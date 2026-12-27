@@ -32,6 +32,9 @@ describe('sphere language block (content pins)', () => {
     expect(blockBody).toContain("'CREATIVE MINDS NETWORK · WELCOME':");
     expect(blockBody).toContain("'Available experiences':");
     expect(blockBody).toContain("'EXPLORE DESTINATION':");
+    // Poll insurance in case a cross-document storage event is ever missed.
+    expect(blockBody).toContain('pollingLang');
+    expect(blockBody).toContain('window.setInterval(function () {');
   });
 
   it('deliberately excludes the bi-weekly, Kid and GEP/ISEC names', () => {

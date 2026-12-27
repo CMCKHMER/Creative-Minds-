@@ -528,11 +528,14 @@ export function SectionDirectory({ immersive = false, galaxyActive = true, teach
       aria-label="Explore Creative Minds Network sections"
     >
       <div className={immersive ? 'cmc-sphere-environment__frame' : 'cmc-sphere-frame-wrap'}>
+        {/* spherev: bump together with the service-worker CACHE_VERSION on
+            sphere-page changes so HTTP caching can never strand clients on a
+            stale hologram-navigation.html at this stable URL */}
         <iframe
           ref={sphereFrame}
           onLoad={() => { sphereFrameReady.current = true; syncGalaxy(); syncHeaderClearance(); syncVoice(); sphereFrame.current?.contentWindow?.postMessage({ type: 'cmc-holo-registry-request' }, window.location.origin); }}
           className={`cmc-sphere-frame${immersive ? ' cmc-sphere-frame--immersive' : ''}`}
-          src={`${import.meta.env.BASE_URL}hologram-navigation.html${immersive ? '?embedded=1' : ''}`}
+          src={`${import.meta.env.BASE_URL}hologram-navigation.html?spherev=188${immersive ? '&embedded=1' : ''}`}
           title="Holographic sphere navigation for Creative Minds Network"
           loading={immersive ? 'eager' : 'lazy'}
           allow="fullscreen"
