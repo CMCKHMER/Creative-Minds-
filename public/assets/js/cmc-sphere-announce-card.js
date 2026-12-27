@@ -101,6 +101,16 @@
     if (fr) return { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 };
     return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   }
+  /* The sphere stays mounted behind every page, so a measurable frame
+   * alone cannot gate the card — it belongs to the home view only. The
+   * app stamps the active route on .cmc-app[data-route] ('home' whenever
+   * no page body is open). Without that shell, frame rules decide. */
+  function announceHomeActive() {
+    var app = document.querySelector('.cmc-app');
+    if (!app || !app.getAttribute) return true;
+    var route = app.getAttribute('data-route');
+    return !route || route === 'home';
+  }
   function announceSafeTopOffset() {
     var f = announceFrameEl();
     var src = (f && f.getAttribute && f.getAttribute('src')) || '';
@@ -439,7 +449,7 @@
   }
   function placeAnnounceCard() {
     if (!card || !posts.length) return;
-    if (!announceFrameRect()) { hideCard(); return; }
+    if (!announceHomeActive() || !announceFrameRect()) { hideCard(); return; }
     try {
       var w = card.offsetWidth, h = card.offsetHeight;
       if (!w || !h) return;
@@ -534,7 +544,7 @@
       }
     }, ROTATE_MS);
     window.setInterval(function () {
-      if (!announceFrameRect()) {
+      if (!announceHomeActive() || !announceFrameRect()) {
         if (card && !card.classList.contains('cmc-announce-hidden')) hideCard();
         return;
       }
@@ -559,8 +569,15 @@
         new MutationObserver(function () {
           if (queued) return;
           queued = true;
-          window.requestAnimationFrame(function () { queued = false; placeAnnounceCardIfNeeded(); });
-        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+          window.requestAnimationFrame(function () {
+            queued = false;
+            if (!announceHomeActive()) {
+              if (card && !card.classList.contains('cmc-announce-hidden')) hideCard();
+              return;
+            }
+            placeAnnounceCardIfNeeded();
+          });
+        }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'data-route'] });
       }
     } catch (e) { /* observation is best-effort; the sweep still runs */ }
   }
