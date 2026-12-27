@@ -4835,7 +4835,16 @@ requestAnimationFrame(frame);
     return out;
   }
   function announceOccupiedRects() {
-    var out = [], vw = window.innerWidth, vh = window.innerHeight;
+    var out = [];
+    try { announceOccupiedOwn(out); } catch (e) { /* keep whatever was collected */ }
+    if (!out.length) {
+      var c0 = announceSphereCenter(), r0 = Math.min(window.innerWidth, window.innerHeight) * 0.32;
+      out.push({ left: c0.x - r0, top: c0.y - r0, right: c0.x + r0, bottom: c0.y + r0 });
+    }
+    try { return out.concat(announceParentRects()); } catch (e) { return out; }
+  }
+  function announceOccupiedOwn(out) {
+    var vw = window.innerWidth, vh = window.innerHeight;
     var c = announceSphereCenter(), rad = Math.min(vw, vh) * 0.32;
     out.push({ left: c.x - rad, top: c.y - rad, right: c.x + rad, bottom: c.y + rad });
     var sels = '#panel.show,.show,#boot,#core-voice-panel,#core-voice-toggle,#core-talk-open,#core-dialogue-suggestion,#galaxy-artifact,#galaxy-route-controls,#zoomInBtn,#zoomOutBtn,#resetBtn,#crumbs';
@@ -4850,13 +4859,22 @@ requestAnimationFrame(frame);
       if (b.width < 4 || b.height < 4) continue;
       out.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
     }
-    return out.concat(announceParentRects());
   }
   window.__cmcAnnounceCard = {
     slotRects: announceSlotRects,
     overlapScore: announceOverlapScore,
     chooseSlot: announceChooseSlot,
-    occupiedRects: announceOccupiedRects
+    occupiedRects: announceOccupiedRects,
+    place: placeAnnounceCard,
+    state: function () {
+      return {
+        posts: posts.length,
+        topId: posts[0] ? posts[0].id : '',
+        dismissed: isDismissed(),
+        hidden: card ? card.classList.contains('cmc-announce-hidden') : null,
+        placed: !!(card && card.style.left)
+      };
+    }
   };
 
   /* ---------- data ---------- */
@@ -4902,10 +4920,10 @@ requestAnimationFrame(frame);
         return docs.slice(0, 5);
       });
   }
-  function dismissedId() {
-    try { return window.sessionStorage.getItem('cmc-announce-dismissed') || ''; } catch (e) { return ''; }
-  }
-  function isDismissed() { return !!(posts.length && dismissedId() === posts[0].id); }
+  /* Dismissal is memory-only: hiding lasts until a newer post arrives or
+     the page reloads — a hard refresh always brings the card back. */
+  var dismissedTopId = '';
+  function isDismissed() { return !!(posts.length && dismissedTopId && dismissedTopId === posts[0].id); }
 
   /* ---------- DOM ---------- */
   function buildCard() {
@@ -4958,7 +4976,7 @@ requestAnimationFrame(frame);
     card.addEventListener('focusout', function () { paused = false; });
     card.querySelector('.cmc-announce-close').addEventListener('click', function (e) {
       e.stopPropagation();
-      try { window.sessionStorage.setItem('cmc-announce-dismissed', posts[0] ? posts[0].id : ''); } catch (err) {}
+      dismissedTopId = posts[0] ? posts[0].id : '';
       hideCard();
     });
     card.querySelector('.cmc-announce-prev').addEventListener('click', function (e) { e.stopPropagation(); stepPost(-1); });
@@ -5029,13 +5047,20 @@ requestAnimationFrame(frame);
   }
   function placeAnnounceCard() {
     if (!card || !posts.length) return;
-    var w = card.offsetWidth, h = card.offsetHeight;
-    if (!w || !h) return;
-    var pick = announceChooseSlot(w, h, announceOccupiedRects());
-    if (!pick) return;
-    var first = card.classList.contains('cmc-announce-hidden');
-    applySlot(pick.slot, first);
-    if (first && !isDismissed()) showCard();
+    try {
+      var w = card.offsetWidth, h = card.offsetHeight;
+      if (!w || !h) return;
+      var pick = announceChooseSlot(w, h, announceOccupiedRects());
+      if (!pick) return;
+      var first = card.classList.contains('cmc-announce-hidden');
+      applySlot(pick.slot, first);
+      if (first && !isDismissed()) showCard();
+    } catch (e) {
+      try {
+        var slots = announceSlotRects(card.offsetWidth || 302, card.offsetHeight || 170);
+        if (slots.length) { applySlot(slots[0], true); if (!isDismissed()) showCard(); }
+      } catch (err) { /* never strand the card hidden because of placement */ }
+    }
   }
   function placeAnnounceCardIfNeeded() {
     if (!card || card.classList.contains('cmc-announce-hidden')) return;
@@ -5087,7 +5112,23 @@ requestAnimationFrame(frame);
         window.requestAnimationFrame(placeAnnounceCardIfNeeded);
       }
     }, ROTATE_MS);
-    window.setInterval(placeAnnounceCardIfNeeded, WATCH_MS);
+    window.setInterval(function () {
+      if (card && posts.length && !isDismissed() && card.classList.contains('cmc-announce-hidden')) placeAnnounceCard();
+      else placeAnnounceCardIfNeeded();
+    }, WATCH_MS);
+    try {
+      if (window.parent && window.parent !== window && window.parent.document && window.parent.document.body) {
+        var pdv = window.parent.document.defaultView || window.parent;
+        if (pdv && pdv.MutationObserver) {
+          var queued = false;
+          new pdv.MutationObserver(function () {
+            if (queued) return;
+            queued = true;
+            window.requestAnimationFrame(function () { queued = false; placeAnnounceCardIfNeeded(); });
+          }).observe(window.parent.document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        }
+      }
+    } catch (e) { /* parent observation is best-effort; the sweep still runs */ }
     window.addEventListener('resize', function () { placeAnnounceCard(); });
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && Date.now() - lastFetch > 60000) refresh();
