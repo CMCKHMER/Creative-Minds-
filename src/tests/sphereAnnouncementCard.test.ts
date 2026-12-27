@@ -66,4 +66,25 @@ describe('sphere announcement smart card (parent-page implementation)', () => {
     expect(sphereSrc).toContain('parent observation is best-effort');
     expect(sphereSrc).toContain('dismissedTopId');
   });
+
+  it('renders its chrome in the site language via the shared archive key', () => {
+    // The card is vanilla JS outside React: it reads the same
+    // 'cm-archive-language' key as the archive + site toggle and re-renders
+    // its labels on the toggle's event / cross-tab storage changes.
+    expect(cardSrc).toContain("var LANG_KEY = 'cm-archive-language'");
+    expect(cardSrc).toContain("window.addEventListener('cmc-lang-change', applyCardLanguage)");
+    expect(cardSrc).toContain('if (e.key === LANG_KEY || e.key === null) applyCardLanguage();');
+    expect(cardSrc).toContain("cardText('eyebrow')");
+    expect(cardSrc).toContain("cardText('cta')");
+    expect(cardSrc).toContain("cardText('dismiss')");
+    // Static literals left the markup; CARD_STRINGS owns the wording now.
+    expect(cardSrc).not.toContain('>Latest announcements</span>');
+    expect(cardSrc).not.toContain('>Pinned</span>');
+    expect(cardSrc).not.toContain('aria-label="Dismiss announcement card"');
+    // English chrome is unchanged.
+    expect(cardSrc).toContain("eyebrow: 'Latest announcements'");
+    expect(cardSrc).toContain("cta: 'Open announcements");
+    // Fetched headline title/body are content — never rewritten by language.
+    expect(cardSrc).toContain('el.title.textContent = p.title.trim()');
+  });
 });
