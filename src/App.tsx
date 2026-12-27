@@ -110,11 +110,6 @@ const BookshelfComingSoonModal = lazy(() =>
     default: m.BookshelfComingSoonModal,
   })),
 );
-const PrivilegedSectorModal = lazy(() =>
-  retryImport(() => import('./components/PrivilegedSectorModal')).then(m => ({
-    default: m.PrivilegedSectorModal,
-  })),
-);
 const MiniMockTest = lazy(() => retryImport(() => import('./components/MiniMockTest')).then(m => ({ default: memo(m.MiniMockTest) })));
 const LibraryPage = lazy(() => retryImport(() => import('./components/LibraryPage')).then(m => ({ default: m.LibraryPage })));
 const LearningGamesPage = lazy(() => retryImport(() => import('./components/LearningGamesPage')).then(m => ({ default: m.LearningGamesPage })));
@@ -187,13 +182,8 @@ function AppBody() {
   const [studentDemoModalOpen, setStudentDemoModalOpen] = useState(false);
   /** Which bookshelf shelf the hero asked about; null = panel closed. */
   const [bookshelfShelf, setBookshelfShelf] = useState<'pdf' | 'interactive' | null>(null);
-  /** Privileged-sector orb (sphere scene) asked to open the gated panel. */
-  const [privSectorOpen, setPrivSectorOpen] = useState(false);
-  useEffect(() => {
-    const openPrivSector = () => setPrivSectorOpen(true);
-    window.addEventListener('cmc-priv-sector-open', openPrivSector);
-    return () => window.removeEventListener('cmc-priv-sector-open', openPrivSector);
-  }, []);
+  /* The privileged-sector orb answers inside the scene with its own small
+     preview bubble; the host-side gated panel was removed with it. */
   const [authInitialMode, setAuthInitialMode] = useState<'sign-up' | 'sign-in'>('sign-up');
   const [authAccountType, setAuthAccountType] = useState<AccountType | null>(null);
   const [authContext, setAuthContext] = useState<string | null>(null);
@@ -1183,14 +1173,6 @@ function AppBody() {
       <ErrorBoundary variant="silent" label="bookshelf-modal">
         <Suspense fallback={null}>
           <BookshelfComingSoonModal kind={bookshelfShelf} onClose={() => setBookshelfShelf(null)} />
-        </Suspense>
-      </ErrorBoundary>
-
-      {/* Privileged-sector orb (gated companion sphere in the galaxy) — its
-          panel opens here; member/role gating ships with the sector content. */}
-      <ErrorBoundary variant="silent" label="priv-sector-modal">
-        <Suspense fallback={null}>
-          <PrivilegedSectorModal open={privSectorOpen} onClose={() => setPrivSectorOpen(false)} />
         </Suspense>
       </ErrorBoundary>
 
