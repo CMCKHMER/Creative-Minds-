@@ -16,7 +16,7 @@ import { TestThanksOverlay } from './components/TestThanksOverlay';
 import { TickerBanner } from './components/TickerBanner';
 import { QuickDrawer } from './components/QuickDrawer';
 import { Footer } from './components/Footer';
-import { NewsSidePanel, NewsPage } from './components/NewsWindow';
+import { NewsPage } from './components/NewsWindow';
 import { LazyMount } from './components/LazyMount';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { retryImport } from './lib/lazyRetry';
@@ -500,7 +500,6 @@ function AppBody() {
   }, [firebaseAuth.session, memberTeacher, openPage]);
 
   const openGamesPage = useCallback(() => openPage('games'), [openPage]);
-  const openNewsPage = useCallback(() => openPage('news'), [openPage]);
 
   // "Back" on a page with its own header: return to the cards on the home
   // page — that is where the visitor chose the page.
@@ -1091,11 +1090,6 @@ function AppBody() {
           onOpenWorldExplorer={() => window.dispatchEvent(new CustomEvent('cmc-open-world-explorer'))}
           onNavigate={flyToPage}
         />
-      )}
-      {!page && (
-        <div className="cmc-news-earth-slot cmc-news-earth-slot--sphere">
-          <NewsSidePanel onSeeAll={openNewsPage} />
-        </div>
       )}
 
       {isTeacherCommandCenter ? <TeacherCommandCenterHandoff pageHref={TEACHER_COMMAND_CENTER_PAGE} /> : null}

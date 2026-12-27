@@ -44,6 +44,11 @@ describe('sphere announcement smart card (parent-page implementation)', () => {
     expect(cardSrc).toContain('document.elementFromPoint');
     expect(cardSrc).toContain('function announcePointBlocked');
     expect(cardSrc).toContain('function announceSlotBlockCount');
+    // Top-right is the card's home corner (where the news-earth launcher sat).
+    expect(cardSrc).toMatch(/slot\(fr\.right - effW - m, top\),\s*slot\(fr\.left \+ m, top\)/);
+    // Light-theme styling follows the site's <html class="light"> signal.
+    expect(cardSrc).toContain('html.light .cmc-announce-card');
+    expect(cardSrc).toContain('html.light .cmc-announce-title');
     // Sphere-internal rects arrive by validated postMessage only.
     expect(cardSrc).toContain("d.type !== 'cmc-announce-occupied'");
     expect(cardSrc).toContain('e.origin !== window.location.origin');
