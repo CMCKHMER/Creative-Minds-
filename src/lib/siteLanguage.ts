@@ -466,6 +466,12 @@ export const SITE_KM_DICTIONARY: Readonly<Record<string, string>> = {
   'Cross all three black holes on the Event Horizon expedition': 'ឆ្លងរន្ធខ្មៅទាំងបីក្នុងបេសកកម្មព្រំដែនហូរីហ្សុន',
   'Deep in it': 'ចូលជ្រៅហើយ',
   'Collect 500 Knowledge Energy': 'ប្រមូលថាមពលចំណេះដឹង ៥០០',
+  // Simple Mode directory (All site pages) group headings + intro
+  News: 'ព័ត៌មាន',
+  'Tests & practice': 'ការធ្វើតេស្ត និងការអនុវត្ត',
+  'Programs & materials': 'កម្មវិធី និងសម្ភារៈ',
+  'The same destinations as Standard Mode, filtered by your account. Public and member pages keep their existing sign-in and download rules.':
+    'គោលដៅដូចគ្នានឹងទម្រង់ស្តង់ដារ ដែលបានត្រងតាមគណនីរបស់អ្នក។ ទំព័រសាធារណៈ និងសមាជិកនៅតែរក្សាច្បាប់ចូលគណនី និងការទាញយកដដែល។',
 };
 
 const KM_MAP = new Map<string, string>(Object.entries(SITE_KM_DICTIONARY));
