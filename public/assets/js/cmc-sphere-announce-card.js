@@ -28,6 +28,54 @@
   var lastFetch = 0, tetherOn = false;
   var sphereRects = [], sphereW = 0, sphereH = 0;
 
+  /* ---------- language (shares the Khmer Archive / site toggle key) ---------- */
+  var LANG_KEY = 'cm-archive-language';
+  function readCardLang() {
+    try { return window.localStorage.getItem(LANG_KEY) === 'km' ? 'km' : 'en'; }
+    catch (e) { return 'en'; }
+  }
+  var cardLang = readCardLang();
+  var CARD_STRINGS = {
+    en: {
+      eyebrow: 'Latest announcements',
+      pinned: 'Pinned',
+      cta: 'Open announcements →',
+      dismiss: 'Dismiss announcement card',
+      prev: 'Previous announcement',
+      next: 'Next announcement',
+      openArea: 'Open the announcements area',
+      openLatest: 'Open announcements area. Latest',
+      newAnnouncement: 'New announcement'
+    },
+    km: {
+      eyebrow: 'សេចក្ដីជូនដំណឹងថ្មីៗ',
+      pinned: 'បានភ្ជាប់',
+      cta: 'បើកសេចក្ដីជូនដំណឹង →',
+      dismiss: 'បិទកាតសេចក្ដីជូនដំណឹង',
+      prev: 'សេចក្ដីជូនដំណឹងមុន',
+      next: 'សេចក្ដីជូនដំណឹងបន្ទាប់',
+      openArea: 'បើកផ្នែកសេចក្ដីជូនដំណឹង',
+      openLatest: 'បើកផ្នែកសេចក្ដីជូនដំណឹង។ ចុងក្រោយ',
+      newAnnouncement: 'សេចក្ដីជូនដំណឹងថ្មី'
+    }
+  };
+  function cardText(key) {
+    var t = CARD_STRINGS[cardLang] || CARD_STRINGS.en;
+    return t[key] || CARD_STRINGS.en[key] || key;
+  }
+  function applyCardLanguage() {
+    cardLang = readCardLang();
+    if (!card) return;
+    var eb = card.querySelector('.cmc-announce-eyebrow'); if (eb) eb.textContent = cardText('eyebrow');
+    var pin = card.querySelector('.cmc-announce-pin'); if (pin) pin.textContent = cardText('pinned');
+    var cta = card.querySelector('.cmc-announce-cta'); if (cta) cta.textContent = cardText('cta');
+    var closeBtn = card.querySelector('.cmc-announce-close'); if (closeBtn) closeBtn.setAttribute('aria-label', cardText('dismiss'));
+    var prevBtn = card.querySelector('.cmc-announce-prev'); if (prevBtn) prevBtn.setAttribute('aria-label', cardText('prev'));
+    var nextBtn = card.querySelector('.cmc-announce-next'); if (nextBtn) nextBtn.setAttribute('aria-label', cardText('next'));
+    if (posts.length) renderCurrent();
+    else card.setAttribute('aria-label', cardText('openArea'));
+  }
+
   /* ---------- pure placement helpers (also exposed for tests) ---------- */
   function announceOverlapArea(a, b, pad) {
     var x = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left) + (pad ? pad * 2 : 0));
@@ -164,7 +212,8 @@
         hidden: card ? card.classList.contains('cmc-announce-hidden') : null,
         placed: !!(card && card.style.left),
         framePresent: !!announceFrameRect(),
-        sphereRects: sphereRects.length
+        sphereRects: sphereRects.length,
+        lang: cardLang
       };
     }
   };
@@ -293,13 +342,13 @@
     card.id = CARD_ID;
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
-    card.setAttribute('aria-label', 'Open the announcements area');
+    card.setAttribute('aria-label', cardText('openArea'));
     card.innerHTML =
       '<div class="cmc-announce-head">' +
       '<span class="cmc-announce-dot" aria-hidden="true"></span>' +
-      '<span class="cmc-announce-eyebrow">Latest announcements</span>' +
-      '<span class="cmc-announce-pin" hidden>Pinned</span>' +
-      '<button type="button" class="cmc-announce-close" aria-label="Dismiss announcement card">✕</button>' +
+      '<span class="cmc-announce-eyebrow">' + cardText('eyebrow') + '</span>' +
+      '<span class="cmc-announce-pin" hidden>' + cardText('pinned') + '</span>' +
+      '<button type="button" class="cmc-announce-close" aria-label="' + cardText('dismiss') + '">✕</button>' +
       '</div>' +
       '<div class="cmc-announce-main">' +
       '<img class="cmc-announce-thumb" alt="" hidden>' +
@@ -307,8 +356,8 @@
       '</div>' +
       '<div class="cmc-announce-foot">' +
       '<span class="cmc-announce-meta"></span>' +
-      '<span class="cmc-announce-nav"><button type="button" class="cmc-announce-prev" aria-label="Previous announcement">‹</button><span class="cmc-announce-count"></span><button type="button" class="cmc-announce-next" aria-label="Next announcement">›</button></span>' +
-      '<span class="cmc-announce-cta">Open announcements →</span>' +
+      '<span class="cmc-announce-nav"><button type="button" class="cmc-announce-prev" aria-label="' + cardText('prev') + '">‹</button><span class="cmc-announce-count"></span><button type="button" class="cmc-announce-next" aria-label="' + cardText('next') + '">›</button></span>' +
+      '<span class="cmc-announce-cta">' + cardText('cta') + '</span>' +
       '</div>';
     document.body.appendChild(card);
     el.title = card.querySelector('.cmc-announce-title');
@@ -337,6 +386,7 @@
     });
     el.thumb.addEventListener('load', function () { placeAnnounceCardIfNeeded(); });
     built = true;
+    applyCardLanguage();
   }
   function openAnnouncements() {
     window.location.hash = 'announcements';
@@ -344,7 +394,7 @@
   function renderCurrent() {
     var p = posts[idx]; if (!p) return;
     var ex = excerptOf(p.body);
-    el.title.textContent = p.title.trim() || ex.slice(0, 80) || 'New announcement';
+    el.title.textContent = p.title.trim() || ex.slice(0, 80) || cardText('newAnnouncement');
     el.excerpt.textContent = ex;
     el.meta.textContent = [fmtDate(p.createdAt), p.authorName].filter(Boolean).join(' · ');
     el.pin.hidden = !p.pinned;
@@ -354,7 +404,7 @@
     var multi = posts.length > 1;
     el.nav.style.visibility = multi ? 'visible' : 'hidden';
     el.count.textContent = multi ? (idx + 1) + ' / ' + posts.length : '';
-    card.setAttribute('aria-label', 'Open announcements area. Latest: ' + el.title.textContent);
+    card.setAttribute('aria-label', cardText('openLatest') + ': ' + el.title.textContent);
   }
   function stepPost(d) {
     if (posts.length < 2) return;
@@ -493,6 +543,10 @@
     }, WATCH_MS);
     window.addEventListener('resize', function () { placeAnnounceCard(); });
     window.addEventListener('message', onAnnounceMessage);
+    window.addEventListener('storage', function (e) {
+      if (e.key === LANG_KEY || e.key === null) applyCardLanguage();
+    });
+    window.addEventListener('cmc-lang-change', applyCardLanguage);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && Date.now() - lastFetch > 60000) refresh();
     });
