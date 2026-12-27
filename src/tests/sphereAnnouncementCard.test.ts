@@ -35,5 +35,14 @@ describe('sphere announcement smart card', () => {
     expect(sphereSrc).toContain('#zoomInBtn');
     // The card and its tether never count as their own obstacles.
     expect(sphereSrc).toContain("n.closest('#' + CARD_ID)");
+    // Parent-page overlays (welcome card, news pill, spotlight dock, Nova
+    // orb, ticker) count as occupied too: the card reads them same-origin
+    // and converts their rects into iframe coordinates via frameElement.
+    expect(sphereSrc).toContain('function announceParentRects');
+    expect(sphereSrc).toContain('frameElement');
+    expect(sphereSrc).toContain('.cmc-welcome-terminal');
+    expect(sphereSrc).toContain('.cmc-news-earth-slot--sphere');
+    expect(sphereSrc).toContain('.cmc-spotlight');
+    expect(sphereSrc).toContain('.cmc-nova-orb');
   });
 });

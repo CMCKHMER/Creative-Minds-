@@ -4807,6 +4807,33 @@ requestAnimationFrame(frame);
     if (sc) { var r = sc.getBoundingClientRect(); if (r.width > 4) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   }
+  function announceParentRects() {
+    var out = [];
+    if (!window.parent || window.parent === window) return out;
+    try {
+      var pd = window.parent.document, fe = window.frameElement;
+      if (!pd || !fe || !fe.getBoundingClientRect) return out;
+      var fr = fe.getBoundingClientRect();
+      if (!fr.width || !fr.height) return out;
+      var sx = fe.offsetWidth ? fr.width / fe.offsetWidth : 1;
+      var sy = fe.offsetHeight ? fr.height / fe.offsetHeight : 1;
+      var sels = '.cmc-welcome-terminal,.cmc-welcome-details,.cmc-news-earth-slot--sphere,.cmc-spotlight,.cmc-spotlight__panel,.cmc-nova-orb,.cmc-nova-panel,.cmc-universe-feed,#zoomInBtn,#zoomOutBtn,#resetBtn,#galaxy-route-controls,#core-voice-toggle,#core-talk-open';
+      var pv = pd.defaultView || window.parent;
+      var nodes = pd.querySelectorAll(sels);
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n.contains(fe)) continue;
+        var st = pv.getComputedStyle(n);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        var r = n.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) continue;
+        var rect = { left: (r.left - fr.left) / sx, top: (r.top - fr.top) / sy, right: (r.right - fr.left) / sx, bottom: (r.bottom - fr.top) / sy };
+        if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= window.innerWidth || rect.top >= window.innerHeight) continue;
+        out.push(rect);
+      }
+    } catch (e) { /* cross-origin or detached parent: iframe-local placement only */ }
+    return out;
+  }
   function announceOccupiedRects() {
     var out = [], vw = window.innerWidth, vh = window.innerHeight;
     var c = announceSphereCenter(), rad = Math.min(vw, vh) * 0.32;
@@ -4823,7 +4850,7 @@ requestAnimationFrame(frame);
       if (b.width < 4 || b.height < 4) continue;
       out.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
     }
-    return out;
+    return out.concat(announceParentRects());
   }
   window.__cmcAnnounceCard = {
     slotRects: announceSlotRects,
