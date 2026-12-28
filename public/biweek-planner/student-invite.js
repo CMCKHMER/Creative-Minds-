@@ -140,11 +140,12 @@
       '#' + OVERLAY_ID + ' .ci-input{width:100%;padding:11px 13px;border-radius:11px;font-size:14px;' +
         'border:1px solid var(--ci-border);background:var(--ci-field);color:var(--ci-text);outline:none;transition:border-color .15s}' +
       '#' + OVERLAY_ID + ' .ci-input:focus{border-color:#38bdf8}' +
-      '#' + OVERLAY_ID + ' .ci-btn{width:100%;padding:13px 18px;border:0;border-radius:12px;cursor:pointer;' +
-        'background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;font-size:14px;font-weight:800;' +
-        'box-shadow:0 12px 36px -14px rgba(139,92,246,.75);transition:transform .15s,opacity .15s}' +
-      '#' + OVERLAY_ID + ' .ci-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}' +
-      '#' + OVERLAY_ID + ' .ci-btn:not(:disabled):hover{transform:translateY(-1px)}';
+      '#' + OVERLAY_ID + ' .ci-btn{width:100%;padding:13px 18px;border:1px solid rgba(125,211,252,.65);border-radius:12px;cursor:pointer;' +
+        'background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.45) 50%,transparent 58%) 135% 0/260% 100% no-repeat,linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 52%),linear-gradient(150deg,#7dd3fc,#38bdf8 55%,#0284c7);color:#082f49;font-size:14px;font-weight:800;' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(3,105,161,.35),0 5px 0 #0369a1,0 14px 30px -12px rgba(14,165,233,.8),0 0 24px rgba(56,189,248,.5);transition:transform .16s ease,box-shadow .2s ease,background-position .65s ease,opacity .15s}' +
+      '#' + OVERLAY_ID + ' .ci-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 0 #0369a1}' +
+      '#' + OVERLAY_ID + ' .ci-btn:not(:disabled):hover{transform:translateY(-2px);background-position:-35% 0,0 0,0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -2px 0 rgba(3,105,161,.35),0 7px 0 #0369a1,0 18px 34px -12px rgba(14,165,233,.85),0 0 32px rgba(56,189,248,.6)}' +
+      '#' + OVERLAY_ID + ' .ci-btn:not(:disabled):active{transform:translateY(2px);background-position:-35% 0,0 0,0 0}';
     document.documentElement.appendChild(st);
   }
 
@@ -184,13 +185,13 @@
         '<p style="margin:14px auto 0;max-width:340px;font-size:12px;line-height:1.6;color:' + p.muted + '">' +
         'Need a retake? Ask your teacher for help.</p>' +
         '<a href="../../" style="margin-top:22px;display:inline-flex;align-items:center;gap:7px;padding:12px 20px;border-radius:12px;' +
-        'background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;font-size:13px;font-weight:700;text-decoration:none;' +
-        'box-shadow:0 12px 36px -14px rgba(139,92,246,.75)">' +
+        'background:linear-gradient(150deg,#7dd3fc,#38bdf8 55%,#0284c7);color:#082f49;font-size:13px;font-weight:700;text-decoration:none;' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(3,105,161,.35),0 5px 0 #0369a1,0 14px 30px -12px rgba(14,165,233,.8),0 0 24px rgba(56,189,248,.5)">' +
         '<i class="fas fa-house" aria-hidden="true"></i> Back to CMC</a>';
     } else {
       inner +=
         '<div style="display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;font-size:11px;font-weight:700;' +
-        'background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.35);color:#c4b5fd">' +
+        'background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#7dd3fc">' +
         '<i class="fas fa-user-graduate" aria-hidden="true"></i> Bi-weekly test · invite only</div>' +
         '<h1 style="margin:16px 0 0;font-family:Syne,Plus Jakarta Sans,sans-serif;font-size:23px;line-height:1.25;' +
         'font-weight:800;letter-spacing:-0.02em">' + esc(getTestTitle()) + '</h1>' +
@@ -393,7 +394,7 @@
       '<p style="margin:10px 0 0;font-size:11px;font-weight:800;letter-spacing:.04em;color:#fbbf24">WARNING ' + totalWarnings() +
       ' RECORDED FOR YOUR TEACHER</p>' +
       '<button id="ci-warn-back" type="button" style="margin-top:18px;width:100%;padding:12px 18px;border:0;border-radius:12px;cursor:pointer;' +
-      'background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;font-size:13px;font-weight:800">' +
+      'background:linear-gradient(150deg,#7dd3fc,#38bdf8 55%,#0284c7);color:#082f49;font-size:13px;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(3,105,161,.35),0 5px 0 #0369a1,0 14px 30px -12px rgba(14,165,233,.8),0 0 24px rgba(56,189,248,.5)">' +
       '<i class="fas fa-rotate-left" aria-hidden="true"></i>&nbsp; Return to test</button>' +
       '</div>';
     document.body.appendChild(warnEl);
@@ -825,7 +826,7 @@
       '<p style="margin:12px auto 0;max-width:340px;font-size:13px;line-height:1.65;color:#94a3b8">' +
       'Shared tests, homework and worksheets need a CMC account so your teacher can see your result. It takes a minute and it is free.</p>' +
       '<a href="' + signup + '" style="margin-top:22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;' +
-      'border-radius:12px;background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;font-size:13px;font-weight:800;text-decoration:none">Sign up free</a>' +
+      'border-radius:12px;border:1px solid rgba(125,211,252,.65);background:linear-gradient(150deg,#7dd3fc,#38bdf8 55%,#0284c7);color:#082f49;font-size:13px;font-weight:800;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(3,105,161,.35),0 5px 0 #0369a1,0 14px 30px -12px rgba(14,165,233,.8),0 0 24px rgba(56,189,248,.5)">Sign up free</a>' +
       '<p style="margin:14px 0 0;font-size:12px;color:#94a3b8">Already have an account? <a href="' + signin + '" style="color:#67e8f9;font-weight:700;text-decoration:none">Sign in</a></p>' +
       '</div>';
     document.body.appendChild(wrap);

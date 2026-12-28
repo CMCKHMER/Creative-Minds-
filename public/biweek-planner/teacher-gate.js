@@ -181,8 +181,8 @@
       'other addresses unlock after the site admin approves the account.</p>' +
       '<a id="cmc-teacher-gate-signin" href="' + SIGNIN_URL + '" ' +
       'style="margin-top:24px;display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;' +
-      'background:linear-gradient(100deg,#c4b5fd,#67e8f9);color:#0f172a;font-size:13px;font-weight:700;' +
-      'text-decoration:none;box-shadow:0 12px 36px -14px rgba(139,92,246,.75);transition:transform .2s,box-shadow .2s"' +
+      'background:linear-gradient(150deg,#7dd3fc,#38bdf8 55%,#0284c7);color:#082f49;font-size:13px;font-weight:700;' +
+      'text-decoration:none;border:1px solid rgba(125,211,252,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(3,105,161,.35),0 5px 0 #0369a1,0 14px 30px -12px rgba(14,165,233,.8),0 0 24px rgba(56,189,248,.5);transition:transform .2s,box-shadow .2s"' +
       ' onmouseover="this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.transform=\'\'">' +
       '<i class="fas fa-graduation-cap" aria-hidden="true"></i> Sign in as teacher</a>' +
       '<p style="margin:12px 0 0;font-size:11.5px;line-height:1.6;color:' + muted + '">' +
