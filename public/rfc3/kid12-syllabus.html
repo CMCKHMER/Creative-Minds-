@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../assets/js/cmc-auth-gate.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title>Kid 12 Course Syllabus · Reading Future Create 3B — Kid 12</title>
+<style>
+:root{color-scheme:light;--ink:#172554;--muted:#64748b;--paper:#fff;--line:#dbe5f1;--accent:#2563eb;--accent2:#7c3aed;--ok:#15803d;--bad:#b91c1c;--warn:#a16207;--shadow:0 18px 50px rgba(30,64,175,.10)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:#eef4fb}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(145deg,#f8fbff 0%,#eef4fb 58%,#f5f3ff 100%);min-height:100vh;line-height:1.5}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.58}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+.hw-pending .hw-content{display:none!important}
+#hwGate{display:none;position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;padding:22px;background:rgba(15,23,42,.72);backdrop-filter:blur(8px)}
+.hw-pending #hwGate{display:flex}
+.gate-card{width:min(520px,100%);padding:34px;border:1px solid rgba(255,255,255,.35);border-radius:24px;background:#fff;box-shadow:0 28px 90px rgba(15,23,42,.28);text-align:center}
+.gate-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 18px;border-radius:18px;background:#eff6ff;font-size:28px}
+.gate-card h1{font-size:25px;line-height:1.2;margin-bottom:12px}
+.gate-card p{color:var(--muted);font-size:14px;line-height:1.7}
+.gate-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:24px}
+.gate-actions button,.gate-actions a{border:1px solid var(--line);border-radius:10px;padding:10px 15px;background:#fff;color:var(--ink);font-weight:700;text-decoration:none;font-size:13px}
+.gate-actions button{background:var(--accent);border-color:var(--accent);color:#fff}
+#teacherBanner{position:relative;z-index:2;max-width:1060px;margin:18px auto -4px;padding:12px 18px;border:1px solid #fcd34d;border-radius:12px;background:#fffbeb;color:#92400e;font-size:13px;line-height:1.55}
+#homework{width:min(1060px,calc(100% - 32px));margin:28px auto 110px;background:var(--paper);border:1px solid rgba(219,229,241,.9);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.hero{position:relative;padding:38px 42px 30px;background:linear-gradient(135deg,#eff6ff,#f5f3ff);border-bottom:1px solid var(--line)}
+.hero:after{content:"";position:absolute;right:-70px;top:-100px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.14),transparent 68%);pointer-events:none}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.eyebrow:before{content:"";width:25px;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.hero h1{max-width:800px;margin-top:12px;font-size:clamp(27px,4vw,42px);line-height:1.12;letter-spacing:-.035em}
+.hero .subtitle{margin-top:12px;max-width:790px;color:var(--muted);font-size:15px;line-height:1.7}
+.meta{position:relative;z-index:1;display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(160px,.8fr) repeat(3,minmax(110px,.65fr));gap:14px;margin-top:26px;padding-top:22px;border-top:1px solid rgba(37,99,235,.16)}
+.meta label,.meta .meta-item{display:block;min-width:0}
+.meta label>span,.meta .meta-item>span{display:block;margin-bottom:6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.meta input{width:100%;border:1.5px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink);padding:10px 11px;font-size:14px}
+.meta input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.meta input.needs-info{border-color:var(--bad);box-shadow:0 0 0 3px rgba(185,28,28,.12)}
+.meta .meta-item strong{display:block;font-size:13px;line-height:1.4}
+.meta .meta-item small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.instructions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:20px 42px;border-bottom:1px solid var(--line);background:#fbfdff}
+.instructions p{flex:1;min-width:240px;color:var(--muted);font-size:13px;line-height:1.6}
+.progress-wrap{min-width:190px;flex:0 1 230px}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:6px;color:var(--muted);font-size:11px;font-weight:700}
+.progress-track{height:7px;overflow:hidden;border-radius:99px;background:#e2e8f0}
+#progressFill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:9px;padding:10px 15px;background:#fff;color:var(--ink);font-size:13px;font-weight:750;text-decoration:none;transition:.16s}
+.btn:hover{transform:translateY(-1px);border-color:#93c5fd}
+.btn.primary{border-color:var(--accent);background:var(--accent);color:#fff}
+.btn.primary:hover{background:#1d4ed8}
+.btn.submit{border-color:#15803d;background:#15803d;color:#fff}
+.btn.submit:hover{background:#166534}
+.btn.submit.done{background:#166534}
+.content{padding:28px 42px 34px}
+.section{margin:0 0 28px;padding:22px 24px;border:1px solid var(--line);border-radius:15px;background:#fff}
+.section:last-child{margin-bottom:0}
+.section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.section-number{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:10px;background:#eff6ff;color:var(--accent);font-size:12px;font-weight:850}
+.section h2{margin:1px 0 4px;font-size:18px;line-height:1.3;letter-spacing:-.015em}
+.section .section-note{color:var(--muted);font-size:12px;line-height:1.55}
+.word-bank{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px;padding:12px 14px;border:1px dashed #a5b4fc;border-radius:10px;background:#f5f7ff}
+.word-bank strong{margin-right:4px;color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.word-bank span{color:#3730a3;font-size:12px;font-weight:700}
+.passage{margin:0 0 18px;padding:17px 18px;border-left:4px solid #818cf8;border-radius:9px;background:#f8faff;color:#334155;font-family:Georgia,serif;font-size:16px;line-height:1.85}
+.passage strong{font-family:inherit;color:var(--ink)}
+.inline-q{display:inline;padding:0;margin:0;border:0;background:transparent;vertical-align:baseline}
+.inline-q label{display:inline;font-family:Inter,sans-serif;font-size:10px;font-weight:800;color:var(--accent);vertical-align:super}
+.inline-q input[type=text]{display:inline-block;width:130px;max-width:42vw;margin:0 3px;padding:3px 6px;font-size:13px;vertical-align:baseline}
+.inline-q .fb{display:inline;margin-left:4px;font-size:10px}
+.q{padding:14px 15px;margin:0 0 10px;border:1px solid transparent;border-radius:10px;background:#fbfdff;transition:.15s}
+.q:last-child,.write-task:last-child{margin-bottom:0}
+.q.correct,.write-task.correct{border-color:#86efac;background:#f0fdf4}
+.q.wrong,.write-task.wrong{border-color:#fca5a5;background:#fff7f7}
+.q label,.write-task>label{display:block;color:#334155;font-family:Georgia,serif;font-size:15px;line-height:1.65}
+.q label b,.write-task>label b{font-family:inherit;color:var(--accent)}
+.q input[type=text],.q textarea,.write-task textarea{width:100%;margin-top:9px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);padding:10px 11px;font-size:14px;line-height:1.5}
+.q textarea,.write-task textarea{min-height:82px;resize:vertical;font-family:Georgia,serif;font-size:15px}
+.q input[type=text]:focus,.q textarea:focus,.write-task textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.q.correct input[type=text],.q.correct textarea,.q.correct select{border-color:#22c55e}
+.q.wrong input[type=text],.q.wrong textarea,.q.wrong select{border-color:#ef4444}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-grid label{font-family:Inter,sans-serif;font-size:11px;font-weight:700;color:var(--muted)}
+.options{display:grid;gap:7px;margin-top:11px}
+.options label{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#334155;font-family:Inter,sans-serif;font-size:13px;line-height:1.5;cursor:pointer}
+.options label:hover{border-color:#93c5fd;background:#f8fbff}
+.options input{margin-top:3px;accent-color:var(--accent)}
+.q.correct .options label:has(input:checked){border-color:#22c55e;background:#f0fdf4}
+.q.wrong .options label:has(input:checked){border-color:#ef4444;background:#fff1f2}
+.fb{display:block;min-height:1.2em;margin-top:8px;color:var(--muted);font-size:12px;font-weight:650}
+.correct .fb{color:var(--ok)}.wrong .fb{color:var(--bad)}
+.write-meta{display:flex;align-items:center;gap:10px;margin-top:8px;color:var(--muted);font-size:11px}
+.checks{display:grid;gap:5px;margin:9px 0 0;list-style:none}
+.checks li{display:flex;align-items:flex-start;gap:7px;color:var(--muted);font-size:11.5px;line-height:1.45}
+.checks .dot{flex:0 0 8px;width:8px;height:8px;margin-top:4px;border:1px solid #94a3b8;border-radius:50%}
+.checks li.ok{color:var(--ok)}.checks li.ok .dot{border-color:var(--ok);background:var(--ok)}
+.results{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:22px;padding:18px 20px;border:1px solid #bfdbfe;border-radius:13px;background:#eff6ff}
+.results h2{font-size:17px}.results p{margin-top:4px;color:var(--muted);font-size:12px}
+.score-line{margin-left:auto;color:var(--accent);font-size:22px;font-weight:850;white-space:nowrap}
+.teacher-key{margin-top:24px;border:1px solid #fcd34d;border-radius:12px;background:#fffbeb;color:#78350f}
+.teacher-key summary{padding:14px 17px;cursor:pointer;font-size:13px;font-weight:800}
+.teacher-key .key-body{padding:0 17px 17px;font-size:12px;line-height:1.7}
+.teacher-key table{width:100%;border-collapse:collapse;margin-top:10px}
+.teacher-key th,.teacher-key td{padding:7px 8px;border-bottom:1px solid #fde68a;text-align:left;vertical-align:top}
+.teacher-key th{font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+.teacher-key td:first-child{white-space:nowrap;font-weight:800}
+.action-bar{position:sticky;bottom:12px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:0 42px 26px;padding:12px;border:1px solid rgba(203,213,225,.9);border-radius:13px;background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(15,23,42,.12);backdrop-filter:blur(10px)}
+.action-bar .spacer{flex:1}
+#cmcOutboxNote{flex-basis:100%;padding:8px 10px;border:1px solid #fde68a;border-radius:8px;background:#fffbeb;color:#92400e;font-size:11px;line-height:1.5}
+#cmcToast{position:fixed;left:50%;bottom:24px;z-index:2000;max-width:min(620px,calc(100% - 30px));padding:12px 17px;border-radius:11px;background:#172554;color:#fff;box-shadow:0 12px 35px rgba(15,23,42,.25);font-size:13px;line-height:1.5;opacity:0;pointer-events:none;transform:translate(-50%,15px);transition:.2s}
+#cmcToast.show{opacity:1;transform:translate(-50%,0)}
+#cmcToast.err{background:#991b1b}
+#shareMenu{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.55)}
+.share-card{width:min(430px,100%);padding:24px;border-radius:17px;background:#fff;box-shadow:0 25px 80px rgba(15,23,42,.25)}
+.share-card h2{font-size:20px}.share-card p{margin:8px 0 17px;color:var(--muted);font-size:13px;line-height:1.6}
+.share-links{display:grid;gap:8px}.share-links a,.share-links button{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);text-align:left;text-decoration:none;font-size:13px;font-weight:700;cursor:pointer}
+.share-card .btn{margin-top:14px}
+.footer-note{padding:0 42px 28px;color:var(--muted);font-size:11px;line-height:1.6}
+@media(max-width:800px){.meta{grid-template-columns:1fr 1fr}.meta .meta-item{grid-column:span 1}.hero,.instructions,.content{padding-left:24px;padding-right:24px}.action-bar{margin-left:24px;margin-right:24px}.footer-note{padding-left:24px;padding-right:24px}.section{padding:18px}.score-line{margin-left:0}}
+@media(max-width:520px){#homework{width:calc(100% - 20px);margin-top:14px;border-radius:17px}.hero{padding-top:26px}.hero h1{font-size:28px}.meta{grid-template-columns:1fr}.field-grid{grid-template-columns:1fr}.instructions{align-items:flex-start}.progress-wrap{flex-basis:100%}.action-bar{margin-left:12px;margin-right:12px}.action-bar .btn{flex:1;min-width:130px}.section-head{gap:9px}.section-number{flex-basis:32px;height:32px}.footer-note{padding-left:16px;padding-right:16px}}
+@media print{html,body{background:#fff!important;color:#000!important}#hwGate,#teacherBanner,#cmcToast,#shareMenu,.action-bar,.instructions .btn,.footer-note{display:none!important}#homework{display:block!important;width:100%;margin:0;border:0;box-shadow:none;border-radius:0}.hero{background:#fff!important;padding:20px 0}.hero:after{display:none}.content{padding:15px 0}.section{break-inside:avoid;border-color:#bbb;box-shadow:none}.q,.write-task{break-inside:avoid}.teacher-key{display:block!important;color:#000;border-color:#bbb;background:#fff}.teacher-key summary{list-style:none}.score-line{color:#000}.meta input,.q input[type=text],.q textarea,.write-task textarea{border-color:#999!important;background:#fff!important;color:#000!important}.options label{border-color:#ccc}.fb,.section .section-note,.hero .subtitle,.meta label>span,.meta .meta-item small{color:#333!important}}
+@media print{html.hw-pending #homework,#homework[hidden],.teacher-key[hidden]{display:none!important}}
+
+</style>
+</head>
+<body>
+<main id="homework" class="hw-content">
+  <header class="hero">
+    <div class="eyebrow">Kid 12 · Reading Future Create 3B</div>
+    <h1>Kid 12 Course Syllabus — Reading Future Create 3B</h1>
+    <p class="subtitle">Eight-page course plan for Units 9–16, with the course test folders for writing, listening, reading, speaking, grammar and mock tests linked below.</p>
+    <div class="meta">
+      <div class="meta-item"><span>Course</span><strong>Reading Future Create 3B</strong><small>Units 9–16</small></div>
+      <div class="meta-item"><span>Session</span><strong>Monday – Wednesday</strong><small>3 days per week</small></div>
+      <div class="meta-item"><span>Time</span><strong>9:30–10:30 AM /<br>3:30–4:30 PM</strong><small>RFC3 · Listening 6</small></div>
+      <div class="meta-item"><span>Teacher</span><strong>Ry Mam</strong><small>ESL Teacher</small></div>
+      <div class="meta-item"><span>Room</span><strong>214</strong><small>KID12</small></div>
+    </div>
+    <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn" href="https://cmckhmer.github.io/Creative-Minds-/#kid-grades">← Back to CMC Kid Program</a>
+      <a class="btn" href="./kid12-reading-future-create-3b-syllabus.pdf" target="_blank" rel="noopener noreferrer">Open original syllabus PDF</a>
+      <button type="button" class="btn" id="sylPrintBtn">Print syllabus</button>
+    </p>
+  </header>
+  <div class="content">
+    <section class="section" aria-labelledby="syl-overview"><div class="section-head"><span class="section-number">✦</span><div><h2 id="syl-overview">How the course runs</h2><p class="section-note">One unit every three days, then a short series of suggested tests.</p></div></div>
+      <p class="passage">After each unit there is a series of tests presented as a pre-assessment of students’ learning abilities. These are only suggested tests — the teacher may set another test to enhance the specific skills of the students. Worksheets may be downloaded or opened in Google Document. Cursive and/or Composition Writing (5 days) is added in between units. The course ends with the Final Semester Examination (1 day) and Mock Tests 1 and 2. See OSW Listening with Speaking for the Project Based Learning.</p>
+    </section>
+<section class="section" aria-labelledby="syl-u9"><div class="section-head"><span class="section-number">9</span><div><h2 id="syl-u9">Unit 9 · Virtual Reality and Art (p. 40–43)</h2><p class="section-note">Days 1–3 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Generate</span><span>User</span><span>Masterpiece</span><span>Extraordinary</span><span>Inconvenient</span><span>Transport</span><span>Headset</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> Trans- (transport, translate, transform, transplant)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>What do you think is another way you can see a famous art?<br>Who is your favorite artist?<br>What is your favorite kind of art?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Main Idea and Details</p><p style="margin:10px 0"><strong>Mini Project:</strong> Find a partner. Create your own Masterpiece and present it to the class.</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can understand short everyday stories about familiar subjects if the text is written in simple language.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Extended Writing 1 · Listening Test 1 · Reading Test 1 (Days 4–6)</p></section><section class="section" aria-labelledby="syl-u10"><div class="section-head"><span class="section-number">10</span><div><h2 id="syl-u10">Unit 10 · Banksy’s Graffiti Art (p. 44–47)</h2><p class="section-note">Days 7–9 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Illegal</span><span>Switch</span><span>Crime</span><span>Permission</span><span>Confirm</span><span>Exhibition</span><span>Arrest</span><span>Property</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> -Ism (Vandalism, Racism, Criticism, Realism)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>What do you think about the art in the picture?<br>Where do you see art?<br>How do you know if something is art?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Summarizing</p><p style="margin:10px 0"><strong>Mini Project:</strong> Find an available space where students can draw their own graffiti. Themes to choose from: 1. Saving Underwater · 2. Nature and Forests · 3. Animals need Rescue.</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Collaboration</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can understand short, simple texts on familiar subjects.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Speaking Test 1 · Grammar Test 1 (Days 10–12)</p></section><section class="section" aria-labelledby="syl-u11"><div class="section-head"><span class="section-number">11</span><div><h2 id="syl-u11">Unit 11 · The Art of Lego (p. 48–51)</h2><p class="section-note">Days 19–21 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Metal</span><span>Hurricane</span><span>Brick</span><span>Lawyer</span><span>Portrait</span><span>Enter</span><span>Victim</span><span>Contest</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> -ure (picture, pressure, creature, adventure)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>Have you ever played with LEGO?<br>If you have thousands of LEGO bricks, what would you want to make?<br>Do you think LEGO is art? Why or why not?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Main Idea and Details</p><p style="margin:10px 0"><strong>Mini Project:</strong> Group the students into 5. Create your own masterpiece using Legos. If students cannot bring Legos, the teacher can ask them to bring a picture, then they cut out pieces that look like puzzle pieces; another group tries to solve the puzzle together.</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can understand main idea of a passage and provide relevant reasoning as to what the reading is mainly about.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Extended Writing 2 · Listening Test 2 · Reading Test 2 (Days 22–24), then the Mid Semester Examination (1 day)</p></section><section class="section" aria-labelledby="syl-u12"><div class="section-head"><span class="section-number">12</span><div><h2 id="syl-u12">Unit 12 · Nail Art (p. 52–55)</h2><p class="section-note">Days 25–27 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Fingernail</span><span>Charge</span><span>Tradition</span><span>Detailed</span><span>Stand out</span><span>Deer</span><span>Per</span><span>Canvas</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> May</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>What are these people doing in the picture?<br>How long do you think this usually takes?<br>Why do you think people get their nails painted?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Reviewing</p><p style="margin:10px 0"><strong>Mini Project:</strong> Find a pair. Decorate the nails of each other using glue, glitters, nail paint and any other accessories. Alternative project: research why people decorate their nails — the story or history of Nail Art — make a poster and present it to the class.</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Creativity, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can understand simple texts, emails and letters from friends or colleagues, for example saying when we should meet for lunch/dinner or asking me to be at work early.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Speaking Test 2 · Grammar Test 2 (Days 28–30)</p></section><section class="section" aria-labelledby="syl-u13"><div class="section-head"><span class="section-number">13</span><div><h2 id="syl-u13">Unit 13 · New Homes for Animals (p. 56–59)</h2><p class="section-note">Days 31–33 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Ruin</span><span>Strategy</span><span>Disaster</span><span>Finally</span><span>Wildlife</span><span>Put into Action</span><span>Suitable</span><span>Assist</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> Phrasal verbs with out (figure out, run out, come out, eat out)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>Describe the environment the animals in the picture live in?<br>What are some possible reasons the animals could lose their home?<br>Why do you think it is important to protect animals and their environments?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Main Idea and Details</p><p style="margin:10px 0"><strong>Mini Project:</strong> How will you help save the wildlife? Cite ways on how you can become an active part of an organization saving animals.</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can write short, simple formulaic notes relating to matters in areas of immediate need.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Extended Writing 3 · Listening Test 3 · Reading Test 3 (Days 34–36)</p></section><section class="section" aria-labelledby="syl-u14"><div class="section-head"><span class="section-number">14</span><div><h2 id="syl-u14">Unit 14 · Doctor Fish (p. 60–63)</h2><p class="section-note">Days 37–39 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>In particular</span><span>Surround</span><span>Spring</span><span>Severe</span><span>Treat</span><span>Permanent</span><span>Nutrient</span><span>Suffer from</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> Conjunctive adverbs (As a result, Moreover, Thus, In particular)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>What do you see in these pictures?<br>How do you think these things are related?<br>How can fish help our health?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Preview and Predict</p><p style="margin:10px 0"><strong>Mini Project:</strong> Which among these therapies will you try? Why? 1. Desert Sand Therapy · 2. Leech Therapy · 3. Laughter Therapy · 4. Fish Therapy.</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can write a series of simple phrases and sentences linked with simple connectors like “and”, “but” and “because”.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Speaking Test 3 · Grammar Test 3 (Days 40–42)</p></section><section class="section" aria-labelledby="syl-u15"><div class="section-head"><span class="section-number">15</span><div><h2 id="syl-u15">Unit 15 · DNA Bank (p. 64–67)</h2><p class="section-note">Days 43–45 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Law</span><span>Evolve</span><span>Issue</span><span>Knowledge</span><span>Global</span><span>Support</span><span>Sample</span><span>Crucial</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> Acronyms (DNA, AKA, MD, NASA)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>What is the person holding in the picture?<br>What do you think it is for?<br>Why do scientists study DNA?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Cause and Effect</p><p style="margin:10px 0"><strong>Mini Project:</strong> If you could save a DNA sample from all the extinct animals, what will it be and why?</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can take a short, simple message provided he/she can ask for repetition and reformulation.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Extended Writing 4 · Listening Test 4 · Reading Test 4 (Days 46–48)</p></section><section class="section" aria-labelledby="syl-u16"><div class="section-head"><span class="section-number">16</span><div><h2 id="syl-u16">Unit 16 · Domestication (p. 68–71)</h2><p class="section-note">Days 49–51 · Virtue of the Month theme</p></div></div><div class="word-bank"><strong>Vocabulary</strong><span>Seed</span><span>Fur</span><span>Wheat</span><span>Pet</span><span>Crop</span><span>Companion</span><span>Decoration</span><span>Forest</span></div><p style="margin:10px 0"><strong>Vocabulary Skills:</strong> Comparative adjectives (larger, kinder, bigger, more important)</p><p style="margin:10px 0"><strong>Read and Think:</strong><br>What farm animal do you like? What are their characteristics?<br>What do you see in the picture?<br>What do people use these animals for?<br>What are the other reasons people grow plants and raise animals?</p><p style="margin:10px 0"><strong>Reading Skill:</strong> Summarizing</p><p style="margin:10px 0"><strong>21st Century Skills:</strong> Critical Thinking, Communication</p><p style="margin:10px 0"><strong>Student Outcomes (CEFR):</strong> Can write short, simple formulaic notes relating to matters in areas of immediate need.</p><p style="margin:10px 0"><strong>Course tests after this unit:</strong> Speaking Test 4 · Grammar Test 4 (Days 52–54), then the Final Semester Examination (1 day) and Mock Tests 1 and 2</p></section>
+    <section class="section" aria-labelledby="syl-folders"><div class="section-head"><span class="section-number">★</span><div><h2 id="syl-folders">Course test folders (Google Drive)</h2><p class="section-note">The worksheet and audio folders linked from the syllabus.</p></div></div>
+      <ul><li><a href="https://drive.google.com/drive/folders/1maEvR-n293wJbLbEMBCJjPFm2jNeya6i" target="_blank" rel="noopener noreferrer"><strong>Extended Writing 1–4 worksheets</strong></a> — organizing skills and expressing opinion; students share their experiences.</li><li><a href="https://drive.google.com/drive/folders/1xYuCbxoajrdB2nyQmtrYfIbjX4I45o23" target="_blank" rel="noopener noreferrer"><strong>Listening Tests 1–4 worksheets and audio files</strong></a> — listening for gist and details.</li><li><a href="https://drive.google.com/drive/folders/1a7oXYjm5jwgp4uPs_A0LFSmApdrIw8ZB" target="_blank" rel="noopener noreferrer"><strong>Reading Tests 1–4 worksheets</strong></a> — identifying main ideas and details.</li><li><a href="https://drive.google.com/drive/folders/1F2kTi0hDyx7IaN2UsGVuKZnVxgv_24b4" target="_blank" rel="noopener noreferrer"><strong>Speaking Tests 1–4 worksheets</strong></a> — visualization and skills on reading aloud.</li><li><a href="https://drive.google.com/drive/folders/1ksn_7hjeJQW6LOrmL4TCLdKOijKO1tAI" target="_blank" rel="noopener noreferrer"><strong>Grammar Tests 1–4</strong></a> — completing passages and vocabulary skills.</li><li><a href="https://drive.google.com/drive/folders/1fz1vZsjg8JQegiwbhwpBu9wywu2KbAaO" target="_blank" rel="noopener noreferrer"><strong>Mock Tests 1 and 2</strong></a> — end-of-semester mock tests.</li></ul>
+      <p>Mock Tests 1 and 2 are designed to assess the CEFR level of the students as they finish the junior level, and prepare them for upcoming English proficiency tests. Suggested test-taking tips: <a href="https://drive.google.com/drive/folders/15l9Pkf2n1J6fKgV0uY-fsyrJ05tMBG61" target="_blank" rel="noopener noreferrer">Mock Test tips folder</a>.</p>
+    </section>
+    <section class="section" aria-labelledby="syl-assessment"><div class="section-head"><span class="section-number">%</span><div><h2 id="syl-assessment">Continuous Assessment Components</h2><p class="section-note">How the final grade is built.</p></div></div>
+      <ul><li><b>Attendance (10%)</b></li><li><b>Quizzes (10%)</b></li><li><b>Homeworks (10%)</b></li><li><b>Class Participation (10%)</b></li><li><b>Projects (30%)</b> — Writing Portfolio Output · Fluency and Skills Project · Project-Based Learning Assessment and Exhibitions</li><li><b>Mid Semester and Final Exams (30%)</b></li></ul>
+      <p><strong>Notes:</strong></p>
+      <ul><li>Teachers can be flexible in terms of the schedule as long as all lessons and student outcomes are met. In case of any delay or challenges please notify your head teacher or line manager.</li><li>ALL mini-projects must be done in the classroom. If there are preliminary tasks, such as bringing materials or doing a research, students can do the preliminaries at home.</li><li>ALL mini-projects or writing tasks that are graded must have a rubric that is explained, modeled or shown to the class.</li><li>Teachers have to prepare story telling time or reading session every Friday.</li></ul>
+    </section>
+    <section class="section" aria-labelledby="syl-guidelines"><div class="section-head"><span class="section-number">☰</span><div><h2 id="syl-guidelines">Readers Guidelines</h2><p class="section-note">Before reading, during reading, and post-reading.</p></div></div>
+      <p class="passage">Make sure to follow the Reading Process: <strong>Before Reading</strong> Activity or Pre-Reading Tasks, <strong>During Reading</strong> Activity and <strong>Post Reading</strong> or Extension of Learning. See these links to know more about reading strategies and additional activities for reading (use your Aii gmail account to access these files): <a href="https://www.readingrockets.org/classroom/classroom-strategies?focus=743&amp;timing=760&amp;purpose=753&amp;size=752" target="_blank" rel="noopener noreferrer">readingrockets.org classroom strategies</a> · <a href="https://drive.google.com/drive/folders/1av0ahfAhJTqQ5VFArMAxCaeSidc0-tjU" target="_blank" rel="noopener noreferrer">Reading strategies folder</a>.</p>
+      <ul><li>Teachers have to promote students to read and self-study as much as possible.</li><li>If students are absent on the final examination day with permission, 5% will be deducted when they come to take the make-up examination. 10% will be deducted from the make-up examination if they do not have permission.</li><li>Teachers may set as many quizzes as possible to make sure students learned what you have taught them.</li><li>Students will not be able to move on to the next level if he/she cannot get at least 60% of the total assessment components.</li></ul>
+      <p>Simply look for the folder or resource you are looking for in these additional components and resources: <a href="https://drive.google.com/drive/folders/1iJSjJ5YRmsVyklsKEca4F0kSJrJq9sIv" target="_blank" rel="noopener noreferrer">Additional components folder 1</a> and <a href="https://drive.google.com/drive/folders/1aOLEckZaro2N2EToEs_sLpDkh5_ARFtg" target="_blank" rel="noopener noreferrer">Additional components folder 2</a>.</p>
+    </section>
+  </div>
+  <p class="footer-note">Reading Future Create 3B — Kid 12 Course Syllabus · Class: KID12 · ESL Teacher Ry Mam · RFC3 / Listening 6 · Time: 9:30–10:30 AM / 3:30–4:30 PM</p>
+</main>
+<script>document.getElementById('sylPrintBtn').addEventListener('click',function(){window.print();});</script>
+</body>
+</html>

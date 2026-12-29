@@ -525,19 +525,23 @@ const kid9Resources: KidGradeMaterial[] = [
 ];
 
 
-// Kid 12 — Reading Future Create 3B syllabus (Units 9–16, supplied PDF in
-// public/rfc3/, shown first on the card just like Kid 11's syllabus), then
-// the Unit 9 related sheets and the four supplied Unit 9–11 KID12 PDFs.
-// Each homework PDF is a separate standalone assignment with its own share
-// gate and drill slug. The teacher master answer keys are included in the
-// HTML pages behind the verified-teacher preview gate, just like Kid 11.
+// Kid 12 — Reading Future Create 3B syllabus (Units 9–16; supplied PDF in
+// public/rfc3/ converted to the kid12-syllabus.html web page, with the
+// original PDF linked inside it), then the Unit 9 related sheets, the four
+// supplied Unit 9–11 KID12 PDFs, and the course tests converted from the
+// teacher's Drive files (Reading Tests 1–4 from the Word originals with
+// their answer keys, Speaking Tests 1–4 from the Rubric Repair copies,
+// Extended Writing 1–4 from the Corrected copies). Each homework is a
+// separate standalone assignment with its own share gate and drill slug.
+// Teacher master answer keys/rubrics sit in the HTML pages behind the
+// verified-teacher preview gate, just like Kid 11.
 const kid12Resources: KidGradeMaterial[] = [
   {
     id: 'kid-12-rfc3-syllabus',
     title: 'Reading Future Create 3B · Course Syllabus',
     kind: 'Course syllabus',
-    description: 'Eight-page course plan for Units 9–16 with clickable Drive folders for writing, listening, reading, speaking, grammar, and mock-test resources.',
-    href: './rfc3/kid12-reading-future-create-3b-syllabus.pdf',
+    description: 'Eight-page course plan for Units 9–16 with clickable Drive folders for writing, listening, reading, speaking, grammar, and mock-test resources — now as a web page (the original PDF is linked inside it).',
+    href: './rfc3/kid12-syllabus.html',
   },
   {
     id: 'kid-12-homework-u9-hw1',
@@ -606,6 +610,132 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u11-hw1',
     hideUntilShared: true,
     printPdf: './rfc3/unit-11-reading-vocab-practice.pdf',
+  },
+  // Course tests converted from the teacher's Drive files (corrected copies
+  // where they exist). Reading Tests 1–4 keep their supplied answer keys in
+  // the teacher-gated key section; Speaking rubrics and the Test 4 story
+  // script are teacher-only there too. Reading Test 3 Questions 1–4 passage
+  // is an image in the Word file, so it is reconstructed from the questions
+  // + key and flagged on the page and here.
+  {
+    id: 'kid-12-reading-1',
+    title: 'Reading Test 1 — Department Store, Science Lab & Festival Letter',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: 3 texts (Carter’s Department Store advert, science-lab announcement, Milton Academy festival letter) — 18 questions. Interactive answers plus teacher key. Only visible once shared.',
+    href: './rfc3/reading-test-1.html',
+    drillSlug: 'reading-test-1.html',
+    shareDoc: 'hw-kid12-reading-1',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-reading-2',
+    title: 'Reading Test 2 — Coral Reefs, Sherlock Holmes & Eclipses',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: 3 texts (coral reefs, Sherlock Holmes, solar & lunar eclipses) — 24 questions. Interactive answers plus teacher key. Only visible once shared.',
+    href: './rfc3/reading-test-2.html',
+    drillSlug: 'reading-test-2.html',
+    shareDoc: 'hw-kid12-reading-2',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-reading-3',
+    title: 'Reading Test 3 — Festival, Basketball Story & Current Events Day',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: 3 texts (school festival, Bill’s basketball story, Current Events Awareness Day) — 17 questions. The Questions 1–4 passage is an image in the Word file, so it is reconstructed from the questions + answer key — please verify against your copy. Only visible once shared.',
+    href: './rfc3/reading-test-3.html',
+    drillSlug: 'reading-test-3.html',
+    shareDoc: 'hw-kid12-reading-3',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-reading-4',
+    title: 'Reading Test 4 — Tug-of-War, Citronella Oil & Lascaux Caves',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: 3 texts (tug-of-war, citronella oil, Lascaux caves) — 23 questions. Interactive answers plus teacher key. Only visible once shared.',
+    href: './rfc3/reading-test-4.html',
+    drillSlug: 'reading-test-4.html',
+    shareDoc: 'hw-kid12-reading-4',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-speaking-1',
+    title: 'Speaking Test 1 — The Double-Booked Room',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: problem-and-solution speaking task (the hotel Lake Room is double-booked) with prompt playback, prepare/speak timers and the teacher rubric. 30s prepare · 60s speak. Only visible once shared.',
+    href: './rfc3/speaking-test-1.html',
+    drillSlug: 'speaking-test-1.html',
+    shareDoc: 'hw-kid12-speaking-1',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-speaking-2',
+    title: 'Speaking Test 2 — Low Salary or More Vacation?',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: opinion speaking task (low salary vs. lots of vacation time) with prepare/speak timers and the teacher rubric. 15s prepare · 60s speak. Only visible once shared.',
+    href: './rfc3/speaking-test-2.html',
+    drillSlug: 'speaking-test-2.html',
+    shareDoc: 'hw-kid12-speaking-2',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-speaking-3',
+    title: 'Speaking Test 3 — Ten Random Questions',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: ten random speaking questions (where you live, city vs. country, house colors, shopping) with per-question practice notes, timers and the teacher rubric. 15s prepare · 60s speak per question. Only visible once shared.',
+    href: './rfc3/speaking-test-3.html',
+    drillSlug: 'speaking-test-3.html',
+    shareDoc: 'hw-kid12-speaking-3',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-speaking-4',
+    title: 'Speaking Test 4 — Margie’s Birdhouse Story',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: picture-story retell — listen once, then retell the story of Margie and her dad building a birdhouse from four pictures. Practice timer, teacher rubric and story script included. Only visible once shared.',
+    href: './rfc3/speaking-test-4.html',
+    drillSlug: 'speaking-test-4.html',
+    shareDoc: 'hw-kid12-speaking-4',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-writing-1',
+    title: 'Extended Writing 1 — Using Writing Prompts (Math)',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: 18 math writing prompts — choose one topic and write (counting to a million, your favorite shape, a cooking word problem). Teacher strategies and rubric included. Only visible once shared.',
+    href: './rfc3/extended-writing-1.html',
+    drillSlug: 'extended-writing-1.html',
+    shareDoc: 'hw-kid12-writing-1',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-writing-2',
+    title: 'Extended Writing 2 — What Banks Do',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: opening questions and key points about banks, the money-cycle diagram, and a writing task about saving money with a bank account. Only visible once shared.',
+    href: './rfc3/extended-writing-2.html',
+    drillSlug: 'extended-writing-2.html',
+    shareDoc: 'hw-kid12-writing-2',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-writing-3',
+    title: 'Extended Writing 3 — The Meaning of Money',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: what money is and how earning power grows, plus Zing’s six money problems — choose two to answer. Only visible once shared.',
+    href: './rfc3/extended-writing-3.html',
+    drillSlug: 'extended-writing-3.html',
+    shareDoc: 'hw-kid12-writing-3',
+    hideUntilShared: true,
+  },
+  {
+    id: 'kid-12-writing-4',
+    title: 'Extended Writing 4 — What’s the Price?',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: supply-and-demand vocabulary, then predict what happens to three prices (fireworks, holiday ornaments, gasoline) and explain why. Only visible once shared.',
+    href: './rfc3/extended-writing-4.html',
+    drillSlug: 'extended-writing-4.html',
+    shareDoc: 'hw-kid12-writing-4',
+    hideUntilShared: true,
   },
 ];
 
