@@ -23,6 +23,7 @@
     "Go straight ahead and turn left near the lotus pond.": "daily-directions.mp3",
     "I am excited to celebrate Bon Om Touk with my family!": "daily-festival.mp3",
     "I would like two sweet mangoes, please.": "mini-mango.mp3",
+    'Welcome back, friend! How are you feeling today?': 'dara-back.mp3',
   });
 
   function create() {
@@ -66,7 +67,13 @@
         } catch (_) { end(); }
       }
       if (settings.onStart) settings.onStart();
-      const file = clips[text];
+      let file = clips[text];
+      if (!file && settings.name) {
+        // Lines recorded with a generic "friend" vocative still play a human
+        // voice; the player's actual name is only ever spoken by device TTS.
+        const alt = text.split(settings.name).join('friend').replace(/Last time you felt (?:tired|happy)\. /, '');
+        file = clips[alt];
+      }
       if (!file || typeof root.Audio !== 'function') { deviceVoice(); return; }
       let audio;
       try {

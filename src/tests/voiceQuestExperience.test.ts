@@ -73,10 +73,17 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
       'npc-bopha.jpg',
       'npc-channary.jpg',
       'npc-sopheak.jpg',
+      'npc-arun.jpg',
       'explorer-sheet.webp',
       'vanna-sheet.webp',
       'leakhena-sheet.webp',
       'sopheak-sheet.webp',
+      'dara-sheet.webp',
+      'maly-sheet.webp',
+      'rithy-sheet.webp',
+      'bopha-sheet.webp',
+      'channary-sheet.webp',
+      'arun-sheet.webp',
     ];
     for (const file of assets) {
       expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg', file))).toBe(true);
@@ -103,8 +110,8 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(rpgCss).toContain('vq-mode-classic');
   });
 
-  it('loads transparent 2.5D sprite sheets for the Explorer, Elder Vanna, Teacher Leakhena, and Sopheak', () => {
-    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp', 'leakhena-sheet.webp', 'sopheak-sheet.webp']) {
+  it('loads transparent 2.5D sprite sheets for every character', () => {
+    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp', 'leakhena-sheet.webp', 'sopheak-sheet.webp', 'dara-sheet.webp', 'maly-sheet.webp', 'rithy-sheet.webp', 'bopha-sheet.webp', 'channary-sheet.webp', 'arun-sheet.webp']) {
       const image = readFileSync(resolve(publicDir, 'images/voice-quest-rpg', file));
       expect(image.subarray(0, 4).toString()).toBe('RIFF');
       expect(image.subarray(8, 12).toString()).toBe('WEBP');
@@ -114,7 +121,7 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(rpgJs).toContain("vanna: './images/voice-quest-rpg/vanna-sheet.webp'");
     expect(rpgJs).toContain("leakhena: './images/voice-quest-rpg/leakhena-sheet.webp'");
     expect(rpgJs).toContain("sopheak: './images/voice-quest-rpg/sopheak-sheet.webp'");
-    expect(rpgJs).toContain('const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2 }');
+    expect(rpgJs).toContain('const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2, dara: 4, maly: 4, rithy: 4, bopha: 4, channary: 4, arun: 4 }');
     expect(rpgJs).toContain('CHARACTER_SPRITE_PATHS[npc.id] ? npc.id : null');
     expect(rpgJs).toContain('drawRpgCharacterSprite');
     expect(rpgJs).toContain('sprite.naturalWidth / columns');
