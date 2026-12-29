@@ -1352,6 +1352,7 @@
                 applyLabEnvironmentToMetalwork();
                 initParticlePools();
                 setupBeaconRing();
+                enableLabVisualEnhancements();
                 bind3DInputEvents();
 
                 updateThermometerDisplay(22.0);
@@ -5981,6 +5982,7 @@
                     }
                 }
                 contactShadowMeshes.forEach(mesh => { mesh.visible = level !== 'low'; });
+                if (labEnh.setQuality) labEnh.setQuality(level);
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 markShadowMapDirty();
                 showToast('Graphics quality set to ' + level.toUpperCase() + '.');
@@ -6358,6 +6360,207 @@
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
+                if (labEnh.resize) labEnh.resize();
+            }
+
+            /* ============ Phase G7 VISUAL ENHANCEMENTS (rendering only, sim untouched) ============ */
+            /* PMREM environment lighting + procedural PBR texture relief + clear-coat
+               worktops + planar floor reflection + emissive bloom, matching the
+               photosynthesis-lab upgrade. Everything is generated procedurally at
+               runtime so the page stays fully offline. Every piece degrades gracefully:
+               if anything here fails to build, labEnh.ok stays false and the plain
+               renderer.render path is used, so the simulation always works. */
+            var labEnh = { ok: false, active: true };
+            function enableLabVisualEnhancements() {
+                if (labEnh.ok || !renderer || !scene) return;
+                try {
+                    var isLowQuality = state.graphicsQuality === 'low';
+                    var q = isLowQuality ? 0.4 : (state.graphicsQuality === 'medium' ? 0.55 : 0.7);
+                    labEnh.active = !isLowQuality;
+
+                    /* --- environment: procedural lab interior -> PMREM IBL --- */
+                    function envSceneLab() {
+                        var es = new THREE.Scene();
+                        var room = new THREE.Mesh(new THREE.BoxGeometry(30, 14, 30), new THREE.MeshBasicMaterial({ color: 0xd7e2e6, side: THREE.BackSide }));
+                        es.add(room);
+                        var floorBand = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ color: 0x5b6a70 }));
+                        floorBand.rotation.x = -Math.PI / 2; floorBand.position.y = -6.9; es.add(floorBand);
+                        var ledEnv = new THREE.MeshBasicMaterial({ color: 0xfff3dc });
+                        ledEnv.color.multiplyScalar(2.4);
+                        for (var ex = -6; ex <= 6; ex += 6) {
+                            for (var ez = -6; ez <= 6; ez += 6) {
+                                var strip = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.15, 1.8), ledEnv);
+                                strip.position.set(ex, 6.8, ez); es.add(strip);
+                            }
+                        }
+                        var win = new THREE.Mesh(new THREE.PlaneGeometry(7, 5), new THREE.MeshBasicMaterial({ color: 0xeaf4fb }));
+                        win.position.set(-14.9, 1.5, -3); win.rotation.y = Math.PI / 2; es.add(win);
+                        return es;
+                    }
+                    var pmrem = new THREE.PMREMGenerator(renderer);
+                    var envLab = pmrem.fromScene(envSceneLab(), 0.035).texture;
+                    pmrem.dispose();
+                    scene.environment = envLab;
+                    scene.traverse(function (object) {
+                        if (!object.material) return;
+                        var mats = Array.isArray(object.material) ? object.material : [object.material];
+                        mats.forEach(function (m) {
+                            if (m.isMeshStandardMaterial && !m.envMap) { m.envMapIntensity = 0.5; m.needsUpdate = true; }
+                        });
+                    });
+
+                    /* --- PBR texture upgrades: tile floor bump, wall relief --- */
+                    var floorMesh = null;
+                    scene.traverse(function (o) {
+                        if (o.isMesh && o.material && o.material.isMeshStandardMaterial &&
+                            o.material.roughnessMap === floorRoughnessTexture) floorMesh = o;
+                    });
+                    if (floorMesh && !floorMesh.material.bumpMap) {
+                        floorMesh.material.bumpMap = floorMesh.material.map;
+                        floorMesh.material.bumpScale = 0.012;
+                        floorMesh.material.needsUpdate = true;
+                    }
+                    scene.traverse(function (o) {
+                        if (o.isMesh && o.material && o.material.isMeshStandardMaterial &&
+                            o.material.map === wallTexture && !o.material.bumpMap) {
+                            o.material.bumpMap = wallTexture;
+                            o.material.bumpScale = 0.02;
+                            o.material.needsUpdate = true;
+                        }
+                    });
+
+                    /* --- planar reflection on the lab tile floor (medium/high quality) ---
+                       Fixed world plane (y=0, normal +Y) so the projection stays correct
+                       even though Phase G5 merged the floor mesh into a static batch. */
+                    var updateReflection = null, reflRT = null;
+                    if (state.graphicsQuality !== 'low' && floorMesh) {
+                        var origFloorMat = floorMesh.material;
+                        reflRT = new THREE.WebGLRenderTarget(64, 64);
+                        var virtualCamera = new THREE.PerspectiveCamera();
+                        var textureMatrix = new THREE.Matrix4();
+                        var rinv = new THREE.Matrix4(), rrot = new THREE.Matrix4();
+                        var rlk = new THREE.Vector3(0, 0, -1), rtg = new THREE.Vector3(), rv = new THREE.Vector3();
+                        var planePoint = new THREE.Vector3(0, 0, 0), planeNormal = new THREE.Vector3(0, 1, 0);
+                        updateReflection = function (cam) {
+                            cam.updateMatrixWorld();
+                            rv.subVectors(planePoint, cam.position);
+                            if (rv.dot(planeNormal) > 0) return; /* camera below the floor plane */
+                            virtualCamera.position.set(cam.position.x, -cam.position.y, cam.position.z);
+                            rrot.extractRotation(cam.matrixWorld);
+                            rlk.set(0, 0, -1).applyMatrix4(rrot).add(cam.position);
+                            rtg.subVectors(planePoint, rlk).reflect(planeNormal).negate().add(planePoint);
+                            virtualCamera.up.set(0, 1, 0).applyMatrix4(rrot).reflect(planeNormal);
+                            virtualCamera.lookAt(rtg);
+                            virtualCamera.near = cam.near; virtualCamera.far = cam.far;
+                            virtualCamera.updateMatrixWorld();
+                            virtualCamera.projectionMatrix.copy(cam.projectionMatrix);
+                            if (rinv.invert) { rinv.copy(virtualCamera.matrixWorld).invert(); } else { rinv.getInverse(virtualCamera.matrixWorld); }
+                            virtualCamera.matrixWorldInverse.copy(rinv);
+                            textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+                            textureMatrix.multiply(virtualCamera.projectionMatrix);
+                            textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+                            textureMatrix.multiply(floorMesh.matrixWorld);
+                            floorMesh.visible = false;
+                            renderer.setRenderTarget(reflRT);
+                            renderer.render(scene, virtualCamera);
+                            renderer.setRenderTarget(null);
+                            floorMesh.visible = true;
+                        };
+                        var reflFloorMat = origFloorMat.clone();
+                        reflFloorMat.roughness = 0.5;
+                        reflFloorMat.envMap = origFloorMat.envMap;
+                        reflFloorMat.envMapIntensity = origFloorMat.envMapIntensity;
+                        var fu = { reflMap: { value: reflRT.texture }, reflTexMatrix: { value: textureMatrix }, reflStrength: { value: 0.2 } };
+                        reflFloorMat.onBeforeCompile = function (sh) {
+                            sh.uniforms.reflMap = fu.reflMap; sh.uniforms.reflTexMatrix = fu.reflTexMatrix; sh.uniforms.reflStrength = fu.reflStrength;
+                            sh.vertexShader = sh.vertexShader
+                                .replace('#include <common>', '#include <common>\nuniform mat4 reflTexMatrix;\nvarying vec4 vReflUv;')
+                                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReflUv = reflTexMatrix * vec4( transformed, 1.0 );');
+                            sh.fragmentShader = sh.fragmentShader
+                                .replace('#include <common>', '#include <common>\nuniform sampler2D reflMap;\nuniform float reflStrength;\nvarying vec4 vReflUv;')
+                                .replace('#include <map_fragment>', '#include <map_fragment>\nfloat rOK = step( 0.0001, vReflUv.w );\nvec2 rUV = vReflUv.xy / max( vReflUv.w, 0.0001 );\nvec3 rCol = texture2D( reflMap, rUV ).rgb;\ndiffuseColor.rgb = mix( diffuseColor.rgb, rCol, reflStrength * rOK );');
+                        };
+                        reflFloorMat.needsUpdate = true;
+                        floorMesh.material = reflFloorMat;
+                    }
+
+                    /* --- clear-coat PBR upgrade: epoxy bench worktops --- */
+                    var benchPhysByUuid = {};
+                    scene.traverse(function (o) {
+                        if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return;
+                        if (o.material.map === labSurfaceTexture && !benchPhysByUuid[o.material.uuid]) {
+                            var src = o.material;
+                            benchPhysByUuid[src.uuid] = new THREE.MeshPhysicalMaterial({
+                                color: src.color.getHex(), roughness: src.roughness, metalness: src.metalness,
+                                map: src.map, bumpMap: src.bumpMap, bumpScale: src.bumpScale, roughnessMap: src.roughnessMap,
+                                envMap: src.envMap, envMapIntensity: src.envMapIntensity,
+                                clearcoat: 0.5, clearcoatRoughness: 0.3
+                            });
+                        }
+                        if (benchPhysByUuid[o.material.uuid]) o.material = benchPhysByUuid[o.material.uuid];
+                    });
+
+                    /* --- emissive bloom: ceiling LED panels become true emitters --- */
+                    var ledPanelMat = null;
+                    scene.traverse(function (o) {
+                        if (o.isMesh && o.material && o.material.isMeshBasicMaterial && !ledPanelMat &&
+                            o.material.color && o.material.color.getHexString() === 'fff6e8') ledPanelMat = o.material;
+                    });
+                    if (ledPanelMat) ledPanelMat.color.multiplyScalar(2.1);
+
+                    /* --- emissive bloom: compact bright-pass + separable gaussian chain --- */
+                    var rtScene = new THREE.WebGLRenderTarget(64, 64);
+                    rtScene.texture.encoding = THREE.sRGBEncoding;
+                    var rtA = new THREE.WebGLRenderTarget(64, 64), rtB = new THREE.WebGLRenderTarget(64, 64), rtC = new THREE.WebGLRenderTarget(64, 64);
+                    var quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+                    var qMat = new THREE.ShaderMaterial({
+                        uniforms: { mode: { value: 0 }, src: { value: null }, bloomTex: { value: null }, strength: { value: 0.5 }, threshold: { value: 0.8 }, texel: { value: new THREE.Vector2(1 / 256, 1 / 256) } },
+                        vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+                        fragmentShader: [
+                            'varying vec2 vUv;uniform sampler2D src;uniform sampler2D bloomTex;uniform float strength;uniform float threshold;uniform vec2 texel;uniform float mode;',
+                            'void main(){',
+                            ' if(mode<0.5){vec4 c=texture2D(src,vUv);float l=dot(c.rgb,vec3(0.299,0.587,0.114));vec3 b=max(c.rgb*max(l-threshold,0.0)/max(l,0.0001),vec3(0.0));gl_FragColor=vec4(b,1.0);}',
+                            ' else if(mode<1.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(3.2307,0.0)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(3.2307,0.0)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+                            ' else if(mode<2.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(0.0,3.2307)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(0.0,3.2307)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+                            ' else{vec3 c=texture2D(src,vUv).rgb;vec3 b=texture2D(bloomTex,vUv).rgb;gl_FragColor=vec4(c+b*strength,1.0);}',
+                            '}'
+                        ].join('\n'),
+                        depthTest: false, depthWrite: false
+                    });
+                    var quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), qMat);
+                    quad.frustumCulled = false; quadScene.add(quad);
+                    function renderQuad(rt) { renderer.setRenderTarget(rt); renderer.render(quadScene, quadCam); renderer.setRenderTarget(null); }
+
+                    labEnh.renderCall = function (sc, cam) {
+                        if (!labEnh.ok || !labEnh.active) { renderer.render(sc, cam); return; }
+                        if (updateReflection && sc === scene) updateReflection(cam);
+                        renderer.setRenderTarget(rtScene); renderer.render(sc, cam); renderer.setRenderTarget(null);
+                        qMat.uniforms.texel.value.set(1 / rtA.width, 1 / rtA.height);
+                        qMat.uniforms.src.value = rtScene.texture; qMat.uniforms.mode.value = 0; renderQuad(rtA);
+                        qMat.uniforms.src.value = rtA.texture; qMat.uniforms.mode.value = 1; renderQuad(rtB);
+                        qMat.uniforms.src.value = rtB.texture; qMat.uniforms.mode.value = 2; renderQuad(rtA);
+                        qMat.uniforms.src.value = rtA.texture; qMat.uniforms.mode.value = 1; renderQuad(rtC);
+                        qMat.uniforms.src.value = rtC.texture; qMat.uniforms.mode.value = 2; renderQuad(rtB);
+                        qMat.uniforms.mode.value = 3; qMat.uniforms.src.value = rtScene.texture; qMat.uniforms.bloomTex.value = rtB.texture;
+                        renderQuad(null);
+                    };
+                    labEnh.resize = function () {
+                        if (!renderer || !renderer.domElement) return;
+                        var bw = Math.max(64, Math.floor(renderer.domElement.width * q));
+                        var bh = Math.max(64, Math.floor(renderer.domElement.height * q));
+                        rtScene.setSize(bw, bh);
+                        var hw = Math.max(32, Math.floor(bw / 2)), hh = Math.max(32, Math.floor(bh / 2));
+                        rtA.setSize(hw, hh); rtB.setSize(hw, hh); rtC.setSize(hw, hh);
+                        if (reflRT) reflRT.setSize(Math.max(64, Math.floor(bw * 0.6)), Math.max(64, Math.floor(bh * 0.6)));
+                    };
+                    labEnh.setQuality = function (level) { labEnh.active = level !== 'low'; };
+
+                    labEnh.ok = true;
+                    labEnh.resize();
+                } catch (err) {
+                    labEnh.ok = false; labEnh.renderCall = null; labEnh.resize = null;
+                    if (window.console && console.warn) console.warn('Visual enhancements disabled:', err);
+                }
             }
 
             function animate() {
@@ -6398,7 +6601,7 @@
                 updateSimulationVisuals(dt, elapsed);
                 updateHoverRaycast();
                 if (state.microscopeOpen) drawMicroscopeSpecimen();
-                renderer.render(scene, camera);
+                if (labEnh.renderCall) labEnh.renderCall(scene, camera); else renderer.render(scene, camera);
             }
 
             function showRendererFallback(message) {
@@ -7102,8 +7305,6 @@ function dnalRenderMissionBoard() {
       : (isDone ? '<span class="dnal-chip is-info">✔ Completed</span>' : '<span class="dnal-chip is-good">● Available</span>');
     var action = mission.status === 'locked'
       ? '<span style="font-size:11px;color:#64748b;font-weight:700">Coming soon in a future update</span>'
-      : ('<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">' +
-         (isDone ? '⟲ Replay' : 'Start Investigation') + '</button>');
       : (isDone
         ? '<button type="button" class="dnal-btn is-primary" data-dnal-replay>⟲ Replay</button>'
         : '<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">Start Investigation</button>');
@@ -7265,8 +7466,6 @@ function dnalRenderTopMeta() {
 
 var dnalPairSlots = [];
 
-function dnalRenderPairing() {
-  var m = dnalGetMission();
 function dnalRestorePairSlots(m) {
   if (!Array.isArray(m.pairSlots)) m.pairSlots = [];
   if (dnalPairSlots.length === 0 && m.pairSlots.length > 0) {
@@ -8193,7 +8392,6 @@ function dnalHoloShowFallback(reason) {
       var best = null, bestDist = 28;
       (canvas._dots || []).forEach(function (dot) {
         var d = Math.hypot(dot.x - cx, dot.y - cy);
-        var d = Math.hypot(dot.x * scale - cx, dot.y * scale - cy);
         if (d < bestDist) { best = dot; bestDist = d; }
       });
       if (best) dnalHoloIdentify(best.letter, -1, 0);
