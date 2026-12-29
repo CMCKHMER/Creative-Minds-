@@ -34,6 +34,16 @@
     'Your wish lit up the night sky! Tap the 3 Wish Lanterns by the water to release them too!': 'channary-wrap.mp3',
     'You are a true Cambodian English Ambassador! Enjoy +120 bonus XP and the Golden Lotus Crest!': 'arun-wrap.mp3',
     "Hey friend! I'm making a class poster about daily English. What do you like doing after school?": 'sopheak-start.mp3',
+    'Peace be with you, friend. Welcome to Wat Santipheap Gardens. Would you like to ask me a question about the lotus flower?': 'vanna-start.mp3',
+    'Yay, friend! Thank you again for helping me! Look how pretty the riverboats are!': 'bopha-done.mp3',
+    'Happy Bon Om Touk, friend! Tonight we celebrate with boat races and glowing lanterns! What do you see around the plaza?': 'channary-start.mp3',
+    'Remarkable! You discovered the Hidden Lotus Sanctuary, friend! Tell me a short story about your adventure across Cambodia today!': 'arun-start.mp3',
+    'Welcome back, friend! Would you like another sweet sweet mango or an iced coffee today?': 'maly-again-mango.mp3',
+    'Welcome back, friend! Would you like another sweet dragonfruit or an iced coffee today?': 'maly-again-dragon.mp3',
+    'Welcome back, friend! Would you like another sweet iced coffee or an iced coffee today?': 'maly-again-coffee.mp3',
+    'One fresh sweet mango coming right up! Ask me how much it costs!': 'maly-price-mango.mp3',
+    'One fresh dragonfruit coming right up! Ask me how much it costs!': 'maly-price-dragon.mp3',
+    'One fresh iced coffee coming right up! Ask me how much it costs!': 'maly-price-coffee.mp3',
   });
 
   function create() {
