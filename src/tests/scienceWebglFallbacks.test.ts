@@ -15,6 +15,8 @@ const { JSDOM, VirtualConsole } = require('jsdom') as {
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 const observatory = read('public/subjects/solar-system-observatory.html');
 const photosynthesis = read('public/subjects/photosynthesis-lab.html');
+const virtualLab = read('public/subjects/virtual-science-laboratory.html');
+const labUtilities = read('public/subjects/science-lab-utilities.css');
 
 describe('science WebGL fallbacks', () => {
   it('Helios Observatory: renderer failure shows an alert and never throws uncaught', () => {
@@ -39,7 +41,14 @@ describe('science WebGL fallbacks', () => {
     const vc = new VirtualConsole();
     vc.on('jsdomError', () => {});
     vc.on('error', () => {});
-    const dom = new JSDOM(photosynthesis, {
+    // The engine + controls now load from shared vendor files; inline them
+    // here in the same order a browser would execute the src scripts.
+    const bundle = read('public/assets/vendor/photosynthesis-three-r147.min.js');
+    const controls = read('public/assets/vendor/photosynthesis-orbitcontrols.js');
+    const html = photosynthesis
+      .replace('<script src="../assets/vendor/photosynthesis-three-r147.min.js"></script>', () => `<script>${bundle}</script>`)
+      .replace('<script src="../assets/vendor/photosynthesis-orbitcontrols.js"></script>', () => `<script>${controls}</script>`);
+    const dom = new JSDOM(html, {
       url: 'https://cmc.local/subjects/photosynthesis-lab.html',
       runScripts: 'dangerously',
       pretendToBeVisual: true,
@@ -53,4 +62,33 @@ describe('science WebGL fallbacks', () => {
     expect(boot!.textContent).not.toContain('matchMedia is not defined');
     dom.window.close();
   }, 30000);
+});
+
+describe('science payload cleanup', () => {
+  it('Virtual Lab: dead microscope scale-bar DOM path is gone, canvas scale bar remains', () => {
+    expect(virtualLab).not.toContain("getElementById('micro-scale-line')");
+    expect(virtualLab).not.toContain("getElementById('micro-scale-bar')");
+    expect(virtualLab).not.toContain('.micro-scale-line');
+    expect(virtualLab).not.toContain('#micro-scale-bar');
+    // The live scale bar is drawn on the eyepiece canvas.
+    expect(virtualLab).toContain('function microDrawScaleBar');
+    expect(virtualLab).toContain('microDrawScaleBar(ctx, size, pxPerUm)');
+  });
+
+  it('Virtual Lab utilities CSS stays scoped to the lab page', () => {
+    // Built by scanning the whole repo it was 307KB for ~340 used
+    // utilities; scoped to virtual-science-laboratory.html it is ~45KB.
+    expect(labUtilities.length).toBeLessThan(60000);
+    expect(labUtilities).toContain('tailwindcss v4.1.17');
+    // A utility the lab definitely uses must survive the scoped build.
+    expect(labUtilities).toContain('.inset-0');
+  });
+
+  it('Photosynthesis Lab loads its engine from shared vendor files', () => {
+    expect(photosynthesis).toContain('<script src="../assets/vendor/photosynthesis-three-r147.min.js"></script>');
+    expect(photosynthesis).toContain('<script src="../assets/vendor/photosynthesis-orbitcontrols.js"></script>');
+    expect(photosynthesis.length).toBeLessThan(200000);
+    expect(read('public/assets/vendor/photosynthesis-three-r147.min.js')).toContain('WebGLRenderer');
+    expect(read('public/assets/vendor/photosynthesis-orbitcontrols.js')).toContain('OrbitControls');
+  });
 });
