@@ -42,6 +42,12 @@ describe('Kid 12 teacher Drive resources', () => {
     for (const material of added) {
       const pdf = readFileSync(`public/${material.printPdf!.slice(2)}`);
       expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+      // Every Kid 12 print PDF carries the Aii school logo in its top
+      // header (owner, 2026-12-18: the PDF versions were missing it).
+      // The four originals embed it natively; the eight generated
+      // worksheets embed it on page 1 — either way an image XObject
+      // must be present in the raw file.
+      expect(pdf.includes('/Subtype /Image')).toBe(true);
     }
   });
 });
