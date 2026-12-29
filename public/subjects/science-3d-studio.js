@@ -144,18 +144,22 @@
     var emissive = clamp(typeof opts.emissive === 'number' ? opts.emissive : 1.5, 0, 4);
     var wireframe = !!opts.wireframe;
 
-    var primaryMat = new THREE.MeshStandardMaterial({
+    var primaryMat = new THREE.MeshPhysicalMaterial({
       color: pal.primary,
       roughness: roughness,
       metalness: metalness,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.35,
       wireframe: wireframe
     });
     primaryMat.userData = { role: 'primary' };
 
-    var secondaryMat = new THREE.MeshStandardMaterial({
+    var secondaryMat = new THREE.MeshPhysicalMaterial({
       color: pal.secondary,
       roughness: clamp(roughness + 0.1, 0, 1),
       metalness: clamp(metalness - 0.2, 0, 1),
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.45,
       wireframe: wireframe
     });
     secondaryMat.userData = { role: 'secondary' };
@@ -668,8 +672,12 @@
       emissive: 1.5,
       wireframe: false,
       autoRotate: !reducedMotion,
-      expanded: false
+      expanded: false,
+      fx: true
     };
+    try {
+      if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches) state.fx = false;
+    } catch (_) { state.fx = true; }
 
     var toastTimer = null;
     function showToast(msg) {
@@ -701,6 +709,11 @@
       if (rotBtn) {
         rotBtn.setAttribute('aria-pressed', String(state.autoRotate));
         rotBtn.classList.toggle('is-on', state.autoRotate);
+      }
+      var fxBtn = rootEl.querySelector('#studio-toggle-fx');
+      if (fxBtn) {
+        fxBtn.setAttribute('aria-pressed', String(state.fx));
+        fxBtn.classList.toggle('is-on', state.fx);
       }
       rootEl.querySelectorAll('.studio-model-btn').forEach(function (b) {
         var on = b.getAttribute('data-model') === state.model;
@@ -798,6 +811,198 @@
     ring.position.y = -2.24;
     scene.add(ring);
 
+    /* ============ VISUAL ENHANCEMENTS (rendering only, sim untouched) ============ */
+    /* PMREM environment lighting per preset + procedural PBR relief + clear-coat
+       bodies + pedestal planar reflection + emissive bloom, matching the flagship
+       lab upgrade. Everything is generated procedurally at runtime so the page
+       stays fully offline; if anything fails to build, enh.ok stays false and the
+       plain renderer.render path is used, so the studio always works. The Visual
+       FX switch gates the per-frame post-processing (bloom + reflection). */
+    var enh = { ok: false, active: true, renderCall: null, resize: null,
+                refreshEnvironment: null, applyRelief: null, setActive: null };
+    (function initStudioEnhancements() {
+      try {
+        var q = 0.6;
+        enh.active = state.fx;
+
+        /* --- environment: procedural studio interior -> PMREM IBL --- */
+        var envRT = null;
+        function buildEnvironment(cfg) {
+          if (envRT) { envRT.dispose(); envRT = null; }
+          var es = new THREE.Scene();
+          var shellMat = new THREE.MeshBasicMaterial({ color: cfg.bg, side: THREE.BackSide });
+          shellMat.color.multiplyScalar(0.9);
+          es.add(new THREE.Mesh(new THREE.BoxGeometry(40, 18, 40), shellMat));
+          var floorBand = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshBasicMaterial({ color: cfg.diskColor }));
+          floorBand.rotation.x = -Math.PI / 2; floorBand.position.y = -8.9; es.add(floorBand);
+          var panelMat = new THREE.MeshBasicMaterial({ color: cfg.keyColor }); panelMat.color.multiplyScalar(2.3);
+          var fillMat = new THREE.MeshBasicMaterial({ color: cfg.fillColor }); fillMat.color.multiplyScalar(1.9);
+          var rimMat = new THREE.MeshBasicMaterial({ color: cfg.rimColor }); rimMat.color.multiplyScalar(2.0);
+          for (var ex = -8; ex <= 8; ex += 8) {
+            for (var ez = -8; ez <= 8; ez += 8) {
+              var strip = new THREE.Mesh(new THREE.BoxGeometry(7, 0.2, 2.4), panelMat);
+              strip.position.set(ex, 8.8, ez); es.add(strip);
+            }
+          }
+          var fillPanel = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), fillMat);
+          fillPanel.position.set(-19.9, 0, -4); fillPanel.rotation.y = Math.PI / 2; es.add(fillPanel);
+          var rimPanel = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), rimMat);
+          rimPanel.position.set(0, 2, -19.9); es.add(rimPanel);
+          if (cfg.showDisk) {
+            var halo = new THREE.Mesh(new THREE.RingGeometry(5, 7, 40), new THREE.MeshBasicMaterial({ color: cfg.ringColor }));
+            halo.rotation.x = -Math.PI / 2; halo.position.y = -8.8; es.add(halo);
+          }
+          var pmrem = new THREE.PMREMGenerator(renderer);
+          envRT = pmrem.fromScene(es, 0.03);
+          pmrem.dispose();
+          scene.environment = envRT.texture;
+          scene.traverse(function (object) {
+            if (!object.material) return;
+            var mats = Array.isArray(object.material) ? object.material : [object.material];
+            mats.forEach(function (m) {
+              if ((m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && !m.envMap) { m.envMapIntensity = 0.5; m.needsUpdate = true; }
+            });
+          });
+        }
+
+        /* --- PBR relief: procedural brushed-metal micro surface --- */
+        var brushedTex = null;
+        function buildBrushedTexture() {
+          var c = document.createElement('canvas'); c.width = 256; c.height = 256;
+          var x = c.getContext('2d');
+          x.fillStyle = '#808080'; x.fillRect(0, 0, 256, 256);
+          for (var i = 0; i < 900; i++) {
+            var y = Math.random() * 256;
+            var shade = Math.floor(88 + Math.random() * 80);
+            x.strokeStyle = 'rgba(' + shade + ',' + shade + ',' + shade + ',0.5)';
+            x.lineWidth = 0.6 + Math.random() * 1.6;
+            x.beginPath(); x.moveTo(-4, y); x.lineTo(260, y + (Math.random() - 0.5) * 3); x.stroke();
+          }
+          for (var j = 0; j < 140; j++) {
+            var px = Math.random() * 256, py = Math.random() * 256;
+            x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.3)';
+            x.fillRect(px, py, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5);
+          }
+          var t = new THREE.CanvasTexture(c);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
+          return t;
+        }
+        enh.applyRelief = function (materialSet) {
+          if (!materialSet) return;
+          if (!brushedTex) brushedTex = buildBrushedTexture();
+          [materialSet.primaryMat, materialSet.secondaryMat].forEach(function (m) {
+            if (!m || m.bumpMap) return;
+            m.bumpMap = brushedTex;
+            m.bumpScale = 0.02;
+            m.needsUpdate = true;
+          });
+        };
+
+        /* --- planar reflection on the pedestal disk top (fixed plane y=-2.2) --- */
+        var updateReflection = null, reflRT = null;
+        if (disk && diskMat) {
+          var PLANE_Y = -2.2;
+          reflRT = new THREE.WebGLRenderTarget(64, 64);
+          var virtualCamera = new THREE.PerspectiveCamera();
+          var textureMatrix = new THREE.Matrix4();
+          var rinv = new THREE.Matrix4(), rrot = new THREE.Matrix4();
+          var rlk = new THREE.Vector3(0, 0, -1), rtg = new THREE.Vector3(), rv = new THREE.Vector3();
+          var planePoint = new THREE.Vector3(0, PLANE_Y, 0), planeNormal = new THREE.Vector3(0, 1, 0);
+          updateReflection = function (cam) {
+            if (!disk.visible) return;
+            cam.updateMatrixWorld();
+            rv.subVectors(planePoint, cam.position);
+            if (rv.dot(planeNormal) > 0) return; /* camera below the pedestal plane */
+            virtualCamera.position.set(cam.position.x, 2 * PLANE_Y - cam.position.y, cam.position.z);
+            rrot.extractRotation(cam.matrixWorld);
+            rlk.set(0, 0, -1).applyMatrix4(rrot).add(cam.position);
+            rtg.subVectors(planePoint, rlk).reflect(planeNormal).negate().add(planePoint);
+            virtualCamera.up.set(0, 1, 0).applyMatrix4(rrot).reflect(planeNormal);
+            virtualCamera.lookAt(rtg);
+            virtualCamera.near = cam.near; virtualCamera.far = cam.far;
+            virtualCamera.updateMatrixWorld();
+            virtualCamera.projectionMatrix.copy(cam.projectionMatrix);
+            if (rinv.invert) { rinv.copy(virtualCamera.matrixWorld).invert(); } else { rinv.getInverse(virtualCamera.matrixWorld); }
+            virtualCamera.matrixWorldInverse.copy(rinv);
+            textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+            textureMatrix.multiply(virtualCamera.projectionMatrix);
+            textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+            textureMatrix.multiply(disk.matrixWorld);
+            disk.visible = false;
+            renderer.setRenderTarget(reflRT);
+            renderer.render(scene, virtualCamera);
+            renderer.setRenderTarget(null);
+            disk.visible = true;
+          };
+          var fu = { reflMap: { value: reflRT.texture }, reflTexMatrix: { value: textureMatrix }, reflStrength: { value: 0.22 } };
+          diskMat.onBeforeCompile = function (sh) {
+            sh.uniforms.reflMap = fu.reflMap; sh.uniforms.reflTexMatrix = fu.reflTexMatrix; sh.uniforms.reflStrength = fu.reflStrength;
+            sh.vertexShader = sh.vertexShader
+              .replace('#include <common>', '#include <common>\nuniform mat4 reflTexMatrix;\nvarying vec4 vReflUv;')
+              .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReflUv = reflTexMatrix * vec4( transformed, 1.0 );');
+            sh.fragmentShader = sh.fragmentShader
+              .replace('#include <common>', '#include <common>\nuniform sampler2D reflMap;\nuniform float reflStrength;\nvarying vec4 vReflUv;')
+              .replace('#include <map_fragment>', '#include <map_fragment>\nfloat rOK = step( 0.0001, vReflUv.w );\nvec2 rUV = vReflUv.xy / max( vReflUv.w, 0.0001 );\nvec3 rCol = texture2D( reflMap, rUV ).rgb;\ndiffuseColor.rgb = mix( diffuseColor.rgb, rCol, reflStrength * rOK );');
+          };
+          diskMat.needsUpdate = true;
+        }
+
+        /* --- emissive bloom: compact bright-pass + separable gaussian chain --- */
+        var rtScene = new THREE.WebGLRenderTarget(64, 64);
+        rtScene.texture.encoding = THREE.sRGBEncoding;
+        var rtA = new THREE.WebGLRenderTarget(64, 64), rtB = new THREE.WebGLRenderTarget(64, 64), rtC = new THREE.WebGLRenderTarget(64, 64);
+        var quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+        var qMat = new THREE.ShaderMaterial({
+          uniforms: { mode: { value: 0 }, src: { value: null }, bloomTex: { value: null }, strength: { value: 0.5 }, threshold: { value: 0.78 }, texel: { value: new THREE.Vector2(1 / 256, 1 / 256) } },
+          vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+          fragmentShader: [
+            'varying vec2 vUv;uniform sampler2D src;uniform sampler2D bloomTex;uniform float strength;uniform float threshold;uniform vec2 texel;uniform float mode;',
+            'void main(){',
+            ' if(mode<0.5){vec4 c=texture2D(src,vUv);float l=dot(c.rgb,vec3(0.299,0.587,0.114));vec3 b=max(c.rgb*max(l-threshold,0.0)/max(l,0.0001),vec3(0.0));gl_FragColor=vec4(b,1.0);}',
+            ' else if(mode<1.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(3.2307,0.0)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(3.2307,0.0)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+            ' else if(mode<2.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(0.0,3.2307)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(0.0,3.2307)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+            ' else{vec3 c=texture2D(src,vUv).rgb;vec3 b=texture2D(bloomTex,vUv).rgb;gl_FragColor=vec4(c+b*strength,1.0);}',
+            '}'
+          ].join('\n'),
+          depthTest: false, depthWrite: false
+        });
+        var quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), qMat);
+        quad.frustumCulled = false; quadScene.add(quad);
+        function renderQuad(rt) { renderer.setRenderTarget(rt); renderer.render(quadScene, quadCam); renderer.setRenderTarget(null); }
+
+        enh.renderCall = function (sc, cam) {
+          if (!enh.ok || !enh.active) { renderer.render(sc, cam); return; }
+          if (updateReflection && sc === scene) updateReflection(cam);
+          renderer.setRenderTarget(rtScene); renderer.render(sc, cam); renderer.setRenderTarget(null);
+          qMat.uniforms.texel.value.set(1 / rtA.width, 1 / rtA.height);
+          qMat.uniforms.src.value = rtScene.texture; qMat.uniforms.mode.value = 0; renderQuad(rtA);
+          qMat.uniforms.src.value = rtA.texture; qMat.uniforms.mode.value = 1; renderQuad(rtB);
+          qMat.uniforms.src.value = rtB.texture; qMat.uniforms.mode.value = 2; renderQuad(rtA);
+          qMat.uniforms.src.value = rtA.texture; qMat.uniforms.mode.value = 1; renderQuad(rtC);
+          qMat.uniforms.src.value = rtC.texture; qMat.uniforms.mode.value = 2; renderQuad(rtB);
+          qMat.uniforms.mode.value = 3; qMat.uniforms.src.value = rtScene.texture; qMat.uniforms.bloomTex.value = rtB.texture;
+          renderQuad(null);
+        };
+        enh.resize = function () {
+          if (!renderer || !renderer.domElement) return;
+          var bw = Math.max(64, Math.floor(renderer.domElement.width * q));
+          var bh = Math.max(64, Math.floor(renderer.domElement.height * q));
+          rtScene.setSize(bw, bh);
+          var hw = Math.max(32, Math.floor(bw / 2)), hh = Math.max(32, Math.floor(bh / 2));
+          rtA.setSize(hw, hh); rtB.setSize(hw, hh); rtC.setSize(hw, hh);
+          if (reflRT) reflRT.setSize(Math.max(64, Math.floor(bw * 0.6)), Math.max(64, Math.floor(bh * 0.6)));
+        };
+        enh.refreshEnvironment = function (cfg) { buildEnvironment(cfg || ENVIRONMENTS[state.env] || ENVIRONMENTS.studio); };
+        enh.setActive = function (on) { enh.active = !!on; };
+
+        enh.ok = true;
+        enh.resize();
+      } catch (err) {
+        enh.ok = false; enh.renderCall = null; enh.resize = null;
+        if (root.console && root.console.warn) root.console.warn('Studio visual enhancements disabled:', err);
+      }
+    })();
+
     function applyEnvironment(envKey) {
       var cfg = ENVIRONMENTS[envKey] || ENVIRONMENTS.studio;
       state.env = envKey;
@@ -817,6 +1022,7 @@
       groundGrid.visible = cfg.showGrid;
       disk.visible = cfg.showDisk;
       ring.visible = cfg.showDisk;
+      if (enh.ok && enh.refreshEnvironment) enh.refreshEnvironment(cfg);
       syncToggleButtons();
     }
     applyEnvironment(state.env);
@@ -838,6 +1044,7 @@
       });
       activeBuild.group.rotation.y = prevRotY;
       scene.add(activeBuild.group);
+      if (enh.ok && enh.applyRelief) enh.applyRelief(activeBuild.materials);
 
       var stats = measureMeshStats(activeBuild.group);
       if (polyEl) polyEl.textContent = 'Polys: ' + stats.triangles.toLocaleString();
@@ -853,6 +1060,7 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      if (enh.ok && enh.resize) enh.resize();
     }
     resize();
 
@@ -979,6 +1187,16 @@
       rotBtn.addEventListener('click', function () {
         state.autoRotate = !state.autoRotate;
         syncToggleButtons();
+      });
+    }
+
+    var fxBtn = rootEl.querySelector('#studio-toggle-fx');
+    if (fxBtn) {
+      fxBtn.addEventListener('click', function () {
+        state.fx = !state.fx;
+        if (enh.ok && enh.setActive) enh.setActive(state.fx);
+        syncToggleButtons();
+        showToast('Visual FX: ' + (state.fx ? 'On' : 'Off'));
       });
     }
 
@@ -1125,7 +1343,8 @@
         }
       }
 
-      renderer.render(scene, camera);
+      if (enh.ok && enh.active && enh.renderCall) enh.renderCall(scene, camera);
+      else renderer.render(scene, camera);
     }
 
     root.requestAnimationFrame(animate);

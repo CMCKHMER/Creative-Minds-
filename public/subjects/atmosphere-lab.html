@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Creative Minds — Earth's Atmosphere | G4.2 Atmospheric Realism</title>
+<style>
+:root{
+  --ink:#eaf3fb; --dim:#93a9c0; --faint:#5b7089;
+  --panel:rgba(8,15,28,.88); --panel2:rgba(12,22,40,.92); --line:#1d3050;
+  --cyan:#59d8ff; --amber:#ffc14d; --green:#5fffb0; --rose:#ff8a6b;
+  --tropo:#46c8ff; --strato:#ffc14d; --meso:#7d8dff; --thermo:#ff9457; --exo:#cdd8ff;
+  --disp:'Chakra Petch',sans-serif; --body:'Atkinson Hyperlegible',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#030710;color:var(--ink);font-family:var(--body)}
+#scene{position:fixed;inset:0;display:block;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(2,5,12,.55) 100%),
+             linear-gradient(180deg,rgba(3,7,16,.65),transparent 18%,transparent 80%,rgba(3,7,16,.7));}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(60% 60% at 50% 55%,rgba(210,230,255,.9),transparent 70%);opacity:0;transition:opacity .12s}
+button{font-family:var(--disp);color:var(--ink);background:none;border:none;cursor:pointer}
+h1,h2,h3,.disp{font-family:var(--disp)}
+::selection{background:rgba(89,216,255,.3)}
+
+/* ---------- Header ---------- */
+#hdr{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:flex-start;justify-content:space-between;padding:18px 22px 0;pointer-events:none}
+#hdr .brand{pointer-events:auto;display:flex;gap:14px;align-items:center}
+#hdr .logo{width:46px;height:46px;border-radius:50%;flex:none;position:relative;
+  background:radial-gradient(circle at 32% 30%,#7fd4ff 0%,#2f7fd6 34%,#0c3a75 68%,#041a3a 100%);
+  box-shadow:0 0 0 1px rgba(89,216,255,.35),0 0 24px rgba(64,150,255,.5),inset -6px -6px 14px rgba(0,0,20,.6);
+  animation:spinGlow 14s linear infinite}
+#hdr .logo::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(120,200,255,.35);filter:blur(.5px)}
+@keyframes spinGlow{0%,100%{box-shadow:0 0 0 1px rgba(89,216,255,.35),0 0 24px rgba(64,150,255,.5),inset -6px -6px 14px rgba(0,0,20,.6)}50%{box-shadow:0 0 0 1px rgba(89,216,255,.5),0 0 38px rgba(64,150,255,.75),inset -6px -6px 14px rgba(0,0,20,.6)}}
+#hdr .eyebrow{font-family:var(--disp);font-size:10px;letter-spacing:.34em;color:var(--cyan);text-transform:uppercase}
+#hdr h1{font-size:clamp(18px,2.4vw,26px);font-weight:700;letter-spacing:.04em;line-height:1.05}
+#hdr h1 small{display:block;font-size:10px;font-weight:500;letter-spacing:.22em;color:var(--dim);margin-top:3px;text-transform:uppercase}
+#hdr .tools{pointer-events:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tool{font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:8px 13px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--dim);transition:all .22s}
+.tool:hover{color:var(--ink);border-color:var(--cyan);box-shadow:0 0 14px rgba(89,216,255,.25);transform:translateY(-1px)}
+.tool.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+
+/* ---------- Mode rail ---------- */
+#rail{position:fixed;left:18px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:6px;width:210px}
+.mode-btn{display:grid;grid-template-columns:30px 1fr;gap:0 10px;align-items:center;text-align:left;padding:9px 12px;border:1px solid transparent;border-left:2px solid var(--line);border-radius:0 8px 8px 0;background:linear-gradient(90deg,rgba(8,15,28,.75),rgba(8,15,28,.25));transition:all .25s;position:relative;overflow:hidden}
+.mode-btn .num{font-family:var(--disp);font-size:15px;font-weight:700;color:var(--faint);grid-row:span 2;transition:color .25s}
+.mode-btn .lbl{font-family:var(--disp);font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.mode-btn .sub{font-size:10.5px;color:var(--faint);letter-spacing:.03em}
+.mode-btn:hover{transform:translateX(4px);border-left-color:var(--acc,var(--cyan));background:linear-gradient(90deg,rgba(12,24,44,.9),rgba(8,15,28,.3))}
+.mode-btn:hover .num{color:var(--acc,var(--cyan))}
+.mode-btn.active{border-left-color:var(--acc,var(--cyan));background:linear-gradient(90deg,rgba(16,32,58,.95),rgba(8,15,28,.4));box-shadow:0 0 22px -6px var(--acc,var(--cyan))}
+.mode-btn.active .num{color:var(--acc,var(--cyan))}
+.mode-btn.active::after{content:"";position:absolute;right:10px;top:50%;width:6px;height:6px;border-radius:50%;background:var(--acc,var(--cyan));transform:translateY(-50%);box-shadow:0 0 8px var(--acc,var(--cyan));animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------- Info panel ---------- */
+#infoPanel{position:fixed;right:18px;top:92px;bottom:24px;width:min(348px,88vw);z-index:21;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;overflow-y:auto;transform:translateX(120%);transition:transform .5s cubic-bezier(.2,.9,.25,1);backdrop-filter:blur(8px)}
+#infoPanel.open{transform:translateX(0)}
+#infoPanel::-webkit-scrollbar{width:4px}
+#infoPanel::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+#infoChip{display:inline-block;font-family:var(--disp);font-size:10px;letter-spacing:.28em;text-transform:uppercase;padding:4px 10px;border-radius:4px;background:rgba(89,216,255,.12);color:var(--cyan);border:1px solid rgba(89,216,255,.3);margin-bottom:10px}
+#infoTitle{font-size:23px;font-weight:700;line-height:1.1;letter-spacing:.02em;margin-bottom:4px}
+#infoMeta{font-size:12px;color:var(--dim);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#infoBody{font-size:14px;line-height:1.55;color:#c9d8e8}
+#infoBody p{margin-bottom:10px}
+#infoBody ul{list-style:none;margin:12px 0}
+#infoBody li{padding:8px 0 8px 22px;position:relative;border-bottom:1px dashed rgba(29,48,80,.6);font-size:13.5px}
+#infoBody li::before{content:"▸";position:absolute;left:4px;color:var(--cyan)}
+.trybox{margin-top:14px;padding:12px 14px;border-radius:8px;background:rgba(95,255,176,.07);border:1px solid rgba(95,255,176,.25);font-size:13px}
+.trybox b{font-family:var(--disp);font-size:10px;letter-spacing:.24em;color:var(--green);display:block;margin-bottom:4px}
+.note{margin-top:12px;font-size:11.5px;color:var(--faint);font-style:italic}
+#infoClose{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:6px;border:1px solid var(--line);color:var(--dim);font-size:14px;transition:all .2s}
+#infoClose:hover{color:var(--ink);border-color:var(--rose);transform:rotate(90deg)}
+
+/* ---------- Journey dashboard ---------- */
+#journeyBar{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:22;width:min(820px,94vw);background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:16px 20px;transition:transform .55s cubic-bezier(.2,.9,.25,1);backdrop-filter:blur(10px)}
+#journeyBar.open{transform:translate(-50%,0)}
+.jb-top{display:flex;gap:18px;align-items:center}
+#skyWin{width:74px;height:74px;flex:none;border-radius:50%;border:2px solid var(--line);box-shadow:inset 0 0 18px rgba(0,0,0,.6),0 0 16px rgba(89,216,255,.15);background:linear-gradient(#8ecbff,#5fa8e8);transition:background .4s;position:relative}
+#skyWin::after{content:"VIEW FROM CAPSULE";position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-family:var(--disp);font-size:7.5px;letter-spacing:.2em;color:var(--faint);white-space:nowrap}
+.readouts{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.rd{background:rgba(4,9,20,.6);border:1px solid var(--line);border-radius:8px;padding:7px 9px;transition:border-color .3s}
+.rd:hover{border-color:var(--cyan)}
+.rd .k{font-family:var(--disp);font-size:8.5px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+.rd .v{font-family:var(--disp);font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rd .v.layer-v{font-size:12.5px}
+.rd.hot .v{color:var(--amber)}
+.jb-slide{margin-top:14px;position:relative}
+#bandBar{height:6px;border-radius:3px;margin-bottom:8px;position:relative;
+  background:linear-gradient(90deg,var(--tropo) 0 9.1%,var(--strato) 9.1% 15.1%,var(--meso) 15.1% 18.2%,var(--thermo) 18.2% 36.6%,var(--exo) 36.6% 100%);opacity:.85}
+#bandBar .tick{position:absolute;top:-3px;width:1px;height:12px;background:rgba(3,7,16,.8)}
+#altSlider{width:100%;appearance:none;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--cyan),rgba(89,216,255,.15));outline:none;cursor:pointer}
+#altSlider::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:#eaf6ff;border:3px solid var(--cyan);box-shadow:0 0 14px rgba(89,216,255,.8);transition:transform .15s;cursor:grab}
+#altSlider::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.jb-btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.jbtn{font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:8px 15px;border-radius:6px;border:1px solid var(--line);background:rgba(4,9,20,.5);color:var(--dim);transition:all .2s}
+.jbtn:hover{color:var(--ink);border-color:var(--cyan);transform:translateY(-1px)}
+.jbtn.primary{background:var(--cyan);color:#04121f;border-color:var(--cyan);font-weight:700}
+.jbtn.primary:hover{box-shadow:0 0 18px rgba(89,216,255,.5)}
+.jbtn.jump{padding:6px 10px;font-size:10px}
+.jb-note{margin-top:10px;font-size:10.5px;color:var(--faint);font-style:italic}
+
+/* ---------- Lab controls ---------- */
+#labPanel{position:fixed;left:246px;bottom:18px;z-index:21;width:min(320px,calc(100vw - 280px));background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:none;backdrop-filter:blur(8px)}
+#labPanel.open{display:block;animation:rise .5s cubic-bezier(.2,.9,.25,1)}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.lab-title{font-family:var(--disp);font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--amber);margin-bottom:12px}
+.ctl{margin-bottom:12px}
+.ctl label{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:5px}
+.ctl label output{font-family:var(--disp);font-weight:700;color:var(--ink)}
+.ctl input[type=range]{width:100%;appearance:none;height:3px;border-radius:2px;background:rgba(89,216,255,.25);outline:none}
+.ctl input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px rgba(255,193,77,.7);cursor:grab}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;border-radius:20px;border:1px solid var(--line);color:var(--dim);transition:all .2s}
+.chip:hover{border-color:var(--cyan);color:var(--ink)}
+.chip.on{background:rgba(89,216,255,.16);border-color:var(--cyan);color:var(--cyan)}
+.lab-caption{font-size:12.5px;line-height:1.5;color:#b9cbdd;min-height:36px;border-top:1px dashed var(--line);padding-top:9px;margin-top:6px}
+.lab-model{margin-top:8px;font-size:10px;color:var(--faint);font-style:italic}
+.meter{height:10px;border-radius:5px;background:rgba(4,9,20,.7);border:1px solid var(--line);overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#ffd257,#ff7a4d);transition:width .3s;box-shadow:0 0 10px rgba(255,150,60,.6)}
+.toggle-row{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:6px;cursor:pointer;transition:background .2s;font-size:13px}
+.toggle-row:hover{background:rgba(89,216,255,.06)}
+.toggle-row .sw{width:32px;height:18px;border-radius:10px;background:#12203a;border:1px solid var(--line);position:relative;transition:all .25s;flex:none}
+.toggle-row .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--faint);transition:all .25s}
+.toggle-row.on .sw{background:rgba(95,255,176,.2);border-color:var(--green)}
+.toggle-row.on .sw::after{left:16px;background:var(--green);box-shadow:0 0 8px var(--green)}
+.sat-row{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;font-size:12.5px;transition:all .2s;color:#c9d8e8}
+.sat-row:hover{border-color:var(--exo);transform:translateX(3px)}
+.sat-row small{color:var(--faint);font-family:var(--disp);font-size:10px}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;top:86px;left:50%;transform:translate(-50%,-16px);z-index:30;background:var(--panel2);border:1px solid var(--cyan);border-radius:8px;padding:10px 20px;font-family:var(--disp);font-size:12px;letter-spacing:.08em;color:var(--ink);opacity:0;pointer-events:none;transition:all .4s;box-shadow:0 0 24px rgba(89,216,255,.25);max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast b{color:var(--cyan)}
+
+/* ---------- Intro ---------- */
+#intro{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;padding:5vh 5vw;background:radial-gradient(140% 120% at 78% 30%,rgba(10,25,55,.35),rgba(3,7,16,.82) 70%);transition:opacity .9s,visibility .9s}
+#intro.gone{opacity:0;visibility:hidden}
+.intro-card{max-width:560px;border-left:3px solid var(--cyan);padding:8px 0 8px 28px;animation:cardIn 1s cubic-bezier(.2,.9,.25,1)}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.intro-card .eyebrow{font-family:var(--disp);font-size:11px;letter-spacing:.4em;color:var(--cyan);text-transform:uppercase;margin-bottom:12px}
+.intro-card h2{font-size:clamp(34px,6vw,58px);font-weight:700;line-height:.98;letter-spacing:.01em;text-transform:uppercase}
+.intro-card h2 span{color:var(--cyan);text-shadow:0 0 26px rgba(89,216,255,.5)}
+.intro-card p{margin:16px 0 22px;font-size:15.5px;line-height:1.6;color:#b9cbdd;max-width:480px}
+.intro-meta{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:24px}
+.intro-meta div{font-size:11px;color:var(--faint);letter-spacing:.06em}
+.intro-meta b{display:block;font-family:var(--disp);font-size:17px;color:var(--ink);letter-spacing:.04em}
+#introStart{font-size:13px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;padding:15px 34px;background:var(--cyan);color:#04121f;border-radius:4px;position:relative;overflow:hidden;transition:all .25s}
+#introStart:hover{box-shadow:0 0 30px rgba(89,216,255,.6);transform:translateY(-2px)}
+#introStart::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 2.6s infinite}
+@keyframes sheen{to{left:130%}}
+.intro-foot{position:absolute;right:5vw;bottom:5vh;font-size:10px;letter-spacing:.28em;color:var(--faint);text-transform:uppercase;text-align:right;line-height:2}
+
+#fallback{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:#030710;text-align:center;padding:30px;font-size:15px;line-height:1.7}
+
+@media (max-width:900px){
+  #rail{left:0;right:0;top:auto;bottom:0;transform:none;flex-direction:row;width:100%;overflow-x:auto;padding:8px;gap:6px;background:linear-gradient(0deg,rgba(3,7,16,.92),transparent);scrollbar-width:none}
+  #rail::-webkit-scrollbar{display:none}
+  .mode-btn{grid-template-columns:auto;flex:none;border-left:none;border-bottom:2px solid var(--line);border-radius:8px 8px 0 0}
+  .mode-btn .num,.mode-btn .sub{display:none}
+  .mode-btn.active::after{right:auto;left:50%;top:auto;bottom:4px;transform:translateX(-50%)}
+  #infoPanel{top:auto;left:10px;right:10px;bottom:64px;width:auto;max-height:46vh;transform:translateY(130%)}
+  #infoPanel.open{transform:translateY(0)}
+  #journeyBar{bottom:70px}
+  .readouts{grid-template-columns:repeat(3,1fr)}
+  #labPanel{left:10px;right:10px;width:auto;bottom:70px;max-height:38vh;overflow-y:auto}
+  #hdr h1{font-size:16px}
+  #skyWin{width:56px;height:56px}
+}
+
+/* G3: guided missions, independent of the existing science modes */
+#g3Panel{position:fixed;z-index:26;left:50%;bottom:20px;transform:translateX(-50%);width:min(490px,calc(100vw - 28px));max-height:65vh;overflow:auto;padding:18px 20px;background:rgba(7,17,34,.96);border:1px solid rgba(89,216,255,.42);border-radius:14px;box-shadow:0 15px 55px #000a;backdrop-filter:blur(14px)}
+#g3Panel[hidden]{display:none}#g3Panel h2{font-size:18px;margin:7px 0;color:#eaf3fb}#g3Panel p{font-size:13px;line-height:1.5;color:#c4d6e8;margin:9px 0}#g3Panel .g3Top{display:flex;align-items:center;justify-content:space-between;gap:10px}#g3Panel .g3Tag{font:700 10px var(--disp);color:var(--cyan);letter-spacing:.15em}#g3Panel .g3Options{display:grid;gap:7px;margin:12px 0}#g3Panel .g3Options button{border:1px solid #294360;border-radius:8px;text-align:left;padding:10px 12px;font-size:12px;background:#102139}#g3Panel .g3Options button:hover,#g3Panel .g3Options button:focus-visible{border-color:var(--cyan);outline:2px solid transparent}#g3Panel .g3Options button.correct{border-color:#5fffb0;background:#153b34}#g3Panel .g3Options button.wrong{border-color:#ff8a6b;background:#41262c}#g3Panel .g3Actions{display:flex;gap:8px;justify-content:space-between;align-items:center}#g3Panel .g3Actions button,#g3Close{border:1px solid #34506b;border-radius:6px;padding:8px 12px;font-size:11px}#g3Feedback{min-height:22px;color:#a7f4cc;font-size:12px}#g3Progress{height:5px;border-radius:4px;background:#1b3550;margin-top:10px;overflow:hidden}#g3Fill{height:100%;width:0;background:#5fffb0;transition:width .3s}
+#g3Panel .g3Level{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:12px 0;font-size:13px;color:#c4d6e8}#g3Level{background:#122c47;color:#fff;border:1px solid #55bfe7;border-radius:7px;padding:9px;font-size:12px;max-width:65%}#g3Panel .g3Options button{font-size:15px;min-height:48px}#g3Panel .g3Actions button{min-height:40px}
+@media(max-width:900px){#g3Panel{bottom:70px;max-height:53vh}}@media(max-width:550px){#g3Panel{padding:12px}#g3Panel h2{font-size:15px}}
+
+/* Integrated worksheet drawer */
+#worksheetOverlay[hidden]{display:none}#worksheetOverlay{position:fixed;inset:0;z-index:65;background:rgba(2,8,18,.84);padding:18px;display:flex;align-items:center;justify-content:center}
+#worksheetShell{width:min(1100px,100%);height:min(90vh,900px);background:#eaf3f8;border:1px solid #4ac9ee;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 80px #000b}
+#worksheetTop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:#0a243c;color:white;font:700 13px var(--disp)}#worksheetTop button{background:#133c5c;border:1px solid #68cfee;border-radius:7px;padding:8px 13px;color:white}
+#worksheetFrame{flex:1;width:100%;border:0;background:white}#worksheetTop button:focus-visible{outline:2px solid #ffc14d;outline-offset:2px}
+@media(max-width:650px){#worksheetOverlay{padding:5px}#worksheetShell{height:95vh}#worksheetTop{font-size:11px}}
+
+#graphicsPanel[hidden]{display:none}#graphicsPanel{position:fixed;z-index:29;right:18px;top:165px;width:min(290px,calc(100vw - 36px));background:rgba(6,18,36,.96);border:1px solid #3a7998;border-radius:12px;padding:16px;box-shadow:0 15px 40px #000a;color:#eaf3fb}#graphicsPanel label{display:flex;justify-content:space-between;gap:10px;margin:12px 0 5px;font-size:12px}#graphicsPanel input{width:100%;accent-color:#59d8ff}#graphicsPanel p{font-size:11px;color:#a7bdd1;line-height:1.4}#graphicsPanel button{border:1px solid #4f90aa;border-radius:5px;padding:7px 10px}
+
+#layerView{width:100%;padding:9px;border:1px solid #4f90aa;border-radius:7px;background:#102a44;color:#eaf3fb;font:12px var(--body)}
+.layer-help{font-size:11px;color:#afc7d8;margin:9px 0;line-height:1.4}.layer-key{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.layer-key span{border-left:3px solid var(--lc);background:#132a43;padding:5px 6px;font-size:9px;color:#eaf3fb}
+#layerIndicator{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 14px}#layerIndicator span{flex:1;min-width:35px;height:8px;background:var(--lc);opacity:.35;border-radius:4px;box-shadow:0 0 0 1px #ffffff18}#layerIndicator span.active{opacity:1;box-shadow:0 0 10px var(--lc)}
+
+.g42Heading{font:700 10px var(--disp);color:#59d8ff;letter-spacing:.17em;margin:15px 0 8px;padding-bottom:6px;border-bottom:1px solid #31516b}
+#qualityPreset{width:100%;padding:9px;border:1px solid #4f90aa;border-radius:7px;background:#102a44;color:#eaf3fb;font:12px var(--body)}
+
+/* G5 weather investigation - isolated from existing controls */
+#g5WeatherMission{margin-top:15px;padding:13px;border:1px solid #315d75;border-radius:10px;background:rgba(4,20,38,.72)}
+#g5WeatherMission h3{font:700 13px var(--disp);color:#59d8ff;margin:0 0 8px}
+#g5WeatherMission p{font-size:12px;line-height:1.5;color:#d4e6f1;margin:8px 0}
+#g5WeatherMission .g5buttons{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#g5WeatherMission button{border:1px solid #39738c;border-radius:6px;padding:8px 10px;background:#102d45;color:#eaf3fb;font:600 11px var(--disp)}
+#g5WeatherMission button:focus-visible{outline:2px solid #ffc14d;outline-offset:2px}
+#g5WeatherMission button:disabled{opacity:.45;cursor:not-allowed}
+#g5Feedback{min-height:34px;color:#a7f4cc;font-size:12px}
+#g5WeatherMission .g5Progress{height:6px;background:#1b3550;border-radius:5px;overflow:hidden;margin:10px 0}
+#g5ProgressFill{height:100%;width:0;background:#5fffb0;transition:width .3s}
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<!-- HEADER -->
+<header id="hdr">
+  <div class="brand">
+    <div class="logo"></div>
+    <div>
+      <div class="eyebrow">Creative Minds · Science Lab</div>
+      <h1>EARTH'S ATMOSPHERE<small>3D Interactive Exploration</small></h1>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="tool on" id="btnRotate" title="Pause / resume Earth's rotation">⟳ Rotation</button>
+    <button class="tool on" id="btnLabels" title="Show / hide 3D labels">Labels</button>
+    <button class="tool" id="btnGraphics" aria-expanded="false">✦ Graphics</button>
+      <button class="tool" id="btnWorksheet" aria-expanded="false">📝 Worksheets</button>
+      <button class="tool" id="btnGuide" aria-expanded="false">🎓 Guided Missions</button>
+      <button class="tool" id="btnReset" title="Return to orbital view">Reset View</button>
+  </div>
+</header>
+
+<!-- MODE RAIL -->
+<nav id="rail" aria-label="Experience modes">
+  <button class="mode-btn active" data-mode="orbit"    style="--acc:var(--cyan)"><span class="num">01</span><span class="lbl">Orbital View</span><span class="sub">Explore Earth from space</span></button>
+  <button class="mode-btn" data-mode="journey"  style="--acc:var(--green)"><span class="num">02</span><span class="lbl">Journey</span><span class="sub">Rise through the atmosphere</span></button>
+  <button class="mode-btn" data-mode="weather"  style="--acc:var(--tropo)"><span class="num">03</span><span class="lbl">Weather Lab</span><span class="sub">Troposphere · 0–12 km</span></button>
+  <button class="mode-btn" data-mode="ozone"    style="--acc:var(--strato)"><span class="num">04</span><span class="lbl">Ozone Lab</span><span class="sub">Stratosphere · 12–50 km</span></button>
+  <button class="mode-btn" data-mode="meteor"   style="--acc:var(--meso)"><span class="num">05</span><span class="lbl">Meteor Watch</span><span class="sub">Mesosphere · 50–85 km</span></button>
+  <button class="mode-btn" data-mode="aurora"   style="--acc:var(--thermo)"><span class="num">06</span><span class="lbl">Auroras</span><span class="sub">Thermosphere · 85–600 km</span></button>
+  <button class="mode-btn" data-mode="exosphere" style="--acc:var(--exo)"><span class="num">07</span><span class="lbl">Exosphere</span><span class="sub">Edge of space · 600–10,000 km</span></button>
+</nav>
+
+<!-- INFO PANEL -->
+<aside id="infoPanel" aria-live="polite">
+  <button id="infoClose" aria-label="Close">✕</button>
+  <span id="infoChip">ORBIT</span>
+  <h2 id="infoTitle">Planet Earth</h2>
+  <div id="infoMeta"></div><div id="layerIndicator" aria-label="Atmospheric layer indicator"><span style="--lc:#46c8ff"></span><span style="--lc:#ffc14d"></span><span style="--lc:#7d8dff"></span><span style="--lc:#ff9457"></span><span style="--lc:#cdd8ff"></span></div>
+  <div id="infoBody"></div>
+</aside>
+
+<!-- JOURNEY DASHBOARD -->
+<section id="journeyBar" aria-label="Journey dashboard">
+  <div class="jb-top">
+    <div id="skyWin" title="Sky color seen from the capsule"></div>
+    <div class="readouts">
+      <div class="rd"><div class="k">Altitude</div><div class="v" id="rdAlt">0 m</div></div>
+      <div class="rd"><div class="k">Layer</div><div class="v layer-v" id="rdLayer">Troposphere</div></div>
+      <div class="rd"><div class="k">Temperature</div><div class="v" id="rdTemp">15°C</div></div>
+      <div class="rd"><div class="k">Pressure</div><div class="v" id="rdPres">1013 hPa</div></div>
+      <div class="rd"><div class="k">Air Density</div><div class="v" id="rdDens">1.23 kg/m³</div></div>
+      <div class="rd hot"><div class="k">O₂ Availability</div><div class="v" id="rdO2">100%</div></div>
+    </div>
+  </div>
+  <div class="jb-slide">
+    <div id="bandBar">
+      <span class="tick" style="left:9.1%"></span><span class="tick" style="left:15.1%"></span>
+      <span class="tick" style="left:18.2%"></span><span class="tick" style="left:36.6%"></span>
+    </div>
+    <input type="range" id="altSlider" min="0" max="1000" step="0.5" value="0" aria-label="Altitude control">
+  </div>
+  <div class="jb-btns">
+    <button class="jbtn primary" id="btnAscend">▲ Ascend</button>
+    <button class="jbtn" id="btnPauseJ">❚❚ Pause</button>
+    <button class="jbtn" id="btnDescend">▼ Descend</button>
+    <span style="flex:1"></span>
+    <button class="jbtn jump" data-km="6">Tropo</button>
+    <button class="jbtn jump" data-km="25">Strato</button>
+    <button class="jbtn jump" data-km="70">Meso</button>
+    <button class="jbtn jump" data-km="300">Thermo</button>
+    <button class="jbtn jump" data-km="3000">Exo</button>
+  </div>
+  <div class="jb-note">Educational model — temperature, pressure and density values are standard-atmosphere approximations, not live measurements. Layer boundaries vary with latitude, season and solar activity.</div>
+</section>
+
+<!-- LAB CONTROLS -->
+<div id="labPanel">
+  <!-- WEATHER -->
+  <div class="lab-sec" data-sec="weather" style="display:none">
+    <div class="lab-title">Weather Lab · Troposphere</div>
+    <div class="ctl"><label>Temperature <output id="tmpOut">20°C</output></label><input type="range" id="tmpSlider" min="-10" max="45" value="20"></div>
+    <div class="ctl"><label>Humidity <output id="humOut">55%</output></label><input type="range" id="humSlider" min="0" max="100" value="55"></div>
+    <div class="ctl"><label>Wind speed <output id="wndOut">10 km/h</output></label><input type="range" id="wndSlider" min="0" max="100" value="10"></div>
+    <div class="chips">
+      <button class="chip on" data-w="clouds">Clouds</button>
+      <button class="chip" data-w="rain">Rain</button>
+      <button class="chip" data-w="storm">Thunderstorm</button>
+      <button class="chip" data-w="wind">Wind</button>
+      <button class="chip" data-w="cycle">Water Cycle</button>
+    </div>
+    <div class="lab-caption" id="weatherCaption">Warm air lifts water vapor. The vapor cools and condenses into tiny water droplets — a cloud is born.</div>
+    <div class="lab-model">Simplified educational model — real weather involves many more factors.</div>
+
+    <section id="g5WeatherMission" aria-label="Weather investigation challenges">
+      <h3>G5 · Weather Scientist</h3>
+      <p id="g5Title">Experiment 1 of 3</p>
+      <p id="g5Instructions">Use the weather sliders and demonstrations to solve a science challenge.</p>
+      <div class="g5Progress" role="progressbar" aria-label="Experiments completed" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" id="g5Progress"><div id="g5ProgressFill"></div></div>
+      <div class="g5buttons"><button id="g5Check" type="button">Check experiment</button><button id="g5Next" type="button" disabled>Next experiment</button><button id="g5Reset" type="button">Restart</button></div>
+      <p id="g5Feedback" role="status" aria-live="polite"></p>
+      <p class="lab-model">These are simplified classroom challenges. Humidity and temperature alone cannot predict real weather.</p>
+    </section>
+  </div>
+  <!-- OZONE -->
+  <div class="lab-sec" data-sec="ozone" style="display:none">
+    <div class="lab-title">Ozone Lab · Stratosphere</div>
+    <div class="ctl"><label>Ozone concentration <output id="ozOut">70%</output></label><input type="range" id="ozSlider" min="0" max="100" value="70"></div>
+    <div style="font-size:11px;color:var(--dim);letter-spacing:.08em">UV REACHING THE SURFACE</div>
+    <div class="meter"><i id="uvBar" style="width:18%"></i></div>
+    <div class="lab-caption" id="ozCaption">Healthy ozone: most harmful UVB and all UVC is absorbed up here.</div>
+    <div class="lab-model">Educational model. Ozone absorbs most harmful UV — it does not block all ultraviolet light.</div>
+  </div>
+  <!-- METEOR -->
+  <div class="lab-sec" data-sec="meteor" style="display:none">
+    <div class="lab-title">Meteor Watch · Mesosphere</div>
+    <div class="chips">
+      <button class="chip" id="btnReplay">↺ Replay Entry</button>
+      <button class="chip on" id="chkFollow">Camera Follows Meteor</button>
+    </div>
+    <div class="lab-caption">A meteoroid slams into air at tens of kilometres per second. Compression heats the air and the rock glows — that glowing streak is a <b>meteor</b>. Most burn up completely between 50 and 85 km, where air is finally dense enough to slow them.</div>
+  </div>
+  <!-- AURORA -->
+  <div class="lab-sec" data-sec="aurora" style="display:none">
+    <div class="lab-title">Aurora Station · Thermosphere</div>
+    <div class="toggle-row on" data-comp="curtains"><span class="sw"></span>Aurora curtains</div>
+    <div class="toggle-row on" data-comp="field"><span class="sw"></span>Magnetic field lines</div>
+    <div class="toggle-row on" data-comp="particles"><span class="sw"></span>Charged solar particles</div>
+    <div class="lab-caption" id="auroraCaption">Green light: oxygen atoms ~100–250 km. Red: oxygen higher up. Purple/blue: nitrogen. Tap each part above to learn its role.</div>
+  </div>
+  <!-- EXOSPHERE -->
+  <div class="lab-sec" data-sec="exosphere" style="display:none">
+    <div class="lab-title">Exosphere · Edge of Space</div>
+    <div id="satList"></div>
+    <div class="lab-caption">Here air is almost gone — just a few hydrogen and helium atoms, drifting so far apart they rarely collide. Some simply escape into space. The atmosphere has no sharp edge: it fades, gradually, into the void.</div>
+  </div>
+</div>
+
+
+<section id="g3Panel" hidden aria-label="Guided atmosphere missions">
+ <div class="g3Top"><span id="g3Count" class="g3Tag">MISSION 1 OF 5</span><button id="g3Close" type="button" aria-label="Close guided missions">✕ Close</button></div>
+ <div id="g3Progress" role="progressbar" aria-label="Missions completed" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div id="g3Fill"></div></div>
+ <div class="g3Level"><label for="g3Level">Learning level</label><select id="g3Level"><option value="young">🌱 Young Explorers (Easy)</option><option value="standard">🔬 Science Explorers (Original)</option></select></div><h2 id="g3Title"></h2><p id="g3Lesson"></p><p id="g3Question"></p>
+ <div id="g3Options" class="g3Options" role="group" aria-label="Answer choices"></div>
+ <div id="g3Feedback" role="status" aria-live="polite"></div>
+ <div class="g3Actions"><button id="g3Prev" type="button">← Previous</button><span id="g3Score" class="g3Tag"></span><button id="g3Next" type="button">Next →</button></div>
+</section>
+<section id="worksheetOverlay" hidden aria-label="Interactive atmosphere worksheets" role="dialog" aria-modal="true">
+ <div id="worksheetShell"><div id="worksheetTop"><span>CREATIVE MINDS · MISSION WORKSHEETS</span><button id="closeWorksheet" type="button">✕ Return to 3D Earth</button></div>
+ <iframe id="worksheetFrame" title="Atmosphere worksheet activities"></iframe></div>
+</section>
+<section id="graphicsPanel" hidden aria-label="Graphics settings">
+ <div style="display:flex;justify-content:space-between;align-items:center"><strong>VISUAL SETTINGS</strong><button id="graphicsClose" type="button">Close</button></div>
+ <div class="g42Heading">ATMOSPHERE</div>
+ <label for="layerView">Layer visualization</label>
+ <select id="layerView" aria-label="Atmospheric layer visualization"><option value="realistic">Realistic</option><option value="educational">Educational colors</option><option value="xray">X-Ray expanded layers</option></select>
+ <div id="layerViewHelp" class="layer-help">Natural atmospheric glow with subtle boundaries.</div>
+ <div class="layer-key" aria-label="Five atmosphere layers"><span style="--lc:#46c8ff">Tropo</span><span style="--lc:#ffc14d">Strato</span><span style="--lc:#7d8dff">Meso</span><span style="--lc:#ff9457">Thermo</span><span style="--lc:#cdd8ff">Exo</span></div>
+ <label for="atmoStrength">Atmosphere visibility <output id="atmoValue">160%</output></label><input id="atmoStrength" type="range" min="0" max="250" value="160" step="10">
+ <div class="g42Heading">LIGHTING</div>
+ <label for="lightStrength">Light scattering <output id="lightValue">80%</output></label><input id="lightStrength" type="range" min="0" max="180" value="80" step="10">
+ <label for="gradeStrength">Cinematic grade <output id="gradeValue">100%</output></label><input id="gradeStrength" type="range" min="70" max="140" value="100" step="5">
+ <div class="g42Heading">PERFORMANCE</div>
+ <label for="qualityPreset">Graphics quality</label><select id="qualityPreset"><option value="low">Low - older devices</option><option value="medium">Medium</option><option value="high" selected>High</option></select>
+ <p>Light scattering is an artistic approximation, not a physically accurate volumetric simulation. Layer distances remain compressed for learning.</p>
+</section><div id="toast"></div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-card">
+    <div class="eyebrow">Interactive Science Experience</div>
+    <h2>The Thin Blue<br><span>Shield of Life</span></h2>
+    <p>Our atmosphere is a fragile envelope of gas, barely thicker than the skin of an apple compared to Earth — yet it holds every breath, every cloud, every sunrise. Travel from the surface to the edge of space and discover how it works.</p>
+    <div class="intro-meta">
+      <div><b>5</b> ATMOSPHERIC LAYERS</div>
+      <div><b>10,000 KM</b> JOURNEY RANGE</div>
+      <div><b>6</b> HANDS-ON LABS</div>
+    </div>
+    <button id="introStart">Begin Exploration →</button>
+  </div>
+  <div class="intro-foot">Drag to rotate · Scroll / pinch to zoom<br>Select a layer from the left navigation to learn more</div>
+</div>
+
+<div id="fallback"><div><h2 style="margin-bottom:12px">WebGL is not available</h2>This 3D experience needs a browser with WebGL enabled.<br>Try the latest Chrome, Edge, Firefox or Safari.</div></div>
+
+<script>
+(function(){const b=document.getElementById('introStart'),i=document.getElementById('intro');
+const msg=document.createElement('p');msg.style.cssText='color:#ffc14d;margin-top:12px;font-size:13px';i.querySelector('.intro-card').appendChild(msg);
+b.addEventListener('click',()=>{if(window.__atmosphereReady){i.classList.add('gone');}else{msg.textContent='The 3D engine could not start. Check the browser Console (F12) for the exact error.';b.textContent='Retry loading';}});
+})();</script>
+<script>
+(function(){
+ const overlay=document.getElementById('worksheetOverlay');
+ const open=document.getElementById('btnWorksheet');
+ const close=document.getElementById('closeWorksheet');
+ const frame=document.getElementById('worksheetFrame');
+ let initialized=false;
+ const worksheetHTML="\u003c!doctype html>\u003chtml lang=\"en\">\u003chead>\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\u003ctitle>Creative Minds | Atmosphere Mission Worksheets\u003c/title>\u003cstyle>\n:root{font-family:system-ui,Arial,sans-serif;color:#17334a;background:#eaf3f8}*{box-sizing:border-box}body{margin:0}header{background:#0b2945;color:white;padding:24px max(18px,calc((100vw - 920px)/2))}header h1{margin:0 0 6px;font-size:clamp(22px,4vw,32px)}header p{margin:0;color:#c3e1ee}main{max-width:920px;margin:auto;padding:22px 16px 50px}.card{background:white;border-radius:14px;padding:22px;box-shadow:0 4px 18px #1234;margin-bottom:18px}.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}label{display:block;font-weight:650;margin:9px 0}input[type=text],select,textarea{width:100%;padding:11px;border:1px solid #a9c1d0;border-radius:7px;font:inherit}textarea{min-height:110px;resize:vertical}.answers{display:grid;gap:9px}.choice{display:flex;gap:10px;align-items:center;border:1px solid #cadce5;padding:11px;border-radius:8px;font-weight:500;cursor:pointer}.choice:has(input:checked){background:#e2f8ee;border-color:#3e9f77}button{border:0;background:#086b94;color:white;padding:11px 15px;border-radius:8px;font-weight:700;cursor:pointer;margin:4px}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #f2b94b;outline-offset:2px}.secondary{background:#385a70}.status{font-weight:700;min-height:24px}.small{font-size:13px;color:#567083}.badge{font-weight:700;color:#07658b;text-transform:uppercase;font-size:12px;letter-spacing:.1em}.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nav button{margin:0}.nav button.active{background:#06334c}.good{color:#176a48}.bad{color:#a24334}@media(max-width:600px){.fields{grid-template-columns:1fr}.card{padding:16px}}@media print{header{color:#000;background:#fff;padding:12px 0}body{background:white}.card{box-shadow:none;border:1px solid #bbb;break-inside:avoid}.no-print{display:none!important}main{padding:0}textarea{min-height:70px}header p{color:#333}}\n\u003c/style>\u003c/head>\u003cbody>\u003cheader>\u003ch1>Earth's Atmosphere | Mission Worksheets\u003c/h1>\u003cp>Creative Minds Science Lab · Learn, answer, and explore\u003c/p>\u003c/header>\u003cmain>\u003csection class=\"card\">\u003cdiv class=\"fields\">\u003clabel>Student name\u003cinput id=\"student\" type=\"text\" placeholder=\"Your name\">\u003c/label>\u003clabel>Class\u003cinput id=\"studentClass\" type=\"text\" placeholder=\"Your class\">\u003c/label>\u003clabel>Level\u003cselect id=\"level\">\u003coption value=\"young\">Young Explorers (Easy)\u003c/option>\u003coption value=\"standard\">Science Explorers\u003c/option>\u003c/select>\u003c/label>\u003c/div>\u003cp class=\"small\">Your work is saved in this browser when available. Nothing is sent to a teacher automatically.\u003c/p>\u003c/section>\u003cnav id=\"nav\" class=\"nav no-print\" aria-label=\"Mission navigation\">\u003c/nav>\u003csection class=\"card\" id=\"mission\">\u003cspan class=\"badge\" id=\"count\">\u003c/span>\u003ch2 id=\"title\">\u003c/h2>\u003cp id=\"lesson\">\u003c/p>\u003ch3 id=\"question\">\u003c/h3>\u003cdiv id=\"choices\" class=\"answers\">\u003c/div>\u003ch3>Try it!\u003c/h3>\u003clabel id=\"taskLabel\" for=\"written\">\u003c/label>\u003ctextarea id=\"written\" placeholder=\"Write your answer here...\">\u003c/textarea>\u003cp id=\"feedback\" class=\"status\" aria-live=\"polite\">\u003c/p>\u003cdiv class=\"no-print\">\u003cbutton id=\"check\">Check Answer\u003c/button>\u003cbutton id=\"prev\" class=\"secondary\">Previous\u003c/button>\u003cbutton id=\"next\" class=\"secondary\">Next\u003c/button>\u003c/div>\u003c/section>\u003csection class=\"card\">\u003ch2>Your progress\u003c/h2>\u003cp id=\"progress\" aria-live=\"polite\">\u003c/p>\u003cdiv class=\"no-print\">\u003cbutton id=\"print\">Print / Save as PDF\u003c/button>\u003cbutton id=\"export\" class=\"secondary\">Download My Answers (JSON)\u003c/button>\u003cbutton id=\"reset\" class=\"secondary\">Reset This Level\u003c/button>\u003c/div>\u003c/section>\u003c/main>\u003cscript>\nconst DATA={\"young\": [[\"Cloud Finder\", \"Clouds and rain form in the air closest to Earth.\", \"Where do we find most clouds and rain?\", [\"Near Earth\", \"Far out in space\"], 0, \"Draw a cloud and write one weather word.\"], [\"Sun Shield\", \"The ozone layer helps protect us from harmful ultraviolet (UV) sunlight.\", \"What helps protect us from harmful UV rays?\", [\"The ozone layer\", \"The Moon\"], 0, \"Complete: The ozone layer helps protect ____.\"], [\"Shooting Star\", \"A meteor can look like a bright shooting star in the sky.\", \"What can look like a shooting star?\", [\"A rainbow\", \"A meteor\"], 1, \"Draw a meteor moving through the sky.\"], [\"Sky Lights\", \"Auroras are colorful lights that can appear near Earth's poles.\", \"What can an aurora look like?\", [\"Colorful sky lights\", \"Ocean waves\"], 0, \"Write two colors you might see in an aurora.\"], [\"Space Explorer\", \"Air gets thinner as we travel higher above Earth.\", \"What happens to air high above Earth?\", [\"It gets thicker\", \"It gets thinner\"], 1, \"Complete: Far above Earth, the air is very ____.\"]], \"standard\": [[\"Weather Explorer\", \"The troposphere is the lowest atmospheric layer. Most weather occurs here.\", \"Where does most of Earth's weather happen?\", [\"Exosphere\", \"Troposphere\", \"Mesosphere\"], 1, \"Explain how clouds or rain form in one or two sentences.\"], [\"UV Shield Investigator\", \"The stratosphere contains ozone that absorbs much harmful UV radiation.\", \"What does stratospheric ozone do?\", [\"Absorbs harmful UV\", \"Creates tides\", \"Causes earthquakes\"], 0, \"Why is ozone important for living things?\"], [\"Meteor Detective\", \"Many meteors become visible in the mesosphere as meteoroids interact with the air.\", \"Which layer is known for many visible meteors?\", [\"Troposphere\", \"Mesosphere\", \"Exosphere\"], 1, \"Describe what a meteor looks like.\"], [\"Aurora Scientist\", \"Auroras involve charged particles, Earth's magnetic field, and gases such as oxygen and nitrogen.\", \"Which gases help produce aurora light?\", [\"Oxygen and nitrogen\", \"Only carbon dioxide\", \"Only water vapor\"], 0, \"Name one thing that helps cause auroras.\"], [\"Space Boundary Explorer\", \"The exosphere is very thin and gradually fades into outer space.\", \"What happens at the outer edge of the exosphere?\", [\"There is a wall\", \"Air suddenly becomes dense\", \"The atmosphere fades gradually\"], 2, \"Explain why the atmosphere has no sharp outer edge.\"]]};\nconst $=id=>document.getElementById(id);let index=0;let level='young';let store={young:Array.from({length:5},()=>({choice:null,text:'',checked:false})),standard:Array.from({length:5},()=>({choice:null,text:'',checked:false}))};\ntry{const saved=JSON.parse(localStorage.getItem('cm-atmosphere-worksheets-v1')||'null');if(saved&&saved.young&&saved.standard)store=saved;}catch(e){}\nfunction save(){try{localStorage.setItem('cm-atmosphere-worksheets-v1',JSON.stringify(store));}catch(e){}}\nfunction state(){return store[level][index]}function persist(){state().text=$('written').value;save()}\nfunction render(){const m=DATA[level][index],st=state();$('count').textContent=`Mission ${index+1} of 5`;$('title').textContent=m[0];$('lesson').textContent=m[1];$('question').textContent=m[2];$('taskLabel').textContent=m[5];$('written').value=st.text||'';$('choices').replaceChildren();m[3].forEach((opt,i)=>{const label=document.createElement('label');label.className='choice';const radio=document.createElement('input');radio.type='radio';radio.name='answer';radio.checked=st.choice===i;radio.addEventListener('change',()=>{st.choice=i;st.checked=false;save();$('feedback').textContent='';});label.append(radio,document.createTextNode(opt));$('choices').append(label);});$('feedback').textContent=st.checked?(st.choice===m[4]?'Correct! Great work.':'Try again. Read the lesson and choose another answer.'):'';$('feedback').className='status '+(st.checked?(st.choice===m[4]?'good':'bad'):'');$('prev').disabled=index===0;$('next').disabled=index===4;const nav=$('nav');nav.replaceChildren();DATA[level].forEach((item,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${item[0]}`;if(i===index)b.className='active';b.addEventListener('click',()=>move(i));nav.append(b);});updateProgress();}\nfunction updateProgress(){const s=store[level];$('progress').textContent=`${s.filter((x,i)=>x.checked&&x.choice===DATA[level][i][4]).length} of 5 knowledge checks correct. ${s.filter(x=>(x.text||'').trim()).length} written activities started.`;}\nfunction move(i){persist();index=Math.max(0,Math.min(4,i));render()}\n$('written').addEventListener('input',persist);$('level').addEventListener('change',e=>{persist();level=e.target.value;index=0;render()});$('student').addEventListener('input',save);$('check').addEventListener('click',()=>{persist();const st=state();if(st.choice===null){$('feedback').textContent='Choose an answer first.';return;}st.checked=true;save();render()});$('prev').addEventListener('click',()=>move(index-1));$('next').addEventListener('click',()=>move(index+1));$('print').addEventListener('click',()=>{persist();window.print()});$('export').addEventListener('click',()=>{persist();const payload={student:$('student').value,className:$('studentClass').value,level,missions:DATA[level].map((m,i)=>({mission:m[0],selected:store[level][i].choice===null?'':m[3][store[level][i].choice],written:store[level][i].text,correct:store[level][i].choice===m[4]}))};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='atmosphere_mission_answers.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});$('reset').addEventListener('click',()=>{if(!confirm('Clear answers for this level?'))return;store[level]=Array.from({length:5},()=>({choice:null,text:'',checked:false}));save();render()});render();\n\u003c/script>\u003c/body>\u003c/html>";
+ function show(){if(!initialized){frame.srcdoc=worksheetHTML;initialized=true;}overlay.hidden=false;open.setAttribute('aria-expanded','true');close.focus();}
+ function hide(){overlay.hidden=true;open.setAttribute('aria-expanded','false');open.focus();}
+ open.addEventListener('click',show);close.addEventListener('click',hide);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)hide();});
+})();
+</script>
+<script src="../assets/vendor/three-r128.min.js"></script>
+<script src="../assets/vendor/three-r128-orbitcontrols.js"></script>
+<script>
+/* r128 compatibility shim: Vector3.randomDirection() was added in r136. */
+if (!THREE.Vector3.prototype.randomDirection) {
+  THREE.Vector3.prototype.randomDirection = function () {
+    var th = 2 * Math.PI * Math.random(), ph = Math.acos(2 * Math.random() - 1);
+    return this.set(Math.sin(ph) * Math.cos(th), Math.sin(ph) * Math.sin(th), Math.cos(ph));
+  };
+}
+</script>
+<script>
+/* Converted from the three@0.160 ES-module build to the repo's vendored
+   three-r128 runtime (global THREE + THREE.OrbitControls). Fully offline. */
+
+/* ============================================================
+   CREATIVE MINDS — EARTH'S ATMOSPHERE MODULE
+   Namespaced, self-contained. Integrates via a link or iframe
+   into the Science Section without affecting existing pages.
+   ============================================================ */
+
+const isMobile = matchMedia('(max-width:900px)').matches;
+const R = 10;                                   // Earth radius (scene units)
+const rOf = km => R + 4.8*Math.pow(Math.min(km,10000)/10000, 0.52);
+const kmOfSlider = s => 10000*Math.pow(s/1000, 2.8);
+const sliderOfKm = km => 1000*Math.pow(km/10000, 1/2.8);
+const V3 = (x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const SUN = V3(0.8,0.28,0.55).normalize();
+const LAYER_BOUNDS=[12,50,85,600,10000];
+
+const LAYERS=[
+ {key:'tropo',name:'Troposphere',color:0x46c8ff,css:'var(--tropo)',range:'0 – 12 km',trend:'Temperature falls with height (~6.5°C per km)',
+  facts:['Almost all of Earth\u2019s weather happens here.','It holds about 75–80% of the atmosphere\u2019s mass.','Air pressure drops quickly as you climb.','Mount Everest (8.8 km) reaches into the upper troposphere.'],
+  boundary:'The top of this layer (the tropopause) is about 16–18 km high at the equator but only ~8 km near the poles.',
+  try:'Open the Weather Lab and raise the humidity above 70% to make rain.'},
+ {key:'strato',name:'Stratosphere',color:0xffc14d,css:'var(--strato)',range:'12 – 50 km',trend:'Temperature rises with height (ozone absorbs UV)',
+  facts:['Home of the ozone layer (~15–35 km).','Ozone absorbs most harmful UVB and UVC radiation.','The air is calm and stable — many jets fly near its base.','Weather balloons usually burst around 30–35 km.'],
+  boundary:'The ozone layer is strongest over different regions in different seasons.',
+  try:'In the Ozone Lab, lower the concentration and watch UV pass through.'},
+ {key:'meso',name:'Mesosphere',color:0x7d8dff,css:'var(--meso)',range:'50 – 85 km',trend:'Temperature falls again — down to about −90°C',
+  facts:['The coldest layer of the atmosphere.','Most meteors burn up here, creating \u201Cshooting stars\u201D.','Noctilucent clouds — the highest clouds on Earth — glow here at twilight.','The air is far too thin to breathe.'],
+  boundary:'Its top, the mesopause, is roughly the coldest place in Earth\u2019s atmosphere.',
+  try:'Turn on \u201CCamera follows meteor\u201D and watch the entry up close.'},
+ {key:'thermo',name:'Thermosphere',color:0xff9457,css:'var(--thermo)',range:'85 – 600 km',trend:'Temperature rises sharply — can exceed 1,500°C',
+  facts:['Auroras shine in the lower thermosphere.','The International Space Station orbits here (~400 km).','Gas is extremely thin — a \u201Chigh temperature\u201D would not feel hot to you.','It absorbs X-rays and energetic UV from the Sun.'],
+  boundary:'Its height changes a lot with solar activity — the layer swells during solar storms.',
+  try:'Toggle the magnetic field lines and solar particles to build the aurora.'},
+ {key:'exo',name:'Exosphere',color:0xcdd8ff,css:'var(--exo)',range:'600 – 10,000 km',trend:'Temperature concept changes — gas is nearly gone',
+  facts:['The final, fading edge of the atmosphere.','Particles are mostly hydrogen and helium, extremely far apart.','Some particles move fast enough to escape into space.','Many satellites orbit within or above this region.'],
+  boundary:'There is no clear outer edge — the exosphere gradually merges with interplanetary space.',
+  try:'Click a satellite to read about its mission.'}
+];
+const layerAt = km => km<12?0:km<50?1:km<85?2:km<600?3:4;
+
+/* ---------------- Atmosphere physics (approximate models) ---------------- */
+function tempAt(km){
+  if(km<=11) return 15-6.5*km;
+  if(km<=20) return -56.5;
+  if(km<=50) return -56.5+(km-20)*1.8;
+  if(km<=85) return -2.5-(km-50)*2.5;
+  return -90+1590*(1-Math.exp(-(km-85)/200));
+}
+const pressAt = km => 1013.25*Math.exp(-km/7.4);
+const densAt  = km => 1.225*Math.exp(-km/8.5);
+const SKY=[[0,'#8ecbff'],[5,'#6fb6f2'],[12,'#4a8ed9'],[20,'#3367b8'],[35,'#1d418c'],[50,'#122a63'],[70,'#0a1739'],[85,'#060d24'],[120,'#030711'],[300,'#01030a']];
+function skyAt(km){
+  for(let i=0;i<SKY.length-1;i++){const[a,ca]=SKY[i],[b,cb]=SKY[i+1];
+    if(km<=b){const t=(km-a)/(b-a);return '#'+new THREE.Color(ca).lerp(new THREE.Color(cb),t).getHexString();}}
+  return '#01030a';
+}
+const MILESTONES=[[0.1,'Takeoff — almost all weather happens below 12 km'],[8.8,'✈ Cruising altitude of passenger jets · Everest summit: 8.8 km'],[12,'Tropopause — you are leaving the weather layer'],[25,'The ozone layer surrounds you — it absorbs harmful UV'],[35,'Weather balloons usually burst around here'],[50,'Stratopause — above you, temperatures fall again'],[80,'Meteor country — \u201Cshooting stars\u201D glow at these heights'],[85,'Mesopause — the coldest region of the atmosphere (~−90°C)'],[100,'Kármán line — a commonly used boundary of space'],[400,'The ISS orbits at about 400 km — inside the thermosphere'],[600,'Exosphere begins — air is almost gone'],[2000,'Satellite territory — but many orbit far higher, beyond this model'],[10000,'Journey complete — the atmosphere has faded into space']];
+
+/* ---------------- Renderer / scene ---------------- */
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true}); }
+catch(e){ document.getElementById('fallback').style.display='grid'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile?1.5:2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.outputEncoding=THREE.sRGBEncoding;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x020409);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,800);
+camera.position.set(0,14,34);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.06; controls.enablePan=false;
+controls.minDistance=11.5; controls.maxDistance=140;
+
+const sunLight=new THREE.DirectionalLight(0xfff2dd,2.2);
+sunLight.position.copy(SUN).multiplyScalar(120); scene.add(sunLight);
+scene.add(new THREE.AmbientLight(0x223349,0.5));
+
+/* ---------------- Procedural Earth textures ---------------- */
+const LAND=[ // [lon,lat] simplified continent outlines
+ [[-17,15],[-10,32],[10,37],[32,31],[43,11],[51,11],[40,-5],[35,-20],[32,-29],[20,-35],[12,-18],[8,-2],[-8,4],[-17,10]], // Africa
+ [[-9,36],[0,44],[-4,48],[3,52],[8,55],[12,56],[18,60],[25,65],[30,70],[40,68],[50,69],[60,70],[75,73],[90,75],[105,77],[120,73],[135,72],[150,70],[160,70],[170,66],[178,65],[170,60],[160,58],[155,53],[142,46],[130,42],[122,30],[110,20],[105,10],[103,2],[98,8],[95,16],[90,22],[85,20],[80,8],[73,20],[67,24],[58,25],[57,20],[52,16],[45,12],[43,15],[39,20],[35,28],[32,31],[27,36],[20,36],[10,38],[0,38],[-9,36]], // Eurasia
+ [[-168,65],[-165,60],[-155,58],[-150,60],[-140,60],[-130,55],[-125,48],[-120,35],[-115,30],[-105,22],[-97,16],[-92,15],[-88,13],[-83,9],[-82,12],[-88,18],[-90,21],[-97,26],[-92,30],[-85,30],[-82,27],[-80,32],[-75,36],[-70,42],[-65,45],[-60,47],[-65,52],[-60,55],[-70,60],[-78,62],[-85,66],[-95,70],[-110,70],[-125,70],[-140,70],[-155,71],[-168,65]], // N America
+ [[-78,7],[-70,12],[-62,10],[-52,5],[-45,-2],[-35,-7],[-38,-15],[-42,-23],[-48,-28],[-55,-35],[-62,-40],[-65,-47],[-68,-52],[-72,-50],[-73,-45],[-71,-35],[-70,-25],[-70,-18],[-75,-15],[-80,-5],[-78,2],[-78,7]], // S America
+ [[-45,60],[-52,64],[-55,70],[-50,76],[-40,80],[-25,82],[-20,76],[-22,70],[-32,65],[-45,60]], // Greenland
+ [[114,-22],[114,-34],[118,-35],[125,-32],[130,-32],[137,-35],[140,-38],[147,-38],[150,-33],[153,-27],[146,-18],[142,-11],[136,-12],[132,-11],[126,-14],[122,-18],[114,-22]], // Australia
+ [[44,-12],[50,-16],[47,-25],[44,-20],[44,-12]], // Madagascar
+ [[130,31],[134,34],[140,36],[142,41],[145,44],[142,42],[138,37],[132,33],[130,31]], // Japan
+ [[-6,50],[-2,52],[0,54],[-3,58],[-6,57],[-5,52],[-6,50]], // Britain
+ [[-180,-66],[-150,-70],[-120,-66],[-90,-72],[-60,-64],[-30,-70],[0,-68],[30,-66],[60,-68],[90,-65],[120,-67],[150,-70],[180,-66],[180,-90],[-180,-90]] // Antarctica
+];
+const W=isMobile?1024:2048,H=W/2, proj=(lon,lat)=>[(lon+180)/360*W,(90-lat)/180*H];
+function tracePoly(ctx,p){ctx.beginPath();p.forEach(([lo,la],i)=>{const[x,y]=proj(lo,la);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();}
+function inLand(lo,la){for(const p of LAND){let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi))inside=!inside;}if(inside)return true;}return false;}
+
+// G2.1: enhanced stylized procedural terrain (no external image downloads).
+function buildDayTex(){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const sea=x.createLinearGradient(0,0,0,H);
+ sea.addColorStop(0,'#092c4c');sea.addColorStop(.3,'#0a537b');sea.addColorStop(.55,'#08698d');sea.addColorStop(.8,'#08466e');sea.addColorStop(1,'#092b4d');
+ x.fillStyle=sea;x.fillRect(0,0,W,H);
+ for(let i=0;i<1500;i++){
+  const px=Math.random()*W,py=Math.random()*H;
+  x.strokeStyle=`rgba(100,195,219,${Math.random()*.045})`;
+  x.lineWidth=1;x.beginPath();x.ellipse(px,py,5+Math.random()*55,1+Math.random()*8,0,0,Math.PI*2);x.stroke();
+ }
+ const lc=document.createElement('canvas');lc.width=W;lc.height=H;const lx=lc.getContext('2d');
+ LAND.forEach((p,i)=>{lx.fillStyle=i===4||i===8?'#e4edf0':'#3d7558';tracePoly(lx,p);lx.fill();});
+ lx.globalCompositeOperation='source-atop';
+ const terrain=lx.createLinearGradient(0,0,0,H);
+ terrain.addColorStop(0,'rgba(227,236,221,.6)');terrain.addColorStop(.28,'rgba(88,134,65,.6)');terrain.addColorStop(.47,'rgba(190,156,83,.75)');terrain.addColorStop(.59,'rgba(118,147,77,.5)');terrain.addColorStop(.83,'rgba(80,132,89,.6)');terrain.addColorStop(1,'rgba(238,245,247,.85)');
+ lx.fillStyle=terrain;lx.fillRect(0,0,W,H);
+ for(let i=0;i<(isMobile?12000:35000);i++){
+  const px=Math.random()*W,py=Math.random()*H;
+  lx.fillStyle=Math.random()<.5?`rgba(244,215,154,${Math.random()*.16})`:`rgba(13,48,37,${Math.random()*.22})`;
+  lx.fillRect(px,py,1+Math.random()*4,1+Math.random()*3);
+ }
+ x.drawImage(lc,0,0);
+ x.save();x.globalAlpha=.2;x.strokeStyle='#a1d7b4';x.lineWidth=1;
+ LAND.forEach(p=>{tracePoly(x,p);x.stroke();});x.restore();
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+}
+function buildNightTex(){
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  x.fillStyle='#05070d';LAND.forEach(p=>{tracePoly(x,p);x.fill();});
+  const hotspots=[[-5,48,3],[20,50,3],[78,22,3],[115,35,3],[140,36,2],[-90,40,2.5],[-45,-23,2],[30,-26,1.5],[10,-6,1.5],[150,-33,1.2]];
+  for(let i=0;i<(isMobile?1300:2600);i++){
+    let lo=Math.random()*360-180,la=Math.random()*140-70;
+    if(Math.random()<0.62){const h=hotspots[Math.random()*hotspots.length|0];lo=h[0]+(Math.random()-.5)*h[2]*22;la=h[1]+(Math.random()-.5)*h[2]*14;}
+    if(!inLand(lo,la))continue;
+    const[px,py]=proj(lo,la);const s=Math.random()<0.06?2.4:1.2;
+    x.fillStyle=`rgba(255,${180+Math.random()*40|0},110,${0.35+Math.random()*0.6})`;
+    x.beginPath();x.arc(px,py,s,0,7);x.fill();
+  }
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+// G2.2: wispy cloud bands, rather than isolated circular spots.
+function buildCloudTex(){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ for(let band=0;band<14;band++){
+  const y=H*(.12+Math.random()*.76),cx=Math.random()*W;
+  const width=80+Math.random()*260,height=7+Math.random()*19;
+  for(let i=0;i<90;i++){
+   const px=(cx+(Math.random()-.5)*width+W)%W,py=y+Math.sin((px-cx)/width*8+band)*height+(Math.random()-.5)*height*2;
+   const rx=9+Math.random()*30,ry=2+Math.random()*9;
+   x.save();x.translate(px,py);x.scale(1,ry/rx);
+   const g=x.createRadialGradient(0,0,0,0,0,rx);
+   g.addColorStop(0,`rgba(255,255,255,${.10+Math.random()*.18})`);
+   g.addColorStop(.55,'rgba(255,255,255,.06)');g.addColorStop(1,'rgba(255,255,255,0)');
+   x.fillStyle=g;x.beginPath();x.arc(0,0,rx,0,Math.PI*2);x.fill();x.restore();
+  }
+ }
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+}
+function radialTex(inner='255,255,255',mid=0.35){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,`rgba(${inner},1)`);g.addColorStop(mid,`rgba(${inner},.4)`);g.addColorStop(1,`rgba(${inner},0)`);
+  x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);
+}
+
+/* ---------------- Earth system ---------------- */
+const earthGroup=new THREE.Group(); scene.add(earthGroup);
+const earthMat=new THREE.ShaderMaterial({
+  uniforms:{dayTex:{value:buildDayTex()},nightTex:{value:buildNightTex()},sunDir:{value:SUN}},
+  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vP;
+    void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vP=(modelMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D dayTex,nightTex;uniform vec3 sunDir;
+    varying vec2 vUv;varying vec3 vN;varying vec3 vP;
+    void main(){vec3 n=normalize(vN);float s=dot(n,sunDir);
+    float day=smoothstep(-0.22,0.24,s);
+    vec3 dCol=pow(texture2D(dayTex,vUv).rgb,vec3(2.2))*(0.22+0.95*max(s,0.));
+    vec3 nCol=pow(texture2D(nightTex,vUv).rgb,vec3(2.2))*1.65+pow(texture2D(dayTex,vUv).rgb,vec3(2.2))*0.045;
+    vec3 col=mix(nCol,dCol,day);
+    float dusk=1.0-smoothstep(0.0,0.24,abs(s));col+=vec3(0.65,0.26,0.12)*dusk*0.18;
+    vec3 V=normalize(cameraPosition-vP);
+    float fr=pow(1.0-abs(dot(V,n)),2.6);
+    col+=vec3(0.25,0.5,1.0)*fr*0.55*max(day,0.15);
+    gl_FragColor=vec4(col,1.);}`
+});
+earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(R,96,96),earthMat));
+// G2.2: optional NASA Blue Marble satellite texture. Keep procedural fallback.
+// Place a 2:1 equirectangular image named earth_day.png beside this HTML for offline use.
+const earthTextureLoader=new THREE.TextureLoader();
+function applyRealEarth(tex){tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;earthMat.uniforms.dayTex.value=tex;earthMat.uniforms.dayTex.needsUpdate=true;}
+// Local NASA Blue Marble day map (assets/images/earth_day.jpg). If missing,
+  // the original procedural map above remains usable.
+  earthTextureLoader.load('../assets/images/earth_day.jpg',applyRealEarth,undefined,()=>{});
+
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(R*1.012,64,64),
+  new THREE.MeshPhysicalMaterial({map:buildCloudTex(),transparent:true,opacity:0.66,depthWrite:false,roughness:0.92,metalness:0,clearcoat:0.08,clearcoatRoughness:0.9,emissive:0x020408}));
+earthGroup.add(clouds);
+const glow=new THREE.Mesh(new THREE.SphereGeometry(R*1.12,64,64),new THREE.ShaderMaterial({
+  uniforms:{sunDir:{value:SUN},uStrength:{value:1.6}},side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform vec3 sunDir;uniform float uStrength;varying vec3 vN;varying vec3 vP;
+    void main(){vec3 n=normalize(vN);vec3 V=normalize(cameraPosition-vP);
+    float rim=pow(clamp(-dot(V,n),0.,1.),2.4);
+    float sf=0.35+0.65*smoothstep(-0.4,0.6,dot(n,sunDir));
+    gl_FragColor=vec4(vec3(0.20,0.62,1.0)*rim*1.35*sf*uStrength,1.);}`}));
+scene.add(glow);
+// G4: lightweight layered scattering, an approximation of volumetric light.
+const scatterGroup=new THREE.Group();scene.add(scatterGroup);
+const scatterMats=[];
+for(let k=0;k<3;k++){
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
+  uniforms:{sunDir:{value:SUN},uStrength:{value:0.8},uFalloff:{value:2.1+k*0.65}},
+  vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform vec3 sunDir;uniform float uStrength,uFalloff;varying vec3 vN,vP;void main(){vec3 n=normalize(vN);vec3 viewDir=normalize(cameraPosition-vP);float limb=pow(clamp(-dot(viewDir,n),0.,1.),uFalloff);float sun=max(dot(n,sunDir),0.);float halo=limb*(.18+.82*sun);gl_FragColor=vec4(vec3(.07,.28,.58)*halo*uStrength,halo*.28*uStrength);}`});
+ scatterMats.push(m);scatterGroup.add(new THREE.Mesh(new THREE.SphereGeometry(R*(1.045+k*.04),64,64),m));
+}
+/* Sun sprite */
+const sunSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:radialTex('255,230,170',0.25),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+sunSprite.position.copy(SUN).multiplyScalar(240);sunSprite.scale.setScalar(60);scene.add(sunSprite);
+
+/* Stars */
+{
+  const N=isMobile?1600:3400,pos=new Float32Array(N*3),ph=new Float32Array(N),sz=new Float32Array(N),col=new Float32Array(N*3);
+  for(let i=0;i<N;i++){const v=V3().randomDirection().multiplyScalar(260+Math.random()*60);
+    pos.set([v.x,v.y,v.z],i*3);ph[i]=Math.random()*20;sz[i]=0.6+Math.random()*1.8;
+    const t=Math.random();const c=t<0.75?[0.85,0.9,1]:t<0.9?[1,0.85,0.65]:[0.65,0.8,1];col.set(c,i*3);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('aPhase',new THREE.BufferAttribute(ph,1));
+  g.setAttribute('aSize',new THREE.BufferAttribute(sz,1));
+  g.setAttribute('aColor',new THREE.BufferAttribute(col,3));
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uTime:{value:0}},
+    vertexShader:`attribute float aPhase,aSize;attribute vec3 aColor;varying float vP;varying vec3 vC;
+      void main(){vP=aPhase;vC=aColor;vec4 mv=modelViewMatrix*vec4(position,1.);
+      gl_PointSize=aSize*(260.0/-mv.z);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform float uTime;varying float vP;varying vec3 vC;
+      void main(){float tw=0.62+0.38*sin(uTime*1.6+vP);
+      float d=length(gl_PointCoord-0.5);float a=smoothstep(0.5,0.05,d)*tw;
+      gl_FragColor=vec4(vC,a);}`});
+  scene.add(new THREE.Points(g,m));
+  scene.userData.starMat=m;
+}
+
+/* Label sprite helper */
+function makeLabel(text,color='#dff2ff',scale=1){
+  const c=document.createElement('canvas');const x=c.getContext('2d');
+  x.font='600 44px "Chakra Petch"';const w=x.measureText(text).width+40;
+  c.width=w;c.height=72;x.font='600 44px "Chakra Petch"';
+  x.fillStyle='rgba(3,8,18,.88)';x.fillRect(0,10,w,52);
+  x.fillStyle=color;x.textBaseline='middle';x.fillText(text,20,38);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  s.scale.set(w/125*scale,72/125*scale,1);s.userData.isLabel=true;return s;
+}
+const labelGroup=new THREE.Group();scene.add(labelGroup);
+
+/* ---------------- Layer shells (orbit mode) ---------------- */
+const shellGroup=new THREE.Group();scene.add(shellGroup);
+const shells=[];
+LAYERS.forEach((L,i)=>{
+  const r=rOf(LAYER_BOUNDS[i]);
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uColor:{value:new THREE.Color(L.color)},uA:{value:i===4?0.22:1.05}},
+    vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uColor;uniform float uA;varying vec3 vN;varying vec3 vP;
+      void main(){vec3 V=normalize(cameraPosition-vP);float fr=pow(1.0-abs(dot(V,normalize(vN))),3.0);
+      gl_FragColor=vec4(uColor*(0.015+fr*0.4),fr*0.12*uA);}`});
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,48,48),mat);
+  m.userData.pick={type:'layer',idx:i};
+  shellGroup.add(m);shells.push(m);
+  const a=i*1.18+0.55;
+  const lab=makeLabel(`${L.name.toUpperCase()} · ${L.range}`,'#'+new THREE.Color(L.color).getHexString(),0.9);
+  lab.position.set(Math.cos(a)*(r+1.5), (i-2)*1.15, Math.sin(a)*(r+1.5));
+  labelGroup.add(lab);
+});
+
+/* G4.1 Layer Visualization: meshes remain raycastable in every view. */
+let layerView='realistic';
+const layerLabels=labelGroup.children.filter(x=>x.userData.isLabel&&!x.userData.onlyAurora);
+const layerLabelOriginal=layerLabels.map(l=>l.position.clone());
+function setLayerIndicator(index=-1){
+ document.querySelectorAll('#layerIndicator span').forEach((el,i)=>el.classList.toggle('active',i===index));
+}
+function updateLayerView(){
+ const strength=+document.getElementById('atmoStrength').value/100;
+ const multiplier=layerView==='realistic'?0.72:layerView==='educational'?2.2:2.8;
+ shells.forEach((sh,i)=>{
+   const expanded=layerView==='xray'?(1.05+i*.10):1;
+   sh.scale.setScalar(expanded);
+   sh.material.uniforms.uA.value=(i===4?.22:1.05)*strength/1.6*multiplier;
+ });
+ layerLabels.forEach((l,i)=>{if(layerLabelOriginal[i])l.position.copy(layerLabelOriginal[i]).multiplyScalar(layerView==='xray'?1.08+i*.08:1);});
+ document.getElementById('layerViewHelp').textContent=layerView==='realistic'?'Natural atmospheric glow with subtle boundaries.':layerView==='educational'?'Colored layer rims are emphasized for learning; sizes are not to scale.':'Atmospheric shells are visually expanded for comparison. This is a teaching diagram, not physical scale.';
+}
+/* ---------------- WEATHER LAB (troposphere) ---------------- */
+const weatherGroup=new THREE.Group();scene.add(weatherGroup);
+weatherGroup.visible=false;
+{
+  const dir=V3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-20),THREE.MathUtils.degToRad(-32));
+  weatherGroup.position.copy(dir).multiplyScalar(R);
+  weatherGroup.quaternion.setFromUnitVectors(V3(0,1,0),dir);
+}
+const cloudPuffTex=radialTex('255,255,255',0.3);
+const cloudSprites=[];
+for(let i=0;i<(isMobile?16:26);i++){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudPuffTex,transparent:true,opacity:0.5,depthWrite:false}));
+  s.position.set((Math.random()-0.5)*4.6,0.95+Math.random()*0.75,(Math.random()-0.5)*4.6);
+  s.scale.setScalar(0.8+Math.random()*1.1);
+  weatherGroup.add(s);cloudSprites.push(s);
+}
+function makePoints(n,gen,size,color,op){
+  const pos=new Float32Array(n*3),data=[];
+  for(let i=0;i<n;i++){const p=gen();data.push(p);pos.set([p.x,p.y,p.z],i*3);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size,color,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));
+  pts.userData.data=data;weatherGroup.add(pts);return pts;
+}
+const rain=makePoints(isMobile?320:650,()=>({x:(Math.random()-0.5)*4.4,y:0.9+Math.random()*1.3,z:(Math.random()-0.5)*4.4,v:2.4+Math.random()*1.6}),0.045,0x9fd4ff,0.85);
+const vapor=makePoints(200,()=>({x:(Math.random()-0.5)*4.4,y:Math.random()*0.9,z:(Math.random()-0.5)*4.4,v:0.25+Math.random()*0.35}),0.06,0xffe9c9,0.5);
+rain.geometry.setDrawRange(0,0);vapor.geometry.setDrawRange(0,0);
+/* wind streaks */
+const windLines=[];
+for(let i=0;i<12;i++){
+  const pts=[];for(let j=0;j<12;j++)pts.push(V3(0,0,0));
+  const g=new THREE.BufferGeometry().setFromPoints(pts);
+  const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xcfe9ff,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending}));
+  l.userData={base:Math.random()*5.2-2.6,y:0.25+Math.random()*1.5,z:(Math.random()-0.5)*4};
+  l.visible=false;weatherGroup.add(l);windLines.push(l);
+}
+/* lightning */
+const boltMat=new THREE.LineBasicMaterial({color:0xeaf4ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending});
+const bolt=new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array(9).fill(V3())),boltMat);
+weatherGroup.add(bolt);
+const boltLight=new THREE.PointLight(0xbcd8ff,0,9);boltLight.position.set(0,0.8,0);weatherGroup.add(boltLight);
+let nextStrike=0;
+function strikeBolt(){
+  const pts=[];let x=(Math.random()-0.5)*2,z=(Math.random()-0.5)*2;
+  for(let i=0;i<9;i++){pts.push(V3(x,1.0-i*0.125,z));x+=(Math.random()-0.5)*0.35;z+=(Math.random()-0.5)*0.35;}
+  bolt.geometry.setFromPoints(pts);boltMat.opacity=1;boltLight.intensity=14;
+  document.getElementById('flash').style.opacity=0.35;
+  setTimeout(()=>{boltMat.opacity=0;boltLight.intensity=0;document.getElementById('flash').style.opacity=0;},110);
+}
+/* water cycle arrows */
+const cycleGroup=new THREE.Group();cycleGroup.visible=false;weatherGroup.add(cycleGroup);
+function arrow(curve,color){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,0.04,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.9})));
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.24,10),new THREE.MeshBasicMaterial({color}));
+  const end=curve.getPoint(1),tan=curve.getTangent(1);
+  tip.position.copy(end);tip.quaternion.setFromUnitVectors(V3(0,1,0),tan);g.add(tip);
+  return g;
+}
+cycleGroup.add(arrow(new THREE.QuadraticBezierCurve3(V3(-1.6,0.06,0.4),V3(-1.5,0.7,0.3),V3(-1.2,1.15,0.2)),0x59d8ff));
+cycleGroup.add(arrow(new THREE.QuadraticBezierCurve3(V3(-1.2,1.15,0.2),V3(-0.5,1.4,0.1),V3(0.1,1.3,0)),0xbfe8ff));
+cycleGroup.add(arrow(new THREE.QuadraticBezierCurve3(V3(0.9,1.2,0),V3(0.95,0.6,0),V3(1.0,0.1,0)),0x6fa8ff));
+cycleGroup.add(arrow(new THREE.QuadraticBezierCurve3(V3(1.0,0.06,0),V3(-0.2,0.05,0.3),V3(-1.5,0.06,0.5)),0x8fd0b8));
+[['Evaporation',-1.5,0.75,'#59d8ff'],['Condensation',-0.55,1.7,'#dff2ff'],['Precipitation',1.05,0.75,'#6fa8ff'],['Collection',-0.2,-0.25,'#8fd0b8']].forEach(([t,x,y,c])=>{
+  const l=makeLabel(t,c,0.75);l.position.set(x,y+0.55,0.3);cycleGroup.add(l);
+});
+
+/* ---------------- OZONE LAB (stratosphere) ---------------- */
+const ozoneGroup=new THREE.Group();scene.add(ozoneGroup);ozoneGroup.visible=false;
+{
+  const dir=V3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-8),THREE.MathUtils.degToRad(15));
+  ozoneGroup.position.copy(dir).multiplyScalar(rOf(25));
+  ozoneGroup.quaternion.setFromUnitVectors(V3(0,1,0),dir);
+}
+const ozMolecules=[];
+for(let i=0;i<22;i++){
+  const g=new THREE.Group();
+  const m=new THREE.MeshBasicMaterial({color:0x66d9ff});
+  [[0,0,0],[0.14,0.08,0],[-0.14,0.08,0]].forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,10),m);s.position.set(...p);g.add(s);});
+  g.position.set((Math.random()-0.5)*5.5,(Math.random()-0.5)*0.3,(Math.random()-0.5)*3.5);
+  g.userData={ph:Math.random()*7,base:g.position.y};
+  ozoneGroup.add(g);ozMolecules.push(g);
+}
+const photons=[];
+{
+  const N=isMobile?70:120,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++)photons.push({x:(Math.random()-0.5)*5.5,z:(Math.random()-0.5)*3.5,y:Math.random()*2.6,decided:false,dead:0});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size:0.09,color:0xffd257,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+  ozoneGroup.add(pts);ozoneGroup.userData.pts=pts;
+}
+const beamUp=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.6),new THREE.MeshBasicMaterial({color:0xffcf5e,transparent:true,opacity:0.1,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+beamUp.position.y=1.3;ozoneGroup.add(beamUp);
+const beamDown=beamUp.clone();beamDown.geometry=new THREE.PlaneGeometry(4.6,1.2);beamDown.position.y=-0.6;ozoneGroup.add(beamDown);
+{const l1=makeLabel('Incoming UV radiation','#ffd257',0.8);l1.position.set(0,2.9,0);ozoneGroup.add(l1);
+ const l2=makeLabel('Ozone molecules (O₃)','#66d9ff',0.8);l2.position.set(-2.2,0.55,2);ozoneGroup.add(l2);
+ const l3=makeLabel('↓ Toward Earth\u2019s surface','#c9d8e8',0.7);l3.position.set(2,-1.4,0);ozoneGroup.add(l3);}
+let ozConc=0.7;
+
+/* ---------------- METEOR (mesosphere) ---------------- */
+const meteorGroup=new THREE.Group();scene.add(meteorGroup);meteorGroup.visible=false;
+const meteorHead=new THREE.Group();meteorGroup.add(meteorHead);
+meteorHead.add(new THREE.Mesh(new THREE.SphereGeometry(0.09,10,10),new THREE.MeshBasicMaterial({color:0xffe0b0})));
+const meteorGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:radialTex('255,180,90',0.25),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+meteorGlow.scale.setScalar(1.2);meteorHead.add(meteorGlow);
+const TRAIL_N=isMobile?50:90;
+const trailPos=new Float32Array(TRAIL_N*3),trailCol=new Float32Array(TRAIL_N*3);
+for(let i=0;i<TRAIL_N;i++){const f=1-i/TRAIL_N;trailCol.set([f,f*0.75,f*0.45],i*3);}
+const trailGeo=new THREE.BufferGeometry();
+trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));
+trailGeo.setAttribute('color',new THREE.BufferAttribute(trailCol,3));
+meteorGroup.add(new THREE.Line(trailGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending})));
+const trailHist=[];
+let meteorT=-0.4, meteorFollow=true;
+function meteorPos(t){
+  const tt=THREE.MathUtils.clamp(t,0,1);
+  const lon=THREE.MathUtils.degToRad(-70+tt*55),lat=THREE.MathUtils.degToRad(24-tt*8);
+  const r=THREE.MathUtils.lerp(rOf(120),rOf(55),THREE.MathUtils.smoothstep(tt,0.15,0.95));
+  return V3().setFromSphericalCoords(r,Math.PI/2-lat,lon);
+}
+
+/* ---------------- AURORA (thermosphere) ---------------- */
+const auroraGroup=new THREE.Group();scene.add(auroraGroup);auroraGroup.visible=false;
+const auroraMats=[],ribbonGroup=new THREE.Group(),fieldGroup=new THREE.Group(),solarGroup=new THREE.Group();
+auroraGroup.add(ribbonGroup,fieldGroup,solarGroup);
+{
+  const rA=rOf(150),colat=THREE.MathUtils.degToRad(25);
+  const ringR=rA*Math.sin(colat),baseY=rA*Math.cos(colat);
+  function ribbon(lon0,pole,hue){
+    const g=new THREE.PlaneGeometry(2.3,1,26,1);const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const h=p.getY(i)+0.5, lon=lon0+(p.getX(i)/2.3)*0.55;
+      const r=ringR+h*0.85;
+      p.setXYZ(i,Math.sin(lon)*r,pole*(baseY+h*2.6),Math.cos(lon)*r);
+    }
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+      uniforms:{uTime:{value:0},uC1:{value:new THREE.Color(hue[0])},uC2:{value:new THREE.Color(hue[1])}},
+      vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform float uTime;uniform vec3 uC1,uC2;varying vec2 vUv;
+        void main(){
+        float rays=0.55+0.45*sin(vUv.x*34.0-uTime*1.9+sin(vUv.y*5.0+uTime*0.7)*2.0);
+        float wave=0.5+0.5*sin(vUv.x*8.0+uTime*0.9);
+        float fade=smoothstep(0.0,0.22,vUv.y)*smoothstep(1.0,0.5,vUv.y);
+        float a=fade*rays*(0.2+0.45*wave);
+        gl_FragColor=vec4(mix(uC1,uC2,vUv.y)*a*1.7,a);}`});
+    auroraMats.push(m);
+    ribbonGroup.add(new THREE.Mesh(g,m));
+  }
+  const nN=isMobile?10:16;
+  for(let i=0;i<nN;i++)ribbon(i/nN*Math.PI*2+Math.random()*0.3,1,['#4dffa0',Math.random()<0.3?'#e06bff':'#7fd4ff']);
+  for(let i=0;i<(isMobile?6:10);i++)ribbon(i/10*Math.PI*2+Math.random()*0.3,-1,['#4dffa0','#7fd4ff']);
+  const ln=makeLabel('Aurora borealis','#57ffb0',0.9);ln.position.set(0,baseY+3.6,ringR);labelGroup.add(ln);ln.userData.onlyAurora=true;
+  const ls=makeLabel('Aurora australis','#57ffb0',0.9);ls.position.set(0,-(baseY+3.6),ringR);labelGroup.add(ls);ls.userData.onlyAurora=true;
+}
+/* magnetic field lines (dipole) */
+const L_FIELD=14;
+for(let k=0;k<8;k++){
+  const phi=k*Math.PI/4,pts=[];
+  for(let th=58;th<=122;th+=3){
+    const t=THREE.MathUtils.degToRad(th),r=L_FIELD*Math.sin(t)**2;
+    if(r<R+0.05)continue;
+    pts.push(V3(r*Math.sin(t)*Math.cos(phi),r*Math.cos(t),r*Math.sin(t)*Math.sin(phi)));
+  }
+  fieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color:0x3fd2ff,transparent:true,opacity:0.22})));
+}
+/* spiralling charged particles */
+{
+  const N=46,pos=new Float32Array(N*3);
+  const data=Array.from({length:N},()=>({phi:(Math.random()*8|0)*Math.PI/4,off:Math.random()*58}));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size:0.1,color:0xffd27a,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+  pts.userData.data=data;solarGroup.add(pts);solarGroup.userData.pts=pts;
+}
+/* ISS (thermosphere) */
+const issGroup=new THREE.Group();scene.add(issGroup);issGroup.visible=false;
+{
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.08,0.22),new THREE.MeshStandardMaterial({color:0xcfd6dd,roughness:0.5}));
+  const pm=new THREE.MeshBasicMaterial({color:0x2a4a8f,side:THREE.DoubleSide});
+  const p1=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.14),pm);p1.position.x=0.36;
+  const p2=p1.clone();p2.position.x=-0.36;
+  issGroup.add(body,p1,p2);
+  issGroup.userData.pick={type:'iss'};
+  const lab=makeLabel('ISS · ~400 km','#ffd27a',0.7);lab.position.y=0.35;issGroup.add(lab);lab.userData.attach=issGroup;
+}
+
+/* ---------------- EXOSPHERE ---------------- */
+const exoGroup=new THREE.Group();scene.add(exoGroup);exoGroup.visible=false;
+const SATS=[
+ {name:'Earth-Science Satellite',km:1500,tilt:0.4,spd:0.12,job:'Measures sea level, ice and climate from orbit.'},
+ {name:'Communications Relay',km:4000,tilt:-0.3,spd:0.08,job:'Bounces phone and data signals across continents.'},
+ {name:'Deep-Space Research Probe',km:9000,tilt:0.15,spd:0.05,job:'Studies space weather on its way beyond Earth orbit.'}
+];
+const satPivots=[];
+SATS.forEach((s,i)=>{
+  const pivot=new THREE.Group();pivot.rotation.x=s.tilt;pivot.rotation.z=i*0.5;exoGroup.add(pivot);
+  const sat=new THREE.Group();
+  sat.add(new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.3),new THREE.MeshStandardMaterial({color:0xb9c2cc,roughness:0.4})));
+  const pm=new THREE.MeshBasicMaterial({color:0x274b9f,side:THREE.DoubleSide});
+  const pa=new THREE.Mesh(new THREE.PlaneGeometry(0.66,0.2),pm);pa.position.x=0.5;
+  const pb=pa.clone();pb.position.x=-0.5;sat.add(pa,pb);
+  sat.position.x=rOf(s.km);sat.userData.pick={type:'sat',idx:i};
+  pivot.add(sat);satPivots.push({pivot,sat,ang:Math.random()*7,s});
+});
+/* boundary ring */
+{
+  const pts=[];const rb=rOf(600);
+  for(let i=0;i<=96;i++){const a=i/96*Math.PI*2;pts.push(V3(Math.cos(a)*rb,0,Math.sin(a)*rb));}
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0xcdd8ff,dashSize:0.5,gapSize:0.4,transparent:true,opacity:0.4}));
+  l.computeLineDistances();exoGroup.add(l);
+  const lab=makeLabel('Exosphere begins ≈600 km — boundary is gradual','#cdd8ff',0.85);
+  lab.position.set(rb+1.4,0.6,0);exoGroup.add(lab);lab.userData.isLabel=true;
+}
+
+/* ============================================================
+   UI + STATE
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const panel=$('infoPanel'),toastEl=$('toast');
+let mode='orbit',autoRotate=true,playing=false,lastKm=-1,toastTimer;
+
+function toast(html,ms=3600){toastEl.innerHTML=html;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),ms);}
+function setInfo(chip,title,meta,body,color){
+  $('infoChip').textContent=chip;$('infoChip').style.color=color||'var(--cyan)';
+  $('infoChip').style.borderColor=color||'rgba(89,216,255,.3)';$('infoChip').style.background='transparent';
+  $('infoTitle').textContent=title;$('infoMeta').innerHTML=meta;$('infoBody').innerHTML=body;
+  panel.classList.add('open');
+}
+function showLayerInfo(i){
+    setLayerIndicator(i);
+  const L=LAYERS[i],c='#'+new THREE.Color(L.color).getHexString();
+  setInfo(`Layer ${i+1} of 5`,L.name,`Altitude: <b>${L.range}</b> · ${L.trend}`,
+    `<ul>${L.facts.map(f=>`<li>${f}</li>`).join('')}</ul>
+     <p class="note">◈ ${L.boundary}</p>
+     <div class="trybox"><b>Try this</b>${L.try}</div>`,c);
+}
+const MODE_INFO={
+  orbit:()=>setInfo('Orbital View','Planet Earth','Radius 6,371 km · One rotation ≈ 24 hours',
+    `<p>You are floating in space, looking at the only known world with life. The thin glowing rim is the atmosphere — all five layers fit into that fragile halo.</p>
+     <ul><li><b>Drag</b> to rotate the view.</li><li><b>Scroll or pinch</b> to zoom.</li><li><b>Click a glowing layer shell</b> to open its file.</li><li>Use the rail on the left to travel.</li></ul>
+     <p class="note">◈ Layer heights are shown compressed so all five fit on screen. Real distances are given in each layer file. Boundary values vary with latitude, season and solar activity.</p>`),
+  journey:()=>setInfo('Journey','Rise Through the Atmosphere','Surface → 10,000 km',
+    `<p>Use the altitude controller below. Watch the dashboard: pressure and density fall the whole way, while temperature rises and falls with each layer.</p>
+     <ul><li><b>▲ Ascend / ❚❚ Pause</b> at any altitude.</li><li>Use the layer buttons to jump directly.</li><li>The round window shows the sky colour a passenger would see.</li></ul>`,
+     'var(--green)'),
+  weather:()=>setInfo('Weather Lab','Troposphere Weather','Altitude 0 – 12 km',
+    `<p>Every cloud, storm and breeze lives in this lowest layer. Adjust temperature, humidity and wind, then choose a demonstration.</p>
+     <ul><li><b>Clouds</b> — vapor condenses into droplets.</li><li><b>Rain</b> — droplets grow heavy and fall.</li><li><b>Thunderstorm</b> — tall clouds, lightning, heavy rain.</li><li><b>Wind</b> — moving air currents.</li><li><b>Water Cycle</b> — evaporation → condensation → precipitation → collection.</li></ul>`,'var(--tropo)'),
+  ozone:()=>setInfo('Ozone Lab','The UV Shield','Altitude ~15 – 35 km (inside stratosphere)',
+    `<p>Ozone (O₃) is a molecule of three oxygen atoms. High in the stratosphere it absorbs the Sun\u2019s most harmful ultraviolet radiation — UVC and most UVB.</p>
+     <ul><li>Move the concentration slider.</li><li>Watch which UV photons are absorbed and which pass.</li></ul>
+     <p class="note">◈ Ozone does <b>not</b> block all UV — some always reaches the ground, which is why sun protection still matters.</p>`,'var(--strato)'),
+  meteor:()=>setInfo('Meteor Watch','Shooting Stars','Altitude 50 – 85 km',
+    `<p>Every day, tons of space dust fall to Earth. In the mesosphere the air becomes dense enough to slow these particles — compression heats the air and the rock glows.</p>
+     <ul><li>Most meteors burn up completely here.</li><li>Bigger fragments can survive and reach the ground as <b>meteorites</b>.</li></ul>`,'var(--meso)'),
+  aurora:()=>setInfo('Aurora Station','Lights of the Thermosphere','Altitude ~100 – 400 km',
+    `<p>Auroras are a three-part system:</p>
+     <ul><li><b>Solar particles</b> — charged particles streamed from the Sun.</li><li><b>Magnetic field</b> — guides them toward the poles.</li><li><b>Atmospheric gases</b> — oxygen and nitrogen glow when hit.</li></ul>
+     <p>The ISS also orbits through this layer at ~400 km — click it!</p>`,'var(--thermo)'),
+  exosphere:()=>setInfo('Exosphere','The Final Frontier','Altitude 600 – 10,000 km',
+    `<p>The air here is almost unimaginably thin. Particles move freely — some escape Earth\u2019s gravity forever.</p>
+     <ul><li>Click a satellite in the list or in space to inspect it.</li><li>Many real satellites (GPS ~20,200 km) orbit far above this model\u2019s 10,000 km range.</li></ul>
+     <p class="note">◈ There is no wall, no line, no sudden end — the atmosphere simply fades into space.</p>`,'var(--exo)')
+};
+
+/* camera tween */
+let camTween=null;
+function flyTo(pos,target,dur=1.5){camTween={t:0,dur,fp:camera.position.clone(),tp:pos.clone(),ft:controls.target.clone(),tt:target.clone()};}
+renderer.domElement.addEventListener('pointerdown',()=>{camTween=null;});
+
+const DIRJ=V3(0.35,0.18,1).normalize();
+const MODE_CAM={
+  orbit:()=>flyTo(V3(0,14,34),V3(0,0,0)),
+  journey:()=>{const km=kmOfSlider(+$('altSlider').value);flyTo(DIRJ.clone().multiplyScalar(rOf(km)+2.4+km*0.0005),V3(0,0,0),0.9);},
+  weather:()=>{const d=weatherGroup.position.clone().normalize();const t=V3(0,1,0).cross(d).normalize();
+    flyTo(weatherGroup.position.clone().add(d.clone().multiplyScalar(2.4)).add(t.multiplyScalar(3.3)),weatherGroup.position.clone().add(d.clone().multiplyScalar(1.1)),1.7);},
+  ozone:()=>{const d=ozoneGroup.position.clone().normalize();const t=V3(0,1,0).cross(d).normalize();
+    flyTo(ozoneGroup.position.clone().add(d.clone().multiplyScalar(3.4)).add(t.multiplyScalar(3)),ozoneGroup.position,1.7);},
+  meteor:()=>flyTo(V3(-14,7,16),meteorPos(0.4),1.6),
+  aurora:()=>flyTo(V3(11,21,15),V3(0,8.5,0),1.7),
+  exosphere:()=>flyTo(V3(2,17,50),V3(0,0,0),1.8)
+};
+
+function applyMode(m){
+  mode=m;setLayerIndicator(({weather:0,ozone:1,meteor:2,aurora:3,exosphere:4})[m]??-1);playing=false;$('btnAscend').textContent='▲ Ascend';
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+  shellGroup.visible=(m==='orbit');
+  shells.forEach((s,i)=>s.visible=true);
+  weatherGroup.visible=(m==='weather');
+  ozoneGroup.visible=(m==='ozone');
+  meteorGroup.visible=(m==='meteor');
+  auroraGroup.visible=(m==='aurora');
+  exoGroup.visible=(m==='exosphere');
+  issGroup.visible=(m==='aurora');
+  $('journeyBar').classList.toggle('open',m==='journey');
+  const secMap={weather:'weather',ozone:'ozone',meteor:'meteor',aurora:'aurora',exosphere:'exosphere'};
+  document.querySelectorAll('.lab-sec').forEach(s=>s.style.display=s.dataset.sec===secMap[m]?'block':'none');
+  $('labPanel').classList.toggle('open',!!secMap[m]);
+  labelGroup.children.forEach(l=>{if(l.userData.onlyAurora)l.visible=(m==='aurora');});
+  controls.minDistance=m==='weather'||m==='ozone'?1.4:m==='journey'?R+0.4:4;
+  controls.maxDistance=140;
+  MODE_CAM[m]();MODE_INFO[m]();
+}
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>applyMode(b.dataset.mode)));
+$('infoClose').onclick=()=>panel.classList.remove('open');
+$('btnRotate').onclick=e=>{autoRotate=!autoRotate;e.currentTarget.classList.toggle('on',autoRotate);};
+$('btnLabels').onclick=e=>{const on=e.currentTarget.classList.toggle('on');labelGroup.visible=on;};
+$('btnReset').onclick=()=>applyMode('orbit');
+window.__atmosphereReady=true;
+
+/* ---------------- G3 Guided Missions ---------------- */
+const G3_MISSIONS=[
+ {name:'Weather Explorer',mode:'weather',lesson:'The troposphere is the lowest atmospheric layer. Most clouds, rain and storms form here.',q:'Where does most of Earth’s weather happen?',answers:['Exosphere','Troposphere','Mesosphere'],correct:1,why:'Correct! Weather happens mainly in the troposphere.'},
+ {name:'UV Shield Investigator',mode:'ozone',lesson:'The stratosphere contains the ozone layer, which absorbs much of the Sun’s harmful ultraviolet radiation.',q:'What is an important job of stratospheric ozone?',answers:['Absorb harmful UV','Create ocean tides','Cause earthquakes'],correct:0,why:'Correct! Ozone absorbs much harmful ultraviolet radiation.'},
+ {name:'Meteor Detective',mode:'meteor',lesson:'Many meteors become visible in the mesosphere as incoming meteoroids interact with the atmosphere.',q:'Which layer is known for many visible meteors?',answers:['Troposphere','Mesosphere','Exosphere'],correct:1,why:'Correct! Many meteors glow in the mesosphere.'},
+ {name:'Aurora Scientist',mode:'aurora',lesson:'Auroras involve charged particles, Earth’s magnetic field and atmospheric gases. They often glow in the thermosphere.',q:'Which atmospheric gases produce aurora light?',answers:['Oxygen and nitrogen','Only carbon dioxide','Only water vapor'],correct:0,why:'Correct! Oxygen and nitrogen contribute to aurora colors.'},
+ {name:'Space Boundary Explorer',mode:'exosphere',lesson:'The exosphere is extremely thin and gradually merges with outer space. It has no sharp outer edge.',q:'What happens at the outer edge of the exosphere?',answers:['There is a solid wall','Air suddenly becomes dense','The atmosphere fades gradually'],correct:2,why:'Correct! There is no sharp boundary.'}
+];
+const G3_YOUNG=[
+ {name:'☁️ Cloud Finder',mode:'weather',lesson:'Look at the clouds! Rain and clouds form in the air closest to Earth.',q:'Where do we find most clouds and rain?',answers:['Near Earth ☁️','Far out in space 🚀'],correct:0,why:'Great job! Most weather is near Earth.'},
+ {name:'☀️ Sun Shield',mode:'ozone',lesson:'The ozone layer helps protect us from harmful sunlight.',q:'What helps protect us from harmful UV rays?',answers:['The ozone layer 🛡️','The Moon 🌙'],correct:0,why:'Well done! Ozone helps protect life.'},
+ {name:'☄️ Shooting Star',mode:'meteor',lesson:'A meteor is a bright streak we sometimes see in the sky.',q:'What can look like a shooting star?',answers:['A rainbow 🌈','A meteor ☄️'],correct:1,why:'Yes! A meteor can look like a shooting star.'},
+ {name:'🌈 Sky Lights',mode:'aurora',lesson:'Auroras are beautiful lights in the sky near Earth’s poles.',q:'What can an aurora look like?',answers:['Colorful sky lights 🌈','Ocean waves 🌊'],correct:0,why:'Amazing! Auroras can glow in different colors.'},
+ {name:'🛰️ Space Explorer',mode:'exosphere',lesson:'The air gets thinner and thinner as we travel far away from Earth.',q:'What happens to air high above Earth?',answers:['It gets thicker','It gets thinner 🌌'],correct:1,why:'You got it! Air becomes very thin.'}
+];
+let g3Level='young';
+let g3YoungDone=new Set();
+try{const saved=JSON.parse(localStorage.getItem('cm-atmosphere-g3-young')||'[]');if(Array.isArray(saved))saved.forEach(n=>{if(Number.isInteger(n)&&n>=0&&n<5)g3YoungDone.add(n);});}catch(e){}
+function g3ActiveDone(){return g3Level==='young'?g3YoungDone:g3Done;}
+function g3ActiveMissions(){return g3Level==='young'?G3_YOUNG:G3_MISSIONS;}
+let g3Index=0,g3Answered=false;
+let g3Done=new Set();
+try{const saved=JSON.parse(localStorage.getItem('cm-atmosphere-g3')||'[]');if(Array.isArray(saved))saved.forEach(n=>{if(Number.isInteger(n)&&n>=0&&n<5)g3Done.add(n);});}catch(e){}
+function g3Save(){try{localStorage.setItem(g3Level==='young'?'cm-atmosphere-g3-young':'cm-atmosphere-g3',JSON.stringify([...g3ActiveDone()]));}catch(e){}}
+function g3Render(){
+ const m=g3ActiveMissions()[g3Index],done=g3ActiveDone();g3Answered=done.has(g3Index);
+ $('g3Count').textContent=`${g3Level==='young'?'YOUNG EXPLORERS':'SCIENCE EXPLORERS'} · ${g3Index+1} OF 5`;
+ $('g3Title').textContent=m.name;$('g3Lesson').textContent=m.lesson;$('g3Question').textContent=m.q;
+ $('g3Score').textContent=`${done.size}/5 complete`;
+ $('g3Fill').style.width=(done.size/5*100)+'%';$('g3Progress').setAttribute('aria-valuenow',done.size);
+ $('g3Feedback').textContent=g3Answered?'✓ Completed. You can revisit this mission.':'Choose the best answer.';
+ $('g3Options').replaceChildren();
+ m.answers.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.textContent=`${String.fromCharCode(65+i)}. ${a}`;
+ if(g3Answered&&i===m.correct)b.classList.add('correct');
+ b.addEventListener('click',()=>{
+  if(i===m.correct){g3ActiveDone().add(g3Index);g3Save();g3Render();$('g3Feedback').textContent=m.why;}
+  else{$('g3Feedback').textContent='Good try! Look at the choices and try once more.';b.classList.add('wrong');}
+ });$('g3Options').appendChild(b);});
+ $('g3Prev').disabled=g3Index===0;$('g3Next').textContent=g3Index===4?'Finish ✓':'Next →';
+ applyMode(m.mode);
+}
+$('g3Level').addEventListener('change',e=>{g3Level=e.target.value==='standard'?'standard':'young';g3Index=0;g3Render();});
+$('btnGuide').addEventListener('click',()=>{const p=$('g3Panel');p.hidden=!p.hidden;$('btnGuide').setAttribute('aria-expanded',String(!p.hidden));if(!p.hidden)g3Render();});
+$('g3Close').addEventListener('click',()=>{$('g3Panel').hidden=true;$('btnGuide').setAttribute('aria-expanded','false');});
+$('g3Prev').addEventListener('click',()=>{if(g3Index>0){g3Index--;g3Render();}});
+$('g3Next').addEventListener('click',()=>{if(g3Index<4){g3Index++;g3Render();}else{$('g3Feedback').textContent=g3ActiveDone().size===5?'Congratulations! All five missions completed.':'Complete the remaining missions to finish.';}});
+
+/* ---------------- G4 Graphics controls ---------------- */
+const graphicsPanel=$('graphicsPanel');
+$('btnGraphics').addEventListener('click',()=>{graphicsPanel.hidden=!graphicsPanel.hidden;$('btnGraphics').setAttribute('aria-expanded',String(!graphicsPanel.hidden));});
+$('graphicsClose').addEventListener('click',()=>{graphicsPanel.hidden=true;$('btnGraphics').setAttribute('aria-expanded','false');});
+$('layerView').addEventListener('change',e=>{layerView=e.target.value;updateLayerView();if(layerView==='xray')applyMode('orbit');});
+$('atmoStrength').addEventListener('input',e=>{const v=+e.target.value/100;$('atmoValue').textContent=e.target.value+'%';glow.material.uniforms.uStrength.value=v;updateLayerView();});
+$('lightStrength').addEventListener('input',e=>{const v=+e.target.value/100;$('lightValue').textContent=e.target.value+'%';scatterMats.forEach(m=>m.uniforms.uStrength.value=v);});
+$('gradeStrength').addEventListener('input',e=>{const v=+e.target.value/100;$('gradeValue').textContent=e.target.value+'%';renderer.toneMappingExposure=1.05*v;renderer.domElement.style.filter=`saturate(${Math.min(1.4,.85+.15*v)}) contrast(${Math.min(1.12,.92+.08*v)})`;});
+
+/* G4.2 Performance presets: no effect on learning logic. */
+const qualitySelect=$('qualityPreset');
+function applyQuality(preset){
+ const ratio=preset==='low'?1:preset==='medium'?1.4:2;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));
+ renderer.setSize(innerWidth,innerHeight);
+ scatterGroup.visible=preset!=='low';
+ clouds.geometry && (clouds.visible=true);
+}
+qualitySelect.addEventListener('change',e=>applyQuality(e.target.value));
+/* ---------------- Journey dashboard ---------------- */
+function fmt(n,d=1){return n>=1?n.toFixed(d):n.toExponential(1);}
+function updateJourney(km){
+  const i=layerAt(km),L=LAYERS[i];
+    if(mode==='journey')setLayerIndicator(i);
+  $('rdAlt').textContent=km<1?`${Math.round(km*1000)} m`:(km<100?km.toFixed(1)+' km':Math.round(km)+' km');
+  const lv=$('rdLayer');lv.textContent=L.name;lv.style.color='#'+new THREE.Color(L.color).getHexString();
+  $('rdTemp').textContent=`${Math.round(tempAt(km))}°C`;
+  $('rdPres').textContent=`${fmt(pressAt(km))} hPa`;
+  $('rdDens').textContent=`${fmt(densAt(km))} kg/m³`;
+  const o2=pressAt(km)/1013.25*100;$('rdO2').textContent=o2>=0.01?`${o2.toFixed(o2<1?2:0)}%`:`${o2.toExponential(1)}%`;
+  const sw=$('skyWin');const top=skyAt(km),bot=skyAt(Math.max(0,km-5));
+  sw.style.background=`linear-gradient(${top},${bot})`;
+  shells.forEach((s,si)=>{s.visible=(mode==='journey')?si===i:true;});
+  if(mode==='journey'&&lastKm>=0){
+    for(const[k,msg]of MILESTONES)if(lastKm<k&&km>=k){toast(`<b>${k<10000?k+' km':''}</b> ${msg}`);break;}
+  }
+  lastKm=km;
+}
+const altSlider=$('altSlider');
+altSlider.addEventListener('input',()=>{playing=false;$('btnAscend').textContent='▲ Ascend';updateJourney(kmOfSlider(+altSlider.value));MODE_CAM.journey();});
+$('btnAscend').onclick=()=>{playing=true;$('btnAscend').textContent='▲ Ascending…';};
+$('btnPauseJ').onclick=()=>{playing=false;$('btnAscend').textContent='▲ Ascend';};
+$('btnDescend').onclick=()=>{playing=-1;$('btnAscend').textContent='▲ Ascend';};
+document.querySelectorAll('.jbtn.jump').forEach(b=>b.onclick=()=>{altSlider.value=sliderOfKm(+b.dataset.km);playing=false;$('btnAscend').textContent='▲ Ascend';updateJourney(kmOfSlider(+altSlider.value));MODE_CAM.journey();});
+addEventListener('keydown',e=>{if(e.code==='Space'&&mode==='journey'){e.preventDefault();playing=!playing;}});
+updateJourney(0);lastKm=-1;
+
+/* ---------------- Weather controls ---------------- */
+let wTemp=20,wHum=55,wWind=10;const wModes={clouds:true,rain:false,storm:false,wind:false,cycle:false};
+const wCap=$('weatherCaption');
+function weatherCaption(){
+  if(wModes.storm)return'High humidity + warm air + instability = a thunderstorm. Rising air builds towering clouds; electrical charge separates until lightning strikes.';
+  if(wModes.cycle)return'The water cycle: the Sun drives evaporation, vapor condenses into clouds, water falls as precipitation and collects in oceans and rivers — then rises again.';
+  if(wModes.rain)return wHum>70?'High humidity: droplets collide, grow heavy, and fall as rain.':'Raise the humidity above ~70% to start rainfall.';
+  if(wModes.wind)return wWind>50?'Strong wind pushes clouds and storms across the landscape.':'Wind is air moving from high pressure toward low pressure.';
+  return wTemp>28?'Warm air evaporates more water — more vapor means bigger clouds.':'Warm air lifts water vapor. The vapor cools and condenses into tiny droplets — a cloud is born.';
+}
+function bindSlider(id,out,unit,cb){const s=$(id),o=$(out);s.addEventListener('input',()=>{cb(+s.value);o.textContent=s.value+unit;});}
+bindSlider('tmpSlider','tmpOut','°C',v=>{wTemp=v;wCap.textContent=weatherCaption();});
+bindSlider('humSlider','humOut','%',v=>{wHum=v;wCap.textContent=weatherCaption();});
+bindSlider('wndSlider','wndOut',' km/h',v=>{wWind=v;wCap.textContent=weatherCaption();});
+document.querySelectorAll('[data-w]').forEach(ch=>ch.onclick=()=>{
+  const k=ch.dataset.w;
+  if(k==='storm'){wModes.storm=!wModes.storm;if(wModes.storm){wModes.rain=true;document.querySelector('[data-w=rain]').classList.add('on');}}
+  else wModes[k]=!wModes[k];
+  ch.classList.toggle('on',wModes[k]);
+  cycleGroup.visible=wModes.cycle;windLines.forEach(l=>l.visible=wModes.wind);
+  wCap.textContent=weatherCaption();
+});
+
+/* ---------------- G5 Weather Lab investigations ---------------- */
+const g5Challenges=[
+ {title:'1. Make a rain cloud',instruction:'Choose Rain. Raise humidity to at least 75%. Then check your experiment.',test:()=>wModes.rain&&wHum>=75,tip:'Try selecting Rain and moving Humidity to 75% or more.',success:'Well done! In this simplified model, humid air supports rain. In nature, cooling and cloud droplets matter too.'},
+ {title:'2. Explore moving air',instruction:'Choose Wind. Set wind speed to at least 50 km/h. Then check.',test:()=>wModes.wind&&wWind>=50,tip:'Select Wind and increase the Wind speed slider.',success:'Great! Stronger wind moves air faster. Real winds form because of pressure differences.'},
+ {title:'3. Follow the water cycle',instruction:'Choose Water Cycle. Set temperature to at least 25°C. Then check.',test:()=>wModes.cycle&&wTemp>=25,tip:'Select Water Cycle and warm the temperature slider.',success:'Excellent! Warm conditions can increase evaporation when water is available.'}
+];
+let g5Index=0;let g5Completed=new Set();
+function g5Render(){
+ const m=g5Challenges[g5Index];
+ $('g5Title').textContent=`Experiment ${g5Index+1} of 3: ${m.title}`;
+ $('g5Instructions').textContent=m.instruction;
+ $('g5Feedback').textContent=g5Completed.has(g5Index)?m.success:'Change the controls, then choose Check experiment.';
+ $('g5Next').disabled=!g5Completed.has(g5Index)||g5Index===2;
+ $('g5Next').textContent=g5Index===2?'Finished':'Next experiment';
+ $('g5ProgressFill').style.width=(g5Completed.size/3*100)+'%';
+ $('g5Progress').setAttribute('aria-valuenow',g5Completed.size);
+}
+$('g5Check').addEventListener('click',()=>{
+ const m=g5Challenges[g5Index];
+ if(m.test()){
+  g5Completed.add(g5Index);g5Render();
+  if(g5Completed.size===3)$('g5Feedback').textContent+=' All three experiments complete!';
+ }else $('g5Feedback').textContent=m.tip;
+});
+$('g5Next').addEventListener('click',()=>{if(g5Index<2&&g5Completed.has(g5Index)){g5Index++;g5Render();}});
+$('g5Reset').addEventListener('click',()=>{g5Index=0;g5Completed.clear();g5Render();});
+g5Render();
+
+/* ---------------- Ozone controls ---------------- */
+$('ozSlider').addEventListener('input',e=>{
+  ozConc=+e.target.value/100;$('ozOut').textContent=e.target.value+'%';
+  const trans=Math.pow(1-ozConc,1.15);
+  $('uvBar').style.width=(trans*100).toFixed(0)+'%';
+  $('ozCaption').textContent=ozConc>0.75?'Healthy ozone: most harmful UVB and all UVC is absorbed up here.':
+    ozConc>0.4?'Thinning ozone — noticeably more UV is passing through.':'Dangerous: with little ozone, intense UV reaches the surface.';
+});
+
+/* ---------------- Meteor / aurora controls ---------------- */
+$('btnReplay').onclick=()=>{meteorT=0;trailHist.length=0;};
+$('chkFollow').onclick=e=>{meteorFollow=e.currentTarget.classList.toggle('on');};
+const COMP_INFO={curtains:'Aurora curtains: glowing sheets of light where particles hit gas, ~100–400 km up.',
+  field:'Magnetic field: Earth\u2019s invisible shield funnels charged particles toward the poles.',
+  particles:'Solar particles: electrons and protons from the Sun spiral down the field lines.'};
+document.querySelectorAll('[data-comp]').forEach(r=>r.onclick=()=>{
+  const on=r.classList.toggle('on'),k=r.dataset.comp;
+  if(k==='curtains')ribbonGroup.visible=on;
+  if(k==='field')fieldGroup.visible=on;
+  if(k==='particles')solarGroup.visible=on;
+  if(on)$('auroraCaption').textContent=COMP_INFO[k];
+});
+
+/* ---------------- Satellite list ---------------- */
+SATS.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='sat-row';
+  b.innerHTML=`<span>🛰 ${s.name}</span><small>${s.km.toLocaleString()} km</small>`;
+  b.onclick=()=>{showSatInfo(i);flyTo(satPivots[i].sat.getWorldPosition(V3()).add(V3(1.5,1,2)),satPivots[i].sat.getWorldPosition(V3()),1.4);};
+  $('satList').appendChild(b);
+});
+function showSatInfo(i){const s=SATS[i];setInfo('Satellite',s.name,`Orbit ≈ ${s.km.toLocaleString()} km (exosphere)`,`<p>${s.job}</p><p class="note">◈ Educational model satellite. Many real operational satellites orbit much higher — GPS at ~20,200 km, geostationary satellites at ~35,786 km.</p>`,'var(--exo)');}
+
+/* ---------------- Picking ---------------- */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let downXY=null;
+renderer.domElement.addEventListener('pointerdown',e=>downXY=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downXY||Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>7)return;
+  ptr.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(ptr,camera);
+  const targets=mode==='orbit'?shells:mode==='exosphere'?satPivots.map(s=>s.sat):mode==='aurora'?[issGroup]:[];
+  if(!targets.length)return;
+  const hits=ray.intersectObjects(targets,true);
+  if(!hits.length)return;
+  let o=hits[0].object;while(o&&!o.userData.pick)o=o.parent;
+  if(!o)return;
+  const p=o.userData.pick;
+  if(p.type==='layer'){showLayerInfo(p.idx);toast(`<b>${LAYERS[p.idx].name}</b> selected — altitude ${LAYERS[p.idx].range}`);}
+  if(p.type==='sat')showSatInfo(p.idx);
+  if(p.type==='iss')setInfo('Space Station','International Space Station','Orbit ≈ 400 km · inside the thermosphere',
+    `<p>The ISS circles Earth about every 90 minutes, travelling through the thermosphere — the same layer where auroras glow.</p><ul><li>Speed: ~28,000 km/h</li><li>The air here is far too thin for wings — the station stays up through orbital speed, not lift.</li></ul>`,'var(--thermo)');
+});
+
+/* ============================================================
+   ANIMATION LOOP
+   ============================================================ */
+const clock=new THREE.Clock();
+function loop(){
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  scene.userData.starMat.uniforms.uTime.value=t;
+  if(autoRotate){earthGroup.rotation.y+=dt*0.02;clouds.rotation.y+=dt*0.008;}
+  sunSprite.material.rotation+=dt*0.02;
+
+  if(camTween){camTween.t+=dt;const k=THREE.MathUtils.smoothstep(Math.min(camTween.t/camTween.dur,1),0,1);
+    camera.position.lerpVectors(camTween.fp,camTween.tp,k);controls.target.lerpVectors(camTween.ft,camTween.tt,k);
+    if(camTween.t>=camTween.dur)camTween=null;}
+
+  /* Journey auto-play */
+  if(mode==='journey'&&playing!==false&&playing!==0){
+    let s=+altSlider.value+(playing===1?dt*55:-dt*90);
+    s=THREE.MathUtils.clamp(s,0,1000);altSlider.value=s;
+    const km=kmOfSlider(s);updateJourney(km);
+    if(s>=1000&&playing===1){playing=false;$('btnAscend').textContent='▲ Ascend';toast('<b>10,000 km.</b> You have reached the edge of the model atmosphere.');}
+    if(s<=0&&playing===-1)playing=false;
+    const target=DIRJ.clone().multiplyScalar(rOf(km)+2.4+km*0.0005);
+    camera.position.lerp(target,1-Math.exp(-3*dt));controls.target.lerp(V3(0,0,0),1-Math.exp(-3*dt));
+  }
+
+  /* Weather */
+  if(weatherGroup.visible){
+    const storm=wModes.storm,rainOn=wModes.rain||storm;
+    cloudSprites.forEach((s,i)=>{
+      s.material.opacity=Math.min(0.85,0.12+wHum/100*0.75);
+      s.material.color.setHex(storm?0x8d97a3:0xffffff);
+      s.position.x+=dt*(0.04+wWind*0.004);if(s.position.x>2.6)s.position.x=-2.6;
+      const sc=(0.8+(i%5)*0.2)*(storm?1.5:1)*(0.7+wHum/100*0.5);s.scale.setScalar(sc);
+    });
+    /* vapor */
+    const vN=Math.floor(200*THREE.MathUtils.clamp((wTemp+10)/55,0,1)*0.9);
+    vapor.geometry.setDrawRange(0,vN);
+    const vp=vapor.geometry.attributes.position;
+    for(let i=0;i<vN;i++){const d=vapor.userData.data[i];d.y+=d.v*dt*(0.5+wTemp/45);
+      if(d.y>0.95){d.y=0.02;d.x=(Math.random()-0.5)*4.4;d.z=(Math.random()-0.5)*4.4;}
+      vp.setXYZ(i,d.x,d.y,d.z);}vp.needsUpdate=true;
+    /* rain */
+    const rN=rainOn?Math.floor((isMobile?320:650)*THREE.MathUtils.clamp((wHum-50)/50,0.15,1)*(storm?1.4:1)):0;
+    rain.geometry.setDrawRange(0,Math.min(rN,rain.userData.data.length));
+    const rp=rain.geometry.attributes.position;
+    for(let i=0;i<rN&&i<rain.userData.data.length;i++){const d=rain.userData.data[i];
+      d.y-=d.v*dt*(storm?1.5:1);d.x+=dt*wWind*0.006;
+      if(d.y<0.02){d.y=0.9+Math.random()*1.3;d.x=(Math.random()-0.5)*4.4;}
+      rp.setXYZ(i,d.x,d.y,d.z);}rp.needsUpdate=true;
+    /* wind */
+    if(wModes.wind)windLines.forEach(l=>{
+      l.userData.base+=dt*(0.4+wWind*0.045);if(l.userData.base>2.8)l.userData.base=-2.8;
+      const p=l.geometry.attributes.position;
+      for(let j=0;j<12;j++)p.setXYZ(j,l.userData.base+j*0.18,l.userData.y,l.userData.z);
+      p.needsUpdate=true;l.material.opacity=0.12+wWind*0.004;});
+    /* lightning */
+    if(storm&&t>nextStrike){strikeBolt();nextStrike=t+1.2+Math.random()*3;if(Math.random()<0.4)setTimeout(strikeBolt,130);}
+  }
+
+  /* Ozone */
+  if(ozoneGroup.visible){
+    ozMolecules.forEach(m=>{m.position.y=m.userData.base+Math.sin(t*1.2+m.userData.ph)*0.06;m.rotation.y=t*0.4+m.userData.ph;});
+    const pts=ozoneGroup.userData.pts,p=pts.geometry.attributes.position;let passed=0,total=0;
+    photons.forEach((ph,i)=>{
+      if(ph.dead>0){ph.dead-=dt;if(ph.dead<=0){ph.y=2.6;ph.decided=false;}p.setXYZ(i,ph.x,-99,ph.z);return;}
+      ph.y-=dt*1.5;
+      if(!ph.decided&&ph.y<=0){ph.decided=true;
+        if(Math.random()<ozConc){ph.dead=0.8;const m=ozMolecules[i%ozMolecules.length];m.scale.setScalar(1.6);setTimeout(()=>m.scale.setScalar(1),180);}}
+      if(ph.y<-1.2){passed++;total++;ph.y=2.6;ph.decided=false;}
+      if(ph.y<0&&ph.decided&&ph.dead>0)p.setXYZ(i,ph.x,-99,ph.z);else p.setXYZ(i,ph.x,ph.y,ph.z);
+    });p.needsUpdate=true;
+    beamDown.material.opacity=0.12*(1-ozConc)+0.02;beamUp.material.opacity=0.1+0.05*Math.sin(t*2);
+  }
+
+  /* Meteor */
+  if(meteorGroup.visible){
+    meteorT+=dt/5;
+    if(meteorT>1.12){meteorT=0;trailHist.length=0;}
+    const tt=THREE.MathUtils.clamp(meteorT,0,1),head=meteorPos(tt);
+    meteorHead.position.copy(head);
+    const burn=tt>0.9?1-(tt-0.9)/0.1:1;
+    meteorGlow.material.opacity=burn;meteorGlow.scale.setScalar(1+Math.sin(t*20)*0.15+tt*1.2);
+    meteorHead.children[0].visible=tt<1&&meteorT>0;
+    if(meteorT>0&&tt<0.985){trailHist.unshift(head.clone());if(trailHist.length>TRAIL_N)trailHist.pop();}
+    for(let i=0;i<TRAIL_N;i++){const p=trailHist[i]||trailHist[trailHist.length-1]||head;trailPos.set([p.x,p.y,p.z],i*3);}
+    trailGeo.attributes.position.needsUpdate=true;
+    if(meteorFollow){
+      const n=head.clone().normalize(),side=V3(0,1,0).cross(n).normalize();
+      const desired=head.clone().add(n.multiplyScalar(1.6)).add(side.multiplyScalar(2.4)).add(V3(0,0.6,0));
+      camera.position.lerp(desired,1-Math.exp(-2.2*dt));controls.target.lerp(head,1-Math.exp(-3*dt));
+    }
+  }
+
+  /* Aurora */
+  if(auroraGroup.visible){
+    auroraMats.forEach(m=>m.uniforms.uTime.value=t);
+    const pts=solarGroup.userData.pts,p=pts.geometry.attributes.position;
+    pts.userData.data.forEach((d,i)=>{
+      const th=THREE.MathUtils.degToRad(118-((t*9+d.off)%58));
+      const r=L_FIELD*Math.sin(th)**2;
+      const sp=0.1*Math.sin(t*4+d.off),cp=0.1*Math.cos(t*4+d.off);
+      p.setXYZ(i,r*Math.sin(th)*Math.cos(d.phi)+sp,r*Math.cos(th)+cp,r*Math.sin(th)*Math.sin(d.phi)+sp);
+    });p.needsUpdate=true;
+  }
+  if(issGroup.visible){
+    const a=t*0.12,r=rOf(400);
+    issGroup.position.set(Math.cos(a)*r,Math.sin(a*0.7)*2.5,Math.sin(a)*r);
+    issGroup.lookAt(0,0,0);
+  }
+  if(exoGroup.visible)satPivots.forEach(s=>{s.ang+=dt*s.s.spd;s.pivot.rotation.y=s.ang;s.sat.rotation.y+=dt*0.5;});
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+renderer.setAnimationLoop(loop);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+/* initial state */
+applyMode('orbit');panel.classList.add('open');
+</script>
+</body>
+</html>
+

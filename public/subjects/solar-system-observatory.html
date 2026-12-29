@@ -145,6 +145,9 @@
             <button id="btn-toggle-labels" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">
                 Labels: ON
             </button>
+            <button id="btn-toggle-fx" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/30 hover:bg-sky-500/30 transition">
+                FX: ON
+            </button>
             <button id="btn-scale-mode" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 transition" title="Switch between Visual Orrery and True Relative Planet Size">
                 Scale: Orrery
             </button>
@@ -827,6 +830,7 @@
                 this.buildAsteroidBelt();
                 this.bindEvents(container);
                 this.updateCameraPosition(true, 0);
+                this.initFX();
             },
 
             buildStarfield() {
@@ -1254,7 +1258,8 @@
                 this.updateSceneVisualHierarchy(dt);
                 this.updateCameraPosition(false, dt);
                 this.updateLabels();
-                this.renderer.render(this.scene, this.camera);
+                if (this.fx && this.fx.ok && this.fx.active && this.fx.renderCall) this.fx.renderCall(this.scene, this.camera);
+                else this.renderer.render(this.scene, this.camera);
             },
 
             updateLabels() {
@@ -1396,7 +1401,205 @@
                 this.camera.aspect = width / height;
                 this.camera.updateProjectionMatrix();
                 this.renderer.setSize(width, height);
-            }
+                if (this.fx && this.fx.ok && this.fx.resize) this.fx.resize();
+            },
+
+            initFX() {
+                /* ============ VISUAL ENHANCEMENTS (rendering only, sim untouched) ============
+                   PMREM deep-space IBL + rocky-world bump relief + clear-coat planets
+                   + polished ecliptic mirror + sun bloom, matching the flagship lab
+                   upgrade. All procedural at runtime; if anything fails to build,
+                   fx.ok stays false and the plain renderer.render path is used, so
+                   the simulation always works. The FX chip gates per-frame cost. */
+                if (this.fxInitDone) return;
+                this.fxInitDone = true;
+                const fx = this.fx = { ok: false, active: true, renderCall: null, resize: null, setFX: null };
+                try {
+                    const renderer = this.renderer, scene = this.scene;
+                    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+                    fx.active = !coarse;
+
+                    /* --- environment: procedural deep space -> PMREM IBL --- */
+                    function envSceneSpace() {
+                        /* Mesh-only environment (no sprites/points: with the PMREM
+                           cube camera at the origin, large additive sprites flood
+                           every mip level and wash the whole IBL pale). */
+                        const es = new THREE.Scene();
+                        es.add(new THREE.Mesh(new THREE.BoxGeometry(120, 120, 120), new THREE.MeshBasicMaterial({ color: 0x020617, side: THREE.BackSide })));
+                        const sun = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+                        sun.material.color.multiplyScalar(4.0);
+                        sun.position.set(30, 18, -25); es.add(sun);
+                        const neb1 = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ color: 0x0a1a38 }));
+                        neb1.position.set(-55, 10, 0); neb1.rotation.y = Math.PI / 2; es.add(neb1);
+                        const neb2 = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshBasicMaterial({ color: 0x120a2c }));
+                        neb2.position.set(40, -20, 35); neb2.rotation.y = -Math.PI / 3; es.add(neb2);
+                        return es;
+                    }
+                    const pmrem = new THREE.PMREMGenerator(renderer);
+                    const envTex = pmrem.fromScene(envSceneSpace(), 0.03).texture;
+                    pmrem.dispose();
+                    scene.environment = envTex;
+                    scene.traverse((o) => {
+                        if (!o.material) return;
+                        const mats = Array.isArray(o.material) ? o.material : [o.material];
+                        mats.forEach((m) => {
+                            if (m.isMeshStandardMaterial && !m.envMap) { m.envMapIntensity = 0.38; m.needsUpdate = true; }
+                        });
+                    });
+
+                    /* --- PBR relief: bump maps for rocky worlds, from their canvas maps --- */
+                    const ROCKY = new Set(['mercury', 'venus', 'earth', 'mars', 'pluto', 'ceres']);
+                    Object.values(this.planetNodes).forEach((node) => {
+                        const mat = node.mesh && node.mesh.material;
+                        if (!ROCKY.has(node.data.id) || !mat || !mat.map || mat.bumpMap || !mat.map.image) return;
+                        try {
+                            const srcCanvas = mat.map.image;
+                            const c = document.createElement('canvas');
+                            c.width = Math.min(512, srcCanvas.width || 512);
+                            c.height = Math.min(256, srcCanvas.height || 256);
+                            const ctx = c.getContext('2d');
+                            ctx.drawImage(srcCanvas, 0, 0, c.width, c.height);
+                            const img = ctx.getImageData(0, 0, c.width, c.height);
+                            for (let i = 0; i < img.data.length; i += 4) {
+                                const l = (img.data[i] * 0.299 + img.data[i + 1] * 0.587 + img.data[i + 2] * 0.114) | 0;
+                                img.data[i] = img.data[i + 1] = img.data[i + 2] = l;
+                            }
+                            ctx.putImageData(img, 0, 0);
+                            mat.bumpMap = new THREE.CanvasTexture(c);
+                            mat.bumpScale = 0.02;
+                            mat.needsUpdate = true;
+                        } catch (_) { /* canvas unavailable: skip this body */ }
+                    });
+
+                    /* --- clear-coat upgrade: Earth + gas/ice giants get a physical sheen --- */
+                    const COATED = new Set(['earth', 'jupiter', 'saturn', 'uranus', 'neptune']);
+                    Object.values(this.planetNodes).forEach((node) => {
+                        const src = node.mesh && node.mesh.material;
+                        if (!COATED.has(node.data.id) || !src || !src.isMeshStandardMaterial) return;
+                        const phys = new THREE.MeshPhysicalMaterial({
+                            color: src.color.getHex(), map: src.map, roughness: src.roughness, metalness: src.metalness,
+                            emissive: src.emissive ? src.emissive.clone() : new THREE.Color(0x000000),
+                            emissiveIntensity: src.emissiveIntensity, envMap: src.envMap, envMapIntensity: src.envMapIntensity,
+                            clearcoat: 0.32, clearcoatRoughness: 0.5
+                        });
+                        if (src.bumpMap) { phys.bumpMap = src.bumpMap; phys.bumpScale = src.bumpScale; }
+                        node.mesh.material = phys;
+                    });
+
+                    /* --- planar reflection: polished ecliptic mirror disc (y=-0.5) --- */
+                    const PLANE_Y = -0.5;
+                    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x04070d, roughness: 0.35, metalness: 0.2 });
+                    const reflRT = new THREE.WebGLRenderTarget(64, 64);
+                    const textureMatrix = new THREE.Matrix4();
+                    const fu = { reflMap: { value: reflRT.texture }, reflTexMatrix: { value: textureMatrix }, reflStrength: { value: 0.15 } };
+                    mirrorMat.onBeforeCompile = (sh) => {
+                        sh.uniforms.reflMap = fu.reflMap; sh.uniforms.reflTexMatrix = fu.reflTexMatrix; sh.uniforms.reflStrength = fu.reflStrength;
+                        sh.vertexShader = sh.vertexShader
+                            .replace('#include <common>', '#include <common>\nuniform mat4 reflTexMatrix;\nvarying vec4 vReflUv;')
+                            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReflUv = reflTexMatrix * vec4( transformed, 1.0 );');
+                        sh.fragmentShader = sh.fragmentShader
+                            .replace('#include <common>', '#include <common>\nuniform sampler2D reflMap;\nuniform float reflStrength;\nvarying vec4 vReflUv;')
+                            .replace('#include <map_fragment>', '#include <map_fragment>\nfloat rOK = step( 0.0001, vReflUv.w );\nvec2 rUV = vReflUv.xy / max( vReflUv.w, 0.0001 );\nvec3 rCol = texture2D( reflMap, rUV ).rgb;\ndiffuseColor.rgb = mix( diffuseColor.rgb, rCol, reflStrength * rOK );');
+                    };
+                    mirrorMat.needsUpdate = true;
+                    mirrorMat.envMapIntensity = 0.12; /* created after the global env sweep: keep the bright space IBL subtle */
+                    const mirror = new THREE.Mesh(new THREE.CircleGeometry(118, 72), mirrorMat);
+                    mirror.rotation.x = -Math.PI / 2;
+                    mirror.position.y = PLANE_Y;
+                    mirror.visible = fx.active;
+                    scene.add(mirror);
+                    fx.mirror = mirror;
+
+                    const virtualCamera = new THREE.PerspectiveCamera();
+                    const rinv = new THREE.Matrix4(), rrot = new THREE.Matrix4();
+                    const rlk = new THREE.Vector3(0, 0, -1), rtg = new THREE.Vector3(), rv = new THREE.Vector3();
+                    const planePoint = new THREE.Vector3(0, PLANE_Y, 0), planeNormal = new THREE.Vector3(0, 1, 0);
+                    const updateReflection = (cam) => {
+                        if (!fx.active || !mirror.visible) return;
+                        cam.updateMatrixWorld();
+                        rv.subVectors(planePoint, cam.position);
+                        if (rv.dot(planeNormal) > 0) return; /* camera below the ecliptic plane */
+                        virtualCamera.position.set(cam.position.x, 2 * PLANE_Y - cam.position.y, cam.position.z);
+                        rrot.extractRotation(cam.matrixWorld);
+                        rlk.set(0, 0, -1).applyMatrix4(rrot).add(cam.position);
+                        rtg.subVectors(planePoint, rlk).reflect(planeNormal).negate().add(planePoint);
+                        virtualCamera.up.set(0, 1, 0).applyMatrix4(rrot).reflect(planeNormal);
+                        virtualCamera.lookAt(rtg);
+                        virtualCamera.near = cam.near; virtualCamera.far = cam.far;
+                        virtualCamera.updateMatrixWorld();
+                        virtualCamera.projectionMatrix.copy(cam.projectionMatrix);
+                        if (rinv.invert) { rinv.copy(virtualCamera.matrixWorld).invert(); } else { rinv.getInverse(virtualCamera.matrixWorld); }
+                        virtualCamera.matrixWorldInverse.copy(rinv);
+                        textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+                        textureMatrix.multiply(virtualCamera.projectionMatrix);
+                        textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+                        textureMatrix.multiply(mirror.matrixWorld);
+                        mirror.visible = false;
+                        renderer.setRenderTarget(reflRT);
+                        renderer.render(scene, virtualCamera);
+                        renderer.setRenderTarget(null);
+                        mirror.visible = true;
+                    };
+
+                    /* --- emissive bloom: compact bright-pass + separable gaussian chain --- */
+                    const q = 0.55;
+                    const rtScene = new THREE.WebGLRenderTarget(64, 64);
+                    const rtA = new THREE.WebGLRenderTarget(64, 64), rtB = new THREE.WebGLRenderTarget(64, 64), rtC = new THREE.WebGLRenderTarget(64, 64);
+                    const quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+                    const qMat = new THREE.ShaderMaterial({
+                        uniforms: { mode: { value: 0 }, src: { value: null }, bloomTex: { value: null }, strength: { value: 0.55 }, threshold: { value: 0.85 }, texel: { value: new THREE.Vector2(1 / 256, 1 / 256) } },
+                        vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+                        fragmentShader: [
+                            'varying vec2 vUv;uniform sampler2D src;uniform sampler2D bloomTex;uniform float strength;uniform float threshold;uniform vec2 texel;uniform float mode;',
+                            'void main(){',
+                            ' if(mode<0.5){vec4 c=texture2D(src,vUv);float l=dot(c.rgb,vec3(0.299,0.587,0.114));vec3 b=max(c.rgb*max(l-threshold,0.0)/max(l,0.0001),vec3(0.0));gl_FragColor=vec4(b,1.0);}',
+                            ' else if(mode<1.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(3.2307,0.0)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(3.2307,0.0)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+                            ' else if(mode<2.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(0.0,3.2307)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(0.0,3.2307)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+                            ' else{vec3 c=texture2D(src,vUv).rgb;vec3 b=texture2D(bloomTex,vUv).rgb;gl_FragColor=vec4(c+b*strength,1.0);}',
+                            '}'
+                        ].join('\n'),
+                        depthTest: false, depthWrite: false
+                    });
+                    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), qMat);
+                    quad.frustumCulled = false; quadScene.add(quad);
+                    const renderQuad = (rt) => { renderer.setRenderTarget(rt); renderer.render(quadScene, quadCam); renderer.setRenderTarget(null); };
+
+                    fx.renderCall = (sc, cam) => {
+                        if (!fx.ok || !fx.active) { renderer.render(sc, cam); return; }
+                        if (sc === scene) updateReflection(cam);
+                        renderer.setRenderTarget(rtScene); renderer.render(sc, cam); renderer.setRenderTarget(null);
+                        qMat.uniforms.texel.value.set(1 / rtA.width, 1 / rtA.height);
+                        qMat.uniforms.src.value = rtScene.texture; qMat.uniforms.mode.value = 0; renderQuad(rtA);
+                        qMat.uniforms.src.value = rtA.texture; qMat.uniforms.mode.value = 1; renderQuad(rtB);
+                        qMat.uniforms.src.value = rtB.texture; qMat.uniforms.mode.value = 2; renderQuad(rtA);
+                        qMat.uniforms.src.value = rtA.texture; qMat.uniforms.mode.value = 1; renderQuad(rtC);
+                        qMat.uniforms.src.value = rtC.texture; qMat.uniforms.mode.value = 2; renderQuad(rtB);
+                        qMat.uniforms.mode.value = 3; qMat.uniforms.src.value = rtScene.texture; qMat.uniforms.bloomTex.value = rtB.texture;
+                        renderQuad(null);
+                    };
+                    fx.resize = () => {
+                        if (!renderer || !renderer.domElement) return;
+                        const bw = Math.max(64, Math.floor(renderer.domElement.width * q));
+                        const bh = Math.max(64, Math.floor(renderer.domElement.height * q));
+                        rtScene.setSize(bw, bh);
+                        const hw = Math.max(32, Math.floor(bw / 2)), hh = Math.max(32, Math.floor(bh / 2));
+                        rtA.setSize(hw, hh); rtB.setSize(hw, hh); rtC.setSize(hw, hh);
+                        reflRT.setSize(Math.max(64, Math.floor(bw * 0.6)), Math.max(64, Math.floor(bh * 0.6)));
+                    };
+                    fx.setFX = (on) => {
+                        fx.active = !!on;
+                        if (fx.mirror) fx.mirror.visible = fx.active;
+                    };
+                    fx.ok = true;
+                    fx.resize();
+                    const fxBtn = document.getElementById('btn-toggle-fx');
+                    if (fxBtn) fxBtn.textContent = 'FX: ' + (fx.active ? 'ON' : 'OFF');
+                } catch (err) {
+                    fx.ok = false; fx.renderCall = null; fx.resize = null;
+                    if (window.console && console.warn) console.warn('Solar visual enhancements disabled:', err);
+                }
+            },
+
         };
 
         // =========================================================================
@@ -1706,6 +1909,13 @@
                 document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
                     SolarSystem3D.showLabels = !SolarSystem3D.showLabels;
                     e.target.textContent = `Labels: ${SolarSystem3D.showLabels ? 'ON' : 'OFF'}`;
+                });
+
+                document.getElementById('btn-toggle-fx').addEventListener('click', (e) => {
+                    if (SolarSystem3D.fx && SolarSystem3D.fx.ok && SolarSystem3D.fx.setFX) {
+                        SolarSystem3D.fx.setFX(!SolarSystem3D.fx.active);
+                        e.target.textContent = `FX: ${SolarSystem3D.fx.active ? 'ON' : 'OFF'}`;
+                    }
                 });
 
                 document.getElementById('btn-scale-mode').addEventListener('click', (e) => {
