@@ -216,7 +216,7 @@ window.CMC_HOMEWORK_CONFIG = {"slug": "unit9-related-homework.html", "title": "U
 window.CMC_HOMEWORK_WRITE = {"related-q13": [{"label": "Mentions a 360-degree view, every angle, or stepping inside 3D art", "pattern": "360|every angle|all angles|step inside|inside 3d"}, {"label": "Explains an advantage over a flat picture or one angle", "pattern": "flat|one angle|single angle|textbook|instead|rather than"}, {"label": "Writes a complete response (at least 5 words)", "minWords": 5}], "related-q14": [{"label": "Uses WHEREVER", "pattern": "\\bwherever\\b"}, {"label": "Uses MUSEUM", "pattern": "\\bmuseums?\\b"}, {"label": "Writes a complete sentence (at least 5 words and a full stop)", "minWords": 5, "punctuation": true}], "related-q15": [{"label": "Names a painting, museum, or historical place", "pattern": "painting|mona lisa|louvre|angkor|museum|historical|place|site"}, {"label": "Gives a clear reason", "pattern": "because|so |since|to see|to explore|to learn|for |so that"}, {"label": "Writes a complete response (at least 6 words)", "minWords": 6}]};
 </script>
 <script>
-/* Unit 9 classroom homework runtime. Inlined into each standalone HTML page. */
+/* Kid classroom homework runtime. Inlined into each standalone HTML page. */
 (function () {
   'use strict';
   var cfg = window.CMC_HOMEWORK_CONFIG || {};
@@ -226,6 +226,7 @@ window.CMC_HOMEWORK_WRITE = {"related-q13": [{"label": "Mentions a 360-degree vi
   var gateText = document.getElementById('hwGateText');
   var teacherBanner = document.getElementById('teacherBanner');
   var teacherKey = document.getElementById('teacherKey');
+  var pdfLink = document.getElementById('pdfBtn');
   var submitBtn = document.getElementById('submitBtn');
   var checkBtn = document.getElementById('checkBtn');
   var toast = document.getElementById('cmcToast');
@@ -331,6 +332,10 @@ window.CMC_HOMEWORK_WRITE = {"related-q13": [{"label": "Mentions a 360-degree vi
     if (gate) gate.hidden = open;
     if (teacherBanner) teacherBanner.hidden = !teacher;
     if (teacherKey) teacherKey.hidden = !teacher;
+    // The original PDF contains page 3's answer key, so only a verified
+    // teacher sees this direct link. Students can print the interactive
+    // questions without revealing the key.
+    if (pdfLink) pdfLink.hidden = !teacher;
     if (submitBtn) submitBtn.disabled = !open;
     if (checkBtn) checkBtn.disabled = !open;
     if (gateText) {
@@ -382,7 +387,13 @@ window.CMC_HOMEWORK_WRITE = {"related-q13": [{"label": "Mentions a 360-degree vi
     return String(answers || '').split('|').some(function (answer) { return norm(answer) === actual; });
   }
   function gradeQuestion(question) {
-    var keys = [question.getAttribute('data-answer'), question.getAttribute('data-answer2')].filter(Boolean);
+    var keys = [question.getAttribute('data-answer')];
+    for (var answerIndex = 2; ; answerIndex += 1) {
+      var nextAnswer = question.getAttribute('data-answer' + answerIndex);
+      if (!nextAnswer) break;
+      keys.push(nextAnswer);
+    }
+    keys = keys.filter(Boolean);
     var ok = keys.length > 0;
     keys.forEach(function (key, index) { ok = matches(questionValue(question, index), key) && ok; });
     question.classList.toggle('correct', ok);

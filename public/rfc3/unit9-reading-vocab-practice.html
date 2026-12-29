@@ -221,7 +221,7 @@ window.CMC_HOMEWORK_CONFIG = {"slug": "unit9-reading-vocab-practice.html", "titl
 window.CMC_HOMEWORK_WRITE = {"practice-q13": [{"label": "Writes about school", "pattern": "\\bschool\\b|\\bclass\\b|\\bteacher\\b|\\bstudents?\\b"}, {"label": "Uses PRESENTATION", "pattern": "\\bpresentations?\\b"}, {"label": "Uses ALLOW", "pattern": "\\ballow(?:s|ed|ing)?\\b"}, {"label": "Writes a complete sentence (at least 6 words and a full stop)", "minWords": 6, "punctuation": true}], "practice-q14": [{"label": "Writes about technology", "pattern": "\\btechnology\\b|\\btechnological\\b|\\bVR\\b|\\bcomputer\\b|\\bdigital\\b"}, {"label": "Uses HEADSET", "pattern": "\\bheadsets?\\b"}, {"label": "Uses ARTIFICIAL", "pattern": "\\bartificial\\b"}, {"label": "Writes a complete sentence (at least 6 words and a full stop)", "minWords": 6, "punctuation": true}], "practice-q15": [{"label": "Writes about travel or places", "pattern": "\\btravel(?:s|ed|ing)?\\b|\\bplaces?\\b|\\bcities\\b|\\bcity\\b|\\btrip\\b|\\bjourney\\b"}, {"label": "Uses DISTANCE", "pattern": "\\bdistances?\\b"}, {"label": "Uses WHEREVER", "pattern": "\\bwherever\\b"}, {"label": "Writes a complete sentence (at least 6 words and a full stop)", "minWords": 6, "punctuation": true}]};
 </script>
 <script>
-/* Unit 9 classroom homework runtime. Inlined into each standalone HTML page. */
+/* Kid classroom homework runtime. Inlined into each standalone HTML page. */
 (function () {
   'use strict';
   var cfg = window.CMC_HOMEWORK_CONFIG || {};
@@ -231,6 +231,7 @@ window.CMC_HOMEWORK_WRITE = {"practice-q13": [{"label": "Writes about school", "
   var gateText = document.getElementById('hwGateText');
   var teacherBanner = document.getElementById('teacherBanner');
   var teacherKey = document.getElementById('teacherKey');
+  var pdfLink = document.getElementById('pdfBtn');
   var submitBtn = document.getElementById('submitBtn');
   var checkBtn = document.getElementById('checkBtn');
   var toast = document.getElementById('cmcToast');
@@ -336,6 +337,10 @@ window.CMC_HOMEWORK_WRITE = {"practice-q13": [{"label": "Writes about school", "
     if (gate) gate.hidden = open;
     if (teacherBanner) teacherBanner.hidden = !teacher;
     if (teacherKey) teacherKey.hidden = !teacher;
+    // The original PDF contains page 3's answer key, so only a verified
+    // teacher sees this direct link. Students can print the interactive
+    // questions without revealing the key.
+    if (pdfLink) pdfLink.hidden = !teacher;
     if (submitBtn) submitBtn.disabled = !open;
     if (checkBtn) checkBtn.disabled = !open;
     if (gateText) {
@@ -387,7 +392,13 @@ window.CMC_HOMEWORK_WRITE = {"practice-q13": [{"label": "Writes about school", "
     return String(answers || '').split('|').some(function (answer) { return norm(answer) === actual; });
   }
   function gradeQuestion(question) {
-    var keys = [question.getAttribute('data-answer'), question.getAttribute('data-answer2')].filter(Boolean);
+    var keys = [question.getAttribute('data-answer')];
+    for (var answerIndex = 2; ; answerIndex += 1) {
+      var nextAnswer = question.getAttribute('data-answer' + answerIndex);
+      if (!nextAnswer) break;
+      keys.push(nextAnswer);
+    }
+    keys = keys.filter(Boolean);
     var ok = keys.length > 0;
     keys.forEach(function (key, index) { ok = matches(questionValue(question, index), key) && ok; });
     question.classList.toggle('correct', ok);
