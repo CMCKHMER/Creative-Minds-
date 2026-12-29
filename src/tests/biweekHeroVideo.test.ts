@@ -25,6 +25,23 @@ describe('Bi-Weekly Planner Hero Welcome Video', () => {
     expect(html).not.toContain('height:clamp(150px,24vw,300px)');
   });
 
+  it('uses the original flat Aii Language Center logo, not the 3D emblem swap', () => {
+    // Owner (2026-12-18): "my school logo that was top header — the original
+    // logo needs to be put back". The 3D-emblem replacement (d935635) is
+    // reverted; pin the original files by PNG dimensions + byte size so a
+    // silent re-swap fails here. 1194x364/35112B (dark) and 1198x368/233986B
+    // (print) are the pre-swap originals.
+    const pngShape = (rel: string) => {
+      const buf = readFileSync(resolve(process.cwd(), rel));
+      expect(buf.subarray(1, 4).toString()).toBe('PNG');
+      return [buf.readUInt32BE(16), buf.readUInt32BE(20), buf.length];
+    };
+    expect(pngShape('public/images/aii-language-center-logo.png')).toEqual([1194, 364, 35112]);
+    expect(pngShape('public/images/aii-language-center-logo-print.png')).toEqual([1198, 368, 233986]);
+    expect(html).toContain('width="1194" height="364"');
+    expect(html).not.toContain('width="1200" height="369"');
+  });
+
   it('never uses autoplay+load() loop attributes on the hero video', () => {
     const videoTag = html.match(/<video[^>]*id="bpHeroVideo"[^>]*>/)?.[0] ?? '';
     expect(videoTag).not.toBe('');
