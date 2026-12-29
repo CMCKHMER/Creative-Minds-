@@ -1677,6 +1677,15 @@
                 );
                 poster.position.set(0, 2.25, -4.85);
                 scene.add(poster);
+                // Visual pass: dark slate backing board behind the poster so
+                // it pops off the white wall instead of washing out.
+                const posterFrame = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.26, 1.46, 0.05),
+                    new THREE.MeshStandardMaterial({ color: 0x24303a, roughness: 0.48, metalness: 0.16 })
+                );
+                posterFrame.position.set(0, 2.25, -4.872);
+                posterFrame.userData.ignoreRaycast = true;
+                scene.add(posterFrame);
 
                 // Phase G3 architectural detailing: skirting, a staff door with
                 // exit signage, a wall clock, window sill and ceiling diffusers.
@@ -1911,6 +1920,24 @@
                 socketWellBatch.userData.ignoreRaycast = true;
                 group.add(socketPlateBatch, socketWellBatch);
 
+                // Visual pass: soft ambient-occlusion pool under the bench so
+                // it sits on the tile instead of floating; hidden on low tier.
+                if (contactShadowGeometry && contactShadowTexture) {
+                    const benchAoMaterial = new THREE.MeshBasicMaterial({
+                        map: contactShadowTexture, transparent: true, opacity: 0.66,
+                        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1,
+                        toneMapped: false
+                    });
+                    const benchAo = new THREE.Mesh(contactShadowGeometry, benchAoMaterial);
+                    benchAo.rotation.x = -Math.PI / 2;
+                    benchAo.position.y = 0.004;
+                    benchAo.scale.set(width * 1.14, depth * 1.22, 1);
+                    benchAo.userData.ignoreRaycast = true;
+                    benchAo.castShadow = false;
+                    benchAo.receiveShadow = false;
+                    group.add(benchAo);
+                    contactShadowMeshes.push(benchAo);
+                }
                 scene.add(group);
                 addCollider(x - width / 2, x + width / 2, z - depth / 2, z + depth / 2, 'Laboratory Workbench');
             }
@@ -2484,7 +2511,7 @@
                     name: '250 mL Reagent Beaker (0.1M Sodium Carbonate Base)',
                     category: 'Chemical Reagent Glassware',
                     radius: 0.068, height: 0.14, maxMl: 250, initialMl: 160,
-                    liquidColor: 0xbae6fd, ph: 10.6,
+                    liquidColor: 0x5eead4, ph: 10.6,
                     baseMassGrams: 112.5, densityGPerMl: 1.010,
                     pos: new THREE.Vector3(-1.18, 0.935, 0.52),
                     vesselType: 'beaker',
@@ -2498,7 +2525,7 @@
                     name: '250 mL Erlenmeyer Conical Flask (Copper(II) Sulfate Solution)',
                     category: 'Titration Glassware',
                     radius: 0.076, height: 0.165, maxMl: 250, initialMl: 140,
-                    liquidColor: 0x0284c7, ph: 5.2,
+                    liquidColor: 0x1d4ed8, ph: 5.2,
                     baseMassGrams: 118.4, densityGPerMl: 1.016,
                     pos: new THREE.Vector3(-2.15, 0.935, -0.15),
                     vesselType: 'flask',
@@ -7102,8 +7129,6 @@ function dnalRenderMissionBoard() {
       : (isDone ? '<span class="dnal-chip is-info">✔ Completed</span>' : '<span class="dnal-chip is-good">● Available</span>');
     var action = mission.status === 'locked'
       ? '<span style="font-size:11px;color:#64748b;font-weight:700">Coming soon in a future update</span>'
-      : ('<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">' +
-         (isDone ? '⟲ Replay' : 'Start Investigation') + '</button>');
       : (isDone
         ? '<button type="button" class="dnal-btn is-primary" data-dnal-replay>⟲ Replay</button>'
         : '<button type="button" class="dnal-btn is-primary" data-dnal-mission="' + mission.id + '">Start Investigation</button>');
@@ -7265,8 +7290,6 @@ function dnalRenderTopMeta() {
 
 var dnalPairSlots = [];
 
-function dnalRenderPairing() {
-  var m = dnalGetMission();
 function dnalRestorePairSlots(m) {
   if (!Array.isArray(m.pairSlots)) m.pairSlots = [];
   if (dnalPairSlots.length === 0 && m.pairSlots.length > 0) {
@@ -8193,7 +8216,6 @@ function dnalHoloShowFallback(reason) {
       var best = null, bestDist = 28;
       (canvas._dots || []).forEach(function (dot) {
         var d = Math.hypot(dot.x - cx, dot.y - cy);
-        var d = Math.hypot(dot.x * scale - cx, dot.y * scale - cy);
         if (d < bestDist) { best = dot; bestDist = d; }
       });
       if (best) dnalHoloIdentify(best.letter, -1, 0);
