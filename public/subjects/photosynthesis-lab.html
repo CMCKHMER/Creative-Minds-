@@ -2124,6 +2124,183 @@ function skyAt(t){
 sceneGreen.fog=new THREE.Fog(0x000000,26,85);
 
 /* ================= MAIN LOOP ================= */
+
+/* ================= VISUAL ENHANCEMENTS (rendering only, sim untouched) ================= */
+/* Botanical foliage density + PBR clear-coat materials + PMREM environment
+   lighting + planar floor reflection + emissive bloom. Every piece degrades
+   gracefully: if anything here fails to build, ENH stays false and the plain
+   renderer.render path is used, so the simulation always works offline. */
+var ENH={ok:false};
+(function(){
+try{
+  var q=isMobile?0.45:0.7;
+
+  /* --- procedural offline textures (no external assets) --- */
+  function canvasTex(draw,size,repeat){
+    var cv=document.createElement('canvas');cv.width=cv.height=size;
+    draw(cv.getContext('2d'),size);
+    var t=new THREE.CanvasTexture(cv);
+    if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;}
+    return t;
+  }
+  var potTex=canvasTex(function(c,n){
+    c.fillStyle='#a5714f';c.fillRect(0,0,n,n);
+    var i,v;
+    for(i=0;i<n;i++){v=Math.floor(120+Math.random()*40);c.fillStyle='rgba('+v+','+Math.floor(v*0.62)+','+Math.floor(v*0.45)+',0.10)';c.fillRect(0,Math.random()*n,n,1+Math.random()*2);}
+    for(i=0;i<n*40;i++){v=Math.floor(90+Math.random()*70);c.fillStyle='rgba('+v+','+Math.floor(v*0.6)+','+Math.floor(v*0.42)+',0.14)';c.fillRect(Math.random()*n,Math.random()*n,1+Math.random()*3,1+Math.random()*3);}
+  },256,true);
+  var potBump=canvasTex(function(c,n){
+    c.fillStyle='#808080';c.fillRect(0,0,n,n);
+    for(var i=0;i<n*55;i++){var v=Math.floor(60+Math.random()*160);c.fillStyle='rgb('+v+','+v+','+v+')';c.fillRect(Math.random()*n,Math.random()*n,1+Math.random()*4,1+Math.random()*4);}
+  },256,true);
+
+  /* --- clear-coat PBR upgrades: leaf blade, pot, soil, glass --- */
+  var leafPhys=new THREE.MeshPhysicalMaterial({color:leafMat.color.getHex(),roughness:0.46,metalness:0.02,side:THREE.DoubleSide,map:leafMat.map,bumpMap:leafMat.map,bumpScale:0.4,clearcoat:0.55,clearcoatRoughness:0.32});
+  leaves.forEach(function(l){l.mesh.material=leafPhys;});
+  leafMat=leafPhys;
+  var potPhys=new THREE.MeshPhysicalMaterial({color:potMat.color.getHex(),roughness:0.62,metalness:0.02,map:potTex,bumpMap:potBump,bumpScale:0.5,clearcoat:0.35,clearcoatRoughness:0.4});
+  sceneGreen.traverse(function(o){if(o.material===potMat)o.material=potPhys;});
+  potMat=potPhys;
+  soilMat.bumpMap=soilTexture;soilMat.bumpScale=0.55;
+  glassMat.clearcoat=1;glassMat.clearcoatRoughness=0.06;
+  soilMat.needsUpdate=true;glassMat.needsUpdate=true;
+
+  /* --- botanical density: extra alternating foliage (desktop only) --- */
+  if(!isMobile){
+    for(var fi=0;fi<6;fi++){
+      var ft=0.318+fi*0.072;
+      addLeaf(stemCurve.getPoint(ft),(fi+0.5)*2.399,0.5-ft*0.13,plant,1.0+Math.random()*0.3);
+    }
+  }
+
+  /* --- PMREM environment lighting: procedural day sky + night glow --- */
+  function envScene(night){
+    var es=new THREE.Scene();
+    es.add(new THREE.Mesh(new THREE.SphereGeometry(30,16,10),new THREE.MeshBasicMaterial({color:night?0x0b1520:0xa9d3ff,side:THREE.BackSide})));
+    var gr=new THREE.Mesh(new THREE.CircleGeometry(22,24),new THREE.MeshBasicMaterial({color:night?0x0e150f:0x8fa76c}));
+    gr.rotation.x=-Math.PI/2;gr.position.y=-8;es.add(gr);
+    var gl=new THREE.Mesh(new THREE.SphereGeometry(3.4,12,10),new THREE.MeshBasicMaterial({color:night?0x000000:0xfff2d0}));
+    gl.position.set(11,13,-7);es.add(gl);
+    if(night){var lp=new THREE.Mesh(new THREE.SphereGeometry(2.2,10,8),new THREE.MeshBasicMaterial({color:0xffd7ec}));lp.position.set(0,9,0);es.add(lp);}
+    return es;
+  }
+  var pm=new THREE.PMREMGenerator(renderer);
+  var envDay=pm.fromScene(envScene(false),0.04).texture;
+  var envNight=pm.fromScene(envScene(true),0.04).texture;
+  pm.dispose();
+  var envMats=[],envSeen={};
+  sceneGreen.traverse(function(o){
+    if(o.material&&o.material.isMeshStandardMaterial&&!envSeen[o.material.uuid]){envSeen[o.material.uuid]=1;envMats.push(o.material);}
+  });
+  envMats.forEach(function(m){m.envMap=envDay;m.envMapIntensity=0.42;m.needsUpdate=true;});
+  leafMat.envMapIntensity=0.55;glassMat.envMapIntensity=1.0;
+
+  /* --- planar reflection on the greenhouse floor (desktop only) --- */
+  var updateReflection=null,floorRefl=null,reflRT=null;
+  if(!isMobile){
+    reflRT=new THREE.WebGLRenderTarget(64,64);
+    var virtualCamera=new THREE.PerspectiveCamera();
+    var textureMatrix=new THREE.Matrix4();
+    var rp=new THREE.Vector3(),rn=new THREE.Vector3(),rv=new THREE.Vector3(),rrot=new THREE.Matrix4(),rlk=new THREE.Vector3(0,0,-1),rtg=new THREE.Vector3(),rinv=new THREE.Matrix4();
+    updateReflection=function(camera){
+      camera.updateMatrixWorld();
+      rp.setFromMatrixPosition(floorM.matrixWorld);
+      rrot.extractRotation(floorM.matrixWorld);
+      rn.set(0,0,1).applyMatrix4(rrot);
+      rv.subVectors(rp,camera.position);
+      if(rv.dot(rn)>0)return;
+      rv.reflect(rn).negate().add(rp);
+      rrot.extractRotation(camera.matrixWorld);
+      rlk.set(0,0,-1).applyMatrix4(rrot).add(camera.position);
+      rtg.subVectors(rp,rlk).reflect(rn).negate().add(rp);
+      virtualCamera.position.copy(rv);
+      virtualCamera.up.set(0,1,0).applyMatrix4(rrot).reflect(rn);
+      virtualCamera.lookAt(rtg);
+      virtualCamera.near=camera.near;virtualCamera.far=camera.far;
+      virtualCamera.updateMatrixWorld();
+      virtualCamera.projectionMatrix.copy(camera.projectionMatrix);
+      if(rinv.invert){rinv.copy(virtualCamera.matrixWorld).invert();}else{rinv.getInverse(virtualCamera.matrixWorld);}
+      virtualCamera.matrixWorldInverse.copy(rinv);
+      textureMatrix.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1);
+      textureMatrix.multiply(virtualCamera.projectionMatrix);
+      textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+      textureMatrix.multiply(floorM.matrixWorld);
+      floorM.visible=false;
+      renderer.setRenderTarget(reflRT);
+      renderer.render(sceneGreen,virtualCamera);
+      renderer.setRenderTarget(null);
+      floorM.visible=true;
+    };
+    var fmat=floorM.material.clone();
+    fmat.roughness=0.38;
+    var fu={reflMap:{value:reflRT.texture},reflTexMatrix:{value:textureMatrix},reflStrength:{value:0.22}};
+    fmat.onBeforeCompile=function(sh){
+      sh.uniforms.reflMap=fu.reflMap;sh.uniforms.reflTexMatrix=fu.reflTexMatrix;sh.uniforms.reflStrength=fu.reflStrength;
+      sh.vertexShader=sh.vertexShader
+        .replace('#include <common>','#include <common>\nuniform mat4 reflTexMatrix;\nvarying vec4 vReflUv;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvReflUv = reflTexMatrix * vec4( transformed, 1.0 );');
+      sh.fragmentShader=sh.fragmentShader
+        .replace('#include <common>','#include <common>\nuniform sampler2D reflMap;\nuniform float reflStrength;\nvarying vec4 vReflUv;')
+        .replace('#include <map_fragment>','#include <map_fragment>\nfloat rOK = step( 0.0001, vReflUv.w );\nvec2 rUV = vReflUv.xy / max( vReflUv.w, 0.0001 );\nvec3 rCol = texture2D( reflMap, rUV ).rgb;\ndiffuseColor.rgb = mix( diffuseColor.rgb, rCol, reflStrength * rOK );');
+    };
+    fmat.envMap=envDay;fmat.envMapIntensity=0.35;fmat.needsUpdate=true;
+    floorM.material=fmat;floorRefl=fmat;
+  }
+
+  /* --- emissive bloom: compact bright-pass + separable gaussian chain --- */
+  var rtScene=new THREE.WebGLRenderTarget(64,64,{samples:isMobile?0:4});
+  rtScene.texture.encoding=THREE.sRGBEncoding;
+  var rtA=new THREE.WebGLRenderTarget(64,64),rtB=new THREE.WebGLRenderTarget(64,64),rtC=new THREE.WebGLRenderTarget(64,64);
+  var quadScene=new THREE.Scene(),quadCam=new THREE.OrthographicCamera(-1,1,1,-1,-1,1);
+  var qMat=new THREE.ShaderMaterial({
+    uniforms:{mode:{value:0},src:{value:null},bloomTex:{value:null},strength:{value:0.5},threshold:{value:0.8},texel:{value:new THREE.Vector2(1/256,1/256)}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
+    fragmentShader:[
+      'varying vec2 vUv;uniform sampler2D src;uniform sampler2D bloomTex;uniform float strength;uniform float threshold;uniform vec2 texel;uniform float mode;',
+      'void main(){',
+      ' if(mode<0.5){vec4 c=texture2D(src,vUv);float l=dot(c.rgb,vec3(0.299,0.587,0.114));vec3 b=max(c.rgb*max(l-threshold,0.0)/max(l,0.0001),vec3(0.0));gl_FragColor=vec4(b,1.0);}',
+      ' else if(mode<1.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(1.3846,0.0)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(3.2307,0.0)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(3.2307,0.0)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+      ' else if(mode<2.5){vec3 s=texture2D(src,vUv).rgb*0.227027;vec2 o=texel;s+=texture2D(src,vUv+o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv-o*vec2(0.0,1.3846)).rgb*0.316216;s+=texture2D(src,vUv+o*vec2(0.0,3.2307)).rgb*0.070270;s+=texture2D(src,vUv-o*vec2(0.0,3.2307)).rgb*0.070270;gl_FragColor=vec4(s,1.0);}',
+      ' else{vec3 c=texture2D(src,vUv).rgb;vec3 b=texture2D(bloomTex,vUv).rgb;gl_FragColor=vec4(c+b*strength,1.0);}',
+      '}'
+    ].join('\n'),
+    depthTest:false,depthWrite:false
+  });
+  var quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),qMat);quad.frustumCulled=false;quadScene.add(quad);
+  function renderQuad(rt){renderer.setRenderTarget(rt);renderer.render(quadScene,quadCam);renderer.setRenderTarget(null);}
+  sunMesh.material.color.setHex(0xffe9b0).multiplyScalar(2.2);
+  bulb.material.color.setHex(0xffe7b5).multiplyScalar(1.8);
+
+  ENH.renderCall=function(scene,cam){
+    if(!ENH.ok){renderer.render(scene,cam);return;}
+    if(updateReflection&&scene===sceneGreen)updateReflection(cam);
+    renderer.setRenderTarget(rtScene);renderer.render(scene,cam);renderer.setRenderTarget(null);
+    qMat.uniforms.texel.value.set(1/rtA.width,1/rtA.height);
+    qMat.uniforms.src.value=rtScene.texture;qMat.uniforms.mode.value=0;renderQuad(rtA);
+    qMat.uniforms.src.value=rtA.texture;qMat.uniforms.mode.value=1;renderQuad(rtB);
+    qMat.uniforms.src.value=rtB.texture;qMat.uniforms.mode.value=2;renderQuad(rtA);
+    qMat.uniforms.src.value=rtA.texture;qMat.uniforms.mode.value=1;renderQuad(rtC);
+    qMat.uniforms.src.value=rtC.texture;qMat.uniforms.mode.value=2;renderQuad(rtB);
+    qMat.uniforms.mode.value=3;qMat.uniforms.src.value=rtScene.texture;qMat.uniforms.bloomTex.value=rtB.texture;
+    renderQuad(null);
+  };
+  ENH.frame=function(dl,lampOn){
+    var want=dl>0.28?envDay:envNight,i;
+    for(i=0;i<envMats.length;i++){if(envMats[i].envMap!==want)envMats[i].envMap=want;}
+    if(floorRefl&&floorRefl.envMap!==want)floorRefl.envMap=want;
+  };
+  ENH.resize=function(){
+    var bw=Math.max(64,Math.floor(renderer.domElement.width*q)),bh=Math.max(64,Math.floor(renderer.domElement.height*q));
+    rtScene.setSize(bw,bh);
+    var hw=Math.max(32,Math.floor(bw/2)),hh=Math.max(32,Math.floor(bh/2));
+    rtA.setSize(hw,hh);rtB.setSize(hw,hh);rtC.setSize(hw,hh);
+    if(reflRT)reflRT.setSize(Math.max(64,Math.floor(bw*0.6)),Math.max(64,Math.floor(bh*0.6)));
+  };
+  ENH.ok=true;
+  ENH.resize();
+}catch(e){ENH.ok=false;if(window.console&&console.warn)console.warn('Visual enhancements disabled:',e);}
+})();
+
 var clock=new THREE.Clock();
 var paused=false;
 var healthyCol=new THREE.Color(0x5fb24f),dryCol=new THREE.Color(0xc9b25a),deadCol=new THREE.Color(0x8a6a3a),tmpCol=new THREE.Color();
@@ -2153,6 +2330,7 @@ function animate(){
   hemi.intensity=0.3+0.38*dl;
   growLamp.intensity+=((S.lamp?3.2:0)-growLamp.intensity)*dt*3;
   lampMesh.material.emissiveIntensity+=((S.lamp?1.6:0)-lampMesh.material.emissiveIntensity)*dt*3;
+  if(ENH.frame)ENH.frame(dl,S.lamp);
   var effDir=dl>0.03?sunDir.copy(sunPos).normalize():sunDir.set(0,-1,0);
   shaft.position.set(0,3.4,0.6).addScaledVector(effDir,4.5);
   shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),effDir.clone().negate());
@@ -2268,11 +2446,11 @@ function animate(){
   }
   uiAcc+=dt; if(uiAcc>0.18){uiAcc=0; updateUI();}
   controls.update();
-  renderer.render(SCENES[activeKey],camera);
+  ENH.renderCall(SCENES[activeKey],camera);
 }
 function resize(){
   var w=stage.clientWidth,h=stage.clientHeight;
-  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); drawChart();
+  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); if(ENH.resize)ENH.resize(); drawChart();
 }
 addEventListener('resize',resize);
 applyScene('green'); updateDerived(); resize(); updateUI(); drawChart(); syncOutputs();
