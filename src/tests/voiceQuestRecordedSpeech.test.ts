@@ -37,7 +37,7 @@ describe('Talk to me recorded RPG speech', () => {
     expect(html.indexOf('voice-quest-speech.js')).toBeLessThan(html.indexOf('voice-quest-rpg.js'));
     expect(rpg).toContain('npcSpeech.stop()');
     const entries = Object.entries(win.CMCVoiceQuestSpeech.clips) as [string, string][];
-    expect(entries).toHaveLength(22);
+    expect(entries).toHaveLength(32);
     // Name-bearing lines are recorded with a generic "friend" vocative; map the
     // RPG source templates back to that form (and drop Dara's optional mood clause).
     const rpgTemplate = rpg

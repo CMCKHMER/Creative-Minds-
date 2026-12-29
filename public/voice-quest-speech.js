@@ -24,6 +24,16 @@
     "I am excited to celebrate Bon Om Touk with my family!": "daily-festival.mp3",
     "I would like two sweet mangoes, please.": "mini-mango.mp3",
     'Welcome back, friend! How are you feeling today?': 'dara-back.mp3',
+    'Nice to meet you, friend! How are you feeling today?': 'dara-ask-mood.mp3',
+    'Awesome English, friend! Head south to Phsar Market to meet Auntie Maly, or east to Champa School!': 'dara-wrap.mp3',
+    'Bless your kind heart, friend! You comforted Bopha and walked her right home. Here are 40 bonus coins and my deepest thanks!': 'maly-bopha-thanks.mp3',
+    "Hey there, friend! Hop in Uncle Rithy's tuk-tuk! Where do you want to go today?": 'rithy-start.mp3',
+    'Good day, friend! Ready for our Champa School English Project? Tell me your favorite place in our town!': 'leakhena-start.mp3',
+    'A+ speaking presentation, friend! Remember to check Sopheak nearby to finish your team notes!': 'leakhena-wrap.mp3',
+    'Now speak a warm wish for your friends, family, or Cambodia to make the festival lanterns shine!': 'channary-wish.mp3',
+    'Your wish lit up the night sky! Tap the 3 Wish Lanterns by the water to release them too!': 'channary-wrap.mp3',
+    'You are a true Cambodian English Ambassador! Enjoy +120 bonus XP and the Golden Lotus Crest!': 'arun-wrap.mp3',
+    "Hey friend! I'm making a class poster about daily English. What do you like doing after school?": 'sopheak-start.mp3',
   });
 
   function create() {
