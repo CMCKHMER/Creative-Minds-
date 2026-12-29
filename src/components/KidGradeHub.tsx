@@ -540,7 +540,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       aria-label={`Open original printable PDF for ${material.title}`}
-                                      title="Original PDF includes the teacher answer key — open or print"
+                                      title={material.printPdfHasKey ? 'Original PDF includes the teacher answer key — open or print' : 'Printable PDF (no answer key) — open or print'}
                                       className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-200/25 bg-amber-200/[0.06] px-2 py-1.5 text-[9px] font-bold text-amber-100 transition hover:border-amber-100/50 hover:bg-amber-200/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
                                     >
                                       <Printer className="h-3 w-3" aria-hidden="true" /> PDF / Print
