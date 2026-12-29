@@ -7,8 +7,8 @@ const read = (name: string) => readFileSync(`public/rfc3/${name}`, 'utf8');
 const READING: { file: string; questions: number; shareDoc: string; needle: string }[] = [
   { file: 'reading-test-1.html', questions: 18, shareDoc: 'hw-kid12-reading-1', needle: 'whopping' },
   { file: 'reading-test-2.html', questions: 24, shareDoc: 'hw-kid12-reading-2', needle: 'eschew' },
-  { file: 'reading-test-3.html', questions: 17, shareDoc: 'hw-kid12-reading-3', needle: 'reconstructed here from the four questions and the answer key' },
-  { file: 'reading-test-4.html', questions: 23, shareDoc: 'hw-kid12-reading-4', needle: 'kept exactly as supplied in the Word file' },
+  { file: 'reading-test-3.html', questions: 17, shareDoc: 'hw-kid12-reading-3', needle: 'original ETS TOEFL Junior text it was taken from' },
+  { file: 'reading-test-4.html', questions: 23, shareDoc: 'hw-kid12-reading-4', needle: 'two answers are corrected from the supplied Word key' },
 ];
 
 const SPEAKING: { file: string; shareDoc: string; needle: string }[] = [
@@ -42,6 +42,20 @@ describe('Kid 12 Drive tests converted to HTML pages', () => {
     const page = read(file);
     expect(page.match(/data-answer="/g)).toHaveLength(questions);
     expect(page).toContain(`Teacher master answer key · Kid 12 Reading Test ${file.match(/\d/)?.[0]}`);
+  });
+
+  it('restores Reading Test 3’s festival announcement and corrects Reading Test 4’s Q7/Q17 keys', () => {
+    const rt3 = read('reading-test-3.html');
+    expect(rt3).toContain('Student Volunteers Needed!');
+    expect(rt3).toContain('Carverton Middle School');
+    expect(rt3).toContain('December 11th');
+    expect(rt3).not.toContain('reconstructed here');
+    const rt4 = read('reading-test-4.html');
+    expect(rt4).toContain('data-answer="b" data-hint="Choose the best answer."><label><b>7.</b>');
+    expect(rt4).toContain('data-answer="b" data-hint="Choose the best answer."><label><b>17.</b>');
+    expect(rt4).toContain('<td>Q7</td><td>b. Ways of protecting food</td>');
+    expect(rt4).toContain('<td>Q17</td><td>b. It has a large number of caves.</td>');
+    expect(rt4).not.toContain('kept exactly as supplied');
   });
 
   it('gives Speaking Tests 1–3 the shared rubric and timers, Test 4 the story script', () => {
