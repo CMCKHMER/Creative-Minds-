@@ -1413,9 +1413,9 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;bac
 (function(){
 'use strict';
 var boot=document.getElementById('bootMsg');
-if(typeof THREE==='undefined'){ boot.innerHTML='<div class="err">FAILED TO LOAD THREE.JS.<br>Check your internet connection — the 3D engine loads from jsDelivr CDN.</div>'; return; }
+if(typeof THREE==='undefined'){ boot.innerHTML='<div class="err">FAILED TO LOAD THE 3D ENGINE.<br>Please reload the page. If the problem continues, try another browser.</div>'; return; }
 try{ main(); boot.remove(); }
-catch(err){ boot.innerHTML='<div class="err">STARTUP ERROR:<br>'+err.message+'</div>'; console.error(err); }
+catch(err){ var webglFail=/webgl/i.test(String(err&&err.message||err)); boot.innerHTML='<div class="err">'+(webglFail?'3D UNAVAILABLE — WEBGL IS NOT ENABLED IN THIS BROWSER.<br>Try a WebGL-enabled browser, or enable hardware acceleration in your browser settings.':'STARTUP ERROR:<br>'+err.message)+'</div>'; console.error(err); }
 
 function main(){
 /* ================= SIMULATION CORE ================= */
@@ -1477,7 +1477,7 @@ var INFO={
 
 /* ================= RENDERER & SCENES ================= */
 var stage=document.getElementById('stage');
-var isMobile=matchMedia('(max-width: 900px)').matches;
+var isMobile=(typeof matchMedia==='function')&&matchMedia('(max-width: 900px)').matches;
 var renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.5:1.8));
 renderer.outputEncoding=THREE.sRGBEncoding;
