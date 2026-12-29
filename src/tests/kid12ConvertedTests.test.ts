@@ -58,6 +58,20 @@ describe('Kid 12 Drive tests converted to HTML pages', () => {
     expect(rt4).not.toContain('kept exactly as supplied');
   });
 
+  it('teacher-gates every Kid 12 test and homework assignment (hidden until shared)', () => {
+    const kid12 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 12);
+    expect(kid12?.materials).toHaveLength(27);
+    for (const material of kid12?.materials ?? []) {
+      expect(material.hideUntilShared, material.id).toBe(true);
+      expect(material.shareDoc, material.id).toBeTruthy();
+      const page = readFileSync(`public/${material.href.slice(2)}`, 'utf8');
+      expect(page, material.id).toContain('<div id="hwGate"');
+      expect(page, material.id).toContain("CMC_GATE.guard('account'");
+      expect(page, material.id).toContain(`"shareDoc": "${material.shareDoc}"`);
+      expect(page, material.id).toContain(`"slug": "${material.href.split('/').pop()}"`);
+    }
+  });
+
   it('gives Speaking Tests 1–3 the shared rubric and timers, Test 4 the story script', () => {
     for (const { file } of SPEAKING.slice(0, 3)) {
       const page = read(file);
@@ -90,15 +104,18 @@ describe('Kid 12 Drive tests converted to HTML pages', () => {
     expect(ew4).toContain('a certain amount of imported steel');
   });
 
-  it('serves the course syllabus as a public web page linked to the original PDF', () => {
+  it('serves the course syllabus as a teacher-shared web page linked to the original PDF', () => {
     const page = read('kid12-syllabus.html');
     expect(page).toContain('href="./kid12-reading-future-create-3b-syllabus.pdf"');
     expect(page.match(/aria-labelledby="syl-u\d+"/g)).toHaveLength(8);
     expect(page).toContain('1maEvR-n293wJbLbEMBCJjPFm2jNeya6i');
     expect(page).toContain('Continuous Assessment Components');
-    // Public reference page: no homework gate, no share config.
-    expect(page).not.toContain('<div id="hwGate"');
-    expect(page).not.toContain('CMC_HOMEWORK_CONFIG');
+    // Teacher-gated like every assignment: hidden until the teacher shares
+    // hw-kid12-syllabus — its Drive test-folder links must not be public.
+    expect(page).toContain('<div id="hwGate"');
+    expect(page).toContain('class="hw-pending"');
+    expect(page).toContain('"shareDoc": "hw-kid12-syllabus"');
+    expect(page).toContain('"slug": "kid12-syllabus.html"');
   });
 
   it('wires all twelve converted tests + web syllabus into the Kid 12 card', () => {

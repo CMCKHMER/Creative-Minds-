@@ -542,6 +542,8 @@ const kid12Resources: KidGradeMaterial[] = [
     kind: 'Course syllabus',
     description: 'Eight-page course plan for Units 9–16 with clickable Drive folders for writing, listening, reading, speaking, grammar, and mock-test resources — now as a web page (the original PDF is linked inside it).',
     href: './rfc3/kid12-syllabus.html',
+    shareDoc: 'hw-kid12-syllabus',
+    hideUntilShared: true,
   },
   {
     id: 'kid-12-homework-u9-hw1',

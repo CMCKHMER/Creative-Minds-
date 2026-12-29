@@ -469,9 +469,9 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                               {isSecureQuiz && sOpen && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/30 bg-emerald-200/10 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-emerald-100 uppercase"><CheckCircle2 className="h-2.5 w-2.5" /> Live</span>}
                               {isSecureQuiz && !sOpen && !isTeacher && sPending && <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-slate-400 uppercase"><Clock3 className="h-2.5 w-2.5" /> Checking</span>}
                             </span>
-                            <span className={`mt-1 block text-[9px] leading-relaxed ${isKid12Syllabus ? 'text-sky-800' : isSyllabus ? 'text-rose-200/80' : 'text-slate-500'}`}>{material.kind}{material.units ? ` · ${material.units} units` : ''} {isSecureQuiz ? '· Timed · Secure · Leaderboard' : ''}</span>
+                            <span className={`mt-1 block text-[9px] leading-relaxed ${isKid12Syllabus ? 'text-sky-800' : isSyllabus ? 'text-rose-200/80' : 'text-slate-500'}`}>{material.kind}{material.units ? ` · ${material.units} units` : ''} {isSecureQuiz ? (isSyllabus ? '· Teacher-shared' : '· Timed · Secure · Leaderboard') : ''}</span>
                             <span className={`mt-1 block text-[9px] leading-relaxed ${isKid12Syllabus ? 'text-sky-900/80' : isSyllabus ? 'text-rose-100/75' : 'text-slate-600'}`}>{material.description}</span>
-                            {isSecureQuiz && !sOpen && isTeacher && <span className="mt-1 block text-[9px] font-semibold text-amber-200">Not shared — students can’t see or open this quiz until you share it (key button).</span>}
+                            {isSecureQuiz && !sOpen && isTeacher && <span className="mt-1 block text-[9px] font-semibold text-amber-200">{isSyllabus ? 'Not shared — students can’t see this syllabus until you share it (key button).' : 'Not shared — students can’t see or open this quiz until you share it (key button).'}</span>}
                           </span>
                           {(canOpen && (isSecureQuiz ? sOpen || isTeacher : true))
                             ? <ArrowUpRight className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${isKid12Syllabus ? 'text-sky-700' : isSyllabus ? 'text-rose-200' : 'text-cyan-200/75'}`} aria-hidden="true" />
@@ -480,7 +480,7 @@ export function KidGradeHub({ onOpenAuth }: KidGradeHubProps) {
                         {isSecureQuiz && isTeacher && (
                           <div className="flex flex-wrap items-center gap-1.5 pl-8">
                             <button type="button" onClick={() => toggleHomeworkShare(material)} disabled={toggling || sPending} aria-label={sOpen ? `Close ${material.title}` : `Share ${material.title} with students`} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[10px] font-bold transition disabled:opacity-60 ${sOpen ? 'border-emerald-200/25 bg-slate-950/50 text-emerald-100 hover:border-emerald-100/50 hover:bg-emerald-200/10' : 'border-amber-200/30 bg-amber-200/[0.08] text-amber-100 hover:border-amber-100/60 hover:bg-amber-200/[0.16]'}`}>
-                              {sOpen ? <><Lock className="h-3 w-3" /> Close quiz</> : <><KeyRound className="h-3 w-3" /> Share quiz with class</>}
+                              {sOpen ? <><Lock className="h-3 w-3" /> {isSyllabus ? 'Close syllabus' : 'Close quiz'}</> : <><KeyRound className="h-3 w-3" /> {isSyllabus ? 'Share syllabus with class' : 'Share quiz with class'}</>}
                             </button>
                             {sOpen && (
                               <button type="button" data-hw-scores={material.id} onClick={() => setScoresFor({ material, grade: resource.grade })} className="inline-flex items-center gap-1.5 rounded-md border border-cyan-200/25 bg-slate-950/50 px-2.5 py-1 text-[10px] font-bold text-cyan-100 hover:border-cyan-100/50 hover:bg-cyan-200/10"><BarChart3 className="h-3.5 w-3.5" /> Scores & violations</button>
