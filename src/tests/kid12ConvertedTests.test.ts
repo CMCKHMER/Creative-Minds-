@@ -103,7 +103,7 @@ describe('Kid 12 Drive tests converted to HTML pages', () => {
 
   it('wires all twelve converted tests + web syllabus into the Kid 12 card', () => {
     const kid12 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 12);
-    expect(kid12?.materials).toHaveLength(19);
+    expect(kid12?.materials).toHaveLength(27);
     expect(kid12?.materials[0]?.href).toBe('./rfc3/kid12-syllabus.html');
     const converted = kid12?.materials.filter((m) => /^hw-kid12-(reading|speaking|writing)-\d$/.test(m.shareDoc ?? '')) ?? [];
     expect(converted).toHaveLength(12);
@@ -120,5 +120,53 @@ describe('Kid 12 Drive tests converted to HTML pages', () => {
     }
     // The supplied syllabus PDF still ships (linked from the web page).
     expect(existsSync('public/rfc3/kid12-reading-future-create-3b-syllabus.pdf')).toBe(true);
+  });
+
+  it('adds the eight folder worksheets as key-free gated pages with printable PDFs, in unit order', () => {
+    const NEW: { id: string; file: string; pdf: string; shareDoc: string; questions: number; needle: string }[] = [
+      { id: 'kid-12-homework-u9-keywords', file: 'unit-9-keywords-synonym-antonym.html', pdf: 'unit-9-keywords-synonym-antonym.pdf', shareDoc: 'hw-kid12-u9-keywords', questions: 25, needle: 'Wind turbines' },
+      { id: 'kid-12-homework-u9-drill', file: 'unit-9-related-toefl-drill.html', pdf: 'unit-9-related-toefl-drill.pdf', shareDoc: 'hw-kid12-u9-drill', questions: 8, needle: 'Stepping Into Digital Galleries' },
+      { id: 'kid-12-homework-u10-hw1-vocab', file: 'unit-10-homework-1.html', pdf: 'unit-10-homework-1.pdf', shareDoc: 'hw-kid12-u10-hw1-vocab', questions: 15, needle: 'principal for' },
+      { id: 'kid-12-homework-u10-hw2-reading', file: 'unit-10-homework-2.html', pdf: 'unit-10-homework-2.pdf', shareDoc: 'hw-kid12-u10-hw2-reading', questions: 15, needle: 'Stencils in the Night' },
+      { id: 'kid-12-homework-u11-hw1-vocab', file: 'unit-11-homework-1.html', pdf: 'unit-11-homework-1.pdf', shareDoc: 'hw-kid12-u11-hw1-vocab', questions: 15, needle: 'poster competition next month' },
+      { id: 'kid-12-homework-u11-hw2', file: 'unit-11-homework-2.html', pdf: 'unit-11-homework-2.pdf', shareDoc: 'hw-kid12-u11-hw2', questions: 15, needle: 'From Office Desk to Brick Studio' },
+      { id: 'kid-12-homework-u12-hw1', file: 'unit-12-homework-1.html', pdf: 'unit-12-homework-1.pdf', shareDoc: 'hw-kid12-u12-hw1', questions: 15, needle: 'miniature models are my favorite weekend' },
+      { id: 'kid-12-homework-u12-hw2', file: 'unit-12-homework-2.html', pdf: 'unit-12-homework-2.pdf', shareDoc: 'hw-kid12-u12-hw2', questions: 15, needle: 'Tiny Art on Every Fingertip' },
+    ];
+    const kid12 = KID_GRADE_RESOURCES.find((grade) => grade.grade === 12);
+    const ids = (kid12?.materials ?? []).map((m) => m.id);
+    for (const { id, file, pdf, shareDoc, questions, needle } of NEW) {
+      const page = read(file);
+      expect(page).toContain('window.CMC_HOMEWORK_CONFIG');
+      expect(page).toContain(`"slug": "${file}"`);
+      expect(page).toContain(`"shareDoc": "${shareDoc}"`);
+      expect(page).toContain("CMC_GATE.guard('account'");
+      expect(page).toContain('<div id="hwGate"');
+      expect(page).toContain(needle);
+      // Key-free by design: every question is a write-task, no embedded answers, no key section.
+      expect(page.match(/class="write-task"/g)).toHaveLength(questions);
+      expect(page).not.toContain('data-answer="');
+      expect(page).not.toContain('id="teacherKey"');
+      expect(page).toContain(`href="./${pdf}"`);
+      expect(existsSync(`public/rfc3/${pdf}`)).toBe(true);
+      const material = kid12?.materials.find((m) => m.id === id);
+      expect(material?.kind).toBe('Online homework');
+      expect(material?.hideUntilShared).toBe(true);
+      expect(material?.drillSlug).toBe(file);
+      expect(material?.printPdf).toBe(`./rfc3/${pdf}`);
+    }
+    // In unit order on the card: each new sheet sits with its unit's homework.
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('kid-12-homework-u9-hw3')).toBeLessThan(at('kid-12-homework-u9-keywords'));
+    expect(at('kid-12-homework-u9-keywords')).toBeLessThan(at('kid-12-homework-u9-drill'));
+    expect(at('kid-12-homework-u9-drill')).toBeLessThan(at('kid-12-homework-u10-hw1'));
+    expect(at('kid-12-homework-u10-hw2')).toBeLessThan(at('kid-12-homework-u10-hw1-vocab'));
+    expect(at('kid-12-homework-u10-hw1-vocab')).toBeLessThan(at('kid-12-homework-u10-hw2-reading'));
+    expect(at('kid-12-homework-u10-hw2-reading')).toBeLessThan(at('kid-12-homework-u11-hw1'));
+    expect(at('kid-12-homework-u11-hw1')).toBeLessThan(at('kid-12-homework-u11-hw1-vocab'));
+    expect(at('kid-12-homework-u11-hw1-vocab')).toBeLessThan(at('kid-12-homework-u11-hw2'));
+    expect(at('kid-12-homework-u11-hw2')).toBeLessThan(at('kid-12-homework-u12-hw1'));
+    expect(at('kid-12-homework-u12-hw1')).toBeLessThan(at('kid-12-homework-u12-hw2'));
+    expect(at('kid-12-homework-u12-hw2')).toBeLessThan(at('kid-12-reading-1'));
   });
 });

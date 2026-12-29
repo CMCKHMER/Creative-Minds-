@@ -22,6 +22,10 @@ export interface KidGradeMaterial {
    *  teacher key, so the hub and standalone page expose this link to verified
    *  teachers only; students use the interactive page's Print button. */
   printPdf?: string;
+  /** True when the linked printable PDF itself contains the teacher answer
+   *  key (the four original Unit 9–11 PDFs). The generated folder PDFs are
+   *  key-free and leave this unset, so the hub labels them accordingly. */
+  printPdfHasKey?: boolean;
 }
 
 export interface KidGradeResource {
@@ -577,6 +581,29 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u9-hw3',
     hideUntilShared: true,
     printPdf: './rfc3/unit-9-vocab-assignment.pdf',
+    printPdfHasKey: true,
+  },
+  {
+    id: 'kid-12-homework-u9-keywords',
+    title: 'Unit 9 Keywords Worksheet — Usage, Synonyms & Antonyms',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 9 key words in context, synonyms, antonyms and sentence writing — 25 questions with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-9-keywords-synonym-antonym.html',
+    drillSlug: 'unit-9-keywords-synonym-antonym.html',
+    shareDoc: 'hw-kid12-u9-keywords',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-9-keywords-synonym-antonym.pdf',
+  },
+  {
+    id: 'kid-12-homework-u9-drill',
+    title: 'Unit 9 TOEFL Reading Drill — Virtual Reality & Art',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: TOEFL-style reading drill on virtual-reality art galleries (passage + 8 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-9-related-toefl-drill.html',
+    drillSlug: 'unit-9-related-toefl-drill.html',
+    shareDoc: 'hw-kid12-u9-drill',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-9-related-toefl-drill.pdf',
   },
   {
     id: 'kid-12-homework-u10-hw1',
@@ -588,6 +615,7 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u10-hw1',
     hideUntilShared: true,
     printPdf: './rfc3/unit-10-reading-vocab-practice.pdf',
+    printPdfHasKey: true,
   },
   {
     id: 'kid-12-homework-u10-hw2',
@@ -599,6 +627,29 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u10-hw2',
     hideUntilShared: true,
     printPdf: './rfc3/unit-10-vocab-assignment.pdf',
+    printPdfHasKey: true,
+  },
+  {
+    id: 'kid-12-homework-u10-hw1-vocab',
+    title: 'Unit 10 Homework 1 — Vocabulary & Morphology',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 10 Homework 1 — vocabulary fill-ins, prefixes/suffixes, matching and sentence writing (15 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-10-homework-1.html',
+    drillSlug: 'unit-10-homework-1.html',
+    shareDoc: 'hw-kid12-u10-hw1-vocab',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-10-homework-1.pdf',
+  },
+  {
+    id: 'kid-12-homework-u10-hw2-reading',
+    title: 'Unit 10 Homework 2 — Reading & Comprehension',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 10 Homework 2 — “Stencils in the Night” reading passage, word choice, unscrambling and short answers (15 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-10-homework-2.html',
+    drillSlug: 'unit-10-homework-2.html',
+    shareDoc: 'hw-kid12-u10-hw2-reading',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-10-homework-2.pdf',
   },
   {
     id: 'kid-12-homework-u11-hw1',
@@ -610,6 +661,7 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u11-hw1',
     hideUntilShared: true,
     printPdf: './rfc3/unit-11-reading-vocab-practice.pdf',
+    printPdfHasKey: true,
   },
   // Course tests converted from the teacher's Drive files (corrected copies
   // where they exist). Reading Tests 1–4 keep their supplied answer keys in
@@ -617,6 +669,50 @@ const kid12Resources: KidGradeMaterial[] = [
   // script are teacher-only there too. Reading Test 3 Questions 1–4 passage
   // is an image in the Word file, so it is reconstructed from the questions
   // + key and flagged on the page and here.
+  {
+    id: 'kid-12-homework-u11-hw1-vocab',
+    title: 'Unit 11 Homework 1 — Vocabulary & Morphology',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 11 Homework 1 — vocabulary fill-ins, word forms, matching and sentence writing (15 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-11-homework-1.html',
+    drillSlug: 'unit-11-homework-1.html',
+    shareDoc: 'hw-kid12-u11-hw1-vocab',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-11-homework-1.pdf',
+  },
+  {
+    id: 'kid-12-homework-u11-hw2',
+    title: 'Unit 11 Homework 2 — Reading & Comprehension',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 11 Homework 2 — “From Office Desk to Brick Studio” reading passage, word choice, unscrambling and short answers (15 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-11-homework-2.html',
+    drillSlug: 'unit-11-homework-2.html',
+    shareDoc: 'hw-kid12-u11-hw2',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-11-homework-2.pdf',
+  },
+  {
+    id: 'kid-12-homework-u12-hw1',
+    title: 'Unit 12 Homework 1 — Vocabulary & Morphology — Nail Art',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 12 Homework 1 — Nail Art vocabulary fill-ins, suffixes, matching and sentence writing (15 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-12-homework-1.html',
+    drillSlug: 'unit-12-homework-1.html',
+    shareDoc: 'hw-kid12-u12-hw1',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-12-homework-1.pdf',
+  },
+  {
+    id: 'kid-12-homework-u12-hw2',
+    title: 'Unit 12 Homework 2 — Reading & Comprehension — Nail Art',
+    kind: 'Online homework',
+    description: 'RFC3 / Listening 6: Unit 12 Homework 2 — “Tiny Art on Every Fingertip” reading passage, word choice, unscrambling and short answers (15 questions) with printable PDF. No answer key on the page. Only visible once shared.',
+    href: './rfc3/unit-12-homework-2.html',
+    drillSlug: 'unit-12-homework-2.html',
+    shareDoc: 'hw-kid12-u12-hw2',
+    hideUntilShared: true,
+    printPdf: './rfc3/unit-12-homework-2.pdf',
+  },
   {
     id: 'kid-12-reading-1',
     title: 'Reading Test 1 — Department Store, Science Lab & Festival Letter',

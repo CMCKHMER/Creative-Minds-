@@ -256,7 +256,7 @@ describe('Kid Program grade resource pathway', () => {
     const related = kid12?.materials.find((material) => material.id === 'kid-12-homework-u9-hw1');
     const practice = kid12?.materials.find((material) => material.id === 'kid-12-homework-u9-hw2');
     expect(kid12?.status).toBe('available');
-    expect(kid12?.materials).toHaveLength(19); // syllabus + six Unit 9–11 homework sheets + twelve converted course tests
+    expect(kid12?.materials).toHaveLength(27); // syllabus + fourteen Unit 9–12 homework sheets + twelve converted course tests
     expect(smart).toMatchObject({ href: './rfc2/unit9-smart-glasses-hw.html', drillSlug: 'unit9-smart-glasses-hw.html', shareDoc: 'hw-kid6-u9-hw1', hideUntilShared: true });
     expect(related).toMatchObject({ href: './rfc3/unit9-related-homework.html', drillSlug: 'unit9-related-homework.html', shareDoc: 'hw-kid12-u9-hw1', hideUntilShared: true });
     expect(practice).toMatchObject({ href: './rfc3/unit9-reading-vocab-practice.html', drillSlug: 'unit9-reading-vocab-practice.html', shareDoc: 'hw-kid12-u9-hw2', hideUntilShared: true });

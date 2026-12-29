@@ -36,7 +36,7 @@ describe('Kid 11 secure quiz — share switch actually fires', () => {
     expect(polled).toContain('hw-kid11-u12-13-quiz');
     expect(polled).toContain('hw-kid11-u15-quiz');
     expect(polled).toContain('hw-kid11-u16-quiz');
-    expect(new Set(polled).size).toBe(43); // 40 homeworks (including Units 9–11 + the twelve converted Kid 12 course tests) + the three secure quizzes
+    expect(new Set(polled).size).toBe(51); // 48 homeworks (Unit 9–12 homework sheets + the twelve converted Kid 12 course tests) + the three secure quizzes
   });
 
   it('allows every registered Kid 6, Kid 11 and Kid 12 share document in both rules files', () => {
