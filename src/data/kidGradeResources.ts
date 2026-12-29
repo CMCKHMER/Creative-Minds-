@@ -18,14 +18,10 @@ export interface KidGradeMaterial {
    *  Kid 11's multi-homework pages use #hw-a/#hw-b/#hw-c instead; a standalone
    *  page has no anchor and must keep every submission under this slug. */
   drillSlug?: string;
-  /** Original printable worksheet. Supplied classroom PDFs also contain the
-   *  teacher key, so the hub and standalone page expose this link to verified
-   *  teachers only; students use the interactive page's Print button. */
+  /** Printable worksheet PDF (answer-key pages removed from every shipped
+   *  PDF). The hub and standalone page expose this link to verified teachers
+   *  only; students use the interactive page's Print button. */
   printPdf?: string;
-  /** True when the linked printable PDF itself contains the teacher answer
-   *  key (the four original Unit 9–11 PDFs). The generated folder PDFs are
-   *  key-free and leave this unset, so the hub labels them accordingly. */
-  printPdfHasKey?: boolean;
 }
 
 export interface KidGradeResource {
@@ -581,7 +577,6 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u9-hw3',
     hideUntilShared: true,
     printPdf: './rfc3/unit-9-vocab-assignment.pdf',
-    printPdfHasKey: true,
   },
   {
     id: 'kid-12-homework-u9-keywords',
@@ -615,7 +610,6 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u10-hw1',
     hideUntilShared: true,
     printPdf: './rfc3/unit-10-reading-vocab-practice.pdf',
-    printPdfHasKey: true,
   },
   {
     id: 'kid-12-homework-u10-hw2',
@@ -627,7 +621,6 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u10-hw2',
     hideUntilShared: true,
     printPdf: './rfc3/unit-10-vocab-assignment.pdf',
-    printPdfHasKey: true,
   },
   {
     id: 'kid-12-homework-u10-hw1-vocab',
@@ -661,7 +654,6 @@ const kid12Resources: KidGradeMaterial[] = [
     shareDoc: 'hw-kid12-u11-hw1',
     hideUntilShared: true,
     printPdf: './rfc3/unit-11-reading-vocab-practice.pdf',
-    printPdfHasKey: true,
   },
   // Course tests converted from the teacher's Drive files (corrected copies
   // where they exist). Reading Tests 1–4 keep their supplied answer keys in
