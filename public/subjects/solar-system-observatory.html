@@ -28,6 +28,20 @@
         #canvas-container:active {
             cursor: grabbing;
         }
+        .observatory-fallback {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: #020617;
+            text-align: center;
+        }
+        .observatory-fallback[hidden] { display: none; }
+        .observatory-fallback strong { display: block; font-size: 18px; margin-bottom: 8px; color: #f8fafc; }
+        .observatory-fallback p { max-width: 52ch; line-height: 1.6; color: #cbd5e1; }
         canvas {
             display: block;
             width: 100% !important;
@@ -109,6 +123,12 @@
 
     <!-- 3D WebGL Viewport -->
     <div id="canvas-container"></div>
+    <div id="observatory-fallback" class="observatory-fallback" hidden role="alert">
+        <div>
+            <strong>3D observatory unavailable</strong>
+            <p>This browser could not start WebGL, so the interactive solar system cannot be displayed. Try a WebGL-enabled browser, or enable hardware acceleration in your browser settings — the rest of the Science collection is still available.</p>
+        </div>
+    </div>
 
     <!-- Floating 3D Planet Labels Layer -->
     <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
@@ -816,7 +836,16 @@
                 this.scene.background = new THREE.Color('#020617');
 
                 this.camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 2000);
-                this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                try {
+                    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                } catch (err) {
+                    this.renderer = null;
+                }
+                if (!this.renderer) {
+                    const fallback = document.getElementById('observatory-fallback');
+                    if (fallback) fallback.hidden = false;
+                    return;
+                }
                 this.renderer.setSize(width, height);
                 this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                 container.appendChild(this.renderer.domElement);
@@ -1230,6 +1259,7 @@
             },
 
             update(dt) {
+                if (!this.renderer) return;
                 if (!this.paused) {
                     const step = dt * this.timeSpeed;
                     this.simDays += step * 12;
@@ -1778,7 +1808,11 @@
         // 5. BOOTSTRAP & ANIMATION LOOP
         // =========================================================================
         function startObservatory() {
-            if (typeof THREE === 'undefined') return;
+            if (typeof THREE === 'undefined') {
+                const fallback = document.getElementById('observatory-fallback');
+                if (fallback) fallback.hidden = false;
+                return;
+            }
             SolarSystem3D.init();
             AppUI.init();
 
