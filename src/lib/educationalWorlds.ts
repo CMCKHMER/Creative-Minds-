@@ -67,6 +67,12 @@ const scienceModules: readonly WorldDestination[] = Object.freeze([
     href: `${import.meta.env.BASE_URL}subjects/virtual-science-laboratory.html`, kind: 'link',
     aliases: Object.freeze(['virtual science lab', 'virtual laboratory', '3D laboratory', 'microscope']),
   }),
+  Object.freeze({
+    id: 'photosynthesis-lab', title: 'Photosynthesis Live 3D Laboratory',
+    description: 'Step inside a living plant in 3D. Adjust light, carbon dioxide, temperature and water, and watch photosynthesis respond in real time.',
+    href: `${import.meta.env.BASE_URL}subjects/photosynthesis-lab.html`, kind: 'link',
+    aliases: Object.freeze(['photosynthesis', 'photosynthesis lab', 'biology lab', 'plant lab', 'greenhouse']),
+  }),
 ]);
 
 const destinationById = new Map<string, WorldDestination>([
