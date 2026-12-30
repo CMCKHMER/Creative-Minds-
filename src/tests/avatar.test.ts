@@ -113,10 +113,15 @@ describe('the database rules for a profile picture', () => {
   const rules = read('firestore.rules');
   const block = rules.slice(rules.indexOf('match /user_avatars/{uid}'), rules.indexOf('match /students/{uid}'));
 
-  it('lets signed-in users fetch a known member avatar but not enumerate the collection', () => {
-    expect(block).toContain('allow get: if request.auth != null;');
+  it('lets verified users fetch a known member avatar but not enumerate the collection', () => {
+    // Dec 2026 hardening: `allow get: if request.auth != null` let a fresh,
+    // never-verified throwaway account bulk-fetch children's photos. Reads
+    // now require a verified account (or the site owner); avatar.ts already
+    // refuses to send unverified sessions, so nothing legitimate is lost.
+    expect(block).toContain('allow get: if isVerifiedUser() || isSiteOwnerAccount();');
     expect(block).toContain('allow list: if isSiteOwnerAccount();');
     expect(block).not.toMatch(/allow (read|list): if true;/);
+    expect(block).not.toContain('allow get: if request.auth != null;');
   });
 
   it('lets verified members upload, with an account-only write and a fixed-owner bypass', () => {
