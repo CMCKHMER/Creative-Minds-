@@ -61,6 +61,20 @@ service cloud.firestore {
         return !('inviteMode' in request.resource.data)
           || request.resource.data.inviteMode == false;
       }
+      function firstTryFieldsOk() {
+        return (!('firstCorrectCount' in request.resource.data)
+            || (request.resource.data.firstCorrectCount is int
+              && request.resource.data.firstCorrectCount >= 0
+              && request.resource.data.firstCorrectCount <= 500))
+          && (!('firstAnsweredCount' in request.resource.data)
+            || (request.resource.data.firstAnsweredCount is int
+              && request.resource.data.firstAnsweredCount >= 0
+              && request.resource.data.firstAnsweredCount <= 500))
+          && (!('checkCount' in request.resource.data)
+            || (request.resource.data.checkCount is int
+              && request.resource.data.checkCount >= 0
+              && request.resource.data.checkCount <= 1000));
+      }
       allow create: if notInviteMode()
         && isVerifiedUser()
         && request.resource.data.studentUid == request.auth.uid
@@ -75,7 +89,9 @@ service cloud.firestore {
         && request.resource.data.correctCount is int
         && request.resource.data.correctCount >= 0
         && request.resource.data.totalCount is int
-        && request.resource.data.totalCount >= 0;
+        && request.resource.data.totalCount >= 0
+        && request.resource.data.submittedAt is timestamp
+        && firstTryFieldsOk();
       allow create: if notInviteMode()
         && request.resource.data.studentUid == ''
         && request.resource.data.studentName is string
@@ -97,7 +113,9 @@ service cloud.firestore {
         && (!('classId' in request.resource.data)
           || request.resource.data.classId == null
           || (request.resource.data.classId is string
-            && request.resource.data.classId.size() <= 40));
+            && request.resource.data.classId.size() <= 40))
+        && request.resource.data.submittedAt is timestamp
+        && firstTryFieldsOk();
       allow update, delete: if false;
     }
     match /homework_exports/{docId} {
@@ -214,7 +232,7 @@ service cloud.firestore {
       allow delete: if isCmcAdmin() || (isVerifiedUser() && request.auth.uid == uid);
     }
     match /user_avatars/{uid} {
-      allow get: if request.auth != null;
+      allow get: if isVerifiedUser() || isSiteOwnerAccount();
       allow list: if isSiteOwnerAccount();
       allow create, update: if request.auth != null
         && request.auth.uid == uid

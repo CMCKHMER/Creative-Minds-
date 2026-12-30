@@ -214,6 +214,28 @@ service cloud.firestore {
           || request.resource.data.inviteMode == false;
       }
 
+      // FIRST-TRY INTEGRITY (Dec 2026): the Kid homework pages attach the
+      // result of the FIRST check along with the submitted score —
+      // firstCorrectCount / firstAnsweredCount / checkCount (optional; only
+      // present when the browser still has the paper's first-try record).
+      // When present they must be plain in-range integers: before this an
+      // forged attempt could carry absurd values that poison the teacher's
+      // first-try report and the daily homework export.
+      function firstTryFieldsOk() {
+        return (!('firstCorrectCount' in request.resource.data)
+            || (request.resource.data.firstCorrectCount is int
+              && request.resource.data.firstCorrectCount >= 0
+              && request.resource.data.firstCorrectCount <= 500))
+          && (!('firstAnsweredCount' in request.resource.data)
+            || (request.resource.data.firstAnsweredCount is int
+              && request.resource.data.firstAnsweredCount >= 0
+              && request.resource.data.firstAnsweredCount <= 500))
+          && (!('checkCount' in request.resource.data)
+            || (request.resource.data.checkCount is int
+              && request.resource.data.checkCount >= 0
+              && request.resource.data.checkCount <= 1000));
+      }
+
       // ACCOUNT REQUIRED (Nov 2026): guests may sample a couple of game
       // rounds, but nothing they do is recorded — every GAME attempt belongs
       // to a verified CMC account and is pinned to that account's own uid
@@ -232,7 +254,9 @@ service cloud.firestore {
         && request.resource.data.correctCount is int
         && request.resource.data.correctCount >= 0
         && request.resource.data.totalCount is int
-        && request.resource.data.totalCount >= 0;
+        && request.resource.data.totalCount >= 0
+        && request.resource.data.submittedAt is timestamp
+        && firstTryFieldsOk();
 
       // KID CLASSROOM BRANCH (restored): the standalone Kid 6/11/12 pages
       // (drillSource 'rfc3' — online homework + the Units 12–13 secure quiz)
@@ -266,7 +290,13 @@ service cloud.firestore {
         && (!('classId' in request.resource.data)
           || request.resource.data.classId == null
           || (request.resource.data.classId is string
-            && request.resource.data.classId.size() <= 40));
+            && request.resource.data.classId.size() <= 40))
+        // Timestamp + first-try integrity (Dec 2026): every live sender —
+        // homework pages, quizzes, the reader workbooks — already posts
+        // submittedAt, so the requirement costs honest traffic nothing while
+        // keeping malformed/forged rows out of the teacher's sheets.
+        && request.resource.data.submittedAt is timestamp
+        && firstTryFieldsOk();
 
       // Score history is append-only — nobody rewrites results.
       allow update, delete: if false;
@@ -470,7 +500,13 @@ service cloud.firestore {
     // Photos are resized in-browser and capped at 90 KB. The site owner bypasses
     // verification/feature gates for their own account and can moderate avatars.
     match /user_avatars/{uid} {
-      allow get: if request.auth != null;
+      // AVATAR PRIVACY (Dec 2026): raised from `request.auth != null`. A
+      // freshly created, never-verified account could otherwise bulk-fetch
+      // every child's photo. Verified members (and the site owner, who
+      // bypasses verification gates for their own account) still get every
+      // leaderboard avatar; src/lib/avatar.ts already refuses to send
+      // unverified sessions, so no legitimate reader is affected.
+      allow get: if isVerifiedUser() || isSiteOwnerAccount();
       allow list: if isSiteOwnerAccount();
       allow create, update: if request.auth != null
         && request.auth.uid == uid
