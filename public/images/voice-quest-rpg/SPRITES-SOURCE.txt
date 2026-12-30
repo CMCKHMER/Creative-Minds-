@@ -1,0 +1,34 @@
+2.5D NPC sprite sheets — Talk to me / Srok Speak Cambodia Voice Adventure RPG
+=============================================================================
+
+Artwork: the six four-frame character atlases introduced in PR #510
+("Upgrade Voice Quest RPG sprites, buildings, and character audio",
+commit 2201191638a99627e3c4e5222815c29ad1823616) and subsequently reverted.
+The same art direction as npc-*.jpg: Khmer-inspired, 2.5D illustrated.
+Used here with the project's own artwork under the same terms.
+
+Original black-backed PNG blobs in refs/pull/510/head:
+  bopha-sheet.png     2365144e013bb7bcebe426052ce88e91e795468a  1484907 bytes
+  channary-sheet.png  ce900f59a19ab161a23eabc1008defa0c85cd4f4  1573074 bytes
+  dara-sheet.png      779c3b58b48b9479f1efc451aca6133386c25702  1161352 bytes
+  maly-sheet.png      396c06aca224a89c39d5d397db7cd413981d709e  1494491 bytes
+  rithy-sheet.png     670720f2b995326e4654c49010b818c12a9175eb  1384049 bytes
+  sopheak-sheet.png   06ea1b5e276f2a1962f250beee538d2f49cd74c3  1150346 bytes
+
+Each source PNG is 1024x1024 with four 256px-wide columns:
+  front idle, front walk, back idle, back walk
+on a solid black (#000) background.
+
+The shipped .webp files are those exact frames with the black background
+removed (edge flood-fill + anti-aliased edge defringing) and encoded as
+transparent WebP via scripts/build_vq_sprites.mjs (~800 KB total instead
+of 8.9 MB of PNGs, with no runtime per-pixel keying on load).
+
+Rebuild (with sharp installed):
+  npm install --no-save sharp
+  git fetch origin refs/pull/510/head:refs/keep/pr510
+  mkdir -p /tmp/vq-src
+  for f in dara maly rithy bopha channary sopheak; do
+    git show refs/keep/pr510:public/images/voice-quest-rpg/$f-sheet.png > /tmp/vq-src/$f-sheet.png
+  done
+  node scripts/build_vq_sprites.mjs /tmp/vq-src public/images/voice-quest-rpg
