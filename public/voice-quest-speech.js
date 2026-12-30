@@ -18,6 +18,8 @@
     "Teamwork makes speaking easy! See you around campus!": "sopheak-wrap.mp3",
     "The lotus grows from muddy water yet blooms clean and bright — just like learning a new language step by step. What have you learned today?": "vanna-wisdom.mp3",
     "Wise words! Hint from an old friend: look northeast past the tall palms to discover our Hidden Lotus Sanctuary!": "vanna-wrap.mp3",
+    "Now speak a warm wish for your friends, family, or Cambodia to make the festival lanterns shine!": "channary-wish.mp3",
+    "Your wish lit up the night sky! Tap the 3 Wish Lanterns by the water to release them too!": "channary-wrap.mp3",
     "Good morning! My name is Sam and I love learning English.": "daily-introduction.mp3",
     "Excuse me, how much is one sweet mango and iced coffee?": "daily-order.mp3",
     "Go straight ahead and turn left near the lotus pond.": "daily-directions.mp3",

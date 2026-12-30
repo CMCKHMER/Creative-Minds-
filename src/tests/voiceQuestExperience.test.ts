@@ -103,22 +103,46 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
     expect(rpgCss).toContain('vq-mode-classic');
   });
 
-  it('loads transparent 2.5D sprite sheets for the Explorer, Elder Vanna, Teacher Leakhena, and Sopheak', () => {
-    for (const file of ['explorer-sheet.webp', 'vanna-sheet.webp', 'leakhena-sheet.webp', 'sopheak-sheet.webp']) {
+  it('loads transparent 2.5D sprite sheets for every character, matching the dialogue portraits', () => {
+    // Restored 2.5D upgrade (PR #510, reverted in #511): all 9 characters now
+    // share the same illustrated art direction as npc-*.jpg — no flat cartoon
+    // silhouettes on the map, no procedural fallback for a dressed player.
+    const sheets = [
+      'explorer', 'vanna', 'leakhena', 'sopheak',
+      'dara', 'maly', 'rithy', 'bopha', 'channary',
+    ];
+    for (const key of sheets) {
+      const file = `${key}-sheet.webp`;
       const image = readFileSync(resolve(publicDir, 'images/voice-quest-rpg', file));
-      expect(image.subarray(0, 4).toString()).toBe('RIFF');
-      expect(image.subarray(8, 12).toString()).toBe('WEBP');
-      expect(image.byteLength).toBeLessThan(300_000);
+      expect(image.subarray(0, 4).toString(), file).toBe('RIFF');
+      expect(image.subarray(8, 12).toString(), file).toBe('WEBP');
+      expect(image.byteLength, file).toBeLessThan(300_000); // pre-keyed, no 1.5MB PNGs
+      expect(rpgJs, file).toContain(`${key}: './images/voice-quest-rpg/${file}'`);
+      expect(rpgJs, `${key} has 4 frames`).toContain(`${key}: 4`);
     }
-    expect(rpgJs).toContain("explorer: './images/voice-quest-rpg/explorer-sheet.webp'");
-    expect(rpgJs).toContain("vanna: './images/voice-quest-rpg/vanna-sheet.webp'");
-    expect(rpgJs).toContain("leakhena: './images/voice-quest-rpg/leakhena-sheet.webp'");
-    expect(rpgJs).toContain("sopheak: './images/voice-quest-rpg/sopheak-sheet.webp'");
-    expect(rpgJs).toContain('const CHARACTER_SPRITE_COLUMNS = { explorer: 4, vanna: 4, leakhena: 4, sopheak: 2 }');
+    // every NPC has a matching dialogue portrait in the same 2.5D style
+    for (const key of ['dara', 'maly', 'rithy', 'leakhena', 'sopheak', 'vanna', 'bopha', 'channary']) {
+      expect(rpgJs).toContain(`./images/voice-quest-rpg/npc-${key}.jpg`);
+    }
+    expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg/SPRITES-SOURCE.txt'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'scripts/build_vq_sprites.mjs'))).toBe(true);
     expect(rpgJs).toContain('CHARACTER_SPRITE_PATHS[npc.id] ? npc.id : null');
     expect(rpgJs).toContain('drawRpgCharacterSprite');
     expect(rpgJs).toContain('sprite.naturalWidth / columns');
     expect(rpgJs).toContain('columns >= 4 && verticalTravel');
+    // wardrobe customisation stays on the 2.5D explorer sprite
+    expect(rpgJs).toContain("const selectedSprite = spriteKey || (isPlayer ? 'explorer' : null);");
+    expect(rpgJs).not.toContain('keyOutBlackBackground'); // keyed at build time, not on load
+  });
+
+  it('renders 2.5D buildings and readable village signboards', () => {
+    for (const marker of [
+      'Individual plank seams', 'Central golden Khmer peak finial',
+      'Front entrance steps', 'Striped fabric awning', 'Subtle golden glow behind stupa spire',
+      'carved timber posts',
+    ]) {
+      expect(rpgJs, marker).toContain(marker);
+    }
   });
 
   it('boots cleanly in a DOM, runs multi-turn NPC dialogue with pronunciation feedback, switches zones, toggles theme & classic mode', () => {
