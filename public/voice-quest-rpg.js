@@ -648,7 +648,7 @@
       id: 'arun', name: 'Master Arun', role: 'Sanctuary Storyteller', zone: 'secret',
       x: 580, y: 345, home: { x: 580, y: 345 },
       waypoints: [{ x: 560, y: 345 }, { x: 605, y: 350 }],
-      portrait: './images/voice-quest-rpg/npc-vanna.jpg',
+      portrait: './images/voice-quest-rpg/npc-arun.jpg',
       shirt: '#10b981', hair: '#e2e8f0', skin: '#d89b72',
       pitch: 0.94, rate: 0.90,
       bio: 'Keeper of the Hidden Lotus Sanctuary who awards the Conversation Master blessing.',
@@ -1045,6 +1045,7 @@
       slow,
       pitch: npc && npc.pitch,
       rate: npc && npc.rate,
+      name: state.player.name,
       onStart() {
         if (portraitEl) portraitEl.classList.add('talking');
         if (npc) npcAnimTalk[npc.id] = 3.2;
@@ -1190,13 +1191,14 @@
     rithy: './images/voice-quest-rpg/rithy-sheet.webp',
     bopha: './images/voice-quest-rpg/bopha-sheet.webp',
     channary: './images/voice-quest-rpg/channary-sheet.webp',
+    arun: './images/voice-quest-rpg/arun-sheet.webp',
   };
-  // Every atlas has four 256px columns: front idle, front walk, rear idle,
-  // rear walk. The black backgrounds are removed at build time (see
-  // scripts/build_vq_sprites.mjs), so no per-pixel work happens on load.
+  // Every atlas is a horizontal four-frame strip: front idle, front walk,
+  // rear idle, rear walk. The restored backgrounds are removed at build time
+  // (see scripts/build_vq_sprites.mjs), so no per-pixel work happens on load.
   const CHARACTER_SPRITE_COLUMNS = {
     explorer: 4, vanna: 4, leakhena: 4, sopheak: 4,
-    dara: 4, maly: 4, rithy: 4, bopha: 4, channary: 4,
+    dara: 4, maly: 4, rithy: 4, bopha: 4, channary: 4, arun: 4,
   };
   const CHARACTER_SPRITES = Object.create(null);
 
@@ -2327,6 +2329,12 @@
       if (rt.bubbleTimer <= 0) {
         rt.bubble = n.ambient[Math.floor(Math.random() * n.ambient.length)];
         rt.bubbleTimer = 5.5 + Math.random() * 5;
+        // Voice the ambient bark when the explorer is nearby (throttled per NPC).
+        if (!activeDlg && state.voiceOn && Date.now() - (rt.lastAmbientAt || 0) > 12000 &&
+            Math.hypot(playerMotion.x - rt.x, playerMotion.y - rt.y) < 150) {
+          rt.lastAmbientAt = Date.now();
+          speakNpc(rt.bubble, n, false);
+        }
       }
     }
 

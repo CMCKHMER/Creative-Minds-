@@ -73,10 +73,17 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
       'npc-bopha.jpg',
       'npc-channary.jpg',
       'npc-sopheak.jpg',
+      'npc-arun.jpg',
       'explorer-sheet.webp',
       'vanna-sheet.webp',
       'leakhena-sheet.webp',
       'sopheak-sheet.webp',
+      'dara-sheet.webp',
+      'maly-sheet.webp',
+      'rithy-sheet.webp',
+      'bopha-sheet.webp',
+      'channary-sheet.webp',
+      'arun-sheet.webp',
     ];
     for (const file of assets) {
       expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg', file))).toBe(true);
@@ -104,12 +111,12 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
   });
 
   it('loads transparent 2.5D sprite sheets for every character, matching the dialogue portraits', () => {
-    // Restored 2.5D upgrade (PR #510, reverted in #511): all 9 characters now
-    // share the same illustrated art direction as npc-*.jpg — no flat cartoon
-    // silhouettes on the map, no procedural fallback for a dressed player.
+    // Restored 2.5D upgrade (PR #510, reverted in #511): every character,
+    // including Arun from main, shares the illustrated art direction of the
+    // dialogue portraits — no flat cartoon silhouettes on the map.
     const sheets = [
       'explorer', 'vanna', 'leakhena', 'sopheak',
-      'dara', 'maly', 'rithy', 'bopha', 'channary',
+      'dara', 'maly', 'rithy', 'bopha', 'channary', 'arun',
     ];
     for (const key of sheets) {
       const file = `${key}-sheet.webp`;
@@ -120,8 +127,8 @@ describe('Talk to me Srok Speak Cambodia Adventure RPG', () => {
       expect(rpgJs, file).toContain(`${key}: './images/voice-quest-rpg/${file}'`);
       expect(rpgJs, `${key} has 4 frames`).toContain(`${key}: 4`);
     }
-    // every NPC has a matching dialogue portrait in the same 2.5D style
-    for (const key of ['dara', 'maly', 'rithy', 'leakhena', 'sopheak', 'vanna', 'bopha', 'channary']) {
+    // Every NPC has a matching dialogue portrait in the same 2.5D style.
+    for (const key of ['dara', 'maly', 'rithy', 'leakhena', 'sopheak', 'vanna', 'bopha', 'channary', 'arun']) {
       expect(rpgJs).toContain(`./images/voice-quest-rpg/npc-${key}.jpg`);
     }
     expect(existsSync(resolve(publicDir, 'images/voice-quest-rpg/SPRITES-SOURCE.txt'))).toBe(true);
