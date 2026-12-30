@@ -44,6 +44,16 @@
     'One fresh sweet mango coming right up! Ask me how much it costs!': 'maly-price-mango.mp3',
     'One fresh dragonfruit coming right up! Ask me how much it costs!': 'maly-price-dragon.mp3',
     'One fresh iced coffee coming right up! Ask me how much it costs!': 'maly-price-coffee.mp3',
+    "Great choice! Let's practice giving clear directions to Festival Plaza. Tell me which way to turn!": 'rithy-dir-festival.mp3',
+    "Great choice! Let's practice giving clear directions to Mekong Park. Tell me which way to turn!": 'rithy-dir-park.mp3',
+    "Great choice! Let's practice giving clear directions to Wat Santipheap Temple. Tell me which way to turn!": 'rithy-dir-temple.mp3',
+    'Can I have one iced coffee with milk?': 'mini-coffee.mp3',
+    'How much is this fresh coconut?': 'mini-coconut.mp3',
+    'Thank you very much! Have a nice day!': 'mini-krama.mp3',
+    'What a sunny morning!': 'amb-dara-1.mp3',
+    'Let’s practice English!': 'amb-dara-2.mp3',
+    'Hi neighbor!': 'amb-dara-3.mp3',
+    'Fresh sweet mangoes!': 'amb-maly-1.mp3',
   });
 
   function create() {
