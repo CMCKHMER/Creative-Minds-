@@ -23,6 +23,27 @@
     "Go straight ahead and turn left near the lotus pond.": "daily-directions.mp3",
     "I am excited to celebrate Bon Om Touk with my family!": "daily-festival.mp3",
     "I would like two sweet mangoes, please.": "mini-mango.mp3",
+    'Welcome back, friend! How are you feeling today?': 'dara-back.mp3',
+    'Nice to meet you, friend! How are you feeling today?': 'dara-ask-mood.mp3',
+    'Awesome English, friend! Head south to Phsar Market to meet Auntie Maly, or east to Champa School!': 'dara-wrap.mp3',
+    'Bless your kind heart, friend! You comforted Bopha and walked her right home. Here are 40 bonus coins and my deepest thanks!': 'maly-bopha-thanks.mp3',
+    "Hey there, friend! Hop in Uncle Rithy's tuk-tuk! Where do you want to go today?": 'rithy-start.mp3',
+    'Good day, friend! Ready for our Champa School English Project? Tell me your favorite place in our town!': 'leakhena-start.mp3',
+    'A+ speaking presentation, friend! Remember to check Sopheak nearby to finish your team notes!': 'leakhena-wrap.mp3',
+    'Now speak a warm wish for your friends, family, or Cambodia to make the festival lanterns shine!': 'channary-wish.mp3',
+    'Your wish lit up the night sky! Tap the 3 Wish Lanterns by the water to release them too!': 'channary-wrap.mp3',
+    'You are a true Cambodian English Ambassador! Enjoy +120 bonus XP and the Golden Lotus Crest!': 'arun-wrap.mp3',
+    "Hey friend! I'm making a class poster about daily English. What do you like doing after school?": 'sopheak-start.mp3',
+    'Peace be with you, friend. Welcome to Wat Santipheap Gardens. Would you like to ask me a question about the lotus flower?': 'vanna-start.mp3',
+    'Yay, friend! Thank you again for helping me! Look how pretty the riverboats are!': 'bopha-done.mp3',
+    'Happy Bon Om Touk, friend! Tonight we celebrate with boat races and glowing lanterns! What do you see around the plaza?': 'channary-start.mp3',
+    'Remarkable! You discovered the Hidden Lotus Sanctuary, friend! Tell me a short story about your adventure across Cambodia today!': 'arun-start.mp3',
+    'Welcome back, friend! Would you like another sweet sweet mango or an iced coffee today?': 'maly-again-mango.mp3',
+    'Welcome back, friend! Would you like another sweet dragonfruit or an iced coffee today?': 'maly-again-dragon.mp3',
+    'Welcome back, friend! Would you like another sweet iced coffee or an iced coffee today?': 'maly-again-coffee.mp3',
+    'One fresh sweet mango coming right up! Ask me how much it costs!': 'maly-price-mango.mp3',
+    'One fresh dragonfruit coming right up! Ask me how much it costs!': 'maly-price-dragon.mp3',
+    'One fresh iced coffee coming right up! Ask me how much it costs!': 'maly-price-coffee.mp3',
   });
 
   function create() {
@@ -66,7 +87,13 @@
         } catch (_) { end(); }
       }
       if (settings.onStart) settings.onStart();
-      const file = clips[text];
+      let file = clips[text];
+      if (!file && settings.name) {
+        // Lines recorded with a generic "friend" vocative still play a human
+        // voice; the player's actual name is only ever spoken by device TTS.
+        const alt = text.split(settings.name).join('friend').replace(/Last time you felt (?:tired|happy)\. /, '');
+        file = clips[alt];
+      }
       if (!file || typeof root.Audio !== 'function') { deviceVoice(); return; }
       let audio;
       try {
