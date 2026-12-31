@@ -110,6 +110,20 @@ test('upstream call targets the owner handle with the site origin', () => {
   assert.equal(headers['Content-Type'], 'application/json');
   assert.equal(headers.Accept, 'application/json');
   assert.match(headers['User-Agent'], /Mozilla\/5\.0/);
+  assert.equal(headers.Authorization, undefined);
+});
+
+test('upstream call uses the handle API key when one is configured (v214)', () => {
+  // Documented programmatic owner-pays mode: Bearer key, no browser
+  // Origin/Referer (the key itself identifies the owner).
+  const headers = upstreamHeaders('  test-handle-key  ');
+  assert.equal(headers.Authorization, 'Bearer test-handle-key');
+  assert.equal(headers.Origin, undefined);
+  assert.equal(headers.Referer, undefined);
+  assert.equal(headers['Content-Type'], 'application/json');
+  // Blank/whitespace keys fall back to the browser-widget headers.
+  assert.equal(upstreamHeaders('   ').Origin, 'https://cmckhmer.github.io');
+  assert.equal(upstreamHeaders(null).Authorization, undefined);
 });
 
 test('transient upstream failures are retryable, others are not', () => {
