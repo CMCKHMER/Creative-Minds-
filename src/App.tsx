@@ -224,8 +224,12 @@ function AppBody() {
   // Capture only after the existing auth providers identify the current account.
   // Firebase and Supabase identifiers occupy distinct namespaces.
   const authSession = firebaseAuth.session;
-  // Free.ai chat tiers: 'owner' gets the private unlimited version,
-  // 'pro' members get the same chat capped at 5 questions/day (gate).
+  // Free.ai chat (owner decision 2026-12-31): open to every signed-in
+  // account at 5 questions/day (gate counter); the 'owner' tier keeps
+  // a private unlimited version. Entitlement at the mounts below is
+  // Pro/owner resolver OR simply signed in — the resolver solely
+  // decides the owner's unlimited tier here (the writing/speech
+  // coaches keep their own Pro gating in entitlements.ts).
   const freeAiEntitlement = resolveAiEntitlement({
     uid: firebaseAuth.session?.localId,
     isAdmin: firebaseAuth.isAdmin,
@@ -820,6 +824,12 @@ function AppBody() {
     return (
       <>
         <SiteLanguageController pageId={page?.id ?? null} />
+        {/* Ask AI follows signed-in users into Simple Mode too. */}
+        <FreeAiChatGate
+          uid={firebaseAuth.session?.localId ?? null}
+          entitled={freeAiEntitlement.allowed || Boolean(firebaseAuth.session?.localId)}
+          unlimited={freeAiEntitlement.tier === 'owner'}
+        />
         <ErrorBoundary variant="page" label="student-mode-shell">
           <Suspense fallback={null}>
             <StudentModeShell
@@ -1181,12 +1191,12 @@ function AppBody() {
         </Suspense>
       </ErrorBoundary>
 
-      {/* Free.ai chat — widget injected only for signed-in Pro accounts,
-          capped at 5 questions/day/account; the owner tier keeps a
-          private unlimited version (FreeAiChatGate). */}
+      {/* Free.ai chat — injected for every signed-in account, capped at
+          5 questions/day/account; the owner tier keeps a private
+          unlimited version (FreeAiChatGate). */}
       <FreeAiChatGate
         uid={firebaseAuth.session?.localId ?? null}
-        entitled={freeAiEntitlement.allowed}
+        entitled={freeAiEntitlement.allowed || Boolean(firebaseAuth.session?.localId)}
         unlimited={freeAiEntitlement.tier === 'owner'}
       />
 

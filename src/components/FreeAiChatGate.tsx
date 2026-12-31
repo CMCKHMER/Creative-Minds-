@@ -10,8 +10,9 @@ import {
 import { brandFreeAiWidget, ensureFreeAiTheme, removeFreeAiTheme } from '../lib/freeAiTheme';
 
 /**
- * Loads the Free.ai chat widget ONLY for signed-in Pro accounts
- * (entitlement is decided by the caller via resolveAiEntitlement in
+ * Loads the Free.ai chat widget for signed-in accounts (the caller
+ * decides entitlement — every signed-in uid since the 2026-12-31
+ * owner decision, previously Pro-only via resolveAiEntitlement in
  * lib/entitlements.ts) and pulls it again on sign-out, on entitlement
  * loss, or once the account has spent today's 5 questions.
  *
@@ -29,8 +30,9 @@ import { brandFreeAiWidget, ensureFreeAiTheme, removeFreeAiTheme } from '../lib/
  *
  * Owner tier (`unlimited`, tier 'owner' from resolveAiEntitlement):
  * the site owner's private version — always injected for the owner
- * account, never counted and never pulled at the cap. Pro members get
- * the same themed widget capped at 5/day; everyone else sees nothing.
+ * account, never counted and never pulled at the cap. Signed-in
+ * members get the same themed widget capped at 5/day; signed-out
+ * visitors see nothing.
  *
  * Theming: lib/freeAiTheme.ts re-skins the widget's green defaults
  * into the site violet→cyan/navy palette and swaps the bubble's 💬

@@ -14,6 +14,24 @@ function renderGate(props: { uid: string | null; entitled: boolean; unlimited?: 
   });
 }
 
+/** Append a fake widget panel (as embed.js buildPanel creates it). */
+function appendFakePanel() {
+  const panel = document.createElement('div');
+  panel.className = 'freeai-embed freeai-embed-panel';
+  const header = document.createElement('div');
+  header.className = 'freeai-embed-header';
+  const title = document.createElement('div');
+  title.className = 'freeai-embed-title';
+  title.textContent = '@creativemindskh';
+  const sub = document.createElement('div');
+  sub.className = 'freeai-embed-sub';
+  sub.textContent = 'AI assistant: ask anything';
+  header.append(title, sub);
+  panel.appendChild(header);
+  document.body.appendChild(panel);
+  return { title, sub };
+}
+
 async function flushMutations() {
   // MutationObserver callbacks are async; flush microtasks.
   await act(async () => {
@@ -93,23 +111,20 @@ describe('FreeAiChatGate', () => {
 
   it('retitles the panel as Creative Minds AI (private wording for the owner)', async () => {
     renderGate({ uid: 'owner-1', entitled: true, unlimited: true });
-    const panel = document.createElement('div');
-    panel.className = 'freeai-embed freeai-embed-panel';
-    const header = document.createElement('div');
-    header.className = 'freeai-embed-header';
-    const title = document.createElement('div');
-    title.className = 'freeai-embed-title';
-    title.textContent = '@creativemindskh';
-    const sub = document.createElement('div');
-    sub.className = 'freeai-embed-sub';
-    sub.textContent = 'AI assistant: ask anything';
-    header.append(title, sub);
-    panel.appendChild(header);
-    document.body.appendChild(panel);
+    const { title, sub } = appendFakePanel();
     await flushMutations();
 
     expect(title.textContent).toBe('✦ Creative Minds AI');
     expect(sub.textContent).toBe('Your private AI — ask anything');
+  });
+
+  it('member panel shows the daily question limit', async () => {
+    renderGate({ uid: 'member-1', entitled: true });
+    const { title, sub } = appendFakePanel();
+    await flushMutations();
+
+    expect(title.textContent).toBe('✦ Creative Minds AI');
+    expect(sub.textContent).toBe(`AI assistant · ${FREEAI_DAILY_LIMIT} questions/day`);
   });
 
   it('owner tier is private and unlimited: never counted, never pulled at the cap', async () => {
