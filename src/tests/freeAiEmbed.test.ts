@@ -74,7 +74,12 @@ describe('Free.ai chat gate replaces the Nova assistant', () => {
     // Site violet→cyan gradient (not Free.ai green) + light-theme rules.
     expect(themeTs).toContain('#7c3aed');
     expect(themeTs).toContain('#0891b2');
-    expect(themeTs).toContain('html.light');
+    // Samantha AI Phase 1: cosmic palette, avatar + welcome state.
+    expect(themeTs).toContain('Samantha AI');
+    expect(themeTs).toContain('Creative Minds Learning Companion');
+    expect(themeTs).toContain('#0B1020');
+    expect(themeTs).toContain('cmc-samantha-welcome');
+    expect(themeTs).toContain('Explore Science');
     expect(themeTs).toContain('Ask AI');
     // The gate injects the theme and brands the widget DOM it creates.
     expect(gateTsx).toContain('ensureFreeAiTheme');
