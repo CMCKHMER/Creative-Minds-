@@ -94,11 +94,10 @@
         });
       }
     </script>
-    <!-- Free.ai chat widget (@creativemindskh) — replaces the built-in
-         Nova assistant. Deliberately NO #freeai-chat container: with one,
-         embed.js renders an inline panel inside it (buried at the page
-         foot, below the app); without it, embed.js renders its floating
-         bubble + expandable panel, fixed bottom-right like the old orb. -->
-    <script src="https://free.ai/embed.js" data-handle="@creativemindskh"></script>
+    <!-- Free.ai chat (@creativemindskh) is loaded by FreeAiChatGate
+         (src/components/FreeAiChatGate.tsx) only for signed-in Pro
+         accounts — never statically here, so anonymous visitors get no
+         bubble. No #freeai-chat container either: embed.js renders its
+         floating bubble + panel when the container is absent. -->
   </body>
 </html>
