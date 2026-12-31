@@ -22,8 +22,11 @@
 import { FIREBASE_PROJECT_ID } from './firebaseAuth';
 import { FREEAI_HANDLE } from './freeAiChat';
 
+// asia-southeast1 (Singapore) matches the function's region since
+// SW v212: fresh egress IP pool + closer to Cambodia (the us-central1
+// egress was persistently burst-throttled by free.ai, 2026-12-31).
 export const FREEAI_PROXY_URL =
-  `https://us-central1-${FIREBASE_PROJECT_ID}.cloudfunctions.net/freeAiChat`;
+  `https://asia-southeast1-${FIREBASE_PROJECT_ID}.cloudfunctions.net/freeAiChat`;
 
 /** Response header the proxy sets only on its daily-limit 429. */
 export const FREEAI_DAILY_LIMIT_HEADER = 'x-cmc-daily-limit';

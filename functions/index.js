@@ -373,7 +373,11 @@ exports.revokeLegacyEmailVerification = onRequest(
 const freeAiChatSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 exports.freeAiChat = onRequest(
-  { region: 'us-central1', cors: true, maxInstances: 10, timeoutSeconds: 60 },
+  // asia-southeast1 (Singapore): closer to Cambodia + a fresh egress
+  // IP pool — the us-central1 egress was persistently burst-throttled
+  // by free.ai (every attempt 429, owner screenshot 2026-12-31).
+  // 120s timeout budgets 3 fetch attempts (15s each) + retry waits.
+  { region: 'asia-southeast1', cors: true, maxInstances: 10, timeoutSeconds: 120 },
   async (req, res) => {
     if (req.method !== 'POST') {
       res.status(405).json({ error: 'method-not-allowed' });
@@ -501,6 +505,8 @@ exports.freeAiChat = onRequest(
         upstream.status,
         'attempt',
         attempt + 1,
+        'retry-after',
+        upstream.headers.get('retry-after'),
         'error',
         (data && typeof data === 'object' && data.error) || 'unknown',
       );

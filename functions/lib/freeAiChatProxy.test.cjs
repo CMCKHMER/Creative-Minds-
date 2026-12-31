@@ -135,12 +135,14 @@ test('parseRetryAfterSeconds handles delta-seconds, dates, and garbage', () => {
 });
 
 test('retry delays honour Retry-After (capped) else back off', () => {
-  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: null }), 700);
-  assert.equal(upstreamRetryDelayMs({ attempt: 1, retryAfterSeconds: null }), 1400);
-  assert.equal(upstreamRetryDelayMs({ attempt: 9, retryAfterSeconds: null }), 3000);
+  // Per-minute-scale waits (live 429 evidence 2026-12-31): 6s, 12s,
+  // capped at 20s; Retry-After honoured up to a 30s cap.
+  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: null }), 6000);
+  assert.equal(upstreamRetryDelayMs({ attempt: 1, retryAfterSeconds: null }), 12000);
+  assert.equal(upstreamRetryDelayMs({ attempt: 9, retryAfterSeconds: null }), 20000);
   assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 2 }), 2000);
   assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 0 }), 0);
-  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 60 }), 5000);
+  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 60 }), 30000);
 });
 
 test('refund never drops the daily count below zero', () => {

@@ -133,15 +133,18 @@ function isRetryableUpstreamStatus(status) {
   return status === 429 || status === 502 || status === 503 || status === 504;
 }
 
-// Wait before retry `attempt` (0 = first retry). Honours Retry-After
-// (capped at 5s so a user is never stalled long); otherwise exponential
-// backoff 700ms, 1400ms, ... capped at 3s.
+// Wait before retry `attempt` (0 = first retry). free.ai's throttle
+// window is per-minute scale (live evidence 2026-12-31: sub-second
+// retries all returned 429 and the user still got the busy bubble),
+// so waits must span tens of seconds: honour Retry-After (capped
+// 30s), else back off 6s, 12s, capped at 20s. The handler's 120s
+// timeout budgets this comfortably (3 × 15s fetch + waits).
 function upstreamRetryDelayMs({ attempt, retryAfterSeconds }) {
   const safeAttempt = Number.isFinite(attempt) && attempt > 0 ? Math.floor(attempt) : 0;
   if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0) {
-    return Math.min(Math.floor(retryAfterSeconds) * 1000, 5000);
+    return Math.min(Math.floor(retryAfterSeconds) * 1000, 30000);
   }
-  return Math.min(700 * 2 ** safeAttempt, 3000);
+  return Math.min(6000 * 2 ** safeAttempt, 20000);
 }
 
 // Counter value after refunding one counted-but-unanswered question.
