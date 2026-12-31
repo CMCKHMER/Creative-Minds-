@@ -32,6 +32,18 @@ const DAILY_LIMIT_DETAIL =
   `You've reached your ${FREEAI_DAILY_LIMIT} questions for today. ` +
   'Please come back tomorrow — your Ask AI resets at midnight (Cambodia time).';
 
+// free.ai throttles the embed endpoint with an undocumented burst limit
+// (HTTP 429 {error:'rate_limited'} — the widget's "Too many requests"
+// bubble, seen live 2026-12-31). All site traffic now exits via this
+// function's IP, so bursts are shared. The handler retries transient
+// upstream failures a couple of times (honouring Retry-After) and
+// REFUNDS the counted question when free.ai ultimately fails, so a
+// busy upstream never burns a member's daily quota.
+const UPSTREAM_MAX_ATTEMPTS = 3;
+const BUSY_DETAIL =
+  'The AI is busy right now. Please wait about a minute and try again — ' +
+  'this question was not counted.';
+
 // Phnom Penh calendar day (YYYY-MM-DD). A fixed server zone keeps the
 // counter identical across an account's devices and timezones.
 function dayKeyInPhnomPenh(date = new Date()) {
@@ -89,15 +101,53 @@ function sanitizeChatBody(body) {
 // Headers for the server-to-server call. The free.ai embed endpoint is
 // built for browser widgets on the embedding site and rejects requests
 // whose Origin is not the site registered by the owner, so the proxy
-// presents the site's Origin/Referer. That is safe here because this
-// proxy only forwards after Firebase verification + the server count.
+// presents the site's Origin/Referer plus the headers a browser widget
+// sends. That is safe here because this proxy only forwards after
+// Firebase verification + the server count.
 function upstreamHeaders() {
   return {
     'Content-Type': 'application/json',
+    Accept: 'application/json',
+    'Accept-Language': 'en-US,en;q=0.9',
     Origin: SITE_ORIGIN,
     Referer: `${SITE_ORIGIN}/`,
-    'User-Agent': 'Mozilla/5.0 (compatible; CreativeMinds-FreeAiProxy/1.0)',
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+      '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   };
+}
+
+// Parse a Retry-After header (delta-seconds or HTTP-date) into seconds
+// from `nowMs`; null when absent/unparseable.
+function parseRetryAfterSeconds(value, nowMs = Date.now()) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) return Number.parseInt(trimmed, 10);
+  const at = Date.parse(trimmed);
+  if (Number.isFinite(at)) return Math.max(0, Math.ceil((at - nowMs) / 1000));
+  return null;
+}
+
+function isRetryableUpstreamStatus(status) {
+  return status === 429 || status === 502 || status === 503 || status === 504;
+}
+
+// Wait before retry `attempt` (0 = first retry). Honours Retry-After
+// (capped at 5s so a user is never stalled long); otherwise exponential
+// backoff 700ms, 1400ms, ... capped at 3s.
+function upstreamRetryDelayMs({ attempt, retryAfterSeconds }) {
+  const safeAttempt = Number.isFinite(attempt) && attempt > 0 ? Math.floor(attempt) : 0;
+  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0) {
+    return Math.min(Math.floor(retryAfterSeconds) * 1000, 5000);
+  }
+  return Math.min(700 * 2 ** safeAttempt, 3000);
+}
+
+// Counter value after refunding one counted-but-unanswered question.
+function refundedCount(count) {
+  const current = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  return Math.max(0, current - 1);
 }
 
 module.exports = {
@@ -107,10 +157,16 @@ module.exports = {
   SITE_ORIGIN,
   OWNER_UIDS,
   DAILY_LIMIT_DETAIL,
+  UPSTREAM_MAX_ATTEMPTS,
+  BUSY_DETAIL,
   dayKeyInPhnomPenh,
   counterDocId,
   isOwnerUid,
   decideFreeAiChat,
   sanitizeChatBody,
   upstreamHeaders,
+  parseRetryAfterSeconds,
+  isRetryableUpstreamStatus,
+  upstreamRetryDelayMs,
+  refundedCount,
 };

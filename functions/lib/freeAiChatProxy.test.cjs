@@ -6,12 +6,18 @@ const {
   FREEAI_DAILY_LIMIT,
   FREEAI_ENDPOINT,
   DAILY_LIMIT_DETAIL,
+  UPSTREAM_MAX_ATTEMPTS,
+  BUSY_DETAIL,
   dayKeyInPhnomPenh,
   counterDocId,
   isOwnerUid,
   decideFreeAiChat,
   sanitizeChatBody,
   upstreamHeaders,
+  parseRetryAfterSeconds,
+  isRetryableUpstreamStatus,
+  upstreamRetryDelayMs,
+  refundedCount,
 } = require('./freeAiChatProxy.cjs');
 
 test('server daily limit mirrors the client constant (5)', () => {
@@ -102,4 +108,46 @@ test('upstream call targets the owner handle with the site origin', () => {
   const headers = upstreamHeaders();
   assert.equal(headers.Origin, 'https://cmckhmer.github.io');
   assert.equal(headers['Content-Type'], 'application/json');
+  assert.equal(headers.Accept, 'application/json');
+  assert.match(headers['User-Agent'], /Mozilla\/5\.0/);
+});
+
+test('transient upstream failures are retryable, others are not', () => {
+  assert.equal(UPSTREAM_MAX_ATTEMPTS, 3);
+  for (const status of [429, 502, 503, 504]) {
+    assert.equal(isRetryableUpstreamStatus(status), true, `status ${status}`);
+  }
+  for (const status of [200, 400, 401, 403, 404, 500]) {
+    assert.equal(isRetryableUpstreamStatus(status), false, `status ${status}`);
+  }
+});
+
+test('parseRetryAfterSeconds handles delta-seconds, dates, and garbage', () => {
+  assert.equal(parseRetryAfterSeconds('2'), 2);
+  assert.equal(parseRetryAfterSeconds(' 5 '), 5);
+  assert.equal(parseRetryAfterSeconds(''), null);
+  assert.equal(parseRetryAfterSeconds(null), null);
+  assert.equal(parseRetryAfterSeconds(undefined), null);
+  assert.equal(parseRetryAfterSeconds('soon'), null);
+  const now = Date.parse('2026-12-31T00:00:00Z');
+  assert.equal(parseRetryAfterSeconds(new Date(now + 3000).toUTCString(), now), 3);
+  assert.equal(parseRetryAfterSeconds(new Date(now - 3000).toUTCString(), now), 0);
+});
+
+test('retry delays honour Retry-After (capped) else back off', () => {
+  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: null }), 700);
+  assert.equal(upstreamRetryDelayMs({ attempt: 1, retryAfterSeconds: null }), 1400);
+  assert.equal(upstreamRetryDelayMs({ attempt: 9, retryAfterSeconds: null }), 3000);
+  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 2 }), 2000);
+  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 0 }), 0);
+  assert.equal(upstreamRetryDelayMs({ attempt: 0, retryAfterSeconds: 60 }), 5000);
+});
+
+test('refund never drops the daily count below zero', () => {
+  assert.equal(refundedCount(3), 2);
+  assert.equal(refundedCount(1), 0);
+  assert.equal(refundedCount(0), 0);
+  assert.equal(refundedCount(undefined), 0);
+  assert.equal(refundedCount(2.9), 1);
+  assert.match(BUSY_DETAIL, /not counted/);
 });
