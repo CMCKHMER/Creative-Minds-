@@ -64,12 +64,18 @@ const {
 const {
   FREEAI_ENDPOINT,
   DAILY_LIMIT_DETAIL,
+  UPSTREAM_MAX_ATTEMPTS,
+  BUSY_DETAIL,
   dayKeyInPhnomPenh,
   counterDocId,
   isOwnerUid,
   decideFreeAiChat,
   sanitizeChatBody,
   upstreamHeaders,
+  parseRetryAfterSeconds,
+  isRetryableUpstreamStatus,
+  upstreamRetryDelayMs,
+  refundedCount,
 } = require('./lib/freeAiChatProxy.cjs');
 
 initializeApp();
@@ -356,9 +362,16 @@ exports.revokeLegacyEmailVerification = onRequest(
 // returns its {response} (or its own error shape, which the widget
 // maps to friendly messages). Over-limit answers 429 with header
 // x-cmc-daily-limit: 1 so the client can pull the widget. Fail-closed:
-// bad token/payload/counter store never reaches free.ai. Pure logic +
-// unit tests: lib/freeAiChatProxy.cjs. Deploy is automatic on merge
-// (functions-deploy workflow runs on functions/** pushes to main).
+// bad token/payload/counter store never reaches free.ai. Transient
+// upstream 429/5xx are retried with backoff (free.ai burst-throttles
+// the shared proxy IP — the live "Too many requests" bubble, owner
+// screenshot 2026-12-31); if free.ai ultimately fails, the counted
+// question is refunded so members never pay quota for no answer.
+// Pure logic + unit tests: lib/freeAiChatProxy.cjs. Deploy is
+// automatic on merge (functions-deploy workflow runs on
+// functions/** pushes to main).
+const freeAiChatSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 exports.freeAiChat = onRequest(
   { region: 'us-central1', cors: true, maxInstances: 10, timeoutSeconds: 60 },
   async (req, res) => {
@@ -391,21 +404,22 @@ exports.freeAiChat = onRequest(
       return;
     }
 
+    let counterRef = null;
     if (!isOwnerUid(uid)) {
-      const ref = db
+      counterRef = db
         .collection('freeAiDaily')
         .doc(counterDocId(uid, dayKeyInPhnomPenh()));
       let allowed = false;
       try {
         await db.runTransaction(async (tx) => {
-          const snap = await tx.get(ref);
+          const snap = await tx.get(counterRef);
           const decision = decideFreeAiChat({
             count: snap.exists ? snap.data()?.count : 0,
             isOwner: false,
           });
           if (!decision.allow) return;
           tx.set(
-            ref,
+            counterRef,
             { count: decision.count + 1, updatedAt: FieldValue.serverTimestamp() },
             { merge: true },
           );
@@ -426,46 +440,102 @@ exports.freeAiChat = onRequest(
       }
     }
 
-    let upstream;
-    try {
-      upstream = await fetch(FREEAI_ENDPOINT, {
-        method: 'POST',
-        headers: upstreamHeaders(),
-        body: JSON.stringify(chatBody),
-        signal: AbortSignal.timeout(25000),
-      });
-    } catch (error) {
-      console.warn('[freeai-chat] upstream fetch failed:', error?.name || 'fetch-error');
-      res.status(502).json({
-        error: 'upstream_unavailable',
-        detail: 'Chat is temporarily unavailable. Try again shortly.',
-      });
-      return;
-    }
-    const text = await upstream.text();
-    let data = null;
-    try {
-      data = JSON.parse(text || '{}');
-    } catch {
-      data = null;
-    }
-    if (upstream.ok && data && typeof data.response === 'string') {
-      res.status(200).json({ response: data.response });
-      return;
-    }
-    // Pass free.ai's own error shape through (origin_not_allowed,
-    // owner_out_of_credits, rate_limited, ...) so the widget keeps
-    // mapping it to friendly messages.
-    res
-      .status(upstream.status || 502)
-      .json(
-        data && typeof data === 'object'
-          ? data
-          : {
-              error: 'upstream_unavailable',
-              detail: 'Chat is temporarily unavailable. Try again shortly.',
-            },
+    // Give the counted question back when free.ai never answers, so a
+    // busy/broken upstream cannot burn a member's daily quota.
+    const refundCountedQuestion = async () => {
+      if (!counterRef) return;
+      try {
+        await db.runTransaction(async (tx) => {
+          const snap = await tx.get(counterRef);
+          if (!snap.exists) return;
+          tx.set(
+            counterRef,
+            { count: refundedCount(snap.data()?.count), updatedAt: FieldValue.serverTimestamp() },
+            { merge: true },
+          );
+        });
+      } catch (error) {
+        console.warn('[freeai-chat] refund failed:', error?.code || 'unknown');
+      }
+    };
+
+    for (let attempt = 0; attempt < UPSTREAM_MAX_ATTEMPTS; attempt++) {
+      let upstream;
+      try {
+        upstream = await fetch(FREEAI_ENDPOINT, {
+          method: 'POST',
+          headers: upstreamHeaders(),
+          body: JSON.stringify(chatBody),
+          signal: AbortSignal.timeout(15000),
+        });
+      } catch (error) {
+        console.warn(
+          '[freeai-chat] upstream fetch failed (attempt %d):',
+          attempt + 1,
+          error?.name || 'fetch-error',
+        );
+        if (attempt + 1 < UPSTREAM_MAX_ATTEMPTS) {
+          await freeAiChatSleep(upstreamRetryDelayMs({ attempt, retryAfterSeconds: null }));
+          continue;
+        }
+        await refundCountedQuestion();
+        res.status(502).json({
+          error: 'upstream_unavailable',
+          detail: 'Chat is temporarily unavailable. Try again shortly.',
+        });
+        return;
+      }
+      const text = await upstream.text();
+      let data = null;
+      try {
+        data = JSON.parse(text || '{}');
+      } catch {
+        data = null;
+      }
+      if (upstream.ok && data && typeof data.response === 'string') {
+        res.status(200).json({ response: data.response });
+        return;
+      }
+      console.warn(
+        '[freeai-chat] upstream status',
+        upstream.status,
+        'attempt',
+        attempt + 1,
+        'error',
+        (data && typeof data === 'object' && data.error) || 'unknown',
       );
+      if (isRetryableUpstreamStatus(upstream.status) && attempt + 1 < UPSTREAM_MAX_ATTEMPTS) {
+        const waitMs = upstreamRetryDelayMs({
+          attempt,
+          retryAfterSeconds: parseRetryAfterSeconds(upstream.headers.get('retry-after')),
+        });
+        await freeAiChatSleep(waitMs);
+        continue;
+      }
+      await refundCountedQuestion();
+      if (upstream.status === 429) {
+        // The widget maps error:'rate_limited' to a fixed string and
+        // ignores detail; an unmapped code lets our clearer busy
+        // message through. No x-cmc-daily-limit header: the user may
+        // retry, and the question was refunded above.
+        res.status(429).json({ error: 'upstream-busy', detail: BUSY_DETAIL });
+        return;
+      }
+      // Pass free.ai's own error shape through (origin_not_allowed,
+      // owner_out_of_credits, ...) so the widget keeps mapping it to
+      // friendly messages.
+      res
+        .status(upstream.status || 502)
+        .json(
+          data && typeof data === 'object'
+            ? data
+            : {
+                error: 'upstream_unavailable',
+                detail: 'Chat is temporarily unavailable. Try again shortly.',
+              },
+        );
+      return;
+    }
   },
 );
 

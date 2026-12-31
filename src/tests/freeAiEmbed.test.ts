@@ -59,8 +59,13 @@ describe('Free.ai chat gate replaces the Nova assistant', () => {
     // Server: verified-token, Firestore-counted, forwards to free.ai.
     expect(functionsIndexJs).toContain('exports.freeAiChat');
     expect(functionsIndexJs).toContain('freeAiDaily');
+    // Transient upstream throttling (free.ai 429 rate_limited, seen
+    // live 2026-12-31) is retried with backoff and refunded on failure.
+    expect(functionsIndexJs).toContain('refundCountedQuestion');
+    expect(functionsIndexJs).toContain('upstream-busy');
     expect(proxyLogicCjs).toContain('Asia/Phnom_Penh');
     expect(proxyLogicCjs).toContain('FREEAI_DAILY_LIMIT = 5');
+    expect(proxyLogicCjs).toContain('UPSTREAM_MAX_ATTEMPTS = 3');
     expect(existsSync(resolve(root, 'functions/lib/freeAiChatProxy.test.cjs'))).toBe(true);
   });
 
