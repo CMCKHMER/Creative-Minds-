@@ -351,25 +351,24 @@ exports.revokeLegacyEmailVerification = onRequest(
   },
 );
 
-// FREE.AI ASK AI CHAT PROXY — the tamper-proof 5/day cap (owner ask
-// 2026-12-31). The browser widget used to POST straight to free.ai with
-// only a localStorage counter, reset by clearing site data/incognito/
-// another account. Now FreeAiChatGate rewrites those XHRs to this
-// function, which (1) verifies the Firebase ID token, (2) counts the
-// question per uid/day in Firestore (freeAiDaily/{uid}_{day}, Phnom
-// Penh day, transaction BEFORE forwarding — the owner uid is exempt
-// and uncounted), and (3) forwards to the free.ai embed endpoint and
-// returns its {response} (or its own error shape, which the widget
-// maps to friendly messages). Over-limit answers 429 with header
-// x-cmc-daily-limit: 1 so the client can pull the widget. Fail-closed:
-// bad token/payload/counter store never reaches free.ai. Transient
-// upstream 429/5xx are retried with backoff (free.ai burst-throttles
-// the shared proxy IP — the live "Too many requests" bubble, owner
-// screenshot 2026-12-31); if free.ai ultimately fails, the counted
-// question is refunded so members never pay quota for no answer.
-// Pure logic + unit tests: lib/freeAiChatProxy.cjs. Deploy is
-// automatic on merge (functions-deploy workflow runs on
-// functions/** pushes to main).
+// FREE.AI ASK AI — server-side daily cap (owner ask 2026-12-31),
+// RESERVATION pattern since SW v213. History: v209 proxied chat
+// server-to-server, but free.ai persistently 429-throttles datacenter
+// egress (every attempt, us-central1 AND asia-southeast1 — owner
+// screenshots), while the same AI answers fine from a normal browser
+// on free.ai's own site. So the browser now (1) RESERVES a question
+// with this function (Firebase token verified; counted per uid/day
+// in Firestore freeAiDaily/{uid}_{day}, Phnom Penh day, transaction
+// BEFORE anything is sent — clearing site data/incognito, a second
+// account or device cannot reset it; owner uid exempt/uncounted),
+// (2) if allowed, calls free.ai DIRECTLY from the user's browser
+// (the path free.ai accepts), and (3) REFUNDS (decrement) when that
+// direct call fails, so members never pay quota for no answer.
+// Over-limit reserves answer 429 + x-cmc-daily-limit: 1. The legacy
+// {message,history} forward path below is kept for in-flight v212
+// tabs (retries + refund, v210/v212 behaviour) and can retire after
+// clients purge. Pure logic + unit tests: lib/freeAiChatProxy.cjs.
+// Deploy is automatic on merge (functions-deploy workflow).
 const freeAiChatSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 exports.freeAiChat = onRequest(
@@ -400,6 +399,61 @@ exports.freeAiChat = onRequest(
       return;
     }
 
+    const counterRef = isOwnerUid(uid)
+      ? null
+      : db.collection('freeAiDaily').doc(counterDocId(uid, dayKeyInPhnomPenh()));
+
+    // Reservation actions (v213 clients): count first, browser then
+    // calls free.ai directly; refund decrements after a failed call.
+    const action = req.body && typeof req.body === 'object' ? req.body.action : undefined;
+    if (action === 'reserve' || action === 'refund') {
+      if (!counterRef) {
+        res.status(200).json(action === 'reserve' ? { allowed: true } : { refunded: true });
+        return;
+      }
+      try {
+        let allowed = false;
+        await db.runTransaction(async (tx) => {
+          const snap = await tx.get(counterRef);
+          const count = snap.exists ? snap.data()?.count : 0;
+          if (action === 'refund') {
+            tx.set(
+              counterRef,
+              { count: refundedCount(count), updatedAt: FieldValue.serverTimestamp() },
+              { merge: true },
+            );
+            return;
+          }
+          const decision = decideFreeAiChat({ count, isOwner: false });
+          if (!decision.allow) return;
+          tx.set(
+            counterRef,
+            { count: decision.count + 1, updatedAt: FieldValue.serverTimestamp() },
+            { merge: true },
+          );
+          allowed = true;
+        });
+        if (action === 'refund') {
+          res.status(200).json({ refunded: true });
+          return;
+        }
+        if (!allowed) {
+          res.set('x-cmc-daily-limit', '1');
+          res.status(429).json({ error: 'daily-limit-exceeded', detail: DAILY_LIMIT_DETAIL });
+          return;
+        }
+        res.status(200).json({ allowed: true });
+      } catch (error) {
+        console.warn('[freeai-chat] counter transaction failed:', error?.code || 'unknown');
+        res.status(503).json({
+          error: 'counter-unavailable',
+          detail: 'Ask AI is temporarily unavailable. Please try again in a few minutes.',
+        });
+      }
+      return;
+    }
+
+    // Legacy forward path (v212 clients): count, then proxy to free.ai.
     const chatBody = sanitizeChatBody(req.body);
     if (!chatBody) {
       res
@@ -408,11 +462,7 @@ exports.freeAiChat = onRequest(
       return;
     }
 
-    let counterRef = null;
-    if (!isOwnerUid(uid)) {
-      counterRef = db
-        .collection('freeAiDaily')
-        .doc(counterDocId(uid, dayKeyInPhnomPenh()));
+    if (counterRef) {
       let allowed = false;
       try {
         await db.runTransaction(async (tx) => {
