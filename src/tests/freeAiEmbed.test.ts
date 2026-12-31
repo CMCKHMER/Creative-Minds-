@@ -28,6 +28,15 @@ describe('Free.ai chat gate replaces the Nova assistant', () => {
     expect(existsSync(resolve(root, 'src/lib/pageAssistant.ts'))).toBe(false);
   });
 
+  it('opens the chat to every signed-in account (owner decision 2026-12-31)', () => {
+    // Entitlement at both mounts: Pro/owner resolver OR simply signed
+    // in, capped at 5/day by the gate; owner tier stays unlimited.
+    expect(appTsx).toContain('freeAiEntitlement.allowed || Boolean(firebaseAuth.session?.localId)');
+    // Main shell + Simple Mode shell both mount the gate.
+    expect(appTsx.match(/<FreeAiChatGate/g)).toHaveLength(2);
+    expect(themeTs).toContain('questions/day');
+  });
+
   it('gives the owner tier a private unlimited version', () => {
     // App resolves the tier once: 'owner' → unlimited private chat,
     // 'pro' → the same widget capped by the gate's daily counter.

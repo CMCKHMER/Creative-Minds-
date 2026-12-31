@@ -20,6 +20,8 @@
 // line; a gleam band sweeps the pill periodically over a slowly
 // panning violet→cyan gradient (owner ask, 2026-12-31).
 
+import { FREEAI_DAILY_LIMIT } from './freeAiChat';
+
 export const FREEAI_THEME_STYLE_ID = 'cmc-freeai-theme';
 
 /** Sparkles mark shown inside the launcher bubble (replaces the 💬 emoji). */
@@ -108,6 +110,10 @@ export function brandFreeAiWidget(unlimited: boolean): void {
     const title = el.querySelector('.freeai-embed-title');
     if (title) title.textContent = '✦ Creative Minds AI';
     const sub = el.querySelector('.freeai-embed-sub');
-    if (sub) sub.textContent = unlimited ? 'Your private AI — ask anything' : 'AI assistant: ask anything';
+    if (sub) {
+      sub.textContent = unlimited
+        ? 'Your private AI — ask anything'
+        : `AI assistant · ${FREEAI_DAILY_LIMIT} questions/day`;
+    }
   });
 }
