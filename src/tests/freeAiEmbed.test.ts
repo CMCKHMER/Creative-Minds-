@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(process.cwd());
 const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf8');
 const appTsx = readFileSync(resolve(root, 'src/App.tsx'), 'utf8');
+const gateTsx = readFileSync(resolve(root, 'src/components/FreeAiChatGate.tsx'), 'utf8');
+const themeTs = readFileSync(resolve(root, 'src/lib/freeAiTheme.ts'), 'utf8');
 
 describe('Free.ai chat gate replaces the Nova assistant', () => {
   it('keeps index.html free of the widget script and container', () => {
@@ -24,5 +26,25 @@ describe('Free.ai chat gate replaces the Nova assistant', () => {
     expect(existsSync(resolve(root, 'src/components/FreeAiChatGate.tsx'))).toBe(true);
     expect(existsSync(resolve(root, 'src/components/PageAssistant.tsx'))).toBe(false);
     expect(existsSync(resolve(root, 'src/lib/pageAssistant.ts'))).toBe(false);
+  });
+
+  it('gives the owner tier a private unlimited version', () => {
+    // App resolves the tier once: 'owner' → unlimited private chat,
+    // 'pro' → the same widget capped by the gate's daily counter.
+    expect(appTsx).toContain("freeAiEntitlement.tier === 'owner'");
+    expect(gateTsx).toContain('unlimited');
+    expect(gateTsx).toContain('freeAiLimitReached');
+  });
+
+  it('themes the widget into the site palette with a branded bubble', () => {
+    expect(existsSync(resolve(root, 'src/lib/freeAiTheme.ts'))).toBe(true);
+    // Site violet→cyan gradient (not Free.ai green) + light-theme rules.
+    expect(themeTs).toContain('#7c3aed');
+    expect(themeTs).toContain('#0891b2');
+    expect(themeTs).toContain('html.light');
+    expect(themeTs).toContain('Ask AI');
+    // The gate injects the theme and brands the widget DOM it creates.
+    expect(gateTsx).toContain('ensureFreeAiTheme');
+    expect(gateTsx).toContain('brandFreeAiWidget');
   });
 });

@@ -8,9 +8,16 @@ import { FREEAI_DAILY_LIMIT, FREEAI_SCRIPT_ID, readFreeAiCount } from '../lib/fr
 let container: HTMLDivElement;
 let root: Root;
 
-function renderGate(props: { uid: string | null; entitled: boolean }) {
+function renderGate(props: { uid: string | null; entitled: boolean; unlimited?: boolean }) {
   act(() => {
     root.render(<FreeAiChatGate {...props} />);
+  });
+}
+
+async function flushMutations() {
+  // MutationObserver callbacks are async; flush microtasks.
+  await act(async () => {
+    await Promise.resolve();
   });
 }
 
@@ -35,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   document.body.querySelectorAll(`#${FREEAI_SCRIPT_ID}`).forEach((el) => el.remove());
+  document.querySelectorAll('#cmc-freeai-theme').forEach((el) => el.remove());
   vi.useRealTimers();
 });
 
@@ -50,6 +58,68 @@ describe('FreeAiChatGate', () => {
     const script = document.getElementById(FREEAI_SCRIPT_ID);
     expect(script?.getAttribute('src')).toContain('free.ai/embed.js');
     expect(script?.getAttribute('data-handle')).toBe('@creativemindskh');
+  });
+
+  it('injects the CMC theme stylesheet for entitled accounts', () => {
+    renderGate({ uid: 'pro-1', entitled: true });
+    const theme = document.getElementById('cmc-freeai-theme');
+    expect(theme).not.toBeNull();
+    // Site violet→cyan palette overrides the widget's green defaults.
+    expect(theme?.textContent).toContain('.freeai-embed-bubble');
+    expect(theme?.textContent).toContain('#7c3aed');
+    expect(theme?.textContent).toContain('html.light');
+  });
+
+  it('replaces the bubble emoji with a branded sparkles Ask AI pill', async () => {
+    renderGate({ uid: 'pro-1', entitled: true });
+    const bubble = document.createElement('button');
+    bubble.className = 'freeai-embed-bubble';
+    bubble.textContent = '💬';
+    document.body.appendChild(bubble);
+    await flushMutations();
+
+    expect(bubble.dataset.cmcBranded).toBe('true');
+    expect(bubble.querySelector('svg')).not.toBeNull();
+    expect(bubble.querySelector('.cmc-freeai-label')?.textContent).toBe('Ask AI');
+    expect(bubble.textContent).not.toContain('💬');
+    expect(bubble.getAttribute('aria-label')).toContain('Ask AI');
+  });
+
+  it('retitles the panel as Creative Minds AI (private wording for the owner)', async () => {
+    renderGate({ uid: 'owner-1', entitled: true, unlimited: true });
+    const panel = document.createElement('div');
+    panel.className = 'freeai-embed freeai-embed-panel';
+    const header = document.createElement('div');
+    header.className = 'freeai-embed-header';
+    const title = document.createElement('div');
+    title.className = 'freeai-embed-title';
+    title.textContent = '@creativemindskh';
+    const sub = document.createElement('div');
+    sub.className = 'freeai-embed-sub';
+    sub.textContent = 'AI assistant: ask anything';
+    header.append(title, sub);
+    panel.appendChild(header);
+    document.body.appendChild(panel);
+    await flushMutations();
+
+    expect(title.textContent).toBe('✦ Creative Minds AI');
+    expect(sub.textContent).toBe('Your private AI — ask anything');
+  });
+
+  it('owner tier is private and unlimited: never counted, never pulled at the cap', async () => {
+    vi.useFakeTimers();
+    renderGate({ uid: 'owner-1', entitled: true, unlimited: true });
+    expect(document.getElementById(FREEAI_SCRIPT_ID)).not.toBeNull();
+
+    for (let i = 0; i < FREEAI_DAILY_LIMIT + 3; i++) {
+      await sendUserMessage();
+    }
+    expect(readFreeAiCount('owner-1')).toBe(0);
+
+    await act(async () => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(document.getElementById(FREEAI_SCRIPT_ID)).not.toBeNull();
   });
 
   it('counts widget user messages and pulls the widget at the daily cap', async () => {
