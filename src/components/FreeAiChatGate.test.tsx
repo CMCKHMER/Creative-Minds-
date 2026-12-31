@@ -68,6 +68,12 @@ describe('FreeAiChatGate', () => {
     expect(theme?.textContent).toContain('.freeai-embed-bubble');
     expect(theme?.textContent).toContain('#7c3aed');
     expect(theme?.textContent).toContain('html.light');
+    // Lifted clear of the bottom ticker/sub-page dock, panel aligned.
+    expect(theme?.textContent).toContain('bottom:calc(112px + env(safe-area-inset-bottom,0px))');
+    // Running gleam sweep + panning gradient on the launcher.
+    expect(theme?.textContent).toContain('cmc-freeai-gleam');
+    expect(theme?.textContent).toContain('@keyframes cmc-freeai-gradient');
+    expect(theme?.textContent).toContain('prefers-reduced-motion');
   });
 
   it('replaces the bubble emoji with a branded sparkles Ask AI pill', async () => {

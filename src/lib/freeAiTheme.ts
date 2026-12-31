@@ -14,7 +14,11 @@
 // "Ask AI" pill label (see brandFreeAiWidget). The widget's click
 // handler lives on the button element itself and shows/hides it via
 // style.display, so replacing its children is safe and these rules
-// must never force `display` with !important.
+// must never force `display` with !important. The launcher is lifted
+// (bottom 112px + safe-area) clear of the bottom ticker and the
+// sub-page dock (bottom 64px), with the panel foot aligned to the same
+// line; a gleam band sweeps the pill periodically over a slowly
+// panning violet→cyan gradient (owner ask, 2026-12-31).
 
 export const FREEAI_THEME_STYLE_ID = 'cmc-freeai-theme';
 
@@ -27,15 +31,22 @@ export const FREEAI_BUBBLE_ICON_SVG =
 
 export const FREEAI_THEME_CSS = [
   "body .freeai-embed{font-family:'CMC Inter','Inter','Plus Jakarta Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}",
-  // Launcher: green 60px circle → violet→cyan "Ask AI" pill.
-  'body .freeai-embed-bubble{width:auto;min-width:60px;height:56px;padding:0 22px 0 18px;border-radius:999px;background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 48%,#0891b2 115%);color:#fff;border:1px solid rgba(255,255,255,.35);gap:8px;font-size:15px;font-weight:700;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #4c1d95,0 16px 36px -12px rgba(124,58,237,.7);transition:transform .18s cubic-bezier(.34,1.56,.64,1),filter .18s ease,box-shadow .18s ease}',
+  // Launcher: green 60px circle → lifted violet→cyan "Ask AI" pill with
+  // a slowly panning gradient (background-size 220% + keyframes) and a
+  // periodic gleam sweep (::after band, clipped by overflow:hidden).
+  'body .freeai-embed-bubble{width:auto;min-width:60px;height:56px;padding:0 22px 0 18px;bottom:calc(112px + env(safe-area-inset-bottom,0px));overflow:hidden;isolation:isolate;border-radius:999px;background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 38%,#4f46e5 68%,#0891b2 115%);background-size:220% 220%;animation:cmc-freeai-gradient 7s ease-in-out infinite alternate;color:#fff;border:1px solid rgba(255,255,255,.35);gap:8px;font-size:15px;font-weight:700;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #4c1d95,0 16px 36px -12px rgba(124,58,237,.7);transition:transform .18s cubic-bezier(.34,1.56,.64,1),filter .18s ease,box-shadow .18s ease}',
+  '@keyframes cmc-freeai-gradient{from{background-position:0% 40%}to{background-position:90% 60%}}',
   'body .freeai-embed-bubble:hover{transform:translateY(-2px) scale(1.04);filter:brightness(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 0 #4c1d95,0 22px 44px -14px rgba(124,58,237,.75)}',
   'body .freeai-embed-bubble:active{transform:translateY(1px) scale(.98)}',
-  'body .freeai-embed-bubble .cmc-freeai-icon{display:inline-flex;flex:0 0 auto}',
-  'body .freeai-embed-bubble .cmc-freeai-label{white-space:nowrap}',
-  '@media (prefers-reduced-motion:reduce){body .freeai-embed-bubble{transition:none}body .freeai-embed-bubble:hover{transform:none}}',
+  'body .freeai-embed-bubble .cmc-freeai-icon{display:inline-flex;flex:0 0 auto;position:relative;z-index:1}',
+  'body .freeai-embed-bubble .cmc-freeai-label{white-space:nowrap;position:relative;z-index:1}',
+  // Running gleam: a skewed light band sweeps across the pill, then
+  // rests off-edge until the next pass. Behind the icon/label (z-index).
+  'body .freeai-embed-bubble::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.55) 48%,rgba(255,255,255,.16) 54%,transparent 68%);transform:translateX(-130%) skewX(-8deg);animation:cmc-freeai-gleam 3.4s ease-in-out infinite;pointer-events:none}',
+  '@keyframes cmc-freeai-gleam{0%{transform:translateX(-130%) skewX(-8deg)}45%{transform:translateX(130%) skewX(-8deg)}100%{transform:translateX(130%) skewX(-8deg)}}',
+  '@media (prefers-reduced-motion:reduce){body .freeai-embed-bubble{transition:none;animation:none}body .freeai-embed-bubble:hover{transform:none}body .freeai-embed-bubble::after{animation:none}}',
   // Panel shell (dark navy — the site's default theme).
-  'body .freeai-embed-panel{width:380px;border-radius:20px;background:#0f172a;border:1px solid rgba(167,139,250,.45);box-shadow:0 28px 64px -20px rgba(2,6,23,.75),0 0 0 1px rgba(103,232,249,.10);color:#e2e8f0}',
+  'body .freeai-embed-panel{width:380px;bottom:calc(112px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 132px - env(safe-area-inset-bottom,0px));border-radius:20px;background:#0f172a;border:1px solid rgba(167,139,250,.45);box-shadow:0 28px 64px -20px rgba(2,6,23,.75),0 0 0 1px rgba(103,232,249,.10);color:#e2e8f0}',
   'body .freeai-embed-header{background:linear-gradient(135deg,#4c1d95 0%,#6d28d9 48%,#0e7490 115%);padding:16px 18px}',
   'body .freeai-embed-title{font-size:15px;font-weight:700;letter-spacing:.01em}',
   'body .freeai-embed-sub{font-size:12px;opacity:.88}',
