@@ -41,6 +41,8 @@ import { PendingTeacherGate } from './components/PendingTeacherGate';
 import { hasActiveAccount, hasVerifiedTeacherAccess, isAwaitingTeacherVerification } from './lib/gameAccess';
 import { SectionDirectory, PageBar, MoreInGroup } from './components/SectionDirectory';
 import { GalaxyTransit } from './components/GalaxyTransit';
+import { FreeAiChatGate } from './components/FreeAiChatGate';
+import { resolveAiEntitlement } from './lib/entitlements';
 import { useGalaxyTransit } from './hooks/useGalaxyTransit';
 import Phase1NexusHome from './components/Phase1NexusHome';
 import { SpotlightCarousel } from './components/SpotlightCarousel';
@@ -1172,6 +1174,16 @@ function AppBody() {
           <BookshelfComingSoonModal kind={bookshelfShelf} onClose={() => setBookshelfShelf(null)} />
         </Suspense>
       </ErrorBoundary>
+
+      {/* Free.ai chat — widget injected only for signed-in Pro accounts,
+          capped at 5 questions/day/account (FreeAiChatGate). */}
+      <FreeAiChatGate
+        uid={firebaseAuth.session?.localId ?? null}
+        entitled={resolveAiEntitlement({
+          uid: firebaseAuth.session?.localId,
+          isAdmin: firebaseAuth.isAdmin,
+        }).allowed}
+      />
 
       {/* Quick actions stay available over selected sections, but the initial
           view remains clear so the sphere is the sole focal element. */}
