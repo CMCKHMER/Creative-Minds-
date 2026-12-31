@@ -61,6 +61,16 @@ const {
   normaliseInviteMode,
   findAllowedInvite,
 } = require('./lib/writeCraftInvite.cjs');
+const {
+  FREEAI_ENDPOINT,
+  DAILY_LIMIT_DETAIL,
+  dayKeyInPhnomPenh,
+  counterDocId,
+  isOwnerUid,
+  decideFreeAiChat,
+  sanitizeChatBody,
+  upstreamHeaders,
+} = require('./lib/freeAiChatProxy.cjs');
 
 initializeApp();
 const db = getFirestore();
@@ -332,6 +342,130 @@ exports.revokeLegacyEmailVerification = onRequest(
       console.warn('[legacy-email-verification] revoke failed:', error?.code || 'auth-error');
       res.status(400).json({ error: 'account-not-found-or-token-invalid' });
     }
+  },
+);
+
+// FREE.AI ASK AI CHAT PROXY — the tamper-proof 5/day cap (owner ask
+// 2026-12-31). The browser widget used to POST straight to free.ai with
+// only a localStorage counter, reset by clearing site data/incognito/
+// another account. Now FreeAiChatGate rewrites those XHRs to this
+// function, which (1) verifies the Firebase ID token, (2) counts the
+// question per uid/day in Firestore (freeAiDaily/{uid}_{day}, Phnom
+// Penh day, transaction BEFORE forwarding — the owner uid is exempt
+// and uncounted), and (3) forwards to the free.ai embed endpoint and
+// returns its {response} (or its own error shape, which the widget
+// maps to friendly messages). Over-limit answers 429 with header
+// x-cmc-daily-limit: 1 so the client can pull the widget. Fail-closed:
+// bad token/payload/counter store never reaches free.ai. Pure logic +
+// unit tests: lib/freeAiChatProxy.cjs. Deploy is automatic on merge
+// (functions-deploy workflow runs on functions/** pushes to main).
+exports.freeAiChat = onRequest(
+  { region: 'us-central1', cors: true, maxInstances: 10, timeoutSeconds: 60 },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'method-not-allowed' });
+      return;
+    }
+    const match = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
+    if (!match) {
+      res
+        .status(401)
+        .json({ error: 'unauthenticated', detail: 'Please sign in again to use Ask AI.' });
+      return;
+    }
+    let uid;
+    try {
+      uid = (await getAuth().verifyIdToken(match[1], true)).uid;
+    } catch {
+      res
+        .status(401)
+        .json({ error: 'unauthenticated', detail: 'Please sign in again to use Ask AI.' });
+      return;
+    }
+
+    const chatBody = sanitizeChatBody(req.body);
+    if (!chatBody) {
+      res
+        .status(400)
+        .json({ error: 'invalid-request', detail: 'Please type a message and try again.' });
+      return;
+    }
+
+    if (!isOwnerUid(uid)) {
+      const ref = db
+        .collection('freeAiDaily')
+        .doc(counterDocId(uid, dayKeyInPhnomPenh()));
+      let allowed = false;
+      try {
+        await db.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const decision = decideFreeAiChat({
+            count: snap.exists ? snap.data()?.count : 0,
+            isOwner: false,
+          });
+          if (!decision.allow) return;
+          tx.set(
+            ref,
+            { count: decision.count + 1, updatedAt: FieldValue.serverTimestamp() },
+            { merge: true },
+          );
+          allowed = true;
+        });
+      } catch (error) {
+        console.warn('[freeai-chat] counter transaction failed:', error?.code || 'unknown');
+        res.status(503).json({
+          error: 'counter-unavailable',
+          detail: 'Ask AI is temporarily unavailable. Please try again in a few minutes.',
+        });
+        return;
+      }
+      if (!allowed) {
+        res.set('x-cmc-daily-limit', '1');
+        res.status(429).json({ error: 'daily-limit-exceeded', detail: DAILY_LIMIT_DETAIL });
+        return;
+      }
+    }
+
+    let upstream;
+    try {
+      upstream = await fetch(FREEAI_ENDPOINT, {
+        method: 'POST',
+        headers: upstreamHeaders(),
+        body: JSON.stringify(chatBody),
+        signal: AbortSignal.timeout(25000),
+      });
+    } catch (error) {
+      console.warn('[freeai-chat] upstream fetch failed:', error?.name || 'fetch-error');
+      res.status(502).json({
+        error: 'upstream_unavailable',
+        detail: 'Chat is temporarily unavailable. Try again shortly.',
+      });
+      return;
+    }
+    const text = await upstream.text();
+    let data = null;
+    try {
+      data = JSON.parse(text || '{}');
+    } catch {
+      data = null;
+    }
+    if (upstream.ok && data && typeof data.response === 'string') {
+      res.status(200).json({ response: data.response });
+      return;
+    }
+    // Pass free.ai's own error shape through (origin_not_allowed,
+    // owner_out_of_credits, rate_limited, ...) so the widget keeps
+    // mapping it to friendly messages.
+    res
+      .status(upstream.status || 502)
+      .json(
+        data && typeof data === 'object'
+          ? data
+          : {
+              error: 'upstream_unavailable',
+              detail: 'Chat is temporarily unavailable. Try again shortly.',
+            },
+      );
   },
 );
 
