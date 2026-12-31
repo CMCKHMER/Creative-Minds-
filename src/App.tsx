@@ -224,6 +224,12 @@ function AppBody() {
   // Capture only after the existing auth providers identify the current account.
   // Firebase and Supabase identifiers occupy distinct namespaces.
   const authSession = firebaseAuth.session;
+  // Free.ai chat tiers: 'owner' gets the private unlimited version,
+  // 'pro' members get the same chat capped at 5 questions/day (gate).
+  const freeAiEntitlement = resolveAiEntitlement({
+    uid: firebaseAuth.session?.localId,
+    isAdmin: firebaseAuth.isAdmin,
+  });
   const memberUser = memberAuth.session?.user;
   const memoryScope = !firebaseAuth.hydrated ? undefined
     : authSession ? (hasActiveAccount(authSession) && !authSession.isExpired ? memoryOwner('firebase', authSession.localId) : undefined)
@@ -1176,13 +1182,12 @@ function AppBody() {
       </ErrorBoundary>
 
       {/* Free.ai chat — widget injected only for signed-in Pro accounts,
-          capped at 5 questions/day/account (FreeAiChatGate). */}
+          capped at 5 questions/day/account; the owner tier keeps a
+          private unlimited version (FreeAiChatGate). */}
       <FreeAiChatGate
         uid={firebaseAuth.session?.localId ?? null}
-        entitled={resolveAiEntitlement({
-          uid: firebaseAuth.session?.localId,
-          isAdmin: firebaseAuth.isAdmin,
-        }).allowed}
+        entitled={freeAiEntitlement.allowed}
+        unlimited={freeAiEntitlement.tier === 'owner'}
       />
 
       {/* Quick actions stay available over selected sections, but the initial

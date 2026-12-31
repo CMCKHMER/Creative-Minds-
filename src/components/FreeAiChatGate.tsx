@@ -7,6 +7,7 @@ import {
   bumpFreeAiCount,
   freeAiLimitReached,
 } from '../lib/freeAiChat';
+import { brandFreeAiWidget, ensureFreeAiTheme, removeFreeAiTheme } from '../lib/freeAiTheme';
 
 /**
  * Loads the Free.ai chat widget ONLY for signed-in Pro accounts
@@ -25,19 +26,41 @@ import {
  * a few seconds so the last reply can land before the panel disappears.
  * This is a soft, browser-side guardrail by owner decision — a hard cap
  * would need a server proxy in front of the Free.ai endpoint.
+ *
+ * Owner tier (`unlimited`, tier 'owner' from resolveAiEntitlement):
+ * the site owner's private version — always injected for the owner
+ * account, never counted and never pulled at the cap. Pro members get
+ * the same themed widget capped at 5/day; everyone else sees nothing.
+ *
+ * Theming: lib/freeAiTheme.ts re-skins the widget's green defaults
+ * into the site violet→cyan/navy palette and swaps the bubble's 💬
+ * emoji for a sparkles "Ask AI" pill (see brandFreeAiWidget, also
+ * driven by the same observer as bubble/panel nodes appear).
  */
-export function FreeAiChatGate({ uid, entitled }: { uid: string | null; entitled: boolean }) {
+export function FreeAiChatGate({
+  uid,
+  entitled,
+  unlimited = false,
+}: {
+  uid: string | null;
+  entitled: boolean;
+  unlimited?: boolean;
+}) {
   const teardownTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!uid || !entitled || freeAiLimitReached(uid)) {
+    if (!uid || !entitled || (!unlimited && freeAiLimitReached(uid))) {
       removeFreeAiWidget();
       return;
     }
 
     ensureFreeAiScript();
+    ensureFreeAiTheme();
+    brandFreeAiWidget(unlimited);
 
     const observer = new MutationObserver((mutations) => {
+      brandFreeAiWidget(unlimited);
+      if (unlimited) return;
       for (const mutation of mutations) {
         for (const node of Array.from(mutation.addedNodes)) {
           if (node instanceof Element && containsUserMessage(node)) {
@@ -62,7 +85,7 @@ export function FreeAiChatGate({ uid, entitled }: { uid: string | null; entitled
       }
       removeFreeAiWidget();
     };
-  }, [uid, entitled]);
+  }, [uid, entitled, unlimited]);
 
   return null;
 }
@@ -83,5 +106,6 @@ function ensureFreeAiScript(): void {
 function removeFreeAiWidget(): void {
   document.getElementById(FREEAI_SCRIPT_ID)?.remove();
   document.getElementById('freeai-embed-styles')?.remove();
+  removeFreeAiTheme();
   document.querySelectorAll('.freeai-embed-bubble, .freeai-embed-panel').forEach((el) => el.remove());
 }
