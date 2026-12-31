@@ -95,8 +95,10 @@
       }
     </script>
     <!-- Free.ai chat widget (@creativemindskh) — replaces the built-in
-         Nova assistant; the widget renders its own launcher and panel. -->
-    <div id="freeai-chat"></div>
+         Nova assistant. Deliberately NO #freeai-chat container: with one,
+         embed.js renders an inline panel inside it (buried at the page
+         foot, below the app); without it, embed.js renders its floating
+         bubble + expandable panel, fixed bottom-right like the old orb. -->
     <script src="https://free.ai/embed.js" data-handle="@creativemindskh"></script>
   </body>
 </html>
