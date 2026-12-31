@@ -8,7 +8,12 @@ import { FREEAI_DAILY_LIMIT, FREEAI_SCRIPT_ID, readFreeAiCount } from '../lib/fr
 let container: HTMLDivElement;
 let root: Root;
 
-function renderGate(props: { uid: string | null; entitled: boolean; unlimited?: boolean }) {
+function renderGate(props: {
+  uid: string | null;
+  entitled: boolean;
+  unlimited?: boolean;
+  getIdToken?: (() => Promise<string | null>) | null;
+}) {
   act(() => {
     root.render(<FreeAiChatGate {...props} />);
   });
@@ -141,6 +146,19 @@ describe('FreeAiChatGate', () => {
       vi.advanceTimersByTime(10000);
     });
     expect(document.getElementById(FREEAI_SCRIPT_ID)).not.toBeNull();
+  });
+
+  it('installs the XHR proxy when a token getter is supplied and restores XHR on cleanup', () => {
+    const originalOpen = XMLHttpRequest.prototype.open;
+    const getIdToken = vi.fn(async () => 'tok-123');
+
+    renderGate({ uid: 'member-1', entitled: true, getIdToken });
+    expect(document.getElementById(FREEAI_SCRIPT_ID)).not.toBeNull();
+    expect(XMLHttpRequest.prototype.open).not.toBe(originalOpen);
+
+    // Losing the account runs the effect cleanup (restore + teardown).
+    renderGate({ uid: null, entitled: false });
+    expect(XMLHttpRequest.prototype.open).toBe(originalOpen);
   });
 
   it('counts widget user messages and pulls the widget at the daily cap', async () => {

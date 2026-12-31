@@ -234,6 +234,12 @@ function AppBody() {
     uid: firebaseAuth.session?.localId,
     isAdmin: firebaseAuth.isAdmin,
   });
+  // Fresh Firebase ID token for the Ask AI server proxy (the
+  // tamper-proof 5/day cap; functions/lib/freeAiChatProxy.cjs).
+  const getFreeAiIdToken = useCallback(async () => {
+    const fresh = await ensureFreshSession();
+    return fresh?.idToken ?? null;
+  }, []);
   const memberUser = memberAuth.session?.user;
   const memoryScope = !firebaseAuth.hydrated ? undefined
     : authSession ? (hasActiveAccount(authSession) && !authSession.isExpired ? memoryOwner('firebase', authSession.localId) : undefined)
@@ -829,6 +835,7 @@ function AppBody() {
           uid={firebaseAuth.session?.localId ?? null}
           entitled={freeAiEntitlement.allowed || Boolean(firebaseAuth.session?.localId)}
           unlimited={freeAiEntitlement.tier === 'owner'}
+          getIdToken={getFreeAiIdToken}
         />
         <ErrorBoundary variant="page" label="student-mode-shell">
           <Suspense fallback={null}>
@@ -1198,6 +1205,7 @@ function AppBody() {
         uid={firebaseAuth.session?.localId ?? null}
         entitled={freeAiEntitlement.allowed || Boolean(firebaseAuth.session?.localId)}
         unlimited={freeAiEntitlement.tier === 'owner'}
+        getIdToken={getFreeAiIdToken}
       />
 
       {/* Quick actions stay available over selected sections, but the initial

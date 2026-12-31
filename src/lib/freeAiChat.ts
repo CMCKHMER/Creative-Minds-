@@ -4,10 +4,12 @@
 // the 5/day cap for signed-in Pro accounts is enforced in the browser:
 // FreeAiChatGate counts the widget's outgoing user messages per account
 // uid in localStorage and pulls the widget once the day's cap is spent.
-// This is a soft guardrail (clearing storage or incognito resets it);
-// hard, tamper-proof enforcement would need a server proxy in front of
-// the Free.ai endpoint — see the 2026-12 owner decision to keep the
-// widget with a sign-in gate + browser counter.
+// This browser counter is the UX layer only (clearing storage or
+// incognito resets it). The tamper-proof cap is server-side since SW
+// v209 (owner ask 2026-12-31): FreeAiChatGate routes the widget's
+// requests through the freeAiChat Cloud Function, which verifies the
+// Firebase token and counts per uid/day in Firestore
+// (functions/lib/freeAiChatProxy.cjs) before forwarding to free.ai.
 
 export const FREEAI_SCRIPT_SRC = 'https://free.ai/embed.js';
 export const FREEAI_HANDLE = '@creativemindskh';

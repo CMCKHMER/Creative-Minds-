@@ -1,0 +1,105 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  FREEAI_DAILY_LIMIT,
+  FREEAI_ENDPOINT,
+  DAILY_LIMIT_DETAIL,
+  dayKeyInPhnomPenh,
+  counterDocId,
+  isOwnerUid,
+  decideFreeAiChat,
+  sanitizeChatBody,
+  upstreamHeaders,
+} = require('./freeAiChatProxy.cjs');
+
+test('server daily limit mirrors the client constant (5)', () => {
+  assert.equal(FREEAI_DAILY_LIMIT, 5);
+  assert.match(DAILY_LIMIT_DETAIL, /5 questions for today/);
+});
+
+test('day key follows Phnom Penh midnight (UTC+7)', () => {
+  // 16:30Z = 23:30 same day in Phnom Penh; 17:30Z = 00:30 next day.
+  assert.equal(dayKeyInPhnomPenh(new Date('2026-12-31T16:30:00Z')), '2026-12-31');
+  assert.equal(dayKeyInPhnomPenh(new Date('2026-12-31T17:30:00Z')), '2027-01-01');
+});
+
+test('counter doc id keys by uid and day (shared across devices)', () => {
+  assert.equal(counterDocId('abc123', '2026-12-31'), 'abc123_2026-12-31');
+});
+
+test('owner uid is recognised and never counted', () => {
+  assert.equal(isOwnerUid('5iLvnjzmV8QY7WFZhyTq6PIgcI63'), true);
+  assert.equal(isOwnerUid('some-student'), false);
+  assert.deepEqual(decideFreeAiChat({ count: 99, isOwner: true }), {
+    allow: true,
+    counted: false,
+    count: 0,
+  });
+});
+
+test('members are allowed below the limit and denied at it', () => {
+  assert.deepEqual(decideFreeAiChat({ count: 0, isOwner: false }), {
+    allow: true,
+    counted: true,
+    count: 0,
+  });
+  assert.deepEqual(decideFreeAiChat({ count: 4, isOwner: false }), {
+    allow: true,
+    counted: true,
+    count: 4,
+  });
+  assert.deepEqual(decideFreeAiChat({ count: 5, isOwner: false }), {
+    allow: false,
+    counted: false,
+    count: 5,
+  });
+  assert.equal(decideFreeAiChat({ count: 12, isOwner: false }).allow, false);
+});
+
+test('garbage counts fall back to zero', () => {
+  for (const count of [undefined, null, NaN, -3, 'x']) {
+    assert.deepEqual(decideFreeAiChat({ count, isOwner: false }), {
+      allow: true,
+      counted: true,
+      count: 0,
+    });
+  }
+});
+
+test('sanitizeChatBody trims and validates the message', () => {
+  assert.deepEqual(sanitizeChatBody({ message: '  hello  ' }), {
+    message: 'hello',
+    history: [],
+  });
+  assert.equal(sanitizeChatBody(null), null);
+  assert.equal(sanitizeChatBody('hello'), null);
+  assert.equal(sanitizeChatBody({}), null);
+  assert.equal(sanitizeChatBody({ message: '   ' }), null);
+  assert.equal(sanitizeChatBody({ message: 42 }), null);
+  assert.equal(sanitizeChatBody({ message: 'x'.repeat(4001) }), null);
+  assert.equal(sanitizeChatBody({ message: 'x'.repeat(4000) }).message.length, 4000);
+});
+
+test('sanitizeChatBody sanitises history and keeps the last 12 turns', () => {
+  const history = Array.from({ length: 15 }, (_, i) => ({
+    role: i % 2 ? 'assistant' : 'user',
+    content: `turn ${i}`,
+  }));
+  history.push({ role: 'system', content: 'drop me' }, { role: 'user', content: 7 }, null);
+  const out = sanitizeChatBody({ message: 'hi', history });
+  // slice(-12) applies to the raw array first (as the widget does when
+  // sending), so the 3 invalid tail entries displace turns 0-5.
+  assert.equal(out.history.length, 9);
+  assert.equal(out.history[0].content, 'turn 6');
+  assert.equal(out.history[8].content, 'turn 14');
+  assert.ok(out.history.every((t) => t.role === 'user' || t.role === 'assistant'));
+});
+
+test('upstream call targets the owner handle with the site origin', () => {
+  assert.equal(FREEAI_ENDPOINT, 'https://free.ai/api/v1/myai/creativemindskh/embed-chat/');
+  const headers = upstreamHeaders();
+  assert.equal(headers.Origin, 'https://cmckhmer.github.io');
+  assert.equal(headers['Content-Type'], 'application/json');
+});

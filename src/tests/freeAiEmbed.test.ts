@@ -13,6 +13,9 @@ const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf8');
 const appTsx = readFileSync(resolve(root, 'src/App.tsx'), 'utf8');
 const gateTsx = readFileSync(resolve(root, 'src/components/FreeAiChatGate.tsx'), 'utf8');
 const themeTs = readFileSync(resolve(root, 'src/lib/freeAiTheme.ts'), 'utf8');
+const xhrProxyTs = readFileSync(resolve(root, 'src/lib/freeAiXhrProxy.ts'), 'utf8');
+const functionsIndexJs = readFileSync(resolve(root, 'functions/index.js'), 'utf8');
+const proxyLogicCjs = readFileSync(resolve(root, 'functions/lib/freeAiChatProxy.cjs'), 'utf8');
 
 describe('Free.ai chat gate replaces the Nova assistant', () => {
   it('keeps index.html free of the widget script and container', () => {
@@ -43,6 +46,22 @@ describe('Free.ai chat gate replaces the Nova assistant', () => {
     expect(appTsx).toContain("freeAiEntitlement.tier === 'owner'");
     expect(gateTsx).toContain('unlimited');
     expect(gateTsx).toContain('freeAiLimitReached');
+  });
+
+  it('enforces the daily cap server-side via the Cloud Function proxy', () => {
+    // Client: widget XHRs are rewritten to the proxy with the user's
+    // Firebase token; both App mounts pass the fresh-token getter.
+    expect(xhrProxyTs).toContain('cloudfunctions.net/freeAiChat');
+    expect(xhrProxyTs).toContain('x-cmc-daily-limit');
+    expect(gateTsx).toContain('installFreeAiXhrProxy');
+    expect(appTsx).toContain('getFreeAiIdToken');
+    expect(appTsx).toContain('ensureFreshSession');
+    // Server: verified-token, Firestore-counted, forwards to free.ai.
+    expect(functionsIndexJs).toContain('exports.freeAiChat');
+    expect(functionsIndexJs).toContain('freeAiDaily');
+    expect(proxyLogicCjs).toContain('Asia/Phnom_Penh');
+    expect(proxyLogicCjs).toContain('FREEAI_DAILY_LIMIT = 5');
+    expect(existsSync(resolve(root, 'functions/lib/freeAiChatProxy.test.cjs'))).toBe(true);
   });
 
   it('themes the widget into the site palette with a branded bubble', () => {

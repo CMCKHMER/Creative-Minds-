@@ -8,6 +8,7 @@ import {
   freeAiLimitReached,
 } from '../lib/freeAiChat';
 import { brandFreeAiWidget, ensureFreeAiTheme, removeFreeAiTheme } from '../lib/freeAiTheme';
+import { installFreeAiXhrProxy } from '../lib/freeAiXhrProxy';
 
 /**
  * Loads the Free.ai chat widget for signed-in accounts (the caller
@@ -25,8 +26,14 @@ import { brandFreeAiWidget, ensureFreeAiTheme, removeFreeAiTheme } from '../lib/
  * messages (.freeai-msg-user rows) and bumps the per-account daily
  * counter in lib/freeAiChat.ts. When the cap is hit, removal is delayed
  * a few seconds so the last reply can land before the panel disappears.
- * This is a soft, browser-side guardrail by owner decision — a hard cap
- * would need a server proxy in front of the Free.ai endpoint.
+ * Layers since SW v209 (owner ask 2026-12-31): this browser counter is
+ * now only the UX layer. When the caller passes getIdToken, the
+ * widget's requests are routed through the freeAiChat Cloud Function
+ * (lib/freeAiXhrProxy.ts), which verifies the Firebase token and
+ * enforces the same 5/day per-account count in Firestore before
+ * forwarding to free.ai — clearing storage/incognito or switching
+ * accounts/devices cannot reset it. A server 429 (x-cmc-daily-limit)
+ * pulls the widget here after the same grace period.
  *
  * Owner tier (`unlimited`, tier 'owner' from resolveAiEntitlement):
  * the site owner's private version — always injected for the owner
@@ -43,10 +50,13 @@ export function FreeAiChatGate({
   uid,
   entitled,
   unlimited = false,
+  getIdToken = null,
 }: {
   uid: string | null;
   entitled: boolean;
   unlimited?: boolean;
+  /** Fresh Firebase ID token source for the server proxy; null = browser-only cap. */
+  getIdToken?: (() => Promise<string | null>) | null;
 }) {
   const teardownTimer = useRef<number | null>(null);
 
@@ -60,6 +70,21 @@ export function FreeAiChatGate({
     ensureFreeAiTheme();
     brandFreeAiWidget(unlimited);
 
+    const scheduleTeardown = () => {
+      if (teardownTimer.current !== null) return;
+      teardownTimer.current = window.setTimeout(() => {
+        teardownTimer.current = null;
+        removeFreeAiWidget();
+      }, 6000);
+    };
+    // Route widget calls through the capped Cloud Function proxy. The
+    // server is authoritative; the browser counter below stays as a
+    // no-round-trip UX layer (and the only cap if no token source given).
+    let restoreXhrProxy: (() => void) | null = null;
+    if (getIdToken) {
+      restoreXhrProxy = installFreeAiXhrProxy({ getIdToken, onDailyLimit: scheduleTeardown });
+    }
+
     const observer = new MutationObserver((mutations) => {
       brandFreeAiWidget(unlimited);
       if (unlimited) return;
@@ -67,12 +92,7 @@ export function FreeAiChatGate({
         for (const node of Array.from(mutation.addedNodes)) {
           if (node instanceof Element && containsUserMessage(node)) {
             const count = bumpFreeAiCount(uid);
-            if (count >= FREEAI_DAILY_LIMIT && teardownTimer.current === null) {
-              teardownTimer.current = window.setTimeout(() => {
-                teardownTimer.current = null;
-                removeFreeAiWidget();
-              }, 6000);
-            }
+            if (count >= FREEAI_DAILY_LIMIT) scheduleTeardown();
           }
         }
       }
@@ -81,13 +101,14 @@ export function FreeAiChatGate({
 
     return () => {
       observer.disconnect();
+      restoreXhrProxy?.();
       if (teardownTimer.current !== null) {
         window.clearTimeout(teardownTimer.current);
         teardownTimer.current = null;
       }
       removeFreeAiWidget();
     };
-  }, [uid, entitled, unlimited]);
+  }, [uid, entitled, unlimited, getIdToken]);
 
   return null;
 }
