@@ -98,23 +98,40 @@ function sanitizeChatBody(body) {
   return { message, history };
 }
 
-// Headers for the server-to-server call. The free.ai embed endpoint is
-// built for browser widgets on the embedding site and rejects requests
-// whose Origin is not the site registered by the owner, so the proxy
-// presents the site's Origin/Referer plus the headers a browser widget
-// sends. That is safe here because this proxy only forwards after
-// Firebase verification + the server count.
-function upstreamHeaders() {
-  return {
+// Headers for the server-to-server call, in two free.ai modes:
+//
+// 1) API-key mode (preferred, SW v214): the handle page documents a
+//    programmatic owner-pays mode — POST the same embed-chat endpoint
+//    with `Authorization: Bearer <handle API key>` ("same dispatch the
+//    embed widget uses"). The key identifies the OWNER, so no browser
+//    Origin/Referer is presented. The key lives server-side only
+//    (Firestore function_config/freeai.apiKey via the Admin SDK, or
+//    the FREEAI_API_KEY env var) and is attached by the handler after
+//    Firebase verification + the server count, so it never reaches a
+//    browser. This mode exists because the unauthenticated modes kept
+//    failing live: server-to-server no-key calls get persistently
+//    429-throttled from cloud egress (v209–v212, both regions), and
+//    the v213 browser-direct call was also rejected after deploy.
+//
+// 2) Browser-widget fallback (no key configured): present the site's
+//    Origin/Referer plus browser-like headers, exactly as v209–v212.
+function upstreamHeaders(apiKey) {
+  const key = typeof apiKey === 'string' ? apiKey.trim() : '';
+  const headers = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
     'Accept-Language': 'en-US,en;q=0.9',
-    Origin: SITE_ORIGIN,
-    Referer: `${SITE_ORIGIN}/`,
     'User-Agent':
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
       '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   };
+  if (key) {
+    headers.Authorization = `Bearer ${key}`;
+    return headers;
+  }
+  headers.Origin = SITE_ORIGIN;
+  headers.Referer = `${SITE_ORIGIN}/`;
+  return headers;
 }
 
 // Parse a Retry-After header (delta-seconds or HTTP-date) into seconds

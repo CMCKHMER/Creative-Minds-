@@ -59,10 +59,17 @@ describe('Free.ai chat gate replaces the Nova assistant', () => {
     // Server: verified-token, Firestore-counted, forwards to free.ai.
     expect(functionsIndexJs).toContain('exports.freeAiChat');
     expect(functionsIndexJs).toContain('freeAiDaily');
-    // Reservation pattern (v213): count first, browser calls free.ai
-    // directly (server-to-server gets 429-throttled by free.ai).
-    expect(xhrProxyTs).toContain("'reserve'");
+    // API-key mode (v214): the client forwards through the counted
+    // proxy (never browser-direct) and the function attaches the
+    // handle API key server-side (free.ai's documented programmatic
+    // owner-pays dispatch); v213 reserve actions stay server-side
+    // for in-flight tabs.
+    expect(xhrProxyTs).toContain('target = proxyUrl');
     expect(functionsIndexJs).toContain("action === 'reserve'");
+    expect(functionsIndexJs).toContain('function_config/freeai');
+    expect(functionsIndexJs).toContain('FREEAI_API_KEY');
+    expect(functionsIndexJs).toContain('getFreeAiApiKey');
+    expect(proxyLogicCjs).toContain('Authorization');
     // Transient upstream throttling (free.ai 429 rate_limited, seen
     // live 2026-12-31) is retried with backoff and refunded on failure.
     expect(functionsIndexJs).toContain('refundCountedQuestion');

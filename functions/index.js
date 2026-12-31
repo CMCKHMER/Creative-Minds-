@@ -351,25 +351,59 @@ exports.revokeLegacyEmailVerification = onRequest(
   },
 );
 
-// FREE.AI ASK AI — server-side daily cap (owner ask 2026-12-31),
-// RESERVATION pattern since SW v213. History: v209 proxied chat
-// server-to-server, but free.ai persistently 429-throttles datacenter
-// egress (every attempt, us-central1 AND asia-southeast1 — owner
-// screenshots), while the same AI answers fine from a normal browser
-// on free.ai's own site. So the browser now (1) RESERVES a question
-// with this function (Firebase token verified; counted per uid/day
-// in Firestore freeAiDaily/{uid}_{day}, Phnom Penh day, transaction
-// BEFORE anything is sent — clearing site data/incognito, a second
-// account or device cannot reset it; owner uid exempt/uncounted),
-// (2) if allowed, calls free.ai DIRECTLY from the user's browser
-// (the path free.ai accepts), and (3) REFUNDS (decrement) when that
-// direct call fails, so members never pay quota for no answer.
-// Over-limit reserves answer 429 + x-cmc-daily-limit: 1. The legacy
-// {message,history} forward path below is kept for in-flight v212
-// tabs (retries + refund, v210/v212 behaviour) and can retire after
-// clients purge. Pure logic + unit tests: lib/freeAiChatProxy.cjs.
-// Deploy is automatic on merge (functions-deploy workflow).
+// FREE.AI ASK AI — server-side daily cap (owner ask 2026-12-31).
+// Flow (SW v214): the browser sends the widget's {message,history}
+// here with the user's Firebase token (fail-closed); this function
+// verifies it, counts per uid/day in Firestore
+// freeAiDaily/{uid}_{day} (Phnom Penh day, transaction BEFORE
+// anything is sent — clearing storage/incognito or extra
+// accounts/devices cannot reset it; owner uid exempt/uncounted),
+// then forwards to free.ai (3 attempts, then refund + busy message).
+//
+// Upstream auth (v214): free.ai's handle page documents a
+// programmatic owner-pays mode — the same embed-chat endpoint with
+// `Authorization: Bearer <handle API key>` ("same dispatch the embed
+// widget uses", the owner's curl snippet). The key is read
+// server-side only: FREEAI_API_KEY env if set, else the
+// function_config/freeai document's `apiKey` field (Admin SDK only;
+// firestore.rules default-denies every client). NEVER log or return
+// it. Without a configured key the forward falls back to the v212
+// browser-like Origin headers. History: unauthenticated
+// server-to-server calls were persistently 429-throttled from cloud
+// egress in both regions (v209–v212) and the v213 reserve-then-direct
+// browser call was also rejected live, so the documented API-key
+// dispatch is now the primary path. The reserve/refund actions are
+// kept for in-flight v213 tabs. Pure logic + unit tests:
+// lib/freeAiChatProxy.cjs. Deploy is automatic on merge
+// (functions-deploy workflow).
 const freeAiChatSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The free.ai handle API key (v214 API-key mode). Sources, in order:
+// the FREEAI_API_KEY environment variable, then Firestore
+// function_config/freeai's `apiKey` field (owner-managed in the
+// Firebase console; the Admin SDK reads it server-side and
+// firestore.rules default-denies it to every client). Cached 60s so
+// setting/rotating the key takes effect within a minute without a
+// redeploy. The value itself is never logged or returned.
+let freeAiApiKeyCache = { value: '', expiresAt: 0 };
+async function getFreeAiApiKey() {
+  const envKey = typeof process.env.FREEAI_API_KEY === 'string'
+    ? process.env.FREEAI_API_KEY.trim()
+    : '';
+  if (envKey) return envKey;
+  const now = Date.now();
+  if (freeAiApiKeyCache.expiresAt > now) return freeAiApiKeyCache.value;
+  let value = '';
+  try {
+    const snap = await db.doc('function_config/freeai').get();
+    const raw = snap.exists ? snap.data()?.apiKey : '';
+    value = typeof raw === 'string' ? raw.trim() : '';
+  } catch (error) {
+    console.warn('[freeai-chat] api key config read failed:', error?.code || 'unknown');
+  }
+  freeAiApiKeyCache = { value, expiresAt: now + 60000 };
+  return value;
+}
 
 exports.freeAiChat = onRequest(
   // asia-southeast1 (Singapore): closer to Cambodia + a fresh egress
@@ -453,7 +487,8 @@ exports.freeAiChat = onRequest(
       return;
     }
 
-    // Legacy forward path (v212 clients): count, then proxy to free.ai.
+    // Forward path (v214 clients; also v212): count, then proxy to
+    // free.ai with the handle API key when configured (see above).
     const chatBody = sanitizeChatBody(req.body);
     if (!chatBody) {
       res
@@ -513,12 +548,14 @@ exports.freeAiChat = onRequest(
       }
     };
 
+    const freeAiApiKey = await getFreeAiApiKey();
+
     for (let attempt = 0; attempt < UPSTREAM_MAX_ATTEMPTS; attempt++) {
       let upstream;
       try {
         upstream = await fetch(FREEAI_ENDPOINT, {
           method: 'POST',
-          headers: upstreamHeaders(),
+          headers: upstreamHeaders(freeAiApiKey),
           body: JSON.stringify(chatBody),
           signal: AbortSignal.timeout(15000),
         });
@@ -553,6 +590,7 @@ exports.freeAiChat = onRequest(
       console.warn(
         '[freeai-chat] upstream status',
         upstream.status,
+        'api-key', freeAiApiKey ? 'configured' : 'absent',
         'attempt',
         attempt + 1,
         'retry-after',
